@@ -10,8 +10,10 @@ The verifier's ten findings are taken. The phone's own faults are fixed at their
 rings stand on their plates, Skate with her stands in the window, UNDO and the line answer a finger, and hand cards show
 whole names. `screen.phone-no-hover-only` now passes. Every spot and the run page's kinds explain themselves and open
 their wiki page. Codex drew a 3D rig for each of the twelve parties that drew as one bare coat figure, and drew the run's
-fifteen scenes in the grim look. Three behaviours the owner asked for now have tests, each checked by breaking it. The
-three phone gates and `screen.clipping` still fail, but only on harness and shell readings, each filed as an ask.
+fifteen scenes in the grim look. Three behaviours the owner asked for now have tests, each checked by breaking it.
+`screen.phone-press-size`, `screen.phone-fits` and `screen.clipping` still fail. Apart from one fault of mine (a chip
+1 px under a ring on the smallest phone), every fault left is the harness's reading or a shell part, each filed as an
+ask.
 
 ## What I did, by finding
 
@@ -86,11 +88,44 @@ The cold read was not run again: no line of the story changed.
 
 ## The loops
 
-FINAL-LOOPS
+All on the final tree (logs in my scratch folder). The machine stood at load 25 to 120.
+
+- **`pnpm gfx`** (3100 s):
+  - Typechecks, the shell's tests and the client's suite pass. The client's suite is 26 files, 370 tests and 1 skipped
+    when run alone (`sweep-sample` apart: it times out under load, as in r2).
+  - Frames: 147 frames and 163 pictures, 3 failing. They are the same three scenes over the run page whose hidden words
+    are counted (ask `T7-covered-words`).
+  - Facts: 147 frames at five sizes and 588 phone pages read; 33 of 33 plants shown.
+  - Phone run: 11 passed and 4 failed. Every failure is a timeout: `page.goto` at its 5 minutes, and the whole run at
+    its 20, in Chromium and WebKit, as the integrator's were. I ran the Chromium play run again alone; see "Left".
+- **Resize sweep** (`node loops/resize.ts`, on the final build): ok, and `screen.resize-sweep` passes.
+- **Composed screens** (`node games/only-skating/art/screens.ts`, on the final build): 35 screens and 165 scenes, into
+  `art-runs/yard-only-skating/final/vigil/`. The art check still fails the band, but much less on the scenes. Scenes
+  outside went from 111 of 165 to 8: the intro's stand-in road (`intro-3`, five sizes), `intro-1` at 2560, and
+  `scene-a1-late` at 1024 (22.5% against 22.2%). No seam leads orange except the Act 2 card, which is T6's kept trench
+  plate with its fires. Unchanged: the boss screen's figure band (13.5% against 12.1% at 1024), the home's strong colour
+  (3.4% to 4.3% against 6.9%), and 38 of 83 outlines.
+- **`pnpm gfx:input`:** not run on this build (see "Left").
 
 ## The gate
 
-FINAL-GATE
+`pnpm yard check --stage T7 --game only-skating` in the lane, on the final facts:
+
+- **26 pass**, among them `screen.phone-no-hover-only` (it failed before), `screen.figure-size`, `screen.dress`,
+  `screen.glyphs`, `screen.truth`, `screen.words-at-rest-fight`, `screen.tip-every-control`, `screen.scene-shown`,
+  `screen.intro-pictured`, `screen.map-shows-ahead`, `page.every-card-renders` (49345), `page.says-true` (179695) and
+  `content.card-words`. `screen.resize-sweep` passes once the sweep is run on the build.
+- **Gates that fail**, each fault named by its cause (the listing stops at 150 a check):
+  - `screen.phone-press-size`: the shell's rarity corner (137, ask `T7-rarity-phone`); a Dues chip over its wrapped
+    plate's bar (12, ask `T7-plate-chip-phone`); and one of mine, Velvet's "Sign here" chip at 44.5 by 43 at 750 by 340
+    in `last` (see "Open").
+  - `screen.phone-fits`: pictures in a scroller (91, ask `T7-phone-scrolled-pictures`); the font scale's rounding (48,
+    ask `T7-phone-font-scale`); the shell's title settings (4, ask `T7-title-settings-phone`); the drawer's edge (4, ask
+    `T7-scroller-end`); the shell's scene panel (3, ask `T7-scene-phone`).
+  - `screen.clipping`: "Handplant" 1 to 2 px over at 1024 by 768 (ask `T7-name-fit-scale`).
+- **Band:** `art.screens` reads nothing in the lane: the gate files which build the screens are of, and only the runner's
+  gate does that. The tool's own reading is under "The loops".
+- **Advisory:** `screen.words-at-rest` (the three scenes, `T7-covered-words`) and `words.cold-read-list`.
 
 ## The art handoff and the stage sample
 
@@ -126,11 +161,43 @@ merged trunk answers both. They are addressed to the harness, which closes them.
 
 ## Open
 
-OPEN-LIST
+1. **`screen.phone-press-size` (gate), the shell's parts:** its rarity corner inside a card, 13 by 13.5 of 26 by 26 on
+   a phone (ask `T7-rarity-phone`); and a status chip's press area over a wrapped plate's own bar (ask
+   `T7-plate-chip-phone`).
+2. **`screen.phone-fits` (gate), the harness's reading and the shell's parts:** pictures in a box that scrolls, read as
+   cut (ask `T7-phone-scrolled-pictures`: the Shop's prices, the map's stops); 12 px rules read as 11.8 to 11.97 (ask
+   `T7-phone-font-scale`); the drawer's edge read as unproved (ask `T7-scroller-end`); the shell's title settings (ask
+   `T7-title-settings-phone`); the shell's scene panel cutting a long line (ask `T7-scene-phone`).
+3. **`screen.clipping` (gate):** "Handplant" 1 to 2 px over its 120 px hand card at 1024 by 768. The shell's name fit
+   stops at 1 px over (ask `T7-name-fit-scale`).
+4. **Velvet's "Sign here" chip at the Last Park on a 750 by 340 phone** gives a finger 44.5 by 43. The stage is too short
+   there for her intent, her ring and her plate over her perch, and her ring stands 1 px over the chip. Mine: the fix
+   is to stand her on the floor when the stack does not fit, as `phonePerchOf` already does for Scuff's size.
+5. **The look's band (`art.screens`):** the boss screen is busy, the home is dim, 38 of 83 outlines are lost, and 8 of 165
+   scenes are outside (the intro's stand-in road among them). The band round takes it.
+6. **Story captions mark rule words mid-sentence** ("Nice LINE down the steps."), and the cold read reads them in pieces
+   (ask `T7-story-terms`).
+7. **`pnpm gfx` is red on three scene frames:** words under an opaque panel are counted (ask `T7-covered-words`).
+8. **Carried open:**
+   - no run reaches Act 4, Velvet or the secret ending (ask `T2-fourth-act`);
+   - a won run has no ending pictures (ask `T7-act3-ending`);
+   - the Shop's removal (ask `T7-removal-back`);
+   - every trick is one blend on the 3D stage (ask `T6-cinema-pose`);
+   - the Receiver walks in from the side (ask `T7-rise-in-place`);
+   - the hard fights not built (ask `T7-page-adds`);
+   - the feats' figures (ask `T7-feat-rule`);
+   - the line's drag ghost on a resize (ask `T7-drag-refit-thing`);
+   - the stage contract's replay (ask `T7-stage-warmup`).
 
 ## Left
 
-LEFT-LIST
+- `pnpm gfx:input` on this build: not run. Under this load it takes over half an hour, and the phone run, the resize
+  sweep and the screens held the one browser slot for most of the time left. The resize sweep, its gate, passes.
+- The phone play run, run again alone in Chromium at load 66 to 85: the key-only control's test passed, and the two
+  runs timed out in `page.goto` (the page never loaded within 20 and 5 minutes). That is the machine's load, not a page
+  fault I can find; a run at an ordinary load is still to do.
+- The lookers' play of `--build` by mouse at 1440 by 900 and 1024 by 768, and by touch on a phone.
+- The cold read was not run again: no line of the story changed.
 
 ## Late notes
 

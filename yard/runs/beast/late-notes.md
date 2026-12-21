@@ -1617,3 +1617,70 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For LN732 to LN735 the first tuning stage writes a census of every card's upgrade by kind (multiplier, second firing, condition removed, flat bump, louder or softer alone) with how often the strongest player took each when offered, and the stage that tunes on Hard replaces the flat bumps and the loudness-only ones and says why each was weak
 - placed: A5
+
+## LN741
+
+- at: 2026-12-21T04:23:07.962Z
+- by: maintainer
+- rule: So that no part of this round falls between its seats: the author of act one writes the Grey Man and act one's three elite places, the author of act two the rename to O-5 and act two's three elite places, the author of act three the Doorman in his two forms, act three's three elite places and the optional SCP-3125 fight with its script and close, and the integrator the shared rules and files (the antimemetic field as one rule with two strengths, the cage's breakout rule of LN704 with LN717 and its preview, the check of LN731, the foes' ids and shapes of LN710, and the amendments to the story and mechanic documents)
+- placed: A4
+
+## LN742
+
+- at: 2026-12-21T10:33:30.189Z
+- by: maintainer
+- rule: The balance paper at run/notes/balance-paper-2026-12-21.md is this stage's tuning data and ends the wait of LN726: do its proposal 2 first, reading every comparison with a player that takes every draw card offered beside the measuring player and then refitting the drafter (pnpm sim:fit --game beast) until the refit player wins at least as often as the drawing player on the same seeds, because no change to draw can be read without it
+- placed: A5
+
+## LN743
+
+- at: 2026-12-21T10:33:31.617Z
+- by: maintainer
+- rule: For LN722 do the paper's proposal 3, both faces of Duck calming the cage halfway so each thing keeps half its panic rounded down while the found calms keep the whole calm and promise 4 with its tests changes with it, and with it proposals 5 (each loose thing shows the Fright that breaks it exactly, a preview landing exactly on the nerve gets its own mark, a Loud card's preview shows the panic it adds in the cage) and 6 (Bump in the Night calms what its own Fright runs in, and each found calm pays by the panic it takes off at under one bar a point), each measured as the paper says
+- placed: A5
+
+## LN744
+
+- at: 2026-12-21T10:33:33.023Z
+- by: maintainer
+- rule: For LN721 build nothing of the paper's proposal 1, a bar for every second card drawn, until a later note says so, because it is a new rule on the build that won and the question is out; where it is cheap, measure the new bosses and the spiders both without it and with the probe switch DRAW_DOOR_EVERY=2 as the branch probe/beast-balance has it, a branch that is read and never merged
+- placed: A5
+
+## LN745
+
+- at: 2026-12-21T10:33:34.438Z
+- by: maintainer
+- rule: The paper's proposals 4, 7, 8 and 9 stand as written: probe how much of Running Commentary's draw comes from its own added Loud before changing the card and add the regression test the paper names if the probe bears it out, read the money with the drawing player on the new shop before touching what a won dare pays, leave Act 1's ordinary things alone until Acts 2 and 3 ask something, and keep the cards that draw one and the three readers as they are
+- placed: A5
+
+## LN746
+
+- at: 2026-12-21T10:33:35.772Z
+- by: maintainer
+- rule: From the paper's section for the builders of the new bosses (run/notes/balance-paper-2026-12-21.md), at rough numbers in this stage and sized in the Hard tuning stage: O-5 still stands after a first turn of about 190 Fright with 60 bars up or acts before it, an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright, and the Doorman's two forms, SCP-3125's part and every spider each say in the rules and on the screen what the card A Hundred Days does to them, since one copy shut the last boss on its second turn in a played run
+- placed: A4
+
+## LN747
+
+- at: 2026-12-21T10:33:37.243Z
+- by: maintainer
+- rule: Size the spiders of LN724 after the question of the paper's proposal 1 is settled, because a price on draw and the spiders spend the same bars, and tune every new fight on Hard against the stronger of the drawing player and the refit measuring player, named in the report with its rate
+- placed: A6
+
+## LN6001
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.
+- quote: we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the "new run" button
+- mark: instruction, kept
+- placed: A5
+
+## LN6002
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.
+- quote: The end-turn button should look like the next video symbol
+- mark: instruction, kept
+- placed: A5

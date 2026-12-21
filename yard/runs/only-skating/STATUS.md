@@ -1,14 +1,14 @@
 # only-skating: waiting
 
-Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 10 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 23 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 63.8 of 250 agent-hours planned; 131 model runs (not planned); most: T6 16.3 of 8.9, T7 15.2 of 8.9, T5 9.4 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
+Bill: 82.7 of 250 agent-hours planned; 134 model runs (not planned); most: T7 33.1 of 8.9, T6 16.3 of 8.9, T5 10.5 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 239 rows; 230 taken, 6 placed, 3 open, 0 red.
+Late notes: 241 rows; 232 taken, 6 placed, 3 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | gating | 7 | again | 10 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
-| T7 | running | 5 | again | 10 h (over 3 h) |  |  | - Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, n |
+| T5 | gating | 9 | fix | 0.4 h | its gate's measures: a job makes them before its checks read them | carried content.count-twice to A6, content.counts-explained to A6 |   LN257..LN750, unchanged. |
+| T7 | running | 6 | look-fix | 2.8 h |  |  | - 08:27 Done. Report at run/results/T7/r6/p0/looker-screen.md: 12 found (1-6 worst 2, 7-12 worst 1). |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -48,12 +48,12 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 74217, since 2026-12-21T03:27:33.264Z; its log jobs/T5/r7/gate/1df9d39239a4.log)
+- T5's gate's measures (round 9) (process 61768, since 2026-12-21T16:06:23.889Z; its log jobs/T5/r9/gate/eb9fbbe03231.log)
   no progress file yet
 
 ## Measured gates
 
-- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 4 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 107 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood)
+- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 4 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 107 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 7 changed only (player-cause: 1 made, 0 stood; strength: 62 made, 0 stood; strength-tiers: 62 made, 0 stood; census: 190 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 8 changed only (player-cause: 1 made, 0 stood; strength: 62 made, 0 stood; strength-tiers: 62 made, 0 stood; census: 190 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 
@@ -62,11 +62,13 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 - T5 carried content.dud-census (band, round 4) to A6 as late note LN396: Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -3.44 [-3.87, -3.00] fights a run against a
 - T5 carried content.pool-seen-census (advisory, round 4) to F3 as late note LN397: # What a run shows of its pool: only-skating 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, s
 - T5 carried players.growth-use (advisory, round 4) to A6 as late note LN398: untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the
+- T5 carried content.count-twice (band, round 8) to A6 as late note LN749: spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a
+- T5 carried content.counts-explained (band, round 8) to A6 as late note LN750: grind (line.grind): "Grinds are my Block. Lead with four and it stays up. Each one lands harder too." it says it saves the hero health or gives Block as a card 
 - T7 carried screen.glyphs (gate, round 2) to G2 as late note LN406: the status winded of hero shows no count
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
 - T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
-## Open asks: 102 to the harness, 0 a stage must close, 16 with no stage named, 1 to the owner
+## Open asks: 107 to the harness, 0 a stage must close, 22 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -174,6 +176,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-story-terms (to harness, about yard/packages/shell/src/ui/Caption.tsx): A scene's spoken lines are drawn with the game's terms marked (packages/shell/src/ui/Caption.tsx draws every line through Wor
 - T7-plate-chip-phone (to harness, about yard/packages/shell/src/ui/plate/Plate.tsx): On a phone the shell's Plate pads each status chip to a tap's press area with a negative margin (packages/shell/src/
 - T7-scroller-end (to harness, about yard/harness/checks/screen/clipping.check.ts): screen.phone-fits (clipping.check.ts, scrollEdge) counts a box that scrolls as ending inside the window only where som
+- T7-intent-page (to harness, about yard/packages/shell/src/ui/plate/IntentChips.tsx): LN496 (every thing on screen with a meaning opens its wiki page on a click): a foe's intent chip opens nothing on a
+- T7-blocked-pop (to harness, about yard/packages/shell/src/stage/fx/fx.ts): A hit Block took whole floats '-0' over Scuff (T7 r5 p1 first-timer 15). The shell's fx draws a hit's pop with n = blocked ? 
+- T5-lock-race (to harness, about yard/packages/sim/src/soft-lock.ts): fights.every-fight-ends fails only-skating's T5 gate (run/verdicts/T5.json, 2026-12-21, at 6f310b006) on a lost damage race read as
+- T5-g1-blind (to harness, about yard/packages/sim/src/task.ts): The greedy player (G1) and the first-time player, whose choices between fights are G1's, draft by the sim's default run table (packages/s
+- T5-deck-commit (to harness, about yard/packages/sim/src/run-policy.ts): The measuring player prices a card offer by the card alone, whatever its deck already leads with and however far the run has gon
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
@@ -192,3 +199,9 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T5-client-starter (to graphics, about yard/games/only-skating/client/test/beats.test.tsx): Since T5 r7 (LN661, built as LN669 asks) the starter is three Ollies, two Braces, a Boneless and one weak tri
 - T5-client-walk (to graphics, about yard/games/only-skating/client/facts.tsx): Since T5 r7 each act's foes are levelled (content/level.ts: health x1.4, x3 and x5.5 by act, hits x1.1, x1.6 and x2, bosse
 - T5-story-seams (to graphics, about yard/games/only-skating/bible/story.ts): Three lines the text game played at T5 r7 that answer nothing the player was shown (run/results/T5/r7/p1/triage.md finding 1
+- T7-hit-counted (to gameplay, about yard/games/only-skating/mechanics/debt/observe.ts): The Carver's Bailiff's manner is said after a number that already counts it (T7 r5 p1 first-timer 6; B5.29-page-s
+- T7-price-words (to gameplay, about yard/games/only-skating/mechanics/line/observe.ts): Three of the line's priced words the T7 r5 p1 lookers held to what the step did (mechanics/line/observe.ts): (1) 
+- T7-pack-words (to gameplay, about yard/games/only-skating/content/act1.ts): Words the T7 r5 p1 lookers read cold as no one would say them (B5.21-words), all the pack's or core's: (1) the Pay Wagon's t
+- T7-one-way-seen (to gameplay, about yard/packages/core/src/run/days.ts): After the Shop the run walked into a Stash with no map between (T7 r5 p1 first-timer 10): Leave at the Shop opened a 'STASH' pa
+- T7-people-pages (to words, about yard/packages/wiki/src/registry.ts): LN496: Velvet and Wheels, drawn at the stash and in the scenes, open no page on a click (T7 r5 p1 looker-rules 1): the wiki's ask.
+- T7-foe-pages (to words, about yard/games/only-skating/wiki): LN496: every foe's plate and figure now open its page on a click (client/table.tsx foePage, e:<foe id>; T7 r5 p1), but the built wiki (ask.

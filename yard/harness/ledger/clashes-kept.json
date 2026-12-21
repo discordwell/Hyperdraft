@@ -1,0 +1,7 @@
+{
+  "_": "Note ids that two games held before the machines that wrote them had blocks of their own (harness/ledger/blocks.ts). Each is cited on both sides, so neither is numbered again; the ledger's check passes these and no other clash. Never add one to quiet the check: give the machine or trunk a block.",
+  "LN749": [
+    "delve",
+    "only-skating"
+  ]
+}

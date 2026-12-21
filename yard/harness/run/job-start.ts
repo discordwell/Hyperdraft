@@ -140,13 +140,31 @@ export function startJob(file: string, now: string): JobPlan | null {
 }
 
 /** Where a started job stands: its result read only once its process is gone. */
-export type JobStanding = "unplanned" | "not started" | "running" | "finishing" | "ended with no result" | "done";
+export type JobStanding = "unplanned" | "not started" | "running" | "finishing" | "ended with no result" | "halted" | "done";
 
-export function jobStanding(plan: JobPlan | null, resultExists: boolean, alive: (p: JobPlan) => boolean = jobAlive): JobStanding {
-  if (plan === null) return resultExists ? "done" : "unplanned";
-  if (plan.pid === undefined) return resultExists ? "done" : "not started";
+/**
+ * `halted`: the result on file says the machine stopped the job before its last chunk (`jobHaltOf`). It holds no
+ * measure, so it is no result of the part: the job is launched again and counts the chunks it kept. Read as "done", a
+ * halted job's part was taken as finished and the stage went on to the agent that reads its measures (the second
+ * game's tuning stage, 2026-12-21: halted over its slots at 26 of 30 chunks, and the next part was printed).
+ */
+export function jobStanding(plan: JobPlan | null, resultExists: boolean, alive: (p: JobPlan) => boolean = jobAlive, halted = false): JobStanding {
+  const ended: JobStanding = halted ? "halted" : "done";
+  if (plan === null) return resultExists ? ended : "unplanned";
+  if (plan.pid === undefined) return resultExists ? ended : "not started";
   if (alive(plan)) return resultExists ? "finishing" : "running";
-  return resultExists ? "done" : "ended with no result";
+  return resultExists ? ended : "ended with no result";
+}
+
+/** What halted a job whose result says it is not complete; null for a finished job's result, or one that cannot be read. */
+export function jobHaltOf(out: string): { readonly reason: string; readonly message: string } | null {
+  try {
+    const r = JSON.parse(readFileSync(out, "utf8")) as { job?: { complete?: boolean }; halt?: { reason?: unknown; message?: unknown } };
+    if (r.job?.complete !== false) return null;
+    return { reason: typeof r.halt?.reason === "string" ? r.halt.reason : "halted", message: typeof r.halt?.message === "string" ? r.halt.message : "its result says it did not finish" };
+  } catch {
+    return null;
+  }
 }
 
 /** Waits up to `ms` for a finishing job's process to be gone; true when it is. */

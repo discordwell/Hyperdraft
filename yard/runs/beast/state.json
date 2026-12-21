@@ -1049,7 +1049,7 @@
       ]
     },
     "A4": {
-      "status": "pending",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -1057,15 +1057,15 @@
       "work": [
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-21T04:18:08.018Z",
+      "run": "wf_b8f4296e-67a",
+      "started": "2026-12-21T04:23:23.547Z",
+      "progress": "2026-12-21T04:23:23.547Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "lane gameplay (A5)",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1166,7 +1166,7 @@
       ]
     },
     "A5": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1183,7 +1183,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1426,7 +1426,7 @@
       ]
     },
     "G3": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1442,7 +1442,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,

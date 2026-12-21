@@ -10,7 +10,7 @@ import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
-import type { AnyExample, ExampleView, ExampleWords } from "./examples.ts";
+import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
 import { caseFacts, flagFacts } from "./cases.ts";
@@ -287,11 +287,29 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+/**
+ * The thing a flag says you hold, as a sentence names it: "the King's horn" of "You have the King's horn."; null for a
+ * flag that records no held thing. A move's words name it ("unless you have the King's horn"), so it links to the
+ * flags page with its tooltip (W1 r1 p1, looker-screen 6: the King's moves named his keepers' items as plain text).
+ */
+export function heldThing(meaning: string): string | null {
+  return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
+}
+
+/** Every foe's moves' names of two words or more, each once, but a name a card, relic, enemy or case has. */
+function moveNames(game: Game): string[] {
+  const c = game.content;
+  const things = new Set([...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((x) => x.name));
+  const out = new Set<string>();
+  for (const e of Object.values(c.enemies)) for (const a of e.pattern.actions) if (/\s/.test(a.name.trim()) && !things.has(a.name)) out.add(a.name);
+  return [...out];
+}
+
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { game, wiki, art, own } = source;
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
-  const views = examples.map((e) => viewExample(game, e, source.exampleWords ?? null));
+  const views = examples.map((e) => viewExample(game, e, source.exampleWords ?? null, source.exampleStyle ?? {}));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
@@ -303,6 +321,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e));
   const cases = caseFacts(game);
   const people = peopleFacts(game, wiki, art);
+  const flags = flagFacts(game);
   const shades: Record<string, string> = {};
   for (const e of enemies) if (e.look.shade !== null) shades[`shade-${e.slug}`] = shadeFilter(`shade-${e.slug}`, e.look.shade.color, e.look.shade.k);
   // Longer names first, so "Little Black Book" wins over a shorter name inside it.
@@ -314,6 +333,13 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     ...cases.filter((c) => cases.filter((x) => x.def.name === c.def.name).length === 1).map((c) => ({ key: `k:${c.slug}`, name: c.def.name, path: `cases/${c.slug}.html`, matchers: entityMatchers(c.def.name, false, true) })),
     // A person named by what they are ("The landlady") is not linked: "the landlady" in a sentence may be anyone's.
     ...people.filter((p) => !/^The [a-z]/.test(p.name)).map((p) => ({ key: `p:${p.slug}`, name: p.name, path: `people.html#${p.slug}`, matchers: [p.name, ...p.also].flatMap((n) => entityMatchers(n, false)) })),
+    // A foe's move of two words or more is a name, never a term's word: "Face In" said no face, and "Dig Under" no dig
+    // (W1 r1 p1, looker-rules F15). A move of one word may be a term itself, so it is read as the text reads it.
+    ...moveNames(game).map((name) => ({ key: `m:${slugOf(name)}`, name, path: "", matchers: entityMatchers(name, false) })),
+    ...flags.flatMap((f) => {
+      const held = heldThing(f.meaning);
+      return held === null ? [] : [{ key: `f:${f.slug}`, name: held, path: `flags.html#flag-${f.slug}`, matchers: entityMatchers(held, false) }];
+    }),
   ].sort((x, y) => y.name.length - x.name.length);
   // The game's own title, should a card, relic or person share its name, is the game wherever a sentence says it, but in
   // a card's or a relic's own text (`playEntities`).
@@ -335,7 +361,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     covers,
     noExample,
     cases,
-    flags: flagFacts(game),
+    flags,
     acts: game.content.acts.map((a) => a.act),
     entities,
     playEntities: named,

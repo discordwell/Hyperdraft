@@ -43,694 +43,837 @@
   }
  },
  "width": 5,
- "fights": 3615,
+ "fights": 2673,
  "fence": {
   "from": "ordinary",
-  "fights": 2330,
-  "q1": 1,
+  "fights": 1813,
+  "q1": 2,
   "median": 2,
   "q3": 3,
-  "far": 9,
+  "far": 6,
   "cap": 100
  },
- "long": [],
- "verdict": "ends",
- "reasons": [],
+ "long": [
+  {
+   "seed": 1000220,
+   "fight": 9,
+   "case": "a2_boss",
+   "name": "Suet the Cook",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 438
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 438
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "Suet the Cook (act 2, seed 1000220) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  }
+ ],
+ "verdict": "slow",
+ "reasons": [
+  "Suet the Cook (act 2, seed 1000220) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+ ],
  "recorded": {
   "runs": [],
   "long": []
  },
  "first": {
   "runs": 30,
-  "fights": 285,
+  "fights": 172,
   "traps": [
+   {
+    "run": "the first-time player's run, seed 1000003",
+    "seed": 1000003,
+    "fight": 7,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 28,
+     "foeHpLost": 187
+    },
+    "wider": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 28,
+     "foeHpLost": 187
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 35/70, coin 89, deck 12, parts: Brass Kicktail, Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 169/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Brace #6 (1): Gain 5 Block.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Nose Grab #9\n  3. play Five-O #8\n  4. play Brace #6\n  5. play Ollie Flip+ #5\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000003, its fight 8: from its turn 2 (the hero at 35 of the 35 health he began it with) the strongest player won in 6 turns, and a player 5 times as wide won in 6 turns"
+   },
    {
     "run": "the first-time player's run, seed 1000010",
     "seed": 1000010,
-    "fight": 23,
+    "fight": 12,
     "case": "a1_orders",
     "name": "The Unbending",
     "tier": "elite",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 9,
+     "turns": 6,
      "end": "won",
-     "hpLost": 18,
-     "foeHpLost": 60
+     "hpLost": 22,
+     "foeHpLost": 93
     },
     "wider": {
-     "turns": 9,
+     "turns": 6,
      "end": "won",
-     "hpLost": 18,
-     "foeHpLost": 60
+     "hpLost": 22,
+     "foeHpLost": 93
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 8 (hard). Health 42/70, coin 55, deck 11, parts: Organ Trucks\nThe Unbending, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Unbending Captain: health 60/60, Block 14, Unbending (Its Great Hammer hits 3 more each time it swings); intends Great Hammer 13\nLand on the 1 standing to win the fight.\nIncoming: 13, 13 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 4, 1 turn since you landed.\n  The spot: a stair set, for Hands and flips.\n  End turn: they close in for 4, and you take 17.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Scout #12 (0): Draw 2 cards.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace #7\n  3. play Ollie #4\n  4. play Boneless #10\n  5. play Scout #12\n  6. End turn: they close in for 4, and you take 17.",
-    "says": "The Unbending in the first-time player's run, seed 1000010, its fight 24: from its turn 2 (the hero at 42 of the 42 health he began it with) the strongest player won in 9 turns, and a player 5 times as wide won in 9 turns"
+    "board": "Act 1, day 8 (hard). Health 27/70, coin 65, deck 11, parts: Organ Trucks\nThe Unbending, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Unbending Captain: health 93/101, Block 14, Unbending (Its Great Hammer hits 4 more each time it swings); intends Great Hammer 19\nLand on the 1 standing to win the fight.\nIncoming: 19, 19 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a stair set, for Hands and flips.\n  End turn: they close in for 1, and you take 20.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Scout #12 (0): Draw 2 cards.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace #7\n  3. play Ollie 180 #4\n  4. play Boneless #10\n  5. play Scout #12\n  6. End turn: they close in for 1, and you take 20.",
+    "says": "The Unbending in the first-time player's run, seed 1000010, its fight 13: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player won in 6 turns, and a player 5 times as wide won in 6 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000017",
+    "seed": 1000017,
+    "fight": 19,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 37,
+     "foeHpLost": 129
+    },
+    "wider": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 37,
+     "foeHpLost": 129
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 37/70, coin 180, deck 12, parts: Organ Trucks\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 172/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #1 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Brace+ #6\n  3. play Ollie #1\n  4. play Brace #7\n  5. play Ollie 180 #4\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000017, its fight 20: from its turn 2 (the hero at 37 of the 38 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000024",
+    "seed": 1000024,
+    "fight": 27,
+    "case": "a2_larder",
+    "name": "The Larder",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 180
+    },
+    "wider": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 180
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 2, day 5 (hard). Health 27/70, coin 51, deck 12, parts: Shrine Nose, Marble Bearings, Organ Trucks, Trench Wheels, Patchwork Deck\nThe Larder, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Greedygut 1: health 63/108, Block 0; intends Take a Bite: 16 damage and mends 3\n  Greedygut 2: health 108/108, Block 0; intends Take a Bite: 16 damage and mends 0\nLand on the 2 standing to win the fight.\nIncoming: 32, 32 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds.\n  Grabbed: you cannot ride, and you land on the grabber.\n  End turn: they close in for 2, and you take 34.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Mixtape #12 (0): Draw 1 card. Gain 1 energy.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #3 (1): +6 to the line.\n  Bail Out #14 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Mixtape #12\n  3. play Ollie #3\n  4. play Bail Out #14\n  5. End turn: they close in for 2, and you take 34.",
+    "says": "The Larder in the first-time player's run, seed 1000024, its fight 28: from its turn 2 (the hero at 27 of the 34 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
    },
    {
     "run": "the first-time player's run, seed 1000031",
     "seed": 1000031,
-    "fight": 60,
+    "fight": 31,
     "case": "a1_walker",
     "name": "The Walking Cathedral",
     "tier": "elite",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 11,
+     "turns": 13,
      "end": "won",
-     "hpLost": 19,
-     "foeHpLost": 66
+     "hpLost": 33,
+     "foeHpLost": 107
     },
     "wider": {
-     "turns": 11,
+     "turns": 13,
      "end": "won",
-     "hpLost": 19,
-     "foeHpLost": 66
+     "hpLost": 33,
+     "foeHpLost": 107
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 5 (hard). Health 38/70, coin 60, deck 12, parts: Slate Tape\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 66/72, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 3x3\nLand on the 1 standing to win the fight.\nIncoming: 9, 9 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 11.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Bail Out #12 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #5\n  3. play Brace #7\n  4. play Ollie #3\n  5. play Bail Out #12\n  6. End turn: they close in for 2, and you take 11.",
-    "says": "The Walking Cathedral in the first-time player's run, seed 1000031, its fight 61: from its turn 2 (the hero at 38 of the 38 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
+    "board": "Act 1, day 5 (hard). Health 34/70, coin 60, deck 12, parts: Slate Tape\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 107/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 2.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie Flip #5 (1): +5 to the line. A flip.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Bail Out #12 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Ollie Flip #5\n  3. play Brace #7\n  4. play Ollie #3\n  5. play Bail Out #12\n  6. End turn: they close in for 2, and you take 14.",
+    "says": "The Walking Cathedral in the first-time player's run, seed 1000031, its fight 32: from its turn 2 (the hero at 34 of the 34 health he began it with) the strongest player won in 13 turns, and a player 5 times as wide won in 13 turns"
    },
    {
     "run": "the first-time player's run, seed 1000038",
     "seed": 1000038,
-    "fight": 68,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 11,
-     "end": "lost",
-     "hpLost": 27,
-     "foeHpLost": 108
-    },
-    "wider": {
-     "turns": 11,
-     "end": "lost",
-     "hpLost": 27,
-     "foeHpLost": 108
-    },
-    "fault": "lost",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 27/70, coin 101, deck 10, parts: Folded Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Brace #9 (1): Gain 5 Block.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #9\n  2. play Brace #8\n  3. play Ollie #5\n  4. play Brace #7\n  5. play Ollie #4\n  6. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000038, its fight 69: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000052",
-    "seed": 1000052,
-    "fight": 99,
-    "case": "a3_oath",
-    "name": "The Oathless",
-    "tier": "elite",
-    "act": 3,
-    "turn": 2,
-    "player": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 9,
-     "foeHpLost": 100
-    },
-    "wider": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 9,
-     "foeHpLost": 100
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 3, day 7 (hard). Health 42/70, coin 173, deck 16, parts: Organ Trucks, Marble Bearings, Wire Pads, Trench Wheels, Slate Tape, Bell-Metal Bearings\nThe Oathless, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Oathless Knight: health 100/110, Block 0, Oathbreaker (His Great Swing hits 3 more each time he swings it), Sworn to Collect (His hits are 3 more for each debt you owe); intends Great Swing 18 (3 more for each debt you owe)\nLand on the 1 standing to win the fight.\nIncoming: 18, 18 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and grinds.\n  End turn: they close in for 2, and you take 20.\nHand:\n  Sign Here #18 (0): The Catch's Bailiff walks in for this fight. Draw 2 cards. Exhaust.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Brace+ #9 (1): Gain 5 Block. Draw 1 card.\n  Brace+ #8 (1): Gain 5 Block. Draw 1 card.\n  Pivot+ #17 (1): +4 to the line. A spin. Gain 5 Block. Draw 1 card.\n  Ollie #4 (1): +6 to the line.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Sign Here #18\n  2. play Brace+ #6\n  3. play Brace+ #9\n  4. play Brace+ #8\n  5. play Pivot+ #17\n  6. play Ollie #4\n  7. End turn: they close in for 2, and you take 20.",
-    "says": "The Oathless in the first-time player's run, seed 1000052, its fight 100: from its turn 2 (the hero at 42 of the 42 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000059",
-    "seed": 1000059,
-    "fight": 112,
-    "case": "a3_oath",
-    "name": "The Oathless",
-    "tier": "elite",
-    "act": 3,
-    "turn": 2,
-    "player": {
-     "turns": 3,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 98
-    },
-    "wider": {
-     "turns": 3,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 98
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 3, day 5 (hard). Health 59/70, coin 32, deck 14, parts: Marble Bearings, Night Wheels, Shrine Nose, Trench Wheels, Organ Trucks, Toe Caps, Folded Deck, Cracked Deck, Bell-Metal Bearings\nThe Oathless, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Oathless Knight: health 98/110, Block 0, Oathbreaker (His Great Swing hits 3 more each time he swings it), Sworn to Collect (His hits are 3 more for each debt you owe); intends Great Swing 18 (3 more for each debt you owe)\nLand on the 1 standing to win the fight.\nIncoming: 18, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and grinds.\n  End turn: they close in for 2, and you take 17.\nHand:\n  Sign Here #17 (0): The Catch's Bailiff walks in for this fight. Draw 2 cards. Exhaust.\n  Kick Turn #14 (1): +7 to the line. A spin. Gain 3 Block.\n  Bail Out #16 (1): Gain 11 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Mixtape #12 (0): Draw 1 card. Gain 1 energy.\n  Brace+ #8 (1): Gain 5 Block. Draw 1 card.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Sign Here #17\n  2. play Kick Turn #14\n  3. play Bail Out #16\n  4. play Boneless #10\n  5. play Mixtape #12\n  6. play Brace+ #8\n  7. End turn: they close in for 2, and you take 17.",
-    "says": "The Oathless in the first-time player's run, seed 1000059, its fight 113: from its turn 2 (the hero at 59 of the 59 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000066",
-    "seed": 1000066,
-    "fight": 118,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 14,
-     "foeHpLost": 134
-    },
-    "wider": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 14,
-     "foeHpLost": 134
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 22/70, coin 13, deck 11, parts: Folded Deck, Slate Tape\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 11.\nHand:\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Mixtape #12 (0): Draw 1 card. Gain 1 energy.\n  Ollie #2 (1): +6 to the line.\n  Brace #8 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace+ #6\n  2. play Mixtape #12\n  3. play Ollie #2\n  4. play Brace #8\n  5. End turn: they close in for 1, and you take 11.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000066, its fight 119: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player won in 10 turns, and a player 5 times as wide won in 10 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000073",
-    "seed": 1000073,
-    "fight": 124,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 13,
-     "end": "won",
-     "hpLost": 28,
-     "foeHpLost": 140
-    },
-    "wider": {
-     "turns": 13,
-     "end": "won",
-     "hpLost": 28,
-     "foeHpLost": 140
-    },
-    "fault": "none",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "grind",
-      "times": 2,
-      "high": 1
-     }
-    ],
-    "board": "Act 1, day 10 (hard). Health 43/70, coin 84, deck 11, parts: Folded Deck, Marble Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Boardslide #12 (1): +4 to the line. A grind. Gain 6 Block.\n  Ollie #5 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Boardslide #12\n  3. play Ollie #5\n  4. play Brace #7\n  5. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000073, its fight 125: from its turn 2 (the hero at 43 of the 43 health he began it with) the strongest player won in 13 turns, and a player 5 times as wide won in 13 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000080",
-    "seed": 1000080,
-    "fight": 131,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 15,
-     "foeHpLost": 140
-    },
-    "wider": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 15,
-     "foeHpLost": 140
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 41/70, coin 128, deck 13, parts: Folded Deck, Night Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #8 (1): Gain 5 Block.\n  Bail Out #14 (1): Gain 11 Block.\n  Ollie #2 (1): +6 to the line.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Brace #8\n  3. play Bail Out #14\n  4. play Ollie #2\n  5. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000080, its fight 132: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player won in 12 turns, and a player 5 times as wide won in 12 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000094",
-    "seed": 1000094,
-    "fight": 154,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 140
-    },
-    "wider": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 140
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 40/70, coin 102, deck 10, parts: Cracked Deck, Toe Caps, Folded Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 9 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 9.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #4 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Ollie #5 (1): +6 to the line.\n  Brace #8 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #4\n  3. play Ollie #3\n  4. play Ollie #5\n  5. play Brace #8\n  6. End turn: they close in for 2, and you take 9.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000094, its fight 155: from its turn 2 (the hero at 40 of the 40 health he began it with) the strongest player won in 12 turns, and a player 5 times as wide won in 12 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000101",
-    "seed": 1000101,
-    "fight": 159,
-    "case": "a1_walker",
-    "name": "The Walking Cathedral",
-    "tier": "elite",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 7,
-     "end": "won",
-     "hpLost": 4,
-     "foeHpLost": 60
-    },
-    "wider": {
-     "turns": 7,
-     "end": "won",
-     "hpLost": 4,
-     "foeHpLost": 60
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 8 (hard). Health 39/70, coin 78, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 60/72, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 3x3\nLand on the 1 standing to win the fight.\nIncoming: 9, 9 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 11.\nHand:\n  Brace+ #7 (1): Gain 5 Block. Draw 1 card.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #4 (1): +6 to the line.\n  Bail Out #12 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace+ #7\n  2. play Boneless #10\n  3. play Brace+ #6\n  4. play Ollie #4\n  5. play Bail Out #12\n  6. End turn: they close in for 2, and you take 11.",
-    "says": "The Walking Cathedral in the first-time player's run, seed 1000101, its fight 160: from its turn 2 (the hero at 39 of the 41 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000108",
-    "seed": 1000108,
-    "fight": 166,
-    "case": "a2_gap",
-    "name": "The Flyover",
-    "tier": "normal",
-    "act": 2,
-    "turn": 2,
-    "player": {
-     "turns": 2,
-     "end": "lost",
-     "hpLost": 5,
-     "foeHpLost": 4
-    },
-    "wider": {
-     "turns": 2,
-     "end": "lost",
-     "hpLost": 5,
-     "foeHpLost": 4
-    },
-    "fault": "lost",
-    "why": [],
-    "board": "Act 2, day 7 (hard). Health 5/70, coin 131, deck 10, parts: Patchwork Deck, Night Wheels, Cracked Deck, Shrine Nose, Trench Wheels\nThe Flyover, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Front Trooper 1: health 14/18, Block 0, The Levy (Its hits are 1 more for each other Front Trooper standing); intends Bayonet 8\n  Front Trooper 2: health 18/18, Block 0, The Levy (Its hits are 1 more for each other Front Trooper standing); intends Bayonet 8\n  Front Trooper 3: health 18/18, Block 0, The Levy (Its hits are 1 more for each other Front Trooper standing); intends Bayonet 8\nLand on the 3 standing to win the fight.\nIncoming: 24, 24 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and flips.\n  End turn: they close in for 2, and you take 26.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace+ #8 (1): Gain 5 Block. Draw 1 card.\n  Brace+ #9 (1): Gain 5 Block. Draw 1 card.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #4 (1): +6 to the line.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace+ #8\n  3. play Brace+ #9\n  4. play Boneless #10\n  5. play Ollie #4\n  6. End turn: they close in for 2, and you take 26.",
-    "says": "The Flyover in the first-time player's run, seed 1000108, its fight 167: from its turn 2 (the hero at 5 of the 12 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000115",
-    "seed": 1000115,
-    "fight": 183,
-    "case": "a3_oath",
-    "name": "The Oathless",
-    "tier": "elite",
-    "act": 3,
-    "turn": 2,
-    "player": {
-     "turns": 8,
-     "end": "won",
-     "hpLost": 1,
-     "foeHpLost": 94
-    },
-    "wider": {
-     "turns": 8,
-     "end": "won",
-     "hpLost": 1,
-     "foeHpLost": 94
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 3, day 8 (hard). Health 27/70, coin 105, deck 13, parts: Cracked Deck, Patchwork Deck, Trench Wheels, Shrine Nose, Bell-Metal Bearings, Night Wheels\nThe Oathless, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Oathless Knight: health 94/110, Block 0, Oathbreaker (His Great Swing hits 3 more each time he swings it), Sworn to Collect (His hits are 3 more for each debt you owe); intends Great Swing 18 (3 more for each debt you owe)\nLand on the 1 standing to win the fight.\nIncoming: 18, 18 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and grinds.\n  End turn: they close in for 2, and you take 20.\nHand:\n  Sign Here #16 (0): The Catch's Bailiff walks in for this fight. Draw 2 cards. Exhaust.\n  Hardflip #14 (1): +6 to the line. A flip and a grind. Gain 3 Block.\n  Brace+ #9 (1): Gain 5 Block. Draw 1 card.\n  Fifty-Fifty #13 (1): +5 to the line. A grind. Gain 5 Block.\n  Brace+ #7 (1): Gain 5 Block. Draw 1 card.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Sign Here #16\n  2. play Hardflip #14\n  3. play Brace+ #9\n  4. play Fifty-Fifty #13\n  5. play Brace+ #7\n  6. End turn: they close in for 2, and you take 20.",
-    "says": "The Oathless in the first-time player's run, seed 1000115, its fight 184: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player won in 8 turns, and a player 5 times as wide won in 8 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000122",
-    "seed": 1000122,
-    "fight": 194,
-    "case": "a2_pots",
-    "name": "The Field Kitchen",
-    "tier": "normal",
-    "act": 2,
-    "turn": 2,
-    "player": {
-     "turns": 5,
-     "end": "lost",
-     "hpLost": 9,
-     "foeHpLost": 45
-    },
-    "wider": {
-     "turns": 5,
-     "end": "lost",
-     "hpLost": 9,
-     "foeHpLost": 45
-    },
-    "fault": "lost",
-    "why": [],
-    "board": "Act 2, day 6 (hard). Health 9/70, coin 70, deck 12, parts: Slate Tape, Patchwork Deck, Organ Trucks, Trench Wheels, Night Wheels\nThe Field Kitchen, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Greedygut: health 36/36, Block 0; intends Take a Bite: 10 damage and mends 0\n  Crawler: health 8/9, Block 0; intends More Come: 2 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\nLand on the 2 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and flips.\n  Grabbed: you cannot ride, and you land on the grabber.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Crooked Grind #12 (2): +8 to the line. Two grinds. Gain 8 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #8 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Ollie #5\n  2. play Ollie #3\n  3. play Crooked Grind #12\n  4. play Brace #8\n  5. End turn: they close in for 2, and you take 14.",
-    "says": "The Field Kitchen in the first-time player's run, seed 1000122, its fight 195: from its turn 2 (the hero at 9 of the 9 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player won in 5 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000129",
-    "seed": 1000129,
-    "fight": 200,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 15,
-     "foeHpLost": 136
-    },
-    "wider": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 15,
-     "foeHpLost": 136
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 33/70, coin 110, deck 12, parts: Cracked Deck, Night Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #3 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\nWindow: empty\nDraw pile: 7 (7 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Brace+ #6\n  2. play Ollie #3\n  3. play Brace #9\n  4. play Ollie #4\n  5. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000129, its fight 201: from its turn 2 (the hero at 33 of the 33 health he began it with) the strongest player won in 10 turns, and a player 5 times as wide won in 10 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000136",
-    "seed": 1000136,
-    "fight": 215,
-    "case": "a3_oath",
-    "name": "The Oathless",
-    "tier": "elite",
-    "act": 3,
-    "turn": 2,
-    "player": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 1,
-     "foeHpLost": 101
-    },
-    "wider": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 1,
-     "foeHpLost": 101
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 3, day 5 (hard). Health 45/70, coin 48, deck 15, parts: Toe Caps, Folded Deck, Trench Wheels, Night Wheels, Cracked Deck, Bell-Metal Bearings\nThe Oathless, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Oathless Knight: health 101/110, Block 0, Oathbreaker (His Great Swing hits 3 more each time he swings it), Sworn to Collect (His hits are 3 more for each debt you owe); intends Great Swing 18 (3 more for each debt you owe)\nLand on the 1 standing to win the fight.\nIncoming: 18, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and grinds.\n  End turn: they close in for 2, and you take 17.\nHand:\n  Sign Here #18 (0): The Catch's Bailiff walks in for this fight. Draw 2 cards. Exhaust.\n  Crooked Grind #17 (2): +8 to the line. Two grinds. Gain 8 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace+ #7 (1): Gain 5 Block. Draw 1 card.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Bail Out #13 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 4 (4 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Sign Here #18\n  2. play Crooked Grind #17\n  3. play Brace+ #7\n  4. play Brace+ #6\n  5. play Bail Out #13\n  6. End turn: they close in for 2, and you take 17.",
-    "says": "The Oathless in the first-time player's run, seed 1000136, its fight 216: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player won in 10 turns, and a player 5 times as wide won in 10 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000143",
-    "seed": 1000143,
-    "fight": 220,
-    "case": "a1_sacks",
-    "name": "Pressed Men",
+    "fight": 35,
+    "case": "a1_bells",
+    "name": "The Bell Tower",
     "tier": "normal",
     "act": 1,
     "turn": 1,
     "player": {
      "turns": 1,
      "end": "lost",
-     "hpLost": 6,
-     "foeHpLost": 18
+     "hpLost": 1,
+     "foeHpLost": 2
     },
     "wider": {
      "turns": 1,
      "end": "lost",
-     "hpLost": 6,
-     "foeHpLost": 18
+     "hpLost": 1,
+     "foeHpLost": 2
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 8 (hard). Health 6/70, coin 113, deck 10, parts: Toe Caps, Night Wheels, Brass Kicktail, Organ Trucks\nPressed Men, turn 1\nYou: Energy 3/3, Block 3\nEnemies:\n  Trooper 1: health 13/13, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Bayonet 6 (whatever your Block doesn't stop, you lose in coin)\n  Trooper 2: health 13/13, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Bayonet 6 (whatever your Block doesn't stop, you lose in coin)\n  Sergeant: health 28/28, Block 0, The Levy (Its hits are 1 more for each Trooper standing); intends Shakedown 8 (whatever your Block doesn't stop, you lose in coin)\nTrooper: “Hand over the bag, miss.”\nLand on the 3 standing to win the fight.\nIncoming: 20, 19 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #2 (1): +6 to the line.\n  Ollie #4 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #2\n  3. play Ollie #4\n  4. play Ollie #3\n  5. End turn: they close in for 2, and you take 19.",
-    "says": "Pressed Men in the first-time player's run, seed 1000143, its fight 221: from its turn 1 (the hero at 6 of the 6 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 6 (hard). Health 1/70, coin 39, deck 10, parts: Folded Deck, Night Wheels\nAn Attendant: “This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment?”\nLord Alabaster: “Please get off. You're standing on my collection.”\nScuff: “I'm not taking anything. I'm only skating it.”\nLord Alabaster: “Your wheels are wearing it away.”\nThe Bell Tower, turn 1\nYou: Energy 3/3, Block 0\nEnemies:\n  Trooper 1: health 18/18, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Bayonet 6 (whatever your Block doesn't stop, you also lose in coin)\n  Trooper 2: health 18/18, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Bayonet 6 (whatever your Block doesn't stop, you also lose in coin)\n  Sergeant: health 39/39, Block 0, The Levy (Its hits are 1 more for each Trooper standing); intends Shakedown 9 (whatever your Block doesn't stop, you also lose in coin)\nScuff: “There's a ramp of old bells at the top of this tower. Ring them all on your way down.”\nLand on the 3 standing to win the fight.\nIncoming: 21, 21 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a ramp, for flips.\n  End turn: they close in for 2, and you take 23.\nHand:\n  Brace #7 (1): Gain 5 Block.\n  Ollie #2 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #3 (1): +6 to the line.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Brace #7\n  2. play Ollie #2\n  3. play Ollie #3\n  4. play Nose Grab #9\n  5. End turn: they close in for 2, and you take 23.",
+    "says": "The Bell Tower in the first-time player's run, seed 1000038, its fight 36: from its turn 1 (the hero at 1 of the 1 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
    },
    {
-    "run": "the first-time player's run, seed 1000150",
-    "seed": 1000150,
-    "fight": 231,
-    "case": "a2_pots",
-    "name": "The Field Kitchen",
+    "run": "the first-time player's run, seed 1000045",
+    "seed": 1000045,
+    "fight": 42,
+    "case": "a2_bowl",
+    "name": "The Crater",
     "tier": "normal",
     "act": 2,
     "turn": 2,
     "player": {
      "turns": 8,
      "end": "won",
-     "hpLost": 3,
-     "foeHpLost": 79
+     "hpLost": 17,
+     "foeHpLost": 186
     },
     "wider": {
      "turns": 8,
      "end": "won",
-     "hpLost": 3,
-     "foeHpLost": 79
+     "hpLost": 17,
+     "foeHpLost": 186
     },
     "fault": "none",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "grind",
-      "times": 2,
-      "high": 2
-     }
-    ],
-    "board": "Act 2, day 7 (hard). Health 4/70, coin 131, deck 11, parts: Wire Pads, Toe Caps, Night Wheels, Trench Wheels, Organ Trucks\nThe Field Kitchen, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Greedygut: health 36/36, Block 0; intends Take a Bite: 10 damage and mends 0\n  Crawler: health 4/9, Block 0; intends More Come: 2 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\nLand on the 2 standing to win the fight.\nIncoming: 12, 11 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and flips.\n  Grabbed: you cannot ride, and you land on the grabber.\n  End turn: they close in for 2, and you take 11.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Brace+ #7 (1): Gain 5 Block. Draw 1 card.\n  Lockdown #13 (1): +3 to the line. A grind and a Hands. Gain 5 Block.\n  Ollie #5 (1): +6 to the line.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Brace+ #6\n  3. play Brace+ #7\n  4. play Lockdown #13\n  5. play Ollie #5\n  6. End turn: they close in for 2, and you take 11.",
-    "says": "The Field Kitchen in the first-time player's run, seed 1000150, its fight 232: from its turn 2 (the hero at 4 of the 4 health he began it with) the strongest player won in 8 turns, and a player 5 times as wide won in 8 turns"
+    "why": [],
+    "board": "Act 2, day 5 (hard). Health 55/70, coin 17, deck 13, parts: Wire Pads, Patchwork Deck, Toe Caps, Trench Wheels\nThe Crater, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Crater Attendant 1: health 90/96, Block 0; intends Rope It Off: 11 damage and stops you playing grinds next turn\n  Crater Attendant 2: health 96/96, Block 0; intends Rope It Off: 11 damage and stops you playing grinds next turn\nLand on the 2 standing to win the fight.\nIncoming: 22, 21 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a bowl, for spins and grinds.\n  End turn: they close in for 2, and you take 21.\nHand:\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Boardslide #15 (1): +4 to the line. A grind. Gain 6 Block.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Brace+ #6\n  2. play Nose Grab #9\n  3. play Ollie 180 #4\n  4. play Boardslide #15\n  5. End turn: they close in for 2, and you take 21.",
+    "says": "The Crater in the first-time player's run, seed 1000045, its fight 43: from its turn 2 (the hero at 55 of the 55 health he began it with) the strongest player won in 8 turns, and a player 5 times as wide won in 8 turns"
    },
    {
-    "run": "the first-time player's run, seed 1000157",
-    "seed": 1000157,
-    "fight": 236,
+    "run": "the first-time player's run, seed 1000052",
+    "seed": 1000052,
+    "fight": 48,
+    "case": "a1_marble",
+    "name": "The Nave",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 48
+    },
+    "wider": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 48
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 1/70, coin 93, deck 11, parts: Organ Trucks, Night Wheels\nThe Nave, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Attendant 1: health 19/29, Block 0; intends Rope Off: 6 damage and stops you playing grinds next turn\n  Attendant 2: health 29/29, Block 0; intends Rope Off: 6 damage and stops you playing grinds next turn\nLand on the 2 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a floor, for spins and flips.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie #3 (1): +6 to the line.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie #3\n  4. play Ollie Flip+ #5\n  5. End turn: they close in for 2, and you take 14.",
+    "says": "The Nave in the first-time player's run, seed 1000052, its fight 49: from its turn 2 (the hero at 1 of the 1 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000059",
+    "seed": 1000059,
+    "fight": 54,
     "case": "a1_boss",
     "name": "The Pay Wagon",
     "tier": "boss",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 130
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 22,
+     "foeHpLost": 107
     },
     "wider": {
-     "turns": 10,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 130
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 22,
+     "foeHpLost": 107
     },
-    "fault": "none",
+    "fault": "lost",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 27/70, coin 65, deck 11, parts: Brass Kicktail, Night Wheels, Folded Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 104/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Boardslide #12 (1): +4 to the line. A grind. Gain 6 Block.\n  Brace #7 (1): Gain 5 Block.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Ollie #5 (1): +6 to the line.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Boardslide #12\n  2. play Brace #7\n  3. play Brace #8\n  4. play Ollie #3\n  5. play Ollie #5\n  6. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000157, its fight 237: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player won in 10 turns, and a player 5 times as wide won in 10 turns"
+    "board": "Act 1, day 10 (hard). Health 22/70, coin 73, deck 11, parts: Marble Bearings, Night Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 178/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Brace #6 (1): Gain 5 Block.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Nose Grab #9\n  3. play Brace #6\n  4. play Ollie Flip+ #5\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000059, its fight 55: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
    },
    {
-    "run": "the first-time player's run, seed 1000164",
-    "seed": 1000164,
-    "fight": 242,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 7,
-     "foeHpLost": 136
-    },
-    "wider": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 7,
-     "foeHpLost": 136
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 38/70, coin 87, deck 11, parts: Marble Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #4 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Crooked Grind #12 (2): +8 to the line. Two grinds. Gain 8 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Brace+ #6\n  3. play Ollie #4\n  4. play Brace #9\n  5. play Crooked Grind #12\n  6. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000164, its fight 243: from its turn 2 (the hero at 38 of the 38 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000171",
-    "seed": 1000171,
-    "fight": 255,
-    "case": "a2_road",
-    "name": "The Teeming, Grown",
+    "run": "the first-time player's run, seed 1000066",
+    "seed": 1000066,
+    "fight": 58,
+    "case": "a1_example",
+    "name": "The Provost",
     "tier": "elite",
-    "act": 2,
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 9,
+     "foeHpLost": 71
+    },
+    "wider": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 9,
+     "foeHpLost": 71
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 6 (hard). Health 9/70, coin 55, deck 10, parts: Folded Deck\nThe Provost, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Provost: health 69/87, Block 0, Reloads (Its pistol hits 4 more each time it fires); intends Pistol 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  Whistled: you cannot ride this turn.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Brace #6 (1): Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Nose Grab #9\n  2. play Brace #6\n  3. play Brace #7\n  4. play Ollie Flip+ #5\n  5. End turn: they close in for 2, and you take 19.",
+    "says": "The Provost in the first-time player's run, seed 1000066, its fight 59: from its turn 2 (the hero at 9 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000073",
+    "seed": 1000073,
+    "fight": 63,
+    "case": "a1_example",
+    "name": "The Provost",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 3,
+     "foeHpLost": 84
+    },
+    "wider": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 3,
+     "foeHpLost": 84
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 7 (hard). Health 9/70, coin 49, deck 11, parts: Folded Deck\nThe Provost, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Provost: health 66/87, Block 0, Reloads (Its pistol hits 4 more each time it fires); intends Pistol 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  Whistled: you cannot ride this turn.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Boardslide #12 (1): +4 to the line. A grind. Gain 6 Block.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Nose Grab #9\n  2. play Boneless #10\n  3. play Five-O #8\n  4. play Boardslide #12\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Provost in the first-time player's run, seed 1000073, its fight 64: from its turn 2 (the hero at 9 of the 14 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000080",
+    "seed": 1000080,
+    "fight": 69,
+    "case": "a1_orders",
+    "name": "The Unbending",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 8,
+     "end": "won",
+     "hpLost": 21,
+     "foeHpLost": 89
+    },
+    "wider": {
+     "turns": 8,
+     "end": "won",
+     "hpLost": 21,
+     "foeHpLost": 89
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 22/70, coin 94, deck 13, parts: Folded Deck\nThe Unbending, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Unbending Captain: health 89/101, Block 14, Unbending (Its Great Hammer hits 4 more each time it swings); intends Great Hammer 19\nLand on the 1 standing to win the fight.\nIncoming: 19, 19 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a stair set, for Hands and flips.\n  End turn: they close in for 2, and you take 21.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Scout #13 (0): Draw 2 cards.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #6 (1): Gain 5 Block.\n  Scout #12 (0): Draw 2 cards.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Scout #13\n  3. play Boneless #10\n  4. play Brace #6\n  5. play Scout #12\n  6. End turn: they close in for 2, and you take 21.",
+    "says": "The Unbending in the first-time player's run, seed 1000080, its fight 70: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player won in 8 turns, and a player 5 times as wide won in 8 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000087",
+    "seed": 1000087,
+    "fight": 74,
+    "case": "a1_example",
+    "name": "The Provost",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 95
+    },
+    "wider": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 95
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 7 (hard). Health 29/70, coin 72, deck 11, parts: Folded Deck\nThe Provost, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Provost: health 77/87, Block 0, Reloads (Its pistol hits 4 more each time it fires); intends Pistol 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  Whistled: you cannot ride this turn.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Brace #7 (1): Gain 5 Block.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Rail Ride #12 (0): +2 to the line. A grind. Gain 3 Block.\n  Ollie #3 (1): +6 to the line.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie 180 #4\n  2. play Brace #7\n  3. play Nose Grab #9\n  4. play Rail Ride #12\n  5. play Ollie #3\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Provost in the first-time player's run, seed 1000087, its fight 75: from its turn 2 (the hero at 29 of the 30 health he began it with) the strongest player won in 6 turns, and a player 5 times as wide won in 6 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000094",
+    "seed": 1000094,
+    "fight": 77,
+    "case": "a1_example",
+    "name": "The Provost",
+    "tier": "elite",
+    "act": 1,
     "turn": 2,
     "player": {
      "turns": 4,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 48
+     "end": "lost",
+     "hpLost": 16,
+     "foeHpLost": 49
     },
     "wider": {
      "turns": 4,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 48
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 2, day 8 (hard). Health 22/70, coin 59, deck 13, parts: Toe Caps, Shrine Nose, Trench Wheels, Folded Deck, Organ Trucks\nThe Teeming, Grown, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Gorged Crawler: health 30/30, Block 0, Gorging (Each bite of its Gnaw is 1 more each time it gnaws); intends Brood: 4 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\n  Crawler: health 9/9, Block 0; intends More Come: 2 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\nLand on the 2 standing to win the fight.\nIncoming: 6, 5 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a floor, for spins and grinds.\n  End turn: they close in for 2, and you take 5.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Brace #9 (1): Gain 5 Block.\n  Scout #15 (0): Draw 2 cards.\n  Scout #12 (0): Draw 2 cards.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Brace #9\n  3. play Scout #15\n  4. play Scout #12\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 5.",
-    "says": "The Teeming, Grown in the first-time player's run, seed 1000171, its fight 256: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000178",
-    "seed": 1000178,
-    "fight": 261,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 34,
-     "foeHpLost": 134
-    },
-    "wider": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 34,
-     "foeHpLost": 134
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 35/70, coin 92, deck 10, parts: Wire Pads, Slate Tape, Organ Trucks\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 11.\nHand:\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #2 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace+ #6\n  2. play Ollie #2\n  3. play Brace #9\n  4. play Boneless #10\n  5. play Brace #7\n  6. End turn: they close in for 1, and you take 11.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000178, its fight 262: from its turn 2 (the hero at 35 of the 35 health he began it with) the strongest player won in 12 turns, and a player 5 times as wide won in 12 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000185",
-    "seed": 1000185,
-    "fight": 266,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 19,
-     "foeHpLost": 140
-    },
-    "wider": {
-     "turns": 12,
-     "end": "won",
-     "hpLost": 19,
-     "foeHpLost": 140
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 40/70, coin 84, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace+ #7 (1): Gain 5 Block. Draw 1 card.\n  Bail Out #12 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #4\n  3. play Brace+ #7\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000185, its fight 267: from its turn 2 (the hero at 40 of the 40 health he began it with) the strongest player won in 12 turns, and a player 5 times as wide won in 12 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000192",
-    "seed": 1000192,
-    "fight": 273,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 11,
      "end": "lost",
-     "hpLost": 41,
-     "foeHpLost": 118
+     "hpLost": 16,
+     "foeHpLost": 49
     },
-    "wider": {
-     "turns": 11,
-     "end": "lost",
-     "hpLost": 41,
-     "foeHpLost": 118
-    },
-    "fault": "soft-lock",
+    "fault": "lost",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 41/70, coin 79, deck 10, parts: Organ Trucks\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #3 (1): +6 to the line.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Boneless #10\n  3. play Ollie #5\n  4. play Ollie #3\n  5. End turn: they close in for 2, and you take 12.",
-    "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000192, its fight 274: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player won in 11 turns. No play wins it from there"
+    "board": "Act 1, day 5 (hard). Health 16/70, coin 35, deck 10, parts: Cracked Deck\nThe Provost, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Provost: health 81/87, Block 0, Reloads (Its pistol hits 4 more each time it fires); intends Pistol 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  Whistled: you cannot ride this turn.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Brace #6 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Ollie #2 (1): +6 to the line.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #6\n  2. play Ollie #3\n  3. play Ollie #2\n  4. play Ollie Flip+ #5\n  5. play Ollie 180 #4\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Provost in the first-time player's run, seed 1000094, its fight 78: from its turn 2 (the hero at 16 of the 16 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
    },
    {
-    "run": "the first-time player's run, seed 1000199",
-    "seed": 1000199,
-    "fight": 279,
-    "case": "a1_boss",
-    "name": "The Pay Wagon",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 5,
-     "foeHpLost": 136
-    },
-    "wider": {
-     "turns": 11,
-     "end": "won",
-     "hpLost": 5,
-     "foeHpLost": 136
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 10 (hard). Health 29/70, coin 121, deck 11, parts: Marble Bearings, Toe Caps, Folded Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round), Paymaster (It pays each Trooper it calls 13 of its own health); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 9 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 9.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #2 (1): +6 to the line.\nWindow: empty\nDraw pile: 6 (6 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #4\n  3. play Brace #9\n  4. play Brace+ #6\n  5. play Ollie #2\n  6. End turn: they close in for 2, and you take 9.",
-    "says": "The Pay Wagon in the first-time player's run, seed 1000199, its fight 280: from its turn 2 (the hero at 29 of the 29 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000206",
-    "seed": 1000206,
-    "fight": 284,
+    "run": "the first-time player's run, seed 1000101",
+    "seed": 1000101,
+    "fight": 82,
     "case": "a1_walker",
     "name": "The Walking Cathedral",
     "tier": "elite",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 9,
-     "end": "won",
-     "hpLost": 11,
-     "foeHpLost": 60
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 24,
+     "foeHpLost": 75
     },
     "wider": {
-     "turns": 9,
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 24,
+     "foeHpLost": 75
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 24/70, coin 87, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 101/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Bail Out #12 (1): Gain 11 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Brace+ #6\n  3. play Ollie 180 #4\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 14.",
+    "says": "The Walking Cathedral in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000108",
+    "seed": 1000108,
+    "fight": 84,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 11,
      "end": "won",
-     "hpLost": 11,
-     "foeHpLost": 60
+     "hpLost": 20,
+     "foeHpLost": 217
+    },
+    "wider": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 20,
+     "foeHpLost": 217
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 8 (hard). Health 32/70, coin 62, deck 10, parts: Patchwork Deck\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 60/72, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 3x3\nLand on the 1 standing to win the fight.\nIncoming: 9, 9 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 11.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #5\n  3. play Brace #9\n  4. play Boneless #10\n  5. End turn: they close in for 2, and you take 11.",
-    "says": "The Walking Cathedral in the first-time player's run, seed 1000206, its fight 285: from its turn 2 (the hero at 32 of the 34 health he began it with) the strongest player won in 9 turns, and a player 5 times as wide won in 9 turns"
+    "board": "Act 1, day 10 (hard). Health 58/70, coin 38, deck 10, parts: Patchwork Deck, Night Wheels, Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 181/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #2 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #2\n  3. play Ollie #3\n  4. play Brace+ #6\n  5. play Ollie 180 #4\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000108, its fight 85: from its turn 2 (the hero at 58 of the 60 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000115",
+    "seed": 1000115,
+    "fight": 90,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 37,
+     "foeHpLost": 230
+    },
+    "wider": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 37,
+     "foeHpLost": 230
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 45/70, coin 1, deck 10, parts: Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Mixtape #12 (0): Draw 1 card. Gain 1 energy.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie Flip+ #5\n  2. play Mixtape #12\n  3. play Boneless #10\n  4. play Nose Grab #9\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000115, its fight 91: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000122",
+    "seed": 1000122,
+    "fight": 100,
+    "case": "a2_hunt",
+    "name": "The Huntsman",
+    "tier": "elite",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 22,
+     "foeHpLost": 214
+    },
+    "wider": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 22,
+     "foeHpLost": 214
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 2, day 5 (hard). Health 22/70, coin 36, deck 12, parts: Slate Tape, Toe Caps, Organ Trucks, Trench Wheels, Wire Pads\nThe Huntsman, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  The Huntsman: health 432/432, Block 0, Bloodied Knife (His Trophy Knife hits 8 more each time he uses it); intends Trophy Knife 29\nLand on the 1 standing to win the fight.\nIncoming: 29, 29 after Block if you ride on\nThe line: Five-O 2, Crooked Grind 8. 10 in tricks.\n  The bar: two grinds.\n  Grip: 1.\n  Closing in: the next hit is 3, 1 turn since you landed.\n  The spot: a floor, for spins and Hands.\n  Ride on: you take 29 and spend 1 Grip. Decay takes a grind.\nHand:\n  Late Flip #13 (0): +4 to the line. A flip. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Crooked Grind #12 (2): +8 to the line. Two grinds. Gain 8 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Late Flip #13\n  2. play Ollie 180 #4\n  3. play Crooked Grind #12\n  4. play Boneless #10\n  5. Land on The Huntsman: 10 × 1.5 = 15. The Huntsman stands at 417.\n  6. Ride on: you take 29 and spend 1 Grip. Decay takes a grind.",
+    "says": "The Huntsman in the first-time player's run, seed 1000122, its fight 101: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000129",
+    "seed": 1000129,
+    "fight": 106,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 206
+    },
+    "wider": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 206
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 47/70, coin 92, deck 12, parts: Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 188/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Late Flip #12 (0): +4 to the line. A flip. Draw 1 card.\n  Ollie #2 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie #3 (1): +6 to the line.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Exhausted: 0.\nActions:\n  1. play Late Flip #12\n  2. play Ollie #2\n  3. play Brace+ #6\n  4. play Ollie #3\n  5. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000129, its fight 107: from its turn 2 (the hero at 47 of the 47 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000136",
+    "seed": 1000136,
+    "fight": 113,
+    "case": "a2_first_swarm",
+    "name": "The Teeming",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 5,
+     "foeHpLost": 156
+    },
+    "wider": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 5,
+     "foeHpLost": 156
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 2, day 1 (hard). Health 65/70, coin 122, deck 13, parts: Toe Caps, Folded Deck, Trench Wheels\nThe Teeming, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Crawler 1: health 21/27, Block 0; intends More Come: 3 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\n  Crawler 2: health 27/27, Block 0; intends More Come: 3 damage, no Crawlers arrive and takes the spot's bonus for the rest of this fight\n  Crawler 3: health 27/27, Block 0; intends More Come: 3 damage, no Crawlers arrive and takes the spot's bonus for the rest of this fight\nLand on the 3 standing to win the fight.\nIncoming: 9, 8 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a ramp, for flips and grinds.\n  End turn: they close in for 2, and you take 8.\nHand:\n  Fifty-Fifty #14 (1): +5 to the line. A grind. Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Bail Out #12 (1): Gain 11 Block.\n  Ollie #2 (1): +6 to the line.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Fifty-Fifty #14\n  2. play Bail Out #12\n  3. play Ollie #2\n  4. play Ollie Flip+ #5\n  5. End turn: they close in for 2, and you take 8.",
+    "says": "The Teeming in the first-time player's run, seed 1000136, its fight 114: from its turn 2 (the hero at 65 of the 65 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000143",
+    "seed": 1000143,
+    "fight": 117,
+    "case": "a1_bridge",
+    "name": "The Closed Bridge",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 43
+    },
+    "wider": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 43
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 7 (hard). Health 6/70, coin 71, deck 10, parts: Toe Caps, Night Wheels, Brass Kicktail\nThe Closed Bridge, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Unbending Sentry: health 43/56, Block 12; intends Hammer 13\nLand on the 1 standing to win the fight.\nIncoming: 13, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and flips.\n  End turn: they close in for 2, and you take 12.\nHand:\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #2 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Nose Grab #9\n  2. play Ollie #2\n  3. play Brace #7\n  4. play Boneless #10\n  5. End turn: they close in for 2, and you take 12.",
+    "says": "The Closed Bridge in the first-time player's run, seed 1000143, its fight 118: from its turn 2 (the hero at 6 of the 6 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000150",
+    "seed": 1000150,
+    "fight": 124,
+    "case": "a2_first_swarm",
+    "name": "The Teeming",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 96
+    },
+    "wider": {
+     "turns": 3,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 96
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 2, day 1 (hard). Health 63/70, coin 204, deck 11, parts: Wire Pads, Toe Caps, Night Wheels, Patchwork Deck, Trench Wheels\nThe Teeming, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  Crawler 1: health 15/27, Block 0; intends More Come: 3 damage, 1 Crawler arrives and takes the spot's bonus for the rest of this fight\n  Crawler 2: health 27/27, Block 0; intends More Come: 3 damage, no Crawlers arrive and takes the spot's bonus for the rest of this fight\n  Crawler 3: health 27/27, Block 0; intends More Come: 3 damage, no Crawlers arrive and takes the spot's bonus for the rest of this fight\nLand on the 3 standing to win the fight.\nIncoming: 9, 8 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a ramp, for flips and grinds.\n  End turn: they close in for 2, and you take 8.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Brace #6 (1): Gain 5 Block.\n  Crooked Grind #12 (2): +8 to the line. Two grinds. Gain 8 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Ollie Flip+ #5\n  3. play Nose Grab #9\n  4. play Brace #6\n  5. play Crooked Grind #12\n  6. End turn: they close in for 2, and you take 8.",
+    "says": "The Teeming in the first-time player's run, seed 1000150, its fight 125: from its turn 2 (the hero at 63 of the 63 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000157",
+    "seed": 1000157,
+    "fight": 129,
+    "case": "a1_orders",
+    "name": "The Unbending",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 19,
+     "foeHpLost": 46
+    },
+    "wider": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 19,
+     "foeHpLost": 46
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 19/70, coin 47, deck 11, parts: Brass Kicktail, Night Wheels\nThe Unbending, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Unbending Captain: health 83/101, Block 14, Unbending (Its Great Hammer hits 4 more each time it swings); intends Great Hammer 19\nLand on the 1 standing to win the fight.\nIncoming: 19, 19 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a stair set, for Hands and flips.\n  End turn: they close in for 2, and you take 21.\nHand:\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Ollie #3 (1): +6 to the line.\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie 180 #4\n  2. play Ollie #3\n  3. play Ollie #2\n  4. play Five-O #8\n  5. play Boneless #10\n  6. End turn: they close in for 2, and you take 21.",
+    "says": "The Unbending in the first-time player's run, seed 1000157, its fight 130: from its turn 2 (the hero at 19 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000164",
+    "seed": 1000164,
+    "fight": 135,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 10,
+     "end": "won",
+     "hpLost": 35,
+     "foeHpLost": 228
+    },
+    "wider": {
+     "turns": 10,
+     "end": "won",
+     "hpLost": 35,
+     "foeHpLost": 228
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 36/70, coin 90, deck 11, parts: Marble Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 192/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Five-O #8\n  2. play Ollie #3\n  3. play Brace+ #6\n  4. play Ollie 180 #4\n  5. play Nose Grab #9\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000164, its fight 136: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player won in 10 turns, and a player 5 times as wide won in 10 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000171",
+    "seed": 1000171,
+    "fight": 143,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 10,
+     "end": "lost",
+     "hpLost": 26,
+     "foeHpLost": 171
+    },
+    "wider": {
+     "turns": 10,
+     "end": "lost",
+     "hpLost": 26,
+     "foeHpLost": 171
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 26/70, coin 107, deck 11, parts: Toe Caps\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 3\nEnemies:\n  The Pay Wagon: health 190/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 15 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 15.\nHand:\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #3 (1): +6 to the line.\n  Brace #6 (1): Gain 5 Block.\n  Brace #7 (1): Gain 5 Block.\n  Scout #12 (0): Draw 2 cards.\nWindow: empty\nDraw pile: 6 (6 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Brace #6\n  3. play Brace #7\n  4. play Scout #12\n  5. End turn: they close in for 1, and you take 15.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000171, its fight 144: from its turn 2 (the hero at 26 of the 26 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000178",
+    "seed": 1000178,
+    "fight": 151,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 10,
+     "end": "lost",
+     "hpLost": 45,
+     "foeHpLost": 155
+    },
+    "wider": {
+     "turns": 10,
+     "end": "lost",
+     "hpLost": 45,
+     "foeHpLost": 155
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 45/70, coin 127, deck 10, parts: Wire Pads\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 182/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Brace #6 (1): Gain 5 Block.\n  Ollie #2 (1): +6 to the line.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #6\n  2. play Ollie #2\n  3. play Nose Grab #9\n  4. play Boneless #10\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000178, its fight 152: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000185",
+    "seed": 1000185,
+    "fight": 156,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 52,
+     "foeHpLost": 190
+    },
+    "wider": {
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 52,
+     "foeHpLost": 190
+    },
+    "fault": "soft-lock",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.",
+    "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there"
+   },
+   {
+    "run": "the first-time player's run, seed 1000192",
+    "seed": 1000192,
+    "fight": 162,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 23,
+     "foeHpLost": 118
+    },
+    "wider": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 23,
+     "foeHpLost": 118
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 23/70, coin 64, deck 10, parts: Organ Trucks, Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Ollie #2 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Nose Grab #9\n  2. play Ollie #2\n  3. play Boneless #10\n  4. play Ollie Flip+ #5\n  5. End turn: they close in for 2, and you take 19.",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000192, its fight 163: from its turn 2 (the hero at 23 of the 23 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000199",
+    "seed": 1000199,
+    "fight": 168,
+    "case": "a1_orders",
+    "name": "The Unbending",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 25,
+     "foeHpLost": 34
+    },
+    "wider": {
+     "turns": 5,
+     "end": "lost",
+     "hpLost": 25,
+     "foeHpLost": 34
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 25/70, coin 157, deck 11, parts: Marble Bearings\nThe Unbending, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Unbending Captain: health 93/101, Block 14, Unbending (Its Great Hammer hits 4 more each time it swings); intends Great Hammer 19\nLand on the 1 standing to win the fight.\nIncoming: 19, 19 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a stair set, for Hands and flips.\n  End turn: they close in for 2, and you take 21.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Ollie #1 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #7 (1): Gain 5 Block.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Ollie #1\n  3. play Boneless #10\n  4. play Brace #7\n  5. play Nose Grab #9\n  6. End turn: they close in for 2, and you take 21.",
+    "says": "The Unbending in the first-time player's run, seed 1000199, its fight 169: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000206",
+    "seed": 1000206,
+    "fight": 171,
+    "case": "a1_example",
+    "name": "The Provost",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 12,
+     "foeHpLost": 78
+    },
+    "wider": {
+     "turns": 6,
+     "end": "won",
+     "hpLost": 12,
+     "foeHpLost": 78
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 5 (hard). Health 18/70, coin 38, deck 10, parts: Patchwork Deck, Marble Bearings\nThe Provost, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Provost: health 60/87, Block 0, Reloads (Its pistol hits 4 more each time it fires); intends Pistol 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: ledges, for grinds and spins.\n  Whistled: you cannot ride this turn.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie #3 (1): +6 to the line.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #7\n  2. play Nose Grab #9\n  3. play Five-O #8\n  4. play Ollie #3\n  5. End turn: they close in for 2, and you take 19.",
+    "says": "The Provost in the first-time player's run, seed 1000206, its fight 172: from its turn 2 (the hero at 18 of the 28 health he began it with) the strongest player won in 6 turns, and a player 5 times as wide won in 6 turns"
    }
   ]
  },
- "contentHash": "cebf2a28d6cfb1a0",
+ "contentHash": "0bb2c71f3d8862f9",
  "making": {
   "version": 1,
   "mode": "changed",
@@ -749,8 +892,8 @@
   ]
  },
  "code": {
-  "engineHash": "3b7159690b0275e0",
-  "playerHash": "6ebf9a1aba0d379c",
+  "engineHash": "04e613127cf01a91",
+  "playerHash": "457b5aedd2291faf",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

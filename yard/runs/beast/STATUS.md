@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy W1's end built at 9ff034a8de61, of 2026-12-21, 2 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -8,8 +8,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 134.9 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 207 rows; 132 taken, 74 placed, 1 open, 0 red.
-Lanes: gameplay held by A5, graphics held by G3, words free, harness not made yet.
+Late notes: 208 rows; 132 taken, 75 placed, 1 open, 0 red.
+Lanes: gameplay held by A4, graphics held by G3, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -25,13 +25,13 @@ Lanes: gameplay held by A5, graphics held by G3, words free, harness not made ye
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | pending | 3 | again |  | lane gameplay (A5) |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
-| A5 | ready | 1 | first |  |  |  |  |
+| A4 | running | 3 | again |  |  |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
+| A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
 | G2 | done, listed | 2 | look-fix |  |  | carried screen.clipping to G4, screen.glyphs to G4, screen.installed-card-seen to G4 | - 03:55Z Report written: run/results/G2/r2/p0/looker-screen.md. Late notes at last read: 131 rows (L |
-| G3 | ready | 1 | first |  |  |  |  |
+| G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
 | W1 | pending | 3 | following |  | needs A4 |  |   under an open ask). Late notes re-read: 156 rows, none new. Browsers and servers closed. |

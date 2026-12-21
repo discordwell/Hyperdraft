@@ -1,0 +1,1484 @@
+{
+  "game": "last-train",
+  "ran": {
+    "stage": "A1"
+  },
+  "at": "2026-12-21T18:52:47.744Z",
+  "machine": {
+    "mechanicsHash": "6e61a0f46f4a79a3",
+    "contentHash": "e0d7c5a9ea2bacb1",
+    "commit": "91177f93318f",
+    "load": 25.87
+  },
+  "plan": {
+    "source": "yard/games/last-train/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 22,
+      "bosses": 3,
+      "archetypes": 4,
+      "routes": 4,
+      "scalers": 9,
+      "growth": 4,
+      "promises": 24,
+      "forks": 12,
+      "cards": 31,
+      "enemies": 16,
+      "encounters": 14,
+      "relics": 15
+    },
+    "mechanics": {
+      "defining": "train",
+      "risk": "ash"
+    },
+    "growth": [
+      "the deck: cards taken, bought and removed, each a better car than a starter",
+      "tiers: Water raises a card a tier, both faces",
+      "the train's length: one flatcar a Pick-up, three to eight",
+      "fittings: bolted on the locomotive, the caboose or a flatcar"
+    ],
+    "scalesSaid": {
+      "your Heat": {},
+      "Heat the car ahead made this pass": "if the car ahead of it made Heat this pass",
+      "repeat fires": {},
+      "cards drawn this turn past your hand": "for each card drawn this turn past your hand",
+      "cars a foe's intent names": "for each car a foe's intent names",
+      "Cinders in your hand": {},
+      "your Block": {}
+    },
+    "archetypes": [
+      "firebox",
+      "works",
+      "dining",
+      "ash"
+    ],
+    "hub": [
+      "the cab"
+    ],
+    "promises": [
+      "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1 (LN214).",
+      "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+      "At the whistle the laid cards couple and each fires once, in flatcar order.",
+      "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
+      "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand (LN215).",
+      "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+      "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",
+      "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+      "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+      "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+      "A hit on a car meets Block; if any of it passes, the car takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
+      "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+      "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+      "No rule fires on an announced turn, and no count on the screen counts down.",
+      "What the whistle will fire is shown before it is blown, and the whistle fires that.",
+      "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
+      "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+      "A hidden intent shows once its foe is hit this turn.",
+      "Felling the Company Town ends the fight: its models leave with it.",
+      "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
+      "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
+      "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+      "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run."
+    ]
+  },
+  "classes": {
+    "content.board-ways": "gate",
+    "content.map-made": "gate",
+    "content.owner-numbers": "gate",
+    "engine.player-text-words": "gate",
+    "engine.promise-examples": "gate",
+    "engine.text-from-data": "gate",
+    "fights.every-fight-ends": "gate",
+    "page.every-card-renders": "gate",
+    "page.says-true": "gate",
+    "research.entries-list": "advisory",
+    "research.names-list": "advisory",
+    "run.client-suite": "gate",
+    "run.stage-end": "gate"
+  },
+  "holds": {
+    "content.board-ways": false,
+    "content.map-made": false,
+    "content.owner-numbers": false,
+    "engine.player-text-words": false,
+    "engine.promise-examples": false,
+    "engine.text-from-data": false,
+    "fights.every-fight-ends": false,
+    "page.every-card-renders": false,
+    "page.says-true": false,
+    "research.entries-list": false,
+    "research.names-list": false,
+    "run.client-suite": true,
+    "run.stage-end": true
+  },
+  "verdicts": [
+    {
+      "check": "content.board-ways",
+      "state": "pass",
+      "examined": 904,
+      "stamp": {
+        "player": "greedy, the midpoint and harder fights put off, health topped up",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "10 a difficulty",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "the act maps of 10 runs, 904 boards: 51 offer a harder way beside a plain one (87 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
+    },
+    {
+      "check": "content.map-made",
+      "state": "pass",
+      "value": 0,
+      "examined": 1500,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "3",
+        "seeds": "1-500",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of open 100%, fight 100%, hard 100%, pickup 100%, deal 100%, find 100%, water 100%, shop 100% of runs (line 50%)"
+    },
+    {
+      "check": "content.owner-numbers",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "the owner gave last-train no number of its own; read 134 files under games/last-train; each marked and pinned"
+    },
+    {
+      "check": "engine.player-text-words",
+      "state": "pass",
+      "examined": 238,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "238 strings a player reads; none from the workshop"
+    },
+    {
+      "check": "engine.promise-examples",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "state": "pass",
+      "examined": 24,
+      "faults": [],
+      "evidence": "24 of the plan's 24 promises named by a test of the game; 3 of the game's 3 owner's rules named by a promise (LN214, LN215, LN218)"
+    },
+    {
+      "check": "engine.text-from-data",
+      "state": "pass",
+      "examined": 63,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "Cowbell"
+        },
+        {
+          "path": "Big Stack"
+        },
+        {
+          "path": "Brass Boiler"
+        },
+        {
+          "path": "Pressure Gauge"
+        },
+        {
+          "path": "Headlamp"
+        },
+        {
+          "path": "Long Siding"
+        },
+        {
+          "path": "Swing Coupling"
+        },
+        {
+          "path": "Flying Switch"
+        },
+        {
+          "path": "First Berth"
+        },
+        {
+          "path": "Second Berth"
+        },
+        {
+          "path": "Third Berth"
+        },
+        {
+          "path": "Bigger Whistle"
+        },
+        {
+          "path": "Spark Arrestor"
+        },
+        {
+          "path": "Asbestos Gloves"
+        },
+        {
+          "path": "Ash Pan"
+        }
+      ],
+      "evidence": "63 cards, relics and foes read; no rules text written by hand; 0 relics worded by their module from their data; 15 relics whose words the pack writes by hand, which no module renders from data, so no check holds them to their numbers: Cowbell, Big Stack, Brass Boiler, Pressure Gauge, Headlamp, Long Siding, ... (a module words them by Mechanic.relicText from RelicDef.mech)"
+    },
+    {
+      "check": "fights.every-fight-ends",
+      "state": "pass",
+      "examined": 3327,
+      "stamp": {
+        "player": "game=last-train p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "3327 fights",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_gate"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_repo"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_ties"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_gang"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_drovers"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_rustlers"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_ties"
+        },
+        {
+          "path": "a3_devil"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a3_drovers"
+        }
+      ],
+      "evidence": "the reading runs/last-train/lab/fight-ends.json: game=last-train p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 3327 fights; a long fight is past 8 turns (the far fence over 2470 ordinary fights: median 4, quartiles 4 and 5) or cut off at 100; 0 the game's that cannot end, 348 the game's that end slowly, 4 the player's; 0 runs people and lookers played (0 not read: none), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 167 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 10 lost positions, 20 won from there; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000941, its fight 13: the strongest player played 40 turns, lost; a player 5 times as wide played 40 turns, lost; from turn 27 the board at each turn's start comes back every 2 turns: nothing either side does moves the fight on; cards drawn past the hand, which the player raised every turn (to 7), was back where it started by the next turn, 7 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000003, its fight 13: the strongest player played 35 turns, won; a player 5 times as wide played 43 turns, won; from turn 26 the board at each turn's start comes back every 2 turns: nothing either side does moves the fight on; cards drawn past the hand, which the player raised every turn (to 7), was back where it started by the next turn, 8 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000640, its fight 15: the strongest player played 31 turns, lost; a player 5 times as wide played 33 turns, lost; from turn 27 the board at each turn's start comes back every 2 turns: nothing either side does moves the fight on; cards drawn past the hand, which the player raised every turn (to 4), was back where it started by the next turn, 5 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001011, its fight 14: the strongest player played 28 turns, won; a player 5 times as wide played 25 turns, won; cards drawn past the hand, which the player raised every turn (to 5), was back where it started by the next turn, 6 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000451, its fight 16: the strongest player played 24 turns, lost; a player 5 times as wide played 24 turns, lost; cards drawn past the hand, which the player raised every turn (to 3), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000017, its fight 12: the strongest player played 22 turns, lost; a player 5 times as wide played 22 turns, lost; cards drawn past the hand, which the player raised every turn (to 4), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001025, its fight 11: the strongest player played 22 turns, lost; a player 5 times as wide played 22 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000633, its fight 13: the strongest player played 21 turns, won; a player 5 times as wide played 20 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000696, its fight 14: the strongest player played 21 turns, lost; a player 5 times as wide played 22 turns, lost; cards drawn past the hand, which the player raised every turn (to 3), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000269, its fight 14: the strongest player played 20 turns, lost; a player 5 times as wide played 22 turns, lost; cards drawn past the hand, which the player raised every turn (to 5), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000759, its fight 13: the strongest player played 19 turns, lost; a player 5 times as wide played 19 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000899, its fight 9: the strongest player played 19 turns, lost; a player 5 times as wide played 19 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000955, its fight 18: the strongest player played 19 turns, lost; a player 5 times as wide played 19 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001158, its fight 13: the strongest player played 19 turns, won; a player 5 times as wide played 36 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000969, its fight 15: the strongest player played 18 turns, lost; a player 5 times as wide played 16 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000206, its fight 6: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000234, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000780, its fight 16: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; cards drawn past the hand, which the player raised every turn (to 6), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000962, its fight 14: the strongest player played 16 turns, lost; a player 5 times as wide played 16 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001165, its fight 16: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001158, its fight 7: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000087, its fight 6: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000395, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000409, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000416, its fight 8: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; repeat fires this pass, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000486, its fight 9: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000500, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000640, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000724, its fight 7: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000836, its fight 15: the strongest player played 14 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000983, its fight 8: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001207, its fight 7: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001291, its fight 5: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000108, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000108, its fight 14: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000185, its fight 9: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000283, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000339, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000374, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000451, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000514, its fight 8: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000528, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000535, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000584, its fight 15: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000661, its fight 4: the strongest player played 13 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000738, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000773, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000787, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000857, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000871, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000878, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000941, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001053, its fight 15: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001165, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001179, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001361, its fight 16: the strongest player played 13 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000017, its fight 5: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000066, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000122, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000143, its fight 7: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000164, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000213, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000234, its fight 14: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000269, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000311, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000318, its fight 14: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000332, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000353, its fight 5: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000360, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000367, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000381, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000388, its fight 7: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000423, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000458, its fight 8: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000465, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000521, its fight 10: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000549, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000556, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000563, its fight 16: the strongest player played 12 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000612, its fight 9: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000654, its fight 5: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000710, its fight 4: the strongest player played 12 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000710, its fight 18: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000815, its fight 12: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000843, its fight 9: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000864, its fight 4: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000906, its fight 10: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000927, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000934, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000955, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000962, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001004, its fight 14: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001011, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001137, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 11 turns, won; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001172, its fight 20: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001193, its fight 6: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001200, its fight 5: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001200, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001214, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001249, its fight 6: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001263, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001270, its fight 14: the strongest player played 12 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001319, its fight 7: the strongest player played 12 turns, lost; a player 5 times as wide played 12 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001340, its fight 14: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001354, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001368, its fight 14: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001375, its fight 8: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001389, its fight 15: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001396, its fight 7: the strongest player played 12 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000003, its fight 6: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000010, its fight 13: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000038, its fight 8: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000080, its fight 8: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000094, its fight 7: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000129, its fight 5: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000136, its fight 8: the strongest player played 11 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000150, its fight 6: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000171, its fight 8: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000241, its fight 8: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000304, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; cards drawn past the hand, which the player raised every turn (to 6), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000339, its fight 14: the strongest player played 11 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000346, its fight 8: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000381, its fight 12: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000430, its fight 6: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000479, its fight 15: the strongest player played 11 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000500, its fight 15: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000563, its fight 10: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000626, its fight 9: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000647, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000745, its fight 9: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000766, its fight 16: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000780, its fight 9: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000787, its fight 13: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000808, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000815, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000815, its fight 17: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000857, its fight 11: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000934, its fight 14: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000941, its fight 9: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000969, its fight 8: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000976, its fight 5: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001011, its fight 20: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001011, its fight 22: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001039, its fight 7: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001074, its fight 5: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001130, its fight 8: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001151, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001158, its fight 23: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001172, its fight 14: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001179, its fight 16: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001186, its fight 7: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001228, its fight 16: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001235, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001277, its fight 9: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001284, its fight 4: the strongest player played 11 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1001291, its fight 6: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001347, its fight 7: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001361, its fight 24: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001375, its fight 14: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001375, its fight 18: the strongest player played 11 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000024, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000031, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000038, its fight 3: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000059, its fight 9: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000073, its fight 6: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000101, its fight 19: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000108, its fight 23: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000115, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000115, its fight 16: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000143, its fight 6: the strongest player played 10 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000164, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 12 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000164, its fight 19: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000192, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000213, its fight 12: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000220, its fight 9: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000234, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000255, its fight 20: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000262, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000297, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000325, its fight 21: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000339, its fight 17: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000367, its fight 15: the strongest player played 10 turns, lost; a player 5 times as wide played 11 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000381, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000416, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000437, its fight 7: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000444, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000507, its fight 5: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000535, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000549, its fight 21: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000577, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000584, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000612, its fight 22: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000640, its fight 6: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000654, its fight 11: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000661, its fight 11: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000661, its fight 18: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Yard Gate (act 1, normal), run seed 1000668, its fight 1: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000668, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000668, its fight 23: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000710, its fight 6: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000731, its fight 9: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000738, its fight 11: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000745, its fight 16: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000801, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000808, its fight 13: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000885, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000913, its fight 9: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000920, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000948, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001018, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001025, its fight 6: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001095, its fight 14: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001109, its fight 9: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001123, its fight 6: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001137, its fight 23: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001144, its fight 8: the strongest player played 10 turns, lost; a player 5 times as wide played 10 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001179, its fight 21: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001221, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001228, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001249, its fight 3: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001256, its fight 12: the strongest player played 10 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001298, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001305, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001326, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001340, its fight 4: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001340, its fight 8: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001340, its fight 19: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001354, its fight 16: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001361, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001368, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001389, its fight 7: the strongest player played 10 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000017, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000031, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000045, its fight 5: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000101, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000101, its fight 10: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000108, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000136, its fight 14: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000157, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000157, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000164, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000178, its fight 8: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000185, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000192, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000192, its fight 20: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000206, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000220, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000220, its fight 24: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000227, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000248, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000255, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000262, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000276, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000276, its fight 17: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000283, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000290, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000297, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000332, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000374, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000381, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000409, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000409, its fight 15: the strongest player played 9 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000430, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000430, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000451, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000479, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000486, its fight 15: the strongest player played 9 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000486, its fight 24: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000493, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000500, its fight 20: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000521, its fight 18: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000549, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000549, its fight 15: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000563, its fight 11: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000570, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000598, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000605, its fight 8: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000612, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000612, its fight 16: the strongest player played 9 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000633, its fight 20: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000668, its fight 17: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000675, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000689, its fight 14: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000696, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000703, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000717, its fight 7: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000724, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000745, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000766, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1000773, its fight 15: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000794, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000808, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000822, its fight 6: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000829, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000829, its fight 22: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000843, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1000857, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000871, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000878, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000892, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000913, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1000920, its fight 25: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000941, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000955, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: Repossession (act 2, normal), run seed 1000969, its fight 12: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000983, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000990, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000990, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000990, its fight 14: the strongest player played 9 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000997, its fight 9: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001004, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: Burning Ties (act 3, normal), run seed 1001011, its fight 18: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001046, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001053, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001060, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001067, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001067, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001074, its fight 2: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001074, its fight 4: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001081, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001081, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001102, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001109, its fight 16: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001123, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001123, its fight 20: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001130, its fight 16: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1001151, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001158, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001165, its fight 23: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1001179, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001214, its fight 16: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001214, its fight 25: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Rail Gang (act 2, normal), run seed 1001235, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001249, its fight 14: the strongest player played 9 turns, won; a player 5 times as wide played 11 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001256, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001277, its fight 16: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001298, its fight 8: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001312, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001312, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001326, its fight 6: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001333, its fight 8: the strongest player played 9 turns, lost; a player 5 times as wide played 9 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001354, its fight 23: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001368, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001375, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001382, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Drovers (act 3, elite), run seed 1001389, its fight 20: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Devil Himself (act 3, boss), run seed 1001389, its fight 23: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001396, its fight 17: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the player's, not the game's: The Company Town (act 2, boss), run seed 1000920, its fight 17: the strongest player played 13 turns, won; a player 5 times as wide played 8 turns, won; cards drawn past the hand, which the player raised every turn (to 3), was back where it started by the next turn, 2 times: every turn undoes his work; the player's, not the game's: The Brand Inspector (act 1, elite), run seed 1000087, its fight 3: the strongest player played 9 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the player's, not the game's: The Company Town (act 2, boss), run seed 1000528, its fight 13: the strongest player played 9 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the player's, not the game's: The Brand Inspector (act 1, elite), run seed 1001368, its fight 5: the strongest player played 9 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; a lost position, not a soft lock: Rustlers in the first-time player's run, seed 1000003, its fight 6: from its turn 2 (the hero at 6 of the 6 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Hangman Express in the first-time player's run, seed 1000010, its fight 9: from its turn 2 (the hero at 80 of the 80 health he began it with) the strongest player lost in 14 turns, and a player 5 times as wide lost in 14 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Brand Inspector in the first-time player's run, seed 1000017, its fight 15: from its turn 2 (the hero at 29 of the 29 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Brand Inspector in the first-time player's run, seed 1000031, its fight 23: from its turn 2 (the hero at 34 of the 34 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player won in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Burning Ties in the first-time player's run, seed 1000059, its fight 51: from its turn 2 (the hero at 80 of the 80 health he began it with) the strongest player lost in 19 turns, and a player 5 times as wide lost in 19 turns; from the fight's start the strongest player lost in 18 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Devil Himself in the first-time player's run, seed 1000073, its fight 67: from its turn 2 (the hero at 80 of the 80 health he began it with) the strongest player lost in 16 turns, and a player 5 times as wide lost in 16 turns; from the fight's start the strongest player lost in 16 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Hangman Express in the first-time player's run, seed 1000115, its fight 98: from its turn 2 (the hero at 65 of the 65 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 14 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Brand Inspector in the first-time player's run, seed 1000157, its fight 121: from its turn 2 (the hero at 31 of the 31 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player won in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Brand Inspector in the first-time player's run, seed 1000178, its fight 141: from its turn 2 (the hero at 35 of the 35 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player won in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Drovers in the first-time player's run, seed 1000185, its fight 153: from its turn 2 (the hero at 80 of the 80 health he began it with) the strongest player lost in 17 turns, and a player 5 times as wide lost in 17 turns; from the fight's start the strongest player lost in 17 turns, nothing repeating: a lost position; nothing in its log says why"
+    },
+    {
+      "check": "page.every-card-renders",
+      "state": "pass",
+      "examined": 9648,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "9648 pages: 32 card kinds in 14 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+    },
+    {
+      "check": "page.says-true",
+      "state": "pass",
+      "examined": 19348,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "9648 pages: 32 card kinds in 14 places, each in hand, laid or played, and offered, at two sizes; 19348 claims read, 19348 held to the engine's step, 0 not, 0 unread"
+    },
+    {
+      "check": "research.entries-list",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
+    },
+    {
+      "check": "research.names-list",
+      "state": "pass",
+      "examined": 5108,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "evidence": "5108 runs of words from yard/games/last-train/bible, yard/games/last-train/content, yard/games/last-train/client, held to 345 rows of docs/yard/last-train/research: no hit"
+    },
+    {
+      "check": "run.client-suite",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [],
+      "evidence": "the last-train client's typecheck and suite: green in 111.1 s at the merged head, which changes 42 of the game's rules files"
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "6e61a0f46f4a79a3",
+        "contentHash": "e0d7c5a9ea2bacb1",
+        "commit": "91177f93318f",
+        "load": 25.87
+      },
+      "faults": [
+        {
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc packages/wiki (3.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/shell (9.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc harness (10.9 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/client (the contract) (11.0 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/A1.pnpm-game.log)",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "stage end failed: loop.failed"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "run.stage-end"
+  ]
+}

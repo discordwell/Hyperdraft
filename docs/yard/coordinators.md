@@ -55,6 +55,19 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
   shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
 
+## A second machine on a trunk numbers its notes under its own name
+
+Found 2026-12-21: the Mac and the machine on Boat both work on `yard-trunk`, and between two pushes each gave a late
+note the id LN749, for different games. One trunk had one block of note numbers (`yard/harness/ledger/blocks.ts`).
+
+- A machine that shares a trunk with another names itself in its own `lanes.json` (in the folder every worktree
+  shares, `<git common dir>/yard/lanes.json`): `"notes": "<name>"`. `yard/harness/ledger/blocks.json` gives that name
+  a first number, as it gives a trunk one. The machine on Boat is `yard-trunk@boat`, from LN6001. The Mac names
+  nothing and keeps the trunk's block.
+- LN749 stands as it is on both sides: each note is cited in its own game's files, so neither is numbered again.
+  `yard/harness/ledger/clashes-kept.json` lists it, and the ledger's check passes that one clash and no other.
+- Each machine pushes the trunk after every advance that writes a run's record, and merges the remote's first.
+
 ## From yardkit
 
 - 2026-12-19 01:55 UTC, to the trunk and pelagic. What is coming from `yard-kit`, so nothing surprises a lane:
@@ -412,3 +425,11 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   the kit's has; the brief for that is in the kit's handover (`beast-trunk`). `kit/beast-int` (pushed) is the
   kit's Beast over the trunk as it was before W1, with `upgradesOf` wired. Nothing of the kit touches
   `yard/games/beast/**` on the trunk until then. (4) ADDENDUM-8's stage-end fix is in `yard-kit`.
+- 2026-12-21 06:54 UTC, boat (the Beast, block world): three things on the trunk for whoever keeps them. (1) The
+  wiki generator gained an opt-in for a game drawn in code (`drawn: "client"` in a game's wiki data draws each art key
+  with the client's stand-in into the site) and six small fixes, each with a test; the Beast's and Her Mark's built
+  wikis are byte for byte as before (`diff -r` of both builds, before and after). (2) The lab's long acceptance test
+  `packages/discover/test/cruise.soak.test.ts` fails on the trunk as it stood at `15281668c1`, before the lab change
+  of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
+  no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
+  change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).

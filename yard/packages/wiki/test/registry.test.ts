@@ -195,6 +195,14 @@ describe("makers and readers from the game's data", () => {
     ]);
   });
 
+  // Regression (the fourth game's W1, 2026-12-21): its Rise page said "Foreman, Mender, Mender, Lamp-eater ... gain Rise",
+  // where two of its foes share the name Mender.
+  it("names each maker once where two of them share a name", () => {
+    const foe = (id: string): MadeBy => ({ ref: { kind: "foe", id }, on: ["foes"], ways: ["puts"] });
+    const names: Readonly<Record<string, string>> = { tender: "Mender", tender2: "Mender", wolf: "Wolf" };
+    expect(makerLines("Rise", [foe("tender"), foe("wolf"), foe("tender2")], (r) => names[r.id] ?? r.id)).toEqual(["Mender and Wolf gain Rise by their own moves."]);
+  });
+
   it("reads back the side and way of each line makerLines writes, whatever the game calls a foe, and no other line", () => {
     const all: MadeBy[] = [{ ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes", "adds"] }];
     for (const foe of [undefined, { one: "thing", many: "things" }]) {

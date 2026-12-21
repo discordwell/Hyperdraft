@@ -38,3 +38,11 @@
 - Gift's DON'T drawn into its picture (standins scrawl). Client suite 369 pass (sweep excluded). Next: pnpm gfx, screens, gate.
 - Ask filed: T7-scroller-end. Phone line: the points cell is the line's control (hold at its middle opens Your line).
 - Intent chip press box modelled (drawn 21, tap round it): INTENT_ROOM 33, lift by its 12 under; tests mutation-checked incl. receiver floor at 712x300 and tough health. Final gfx next.
+- Final gfx (3100 s, load 25-120): typechecks, shell and client tests green; frames 147/163 pictures, 3 failing (the covered
+  scene words, T7-covered-words); facts ok (33/33 plants); phone run 11 passed, 4 failed: every one a timeout (page.goto
+  5 min; the whole run 20 min) under load.
+- Gate on the final facts: phone-no-hover-only now passes; resize sweep run on the build, passes; fails: clipping (name fit),
+  phone-fits (pictures in scrollers 91, font scale 48, title settings 4, scroller end 4, scene words 3), phone-press-size
+  (rarity 137, plate chip 12, Velvet's Sign here 44.5x43 at 750x340 in last: mine, 1 px under her ring).
+- Screens composing on the final build (screens-1.log).
+- Phone play alone (chromium, load 66-85): 1 passed, 2 timed out in page.goto. Report written. Late notes re-read: 239 rows, none new.

@@ -5,6 +5,10 @@
 // site under `art/`, so the built site shows them wherever it is served. A key with no final is left for the game's
 // client to fill (the first game's packages/client/scripts/wiki-art.ts), and its frame shows its drawn ground till then.
 //
+// A game whose client draws its pictures in code (its art table's `standIn`) has them drawn by the build where no final
+// fills a key: each drawing an SVG file of its own under `art/`, at its own shape where its viewBox keeps one, else at a
+// place's frame (the fourth game's W1: it shows no final, and every frame was empty).
+//
 // A final counts only when its bytes are a picture (W1 r2, looker-first-timer 1: in a checkout whose art was never
 // pulled every final is a Git LFS pointer, a few lines of text, and the build carried 25 of them as pictures). A pointer
 // fills nothing; the build's report names how many there are and how to fetch them (`pointersIn`).
@@ -65,26 +69,78 @@ export function pointersNote(pointers: readonly string[]): string | null {
   return `${n} of the art run's finals are Git LFS pointers, not pictures, so their frames show no picture in this build. Fetch them with \`git lfs pull\` and build again.`;
 }
 
+/** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
+export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
+
+/** What a card's face draws in its picture window (the shell's `CardFace`: `art`, else `glyph` on its ground). */
+export type FaceArt = { readonly art: string | null; readonly glyph: string | null };
+
 /**
- * Fills each page's pictures that have a final: `src` from the page to `art/<file>`, the key kept. Returns the files the
- * site must carry, by their path in the site, each with the final it copies.
+ * The glyph a card's art key is drawn as: the glyph its face shows where the game draws the card no picture (the
+ * shell's `GameClient.wiki.cardFace`), else null (W1 r1 p1, looker-rules F4: 44 cards of the fourth game showed one
+ * stock picture of ore that its faces never draw).
  */
-export function fillPictures(files: Map<string, string>, finals: Finals): Map<string, string> {
+export function faceGlyph(key: string, cardFace: ((id: string) => FaceArt | null) | undefined): string | null {
+  const id = /^card\/(.+)$/.exec(key)?.[1];
+  if (id === undefined || cardFace === undefined) return null;
+  const face = cardFace(id);
+  return face === null || face.art !== null ? null : face.glyph;
+}
+
+/** The ink a glyph's lines take in a picture where the glyph draws in the current colour. */
+const GLYPH_INK = "#2b2520";
+
+/** A glyph's drawing (an SVG body on the glyph set's 24 by 24 grid) as a picture of its own, square at `size`'s longer side. */
+export function glyphPicture(body: string, size: { readonly w: number; readonly h: number }): string {
+  const side = Math.max(size.w, size.h);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="-4 -4 32 32" color="${GLYPH_INK}">${body}</svg>`;
+}
+
+/** The size of a drawing whose viewBox follows the size it is drawn at (a place's ground): a place's frame, 16:9. */
+const PLACE_SIZE = { w: 640, h: 360 } as const;
+/** The longer side of a drawing that keeps its own shape (a card's, a keepsake's, a figure's). */
+const LONG_SIDE = 480;
+
+const viewBoxOf = (svg: string): string | null => /viewBox="([^"]+)"/.exec(svg)?.[1] ?? null;
+
+/** A key's drawing as the site carries it: at its own shape where its viewBox keeps one at any size, else at a place's. */
+export function drawnSvg(draw: Draw, key: string): string {
+  const wide = viewBoxOf(draw(key, { w: 400, h: 300 }));
+  if (wide === null || wide !== viewBoxOf(draw(key, { w: 300, h: 400 }))) return draw(key, PLACE_SIZE);
+  const [, , w = 1, h = 1] = wide.split(/[\s,]+/).map(Number);
+  const k = LONG_SIDE / Math.max(w, h);
+  return draw(key, { w: Math.round(w * k), h: Math.round(h * k) });
+}
+
+/**
+ * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it; one with
+ * none takes the game's drawing where it draws in code (`draw`), written into `files` as `art/<final name>.svg`; any
+ * other is left empty. Returns the finals the site must carry, by their path in the site, each with the file it copies.
+ */
+export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw): Map<string, string> {
   const art = new Map<string, string>();
-  if (finals.size === 0) return art;
+  const drawn = new Map<string, string>();
+  if (finals.size === 0 && draw === undefined) return art;
   for (const [path, html] of files) {
     if (!path.endsWith(".html") || !html.includes("data-art=")) continue;
     const up = rel(path, "");
     files.set(
       path,
       html.replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
-        const file = finals.get(finalName(key.replace(/&amp;/g, "&")));
-        if (file === undefined) return all;
-        const site = `${ART_DIR}/${basename(file)}`;
-        art.set(site, file);
+        const name = finalName(key.replace(/&amp;/g, "&"));
+        const file = finals.get(name);
+        if (file !== undefined) {
+          const site = `${ART_DIR}/${basename(file)}`;
+          art.set(site, file);
+          return `<img src="${up}${site}" data-art="${key}"`;
+        }
+        if (draw === undefined) return all;
+        const site = `${ART_DIR}/${name}.svg`;
+        if (!drawn.has(site)) drawn.set(site, drawnSvg(draw, key.replace(/&amp;/g, "&")));
         return `<img src="${up}${site}" data-art="${key}"`;
       }),
     );
   }
+  for (const [site, svg] of drawn) files.set(site, svg);
   return art;
 }
