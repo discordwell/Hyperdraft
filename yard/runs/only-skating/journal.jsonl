@@ -1309,3 +1309,28 @@
 {"at":"2026-12-20T23:28:30.901Z","key":"ready|T5|r7|p1","event":"ready","stage":"T5","round":7,"part":1,"work":"play","role":"again"}
 {"at":"2026-12-20T23:28:30.901Z","key":"trunk|T5|r7|p1|launch","event":"trunk","stage":"T5","round":7,"part":1,"when":"launch","from":"b970a9691bf5d2819a8bcee82efde3cf6a88420e","to":"aea93f0b5e0583195d5e790ace08df205a8dd757"}
 {"at":"2026-12-20T23:29:04.788Z","key":"started|T5|r7|p1|wf_9a1a5be6-370","event":"started","stage":"T5","round":7,"part":1,"work":"play","run":"wf_9a1a5be6-370"}
+{"at":"2026-12-21T03:27:33.264Z","key":"result|T5|r7|p1","event":"result","stage":"T5","round":7,"part":1,"work":"play","result":"results/T5/r7/p1.json"}
+{"at":"2026-12-21T03:27:33.264Z","key":"hours|T5|r7|p1","event":"agent-hours","stage":"T5","round":7,"hours":3.974234722222222,"from":"the workflow's wall time"}
+{"at":"2026-12-21T03:27:33.264Z","key":"model-runs|T5|r7|p1","event":"model-runs","stage":"T5","round":7,"runs":8}
+{"at":"2026-12-21T03:27:33.264Z","key":"trunk|T5|r7|gate","event":"trunk","stage":"T5","round":7,"when":"gate","from":"becadbf092c7c5eae69ec1db67ac191eec5e3c61","to":"6f310b00618b064159e0f7283407ffc398e2b20e"}
+{"at":"2026-12-21T03:27:33.264Z","key":"measures|T5|r7|1df9d39239a4|1","event":"gate","stage":"T5","round":7,"pid":74217,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN654","event":"note","row":"LN654","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN655","event":"note","row":"LN655","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN657","event":"note","row":"LN657","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN659","event":"note","row":"LN659","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN660","event":"note","row":"LN660","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN661","event":"note","row":"LN661","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN662","event":"note","row":"LN662","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN663","event":"note","row":"LN663","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN664","event":"note","row":"LN664","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN665","event":"note","row":"LN665","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN666","event":"note","row":"LN666","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN669","event":"note","row":"LN669","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T04:38:20.754Z","key":"result|T7|r5|p0","event":"result","stage":"T7","round":5,"part":0,"work":"build","result":"results/T7/r5/p0.json"}
+{"at":"2026-12-21T04:38:20.754Z","key":"hours|T7|r5|p0","event":"agent-hours","stage":"T7","round":5,"hours":11.211690277777778,"from":"the workflow's wall time"}
+{"at":"2026-12-21T04:38:20.754Z","key":"model-runs|T7|r5|p0","event":"model-runs","stage":"T7","round":5,"runs":3}
+{"at":"2026-12-21T04:38:20.754Z","key":"ready|T7|r5|p1","event":"ready","stage":"T7","round":5,"part":1,"work":"look-fix","role":"again"}
+{"at":"2026-12-21T04:38:20.754Z","key":"bill|T7|r5","event":"bill","stage":"T7","round":5,"hours":26.445374444444447,"plan":8.928571428571429,"then":"at twice its plan: its next round is a premise attack"}
+{"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN631","event":"note","row":"LN631","state":"taken","by":["T7 r5 p0"]}
+{"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN639","event":"note","row":"LN639","state":"taken","by":["T7 r5 p0"]}
+{"at":"2026-12-21T04:39:00.472Z","key":"started|T7|r5|p1|wf_83d37088-af7","event":"started","stage":"T7","round":5,"part":1,"work":"look-fix","run":"wf_83d37088-af7"}

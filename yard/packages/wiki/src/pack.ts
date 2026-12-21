@@ -22,6 +22,7 @@ import { packManual } from "./manual.ts";
 import type { OwnLines, WikiOwn } from "./own.ts";
 import type { GameTerms } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
+import { unmetRows } from "./said.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -72,6 +73,13 @@ export type PackWikiData = {
    * A person is drawn only where the table names `person/<id>` (W1 r1, looker-screen 1: every bust was empty).
    */
   readonly pictures?: Readonly<Record<string, string>>;
+  /**
+   * Where the game draws its pictures in code: `client`, its shell client's art table (`standIn`), which draws every
+   * picture its screens show. The build loads the client as its build does, draws each picture from it, reading no
+   * art run's final, and takes each glyph's drawing from its glyph set under `glyphs` (bin/which-game.ts, pictures.ts
+   * `drawnSvg`). Absent, the art run's finals fill what they can.
+   */
+  readonly drawn?: "client";
 };
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
@@ -208,10 +216,13 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
   const fromRegistry = new Set(registry.map((t) => t.id));
   const fromData = (data.terms ?? []).filter((t) => !fromRegistry.has(t.id));
   const given = new Set([...fromData, ...registry].map((t) => t.id));
+  // A status row of the table a player of the game never meets is no entry of its glossary, as its in-game ask file
+  // leaves it out (said.ts `unmetRows`, ask.ts `shellAskFile`): a classic status a table carries for readers outside core.
+  const unmet = new Set(terms === undefined ? [] : unmetRows(g.game, terms, g.title));
   const wiki: WikiData = {
     title: g.title,
     tagline: data.tagline ?? g.hook ?? "",
-    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id)), ...fromData, ...registry],
+    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id) && !unmet.has(t.id)), ...fromData, ...registry],
     rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
     sectionTitles: {},
     people: data.people ?? [],

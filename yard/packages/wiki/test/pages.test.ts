@@ -29,6 +29,14 @@ describe("Her Mark player guide", () => {
     expect(html("differ.html")).toContain("<h1>Quick start</h1>");
   });
 
+  // Regression (the fourth game's W1, 2026-12-21): its hook "*somebody* keeps sending monsters" showed its asterisks on
+  // the home page, where its title page shows the word emphasised.
+  it("shows the hook's *word* emphasised under the title, as the game's title page does", () => {
+    const source = wikiGame.source();
+    const hooked = buildWiki({ ...wikiGame, source: () => ({ ...source, wiki: { ...source.wiki, tagline: "Night one: *somebody* sends <monsters>." } }) }, { seeds: 4 });
+    expect(hooked.files.get("index.html")).toContain("Night one: <em>somebody</em> sends &lt;monsters&gt;.");
+  });
+
   // The home page's tab read "Harrow, 1931 · Harrow, 1931" (2026-12-20): a page titled as the site names it once.
   it("names the game once in the home page's tab, and a page with its own title before the game's", () => {
     expect(/<title>(.*?)<\/title>/.exec(html("index.html"))![1]).toBe("Harrow, 1931");

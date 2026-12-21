@@ -23,7 +23,7 @@ import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
 import type { Credits } from "../../../protocol/src/credits.ts";
 import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
-import { a, esc, glyph, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
+import { a, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips } from "./faces.ts";
 
 /** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
@@ -317,6 +317,20 @@ ${sortSelect([["rank", "Rarity"], ["name", "Name"], ...(pool ? ([["cost", "Cost"
 export const STARTER_PATH = "starter.html";
 
 /**
+ * The cards a run's first choice offers (content `FirstChoice`), as the starter deck's page says them: when it comes, how
+ * many it offers, and which cards it offers them from; none for a game whose run opens on no choice of cards.
+ */
+function firstChoiceLine(model: Model): string[] {
+  const first = model.game.content.firstChoice;
+  const names = (first?.cards ?? []).flatMap((id) => model.game.content.cards[id]?.name ?? []);
+  if (first === undefined || names.length === 0) return [];
+  const fight = wordsOf(model.game).fight;
+  const when = first.at === "start" ? `Before the first ${fight}` : `After the first ${fight} is won`;
+  const offered = first.draw === undefined || first.draw >= names.length ? "these cards" : `${first.draw} of these cards`;
+  return [`${when}, you are offered ${offered} and may add one to your deck: ${andList(names)}.`];
+}
+
+/**
  * The starter deck (L112; W1 r2, looker-screen 11: it was a manual section and a rarity, with no page that showed its
  * cards): each card with its copies and both faces, what no reward offers, what the shop keeps, what Hard adds, and for
  * each card how many cards of the whole pool share each of its keywords, linked to the gallery that shows them.
@@ -345,6 +359,7 @@ function starterPage(model: Model): string {
   const kept = cards.filter(([c]) => "kept" in c.def && c.def.kept === true).map(([c]) => c.def.name);
   const junk = content.cards[content.hardJunk]?.name;
   const lines = [
+    ...firstChoiceLine(model),
     `A card reward never offers a starter card: it offers ${andList(rarities)} cards.`,
     ...(kept.length === 0 ? [] : [`The shop never takes the last ${andList(kept)} out of your deck.`]),
     ...(junk === undefined ? [] : [`On Hard the deck also holds ${junk}.`]),
@@ -898,7 +913,7 @@ function home(model: Model, credited: boolean): string {
 <h2>Recording</h2>
 <p>${esc(RECORDING)}</p>
 </section>`;
-  return page({ path: from, title: model.wiki.title, crumbs: [], body, lede: esc(model.wiki.tagline) });
+  return page({ path: from, title: model.wiki.title, crumbs: [], body, lede: hookHtml(model.wiki.tagline) });
 }
 
 // ---------------------------------------------------------------------------

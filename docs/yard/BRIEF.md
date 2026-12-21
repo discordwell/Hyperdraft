@@ -3677,7 +3677,7 @@ each marked in the code with a dated comment.
 > "Derealizing" with an icon (they no longer attack and instead vanish
 > end of turn, if you haven't locked them up first)
 
-Said about 03:05 UTC, completing 5.69. The quoted lines are exact
+Said about 02:48 UTC, completing 5.69. The quoted lines are exact
 wording.
 
 - **No spider arrives on T7** and no new portal shows, so four arrive
@@ -3695,7 +3695,7 @@ wording.
 > bars that their attack would do. I want to make the partial contain be
 > *occasionally* strategic.
 
-Said about 03:55 UTC, completing the cage rule of 5.69.
+Said about 02:50 UTC, completing the cage rule of 5.69.
 
 - **A thing breaking out destroys at most as many bars as its attack.**
   Bars beyond that stand. Its attack is cut by the bars it breaks
@@ -3708,7 +3708,7 @@ Said about 03:55 UTC, completing the cage rule of 5.69.
 > a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
 > theme going so we should try to continue that!)
 
-Said about 04:20 UTC. It corrects the reading under 5.70, which counted
+Said about 02:56 UTC. It corrects the reading under 5.70, which counted
 four.
 
 - **Five spiders arrive, one at the start of each of T3 to T7.** What
@@ -3734,7 +3734,7 @@ four.
 > so if you want to do the "big damage and calm" you have to actually
 > find the calming cards
 
-Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
+Said about 02:52 and 02:55 UTC, after winning runs on the hosted build.
 
 - **His runs are read for balance** by a workflow on the Mac; its paper
   goes to the Beast's tuning stage.
@@ -3752,7 +3752,7 @@ Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
 > maybe each spider has 125 health, does 25 damage (increasing by 5 each
 > tick), and has 55 anomaly cage strength?
 
-Said about 04:35 UTC. An example ("maybe"): the fives are the point,
+Said about 02:57 UTC. An example ("maybe"): the fives are the point,
 the sizes are tuned on Hard.
 
 - **Each spider**: 125 health, an attack of 25 that grows by 5 each
@@ -3762,7 +3762,69 @@ the sizes are tuned on Hard.
 
 > actually let's keep Ruth as Ruth. I don't need her to be Jean
 
-Said about 05:00 UTC. It takes back the rename in 5.69.
+Said about 03:12 UTC. It takes back the rename in 5.69.
 
 - **The girl keeps her name, Ruth.** Where his script of the SCP-3125
   fight says Jean, the game says Ruth; every other word of it stands.
+
+### 5.76 The Beast's elites: one before the midpoint, two after (2026-12-21)
+
+> so in the Beast let's have one elite before the midpoint choke, maybe
+> like 1-2 steps before, then 2 after
+
+Said about 04:05 UTC.
+
+- **Each act's map places one elite one or two steps before the
+  midpoint**, where every path meets, **and two after it.**
+
+### 5.77 Pelagic is hosted; the Beast's loudness reads two ways and its upgrades are weak (2026-12-21)
+
+> okay very nice; go ahead and deploy pelagic I'm excited to play it!
+>
+> also for Beast: Something I noticed is, I guess, inconsistency in
+> loudness. It's like sometimes loudness is a good thing, sometimes it
+> isn't. Sometimes you want to play cards and you don't want to put people
+> in the pen. I guess it's fine that loud cards get louder and soft cards
+> get softer but it does seem somewhat weak to have that be an upgrade.
+> Generally for card upgrades, I like it to be something that affects a
+> multiple. Something like Live Stream that gives +1 hype--yeah, giving +2
+> hype would be a bit powerful You're already giving three card upgrades
+> but at the same time, an upgrade where the card has a primary effect and
+> a secondary one, like it deals some damage, and then the upgrade just
+> bumps that a bit isn't very exciting
+
+Said about 04:10 UTC, after playing Pelagic's first-stop build on the
+Mac.
+
+- **Pelagic goes on the site**: his yes to its first hosting.
+- **Loudness in the Beast reads two ways.** Sometimes loud is good and
+  sometimes it is not, and sometimes he wants to play cards without
+  putting a thing in the pen. The player should be able to tell which,
+  before playing the card.
+- **"Louder" or "softer" is a weak upgrade.** Loud cards growing louder
+  and soft ones softer is fine as a rule; as the whole of an upgrade it
+  is not worth taking.
+- **An upgrade should change something that multiplies**: what the
+  card's effect is counted by, not a small bump to a side number.
+  Live Stream's +1 Hype is his example of the kind (+2 would be strong).
+  A card with a main effect and a second one, whose upgrade only nudges
+  one of them, is not exciting.
+- **For every game**: an upgrade is judged by whether a player wants
+  it, not by whether a number went up.
+
+### 5.78 His play is compared with the strongest test players (2026-12-21)
+
+Said about 08:33 UTC, after he played the hosted Pelagic (eleven starts,
+none won) and asked what the test player does that he does not:
+
+> oh we should be comparing vs. the strongest test players
+
+Read as:
+
+- **For every game**: when his runs are set beside a test player's
+  from the same starts, the test player is the strongest the build
+  has, not a lower rung. The play reading (`yard balance`) and the
+  stop page's "Your play" use that player.
+- Where a build has more than one strong player, the reading names
+  which one played, in words, so two win rates are never quoted as if
+  one player made both.

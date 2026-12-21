@@ -316,6 +316,27 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
 }
 
+/**
+ * The `k` best ends of the turn from a player-phase sample, best first: the payload search the leaf runs (at `beam`),
+ * each payload valued at the leaf one enemy turn on. C3 takes them as its candidates where a turn is one end and no play
+ * (encounter-search.ts): there the turn search returns one plan, so C3 had one candidate and played as T2.
+ */
+export function topPayloads(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, k: number, beam = T2_DEFAULTS.beam): ScoredPayload[] {
+  const es = simIn(game, state);
+  const scored = new Map<string, number>();
+  growUnderBeam(es, payloadsOf(game).search, false, beam, (payload) => {
+    const known = scored.get(payload);
+    if (known !== undefined) return known;
+    const sim = simOf(game, state);
+    endTurnThroughEnemyTurn(sim, payload);
+    counter.steps++;
+    const v = evaluate(sim, w, NO_CONTEXT);
+    scored.set(payload, v);
+    return v;
+  }, undefined, () => spent(counter));
+  return [...scored].map(([payload, value]) => ({ payload, value })).sort((a, b) => b.value - a.value).slice(0, k);
+}
+
 /** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */
 type LeafRead = { readonly outcome: EncSim["enc"]["outcome"]; readonly hp: number; readonly foes: number };
 

@@ -598,7 +598,8 @@ export function paysText(game: Game, c: CaseDef): string {
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
     return `${[...money(eco.gold.boss), ...heal, `1 of ${n} boss ${relics}`, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
-  const relicOffer = c.tier === "elite" ? [`a choice of ${eco.eliteRelicOffer} ${relics}`] : [];
+  // One relic offered is one relic, not a choice of one.
+  const relicOffer = c.tier !== "elite" ? [] : eco.eliteRelicOffer === 1 ? [`1 ${relicWord(w)}`] : [`a choice of ${eco.eliteRelicOffer} ${relics}`];
   // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
   // it joins the case's own card reward as one choice (the one tuning, 2026-12-08, BRIEF 5.19): the take's first two
   // cards, then the offer at elite odds (core run/economy.ts offerSlots).
