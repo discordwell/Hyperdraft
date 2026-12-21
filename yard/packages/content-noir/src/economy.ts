@@ -33,7 +33,7 @@ export const economy: Economy = {
   offerSize: 3,
   // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: the elite's take always
   // offers one of them first; act1/cases.ts eliteTake's tier is "power").
-  powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case")],
+  powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case"), cardId("short_fuse"), cardId("casing_the_joint"), cardId("word_gets_around"), cardId("connections"), cardId("the_big_picture")],
   // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
   eliteRelicOffer: 2,
   daysPerAct: 12,
@@ -74,4 +74,11 @@ export const tuning: Tuning = {
   // health each time; a fill puts it back as it first came. The fixed reference meets it nowhere (the house and the
   // Mirrors +0.0 HP on their boards); a player who farms the returns meets it within a few.
   lastWaveGrows: { grit: 2, healthBps: 15000 },
+  // Rule 70's re-aim. 2026-12-18, the owner (LN447, every game): "Things that promise firing twice should, if the first
+  // fire would mine the ore out, fire after that as well". A repeat's later hits, and a later damage part of the same
+  // card, land on the leftmost enemy standing once the chosen one is down.
+  repeatHitsRetarget: true,
+  // Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
+  // as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6).
+  habitInPlayFirst: true,
 };

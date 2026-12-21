@@ -176,6 +176,12 @@ describe("makers and readers from the game's data", () => {
     expect(coreRoles([{ op: "block", amount: 5 }], scaffold)).toEqual([]);
   });
 
+  it("F3: a count of your Block reads the game's Block term, and nothing where the game names none", () => {
+    const stiffArm = [{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }] as const;
+    expect(coreRoles(stiffArm, scaffold, "you", "guard")).toEqual([{ term: "guard", role: "reads" }]);
+    expect(coreRoles(stiffArm, scaffold)).toEqual([]);
+  });
+
   // The verifier of 2026-12-19: the first draft's Rise page said "To give a foe Rise it has none of, lay Spit on Your
   // Hands, or hold Heavy Gloves, Trophy Tooth and Sun-Stone", where only Sun-Stone gives a foe Rise; and its Cracks page
   // said Run the Crack only adds to Cracks a foe holds, where it gives them to foes with none; and (round 2) its pass line

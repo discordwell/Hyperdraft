@@ -23,7 +23,9 @@ const spec = { bot: "t2" as const };
 const SWEEP = { tags: ["sweep"], timeout: 1_200_000 };
 const PLAYERS = [
   { spec, also: SWEEP, on: "", whole: 7 },
-  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 36 },
+  // The greedy run is the first from 36 that crosses an act: 37 on the doubled pool, 200 cards and 79 relics
+  // (2026-12-20), whose offers end 36's run in Act 1. It moves again with the pool.
+  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 37 },
 ];
 
 for (const { spec: by, also, on } of PLAYERS) {

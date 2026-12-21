@@ -54,20 +54,28 @@ export const content: Content = {
 };
 
 /**
- * The two tunings the game had before it had one, by the content hash their saves carry (the trunk at 8e0fca85 and
- * main at f13f237f, whose content was the same): loose, the default then, whose states named no tuning, and extra loose.
- * A save of either continues on the one tuning (core continueRetired; the client's readSave).
+ * The builds the owner played whose runs go on, by the content hash their saves carry. A save of any continues on the
+ * game as it is (core continueRetired; the client's readSave):
+ * - the two tunings the game had before it had one (the trunk at 8e0fca85 and main at f13f237f, whose content was the
+ *   same): loose, the default then, whose states named no tuning, and extra loose;
+ * - the builds the site hosted before the doubled pool, whose states name no tuning: the release pin 6add46fc, and the
+ *   build it serves now, this game's content where the doubled pool began (f116bd26). The doubled pool takes no card or
+ *   relic away, so every card such a save holds is still here.
  */
 const retired: readonly RetiredTuning[] = [
   { name: null, contentHash: "6e7f6337d7459390" },
   { name: "extra-loose", contentHash: "585e444188bcfbd9" },
+  // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" His hosted run is carried onto the new pool.
+  { name: null, contentHash: "4212ffca37cc7226" },
+  { name: null, contentHash: "20155c758bc85603" },
 ];
 
 /**
  * The noir game. It has one tuning, its content as written (the owner, 2026-12-08, BRIEF 5.19: "we shouldn't have two
  * selectors for 'sort of more powerful' and 'even more powerful' ... use the extra overtuned as a base and then dial it
  * slightly down"): extra loose folded in and dialled, so it names no tunings and the new-run screen offers none. A save
- * of the two tunings it had before continues on this one (`retired`, above).
+ * of the two tunings it had before, or of the build hosted before the doubled pool, continues on this one (`retired`,
+ * above).
  */
 export const noir: Game = { content, rules, retired, statuses: noirStatuses, words: noirWords };
 

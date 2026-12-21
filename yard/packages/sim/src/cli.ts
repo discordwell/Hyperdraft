@@ -12,6 +12,10 @@
 //   --relic id                  hold the relic from the run's start, repeatable
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
+//   --line LINE|even            a line arm: the line's cards first (run weights home, off; neutral for a card of no line;
+//                               defaults in run-policy.ts LINE_WEIGHTS),
+//                               or the deck's lines kept even (even); the game's lines (Her Mark: bruiser, legwork,
+//                               grifter, fixer, scholar). Not with --archetype
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
@@ -160,6 +164,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const prefer: string[] = [];
   const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
+  let line: string | undefined;
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
   let route: "random" | undefined;
@@ -239,6 +244,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         archetype = v;
         break;
       }
+      case "--line":
+        line = next();
+        break;
       case "--omit":
         omit.push(next());
         break;
@@ -373,9 +381,11 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         throw new Error(`unknown flag ${flag}`);
     }
   }
+  if (line !== undefined && archetype !== undefined) throw new Error("--line and --archetype each set the arm a run drafts by: give one");
   const spec: BotSpec = {
     bot,
     ...(archetype === undefined ? {} : { archetype }),
+    ...(line === undefined ? {} : { line }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
@@ -448,6 +458,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
   parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
+  if (s.line !== undefined) parts.push(`line=${s.line}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
