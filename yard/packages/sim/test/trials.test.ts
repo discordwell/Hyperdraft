@@ -125,6 +125,19 @@ describe("trials", () => {
     expect(cache.hits).toBe(hits + t.set.trials.length);
   });
 
+  it("draw every sample from the sampler they are given, the option's and the pilot's", () => {
+    const s = reward(3);
+    let asked = 0;
+    const counting = (g: Game, x: GameState) => {
+      asked++;
+      return publicModel(g, x);
+    };
+    const t = trialsOf(game, trialSet(game, s), pilot(), { sampler: counting, cache: null });
+    const r = runTrials(t, s, null, 0);
+    expect(asked).toBeGreaterThan(1 + t.set.trials.length);
+    expect(r).toEqual(runTrials(trialsOf(game, t.set, pilot(), { cache: null }), s, null, 0));
+  });
+
   it("read only what the player sees: an unnamed stop's bound case changes no trial", () => {
     const s = board();
     const map = s.run.map!;
@@ -139,7 +152,9 @@ describe("trials", () => {
   it("read the HP a fight cost before the case's heal", () => {
     const healed: Game = { ...game, content: { ...game.content, economy: { ...game.content.economy, healAfterCase: { regular: 1000, hard: 1000 } } } };
     const s = board(healed);
-    const t = trialsOf(healed, trialSet(healed, s), pilot(healed));
+    // The last act's boss pays no heal (rule 102): the fights before it are the ones a heal would hide.
+    const set = trialSet(healed, s);
+    const t = trialsOf(healed, { ...set, trials: set.trials.filter((x) => x.role !== "boss") }, pilot(healed));
     const won = [0, 1, 2, 3, 4, 5].flatMap((k) => runTrials(t, s, null, k)).filter((r) => r.end === "won");
     expect(won.length).toBeGreaterThan(0);
     expect(won.some((r) => r.hpLost > 0)).toBe(true);
