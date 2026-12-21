@@ -266,8 +266,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     name: "SCP-173", act: 1, height: 0.72, noun: "statue",
     kind: "SCP-173, a statue that moves only while nobody is looking at it",
     look: "A squat concrete statue with a heavy, crooked head. Bent rusty rebar breaks through its chipped crown, elbows and knees. The formwork left seams and pits. Two rough green rings and a rust-red slash drip down its flat face. Its fingers curl into hooks and reddish brown grime cakes its feet.",
-    idle: `stock still, facing us, a puff of dust at its feet the only sign that it has taken a step, ${LEFT}`,
-    contact: `suddenly right up close with one hand above the other at neck height, its painted face still staring straight at us, ${LEFT}`,
+    idle: `stock still, facing us, a puff of dust at its feet the only sign that it has taken a step, body turned toward screen-left`,
+    contact: `suddenly right up close with one hand above the other at neck height, its painted face still staring straight at us, body turned toward screen-left`,
     caged: "standing stiff and still in the cage, its daubed face turned to the bars, a little concrete dust on the cage's floor, sulking",
   }),
   beast_scp_096: actThing({
@@ -288,9 +288,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "sitting in the cage with its legs stuck out and its arms folded, its needle laid across its lap, sulking",
   }),
   beast_bear: actThing({
-    name: "Little Bear", act: 1, height: 0.24, noun: "bear",
+    name: "Little Bear", act: 1, height: 0.34, noun: "bear",
     kind: "a little bear SCP-1048 built, small, soft and not quite right",
-    look: "A very small, lumpy bear stitched together from odd scraps, mismatched buttons for eyes, one arm longer than the other, a stitched smile, stuffing poking out at one seam. It is read by its silhouette: a small lumpy stitched bear",
+    look: "A tiny lopsided cub with a wide head pieced from mint and pink scraps, a crooked stitched smile, mismatched button eyes and stuffing bursting through the top seam. One paw is yellow. Its other arm ends in a striped tin can with a pull tab.",
+    idle: `hopping from foot to foot in a hurry to join in, one ear flopping and the lid rattling, ${LEFT}`,
+    contact: `leaping into a punch with the tin can, its lid flying open, ${LEFT}`,
     caged: "flopped on its back in the cage with its arms out, a button eye hanging by a thread, sulking",
   }),
   // Act 2 (story 7.2).

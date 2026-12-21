@@ -26,7 +26,6 @@ const ENEMIES = Object.keys(game.content.enemies);
  * gives each a figure of its own, and takes it off this list. Nothing else may stand as the stand-in.
  */
 const AWAITING_FIGURE: readonly string[] = [
-  "beast_bear",
   "beast_a3_scp_035",
 ];
 const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
