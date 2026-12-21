@@ -1,0 +1,29 @@
+# W1 r1 p1 looker-first-timer: notes
+
+- Started. Lane: words (yard/games/delve). Late notes read: 255 rows, LN1..LN689. Placed at W1: LN34. Judges in brief: LN449, LN670, LN671, LN672, LN495. Related: LN450, LN451, LN481, LN445 (superseded by LN449).
+- p0 (solo) built the wiki; says gate 8/8. I read its report only as what it says it built.
+- Built the wiki into my scratch (pnpm wiki:build --game delve --out <scratch>/site): exit 0, 313 pages, all 13 own checks ok.
+- Front page = index.html (hook + "Quick start" tile) and the tile's page differ.html (635 words). Read only those.
+- Text game: pnpm play --game delve --hard --seed 1000003 (dev pool's first seed).
+- Play log so far (seed 1000003, Hard): took Drive Home; won Under the Floor on turn 4 at 70/70; took Draw the Edge.
+  - S? deck 11 before the pick: Hard's Rubble; front page says ten cards and one more.
+  - S? "Clear the room and 1 Digger comes in" then a second Digger arrives: a fight's own second wave, not noise. Front page only says noise brings more and that clearing the room ends it.
+  - unclear: "Edge." keyword on Pick/Chisel/Mattock; Temper's "each edge to its right"; front page never says what an edge is.
+  - unclear: hidden intent but the moves line says "Strike (next)" and Incoming says "Digger 2 will Strike" (game, not wiki).
+  - S? a light reaching an unlit night thing makes it lose its next move (screen says it; front page does not).
+  - minor: heal 4 after the fight ("sit on it till morning"); front page says health carries over.
+  - text game header says "HYPERDRAFT YARD, delve-probe" not "Delve!" (LN672).
+- Event 2c (Tinker): swapped a Brace for Loud Hammer; its words never shown in the text game. Later "The dark heard you. You gain 10 Guard" with no source named (Sheepskin Vest's line names itself).
+- Ice Cave (hard fight) won turn 8 at 14 hp; heal 12 after; forge works. Old Tunnel won turn 2; heal 12 again. Healing after every fight is not on the front page.
+- Cracks (Freeze and Thaw) first met on a reward screen with no gloss; the text game's Note explains it once it is on a foe. Front page never names Cracks.
+- "Burst the Vein ... ore dug beyond the seam's own" unclear until Mother Lode shows up.
+- Act 1 finished: Trader ("The Shop" on its own screen), auto Rest (heal 21), boss The Great Tor won on turn 6 at 25 hp, then heal 12; took Night's Bargain; Act 2 opens "ACT TWO: THE KING'S STAIR". Quit there. Game process closed.
+  - S: boss turn 1 "Something stirs out in the dark, and it is coming" with 0 noise in the fight. Rule 35 says each fight won adds 1 (hard fight 2) and a later fight opens a level higher with a tell on its first turn; the front page's item 9 leaves both out.
+  - S: boss hand was 7 cards on 4 blocks. Rule 19 (one more card for every four different cards found) is not on the front page; item 1 says two more than the blocks, flat.
+  - Act 2 (outside my lens): a stone Pick cannot dig lake-iron ore without a tier raise; front page item 6 says "a card that digs, laid there, digs ore".
+- Wiki checks by hand on the front page: "reaches" in "the Work reaches it" and "noise reaches a multiple of 3" links to the Reach keyword (about 120 such links site-wide; terms.ts reach forms). "Guard is this game's Block": "Block" links to t:block, "A place on the course." The "the dark hears you" tooltip uses "a mark" and "owes a tell".
+- Owner rows: 313 page titles read "Delve!"; no "DELVE", "King Below", "worked", "Minecraft", or count out of four in the site; Slop Mountain in "Bear in Slop Mountain".
+- Surprises counted (rules met in act 1 the front page omits or contradicts): Rubble on Hard; heal after each fight; rule 19 draw; a fight's own waves vs item 8; rule 35's win noise and opening tell. 5. Not counted: snap (screen tells it first), face tier (act 2).
+- Late notes re-read: 255 rows, none new. No open asks to words.
+- Writing the report next.
+- Report written at run/results/W1/r1/p1/looker-first-timer.md. Late notes re-read before finishing: 255 rows, none new.

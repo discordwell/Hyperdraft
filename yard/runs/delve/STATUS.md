@@ -26,7 +26,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
-| A5 | running | 2 | get-good | 1.3 h |  |  | - 04:03 Report written to run/results/A5/r1/p1/solo.md. Asks filed to run/asks.jsonl: A5-empty-pack, |
+| A5 | ready | 2 | get-good |  |  |  | - 04:03 Report written to run/results/A5/r1/p1/solo.md. Asks filed to run/asks.jsonl: A5-empty-pack, |
 | A6 | pending | 1 | first |  | needs A5 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | running | 1 | first | 1.3 h |  |  | - late notes re-read: 255 rows, LN1..LN689, none new. |
+| W1 | running | 1 | first | 1.7 h |  |  | - Seen in markup so far: the King's moves name his helpers' items ("the King's horn", "the bucket .. |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -45,12 +45,6 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- A5's job (round 2) (process 3443886, since 2026-12-21T05:40:19.346Z; its log results/A5/r2/p0.job.log)
-  job:A5: 25 of 30 chunks done; oldest running rollouts-50 (rollouts-50, seeds 50 to 99) for 20 min
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
 
