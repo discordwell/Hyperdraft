@@ -4040,3 +4040,76 @@ Read as:
   other mechanics (his: does Gulp stack with Eat; does waiting
   trigger it). His sentence for Gulp is an example of the style; the
   page says what the engine does.
+
+### 5.85 Pelagic: ink is weak and must never be used for the player; the draw favours tiny decks; Hollow Stone's two halves (2026-12-21)
+
+Said about 17:20 UTC, a design session he asked to be taken in
+parallel:
+
+> Okay that actually makes sense with hollow stone. We could do
+> something where it's basically just Gulp 2 for defenders. You could
+> say "All followers Gulp 2 when defending." Or split it into two
+> artifacts "All followers gain Gulp 2" and "Gulp triggers on any
+> action, not only attacking (attackers eat first)"
+
+> Keep gulp as-is.
+
+> How frequently do the test players use Maren's bite? Right now IMO
+> it's almost always correct to bite when they would gain Bold if you
+> can't disrupt them for cheaper.
+
+> The logic is that it makes sense to give Marin some abilities
+> because the main threat is the other hunter and they're primarily
+> attacking you, less through their secondaries. Right now ink is kind
+> of unsatisfying; it costs HP and your draw to save you some HP.
+
+> IMO maybe it should be stronger, like halving incoming damage to all
+> of your units or stopping it entirely (IMO the first ink should be
+> completely invincible; taking unavoidable T1 damage feels bad).
+> Maybe it only costs your draw every other turn. Forcibly inking on
+> the first turn is frustrating because I don't get that second turn
+> draw, even though I know the game is balanced around it. It's still
+> unpleasant as a player (if I simply didn't get a T2 draw that would
+> still be annoying but this is extra annoying because it's a player
+> ability; it's like the game is choosing for me instead of doing
+> things to me). Kinda unrelated but Whispering Earring is fine in
+> STS2 *because* you can decide whether or not to take it and it's
+> only that one instance. In game design as with many other things
+> every rule has an exception but you need to understand the rule
+> before you break it!
+
+> Some other thoughts; this is turning into a long design session so
+> go ahead and take some of these in parallel. The large initial hand
+> + 1-card draw IMO *really* favors tiny decks, even more than usual.
+> Mana screw (and mana flood) aren't fun in MTG. We can kind of force
+> this by fixing the player's draw, and "mulliganing" for them when
+> this happens. Or, if we want to keep the 1-card, we always show them
+> the next 3 cards and then let them pick one.
+
+Read as:
+
+- **A rule for every game: the game never uses a player's ability
+  for the player.** The game may do things to the player (a hit, a
+  lost draw); it does not make a choice that is the player's. A
+  forced use of the player's own ability reads as the game choosing
+  for him. Something that plays itself is fine only where the player
+  chose to take it and it is one thing (his example: a relic taken by
+  choice).
+- **Pelagic, ink**: too weak for its price ("costs HP and your draw
+  to save you some HP"). Asked for: stronger (halve what reaches all
+  her side, or stop it; the first ink of a fight stops everything),
+  a lighter bill (his spitball: the draw only every other time), and
+  no forced first ink. Unavoidable damage on the first turn feels
+  bad. Numbers and form are mine, measured (5.1).
+- **Maren keeps abilities of her own**: the hunter is the threat and
+  it attacks her, so abilities on her make sense. The Bite's fault
+  was that with Bold it was almost always right, which is no choice.
+- **Pelagic, the draw**: a large opening hand with one card a turn
+  favours tiny decks more than usual, and source screw and flood are
+  not fun. Two ways he offers: fix the draw (the game smooths it and
+  redraws a bad hand for the player), or keep one card a turn and
+  show the next three to pick one from. Mine to measure and choose.
+- **Hollow Stone**: Gulp itself stays as it is (on a strike). The
+  Stone is either "Gulp 2 when defending" for all, or two keepsakes:
+  all followers gain Gulp 2; and Gulp triggers on any act, strikers
+  eating first.
