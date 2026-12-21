@@ -202,7 +202,7 @@ export function figureReach(key: string): number {
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (STYLE_HEIGHT[key] !== undefined) return castReach(key);
+  if (key === SMUDGE || STYLE_HEIGHT[key] !== undefined) return castReach(key);
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -492,7 +492,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // The Director, Act 2's boss: tall, a little under the Hall Monitor.
   [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
-  [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.2, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
+  [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.4, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
@@ -1436,8 +1436,7 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
  * - the Director (art/tables.ts `beast_boss_2`) drawn in code (`director`), as the Hall Monitor is; in the 3D cast the
  *   Hall Monitor's rig, tall and long-coated (skin/theatre.tsx);
- * - SCP-3125 as the packet draws it, a smudge with no line and no colour, drawn in code (`smudge`); in the 3D cast a pale
- *   shape with no line (skin/cast.ts `makeSmudge`).
+ * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
 

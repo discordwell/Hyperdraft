@@ -441,14 +441,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a3_runner: { ...RUNNER_FIGURE, act: 3 },
-  // LN196, LN197: the packet draws SCP-3125 as the one thing with no ink line and no colour (packet "The last boss and
-  // the ending"); a tale draws it as a hand of five, and ours has no limb and no count of five.
   beast_a3_scp_3125: actThing({
-    name: "SCP-3125", act: 3, height: 1.2, noun: "smudge",
-    kind: "SCP-3125, a thing that makes whoever sees it forget it, seen as a smudge on a camera's lens",
-    look: "A tall, soft-edged, pale oval smudge like a thumbprint on glass, as tall as a gatehouse, with no ink line round it and no colour of its own: cream going to nothing at its edge, so what is behind it goes pale and soft. Faint thumbprint ridges show in it as closed loops. It has no arm, finger, limb, eye, face or joint, and no count of five in its shape or its marks. No static, no glitch and no figure to be made out in it. It is read by its silhouette: a tall pale smudge",
-    caged: "a small pale smudge flat on the cage's floor, the cage set down over it, faint as a thumbprint",
-    contact: `the instant it lands: the smudge leaning far over toward screen-left and spreading, its soft pale edge washing out across whoever is there so that they go pale and soft under it, still with no line, no limb and no face; ${LEFT}`,
+    name: "SCP-3125", act: 3, height: 1.4, noun: "hand", wide: true,
+    kind: "the part of SCP-3125 that fits into the world, an idea so large that anyone who sees it forgets it",
+    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have the long hooked nails of a spider and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
+    idle: "walking on nothing, one finger at a time, the pupil flicking sideways",
+    caged: "only the five reaching fingers and the eye shut in the cage, the rest of it far beyond the bars",
+    contact: `all five fingers curling toward screen-left at once and closing over the eye like a fist. ${LEFT}`,
   }),
   // A4 r3 (the integrator, 2026-12-21; LN709, LN710): Act 3's new foes and the script's things, each stood in by the
   // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). The Doorman is a figure of our
@@ -495,25 +494,27 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_spider: actThing({
     name: "Spider Entity", act: 3, height: 0.9, noun: "spider", wide: true,
     kind: "a spider entity, one of the things SCP-3125 sends through its portal, hard to look at and hard to remember",
-    look: "A big, pale, many-legged shape like a spider drawn from memory and got wrong: a soft oval body with no face, and too many thin jointed legs, each a slightly different length, the far ones fading to nothing at their tips with no ink line, so it is hard to tell how many there are. It is read by its silhouette: a pale oval body on a ring of thin jointed legs that fade out",
-    caged: "folded into the cage with its pale legs drawn up round it, its far legs fading through the bars, sulking",
+    look: "A low porcelain-white spider on five impossibly long arched legs with violet knees and needle tips. Five rose eyes in a black five-sided mask over two ivory fangs. Its round, spotted abdomen has the same unearthly violet rim as the fingers reaching through the crack",
+    caged: "the five pale legs folded round its body, its little fangs catching the light between the bars",
+    idle: "tapping one front foot as the head cocks from side to side",
+    contact: `springing toward screen-left, front legs high and the other three tucked up. ${LEFT}`,
   }),
   beast_a3_door: actThing({
     name: "The Open Door", act: 3, height: 0.9, noun: "door",
     kind: "the open door of SCP-3125's room, standing in the empty gateway once the Doorman is shut in",
-    look: "A plain slate-blue steel cell door standing open on its own in a steel frame with no wall round it, a soft pale light coming out of the doorway, and a small handwritten paper sign taped to it that says DO NOT REMEMBER. It is read by its silhouette: a free-standing open door with light coming through",
+    look: "A slate-blue steel door swung open in a freestanding frame. Pale light pours out across the floor and five specks of light rise at the threshold. A handwritten sign taped above the handle says DO NOT REMEMBER, underlined in red",
     caged: "the same open door, standing; it is never caged",
   }),
   beast_a3_terminal: actThing({
     name: "The Terminal", act: 3, height: 0.6, noun: "terminal",
     kind: "the terminal Ruth sits at in SCP-3125's room, running Claude Code against it",
-    look: "A laptop open on a plain steel desk, its screen a dark terminal window with lines of pale text, a blinking cursor, and at the top the coding tool's own small coral starburst logo beside its name, Claude Code; a mug of cold tea beside it. It is read by its silhouette: an open laptop on a desk with a glowing screen",
+    look: "An open laptop on a short steel desk, with its power cable looped over one side and a coral mug of tea beside it. A coral starburst and the name Claude Code sit above rows of pale text on its dark screen. The cursor blinks and warm light falls across the keys",
     caged: "the same laptop on its desk, its screen still glowing; it is never caged",
   }),
   beast_a3_portal: actThing({
     name: "The Portal", act: 3, height: 1.0, noun: "portal",
     kind: "the portal SCP-3125's spider entities come through, a tear in the air",
-    look: "A tall, ragged tear in the air the height of a door, its edges pale and soft with no ink line, curling like burnt paper, and through it nothing but a flat pale grey that is hard to look at. It is read by its silhouette: a tall ragged pale tear standing in the air",
+    look: "A tall five-pointed rip in the air, the height of the Beast. The scorched edges peel back in glossy violet curls. Jagged layers of white and lilac light slide against one another as it breathes. Something with five hooked legs and a red eye is moving in the dark behind them",
     caged: "the same tear in the air; it is never caged",
   }),
 };

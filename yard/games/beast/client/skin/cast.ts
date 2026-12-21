@@ -533,15 +533,6 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
   return { root, animate };
 }
 
-// ---- SCP-3125 (G2, the unit "look", 2026-12-17) ------------------------------------------------------------------------
-//
-// The last boss at the front gate (story 7.3; LN196, LN197), as the packet draws it ("The last boss and the ending"): the
-// one thing with no ink line and no colour of its own, a soft pale oval like a thumbprint on glass, with no arm, finger,
-// limb, eye, face or joint. Built here in code as a stand-in until the 3D redo (LN193, LN200): three shells of pale cream,
-// each fainter and wider than the one inside it, lit by nothing (the floodlights do not light it) and writing no depth,
-// so what stands behind it shows through. It breathes slowly; struck, it shrinks a little (the more who look, the smaller
-// it is); its move spreads it wide and pale. The client's figure key is `SMUDGE` (client/art.tsx `ROLE_ART`).
-
 /** The art key SCP-3125 stands as, on the 2D stage and here. */
 export const SMUDGE = 'enemy/scp_3125';
 
@@ -551,31 +542,7 @@ export const DIRECTOR = 'enemy/beast_director';
 /** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
 export const PORTER = 'enemy/villain';
 
-/**
- * Which figure the 3D stage builds for a key (skin/theatre.tsx `cast`): a fallen person, SCP-3125's smudge, a kind of the
- * cast (`castKind`), or null where the cast has no figure of its own for it and builds the stand-in.
- */
+/** The stage builds fallen people separately and sends the rest through the cast. */
 export function figureOf(key: string): string | null {
-  return key.startsWith('fallen/') ? 'fallen' : key === SMUDGE ? 'smudge' : castKind(key);
-}
-
-export function makeSmudge(key: string): { root: THREE.Group; animate: Motion } {
-  const root = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group();
-  root.name = key;
-  root.add(rig);
-  rig.add(body);
-  for (const [size, opacity] of [[1, .5], [1.16, .28], [1.34, .14]] as const) {
-    const shell = new THREE.SphereGeometry(1, 32, 20).scale(.34 * size, .5 * size, .18 * size);
-    body.add(new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ color: cream, transparent: true, opacity, depthWrite: false })));
-  }
-  const bounds = new THREE.Box3().setFromObject(body, true);
-  rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
-  bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
-  const animate: Motion = (time, attack, hit) => {
-    const breath = 1 + .025 * sin(time * 1.3);
-    const shrink = 1 - .14 * hit;
-    body.scale.set(breath * shrink * (1 + .3 * attack), breath * shrink, shrink);
-  };
-  animate(0, 0, 0);
-  return { root, animate };
+  return key.startsWith('fallen/') ? 'fallen' : castKind(key);
 }
