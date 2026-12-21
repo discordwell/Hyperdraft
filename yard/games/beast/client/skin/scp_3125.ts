@@ -223,6 +223,82 @@ const portal: Build = ({ body, joint, move, turn }) => {
 
 };
 
+// “a spider entity appearing at the beginning of each turn” (2026-12-21). Five legs on a small humped body.
+// It drums one foot, then jumps with the front pair raised.
+const spider: Build = ({ body, joint, move, turn }) => {
+  turn(.13);
+  const skin = porcelain();
+  const thorax = joint(body);
+  const abdomen = joint(thorax, 3, 3, -11);
+  abdomen.ball(bone, 0, 0, -3, 14, 15, 19, -.28);
+  abdomen.finish(skin);
+  for (let i = -2; i <= 2; i++) {
+    const a = .85 + i * .45;
+    abdomen.ball(violet, 11.4 * sin(a), 12.3 * cos(a), 7, 1.8, 2.6, 2.3, -a);
+  }
+  const head = joint(thorax, -2, -1, 7);
+  head.ball(bone, 0, 0, 0, 14, 11, 11);
+  head.finish(skin);
+  const mask = joint(head, 0, 0, 10.8);
+  pentagon(mask, violet, 13, 0, PI);
+  pentagon(mask, voidInk, 11.8, 1, PI);
+  for (let i = -2; i <= 2; i++) {
+    const main = Math.abs(i) === 1;
+    const x = (main ? 3.82 : 3.05) * i, y = main ? -.75 : i ? 3.3 : 5.6;
+    const r = main ? 3.42 : 1.65;
+    mask.ball(0xa50a53, x, y, 2, r);
+    mask.ball(flare, x, y+.25, 2.5, r*.89);
+    if (main) mask.ball(voidInk, x-.9, y, 4.6, r*.54, r*.75, 1.2);
+    mask.ball(white, x - r*.4, y + r*.4, 2 + r, r*.25);
+  }
+  for (const s of [-1,1]) {
+    mask.tuft(bone, s*5, -7, 3, 2.15, 10, PI-s*.25);
+  }
+  for (let i = -2; i <= 2; i++) {
+    const side = Math.sign(i), front = Math.abs(i) === 1;
+    const hip = new THREE.Vector3(side ? 6 * side : -10, 1, front ? 9 : -9);
+    const knee = new THREE.Vector3(), toe = new THREE.Vector3();
+    const thigh = joint(thorax), shin = joint(thorax);
+    thigh.shape(bone, new THREE.CylinderGeometry(2.45, 3.6, 20, 14), 0, 10, 0);
+    thigh.finish(skin);
+    const blade = new THREE.LatheGeometry([[0,-1.5],[2.2,-1],[3.1,0],[3.35,2],[2.9,5],[2,10],[1.7,14],[1.4,17],[.6,19.5],[0,20]]
+      .map(([r,y]) => new THREE.Vector2(r!, y!)), 16);
+    const pos = blade.getAttribute('position');
+    for (let j = 0; j < pos.count; j++) {
+      pos.setX(j, pos.getX(j) - (side || 1) * 2.2 * sin(pos.getY(j) * PI / 20));
+    }
+    blade.computeVertexNormals();
+    shin.shape(bone, blade, 0, 0, 0);
+    shin.finish(skin);
+    shin.ball(violet, 0, .42, 2.5, 2, .94, 1);
+    const upper = span(thigh, hip, knee), lower = span(shin, knee, toe);
+    move((time, a) => {
+      const leap = front ? a : 0, tap = i === -1 ? Math.max(0, sin(6 * time)) ** 4 : 0;
+      knee.set(side * (front ? 14 : 22) + leap * (side * 3 + 2) + (side ? 0 : 4), (front ? 12 : side ? 25 : 32) + tap*4, hip.z * 1.6);
+      toe.set(side * (front ? 17 : 30) + (side ? 0 : -3) + side*10*leap + 8*leap, -25 + tap*10 + (60 + side*2)*leap, hip.z*2.4 + 16*leap);
+      if (!front) {
+        knee.y -= 6 * a;
+        toe.x *= 1 - .32 * a;
+        toe.y += a * (i === 0 ? 4 : 11);
+      }
+      upper(); lower();
+    });
+  }
+  move((t,a,h) => {
+    abdomen.scale.y = .95 + .045 * sin(4*t);
+    abdomen.rotation.z = .13 * cos(t * 5);
+    head.rotation.z = .16 * sin(t * 4) - a * .31;
+    thorax.position.y = a * 9;
+    thorax.rotation.z = a * .11;
+    thorax.rotation.y = -.06 * a;
+    thorax.scale.set(.97 - .1 * h - a * .08, 1 - .24 * h - .14*a, 1);
+    thorax.position.x = Math.sign(sin(h * 47)) * h * 8;
+    head.position.x = -2 - 5 * sin(h * 43) * h;
+    mask.rotation.z = .12 * a;
+    mask.position.x = 3 * Math.sign(sin(75 * h)) * h;
+  });
+};
+
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  scp_3125: part, a3_portal: portal,
+  scp_3125: part, a3_portal: portal, a3_spider: spider,
 };

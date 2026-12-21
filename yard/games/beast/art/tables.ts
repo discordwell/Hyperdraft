@@ -494,8 +494,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_spider: actThing({
     name: "Spider Entity", act: 3, height: 0.9, noun: "spider", wide: true,
     kind: "a spider entity, one of the things SCP-3125 sends through its portal, hard to look at and hard to remember",
-    look: "A big, pale, many-legged shape like a spider drawn from memory and got wrong: a soft oval body with no face, and too many thin jointed legs, each a slightly different length, the far ones fading to nothing at their tips with no ink line, so it is hard to tell how many there are. It is read by its silhouette: a pale oval body on a ring of thin jointed legs that fade out",
-    caged: "folded into the cage with its pale legs drawn up round it, its far legs fading through the bars, sulking",
+    look: "A low porcelain-white spider on five impossibly long arched legs with violet knees and needle tips. Five rose eyes in a black five-sided mask over two ivory fangs. Its round, spotted abdomen has the same unearthly violet rim as the fingers reaching through the crack",
+    caged: "the five pale legs folded round its body, its little fangs catching the light between the bars",
+    idle: "tapping one front foot as the head cocks from side to side",
+    contact: `springing toward screen-left, front legs high and the other three tucked up. ${LEFT}`,
   }),
   beast_a3_door: actThing({
     name: "The Open Door", act: 3, height: 0.9, noun: "door",
