@@ -53,6 +53,9 @@ const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "
 /** The first fight the fight page's tests are written on (test/rendered.test.tsx). */
 const firstFight = (): DelveState => startFight(2734, "regular");
 
+/** A hand tab's words on touch (phone/words.tsx `HAND_PEEK_TOUCH`), written out so a build without them fails on the words. */
+const TAP_RAISES = "Tap it to see it raised.";
+
 /** The kit's four phones and the shell's smallest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
 
@@ -432,7 +435,8 @@ describe("the words for the hand that plays", () => {
     const touch = onPhone(firstFight(), s, "touch").markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
     // A hand card's raised face is a tap away on a phone (delve-merge mend r1: `HAND_PEEK_TOUCH`).
-    expect(touch).toContain(HAND_PEEK_TOUCH);
+    expect(touch).toContain(TAP_RAISES);
+    expect(HAND_PEEK_TOUCH).toBe(TAP_RAISES);
     expect(touch).not.toContain(PEEK_LINE);
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
@@ -989,7 +993,6 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
             if (line !== null) lines.add(line);
           }
     expect(lines.size).toBeGreaterThan(3);
-    expect(TRADER_LINE_FACE).toBe("display");
     for (const s of PHONES)
       for (const line of lines) {
         const l = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, line, why: null, gone: false, leftover: 0 });
@@ -1007,6 +1010,8 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       const text = h2[0]![2]!.replaceAll("&#x27;", "'");
       expect(r.h, `${at(s)} "${text}"`).toBeGreaterThanOrEqual(wrap(text, 12, r.w, "display").lines * lineH(12));
     }
+    // The face the layout measures in, by its name (phone/pages.tsx).
+    expect(TRADER_LINE_FACE).toBe("display");
   });
 
   // Regression (verify-r1, blocking): with a wall standing on the seam's face, a phone's block (a finger wide) wrapped the
@@ -1035,8 +1040,9 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   it("tells a finger that a tap on a hand card shows it raised", () => {
     const { markup } = onPhone(firstFight(), { w: 844, h: 390 }, "touch");
     const tabs = tagsWith(markup, { "data-tab": null });
-    const raising = tabs.filter((t) => t.includes(html(HAND_PEEK_TOUCH)));
+    const raising = tabs.filter((t) => t.includes(html(TAP_RAISES)));
     expect(raising.length).toBeGreaterThan(0);
     for (const t of tabs) expect(t).not.toContain(html(PEEK_LINE_TOUCH));
+    expect(HAND_PEEK_TOUCH).toBe(TAP_RAISES);
   });
 });
