@@ -332,8 +332,12 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/** A card on Nan's shelf on a phone: a narrow face (its name, its picture, its Loud), its price under it. */
-export const GOODS = { least: 76, most: 112 } as const;
+/**
+ * A card on Nan's shelf on a phone: a narrow face, its price under it. `tall`: the most its height is of its width. A
+ * shelf of seven stands each face 76 to 112 wide, and at a card's own shape (1.4) its rules were cut at the foot over an
+ * empty third of the page (2026-12-21): it takes the room under it instead, as far as this.
+ */
+export const GOODS = { least: 76, most: 112, tall: 2.6 } as const;
 export const PRICE_H = lineH(12) + 4;
 /** A trophy on her shelf: a row of the column (its picture, its name, its price), a tap raising its words and BUY. */
 export const SHELF_TROPHY_H = 52;
@@ -370,7 +374,7 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   const room: Rect = { x: c.x, y: top, w: c.w, h: c.y + c.h - top };
   const n = Math.max(1, need.cards);
   const w = Math.max(GOODS.least, Math.min(GOODS.most, Math.floor((room.w - (n - 1) * GAP) / n), Math.floor((room.h - PRICE_H - 2) / 1.4)));
-  const goods = { w, h: Math.floor(w * 1.4) };
+  const goods = { w, h: Math.max(Math.floor(w * 1.4), Math.min(room.h - PRICE_H - 2, Math.floor(w * GOODS.tall))) };
   const span = n * w + (n - 1) * GAP;
   const x0 = Math.round(room.x + (room.w - span) / 2);
   parts.push(part("shelf", "area", room));

@@ -374,6 +374,9 @@ describe("the pages between fights on a phone", () => {
       keep(shop, "the shop");
       // A card on the shelf stands at its narrow face's least: its name, its picture and its Loud number.
       expect(shop.goods.w, at(s)).toBeGreaterThanOrEqual(76);
+      // Its rules are read on it. Regression (2026-12-21, seen at 844 by 390): at a card's own shape a shelf of seven cut
+      // the rules of twelve faces in fourteen at the foot, over an empty third of the page.
+      if (s.h >= 360) expect(shop.goods.h, at(s)).toBeGreaterThanOrEqual(2 * shop.goods.w);
       for (const cards of [5, 12, 24]) keep(phoneTakeOutLayout(s, { cards, ends: true }), `the take-out, ${cards} cards`);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
