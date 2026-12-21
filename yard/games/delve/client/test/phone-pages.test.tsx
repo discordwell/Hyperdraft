@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import { tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { CONTROL, FRAME, HERO } from "../shape.tsx";
+import { CONTROL, DRAWER, FRAME, HERO } from "../shape.tsx";
 import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
 import { INTENT_PRESS_TOP, PHONE_CHIP_U, SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
@@ -969,6 +969,26 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
     expect(heads).toBeGreaterThan(20);
     expect(lifted).toBeGreaterThan(0);
     expect(stopped).toBeGreaterThan(0);
+  });
+
+  // Regression (delve-wiki, 2026-12-21; chromium at 932 by 430 with Names on, the deck opened in the first fight: React's
+  // error 185 and a blank page): the drawer's cards scrolled in a box of their own inside the drawer's, so the drawer's
+  // box never overflowed while a card's words crossed its foot, and the shell's ScrollMore gave room at that foot and
+  // took it back on every render. On a phone they scroll in the drawer's own box; the desk keeps their box.
+  it("scrolls a drawer's cards in the drawer's own box on a phone, in a box of their own on the desk", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(frame("fight"));
+    store.setSettings({ labels: true });
+    const drawn = (box: ReturnType<typeof phoneBox> | null) => {
+      const view = createElement(client.views.drawers[DRAWER.deck]!, { box: box ?? phoneBox(PHONES[1]!), model: store.getSnapshot().model, send: () => {} });
+      const inStore = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, box === null ? view : createElement(BoxContext.Provider, { value: box }, view));
+      return tagsWith(renderToStaticMarkup(inStore), { "data-zone": "deck" })[0]!;
+    };
+    for (const s of PHONES) {
+      const list = drawn(phoneBox(s));
+      expect(list, at(s)).not.toMatch(/overflow-y:|max-height:/);
+    }
+    expect(drawn(null)).toMatch(/max-height:calc\(100% - \d+px\);overflow-y:auto/);
   });
 
   // Regression (delve-wiki, 2026-12-21; the delve-merge verdict, not blocking): the unread stamp is drawn 28 px high, 2

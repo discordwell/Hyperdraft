@@ -1067,8 +1067,15 @@ function Deck(props: Props) {
   return <CardList cards={o.inner.run.deck} o={o.inner} />;
 }
 
-/** A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. */
+/**
+ * A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. On
+ * a phone they scroll in the drawer's own box, whose strip says more is below (the shell's ScrollMore). Regression
+ * (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck opened in a fight): in a box of their own inside
+ * the drawer's, the drawer's box never overflowed while a card's words crossed its foot, and ScrollMore's room at the
+ * foot flipped every render (React's error 185): the page went blank.
+ */
 function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
+  const phone = useForm() === "phone";
   if (props.cards.length === 0 && props.none !== undefined)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1076,7 +1083,7 @@ function CardList(props: { readonly cards: readonly CardView[]; readonly o: Obse
       </p>
     );
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden", paddingBottom: 4 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
       {props.cards.map((c) => (
         <DeckCard key={c.uid} card={c} o={props.o} />
       ))}
