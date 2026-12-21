@@ -387,8 +387,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_scp_106: actThing({
     name: "SCP-106", act: 2, height: 0.76, noun: "old man",
     kind: "SCP-106, an old man in the shape of a person whose touch rots everything, who walks through walls",
-    look: "An old, bent, bald man-shaped thing, very thin, its skin black and wet and wrinkled like rotting leather, with a wide grin and small pale eyes, black slime dripping from its long fingers, and a dark stain of rot spreading round its feet. It is read by its silhouette: a thin bent old man dripping black, half sunk into a stain on the floor",
-    idle: `half sunk into the floor, leaning away toward screen-right, its long fingers raised in front of its grin, afraid of him; ${LEFT}`,
+    look: "A hunched, bald old man rising waist-deep from a spreading pool of black corrosion edged in rust. His dark skin hangs in wet folds over his ribs. Tiny white eyes shine above a wide patient grin of uneven yellow teeth. Black tar drips from his jowls and long hooked fingers",
+    idle: `sinking and rising through the floor, one dripping hand raised beside his grinning face, ${LEFT}`,
+    contact: `diving until his chin touches the pool as both hands rise out of the spreading rot to clutch toward screen-left, ${LEFT}`,
     caged: "sitting in a cage of steel bars already spotted black with rot, trying to sink into its floor, sulking",
     fits: TALL_CAGE,
   }),
