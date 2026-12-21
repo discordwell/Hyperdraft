@@ -11,6 +11,7 @@ import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";
@@ -98,7 +99,7 @@ export function PhoneSheet(props: SheetProps) {
       }}
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
-      style={{ position: "absolute", left: s.box.x, top: s.box.y, width: s.box.w, height: s.box.h, zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 90%, transparent)", touchAction: "manipulation" }}
+      style={{ position: "absolute", left: s.box.x, top: s.box.y, width: s.box.w, height: s.box.h, zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 96%, transparent)", touchAction: "manipulation" }}
     >
       {/* The words a hold opens with the sheet stand clear of its face (peek.tsx: `takePress` keep). */}
       <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
@@ -111,8 +112,9 @@ export function PhoneSheet(props: SheetProps) {
           {shown.said.title}
         </div>
         <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{tierName(tier)}</div>
+        {/* Its terms marked, as the desk's tooltip marks them (2026-12-21: they were plain, and a finger had no way to one). */}
         <div data-sheet-line="" style={{ fontSize: px, lineHeight: 1.32 }}>
-          {line}
+          <Words text={line} />
         </div>
       </div>
       {props.raised !== null && (
@@ -137,7 +139,7 @@ function SheetNoteWords(props: { readonly note: SheetNote; readonly style?: CSSP
       <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
         {props.note.title}
       </div>
-      <div style={{ fontSize: SHEET_RULES_PX, lineHeight: 1.32 }}>{props.note.line}</div>
+      <div style={{ fontSize: SHEET_RULES_PX, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
     </div>
   );
 }

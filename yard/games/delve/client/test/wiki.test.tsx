@@ -16,6 +16,7 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -28,9 +29,12 @@ import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
+import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { FRAME, KEY } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
 import { whyMore } from "../things.tsx";
+import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
@@ -41,12 +45,13 @@ let frames: ReturnType<typeof script>["frames"] | null = null;
 const framesOf = () => (frames ??= script(null).frames.filter((f) => f.save !== null));
 const frame = (id: string): DelveState => framesOf().find((f) => f.id === id)!.save as DelveState;
 
-/** The page's markup at `size` in `form`, by `kind`. */
-function pageAt(state: DelveState, size: Size, form: "desk" | "phone", kind: InputKind): string {
+/** The page's markup at `size` in `form`, by `kind`, after what `then` does. */
+function pageAt(state: DelveState, size: Size, form: "desk" | "phone", kind: InputKind, then?: (store: Store<Shape>) => void): string {
   setInputKind(kind, undefined);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  then?.(store);
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
@@ -144,6 +149,38 @@ describe("the terms delve draws", () => {
     const never = [...drawn].filter(([id]) => !marked.has(id));
     expect(never, never.map(([id, at]) => `${id} at ${at}`).join("\n")).toEqual([]);
     expect(marked.size).toBeGreaterThan(10);
+  });
+
+  // Regression (the kit's word checks, 2026-12-21): on a phone the rules of a raised card, the words of a held forge tile
+  // over it, and what a held foe, block or pile lists were plain text, so Guard, a cairn or the front foe opened nothing.
+  it("marks the terms of a raised card's rules, a held forge tile's words and a held thing's list on a phone", () => {
+    const c = compileTerms(terms);
+    const plain: string[] = [];
+    const marked = { rules: 0, note: 0, list: 0 };
+    const read = (where: keyof typeof marked, at: string, markup: string) => {
+      for (const t of textsOf(markup)) {
+        if (t.inTerm) marked[where]++;
+        else for (const h of findTerms(c, t.text)) plain.push(`${at}: ${h.term.id} in "${t.text}"`);
+      }
+    };
+    /** The markup of the one element that carries `attr`, to its close. */
+    const inside = (markup: string, attr: string): string => new RegExp(`<div ${attr}[^>]*>.*?</div>`, "s").exec(markup)?.[0] ?? "";
+    const phone = { w: 750, h: 340 };
+    for (const [id, s] of [["first fight", firstFight(1)], ["tor", frame("tor")]] as const)
+      for (const h of encounterOf(client.engine.observe(s).inner)?.hand ?? [])
+        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "aim", card: h.uid as unknown as number } })), "data-sheet-line"));
+    const forge = frame(FRAME.forgePeek);
+    for (const r of forgeRaises(client.engine.observe(forge))) {
+      const markup = pageAt(forge, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
+      // Its line, under its title (a title is drawn plain, as the desk's tooltip draws it).
+      read("note", `the forge, ${r.card.card}`, /<div data-sheet-note=""[^>]*><div [^>]*>.*?<\/div><div [^>]*>(.*?)<\/div>/s.exec(markup)?.[1] ?? "");
+    }
+    // A list is drawn in the popout a hold opens: here in a held one, as the shell draws it there.
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const rows = terms.terms.map((t) => ({ glyph: "ore", title: "Row", line: t.short }));
+    read("list", "a held list", renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ExplainContext.Provider, { value: { depth: 1, held: true } }, createElement(ListedRows, { rows })))));
+    expect(plain, plain.join("\n")).toEqual([]);
+    for (const [where, n] of Object.entries(marked)) expect(n, where).toBeGreaterThan(0);
   });
 });
 
