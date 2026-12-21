@@ -34,7 +34,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
-import type { Shape } from "./shape.tsx";
+import type { PgObs, Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { viewsOf } from "./views.tsx";
@@ -74,7 +74,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: ["desk", "phone"],
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
+  // The turn's pick (F15 `pick`) is a look that takes one card: its panel is the fight page's own (fight.tsx TakePanel),
+  // so the shell's shared look, which sorts, is not drawn over it (LN2100's two panels).
+  sort: { observation: (obs) => (takesOne(obs) ? null : obs) },
 };
+
+/** Whether the fight waits on a look that takes one card (core's scry `take`). */
+function takesOne(obs: PgObs): boolean {
+  const p = obs.screen.view === "encounter" ? obs.screen.pending : null;
+  return p !== null && p.choice === "scryPlace" && p.take === 1;
+}
 
 /**
  * The client with its pages dressed as `dress` says (dress.tsx): the views drawn in its window and under its bar, and the

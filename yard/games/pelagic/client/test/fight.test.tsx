@@ -34,7 +34,7 @@ import { skins } from "../skin.tsx";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { frames } from "../facts.tsx";
-import { BLOCK_RULE, Fight, SCRY, aims, bodyOf, dropCard, namesSaid, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect } from "../fight.tsx";
+import { BLOCK_RULE, Fight, SCRY, TAKE, aims, bodyOf, dropCard, namesSaid, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect, takeCard } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { FallView, Model, PgObs, Shape } from "../shape.tsx";
@@ -134,6 +134,15 @@ function scrying(start: State): State | null {
     if (o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace") return r.state;
   }
   return null;
+}
+
+/** A pending look made a pick of three (F15 `pick`, core's scry `take`): it shows three cards and takes one into the hand. */
+function taking(s: State): State {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { piles: { unseen: number[] }; pending: { choice: { take?: 1; revealed: number[] } } } } };
+  const enc = inner.screen.enc;
+  while (enc.pending.choice.revealed.length < 3 && enc.piles.unseen.length > 0) enc.pending.choice.revealed.push(enc.piles.unseen.shift()!);
+  enc.pending.choice.take = 1;
+  return { ...s, inner: inner as unknown as State["inner"] };
 }
 
 /** The fight with copies of its hand's first card dealt in past the hand's limit: END TURN opens the spend step. */
@@ -397,6 +406,37 @@ describe("the fight page", () => {
         expect(r.y + r.h, `${form} ${w}x${h}`).toBeLessThanOrEqual(laid.l.hand.y);
         expect(r.y + r.h, `${form} ${w}x${h}`).toBeLessThanOrEqual(laid.l.bandTop);
       }
+  });
+
+  // F15 `pick` (2026-12-21): the turn's pick is one panel (the shell's shared look is not drawn over it: LN2100's two
+  // panels are not copied), each card over a TAKE press that takes it, inside the stage at every size of both forms.
+  it("draws the turn's pick as one panel, each card over a press that takes it, with no shared look over it", () => {
+    expect(scry, "a follower of the pool joins with a scry").not.toBeNull();
+    const pick = taking(scry!);
+    const obs = engine.observe(pick);
+    const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
+    const shown = obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace" ? [...obs.screen.pending.window, ...obs.screen.pending.revealed] : [];
+    expect(shown).toHaveLength(3);
+    expect(keys.map((l) => l.key as string).sort()).toEqual(shown.map((c) => `scryPlace:${String(c.uid)}`).sort());
+    expect(client.sort?.observation?.(obs)).toBeNull();
+    expect(client.sort?.observation?.(engine.observe(scry!))).not.toBeNull();
+    const m = storeOf(pick).getSnapshot().model;
+    // A phone held upright (390 by 844) is asked to turn; turned, it is the grid's 844 by 390.
+    expect(boxFor({ w: 390, h: 844 }, "phone")).toMatchObject({ ok: false, reason: "turn" });
+    for (const box of FORMS.flatMap(({ form, sizes }) => sizes.map(([w, h]) => boxOf(w, h, form)))) {
+      const at = `${box.form} ${box.size.w}x${box.size.h}`;
+      const { html } = drawn(pick, box, true);
+      expect((html.match(/data-region="choice"/g) ?? []).length, at).toBe(1);
+      expect(html, at).toMatch(/data-words="prompt"[^>]*>Take one card into your hand. The other two go to the bottom of your pile.</);
+      for (const l of keys) expect((html.match(new RegExp(`data-action-key="${l.key as string}"`, "g")) ?? []).length, `${at}: ${l.key}`).toBe(1);
+      const laid = layoutFor(m, box);
+      if (laid === null) throw new Error("no layout");
+      const r = scryRect(laid.l.stage, box.form === "phone");
+      expect(r.y + r.h, at).toBeLessThanOrEqual(laid.l.bandTop);
+      const card = takeCard(r, shown.length, box.form === "phone");
+      expect(card.h, `${at}: a card drawn`).toBeGreaterThan(40);
+      expect(shown.length * card.w + (shown.length - 1) * TAKE.gap + 2 * TAKE.pad, `${at}: the cards fit across`).toBeLessThanOrEqual(r.w);
+    }
   });
 
   // The slice's integrator, 2026-12-20: no press of a scry claimed what it does to the unseen pile, so page.says-true
