@@ -345,6 +345,23 @@ function statusWords(id: string, n: number): TipWords {
   return { title: id === COUNTED ? `${name} ${n}` : name, line: line === "" ? name : `${line}.` };
 }
 
+/** At zero the target doubles as the nerve, so the number stays at the same end of the bar all fight. */
+function BreakTarget({ x }: { readonly x: CageThing }) {
+  const fig = thingFigure(x.uid);
+  const left = x.nerve - x.fright;
+  const title = `${left} more Fright to break`;
+  const line = `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that makes it push one harder.`;
+  const tip = useTip({ title, line });
+  return (
+    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-ink-tile-light)", padding: "1px 5px 1px 2px", borderRadius: 10, fontSize: 16, lineHeight: 1, fontWeight: 700 }}>
+      <Glyph name="target" size={16} />
+      <span data-value-of={x.fright === 0 ? VALUE.nerve(fig) : undefined}>
+        <span data-value-of={VALUE.frightLeft(fig)}>{left}</span>
+      </span>
+    </span>
+  );
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
 function NerveBar(props: { readonly x: CageThing; readonly ghost: number | null }) {
   const { fright, nerve, panic } = props.x;
@@ -399,26 +416,31 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   const ghost = pv === null || pv.fright === x.fright ? null : pv.fright;
   const runsIn = pv !== null && pv.inCage && !x.inCage;
+  // In a crowded room let the bar use the whole row and put Block with the other chips.
+  const compact = props.box.w < (e?.block ? 184 : 160);
+  const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
   return (
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, minHeight: props.box.h }), display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", gap: 5, height: 24, padding: "0 4px 0 6px", boxSizing: "border-box", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
-        {e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />}
-        <span className="display" style={{ fontSize: 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { top: props.box.y + props.box.h, transform: "translateY(-100%)", height: undefined, minHeight: props.box.h }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+      <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
+        {!compact && shield}
+        <span className="display" style={{ fontSize: compact ? 15 : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          <span style={{ fontSize: 12 }}>
-            /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
-          </span>
+          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
-        <NerveBar x={x} ghost={ghost} />
+        <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
+          <NerveBar x={x} ghost={ghost} />
+        </span>
+        {!x.inCage && <BreakTarget x={x} />}
         {x.panic > 0 && ghost === null && (
           <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
           </span>
         )}
-        {ghost !== null && <Ghost n={ghost} style={{ flex: "none", whiteSpace: "nowrap", fontSize: 13 }} />}
       </span>
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4, minHeight: 24 }}>
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact ? 2 : 4, minHeight: 24 }}>
+        {compact && shield}
+        {ghost !== null && <Ghost n={ghost} style={{ flex: "none", whiteSpace: "nowrap", fontSize: 13 }} />}
         {x.inCage && <Count glyph="cage" tone="his" size={15} n={null} attrs={{ "data-line-in-cage": fig }} tip={IN_CAGE_TIP} />}
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={15} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={15} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}

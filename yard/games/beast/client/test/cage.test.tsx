@@ -176,6 +176,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   for (const x of t.cage.things) {
     const f = thingFigure(x.uid);
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
+    if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
   for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length });
   const press = t.ends.find((o) => o.payload === "press");
@@ -403,6 +404,30 @@ describe("the cage's parts on a fight", () => {
 describe("what the cage's parts must show (each held here, as nothing else held it)", () => {
   const all = scenes();
   const drawnOf = (markup: string) => new Map(numbersIn(markup).filter((x) => x.field !== null && !x.path.some((a) => a["data-preview"] !== undefined)).map((x) => [x.field!, x.n]));
+
+  it("shows the exact Fright left beside the bar, sharing the nerve at zero and leaving the cage clear", () => {
+    const start = fight(SURPRISES);
+    const uid = enemies(start)[0]!.uid;
+    const fig = thingFigure(uid);
+    const part = play(start, "surprise", uid);
+    const inside = play(part, "surprise", uid);
+    for (const s of [start, part, inside]) {
+      const x = turn(s).cage.things.find((x) => x.uid === uid)!;
+      const enemy = enemies(s).find((e) => e.uid === uid)!;
+      const markup = render(<ThingLine thing={x} enemy={enemy} box={BOX} preview={null} pick={null} />);
+      const left = numbersIn(markup).filter((n) => n.field === VALUE.frightLeft(fig));
+      const target = walk(markup).elements.find((a) => a["data-glyph"] === "target");
+      expect(!!target).toBe(s !== inside);
+      expect(left.map((n) => n.n)).toEqual(s === inside ? [] : [enemy.hp]);
+      if (s === inside) continue;
+      const pill = numbersIn(markup).filter((n) => n.path.some((a) => a["data-pill"] === fig));
+      expect(pill.map((n) => n.n)).toEqual(s === start ? [0, x.nerve] : [x.fright, x.nerve, enemy.hp]);
+      const anchor = left[0]!.path.find((a) => a["role"] === "img")!;
+      expect(anchor["data-tip"]).toContain(`${enemy.hp} more Fright`);
+      expect(anchor["data-tip-line"]).toContain("without panic");
+      expect(anchor["aria-label"]).toContain(anchor["data-tip"]!);
+    }
+  });
 
   it("draw every count the turn holds: a thing's panic past its nerve, as its run past the bar and its +N, Cornered, Hype and the big noise", () => {
     const seen = { panic: 0, out: 0, hype: 0, noise: 0 };

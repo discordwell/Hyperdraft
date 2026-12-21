@@ -424,6 +424,7 @@ export const VALUE = {
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
+  frightLeft: (fig: FigureId) => `fright-left:${fig}`,
   panic: (fig: FigureId) => `panic:${fig}`,
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
@@ -463,7 +464,7 @@ export const GLYPHS = [
   // the calm (Duck, Hold Still: everything in the cage falls back to its nerve; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "panic", "safe", "euclid", "keter", "runs", "pick",
+  "nerve", "target", "panic", "safe", "euclid", "keter", "runs", "pick",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
