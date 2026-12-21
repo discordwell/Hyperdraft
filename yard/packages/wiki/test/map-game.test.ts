@@ -3,9 +3,10 @@
 // (run/results/W1/r1/p1 and W1/r2/p0: looker-rules F#, looker-screen #, looker-first-timer #), read off the pages a
 // player opens. A test of round 2 says so in its name.
 
-import { closeSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { pathIn, readManifest } from "../../core/node/manifest.ts";
 import { wikiFrom } from "../bin/which-game.ts";
@@ -40,7 +41,25 @@ const game = beast.source().game;
 // The art run's kept style, and a copy of it whose every final is a picture: whether this checkout's finals were pulled
 // or are still Git LFS pointers, the site is built as if each were drawn, and the report as if two were pointers.
 const artDir = pathIn(manifest, `${manifest.art!.run}/final/${manifest.art!.style}`);
-const artFiles = readdirSync(artDir).filter((f) => /\.(webp|png)$/.test(f));
+/**
+ * The names in a folder of the art run. Another game's lanes are sparse and hold no art run but their own
+ * (harness/run/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
+ * names alone, and write their own bytes. Found 2026-12-21, when block world's words stage could not end: its lane's
+ * loop could not load this file, which builds the third game's wiki.
+ */
+/** Whether this checkout holds the art run's folder on disk; false in another game's sparse lane. */
+const artOnDisk = (): boolean => existsSync(artDir);
+function namesIn(dir: string): string[] {
+  if (existsSync(dir)) return readdirSync(dir);
+  const git = (at: string, ...args: string[]) => spawnSync("git", ["-C", at, ...args], { encoding: "utf8" });
+  const top = git(import.meta.dirname, "rev-parse", "--show-toplevel").stdout.trim();
+  // Asked from the top: below it, ls-tree lists only what lies under the folder it is asked from.
+  const tree = top === "" ? null : git(top, "ls-tree", "--name-only", `HEAD:${relative(top, dir).split("\\").join("/")}`);
+  const names = tree === null || tree.status !== 0 ? [] : tree.stdout.split("\n").filter(Boolean);
+  if (names.length === 0) throw new Error(`no folder ${dir}: not on disk, and not in the commit`);
+  return names;
+}
+const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
 const drawn = mkdtempSync(join(tmpdir(), "yard-beast-art-"));
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
@@ -385,7 +404,8 @@ describe("pictures", () => {
     }
   });
 
-  it("are taken from this checkout's art run only where its finals are pictures (W1 r2, looker-first-timer 1)", () => {
+  // Reads the checkout's own files, so it is read where the checkout holds them: the game's lanes and the trunk.
+  it.skipIf(!artOnDisk())("are taken from this checkout's art run only where its finals are pictures (W1 r2, looker-first-timer 1)", () => {
     const finals = beast.finals ?? new Map<string, string>();
     for (const [name, file] of finals) expect(isPicture(file), name).toBe(true);
     expect(finals.size + (beast.pointers?.length ?? 0)).toBe(artFiles.length);

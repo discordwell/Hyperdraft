@@ -255,7 +255,7 @@
       "follow": null
     },
     "T5": {
-      "status": "running",
+      "status": "gating",
       "round": 8,
       "part": 0,
       "role": "fix",
@@ -265,13 +265,13 @@
       ],
       "run": "wf_4591cbd0-797",
       "started": "2026-12-21T10:05:28.597Z",
-      "progress": "2026-12-21T10:05:28.597Z",
+      "progress": "2026-12-21T10:42:53.546Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -545,17 +545,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 5,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "round": 6,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_83d37088-af7",
-      "started": "2026-12-20T17:25:37.862Z",
-      "progress": "2026-12-21T04:39:00.472Z",
+      "run": "wf_9d73f19e-a1c",
+      "started": "2026-12-21T13:19:08.310Z",
+      "progress": "2026-12-21T13:19:08.310Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -563,7 +562,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -572,9 +571,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T17:25:37.862Z",
         "cost": "due",
-        "read": null
+        "read": 5
       },
       "listed": {
         "bands": [],
@@ -1836,7 +1835,8 @@
   "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
-    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
+    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
+    "halt|machine|T7|r5|2026-12-21T11:16:57.570Z"
   ],
   "outbox": [],
   "sentBack": [

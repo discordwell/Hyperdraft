@@ -3828,3 +3828,50 @@ Read as:
 - Where a build has more than one strong player, the reading names
   which one played, in words, so two win rates are never quoted as if
   one player made both.
+
+### 5.79 Early risk is what makes a deck strong enough for Act 3 (2026-12-21)
+
+Said about 10:18 UTC, correcting the coordinator's reading of his Pelagic
+runs (that the winning line was to take no card, never upgrade and
+avoid Hard fights, and that this was the game's fault alone):
+
+> this isn't entirely true. Generally the way that these games play out
+> is that, if you *don't* take some risks early on, you end up with a
+> deck that's just a bit too weak by act 3
+
+Read as:
+
+- **For every game**: the shape to tune toward is that a run which
+  takes no risk early (no cards, no upgrades, no Hard fights) arrives
+  in Act 3 a bit too weak, and a run that takes every risk dies early.
+  The line between them, some risk taken early and paid for, is the
+  one that should win most.
+- A test player that wins by taking nothing is not proof that taking
+  nothing is best. Read where it loses: Pelagic's card-skipping player
+  lost 4 of the owner's 12 starts, all four in Act 3.
+- No reading may say a risk is wrong until a player that takes it well
+  has been measured. A drafter that does not know the game's cards
+  measures bad drafting, not drafting.
+
+### 5.80 Really good player agents, from MTG strategy carried to deckbuilders (2026-12-21)
+
+Said about 11:39 UTC, after a day in which the test players of three
+games each missed what he found by playing (draw in the Beast, healing
+and measured risk in Pelagic, scry in Harrow):
+
+> okay can you look into MTG strategy and how this translates to
+> general roguelike deckbuilder strategy? I want to have really good
+> player agents here
+
+Read as:
+
+- **A harness goal**: the sim's players are to be really good, by the
+  standard of a strong human, in every game the harness builds, not
+  fitted to one game's card names.
+- The way in is strategy theory: what Magic's players know (card
+  advantage, tempo, curve and land counts, who is the beatdown, life
+  as a resource, drafting a deck and not cards), carried to roguelike
+  deckbuilders (what to take and skip, when to thin, when to heal or
+  upgrade, which fights to pick, early risk for late strength, 5.79).
+- The research ends in agents built and measured, not in a paper
+  alone. A player is good when it finds what he finds (5.73, 5.78).
