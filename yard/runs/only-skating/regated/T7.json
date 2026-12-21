@@ -10,5 +10,11 @@
     "why": "the stage's end was refused for a process of the maintainer's own, a shell that read the stage's log and has ended; nothing of the stage's was left running",
     "at": "2026-12-16T20:08:01.197Z",
     "trunk": "d516c6b0e6ce181b4d04ecbd6a6f0943d9c25acf"
+  },
+  {
+    "round": 5,
+    "why": "the harness now stamps screens a tool composed and then failed on its own rule, and files the tool's problems as art.screens faults (trunk 3a7d6caa1); the tool's failure was 15 screens showing the 2D fallback, the lane's work",
+    "at": "2026-12-21T12:56:00.969Z",
+    "trunk": "3a7d6caa18bbb33326453ea44107b6c3a69f0aff"
   }
 ]

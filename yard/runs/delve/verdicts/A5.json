@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A5"
   },
-  "at": "2026-12-21T05:38:57.384Z",
+  "at": "2026-12-21T14:47:21.352Z",
   "machine": {
     "mechanicsHash": "79036ad0c5292e06",
     "contentHash": "239f3722286ff68d",
-    "commit": "969db1b673fb",
-    "load": 5.61
+    "commit": "c940b7fb82ab",
+    "load": 2.19
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -142,8 +142,8 @@
         "seeds": "300 a policy, 500 t2",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "239f3722286ff68d",
-        "commit": "969db1b673fb",
-        "load": 5.61
+        "commit": "c940b7fb82ab",
+        "load": 2.19
       },
       "faults": [
         {
@@ -300,8 +300,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "239f3722286ff68d",
-        "commit": "969db1b673fb",
-        "load": 5.61
+        "commit": "c940b7fb82ab",
+        "load": 2.19
       },
       "entries": [],
       "evidence": "n = 0, not a measurement; no flag moved (C0 moves a flag from 10 human runs on)"
@@ -317,11 +317,11 @@
         "seeds": "300 confirm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "239f3722286ff68d",
-        "commit": "969db1b673fb",
-        "load": 5.61
+        "commit": "c940b7fb82ab",
+        "load": 2.19
       },
       "faults": [],
-      "evidence": "A5's job result runs/delve/results/A5/r1/p0.json; random 0% [0, 1.3] of 300; greedy 0% [0, 1.3] of 300; search 2% [0.9, 4.3] of 300; reference 32% [27, 37.5] of 300; rollouts 32% [27, 37.5] of 300; greedy over random: 0 [0, 0]; search over greedy: 2 [0.4, 3.6]; reference over search: 30 [24.5, 35.5]; rollouts over reference: 0 [0, 0]; no fault"
+      "evidence": "A5's job result runs/delve/results/A5/r2/p0.json; random 0% [0, 1.3] of 300; greedy 0% [0, 1.3] of 300; search 2% [0.9, 4.3] of 300; reference 51% [45.4, 56.6] of 300; rollouts 68.7% [63.2, 73.7] of 300; greedy over random: 0 [0, 0]; search over greedy: 2 [0.4, 3.6]; reference over search: 49 [43.2, 54.8]; rollouts over reference: 17.7 [12.5, 22.8]; no fault"
     }
   ],
   "refused": [],

@@ -539,6 +539,13 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const effect of [c.optional?.reward ?? [], c.rival?.result ?? []]) if (readsIn(effect).includes(f.id)) mark(changes, `a reward in ${c.name}`);
     }
     for (const e of Object.values(content.enemies)) {
+      // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
+      // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
+      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      if (reads.length > 0) {
+        changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
       for (const sw of e.pattern.swaps) {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;

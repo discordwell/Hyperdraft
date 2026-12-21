@@ -106,7 +106,7 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.378,
+  "spent": 0.523,
   "before": 0,
   "passes": 6,
   "ended": "full",
@@ -118,7 +118,7 @@
  },
  "spent": {
   "runs": 420,
-  "threadHours": 0.378
+  "threadHours": 0.523
  },
  "contentHash": "0bb2c71f3d8862f9",
  "making": {
@@ -139,8 +139,8 @@
   ]
  },
  "code": {
-  "engineHash": "6639604e30146cfc",
-  "playerHash": "cd905c7fa78cb4fc",
+  "engineHash": "04e613127cf01a91",
+  "playerHash": "457b5aedd2291faf",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }
