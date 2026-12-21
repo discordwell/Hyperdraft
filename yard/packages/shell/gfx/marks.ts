@@ -375,6 +375,9 @@ const ACTS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(["lost", "skip", "skips", "skipped", "nothing", "idle"].map((w) => [w, "nothing"])),
 };
 
+/** Words that say no more than the act before them ("its move", "twice"). */
+const FILLER: ReadonlySet<string> = new Set(["its", "his", "her", "their", "the", "a", "an", "this", "next", "move", "turn", "for", "times", "twice", "once", "x"]);
+
 /**
  * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
  * an intent or a tip whose title names a term), a thing's page, the word a foe's intent says, and for a glyph on a card
@@ -389,12 +392,15 @@ const ACTS: Readonly<Record<string, string>> = {
  */
 export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null, name = ""): string | null {
   const word = (s: string) => s.replace(/\d+/g, " ").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-  // The act its words say: the first of them that names one ("Skips its move", "Hits twice"), else the words.
+  // The act its words say, where they say an act and nothing more ("Skips its move", "Hits twice"; not "Hits a car",
+  // last-train's own act with its own glyph), else the words.
   const said = (s: string) => {
     const t = termNamed(s);
     if (t !== null) return `t:${t}`;
     const w = word(s);
-    return w === "" ? null : `word:${w.split(" ").map((x) => ACTS[x]).find((a) => a !== undefined) ?? w}`;
+    const [first = "", ...rest] = w.split(" ");
+    const act = ACTS[first] !== undefined && rest.every((x) => FILLER.has(x)) ? ACTS[first] : undefined;
+    return w === "" ? null : `word:${act ?? w}`;
   };
   switch (a.by) {
     case "term":

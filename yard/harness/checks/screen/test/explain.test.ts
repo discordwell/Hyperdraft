@@ -231,6 +231,9 @@ describe("the parts", () => {
     expect(symbolClashes([{ frame: "fight-hard", symbols: [{ ...lost, anchor: { by: "card", kind: "junk" } }] }, { frame: "marks", symbols: [{ ...lost, anchor: { by: "intent", title: "Skips its move" } }] }], () => null).drawings).toEqual([]);
     const hit = { drawing: "svg:hit", how: "svg" as const, name: "hit" };
     expect(symbolClashes([{ frame: "fight", symbols: [{ ...hit, anchor: { by: "card", kind: "attack" } }, { ...hit, anchor: { by: "intent", title: "Skips its move" } }] }], () => null).drawings.map((d) => d.name)).toEqual(["hit"]);
+    // last-train's "Hits a car" is its own act, drawn by its own glyph: no second drawing of its foes' Hit.
+    const carHit = { drawing: "svg:car-hit", how: "svg" as const, name: "car-hit" };
+    expect(symbolClashes([{ frame: "fight", symbols: [{ ...hit, anchor: { by: "intent", title: "Hit" } }, { ...carHit, anchor: { by: "intent", title: "Hits a car" } }, { ...hit, anchor: { by: "intent", title: "Hits twice" } }] }], () => null).meanings).toEqual([]);
   });
 
   it("reads one of several symbols in one anchor of words as a part of what it says, no meaning of its own", () => {
