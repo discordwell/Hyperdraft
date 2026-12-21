@@ -4,8 +4,7 @@
 // first, each with the theory of why and a fix that keeps the card and the round; and it fails a result that is
 // missing, of other content, or that left an offered card unread.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
@@ -14,9 +13,10 @@ import dudCard from "../plants/content/dud-card.plant.ts";
 import dealtFirst from "../plants/content/dealt-first-dud.plant.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-census-"));
+const root = testDir("yard-census-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 // A planted context: the check reads the result where the plant wrote it and never makes one.
@@ -163,8 +163,8 @@ describe("a measure by a player that is the cause", () => {
     const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
     const { readFileSync, writeFileSync, rmSync: rm } = await import("node:fs");
     const { contentHash } = await import("../../packages/core/src/index.ts");
-    const live: Ctx = { ...ctx, plant: null, root: mkdtempSync(join(tmpdir(), "yard-trust-")) };
-    const other = mkdtempSync(join(tmpdir(), "yard-trust-"));
+    const live: Ctx = { ...ctx, plant: null, root: testDir("yard-trust-") };
+    const other = testDir("yard-trust-");
     const made: string[] = [];
     const make = async (c: Ctx) => {
       made.push(c.gameId);
@@ -222,7 +222,7 @@ describe("a census played by another measuring player", () => {
     const { mkdirSync, writeFileSync } = await import("node:fs");
     const { dirname, resolve } = await import("node:path");
     const YARD = resolve(import.meta.dirname, "../..");
-    const runs = mkdtempSync(join(tmpdir(), "yard-measuring-"));
+    const runs = testDir("yard-measuring-");
     try {
       const live: Ctx = { ...ctx, root: YARD, plant: null, runs };
       const r = await soundCensus(game, "stub");

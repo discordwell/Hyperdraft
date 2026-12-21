@@ -1421,13 +1421,16 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  * - SCP-3125 as the packet draws it, a smudge with no line and no colour, drawn in code (`smudge`); in the 3D cast a pale
  *   shape with no line (skin/cast.ts `makeSmudge`).
  */
-export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE };
+export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
 
-/** The figure a case's Scene that acts stands as, by its name: the Porter holding the front gate (content/act3). */
-export const SCENE_ART: Readonly<Record<string, string>> = { "The Porter": PORTER };
+/**
+ * The figure a case's Scene that acts stands as, by its name. None acts now: A4 r3 (2026-12-21, LN696), the Doorman, in
+ * the Porter's place, is fought at the front gate, and stands as the Porter's figure did (`ROLE_ART.villain`).
+ */
+export const SCENE_ART: Readonly<Record<string, string>> = {};
 
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3" };
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain" };
 
 /**
  * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the
@@ -1471,7 +1474,8 @@ export function standIns(): readonly StandIn[] {
   const rows = (g.content.map?.scenes ?? []).filter((r) => r.act >= 2).flatMap((r) => panels(r.panels));
   const seams = g.content.acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]);
   const pictures = [...new Set([...rows, ...seams])];
-  const painted = new Set<string>(Object.values(THING_ART));
+  // A thing is painted when its art id has a final (A4 r3: the Grey Man has an art id and no picture yet, LN710).
+  const painted = new Set<string>(Object.values(THING_ART).filter((id) => FINALS[`char.${id}.idle`] !== undefined));
   const enemies = Object.keys(g.content.enemies).filter((e) => !painted.has(e));
   const cases = Object.values(g.content.cases)
     .filter((c) => c.act >= 2)

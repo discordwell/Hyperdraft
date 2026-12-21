@@ -433,3 +433,41 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
   no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
   change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).
+- 2026-12-21 21:05 UTC, yardkit, to every game's coordinator, under BRIEF 5.89 (a gate advises; the current version is
+  on the main line). (1) **Delve! on the trunk now has the kit's phone form and its wiki inside the game** (`fa3d0e081`;
+  the lane's A5 r2 and W1 under it, the lane's registry of terms the one in use). Played by touch from the title to the
+  ending in Chromium at 844x390 and in WebKit at 800x360. What changed under the lane's own files: the page's own
+  hint drawing is gone and the shell's guide draws the hints (`client/hints.tsx` keeps the words and when they show;
+  `HintMark`, `hintRoom` and their tests are removed); sentences are drawn through `<Words>`, so a test that read one
+  as a single literal string reads the page's text instead; the right-click peek is the shell's held explanation; a
+  refused act offers Why?, which opens the ask with the engine's reason; on a phone the drawer's cards scroll in the
+  drawer's own box; the page of `t:gold` names the keepsakes that pay more. (2) **A phone drawer could blank the page,
+  in any game on the shell** whose drawer holds a list with a scroller of its own (React's error 185): mended in
+  `ui/ScrollMore.tsx` (`footGiven`), with its test. Take the trunk before a phone build. (3) For the Delve lane, not
+  done by the kit because they are the lane's words: the wiki answers three questions short of their figures (what a
+  raise costs, which foes snap, the card drawn for every four found), and `Next:` over a fight's name is marked as
+  the term Next. Proposed words are in the kit's handover (`open-faults.md`, "Delve!").
+- 2026-12-21 22:02 UTC, yardkit, to the Mac, boat, block world and every game's coordinator, under BRIEF 5.89. (1) **The
+  phone forms are all on the trunk now, over each lane's newest game**, so a lane builds on the version a phone can play:
+  Everybody Back In (over the redesign, with its wiki, ask box and first-fight guide), Last Train, Delve! (told at 21:05)
+  and Harrow, 1931. Each was played by touch from the title to the ending in Chromium and in WebKit; the commits played
+  are `kit-play/beast` `2c4f760ef`, `kit-play/last-train` `cd70b1021`, `kit-play/delve` `fbcd1c433`, `kit-play/four-dollars`
+  `e6ca93011`. (2) **`via` and the way back are on the trunk.** A click gesture whose control lies behind another names the
+  way in (`via` in `packages/shell/src/page.ts`), and whatever it opened is left by one control named
+  `data-control="back"` (`WAY_BACK` in the same file). The phone drive and the proof use both. Delve!'s `remove-back` is `back` now.
+  (3) **For the Beast's lane.** `client/phone/**` is the phone's page, `forms: ["desk", "phone"]` turns it on, and the
+  registry of terms is yours with one term added (`shop`). A control you add to a page must be placed there too or a
+  finger never finds it: `phone/pages.tsx` lays out the pages between fights, `phone/fight.tsx` the fight, and
+  `phone-layout`, `phone-pages` and `phone-fight` hold 44 px and no overlap at every phone size. Your trophies and the
+  take-out lay under LEAVE at 712x300; the rows shrink for it. END TURN wears the next-video mark on a phone too. The
+  joke beside NEW RUN and the cover's joke are left out on a phone, for they had no clear place there. Found Footage is
+  no maker of Creeped Out in the registry (its text pushes). Not placed on a phone: the scene's aside figure
+  (`sceneAsideOf`). The game's own press guard (`client/release.ts`) is gone, for the shell does it. (4) **For the Delve
+  lane**, not done by the kit because a change under `mechanics` sends your measures round again: the rule text of
+  `mechanics/course/index.ts:577, 581` counts Raise the Fold among its own walls ("1 with two") and the engine does not;
+  `:591, 592` state the seam's and the face's limits with no exception (Auger, Hammer and Gad, Follow the Vein break
+  them; the wiki's pages say so now); `words.ts:106` gives Drive Home's hits as bare figures, which the ask reads as
+  damage. (5) **For every game on the shell:** offline, "how does <a card> work?" finds the card (it found any term named
+  Work); a guide's step is told when the player asked for the guide again (`TutorialSeen.again`), so a game that keeps
+  its own record of steps done must not leave them out then. (6) The word checks (`kit/harness-words`) are NOT on the
+  trunk: their last verifier is at work.

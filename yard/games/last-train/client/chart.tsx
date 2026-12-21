@@ -10,6 +10,11 @@
 //   Offer's cards at their prices and a Berth's card (the board's module offers, core `hubOffers`), each its control;
 //   what the last step set or picked up, said in their place; and any other legal action as a plain control.
 //
+// The map is drawn across, as the line runs: the act's twelve rows from the left to the end of the line at the right.
+// Drawn as a climb (A1 r1), rows of 44 px stops stood 60 px apart on a wide screen and over each other wherever a stop
+// offered cards under the map. On a phone held sideways it is the same map, with what the stop offers in a column at its
+// right (phone/chart.tsx `PhoneRunBody`).
+//
 // A1 r1 (2026-12-20): the run is travelled on the chart and the lead board is gone, so the board's sidings, stations
 // and days ahead went with it. How the page looks is G2's; this draws the chart with the shell's parts and says true
 // things.
@@ -42,6 +47,8 @@ import type { Trouble } from "../mechanics/types.ts";
 import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { SLOT } from "./layout.tsx";
+import { PhoneRunBody } from "./phone/chart.tsx";
+import { PhoneIntroRoom } from "./phone/intro.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -59,20 +66,23 @@ const W = wordsOf(game);
 /** The game's word for its relics: fittings. Its money is said plainly on a control (WORDS rule 9). */
 const RELIC = W.relic ?? "relic";
 
+/** The hero's name, the word the chart marks her stop with. */
+export const HERO = W.hero ?? "Daisy";
+
 function cap(s: string): string {
   return s.length === 0 ? s : s[0]!.toUpperCase() + s.slice(1);
 }
 
 // ---- the chart's inks ----------------------------------------------------------------------------------------------
 
-const INK = "var(--game-chart-ink, var(--on-paper))";
-const PAPER = "var(--game-chart-paper, var(--paper))";
+export const INK = "var(--game-chart-ink, var(--on-paper))";
+export const PAPER = "var(--game-chart-paper, var(--paper))";
 const SOOT = "var(--game-soot, var(--ink))";
 const LAMP = "var(--game-lamp, var(--focus))";
 const SHUT = "var(--game-shut, var(--line))";
-const DEVIL = "var(--game-devil, var(--hot))";
+export const DEVIL = "var(--game-devil, var(--hot))";
 /** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
-const CAB_WALL = "var(--game-cab-wall, var(--ground))";
+export const CAB_WALL = "var(--game-cab-wall, var(--ground))";
 
 /** The page's inset: the sheet's and the rows' under it. */
 const PAD = 16;
@@ -191,7 +201,7 @@ export function marksAhead(map: MapFacts): readonly string[] {
 const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
 
 /** A mark drawn by its trouble's sign in the Devil's raspberry, as on his own chart; a mark of other words by its words. */
-function Mark(props: { readonly mark: string; readonly size: number }) {
+export function Mark(props: { readonly mark: string; readonly size: number }) {
   const t = troubleOfMark(props.mark);
   return (
     <span data-mark={props.mark} style={{ display: "inline-flex", alignItems: "center", color: DEVIL }}>
@@ -201,7 +211,7 @@ function Mark(props: { readonly mark: string; readonly size: number }) {
 }
 
 /** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id). */
-function underOf(map: MapFacts): Readonly<Record<string, ReactNode>> {
+export function underOf(map: MapFacts): Readonly<Record<string, ReactNode>> {
   return Object.fromEntries(
     map.stops.flatMap((s) => {
       const marks = marksOf(s);
@@ -247,24 +257,27 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
-      left={
-        <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
-        </>
-      }
-      right={
-        <>
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
-          {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-          ))}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
+    <>
+      <PhoneIntroRoom />
+      <RunBar
+        style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+        left={
+          <>
+            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+          </>
+        }
+        right={
+          <>
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+            {o.run.relics.map((r) => (
+              <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
+            ))}
+          </>
+        }
+        variant={o.run.tuning?.name ?? null}
+      />
+    </>
   );
 }
 
@@ -348,12 +361,10 @@ const NOTE_H = 56;
 /** Water's choice: each thing the stop offers, its control, under the stop's own word. */
 function ChoiceRow(props: { readonly o: Observation; readonly choice: readonly ChoiceItem[]; readonly style: CSSProperties }) {
   const heal = props.o.screen.view === "board" ? props.o.screen.restHeals : 0;
-  const map = mapOf(props.o);
-  const here = map?.stops.find((s) => s.id === map.at);
-  const word = here === undefined ? null : (map?.kinds[here.kind] ?? null);
+  const { word } = stopWords(props.o);
   return (
     <div data-region="stop-choice" className="col" style={{ alignItems: "center", gap: 6, ...props.style }}>
-      {word !== null && (
+      {word !== "" && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           {word}
         </span>
@@ -367,13 +378,13 @@ function ChoiceRow(props: { readonly o: Observation; readonly choice: readonly C
   );
 }
 
-function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number }) {
+export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly style?: CSSProperties }) {
   const { key, what } = props.item;
   const name = W.dayOffName[what];
   const tip = useTip(what === "rest" ? { title: `${name}: heal ${props.heal}`, line: cap(W.dayOffAction.rest) } : { title: name, line: cap(W.dayOffAction[what]) });
   const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
   return (
-    <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none" }}>
+    <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>
       <Glyph name={glyph} size={28} />
       {what === "rest" ? (
         // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).
@@ -438,10 +449,7 @@ export function offerLayout(n: number): { readonly scrolls: boolean; readonly h:
  */
 export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly o: Observation; readonly style?: CSSProperties }) {
   const lay = offerLayout(props.offer.length);
-  const map = mapOf(props.o);
-  const here = map?.stops.find((s) => s.id === map.at);
-  const word = here === undefined ? "" : (map?.kinds[here.kind] ?? "");
-  const says = here?.says ?? "";
+  const { word, says } = stopWords(props.o);
   return (
     <div data-region="offer" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <span data-region="offer-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
@@ -458,13 +466,13 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
   );
 }
 
-function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf> }) {
+export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-        <Card face={props.face} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="offer" kindWord={false} />
+        <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
       <span className="display" {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
@@ -505,15 +513,15 @@ export function berthLayout(n: number): { readonly scrolls: boolean; readonly h:
 }
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
+export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
   return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
 }
 
 /** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
         <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
       </span>
@@ -552,7 +560,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   );
 }
 
-function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
+export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
@@ -604,9 +612,16 @@ export function ChartSheet(props: { readonly map: MapFacts; readonly open: Reado
   const inset = 8;
   return (
     <div data-region="chart" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, borderRadius: 6, background: PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 0 0 0 6px ${CAB_WALL}, 0 0 0 8px ${DEVIL}` }}>
-      <RunMap map={chartWords(props.map)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={W.hero ?? "Daisy"} under={underOf(props.map)} style={{ position: "absolute", left: inset, top: inset }} />
+      <RunMap map={chartWords(props.map)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map)} style={{ position: "absolute", left: inset, top: inset }} />
     </div>
   );
+}
+
+/** The word of the stop the run stands on and what it says of itself (The Offer's terms, its money said plainly), each "" off a stop. */
+export function stopWords(o: Observation): { readonly word: string; readonly says: string } {
+  const map = mapOf(o);
+  const here = map?.stops.find((s) => s.id === map.at);
+  return { word: here === undefined ? "" : (map?.kinds[here.kind] ?? ""), says: (here?.says ?? "").replace(MONEY, "money") };
 }
 
 /** What a fitting is, said in the key where a stop ahead pays one (T7 r1 p1, first-timer 6: nothing said what a fitting is). */
@@ -674,7 +689,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      <RunBody model={props.model} box={props.box} top={BAR_H} />
+      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} />}
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

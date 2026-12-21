@@ -20,6 +20,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
+import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
 import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows, straightLine } from "../pages.tsx";
 import { FACE_LEAST } from "../faces.ts";
@@ -202,7 +203,8 @@ describe("the pages between fights", () => {
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
-    const m = modelOf(seen.shop!);
+    // Her deck open (LN539: it opens on a press of the removal's one control; test/shop-removal.test.tsx holds it shut).
+    const m = modelOf(seen.shop!, { removing: true });
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
@@ -332,7 +334,12 @@ describe("the act seam", () => {
   it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
     expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-close")).toBe("panel/a1_close");
+    expect(panelKey("scene/a1-mid")).toBe("panel/devil_rides_up");
+    expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
+    // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
+    const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
+    expect(scenes.size).toBeGreaterThan(8);
+    for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
   });
 });
 
@@ -370,7 +377,8 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
 
   it("draws the starter deck's copies as one pile a card, each copy its own control, at the hand's face on every size", () => {
-    const m = modelOf(seen.shop!);
+    // Her deck open (LN539), as a press of the removal's control opens it.
+    const m = modelOf(seen.shop!, { removing: true });
     const o = m.obs!.inner;
     const kinds = new Set(o.run.deck.map((c) => `${c.card}:${c.text}`));
     for (const [w, h] of sizes) {

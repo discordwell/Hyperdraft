@@ -15,6 +15,7 @@ import { carWords, rulesAt } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
+import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
@@ -115,7 +116,7 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
 /** The train's layout for the page's box, or null off a fight. */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>, box: DesignBox, aspect: Aspect): TrainLayout | null {
   const input = layoutInputOf(m);
-  return input === null ? null : trainLayout(box, input, aspect);
+  return input === null ? null : (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
 }
 
 // ---- drops --------------------------------------------------------------------------------------------------------
@@ -175,7 +176,7 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine"
 
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
-  return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: foeDrop(l, f) }))];
+  return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
 }
 
 // ---- plates, statuses and intents ---------------------------------------------------------------------------------

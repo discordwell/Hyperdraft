@@ -13,6 +13,7 @@ import type { Aspect, FoeSpot, LayoutInput, Model, Spot, TrainLayout } from "./s
 import { FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { trainLayout } from "./layout.tsx";
+import { phoneTrainLayout } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
 export const BACKDROPS: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
@@ -52,7 +53,7 @@ export function markedOf(l: Pick<TrainLayout, "cars">, named: readonly number[])
 export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   if (input === null || m.view?.inner.encounter == null) return null;
-  const l = trainLayout(box, input, aspect);
+  const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, pageObs(m)?.fight?.train.named ?? []);
   return { rect: l.stage, backdrop: backdropOf(pageObs(m)!.inner.run.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop, ...(marked.length === 0 ? {} : { marked }) };
 }

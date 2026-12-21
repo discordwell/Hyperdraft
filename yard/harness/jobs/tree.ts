@@ -19,10 +19,10 @@
 //   node harness/jobs/tree.ts        prints "<commit> <tree>": the head and the tree as the steps would read them now
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -48,7 +48,7 @@ export function readTree(yard: string = YARD): ReadTree {
   const top = git(yard, ["rev-parse", "--show-toplevel"]);
   const commit = git(yard, ["rev-parse", "HEAD"]);
   const index = git(top, ["rev-parse", "--git-path", "index"]);
-  const dir = mkdtempSync(join(tmpdir(), "yard-tree-"));
+  const dir = tempDir("yard-tree-");
   const tmp = join(dir, "index");
   try {
     const own = isAbsolute(index) ? index : join(top, index);
@@ -59,21 +59,21 @@ export function readTree(yard: string = YARD): ReadTree {
     git(top, ["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ...recordsOf(top, yard)], env);
     return { commit, tree: git(top, ["write-tree"], env) };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 }
 
 /** A commit's own tree with the records left out: what a job at that commit, on a clean checkout, would have read. */
 export function treeAt(yard: string, commit: string): string {
   const top = git(yard, ["rev-parse", "--show-toplevel"]);
-  const dir = mkdtempSync(join(tmpdir(), "yard-tree-"));
+  const dir = tempDir("yard-tree-");
   try {
     const env = { GIT_INDEX_FILE: join(dir, "index") };
     git(top, ["read-tree", commit], env);
     git(top, ["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ...recordsOf(top, yard)], env);
     return git(top, ["write-tree"], env);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 }
 

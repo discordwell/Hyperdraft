@@ -33,6 +33,8 @@ import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Lay
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
+import { sharesOf } from "./shares.ts";
+import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -266,8 +268,7 @@ export type FightLayout = Layout & {
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
-  /** The dress's joke over the play disc (LN27), UNDO at the band's right, the pending choice's prompt and DONE. */
-  readonly beside: Rect;
+  /** UNDO at the band's right, the pending choice's prompt and DONE. */
   readonly undo: Rect;
   readonly choice: Rect;
   readonly done: Rect;
@@ -297,42 +298,12 @@ export function weightOf(def: string, g: Game = game): Weight {
  */
 export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium" || thingDataOf(g, enemy)?.cls === "keter", drawn: reachDrawn(look.figureArt(enemy)) });
 
-/**
- * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
- * else the kept ones (`keep`: an old thing, packet section 9: "the furniture gives way, never the cage and never an old
- * thing") their whole want, none under `least`, and the rest their want times one measure, none under `least`, when that fits; else each its
- * want times one measure for all, none under `least`; else the span shared evenly. Regression (the looker-rules, T7 r1
- * p1, 2026-12-11): in the boss's fight of three the Counting Man, "huge, humped and heavy", stood shorter than the Beast.
- */
-export function sharesOf(span: number, wants: readonly number[], least: number, keep: readonly boolean[] = []): readonly number[] {
-  const n = wants.length;
-  if (n === 0) return [];
-  if (least * n >= span) return wants.map(() => span / n);
-  // A kept thing keeps its whole want, and never less than `least`: a narrow boss drawn under it stood over a line too
-  // narrow to read (G2 r1, 2026-12-17: the Director at 1024 by 768, her line 129 px).
-  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? Math.max(least, x) : 0), 0);
-  const others = wants.filter((_, i) => keep[i] !== true).length;
-  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x) : Math.max(least, x * k)));
-  const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
-  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-  let k = 1;
-  if (sum(at(1)) > span) {
-    let lo = 0;
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + k) / 2;
-      if (sum(at(mid)) > span) k = mid;
-      else lo = mid;
-    }
-    k = lo;
-  }
-  const xs = at(k);
-  const extra = (span - sum(xs)) / n;
-  return xs.map((x) => x + extra);
-}
+/** How a row's room is shared (shares.ts), read here and by the phone's layout. */
+export { sharesOf };
 
 /** What the layout is laid from: the window, the things of the fight by uid with their sizes and stands, and the fallen. */
 export type LayoutInput = {
-  readonly box: Pick<DesignBox, "size">;
+  readonly box: Pick<DesignBox, "size" | "form">;
   readonly framed: { readonly window: Rect; readonly bar: number } | null;
   /** Every thing with a home, by uid in board order (`rosterOf`). */
   readonly roster: readonly number[];
@@ -370,9 +341,9 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
-  // The Scene that acts (the gate's Porter) stands in a room of its own at the start of the room's side, at the back:
-  // its feet lifted toward the back by `lift` of the stage's height and smaller for it (`BACK_SHRINK`), the things'
-  // homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
+  // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
+  // the room's side, at the back: its feet lifted toward the back by `lift` of the stage's height and smaller for it
+  // (`BACK_SHRINK`), the things' homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
   // and under its intent, in front of its oval, so the boss's numbers and blows read as his.
   // It takes only the room the things' lines leave over, each at least `PLATE_LEAST`, and stands smaller in less.
   const to = win.x + w - EDGE;
@@ -515,7 +486,6 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
     ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
-    beside: { x: endsX + 8, y: bandTop + 6, w: END_COLUMN - 16 - UNDO_W, h: 26 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },
@@ -565,9 +535,11 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
     const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
-    if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return layoutFrom(input);
+    // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
+    const laid = box.form === "phone" ? (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares))) : layoutFrom;
+    if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return laid(input);
     const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
-    return layoutFrom({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
+    return laid({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
   };
 }
 
@@ -994,7 +966,11 @@ const LOUD_TITLE_ROOM = 71;
  * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7
  * r5, 2026-12-12): a Loud 1 card wore no Loud chip anywhere.
  */
-export type BeastFace = CardFace & { readonly loud: number | null };
+/**
+ * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
+ */
+export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
@@ -1017,6 +993,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,
     upgraded: plus > 0,
+    id: c.card as string,
+    tier: c.tier,
   };
 }
 
@@ -1031,7 +1009,10 @@ export function statusLine(id: string): string {
   if (def === undefined) return id;
   const note = def.note ?? def.name;
   const cut = note.startsWith(`${def.name}: `) ? note.slice(def.name.length + 2) : note;
-  return `${cut.charAt(0).toUpperCase()}${cut.slice(1)}.`;
+  // One stop at its end: a note that ends on its own (Starstruck's, Counted's) took a second (the phone unit's second
+  // player, 2026-12-19: "..").
+  const said = `${cut.charAt(0).toUpperCase()}${cut.slice(1)}`;
+  return /[.!?]$/.test(said) ? said : `${said}.`;
 }
 
 /** A status's name, for a tooltip's title. */
@@ -1098,6 +1079,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: `${said(`it gives ${p.on === "you" ? "you" : p.on === "self" ? "itself" : "each of them"} ${p.stacks} ${statusName(p.status as string)}`)}${what}` }];
     }
     case "mech":
+      // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
+      if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
     case "arrives":
     case "call":
@@ -1151,6 +1134,17 @@ export function movesLine(enemy: string, g: Game = game): string | null {
   const order = p.then.order.map(name);
   const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
   return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
+}
+
+/**
+ * A kind of thing's traits, each its name and what it says (core `TraitDef`), for its hover after its moves; null for a
+ * kind with none. A4 r3, the fixer (2026-12-21; LN746): the content gave the antimemetic field, what A Hundred Days does
+ * to the gate's things, the portal's words (LN699) and the door's cost as traits, and no page of the game drew a trait.
+ */
+export function traitsLine(enemy: string, g: Game = game): string | null {
+  const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
+  if (traits.length === 0) return null;
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */
