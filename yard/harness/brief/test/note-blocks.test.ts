@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { applyIntake, ledgerRows } from "../../intake/apply.ts";
-import { blockFor, blockOf, blocksBeside, nextIn, readBlocks, trunkAt, WHOLE } from "../../ledger/blocks.ts";
+import { blockFor, blockOf, blocksBeside, nextIn, notesNameAt, readBlocks, trunkAt, WHOLE } from "../../ledger/blocks.ts";
 import { initRun } from "../../run/state.ts";
 import { appendLateNote, nextId } from "../late-notes.ts";
 
@@ -107,5 +107,40 @@ describe("a block of note numbers for each trunk", () => {
     const starts = readBlocks(join(import.meta.dirname, "..", "..", "ledger", "blocks.json"));
     expect(starts.size).toBeGreaterThan(0);
     expect(new Set(starts.values()).size).toBe(starts.size);
+  });
+});
+
+// The regression (2026-12-21): two machines worked on one trunk, each with that trunk's one block, and between two
+// pushes each gave a note LN749, for different games. A machine that names itself in its lanes file numbers in a
+// block of its own, and the other machine on the same trunk keeps the trunk's.
+describe("a second machine on one trunk", () => {
+  function machine(name: string, notes: string | null): string {
+    const ledger = repo(name, "first-trunk", ["LN748"]);
+    const root = join(scratch, name);
+    const shared = join(root, ".git", "yard");
+    mkdirSync(shared, { recursive: true });
+    writeFileSync(join(shared, "lanes.json"), JSON.stringify({ trunk: "first-trunk", remote: "origin", folder: join(root, "lanes"), ...(notes === null ? {} : { notes }) }));
+    return ledger;
+  }
+
+  it("numbers under its own name when its lanes file gives one, and under its trunk's when it gives none", () => {
+    const first = machine("m-first", null);
+    const second = machine("m-second", "second-trunk");
+    expect(trunkAt(join(scratch, "m-second"))).toBe("first-trunk");
+    expect(notesNameAt(join(scratch, "m-first"))).toBe("first-trunk");
+    expect(notesNameAt(join(scratch, "m-second"))).toBe("second-trunk");
+    expect(blockFor(first)).toEqual({ floor: 0, ceil: 2001 });
+    expect(blockFor(second)).toEqual({ floor: 2000, ceil: 4001 });
+  });
+
+  it("gives the two machines different ids for notes written from the same ledger", () => {
+    const first = machine("m-a", null);
+    const second = machine("m-b", "second-trunk");
+    const runsA = join(scratch, "m-a", "runs");
+    const runsB = join(scratch, "m-b", "runs");
+    const a = nextId(game(runsA, "north", ["LN748"]), first);
+    const b = nextId(game(runsB, "south", ["LN748"]), second);
+    expect(a).toBe("LN749");
+    expect(b).toBe("LN2001");
   });
 });
