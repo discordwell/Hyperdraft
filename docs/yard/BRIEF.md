@@ -3917,7 +3917,7 @@ Read as:
 
 ### 5.82 Pelagic: he does not see why Bold is there (2026-12-21)
 
-Said about 16:20 UTC, with the game's own rules panel pasted:
+Said about 16:10 UTC, with the game's own rules panel pasted:
 
 > for pelagic, I don't quite understand the motivation behind the
 > design of the Bold mechanic.
@@ -3937,3 +3937,39 @@ Read as:
   must be explainable after play).
 - He asked why, not for a change. The answer given him names the
   reason and what could replace it; a change waits for his word.
+
+### 5.83 Pelagic: a keyword is never spelled out beside itself; one wording for one group; what a meeting gives (2026-12-21)
+
+Said about 16:35 UTC:
+
+> Also yeah I get that synergy with Gulp is important but we need to
+> not have Gulp the keyword and then a mechanic that does exactly the
+> same thing, but spelled out explicitly.
+
+> the text on Barreleye "when three or more shoal followers strike"
+> and the text on lantern shark "your other shoal strikers" is
+> inconsistent; IMO it makes some sense for both to have the shoal
+> keyword as well (though you will have to balance combat power around
+> that). At least lantern shark should have it because its ability is
+> so similar to the keyword!
+
+> with the events where they say "we'll meet you at the whale" what
+> actually happens in those?
+
+Read as:
+
+- **A rule for every game** (one word, one meaning, 5.51): where a
+  game has a keyword, nothing else in it does that keyword's job in
+  spelled-out words. It gives the keyword, or it does something
+  different and its words show the difference.
+- **One wording for one group.** "Shoal followers strike" and "Shoal
+  strikers" are one group said two ways; a game says a group one way
+  everywhere.
+- **Pelagic, asked for**: Lantern Shark has Shoal; Barreleye has it
+  too unless measuring says otherwise; their numbers are balanced
+  again for it (his example names the cards, the class is a payoff
+  that is not of the build it pays).
+- **A question that is a finding**: he could not tell from the stop
+  what "meet you at the whale" gives. A way's page must say what it
+  gives in the game's terms (a story hook cannot rest on being read,
+  5.73).
