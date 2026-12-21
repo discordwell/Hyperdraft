@@ -514,3 +514,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: players.growth-use still failed at T5's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN684
+
+- at: 2026-12-20T21:34:18.727Z
+- by: maintainer
+- rule: art.outline still failed at G1's gate after its fix round (round 2, a band): a figure loses its outline on its ground: 14.6% of its edge under 10, over 11.9%. It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3
+
+## LN685
+
+- at: 2026-12-20T21:34:18.727Z
+- by: maintainer
+- rule: art.screens still failed at G1's gate after its fix round (round 2, a band): figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide: 6.0 points where the figures stand (rows 430 to 699), 6.7 under their feet (rows 699 to 880). It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3
+
+## LN686
+
+- at: 2026-12-20T21:34:18.727Z
+- by: maintainer
+- rule: art.vibrancy-and-busyness still failed at G1's gate after its fix round (round 2, a band): mean chroma 20.0 is outside the references' 6.0 to 19.1. It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3

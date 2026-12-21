@@ -139,7 +139,8 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
 /** One status chip under its owner: its glyph and its count, its words a tooltip. */
 export function StatusChip(props: { readonly figure: FigureId; readonly chip: StatusChipModel; readonly u: number }) {
   const c = props.chip;
-  const title = useGlyphTitle(c.glyph);
+  const glyphTitle = useGlyphTitle(c.glyph);
+  const title = c.title ?? glyphTitle;
   // A status the game's terms name (the YARD kit's design 2.2) is a thing whose page is the term's: a mouse's click opens
   // it in the game's wiki (the owner, 2026-12-19: "if I click on the keyword it opens up the wiki page"), but where the
   // chip stands in a control (a plate that takes an aim), whose click is its own; its held explanation has a way there
