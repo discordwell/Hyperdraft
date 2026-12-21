@@ -1,0 +1,8 @@
+node packages/sim/bin/probes/runner.ts ../out/smoke/X0.jsonl 0 2 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/smoke/ENEV.jsonl 0 2 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/smoke/RPS.jsonl 0 2 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/smoke/RPV.jsonl 0 2 --x route=veto --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/bench-pilots.ts ../out/smoke/bench-cheap.jsonl 100 1 1 8 beam=2,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/smoke/bench-full.jsonl 100 1 1 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/horizon.ts ../out/smoke/horizon.jsonl 0 2 1 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/smoke/HP05.jsonl 0 2 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
