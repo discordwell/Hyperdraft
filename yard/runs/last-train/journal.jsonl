@@ -634,3 +634,4 @@
 {"at":"2026-12-21T01:17:05.783Z","key":"hours|A1|r1|p0","event":"agent-hours","stage":"A1","round":1,"hours":6.793678055555556,"from":"the workflow's wall time"}
 {"at":"2026-12-21T01:17:05.783Z","key":"measures|A1|r1|f6ea43245520|1","event":"gate","stage":"A1","round":1,"pid":73163,"measures":["fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-21T01:17:05.783Z","key":"note-taken|LN360","event":"note","row":"LN360","state":"taken","by":["A1 r1 p0"]}
+{"at":"2026-12-21T02:48:35.091Z","key":"measures|A1|r1|f6ea43245520|2","event":"gate","stage":"A1","round":1,"pid":98747,"measures":["fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}

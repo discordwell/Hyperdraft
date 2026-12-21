@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:strength",
  "game": "only-skating",
- "at": "2026-12-20T21:51:16.548Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 1135.733,
+ "at": "2026-12-21T04:09:00.556Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 2093.082,
  "chunks": {
-  "total": 4320,
-  "played": 4320,
+  "total": 4545,
+  "played": 4545,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 2079.304367210999,
+ "threadSeconds": 3309.623478142004,
  "perChunk": {
-  "mean": 0.4813204553729164,
-  "q1": 0.12924474725001345,
-  "median": 0.18620676250002,
-  "q3": 0.2693236832499956,
-  "max": 29.466350775
+  "mean": 0.7281899841896599,
+  "q1": 0.14308462499990127,
+  "median": 0.21343550000013783,
+  "q3": 0.33247341699991373,
+  "max": 50.60307508400001
  }
 }

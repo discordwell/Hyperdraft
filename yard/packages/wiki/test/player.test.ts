@@ -60,6 +60,15 @@ describe("process words", () => {
     expect(checkPlayerText(named, page("Draw a card. Previously On draws 1 more."), "").details).toEqual([]);
     expect(checkPlayerText(named, page("Previously, it drew 3."), "").details).toEqual(["cards/x.html: “Previously” (rule history)"]);
   });
+
+  // Regression (the fourth game's W1, 2026-12-21): its rule "a light settles it, and it is no longer Ravenous" and its
+  // keepsake's "your Picks no longer dig" read as rule history; each says a thing stops holding a status or doing an act.
+  it("read 'no longer' before a glossary term as a thing's state in play, and before any other word as history", () => {
+    const page = (text: string) => new Map([["rules/x.html", `<main><p>${text}</p></main>`]]);
+    expect(checkPlayerText(model, page("When the turn ends, it is no longer Drunk, and you no longer draw."), "").details).toEqual([]);
+    expect(checkPlayerText(model, page("You no longer draw, and Block no longer lasts."), "").details).toEqual(["rules/x.html: “no longer” (rule history)"]);
+    expect(checkPlayerText(model, page("This card no longer exists."), "").details).toEqual(["rules/x.html: “no longer” (rule history)"]);
+  });
 });
 
 describe("the player's rules", () => {

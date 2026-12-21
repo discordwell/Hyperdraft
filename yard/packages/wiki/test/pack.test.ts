@@ -14,7 +14,10 @@ import { readManifest } from "../../core/node/manifest.ts";
 import { buildWiki } from "../src/build.ts";
 import { asCited } from "../src/cases.ts";
 import { noirOwn } from "../src/noir/own.ts";
-import { packBook, packWiki } from "../src/pack.ts";
+import { packBook, packSource, packWiki } from "../src/pack.ts";
+import type { GameTerms } from "../src/registry.ts";
+import { thingNames } from "../src/registry.ts";
+import { unmetRows } from "../src/said.ts";
 import { simulateFights } from "../src/simulate.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { visibleText } from "../src/site/html.ts";
@@ -75,6 +78,31 @@ describe("a new game's wiki, from what it declares", () => {
     const glossary = visibleText(built.files.get("glossary.html")!);
     expect(glossary).toContain("Familiar as Strength");
     expect(glossary).toContain("Familiar as Vulnerable");
+  });
+
+  // Regression (the fourth game's W1, 2026-12-21): its glossary listed Grit and Bleeding, which its table carries for
+  // readers outside core and nothing in the game gives or says, as its in-game ask file does not.
+  it("leaves out of a registry game's glossary each status row a player never meets", () => {
+    const registry: GameTerms = { game: "fixture", names: thingNames(keep), terms: [] };
+    const unmet = unmetRows(keep, registry, "The Cairn");
+    expect(unmet.length).toBeGreaterThan(0);
+    const statuses = (t?: GameTerms) => packSource({ title: "The Cairn", game: keep }, { differ: DIFFER }, t).wiki.terms.filter((x) => x.kind === "status").map((x) => x.id);
+    expect(statuses(registry).filter((id) => unmet.includes(id))).toEqual([]);
+    expect(statuses()).toEqual(expect.arrayContaining(unmet));
+  });
+});
+
+// Regression (the fourth game's W1, 2026-12-21, L112): its starter deck page said every run starts with its ten cards,
+// and never that the run opens on a choice of three more.
+describe("the starter deck page of a game whose run opens on a choice of cards", () => {
+  it("says when the choice comes, how many it offers, and which cards it offers them from", () => {
+    const [a, b, c] = Object.values(keep.content.cards).filter((d) => d.type !== "junk" && !keep.content.starterDeck.includes(d.id));
+    const choosing: Game = { ...keep, content: { ...keep.content, firstChoice: { at: "start", cards: [a!.id, b!.id, c!.id], draw: 2 } } };
+    // The page's words as read: a linked name's words before the comma or stop after it.
+    const page = visibleText(buildWiki(packWiki({ title: "The Cairn", game: choosing }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.])/g, "$1");
+    expect(page).toContain(`Before the first bout, you are offered 2 of these cards and may add one to your deck: ${a!.name}, ${b!.name} and ${c!.name}.`);
+    const plain = visibleText(buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!);
+    expect(plain).not.toContain("you are offered");
   });
 });
 

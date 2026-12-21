@@ -190,14 +190,16 @@ const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (na
  */
 export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref) => string, foe: { readonly one: string; readonly many: string } = { one: "foe", many: "foes" }): string[] {
   const out: string[] = [];
+  // Each maker said once, where two of them share a name (two foes called Mender).
+  const sayAll = (ms: readonly MadeBy[]): string[] => [...new Set(ms.map((m) => say(m.ref)))];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
   for (const h of HEADS) {
-    const xs = things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)).map((m) => say(m.ref));
+    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)));
     if (xs.length > 0) out.push(`${h.head(name, foe.one, foe.many)}, ${listed(xs, "or")}.`);
   }
   const foes = made.filter((m) => m.ref.kind === "foe");
-  const own = foes.filter((m) => m.on.includes("foes")).map((m) => say(m.ref));
-  const yours = foes.filter((m) => m.on.includes("you")).map((m) => say(m.ref));
+  const own = sayAll(foes.filter((m) => m.on.includes("foes")));
+  const yours = sayAll(foes.filter((m) => m.on.includes("you")));
   if (own.length > 0) out.push(`${listed(own, "and")} ${own.length === 1 ? "gains" : "gain"} ${name} by ${own.length === 1 ? "its" : "their"} own moves.`);
   if (yours.length > 0) out.push(`${listed(yours, "and")} ${yours.length === 1 ? "gives" : "give"} you ${name}.`);
   return out;
