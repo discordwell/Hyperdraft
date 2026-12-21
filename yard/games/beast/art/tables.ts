@@ -462,9 +462,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "wheeled into the cage on its trolley, its screen showing a sulky green frown and the word NO, sulking",
   }),
   beast_a3_scp_035: actThing({
-    name: "SCP-035", act: 3, height: 0.74, noun: "mask",
+    name: "SCP-035", act: 3, height: 0.95, noun: "mask",
     kind: "SCP-035, a white porcelain comedy mask that talks, and puts itself on whoever is near",
-    look: "A white porcelain comedy mask with a wide smile and hollow dark eyes, a thick black goo weeping from its eyes and mouth, worn on the face of an empty grey lab coat that stands up on its own with nobody in it, its sleeves hanging. It is read by its silhouette: a smiling white mask on an empty standing lab coat",
+    look: "An oversized white porcelain comedy mask with arching brows, black eye holes and a brilliant, empty grin. Black corrosion runs from its eyes and mouth. It wears an empty lab coat with a crooked staff pass, held up by the same black stuff spilling from the collar and cuffs. It flies off on a thick rope of ooze and turns to tragedy when struck",
+    idle: `tilting its face and beckoning with one sleeve as black tears drip into a puddle, ${LEFT}`,
     caged: "the empty lab coat crumpled on the cage's floor with the mask lying face up on it, black goo pooling round it, sulking",
   }),
   beast_a3_scp_682: actThing({
