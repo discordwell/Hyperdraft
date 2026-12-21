@@ -119,6 +119,16 @@ export function consistency(N: number, L: number, K: number, M: number, P: numbe
 
 /** The least K of L sources whose consistency reaches (89 + M)% (mana.md 3.2), or null when none can. */
 export function needed(N: number, L: number, M: number, P: number, d: Draws): number | null {
+  // PROBE ONLY (branch probe/take-or-skip): a pure sum of small whole numbers, worked once each, for speed.
+  const key = `${N},${L},${M},${P},${d.hand},${d.firstTurnDraw ? 1 : 0},${d.redeal ? 1 : 0}`;
+  const known = probeNeeds.get(key);
+  if (known !== undefined) return known;
+  const k = neededNow(N, L, M, P, d);
+  probeNeeds.set(key, k);
+  return k;
+}
+const probeNeeds = new Map<string, number | null>();
+function neededNow(N: number, L: number, M: number, P: number, d: Draws): number | null {
   for (let K = P; K <= L; K++) {
     const q = consistency(N, L, K, M, P, d);
     if (q === null) return null;
