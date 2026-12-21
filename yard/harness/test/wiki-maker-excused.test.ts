@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest";
 import { reading, terms } from "../scaffold/wiki/terms.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { TermsCtx } from "../checks/wiki/terms-read.ts";
-import makerExcused, { gameTests, proofsOf } from "../checks/wiki/maker-excused.check.ts";
-import type { ExcusedCtx } from "../checks/wiki/maker-excused.check.ts";
+import makerExcused, { gameTests, proofsOf, testBlocks } from "../checks/wiki/maker-excused.check.ts";
+import type { ExcusedCtx, TestFile } from "../checks/wiki/maker-excused.check.ts";
+import type { Unseen } from "../../packages/wiki/src/roles.ts";
+import type { GameTerm } from "../../packages/wiki/src/registry.ts";
 import unproved from "../plants/wiki/maker-unproved.plant.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -21,7 +23,7 @@ describe("wiki.maker-excused", () => {
     const v = await makerExcused.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect((v.faults ?? []).map((f) => f.code)).toEqual(["wiki.maker-unproved"]);
-    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's names both scaffold_guard and Block/);
+    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's \(one it or test call\) names "scaffold_guard" as a string and Block as words, and asserts/);
   });
 
   it("lists an excused maker with the test that names it and its term", async () => {
@@ -43,8 +45,61 @@ describe("wiki.maker-excused", () => {
   });
 
   it("names a test by the maker's id and the term's id or name, and reads a game's own test files", async () => {
-    expect(proofsOf(guard, "Block", [{ path: "a", text: "scaffold_guard ... BLOCK" }, { path: "b", text: "scaffold_guard alone" }, { path: "c", text: "block alone" }])).toEqual(["a"]);
-    const files = await gameTests("bench-wiki");
-    expect(files.every((f) => /\.test\.tsx?$/.test(f.path))).toBe(true);
+    const files: readonly TestFile[] = [
+      { path: "a", text: 'it("gives BLOCK", () => expect(play("scaffold_guard")).toBe(5));' },
+      { path: "b", text: 'it("plays", () => expect(play("scaffold_guard")).toBe(1));' },
+      { path: "c", text: 'it("Block", () => expect(block()).toBe(1));' },
+    ];
+    expect(proofsOf(guard, { name: "Block" }, files, "stub")).toEqual(['a:1 "gives BLOCK"']);
+    const tests = await gameTests("bench-wiki");
+    expect(tests.every((f) => /\.test\.tsx?$/.test(f.path))).toBe(true);
+  });
+
+  // Regression (harness-words verify r1): a file holding the maker's id and the term's name anywhere was a proof, so an
+  // unrelated test proved a maker, while a game's tests that name a card by its key (beast's "bargain_bin" for
+  // beast_bargain_bin) proved none.
+  const run = (unseen: readonly Unseen[], testFiles: readonly TestFile[], gameId = "stub", more: readonly GameTerm[] = []) =>
+    makerExcused.run(NO_GAME, { ...ctx, gameId, terms: { ...terms, terms: [...terms.terms, ...more] }, reading: { ...reading, unseen }, title: "Stub", testFiles } as TermsCtx & ExcusedCtx);
+  const term = (id: string, name: string): GameTerm => ({ id, name, kind: "keyword", short: "x", page: [], rules: [], makes: [], reads: [] });
+
+  it("proves no maker by a table outside any test, or by a word that only holds its id", async () => {
+    const table = 'const SOUNDS = { scare: ["megaphone", "fright.panic"] };\ndescribe("sounds", () => {\n  it("each sound differs", () => expect(differ(SOUNDS)).toBe(true));\n});';
+    const a = await run([{ ref: { kind: "card", id: "megaphone" }, term: "panic", why: "x" }], [{ path: "games/beast/audio/audio.test.ts", text: table }], "stub", [term("panic", "panic")]);
+    expect(a.state).toBe("fail");
+    const pickaxe = 'it("a pickaxe digs", () => expect(dig("pickaxe")).toBe(1));\nit("Cracks spread", () => expect(spread("cracks")).toBe(2));';
+    const b = await run([{ ref: { kind: "card", id: "pick" }, term: "cracks", why: "x" }], [{ path: "games/x/test/a.test.ts", text: pickaxe }], "stub", [term("cracks", "Cracks")]);
+    expect(b.state).toBe("fail");
+  });
+
+  it("proves a maker by its key in one test that names its term, inside an identifier or its title, and asserts", async () => {
+    const giveaway = [
+      "// what the harness reads it (sim counts.ts) by: no test of its own",
+      'it("the spike: six cards used up, Bargain Bin gives one more away", () => {',
+      '  const s = play(dealt(["bargain_bin", "surprise"]), "bargain_bin");',
+      "  expect([usedPile(s), frightOf(s, him)]).toEqual([7, 33]);",
+      "});",
+    ].join("\n");
+    const v = await run(
+      [
+        { ref: { kind: "card", id: "beast_bargain_bin" }, term: "used-up", why: "x" },
+        { ref: { kind: "card", id: "beast_bargain_bin" }, term: "fright", why: "x" },
+      ],
+      [{ path: "games/beast/test/pool/giveaway.test.ts", text: giveaway }],
+      "beast",
+      [term("used-up", "Used up"), term("fright", "Fright")],
+    );
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/card beast_bargain_bin makes used-up: proved by games\/beast\/test\/pool\/giveaway\.test\.ts:2 "the spike/);
+    expect(v.evidence).toMatch(/card beast_bargain_bin makes fright: proved by games\/beast\/test\/pool\/giveaway\.test\.ts:2/);
+  });
+
+  it("reads each test whole and alone: strings, comments and expressions inside it do not end it", () => {
+    const text = ['it("one (with a bracket", () => {', '  const re = /\\(/; // a ) in a comment', "  expect(`${f({ a: 1 })} )`).toBe(1);", "});", 'test("two", () => expect(1).toBe(1));', "// it (is a comment"].join("\n");
+    const blocks = testBlocks(text);
+    expect(blocks.map((b) => [b.line, b.title])).toEqual([
+      [1, "one (with a bracket"],
+      [5, "two"],
+    ]);
+    expect(blocks[0]!.text.endsWith("})")).toBe(true);
   });
 });
