@@ -1666,3 +1666,21 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Size the spiders of LN724 after the question of the paper's proposal 1 is settled, because a price on draw and the spiders spend the same bars, and tune every new fight on Hard against the stronger of the drawing player and the refit measuring player, named in the report with its rate
 - placed: A6
+
+## LN6001
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.
+- quote: we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the "new run" button
+- mark: instruction, kept
+- placed: A5
+
+## LN6002
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.
+- quote: The end-turn button should look like the next video symbol
+- mark: instruction, kept
+- placed: A5
