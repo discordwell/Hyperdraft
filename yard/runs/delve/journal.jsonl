@@ -2177,3 +2177,6 @@
 {"at":"2026-12-21T05:38:53.935Z","key":"ready|A5|r2|p0","event":"ready","stage":"A5","round":2,"part":0,"work":"job","role":"get-good"}
 {"at":"2026-12-21T05:40:19.346Z","key":"started|A5|r2|p0|job","event":"started","stage":"A5","round":2,"part":0,"work":"job","run":"job"}
 {"at":"2026-12-21T05:41:02.044Z","key":"started|W1|r1|p0|wf_0c77f442-a92","event":"started","stage":"W1","round":1,"part":0,"work":"solo","run":"wf_0c77f442-a92"}
+{"at":"2026-12-21T06:56:25.773Z","key":"result|W1|r1|p0","event":"result","stage":"W1","round":1,"part":0,"work":"solo","result":"results/W1/r1/p0.json"}
+{"at":"2026-12-21T06:56:25.773Z","key":"hours|W1|r1|p0","event":"agent-hours","stage":"W1","round":1,"hours":1.080385,"from":"the workflow's wall time"}
+{"at":"2026-12-21T06:56:25.773Z","key":"ready|W1|r1|p1","event":"ready","stage":"W1","round":1,"part":1,"work":"look-fix","role":"first"}
