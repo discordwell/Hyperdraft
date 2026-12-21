@@ -545,7 +545,7 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
 /** The art key SCP-3125 stands as, on the 2D stage and here. */
 export const SMUDGE = 'enemy/scp_3125';
 
-/** The art key the Director stands as (client/art.tsx draws her in code; skin/act2.ts builds her). */
+/** The art key the Director stands as (client/art.tsx draws her in code; skin/o5.ts builds her). */
 export const DIRECTOR = 'enemy/beast_director';
 
 /** The art key the Porter stands as, the front gate's Scene (the style's `villain`; skin/act3.ts builds him). */
