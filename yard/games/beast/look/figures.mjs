@@ -10,6 +10,10 @@
 //       player sees it, at rest, at the top of its attack, and struck. Writes dir/sheet.jpg and each page as a png.
 //       `--row <enemy>=<url>=<whose hand>`; a row's figure may be one the fight's script brings in (`GATE` below).
 //
+//   node games/beast/look/figures.mjs lineup --url http://localhost:5201 --out lineup.png [--dark]
+//       every foe of the game at its own size beside the Beast, an act a band, so two that look alike are seen at once;
+//       `--dark` draws their shapes alone.
+//
 // `BROWSER` names a Chromium when Playwright's own is not installed. No GPU is needed: Chromium draws in software.
 
 import { createRequire } from "node:module";
@@ -34,7 +38,7 @@ const GATE = {
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { url: { type: "string" }, out: { type: "string" }, case: { type: "string" }, title: { type: "string" }, row: { type: "string", multiple: true }, saves: { type: "string" } },
+  options: { url: { type: "string" }, out: { type: "string" }, case: { type: "string" }, title: { type: "string" }, row: { type: "string", multiple: true }, saves: { type: "string" }, dark: { type: "boolean" } },
 });
 const [mode, ...rest] = positionals;
 
@@ -81,6 +85,49 @@ async function board(enemy) {
   await page.screenshot({ path: values.out });
   await browser.close();
   console.log(values.out);
+}
+
+async function lineup() {
+  const browser = await launch();
+  const page = await open(browser, values.url, "&nowebgl");
+  const counts = await page.evaluate(async ({ yard, dark }) => {
+    const load = (path) => import(/* @vite-ignore */ `/@fs${yard}/${path}`);
+    const [{ world }, { cast }, { makeWorld }, { look, figureScale }, { content }, { art }] = await Promise.all([
+      load("packages/shell/src/cinema/scene.tsx"), load("games/beast/client/skin/theatre.tsx"), load("games/beast/client/skin/world.ts"), load("games/beast/client/art.tsx"),
+      load("games/beast/content/index.ts"), load("games/beast/art/tables.ts"),
+    ]);
+    const top = document.createElement("div");
+    top.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000";
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:absolute;inset:0;width:1728px;height:934px";
+    top.append(canvas);
+    document.body.append(top);
+    const show = { makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c, float: 0 };
+    const scene = world(canvas, show, look.backdrop("beast_boss"), false);
+    scene.size(1, "desk");
+    // Each foe in the first act a fight of which stands it; those only a fight's script brings in, last.
+    const acts = new Map();
+    for (const c of Object.values(content.cases)) for (const { enemy } of c.enemies) acts.set(enemy, Math.min(c.act, acts.get(enemy) ?? c.act));
+    const all = Object.keys(content.enemies).map((id) => ({ id, act: acts.get(id) ?? 4 }));
+    const R = scene.camera.right, T = scene.camera.top, rows = [];
+    for (const act of [1, 2, 3, 4]) { const of = all.filter((x) => x.act === act), n = Math.ceil(of.length / Math.ceil(of.length / 15)); for (let i = 0; i < of.length; i += n) rows.push(of.slice(i, i + n)); }
+    const tall = (2 * T) / rows.length, unit = tall * 0.66;
+    rows.forEach((row, r) => row.forEach(({ id }, k) => {
+      const x = -R + ((2 * R) / row.length) * (k + 0.5), key = look.figureArt(id), size = figureScale(key);
+      const y = T - tall * (r + 0.9);
+      scene.place(`l${r}-${k}`, key, x, y + (unit * size) / 2, unit * size, 0, 0, 0, 0, 1, dark ? 0 : 1);
+      const name = document.createElement("div");
+      name.textContent = art.cast?.[id]?.name ?? id;
+      name.style.cssText = `position:absolute;left:${864 + (x / R) * 864}px;top:${467 - (y / T) * 467 + 2}px;transform:translateX(-50%);font:600 11px/1.05 system-ui;color:#fff;text-align:center;max-width:${1728 / row.length - 6}px;text-shadow:0 0 3px #000,0 0 3px #000`;
+      top.append(name);
+    }));
+    scene.draw(0);
+    return rows.map((r) => r.map((x) => x.id));
+  }, { yard: YARD, dark: values.dark === true });
+  mkdirSync(dirname(resolve(values.out)), { recursive: true });
+  await page.screenshot({ path: values.out });
+  await browser.close();
+  console.log(values.out, JSON.stringify(counts));
 }
 
 /** Walks the front gate once, by the engine alone, and keeps the state at each stage `GATE` names, a file a figure. */
@@ -232,4 +279,5 @@ async function sheet() {
 
 if (mode === "board" && rest[0] !== undefined && values.url && values.out) await board(rest[0]);
 else if (mode === "sheet" && values.out && values.row) await sheet();
+else if (mode === "lineup" && values.url && values.out) await lineup();
 else console.log("node games/beast/look/figures.mjs board --url <dev server> --out <png> [--case <case>] <enemy id>\nnode games/beast/look/figures.mjs sheet --out <dir> --title <words> --row <enemy>=<dev server>=<whose hand> [--row ...] [--saves <dir>]");
