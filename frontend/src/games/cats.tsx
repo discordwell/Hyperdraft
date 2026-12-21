@@ -425,10 +425,18 @@ function typeTerm(card: CatsCard): string {
 // A tip that names an icon or a number
 // ---------------------------------------------------------------------------
 
-/** An icon or number with its term's tooltip and glossary link. A click on it never reaches the card. */
+/**
+ * An icon or number with its term's tooltip and glossary link. A click on the link opens the glossary and nothing
+ * else; on a card that can be played the term is no link (KeywordTip), so the click plays the card.
+ */
 function Tip({ term, children, className = '' }: { term: string; children: ReactNode; className?: string }) {
   return (
-    <span onClick={(e) => e.stopPropagation()} className={className}>
+    <span
+      onClick={(e) => {
+        if ((e.target as Element).closest('a')) e.stopPropagation();
+      }}
+      className={className}
+    >
       <KeywordTip game="cats" term={term} meaning={GLOSSARY[term] ?? ''}>
         {children}
       </KeywordTip>

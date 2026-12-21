@@ -310,6 +310,19 @@ describe('a card face', () => {
     const idle = live(view({ lead_player: 'me' }), submit);
     expect(idle.container.querySelector('[data-card="s0c07"]')!.getAttribute('role')).toBeNull();
   });
+
+  // The kind's picture fills the middle of a hand card, and a click on it did nothing.
+  it('plays a hand card on a click at its picture or its Value', async () => {
+    for (const part of ['svg', '[data-value]']) {
+      const submit = vi.fn(async () => ({ ok: true }));
+      const { container, unmount } = live(view(), submit);
+      await act(async () => {
+        fireEvent.click(container.querySelector(`[data-card="s0c07"] ${part}`)!);
+      });
+      expect(submit, part).toHaveBeenCalledWith({ type: 'CATS_PLAY_CARD', cardId: 's0c07' });
+      unmount();
+    }
+  });
 });
 
 describe('the end', () => {
