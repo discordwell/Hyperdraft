@@ -427,7 +427,12 @@ export const VALUE = {
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
+  frightLeft: (fig: FigureId) => `fright-left:${fig}`,
   panic: (fig: FigureId) => `panic:${fig}`,
+  /** Only on a play preview. A gain is the change, a calm shows the amount kept. */
+  frightAfter: (fig: FigureId) => `fright-after:${fig}`,
+  panicAdded: (fig: FigureId) => `panic-added:${fig}`,
+  panicAfter: (fig: FigureId) => `panic-after:${fig}`,
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
   /** An end of the turn, by its payload: the health it takes, the things it lets out, the bars what got out breaks. */
@@ -466,7 +471,7 @@ export const GLYPHS = [
   // the calm (Duck, Hold Still: everything in the cage falls back to its nerve; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "panic", "safe", "euclid", "keter", "runs", "pick",
+  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
@@ -650,6 +655,8 @@ export type ThingLineProps = {
   readonly enemy: EncounterView["enemies"][number] | null;
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
+  /** A calm on the cage shows every remaining amount, including a thing already at zero. */
+  readonly calming?: boolean;
   readonly pick: "runNow" | "lockOne" | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
