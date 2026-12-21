@@ -6,8 +6,8 @@
 // Pairing. Trial k of an act always meets the same run seed (the set's key and k), so every candidate of a decision,
 // and every later decision of the act, meets the same shuffles and enemy rolls at k: core names each card in a shuffle
 // by its origin (rule 129, rng.ts `rollShuffle`), so a card added leaves every other card where it was. The option is
-// taken on sample k of the decision's state from the sampler (today's `publicModel`; the honest samples of U1 plug in
-// there), so its own rolls are drawn from public information only.
+// taken on sample k of the decision's state from the sampler (`publicModel`, whose samples between fights deal the
+// map's unnamed cases again: honest-sample.ts), so its own rolls are drawn from public information only.
 //
 // The cache. A trial's result is a function of the run it starts from, its case and its pilot, so the key is the whole
 // run (health, seed and act set as the trial sets them) and not, as the paper's plan had it, the deck as a multiset with
@@ -15,8 +15,8 @@
 // the last fight (the beast's cage), and a shuffle reads each card's origin. Anything narrower would make a cached
 // decision differ from a fresh one.
 
-import type { Action, ActNo, CardId, CaseId, Game, GameState, MapRules, RunState } from "@yard/core";
-import { LAST_STOP, UNKNOWN_STOP, bossCase, caseAt, caseDef, cloneState, createLog, finishEndedEncounters, kindPools, leadDef, legalAction, mapView, observe, routeCase, seed, startEncounter, step } from "@yard/core";
+import type { Action, ActNo, CardId, CardUid, CaseId, FlagId, Game, GameState, MapRules, RelicId, RunState } from "@yard/core";
+import { LAST_STOP, UNKNOWN_STOP, bossCase, caseAt, caseDef, cloneState, createLog, finishEndedEncounters, kindPools, leadDef, legalAction, mapView, observe, routeCase, seed, startEncounter, step, topTier } from "@yard/core";
 import { flat } from "./bot.ts";
 import type { Bot, BotOptions } from "./bots.ts";
 import { hpAfterFight } from "./harness.ts";
@@ -175,7 +175,7 @@ export function t2Pilot(game: Game, o: BotOptions, numbers: Partial<Omit<T2Param
   return { key: `t2:${digest(canonical({ ...o.t2, ...numbers }))}`, bot: rolloutBot(game, o, { ...LOOKAHEAD_DEFAULTS, rollout: numbers }) };
 }
 
-/** Where samples come from: a public model of a state. Today's is `publicModel`; a wrapper over it fits here. */
+/** Where samples come from: a public model of a state, `publicModel` unless a test gives another. */
 export type Sampler = (game: Game, state: GameState) => PublicModel;
 
 // ---------------------------------------------------------------------------
@@ -243,10 +243,19 @@ const TRIAL_SAMPLES = 3000;
 
 const quiet = createLog(false);
 
-/** Every trial of `t.set` at sample k with `option` taken (null: the state as it stands), in the set's order. */
-export function runTrials(t: Trials, state: GameState, option: Action | null, k: number): TrialResult[] {
+/**
+ * What the route ahead gives that no action on this screen takes, for pricing it: relics, cards a tier up (as a Study
+ * raises them), and the flags its walked-past stops set.
+ */
+export type Gain = { readonly t: "gain"; readonly relics?: readonly RelicId[]; readonly tiers?: readonly CardUid[]; readonly flags?: readonly FlagId[] };
+
+/** What a trial's run is taken with: nothing (the state as it stands), an action on the decision's screen, or a gain. */
+export type TrialOption = Action | Gain | null;
+
+/** Every trial of `trials` (the set's, unless given) at sample k with `option` taken, in their order. */
+export function runTrials(t: Trials, state: GameState, option: TrialOption, k: number, trials: readonly Trial[] = t.set.trials): TrialResult[] {
   const after = taken(t, state, option, k);
-  return t.set.trials.map((trial) => {
+  return trials.map((trial) => {
     const ready = prepared(t, after, trial, k);
     if (t.cache === null) return fight(t, begin(t.game, ready, trial));
     const key = `${digest(canonical(ready.run))}|${trial.caseId}|${t.pilot.key}`;
@@ -263,7 +272,7 @@ export function runTrials(t: Trials, state: GameState, option: Action | null, k:
 }
 
 /** The state trial `trial` of sample k starts its fight from. */
-export function trialStart(t: Trials, state: GameState, option: Action | null, k: number, trial: Trial): GameState {
+export function trialStart(t: Trials, state: GameState, option: TrialOption, k: number, trial: Trial): GameState {
   return begin(t.game, prepared(t, taken(t, state, option, k), trial, k), trial);
 }
 
@@ -272,9 +281,10 @@ export function trialStart(t: Trials, state: GameState, option: Action | null, k
  * with one way on goes straight on, core run/days.ts `startDay`) leaves the run as it entered that fight: that fight's
  * own cards are dropped, and the trial's fight takes its place.
  */
-function taken(t: Trials, state: GameState, option: Action | null, k: number): GameState {
+function taken(t: Trials, state: GameState, option: TrialOption, k: number): GameState {
   let after = t.sampler(t.game, state).sample(TRIAL_SAMPLES + k);
-  if (option !== null) {
+  if (option !== null && option.t === "gain") after = { ...after, run: gained(t.game, after.run, option) };
+  else if (option !== null) {
     const r = step(t.game, after, option, { events: false });
     if (!r.ok) throw new Error(`trial option ${option.t} was rejected`);
     after = r.state;
@@ -282,6 +292,17 @@ function taken(t: Trials, state: GameState, option: Action | null, k: number): G
   if (after.screen.screen !== "encounter") return after;
   const deck = Object.fromEntries(Object.entries(after.run.deck).filter(([, c]) => c.lifetime !== "encounter"));
   return { ...after, run: { ...after.run, deck } };
+}
+
+function gained(game: Game, run: RunState, g: Gain): RunState {
+  const deck = { ...run.deck };
+  for (const uid of g.tiers ?? []) {
+    const c = deck[uid];
+    if (c !== undefined && c.tier < topTier(game)) deck[uid] = { ...c, tier: c.tier + 1 };
+  }
+  const relics = [...run.relics, ...(g.relics ?? []).filter((r) => !run.relics.includes(r))];
+  const flags = [...run.flags, ...(g.flags ?? []).filter((f) => !run.flags.includes(f))];
+  return { ...run, deck, relics, flags };
 }
 
 /** The run a trial's fight starts from: full health, the act its case is in, the set's seed for sample k, no forced roll. */
