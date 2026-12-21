@@ -12,12 +12,14 @@ const mixed = (from: Point, to: Point, share: number): Point => [mix(from[0], to
 
 // ---- his greys ----------------------------------------------------------------------------------------------------------
 
-/** A cloth's colour, how metal it is, how much it glows, and how strongly its stripe is woven. */
-type Stuff = readonly [color: number, metal: number, glow: number, stripe: number];
-const SUIT: Stuff = [0x86a2b0, .1, .06, 1], LAPEL: Stuff = [0xa9c3cf, .28, .08, 0], TROUSERS: Stuff = [0x7b96a4, .1, .06, 1];
-const SHIRT: Stuff = [0xd2e4ea, .04, .16, 0], TIE: Stuff = [0x3f5260, .5, .05, 0], SKIN: Stuff = [0xbfd2da, .04, .14, 0];
-const SHOE: Stuff = [0x34444f, .5, .04, 0], SOLE: Stuff = [0x1c2831, .1, .02, 0];
-const SILK: Stuff = [0xf4fbff, .04, .5, 0];
+/** A cloth's colour, how metal it is and how much it glows. */
+type Stuff = readonly [color: number, metal: number, glow: number];
+const SUIT: Stuff = [0x86a2b0, .1, .06], LAPEL: Stuff = [0xa9c3cf, .28, .08], TROUSERS: Stuff = [0x7b96a4, .1, .06];
+const SHIRT: Stuff = [0xd2e4ea, .04, .16], TIE: Stuff = [0x3f5260, .5, .05], SKIN: Stuff = [0xbfd2da, .04, .14];
+/** The hand that comes out of the pocket: what it takes shows in it. */
+const TAKING: Stuff = [0xcfe4ec, .04, .24];
+const SHOE: Stuff = [0x34444f, .5, .04], SOLE: Stuff = [0x1c2831, .1, .02];
+const SILK: Stuff = [0xf4fbff, .04, .5];
 
 // ---- the tailor: one skinned mesh for all of him under the collar --------------------------------------------------------
 
@@ -40,24 +42,34 @@ class Cloth {
   private weights: number[] = [];
   private index: number[] = [];
 
-  /** A sheet of `rows` by `cols` points, closed round each row when `wrap`; seen from outside, rows run up and columns run right. */
-  sheet(stuff: Stuff, rows: number, cols: number, wrap: boolean, at: (row: number, col: number) => Point, held: (point: Point) => Held) {
-    const geometry = new THREE.BufferGeometry(), points: number[] = [], index: number[] = [];
-    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) points.push(...at(row, col));
-    for (let row = 0; row + 1 < rows; row++) for (let col = 0; col < (wrap ? cols : cols - 1); col++) {
-      const a = row * cols + col, b = row * cols + (col + 1) % cols;
-      index.push(a, b, a + cols, b, b + cols, a + cols);
+  /**
+   * A sheet of `rows` by `cols` points, closed round each row when `wrap`; seen from outside, rows run up and columns run
+   * right. `stripes` is how many of the cloth's stripes a row crosses.
+   */
+  sheet(stuff: Stuff, rows: number, cols: number, wrap: boolean, at: (row: number, col: number) => Point, held: (point: Point) => Held, stripes = 0) {
+    const across = wrap ? cols + 1 : cols, geometry = new THREE.BufferGeometry(), points: number[] = [], index: number[] = [];
+    for (let row = 0; row < rows; row++) for (let col = 0; col < across; col++) points.push(...at(row, col % cols));
+    for (let row = 0; row + 1 < rows; row++) for (let col = 0; col + 1 < across; col++) {
+      const a = row * across + col;
+      index.push(a, a + 1, a + across, a + 1, a + 1 + across, a + across);
     }
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     geometry.setIndex(index);
     geometry.computeVertexNormals();
+    const normal = geometry.getAttribute('normal'), first = new THREE.Vector3(), last = new THREE.Vector3();
+    if (wrap) for (let row = 0; row < rows; row++) {
+      const a = row * across, b = a + cols;
+      first.fromBufferAttribute(normal, a).add(last.fromBufferAttribute(normal, b)).normalize();
+      normal.setXYZ(a, first.x, first.y, first.z);
+      normal.setXYZ(b, first.x, first.y, first.z);
+    }
     const tint = new THREE.Color(stuff[0]), offset = this.position.length / 3;
     this.position.push(...points);
-    this.normal.push(...geometry.getAttribute('normal').array);
+    this.normal.push(...normal.array);
     for (let k = 0; k < points.length; k += 3) {
       this.color.push(tint.r, tint.g, tint.b);
       this.coat.push(stuff[1], stuff[2]);
-      this.weft.push(points[k]!, stuff[3]);
+      this.weft.push(k / 3 % across / cols * stripes, stripes > 0 ? 1 : 0);
       const grip = held([points[k]!, points[k + 1]!, points[k + 2]!]), total = grip.reduce((sum, [, weight]) => sum + weight, 0);
       for (let slot = 0; slot < 4; slot++) {
         this.bones.push(grip[slot]?.[0] ?? 0);
@@ -69,7 +81,7 @@ class Cloth {
   }
 
   /** A tube along a path, `radius(u)` wide on its two axes, its first axis turned toward `ref`; `square` 2 is round. */
-  tube(stuff: Stuff, path: readonly Point[], radius: (u: number) => readonly [number, number], ref: Point, held: (point: Point) => Held, rows = 10, around = 12, square = 2) {
+  tube(stuff: Stuff, path: readonly Point[], radius: (u: number) => readonly [number, number], ref: Point, held: (point: Point) => Held, rows = 10, around = 12, square = 2, stripes = 0) {
     const curve = new THREE.CatmullRomCurve3(path.map(point => new THREE.Vector3(...point)));
     const toward = new THREE.Vector3(...ref), rings = Array.from({ length: rows }, (_, row) => {
       // The ends are rounded off, so a tube closes on itself.
@@ -81,7 +93,7 @@ class Cloth {
       const { u, center, first, second } = rings[row]!, angle = col / around * PI * 2, [a, b] = radius(u);
       const c = cos(angle), s = sin(angle);
       return center.clone().addScaledVector(first, a * sign(c) * abs(c) ** (2 / square)).addScaledVector(second, b * sign(s) * abs(s) ** (2 / square)).toArray();
-    }, held);
+    }, held, stripes);
   }
 
   finish(): THREE.BufferGeometry {
@@ -159,17 +171,17 @@ function patch(cloth: Cloth, stuff: Stuff, left: readonly Spot[], right: readonl
 function tailor(): THREE.BufferGeometry {
   const cloth = new Cloth();
   // The jacket: closed at one button, cut away below it; on the pocket's side it is pushed back behind the wrist.
-  const rows = 34, cols = 40, open = (y: number, side: number) => side < 0 ? 1.36 * clamp((58.5 - y) / 20.5) ** .72 : .86 * clamp((58.5 - y) / 20.5) ** 1.35;
+  const rows = 34, cols = 40, open = (y: number, side: number) => side < 0 ? 1.3 * clamp((58.5 - y) / 20.5) ** .84 : .9 * clamp((58.5 - y) / 20.5) ** 1.8;
   cloth.sheet(SUIT, rows, cols, false, (row, col) => {
     const v = row / (rows - 1), t = col / (cols - 1), near = min(t, 1 - t);
     const y = mix(38 + 6 * exp(-near * 26), 81.6, v ** .92);
     const from = open(y, 1), to = 2 * PI - open(y, -1);
     return round(JACKET, y, mix(from, to, t));
-  }, skirt);
+  }, skirt, 28);
   // The jacket's front edges, rolled.
   for (const side of [-1, 1]) {
-    const path = Array.from({ length: 9 }, (_, k): Point => { const y = mix(58.5, 44, (k / 8) ** 1.1); return round(JACKET, y, side * open(y, side), .25); });
-    cloth.tube(LAPEL, path, () => [.6, .6], [0, 0, 1], skirt, 14, 6);
+    const path = Array.from({ length: 9 }, (_, k): Point => { const y = mix(58.5, 44, (k / 8) ** 1.1); return round(JACKET, y, side * open(y, side), .3); });
+    cloth.tube(SUIT, path, () => [.5, .5], [0, 0, 1], skirt, 14, 6);
   }
   // The shirt, the tie, the lapels with their peaks, the collar over them, the pocket square, the flaps, the button.
   patch(cloth, SHIRT, [[-.2, 59], [-5.6, 81]], [[.2, 59], [5.6, 81]], .25, 10);
@@ -181,7 +193,7 @@ function tailor(): THREE.BufferGeometry {
       side > 0 ? patch(cloth, stuff, face(inner), face(outer), lift, rows) : patch(cloth, stuff, face(outer), face(inner), lift, rows);
     lay(LAPEL, [[-.5, 58.4], [2.2, 68], [4.4, 75.2]], [[.6, 57.8], [7.2, 67.2], [11.2, 76.4]], 1.15, 14);
     lay(LAPEL, [[4, 74.2], [5, 81.6]], [[8.4, 75.6], [6.6, 81.4]], 1.45, 6);
-    lay(LAPEL, [[4.8, 50.6], [5.2, 52.8]], [[10, 49.4], [10, 51.8]], .7, 3);
+    if (side > 0) lay(LAPEL, [[4.8, 50.6], [5.2, 52.8]], [[10, 49.4], [10, 51.8]], .7, 3);
   }
   patch(cloth, SILK, [[8.8, 68.4], [8.6, 70.4], [9.7, 72.6]], [[12, 69], [12, 71.4], [10.5, 72]], .8, 6);
   cloth.tube(SOLE, [[.5, 58.6, 6.2], [.5, 58.6, 7.9]], u => [1.1 * sin(PI * u) ** .5, 1.1 * sin(PI * u) ** .5], [0, 1, 0], trunk, 6, 10);
@@ -194,44 +206,49 @@ function tailor(): THREE.BufferGeometry {
   cloth.tube(SHIRT, [[0, 79, -.4], [0, 83.4, -.2]], u => [5 - .6 * u, 5.1 - .5 * u], [0, 0, 1], only('chest'), 5, 20);
   cloth.tube(SKIN, [[0, 78, 0], [0, 88, .3]], () => [3.7, 3.7], [0, 0, 1], only('neck'), 5, 16);
   // The trousers, with a crease down each leg; the shoes.
-  cloth.tube(TROUSERS, [[0, 43.5, 0], [0, 51, 0], [0, 60, 0]], u => { const round = min(1, sin(PI * min(.5, u * 1.4)) + .1); return [5.8 * round, 8.9 * round]; }, [0, 0, 1], ([, y]) => trunk([0, min(y, 58), 0]), 10, 24, 2.3);
+  cloth.tube(TROUSERS, [[0, 43.5, 0], [0, 51, 0], [0, 60, 0]], u => { const round = min(1, sin(PI * min(.5, u * 1.4)) + .1); return [5.8 * round, 8.9 * round]; }, [0, 0, 1], ([, y]) => trunk([0, min(y, 58), 0]), 10, 24, 2.3, 24);
   for (const side of [-1, 1]) {
     const x = side * LEG_X, leg = side < 0 ? 'A' : 'B';
     const LEG: readonly Ring[] = [[3.4, 3.7, 4.6, 3.9, 2.2], [6, 3.45, 4, 3.8, 2.2], [14, 3.6, 3.9, 4, 2.2], [27, 4, 4.5, 4.2, 2.2], [38, 4.9, 5.4, 5.2, 2.2], [47, 5.3, 5.9, 5.8, 2.2], [52, 4.6, 5.2, 5, 2.2]];
-    cloth.sheet(TROUSERS, 22, 20, true, (row, col) => {
-      const y = mix(3.4, 52, row / 21), angle = col / 20 * 2 * PI, [a, b, c] = round(LEG, y, angle);
+    cloth.sheet(TROUSERS, 32, 20, true, (row, col) => {
+      const y = mix(3.4, 52, row / 31), angle = col / 20 * 2 * PI, [a, b, c] = round(LEG, y, angle);
       const crease = (col === 0 ? .85 : 0) * (y < 46 ? 1 : 0), fold = .28 * sin(y * 1.9) * exp(-(((y - 7) / 3) ** 2));
       return [x + a * (1 + fold * .3), b - (col === 0 && row === 0 ? .6 : 0), c + crease + (c > 0 ? fold : 0)];
-    }, ([, y]) => { const up = smooth(KNEE - 4, KNEE + 4, y); return [[bone(`leg${leg}`), up], [bone(`shin${leg}`), 1 - up]]; });
+    }, ([, y]) => { const up = smooth(KNEE - 4, KNEE + 4, y); return [[bone(`leg${leg}`), up], [bone(`shin${leg}`), 1 - up]]; }, 14);
     // Long, narrow shoes; the sole is the shoe's own shape, wider and flat.
     const last: readonly (readonly [z: number, wide: number, high: number])[] = [[-5, .3, 2], [-4.6, 2.2, 4.4], [-2.4, 2.9, 5.6], [1, 3, 5.6], [4, 3, 4.6], [7.4, 3.35, 3.2], [10.4, 2.9, 2.6], [12.4, 1.7, 1.9], [13, .2, 1]];
-    for (const [stuff, wider, high] of [[SHOE, 0, 1], [SOLE, .22, 0]] as const) cloth.sheet(stuff, last.length, 14, true, (row, col) => {
-      const [z, wide, tall] = last[row]!, angle = col / 14 * 2 * PI, low = high === 1 ? .7 : 0, up = high === 1 ? tall : 1.5;
-      // Rows run toward the toe: the ring turns from up to his right, seen from the toe.
-      return [x + (wide + wider * (row > 0 && row < 8 ? 1 : 0)) * sin(-angle), low + up * max(0, .5 + .5 * cos(angle)) ** .6, z * (1 + wider * .06)];
+    cloth.sheet(SHOE, last.length, 16, true, (row, col) => {
+      const [z, wide, tall] = last[row]!, angle = col / 16 * 2 * PI, c = cos(angle);
+      return [x - wide * sin(angle), .9 + tall * (c > 0 ? .3 + .7 * c ** .9 : .3 * (1 + c)), z];
+    }, only(`foot${leg}`));
+    cloth.sheet(SOLE, last.length, 16, true, (row, col) => {
+      const [z, wide] = last[row]!, angle = col / 16 * 2 * PI, c = cos(angle), s = sin(angle), end = row === 0 || row === last.length - 1 ? .1 : 1;
+      return [x - (wide + .16 * end) * sign(s) * abs(s) ** .4, .8 + .8 * end * sign(c) * abs(c) ** .4, z * 1.012];
     }, only(`foot${leg}`));
   }
+  // The trousers' pocket his hand is in.
+  cloth.tube(LAPEL, [[-6.4, 52.4, 5.2], [-8.6, 48.6, 5.1], [-10, 44.6, 3.6]], () => [.55, .55], [0, 0, 1], ([, y]) => [[bone('hips'), smooth(43, 51, y)], [bone('legA'), 1 - smooth(43, 51, y)]], 8, 7);
   // The sleeves, set in at a square shoulder, with a hand's breadth of cuff.
   for (const side of [-1, 1]) {
     const x = side * ARM_X, arm = side < 0 ? 'A' : 'B';
     const held = ([, y]: Point): Held => { const up = smooth(ELBOW - 3.6, ELBOW + 3.6, y); return [[bone(`arm${arm}`), up], [bone(`fore${arm}`), 1 - up]]; };
-    const SLEEVE: readonly Ring[] = [[43.8, 2.5, 2.5, 2.5, 2], [44, 3.15, 3.25, 3.25, 2], [50, 3.35, 3.5, 3.6, 2], [59, 3.7, 3.9, 4.2, 2], [68, 4.1, 4.5, 4.6, 2], [74, 4.5, 5.1, 5, 2.1], [77.2, 4, 4.4, 4.4, 2.1], [79.2, 1.5, 1.8, 1.8, 2], [79.5, .1, .1, .1, 2]];
-    cloth.sheet(SUIT, 26, 16, true, (row, col) => {
-      const v = row / 25, y = row === 0 ? 43.8 : mix(44, 79.5, 1 - (1 - (v - .04) / .96) ** 1.25), [a, b, c] = round(SLEEVE, y, col / 16 * 2 * PI);
+    const SLEEVE: readonly Ring[] = [[43.8, 2.5, 2.5, 2.5, 2], [44, 3.15, 3.25, 3.25, 2], [50, 3.35, 3.5, 3.6, 2], [59, 3.7, 3.9, 4.2, 2], [68, 4.1, 4.5, 4.6, 2], [74, 4.5, 5.1, 5, 2.1], [76.4, 4.1, 4.6, 4.5, 2.1], [78, 2, 2.3, 2.3, 2], [78.5, .1, .1, .1, 2]];
+    cloth.sheet(SUIT, 32, 16, true, (row, col) => {
+      const v = row / 31, y = row === 0 ? 43.8 : mix(44, 78.5, 1 - (1 - (v - .04) / .96) ** 1.25), [a, b, c] = round(SLEEVE, y, col / 16 * 2 * PI);
       const fold = .3 * sin(y * 1.5 + side) * exp(-(((y - ELBOW) / 4) ** 2));
       return [x + a, b, c + (c > 0 ? fold : 0)];
-    }, held);
+    }, held, 11);
     cloth.tube(SHIRT, [[x, 41.9, 0], [x, 46, 0]], () => [2.75, 2.6], [0, 0, 1], only(`fore${arm}`), 5, 14);
-    for (let k = 0; k < 3; k++) cloth.tube(SOLE, [[x + side * 1.6, 45.4 + k * 1.7, -2.9], [x + side * 2, 45.4 + k * 1.7, -3.6]], u => [.6 * sin(PI * u) ** .5, .6 * sin(PI * u) ** .5], [0, 1, 0], only(`fore${arm}`), 4, 7);
+    for (let k = 0; k < 3; k++) cloth.tube(SOLE, [[x + side * 1.3, 45.4 + k * 1.6, -2.5], [x + side * 1.7, 45.4 + k * 1.6, -3.3]], u => [.5 * sin(PI * u) ** .5, .5 * sin(PI * u) ** .5], [0, 1, 0], only(`fore${arm}`), 4, 7);
     // A long hand, its palm toward him and its thumb in front. The one that comes out of the pocket is spread flat.
-    const flat = side < 0, inward = -side, hand = only(`hand${arm}`);
-    cloth.tube(SKIN, [[x, 44, 0], [x, 41.5, .1], [x + inward * .2, 36.4, .2]], u => [mix(1.9, 3.1, smooth(0, .6, u)) * min(1, 2.4 * (1 - u) + .55), 1.35 - .15 * u], [0, 0, 1], hand, 9, 14, 2.3);
+    const flat = side < 0, flesh = flat ? TAKING : SKIN, inward = -side, hand = only(`hand${arm}`);
+    cloth.tube(flesh, [[x, 44, 0], [x, 41.5, .1], [x + inward * .2, 36.4, .2]], u => [mix(1.9, 3.1, smooth(0, .6, u)) * min(1, 2.4 * (1 - u) + .55), 1.35 - .15 * u], [0, 0, 1], hand, 9, 14, 2.3);
     for (let k = 0; k < 4; k++) {
       const z = 2.25 - k * 1.5, fan = flat ? (1.5 - k) * .9 : (1.5 - k) * .15, long = [6.6, 7.4, 7, 5.6][k]!, curl = flat ? -.4 : 2 + k * .5;
-      cloth.tube(SKIN, [[x + inward * .1, 38.2, z * .92], [x + inward * .1, 36.6, z], [x + inward * (.2 + curl * .3), 36.6 - long * .5, z + fan * .6], [x + inward * (.2 + curl), 36.6 - long * (flat ? 1 : .9), z + fan]],
+      cloth.tube(flesh, [[x + inward * .1, 38.2, z * .92], [x + inward * .1, 36.6, z], [x + inward * (.2 + curl * .3), 36.6 - long * .5, z + fan * .6], [x + inward * (.2 + curl), 36.6 - long * (flat ? 1 : .9), z + fan]],
         u => { const r = (.98 - .3 * u) * min(1, 3.4 * (1 - u) ** .6 + .12); return [r, r]; }, [0, 0, 1], hand, 9, 8);
     }
-    cloth.tube(SKIN, [[x + inward * .3, 41.8, 1.4], [x + inward * .7, 40, 3.2], [x + inward * 1.1, 37.8, flat ? 5.2 : 4], [x + inward * 1.2, 35.6, flat ? 6.4 : 4.2]],
+    cloth.tube(flesh, [[x + inward * .3, 41.8, 1.4], [x + inward * .7, 40, 3.2], [x + inward * 1.1, 37.8, flat ? 5.2 : 4], [x + inward * 1.2, 35.6, flat ? 6.4 : 4.2]],
       u => { const r = (1.25 - .35 * u) * min(1, 3.4 * (1 - u) ** .6 + .12); return [r, r]; }, [0, 0, 1], hand, 9, 8);
   }
   return cloth.finish();
@@ -253,7 +270,7 @@ function headShape(): THREE.BufferGeometry {
     const at = (spot: number, high: number, wide: number, tall: number) => exp(-(((a - spot) / wide) ** 2) - (((y - high) / tall) ** 2));
     const nose = 1.5 * exp(-((a / .15) ** 2)) * smooth(.24, -.12, y) * smooth(-.3, -.16, y);
     const bumps = nose + .5 * at(0, .3, .7, .1) - .7 * (at(.4, .1, .2, .13) + at(-.4, .1, .2, .13)) + .4 * at(0, -.44, .4, .14) + .7 * at(0, -.8, .4, .16);
-    const hair = .7 * smooth(-.02, .05, y - hairline(a));
+    const hair = smooth(-.02, .05, y - hairline(a)) * (.7 + .9 * exp(-(((a - .5) / .7) ** 2)) * smooth(.3, .6, y) * smooth(1, .75, y));
     const wide = (HEAD.wide * jaw + hair) * ring, deep = (HEAD.deep * (front > 0 ? .96 : 1) * (jaw * .6 + .4) + hair) * ring + bumps * (front > 0 ? 1 : 0);
     points.push(wide * s, HEAD.tall * y + hair * .5 * max(0, y), deep * c);
   }
@@ -294,22 +311,32 @@ float inkAt(float a, float y) {
   float dark = 0.;
   for (int k = 0; k < 2; k++) {
     float c = k == 0 ? -.42 : .42;
-    dark = max(dark, .55 * blot(a, y, c, .12, .27, .14));
-    dark = max(dark, smoothstep(.35, .7, blot(a, y, c, .1, .19, .09)));
-    dark = max(dark, .85 * smoothstep(.3, .6, blot(a, y, c, .33 - .06 * abs(a), .27, .04)));
+    dark = max(dark, .95 * smoothstep(.2, .75, blot(a, y, c, .1, .25, .135)));
+    dark = max(dark, .6 * smoothstep(.3, .6, blot(a, y, c, .36 - .08 * abs(a), .27, .035)));
   }
-  dark = max(dark, smoothstep(.055, .025, abs(y + .52 - .4 * a * a)) * smoothstep(.62, .52, abs(a)));
-  return max(dark, .35 * blot(a, y, 0., -.25, .16, .05));
+  return max(dark, .3 * blot(a, y, 0., -.25, .16, .05));
+}
+// His smile, dragged from \`low\` to \`high\` round the head: a curve, so its streak is found and not sampled.
+float smileAt(float a, float y, float side, float far) {
+  float low = max(-.62, min(a, a - side * far)), high = min(.62, max(a, a - side * far)), dark = 0.;
+  if (low > high) return 0.;
+  for (int k = 0; k < 2; k++) {
+    float from = clamp((k == 0 ? -1. : 1.) * sqrt(max(0., (y + .53) / .42)), low, high);
+    float thin = mix(1.1, .7, smoothstep(.3, .62, abs(from)));
+    dark = max(dark, smoothstep(.075 * thin, .03 * thin, abs(y + .53 - .42 * from * from)) * (1. - .45 * abs(a - from) / max(far, .01)));
+  }
+  return dark;
 }
 // The face as it is, with everything on it dragged to one side: the ink keeps its darkest where it was and thins as it goes.
 vec3 blurred(vec3 p) {
   float a = atan(p.x, p.z), y = p.y / ${HEAD.tall.toFixed(1)}, side = drag < 0. ? -1. : 1.;
   float far = min(1., abs(drag) / 10.) * (.3 + 1.3 * smoothstep(-.7, .8, side * a)), dark = 0., hair = 0.;
-  for (int k = 0; k < 16; k++) {
-    float t = float(k) / 15., from = a - side * far * t;
+  for (int k = 0; k < 14; k++) {
+    float t = float(k) / 13., from = a - side * far * t;
     dark = max(dark, inkAt(from, y) * (1. - .75 * t));
-    hair += smoothstep(-.02, .03, y - hairAt(from)) / 16.;
+    hair += smoothstep(-.02, .03, y - hairAt(from)) / 14.;
   }
+  dark = max(dark, smileAt(a, y, side, far));
   return mix(mix(vec3(.66, .8, .86), vec3(.03, .055, .08), dark), vec3(.045, .07, .095), hair);
 }`;
 
@@ -338,10 +365,11 @@ function faceMaterial(drag: Dragged) {
       .replaceAll('vColor.rgb', 'diffuseColor.rgb')
       .replace('#include <color_fragment>', `
         float leaving = smoothstep(1., 15., gone);
-        diffuseColor.rgb *= blurred(seat0);
+        vec3 seen = blurred(seat0);
+        diffuseColor.rgb *= seen;
         diffuseColor.a = 1. - .92 * smoothstep(5., 17., gone);`)
       .replace('#include <opaque_fragment>', `
-        outgoingLight += diffuseColor.rgb * vec3(.5, .8, .9) * (.16 + 1. * leaving);
+        outgoingLight += seen * diffuse * vec3(.55, .85, .95) * (.2 + 2.2 * leaving);
         #include <opaque_fragment>`);
   };
   return lit;
@@ -356,19 +384,21 @@ const facingVertex = (drag: Dragged | null) => drag
 /** What a see-through copy is made of: a cool shine at its edges, almost nothing in the middle. */
 function ghostMaterial(opacity: number, drag: Dragged | null) {
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
-  const there = { value: opacity };
+  const there = { value: opacity }, flinch = { value: 0 };
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { there }, drag ?? {});
-    shader.vertexShader = `varying vec3 facing; varying float gone;\n${drag ? SMEAR : ''}\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', `${facingVertex(drag)}\n facing = normalize(transformedNormal); gone = gone0;`);
-    shader.fragmentShader = `varying vec3 facing; varying float gone; uniform float there;\n${shader.fragmentShader}`
+    Object.assign(shader.uniforms, { there, flinch }, drag ?? {});
+    shader.vertexShader = `varying vec3 facing, seat0; varying float gone;\n${drag ? SMEAR : ''}\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', `${facingVertex(drag)}\n facing = normalize(transformedNormal); gone = gone0; seat0 = position;`);
+    shader.fragmentShader = `varying vec3 facing, seat0; varying float gone; uniform float there, flinch;\n${drag ? `uniform float drag;\n${FACE}` : ''}\n${shader.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         float edge = pow(1. - abs(facing.z), 1.4), lamp = .5 + .5 * dot(facing, normalize(vec3(-.5, .6, .5)));
         outgoingLight = mix(vec3(.2, .34, .42), vec3(.72, .93, 1.), .55 * lamp + .6 * edge) * diffuse;
         diffuseColor.a = there * (.42 + .75 * edge) * (1. - smoothstep(5., 16., gone));
+        ${drag ? 'vec3 seen = blurred(seat0); outgoingLight *= .1 + 1.9 * seen.g; diffuseColor.a = there * mix(1.15, 1.4, edge) * (1. - smoothstep(5., 16., gone));' : ''}
+        outgoingLight = mix(outgoingLight, vec3(1.2), flinch);
         #include <opaque_fragment>`);
   };
-  return { material, there };
+  return { material, flinch };
 }
 
 /** Laid first under a copy, unseen, so only its nearest face shows and never what is inside it. */
@@ -393,9 +423,9 @@ function suitMaterial(smear: { value: number }) {
       .replace('#include <project_vertex>', `${STRUCK_VERTEX}\n#include <project_vertex>`);
     shader.fragmentShader = `varying vec2 woven;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float line = abs(fract(woven.x / 2.3 + .5) - .5) * 2.3, soft = max(fwidth(woven.x), .1);
+        float line = abs(fract(woven.x) - .5), soft = max(fwidth(woven.x), .04);
         if (!gl_FrontFacing) diffuseColor.rgb *= .3;
-        diffuseColor.rgb *= 1. + .4 * woven.y * (1. - smoothstep(.12, .12 + soft, line)) * smoothstep(1.1, .4, soft);`);
+        diffuseColor.rgb *= 1. + .4 * woven.y * (1. - smoothstep(.05, .05 + soft, line)) * smoothstep(.5, .2, soft);`);
   };
   return lit;
 }
@@ -407,31 +437,31 @@ const STRUCK_VERTEX = `
 
 // ---- how he stands ------------------------------------------------------------------------------------------------------
 
-const PARTS = ['hipsAt', 'hipsTurn', 'waistTurn', 'chestTurn', 'neckTurn', 'handA', 'elbowA', 'palmA', 'handB', 'elbowB', 'palmB', 'footA', 'soleA', 'footB', 'soleB'] as const;
-/** Where he is held: hips, trunk and head turned; each wrist and ankle at a point, each elbow toward a side, each hand and shoe turned. */
+const PARTS = ['hipsAt', 'hipsTurn', 'waistTurn', 'chestTurn', 'neckTurn', 'handA', 'elbowA', 'palmA', 'handB', 'elbowB', 'palmB', 'footA', 'soleA', 'footB', 'soleB', 'handSize'] as const;
+/** Where he is held: hips, trunk and head turned; each wrist and ankle at a point, each elbow toward a side, each hand and shoe turned, each hand so large (one in a pocket is drawn in). */
 type Pose = Readonly<Record<(typeof PARTS)[number], Point>>;
 const between = (from: Pose, to: Pose, share: number): Pose =>
   share <= 0 ? from : Object.fromEntries(PARTS.map(part => [part, mixed(from[part], to[part], share)])) as Pose;
 
 /** At ease: his weight on one hip, one hand in his pocket, much too much at home. */
 const EASE: Pose = {
-  hipsAt: [1.8, -.5, 0], hipsTurn: [0, .04, .1], waistTurn: [-.05, 0, -.07], chestTurn: [-.05, .04, -.12], neckTurn: [.05, -.3, .13],
-  handA: [-10.4, 50.4, 2.6], elbowA: [-1, 0, -.6], palmA: [-.2, -.2, .55],
+  hipsAt: [2.8, -.7, 0], hipsTurn: [0, .04, .13], waistTurn: [-.06, 0, -.1], chestTurn: [-.06, .04, -.15], neckTurn: [.05, -.18, .17],
+  handA: [-8, 48.8, 1.6], elbowA: [-1, 0, -.6], palmA: [-.2, -.2, .5], handSize: [.3, 1, 1],
   handB: [18.4, 44.6, 2.6], elbowB: [.4, 0, -1], palmB: [-.12, .1, .06],
   footA: [-9.4, ANKLE, 5.4], soleA: [0, -.5, 0], footB: [4.8, ANKLE, -1.4], soleB: [0, .3, 0],
 };
 /** Halfway: the hand is out of the pocket and on its way. */
 const HALF: Pose = {
-  hipsAt: [-3, -1, 1], hipsTurn: [0, -.2, .06], waistTurn: [0, -.08, 0], chestTurn: [0, -.12, 0], neckTurn: [.05, -.3, .15],
+  hipsAt: [-3, -1, 1], hipsTurn: [0, -.2, .06], waistTurn: [0, -.08, 0], chestTurn: [0, -.12, 0], neckTurn: [.05, .1, .15],
   handA: [-36, 57, 13], elbowA: [-.5, -.4, -.7], palmA: [0, .3, -1.5],
-  handB: [15, 46, 5], elbowB: [.8, 0, -.8], palmB: [-.12, .1, .06],
+  handB: [15, 46, 5], elbowB: [.8, 0, -.8], palmB: [-.12, .1, .06], handSize: [1.2, 1, 1],
   footA: [-15, ANKLE + 2.4, 6], soleA: [-.2, -.8, 0], footB: [6, ANKLE, -2.4], soleB: [0, .1, 0],
 };
 /** The hand laid flat on you, at the end of a long arm; the other has gone into its own pocket. */
 const REACH: Pose = {
-  hipsAt: [-9, -3.6, 1], hipsTurn: [0, -.45, .02], waistTurn: [0, -.12, .06], chestTurn: [0, -.16, .08], neckTurn: [.04, -.12, .1],
-  handA: [-58, 76, 9], elbowA: [-.2, -1, -.3], palmA: [0, .55, -PI],
-  handB: [3.4, 50, 3], elbowB: [1, 0, -.6], palmB: [-.12, .3, -.16],
+  hipsAt: [-9, -3.6, 1], hipsTurn: [0, -.45, .02], waistTurn: [0, -.12, .06], chestTurn: [0, -.16, .08], neckTurn: [.06, .42, .12],
+  handA: [-58, 76, 9], elbowA: [-.2, -1, -.3], palmA: [0, .95, -PI],
+  handB: [2.4, 49, 3], elbowB: [1, 0, -.6], palmB: [-.12, .3, -.4], handSize: [1.45, .4, 1],
   footA: [-23, ANKLE, 6], soleA: [0, -1, 0], footB: [9, ANKLE + 1.6, -5], soleB: [.34, -.2, 0],
 };
 /** Struck: it goes through him, he leans with it, and the hand stays in the pocket. */
@@ -439,7 +469,11 @@ const STRUCK: Pose = {
   ...EASE, hipsAt: [3.4, -.8, -1], chestTurn: [-.14, .16, -.2], waistTurn: [-.08, .05, -.12], neckTurn: [-.12, .1, -.24], handB: [23, 46, 6], palmB: [-.3, .1, .4],
 };
 
-const attacking = (attack: number): Pose => attack < .5 ? between(EASE, HALF, attack * 2) : between(HALF, REACH, attack * 2 - 1);
+/** His reach opens early and ends slowly: he is never in a hurry. */
+function attacking(attack: number, ease: Pose): Pose {
+  const open = 1 - (1 - attack) ** 2.4;
+  return open < .5 ? between(ease, HALF, open * 2) : between(HALF, REACH, open * 2 - 1);
+}
 
 /** A step of his stroll at a phase of his walk (0 to 1), toward +z; the root turns him where he goes. */
 function strolling(phase: number): Pose {
@@ -447,8 +481,8 @@ function strolling(phase: number): Pose {
   const sole = (at: number): Point => { const turn = at * 2 * PI; return [-.35 * max(0, -cos(turn)) + .5 * max(0, cos(turn)), 0, 0]; };
   const swing = cos(phase * 2 * PI);
   return {
-    hipsAt: [0, -2.2, 0], hipsTurn: [.04, .1 * swing, .03 * swing], waistTurn: [0, -.08 * swing, 0], chestTurn: [.02, -.1 * swing, 0], neckTurn: [.02, .3, .08],
-    handA: [-10, 48.6, 2.4], elbowA: [-1, 0, -.6], palmA: [-.2, -.2, .55],
+    hipsAt: [0, -2.2, 0], hipsTurn: [.04, .1 * swing, .03 * swing], waistTurn: [0, -.08 * swing, 0], chestTurn: [.02, -.1 * swing, 0], neckTurn: [.02, .5, .1],
+    handA: [-9, 48.4, 2.4], elbowA: [-1, 0, -.6], palmA: [-.2, -.2, .5], handSize: [.3, 1, 1],
     handB: [17.4, 46, 10 * -swing], elbowB: [.3, 0, -1], palmB: [.25 * swing, .1, .06],
     footA: foot(phase, -3.6), soleA: sole(phase), footB: foot(phase + .5, 3.6), soleB: sole(phase + .5),
   };
@@ -521,10 +555,11 @@ function hold(man: Man, pose: Pose) {
   bones.neck.rotation.set(...pose.neckTurn);
   for (const piece of [bones.hips, bones.waist, bones.chest]) piece.updateMatrix();
   const hips = bones.hips.matrix, chest = hips.clone().multiply(bones.waist.matrix).multiply(bones.chest.matrix);
-  for (const [arm, x, to, pole, palm] of [['A', -ARM_X, pose.handA, pose.elbowA, pose.palmA], ['B', ARM_X, pose.handB, pose.elbowB, pose.palmB]] as const) {
+  for (const [arm, x, to, pole, palm, size] of [['A', -ARM_X, pose.handA, pose.elbowA, pose.palmA, pose.handSize[0]], ['B', ARM_X, pose.handB, pose.elbowB, pose.palmB, pose.handSize[1]]] as const) {
     from.set(x, SHOULDER - REST.chest[1], 0).applyMatrix4(chest);
     bend(bones[`arm${arm}`], bones[`fore${arm}`], bones[`hand${arm}`], SHOULDER - ELBOW, ELBOW - WRIST, to, pole, 1);
     bones[`hand${arm}`].rotation.set(palm[0], palm[1], palm[2], 'YZX');
+    bones[`hand${arm}`].scale.setScalar(size);
   }
   for (const [leg, x, to, sole] of [['A', -LEG_X, pose.footA, pose.soleA], ['B', LEG_X, pose.footB, pose.soleB]] as const) {
     from.set(x, HIP - REST.hips[1], 0).applyMatrix4(hips);
@@ -540,7 +575,7 @@ function greyMan(kit: Kit) {
   const cloth = tailor(), face = headShape(), smear = { value: 0 };
   const suit = suitMaterial(smear), drag = dragged(), skin = faceMaterial(drag);
   const him = stand(kit.body, cloth, face, [suit.material], [skin.material]);
-  const copies = [.62, .36].map((opacity, k) => {
+  const copies = [.62, .32].map((opacity, k) => {
     const pull = dragged(), body = ghostMaterial(opacity, null), head = ghostMaterial(opacity, pull);
     return { k, opacity, pull, body, head, man: stand(kit.body, cloth, face, [depthOnly(null), body.material], [depthOnly(pull), head.material]) };
   });
@@ -548,22 +583,43 @@ function greyMan(kit: Kit) {
   // three of them, at his place and his height.
   let measured = false;
   kit.move((time, attack, hit) => {
+    // Every few seconds the face very nearly comes clear, and at that moment he is simply a step to the side.
+    const beat = (time + 2.2) / 6.4, turn = Math.floor(beat), since = (beat - turn) * 6.4, here = STEPS[turn % STEPS.length]!, before = STEPS[(turn + STEPS.length - 1) % STEPS.length]!;
+    const clear = smooth(5, 5.7, since) * (1 - attack) * (1 - hit), slung = turn === 0 ? 0 : exp(-since * 3.2);
     suit.flinch.value = skin.flinch.value = hit * .79;
     suit.charge.value = skin.charge.value = attack;
     smear.value = hit;
-    drag.drag.value = 15 + 1.8 * sin(time * 1.7) + 9 * hit;
-    hold(him, between(attacking(attack), STRUCK, hit));
-    for (const { k, pull, man } of copies) {
-      pull.drag.value = 12;
-      const late = clamp(attack * (1 - .3 * (k + 1)));
-      hold(man, between(strolling(.08 + k * .3 + time * .12), attacking(late), smooth(0, .3, attack)));
-      man.root.position.set(mix(18 + 16 * k, 8 + 11 * k, attack), 0, -12 - 11 * k);
+    slide(drag, time, (15 + 1.6 * sin(time * 1.7)) * (1 - .9 * clear) + 11 * slung + 10 * hit + 5 * attack);
+    const breath = sin(time * 1.5), tap = max(0, sin(time * 2.8)) ** 2;
+    const ease: Pose = {
+      ...EASE, chestTurn: [-.06 + .014 * breath, .04, -.15 + .01 * sin(time * .7)], neckTurn: [.05, -.18 + .07 * sin(time * .55), .17 + .05 * sin(time * .8)],
+      soleA: [-.3 * tap, -.5, 0], handB: [18.4 + .3 * breath, 44.6 + .25 * breath, 2.6 + sin(time * .9)],
+    };
+    hold(him, between(attacking(attack, ease), STRUCK, hit));
+    him.root.position.x = here * (1 - attack);
+    for (const { k, pull, body, head, man } of copies) {
+      slide(pull, time + k + 1, mix(8 - 6 * k, 14, attack) + 10 * hit);
+      body.flinch.value = head.flinch.value = .6 * hit;
+      const late = attack * (.33 - .12 * k);
+      hold(man, between(strolling(.08 + k * .3 + time * .12), attacking(late, EASE), smooth(0, .3, attack)));
+      // His copies come after him: they stroll to where he already is.
+      const follow = mix(before, here, smooth(0, 1.6 + k, since)) * (1 - attack);
+      man.root.position.set(follow + mix(24 + 17 * k, 4 + 13 * k, attack) + 7 * (k + 1) * hit, 0, -24 - 9 * k);
       man.root.rotation.y = -.75 * (1 - attack);
       if (!measured) man.root.position.set(0, 50, 0);
       man.root.scale.setScalar(measured ? 1 : .01);
     }
     measured = true;
   });
+}
+
+/** Where he stands, a step this way or that, one after another. */
+const STEPS = [0, 8, -5, 3];
+
+/** Drags a face so far, its bands never still. */
+function slide(face: Dragged, time: number, far: number) {
+  face.drag.value = far;
+  BANDS.forEach(([at, broad, long], k) => face.band.value[k]!.set(at + .025 * sin(time * (.9 + k * .13) + k), broad, long * (1 + .22 * sin(time * (1.1 + k * .37) + k * 2.1))));
 }
 
 /** By kind, the key behind `enemy/` and `beast_`. */

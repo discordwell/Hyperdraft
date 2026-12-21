@@ -254,13 +254,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). LN709: SCP-173 is a figure of our
   // own and not the sculpture of the old photograph; the Grey Man is There Is No Antimemetics Division's, credited.
   beast_grey: actThing({
-    name: "The Grey Man", act: 1, height: 0.8, noun: "man",
+    name: "The Grey Man", act: 1, height: 1, noun: "man",
     kind: "the Grey Man, a man nobody can keep in mind, who walks where he likes while everyone forgets he was there",
-    look: "An ordinary-sized man in a plain, well-cut, mid-grey suit, grey shirt and grey tie, with grey hands and short grey hair, standing at ease with his hands in his pockets. His face is the one part of him the eye slides off: soft, pale and hard to make out, as if seen through steam, with no features drawn sharp. It is read by its silhouette: a man in a grey suit with his hands in his pockets",
-    idle: `half turned away toward screen-right as if strolling off, his blurred face glancing back over his shoulder toward screen-left, his hands still in his pockets but his shoulders drawn up, uneasy at being looked at by him; ${LEFT}`,
-    caged: "standing at ease in the cage with his hands in his pockets, his blurred face turned to the wall, sulking",
+    look: "A tall, lean man in a beautifully cut mid-grey suit with a fine pale stripe, broad peaked lapels and one button, a pale grey shirt, a dark grey tie and a white pocket square, grey hands and short dark grey hair, standing at ease with his weight on one hip and one hand in his trouser pocket. He is a long-exposure photograph: the suit held still for it and is perfectly sharp, and the face did not, so it is dragged sideways past the edge of his head into long, pale, faintly glowing streaks, two dark eyes and a polite smile drawn out along them. Behind him stand two see-through copies of him in mid-stroll, a step and two steps back, each fainter than the last and its smiling face clearer. It is read by its silhouette: a man in a sharp suit, one elbow out, whose head streams away to one side",
+    idle: `at ease, one hand in his pocket, one toe tapping, his face sliding away to screen-right while his copies stroll up behind him; every few seconds it almost comes clear, and at that moment he is simply a step to the side; ${LEFT}`,
+    caged: "standing at ease in the cage with his hands in his pockets, his dragged face turned to the wall, sulking",
     fits: TALL_CAGE,
-    contact: `the instant his blow lands: one grey hand out of its pocket and laid flat on whoever is there, his blurred face close, unhurried and certain; ${LEFT}`,
+    contact: `the instant his blow lands: one long arm out of its pocket and the hand laid flat, palm out, on whoever is there, the other hand gone into its own pocket, his face streaming back from it, his copies behind him still reaching; ${LEFT}`,
   }),
   beast_scp_173: actThing({
     name: "SCP-173", act: 1, height: 0.72, noun: "statue",
