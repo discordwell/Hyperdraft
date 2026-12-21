@@ -1,6 +1,6 @@
 # only-skating: waiting
 
-Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 10 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 11 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | gating | 7 | again | 10 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
-| T7 | running | 5 | again | 10 h (over 3 h) |  |  | - Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, n |
+| T5 | gating | 7 | again | 10.8 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
+| T7 | running | 5 | again | 10.8 h (over 3 h) |  |  | - Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, n |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,7 +49,11 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 7) (process 74217, since 2026-12-21T03:27:33.264Z; its log jobs/T5/r7/gate/1df9d39239a4.log)
-  no progress file yet
+  job:T5: 2 of 8 chunks done; oldest running strength-tiers (strength-tiers, seed 0) for 5 min
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:tiers: 44 of 2835 chunks done; oldest running lab 44 (lab, seed 0) for 91 s
+      a chunk is stuck past 60 s (the fence over 44 finished chunks, Q3 5 s), and stopped past 10 min
+      STUCK: chunk lab 44 (lab, seed 0) running 91 s; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/only-skating/lab/strength-tiers.chunks/mxwrdoew-81gw2r.json
 
 ## Measured gates
 
