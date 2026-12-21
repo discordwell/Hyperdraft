@@ -98,8 +98,8 @@ export type Engine<G extends GameShape> = {
   /** Whether undo may take a step back: one that showed nothing hidden before it. */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
   /**
-   * A step an undo goes through rather than stops at, by its key: a menu opened or shut (Pelagic's follower's ring of
-   * orders), which changes nothing the player planned. One press takes back the step the player made and every such
+   * A step an undo goes through rather than stops at, by its key: a menu opened or shut (a follower's ring of orders),
+   * which changes nothing the player planned. One press takes back the step the player made and every such
    * step above and under it, and names that step (session.ts `undo`). Absent: every step is one press.
    */
   undoPasses?(key: ActionKey): boolean;

@@ -1,7 +1,7 @@
-// An undo goes through the steps a game says it passes (Engine.undoPasses; session.ts `undo`). Regression (Pelagic's
-// undo, 2026-12-21): a follower's order is two steps there, its ring opened and the order given, so one Undo took back
-// the order and left the ring open, and a second press shut it: two presses for each order a player gave. A press now
-// takes back the step the player made, with the passing steps above and under it, and names that step.
+// An undo goes through the steps a game says it passes (Engine.undoPasses; session.ts `undo`). Regression (2026-12-21):
+// in a game whose follower's order is two steps, its ring opened and the order given, one Undo took back the order and
+// left the ring open, and a second press shut it: two presses for each order a player gave. A press now takes back the
+// step the player made, with the passing steps above and under it, and names that step.
 
 import { describe, expect, it } from "vitest";
 import type { Engine } from "../src/game.ts";
