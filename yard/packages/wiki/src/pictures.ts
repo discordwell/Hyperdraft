@@ -72,6 +72,30 @@ export function pointersNote(pointers: readonly string[]): string | null {
 /** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
 export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
 
+/** What a card's face draws in its picture window (the shell's `CardFace`: `art`, else `glyph` on its ground). */
+export type FaceArt = { readonly art: string | null; readonly glyph: string | null };
+
+/**
+ * The glyph a card's art key is drawn as: the glyph its face shows where the game draws the card no picture (the
+ * shell's `GameClient.wiki.cardFace`), else null (W1 r1 p1, looker-rules F4: 44 cards of the fourth game showed one
+ * stock picture of ore that its faces never draw).
+ */
+export function faceGlyph(key: string, cardFace: ((id: string) => FaceArt | null) | undefined): string | null {
+  const id = /^card\/(.+)$/.exec(key)?.[1];
+  if (id === undefined || cardFace === undefined) return null;
+  const face = cardFace(id);
+  return face === null || face.art !== null ? null : face.glyph;
+}
+
+/** The ink a glyph's lines take in a picture where the glyph draws in the current colour. */
+const GLYPH_INK = "#2b2520";
+
+/** A glyph's drawing (an SVG body on the glyph set's 24 by 24 grid) as a picture of its own, square at `size`'s longer side. */
+export function glyphPicture(body: string, size: { readonly w: number; readonly h: number }): string {
+  const side = Math.max(size.w, size.h);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="-4 -4 32 32" color="${GLYPH_INK}">${body}</svg>`;
+}
+
 /** The size of a drawing whose viewBox follows the size it is drawn at (a place's ground): a place's frame, 16:9. */
 const PLACE_SIZE = { w: 640, h: 360 } as const;
 /** The longer side of a drawing that keeps its own shape (a card's, a keepsake's, a figure's). */

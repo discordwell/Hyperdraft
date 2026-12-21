@@ -2185,3 +2185,20 @@
 {"at":"2026-12-21T07:20:31.233Z","key":"hours|A5|r2|p0","event":"agent-hours","stage":"A5","round":2,"hours":0,"from":"no agents"}
 {"at":"2026-12-21T07:20:31.233Z","key":"ready|A5|r2|p1","event":"ready","stage":"A5","round":2,"part":1,"work":"solo","role":"get-good"}
 {"at":"2026-12-21T07:20:31.233Z","key":"trunk|A5|r2|p1|launch","event":"trunk","stage":"A5","round":2,"part":1,"when":"launch","from":"969db1b673fbe54a21696324dfc154d415b41060","to":"853a5a9d79d9198e4922217c6f004bc3579640e8"}
+{"at":"2026-12-21T09:02:59.505Z","key":"result|W1|r1|p1","event":"result","stage":"W1","round":1,"part":1,"work":"look-fix","result":"results/W1/r1/p1.json"}
+{"at":"2026-12-21T09:02:59.505Z","key":"hours|W1|r1|p1","event":"agent-hours","stage":"W1","round":1,"hours":1.8673902777777778,"from":"the workflow's wall time"}
+{"at":"2026-12-21T09:02:59.505Z","key":"trunk|W1|r1|gate","event":"trunk","stage":"W1","round":1,"when":"gate","from":"be23a4eccb04fcbaebc319d93e807683820fbb41","to":"f22e76b3bc6eba5d6692c2ffe76970413d2a43a3"}
+{"at":"2026-12-21T09:02:59.505Z","key":"load|W1|r1","event":"load","stage":"W1","round":1,"load":5.02}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|page.credits-shown","event":"cell","stage":"W1","round":1,"check":"page.credits-shown","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|research.entries-list","event":"cell","stage":"W1","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|research.names-list","event":"cell","stage":"W1","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|wiki.pages","event":"cell","stage":"W1","round":1,"check":"wiki.pages","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|wiki.rule-word","event":"cell","stage":"W1","round":1,"check":"wiki.rule-word","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|wiki.term-figures","event":"cell","stage":"W1","round":1,"check":"wiki.term-figures","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|wiki.term-makers","event":"cell","stage":"W1","round":1,"check":"wiki.term-makers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|wiki.term-unused","event":"cell","stage":"W1","round":1,"check":"wiki.term-unused","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T09:02:59.505Z","key":"cell|W1|r1|run.stage-end","event":"cell","stage":"W1","round":1,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-21T09:02:59.505Z","key":"gate|W1|r1","event":"gate","stage":"W1","round":1,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/W1.json"}
+{"at":"2026-12-21T09:02:59.505Z","key":"round|W1|r2","event":"round","stage":"W1","round":2,"role":"look-fix","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (26.2 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (50.1 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (106.3 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL art check tests (216.5 s): Test Files 1 failed | 6 passed (7); Tests 79 passed | 20 skipped (99) (its whole output: <the trunk's checkout>/.git/yard/ending/delve/W1.pnpm-game.log))"}
+{"at":"2026-12-21T09:02:59.505Z","key":"ready|W1|r2|p0","event":"ready","stage":"W1","round":2,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-21T09:02:59.505Z","key":"trunk|W1|r2|p0|launch","event":"trunk","stage":"W1","round":2,"part":0,"when":"launch","from":"f22e76b3bc6eba5d6692c2ffe76970413d2a43a3","to":"ec73e0b52dbee5e91cb2b2f6885ed15676c1db72"}
