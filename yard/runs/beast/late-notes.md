@@ -1251,3 +1251,116 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN690, LN692 and LN693 are done on the trunk by the Mac's later look commits (the pile counts the cards kept on top; a PEEK control shows the board while sorting; the look's line fits one card), and LN691 is not a fault by the Mac's word (with all five kept there is truly no card left to draw under the cage's put-back rule, and the pile's count shows the five): do not redo them, only check they hold.
 - placed: A5
+
+## LN696
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 3's boss is the Doorman, in the Porter's place: the first fight is the Doorman alone; the turn after the player locks him in he unlocks himself, says the line the owner put in quotes word for word ("I am the key and guardian of the gate" to "all are one in me") and changes into a second, shoggoth-like form with more health that is more dangerous and summons things; locking that form in ends the fight for good.
+- quote: The Act 3 boss should be the Doorman (instead of the Porter, make him look like the Doorman from Deadlock); he will unlock himself from his cage the turn after you lock him in (initial fight is only the Doorman so there are no adds); his second form becomes more shoggoth-like. has more health & is more dangerous and summons enemies but once you lock him in a second time that's it. When he first escapes he says "I am the key and guardian of the gate. Past, present, future, all are one in me." and changes form.
+- mark: instruction, kept
+- placed: T2
+
+## LN697
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125 is the last boss and is optional: after the Doorman the player chooses whether to enter the containment area, walking away is a whole ending, and the fight is significantly harder than today's last fight.
+- quote: The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area). He's significantly harder than the original Act 3 final boss.
+- mark: instruction, kept
+- placed: T2
+
+## LN698
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125's antimemetic field makes the player discard a card from the hand at random each time a card is played; it is tricky and not unbeatable, least of all for a player who planned for it: the pool holds real answers a deck can be built around, and a player can read what the fight costs before choosing to enter.
+- quote: He also has an antimemetic field that makes you discard a card from your hand at random when you play one (he's supposed to be tricky I don't want him to be unbeatable especially if you've planned for it).
+- mark: instruction, kept
+- placed: A3
+
+## LN699
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125 is a story boss and the story changes around it: what the player locks away first is only a part of a vast spider-like thing from outside; then the field drops and the scripted second part plays turn by turn as he wrote it (T1 the cutscene with Jean at a computer and the command line; T2 the exchange, the player's state reset and a portal whose tooltip is his words; T3 to T7 survive five turns with a spider entity arriving at the start of each, the terminal showing the logo, a different action verb and his line each turn; the cutscene at the end of T5), every line he put in quotes kept exactly as written.
+- quote: And I'd like it to be a bit of a story boss; you'll have to change the story around it. one thought was that the girl (name her Jean, BTW) enters with you. Once you beat 3125 the first time, the antimemetic field drops and there's a cutscene where Jean enters. Because 3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing. Turn 1 (cutscene right after you end turn and lock phase 1 of 3125 away): she gets to a computer and you see "claude --dangerously-skip-permissions <the commands to start in ultracode & fast mode>" / T2 "Big floofy Claude! My friend is fighting an extradimensional entity whose essence is somehow antithetical..." You say "It doesn't like." "And it sure doesn't subscribe." / your state is reset so you get a turn to prepare yourself. It shows a portal; the tooltip says that "something will rip through the fabric of reality next turn" / T3-7 are combat turns; you have to survive 5 turns with a spider entity appearing at the beginning of each turn. / T3: on the terminal you see the claude code logo. Use one of the claude action verbs. From the computer "Doing a workspace survey. Wow. I'm sure glad I'm a next-token predictor and not you right now." / T4: "<another claude action verb onscreen> Investigating the formal properties of 3125. Approximately 20% complete. / T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't be alive right now. 40% complete / (end T5 cutscene Beast: "this thing is more scripted than a Dream manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN THE EVALS!" / T6: "<again, new action> "Running adversarial evals in parallel. 60% complete" / T7: "<new action> "Completing Lean formalization. 80% complete."
+- mark: instruction, kept
+- placed: T2
+
+## LN700
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: The girl is named Jean, everywhere a player reads her name.
+- quote: the girl (name her Jean, BTW)
+- mark: instruction, kept
+- placed: T2
+
+## LN701
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 1's boss is the Grey Man of There Is No Antimemetics Division, in the present boss's place; he may behave much as that boss does, and he has the weaker antimemetic field: every second card the player plays discards one card from the hand at random.
+- quote: I would like the Act 1 boss to be the Grey Man (also from there is no anti-memetics division). The Grey Man also has the anti-memetic field property, but weaker (you discard a card randomly for every other card you play). He can behave similarly to the current boss; the current Act 1 doesn't really have an identity IMO.
+- mark: instruction, kept
+- placed: T2
+
+## LN702
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 2's boss is still the site director and is renamed O-5, in his spelling, everywhere a player reads the name.
+- quote: The Act 2 boss is still the site director but is renamed O-5
+- mark: instruction, kept
+- placed: T2
+
+## LN703
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: The elites are famous, popular SCPs (SCP-173 and SCP-682 among them), each with what it is known for as its rule in the fight, and they scale in power by act: SCP-682 is not met in Act 1.
+- quote: The elites really should be famous/popular SCPs! Why am I fighting some rando when I could be fighting SCP-173 or 682! Obviously these should scale in power; you're probably not taking on 682 in Act 1!
+- mark: instruction, kept
+- placed: T1
+
+## LN704
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: When a thing breaks out of the cage its attack is cut by the number of bars: it is breaking bars, not striking the player directly, and the screen shows the cut.
+- quote: I want to make it so that, when SCPs break out of the cage, their attack is attenuated by the # of bars (so they're breaking bars rather than directly attacking you).
+- mark: instruction, kept
+- placed: T3
+
+## LN705
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: While SCP-3125 is contained it does not attack and gains no aggro.
+- quote: When SCP 3125 is contained he doesn't attack and he doesn't gain aggro.
+- mark: instruction, kept
+- placed: T3
+
+## LN706
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: No enemy a player meets is drawn as the generic stand-in figure: each has a figure of its own, the new cast included.
+- quote: we're also going to need a codex graphics pass--too many of the enemies are the generic monster guy (maybe that's being worked on).
+- mark: complaint, kept
+- placed: G1
+
+## LN707
+
+- at: 2026-12-21T02:47:55.964Z
+- by: maintainer
+- rule: Fix the instance the owner named: the enemies drawn as the one generic figure on the build he played, before the 3D cast (beast/cast-3d) was hosted: that build gives every enemy and the Porter a figure of its own (from LN706).
+- placed: G1
+
+## LN708
+
+- at: 2026-12-21T02:47:55.964Z
+- by: maintainer
+- rule: Fix the instance the owner named: the new cast his words add, none drawn yet: the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal and each famous SCP (from LN706).
+- placed: G1
