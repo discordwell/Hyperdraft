@@ -236,6 +236,7 @@ describe("a mark no way walked", () => {
       const w = await c.run(PACK_GAME, made.ctx);
       expect(w.state, c.id).toBe("pass");
       expect(codes(w.faults), c.id).toEqual(["screen.mark-unwalked"]);
+      expect(w.faults![0]!.message, c.id).toMatch(/thing "Horn" \(r:horn\), under div\[data-region="veil"\] on 2 frames \(in sight there under what draws nothing: screen\.hover-tooltip-click-wiki fails it\)$/);
     }
     expect((await upgrades.run(PACK_GAME, made.ctx)).faults).toEqual([]);
   });
