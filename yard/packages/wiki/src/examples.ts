@@ -6,11 +6,37 @@
 // sentence is written from a typed check, so the words under an example are
 // exactly what the build verified.
 
-import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, andList, buildExampleState, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
+import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
+import { actionKey, actionText as renderAction, andList, buildExampleState, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
-export type AnyExample = Example | RunExample;
+/** An example the wiki shows: an encounter's (the first game's `Example` is a `ModuleExample` with no module check or action), or a run's. */
+export type AnyExample = ModuleExample | RunExample;
+
+/** A module check's moment in an example, as its sentence reads it: what the module shows then and keeps for the run, and the example's names. */
+export type ExampleMoment = {
+  /** What the module shows at that moment (its `observe`), or null outside a fight. */
+  readonly shown: Json | null;
+  /** The module's run state at that moment (`run.mech[id]`), or null. */
+  readonly carried: Json | null;
+  /** A card by its label, as the example names it: "Duck (Duck1)". */
+  readonly card: (label: string) => string;
+  /** A thing on the board by its uid, as the example labels it ("G1"), or null for one it does not. */
+  readonly enemy: (uid: number) => string | null;
+};
+
+/**
+ * A game's sentence for each module check of its examples, from its wiki data: what the check holds to, in the game's
+ * words. Null leaves a module check unsaid on the page (the build checks it all the same), and a `can` check said as
+ * every game's is.
+ */
+export type ExampleWords = (check: MechCheck, at: ExampleMoment) => string | null;
+
+/** The module checks a game words for itself (`ExampleWords`); a `can` check is worded as every game's is. */
+const MODULE_CHECKS: ReadonlySet<string> = new Set(["tier", "carried", "events", "observed", "forecast", "refused"]);
+const isModuleCheck = (c: Check | RunCheck | MechCheck): c is Exclude<MechCheck, { readonly check: "can" }> => MODULE_CHECKS.has(c.check);
+/** A `can` check on a module's own act or end of the turn ("hold", "burst"), which the game words for itself where it can. */
+const onPayload = (c: Check | MechCheck): c is Extract<MechCheck, { readonly check: "can" }> => c.check === "can" && "do" in c && (c.do.do === "hub" || (c.do.do === "endTurn" && !("spend" in c.do)));
 
 export function isRunExample(e: AnyExample): e is RunExample {
   return "kind" in e && e.kind === "run";
@@ -67,8 +93,10 @@ function caseName(game: Game, id: string): string {
 }
 
 /** What an action does, as the page lists it. `before` is the state it was taken in, for what an offer showed. */
-function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, before: GameState | null): string {
+function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction | MechAction, before: GameState | null): string {
   switch (a.do) {
+    case "hub":
+      return `Answer the ${a.id}: ${a.payload}.`;
     case "play":
       return `Play ${names(a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
     case "endTurn": {
@@ -131,8 +159,10 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
 }
 
 /** What a "can" check asks about, as a verb phrase: "rest", "follow “The Gray Homburg”". */
-function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction): string {
+function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | MechAction): string {
   switch (a.do) {
+    case "hub":
+      return `answer the ${a.id} with ${a.payload}`;
     case "play":
       return `play ${names(a.card)}`;
     case "endTurn":
@@ -182,8 +212,10 @@ function stepCheckText(c: StepCheck): string {
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** One check as a sentence. `caseId` is the case the check is read in, for step names. */
-export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck): string {
+export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck | Extract<MechCheck, { readonly check: "can" }>): string {
   const who = (unit: string) => (unit === "player" ? "You have" : `${unit} has`);
+  // The game's words for health and money, where it states them (a thing's "nerve left", "prize money"); else the first game's.
+  const w = wordsOf(game);
   switch (check.check) {
     case "case": {
       const steps = caseId === null ? [] : caseSteps(caseDef(game.content, caseId));
@@ -191,15 +223,16 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `The case reads: ${parts.join("; ")}.`;
     }
     case "hp":
-      return `You have ${check.is} HP.`;
+      return `You have ${check.is} ${w.heroHealth ?? w.health ?? "HP"}.`;
     case "block":
       return `You have ${check.is} Block.`;
     case "drunk":
       return `Your Drunk is ${check.is}.`;
     case "energy":
-      return `You have ${check.is} energy.`;
+      // A game with no energy says so, never "You have 0 energy." (W1 r2, looker-rules F12).
+      return game.content.economy.energy === 0 && check.is === 0 ? "There is no energy: every card is free." : `You have ${check.is} energy.`;
     case "gold":
-      return `You have ${check.is} gold.`;
+      return `You have ${check.is} ${w.money ?? "gold"}.`;
     case "enemies":
       return check.are.length === 0 ? "No enemy is on the board." : `On the board, left to right: ${check.are.join(", ")}.`;
     case "paired":
@@ -218,11 +251,12 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "incoming":
       return check.afterBlock === undefined ? `Incoming is ${check.is}.` : `Incoming is ${check.is}, ${check.afterBlock} after your Block.`;
     case "enemyHp":
-      return `${check.enemy} has ${check.is} HP.`;
+      return `${check.enemy} has ${check.is} ${w.health ?? "HP"}.`;
     case "enemyBlock":
       return `${check.enemy} has ${check.is === 0 ? "no" : check.is} Block.`;
     case "pile": {
-      const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: "Your exhausted cards", habits: "Your Habits in play" }[check.pile];
+      // The used-up pile by the game's word for it (W1 r1, looker-rules F13, LN356: "Your exhausted cards" in beast's examples).
+      const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: w.exhaust === undefined ? "Your exhausted cards" : `Your cards ${w.exhaust.toLowerCase()}`, habits: "Your Habits in play" }[check.pile];
       return check.is.length === 0 ? `${pileName.split(",")[0]} ${check.pile === "exhausted" || check.pile === "habits" ? "are none" : "is empty"}.` : `${pileName}: ${check.is.map(names).join(", ")}.`;
     }
     case "scry": {
@@ -320,7 +354,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
   }
 }
 
-function toAction(ex: Example, a: ExampleAction): Action {
+function toAction(ex: ModuleExample, a: ExampleAction | MechAction): Action {
   const card = (label: string) => {
     const i = ex.setup.deck.findIndex((d) => d.label === label);
     if (i < 0) throw new Error(`unknown card label ${label}`);
@@ -338,6 +372,10 @@ function toAction(ex: Example, a: ExampleAction): Action {
       return { t: "endTurn", payload: examplePayload(a, card) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
+    case "hub":
+      return { t: "mech", id: a.id, payload: payloadOfLabels(a.payload, card) };
+    case "choose":
+      return { t: "chooseCard", card: card(a.card) };
   }
 }
 
@@ -373,9 +411,10 @@ function failedAt(failures: readonly ExampleFailure[], at: number): string[] {
   return failures.filter((f) => f.at === at).map((f) => (f.check === null ? f.actual : `expected ${JSON.stringify(f.check)}, found ${f.actual}`));
 }
 
-function encounterSetupLines(game: Game, names: CardNames, ex: Example): string[] {
+function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample): string[] {
   const s = ex.setup;
-  const lines = [`${s.difficulty === "hard" ? "Hard" : "Regular"}. ${s.hp} HP, ${s.gold} gold.`];
+  const w = wordsOf(game);
+  const lines = [`${s.difficulty === "hard" ? "Hard" : "Regular"}. ${s.hp} ${w.heroHealth ?? w.health ?? "HP"}, ${s.gold} ${w.money ?? "gold"}.`];
   lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
   if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
@@ -383,7 +422,7 @@ function encounterSetupLines(game: Game, names: CardNames, ex: Example): string[
   return lines;
 }
 
-function viewEncounterExample(game: Game, ex: Example): ExampleView {
+function viewEncounterExample(game: Game, ex: ModuleExample, words: ExampleWords | null): ExampleView {
   const deck = new Map(ex.setup.deck.map((d) => [d.label, d] as const));
   const names = cardNamesOf(game, deck);
   const report = runExample(game, ex);
@@ -394,13 +433,29 @@ function viewEncounterExample(game: Game, ex: Example): ExampleView {
   } catch {
     state = null;
   }
+  const labelOf = new Map(Object.entries(ex.setup.enemies).map(([label, n]) => [enemyUid(n) as number, label] as const));
+  /** A module check's sentence at the replay's moment: the game's words, or none. */
+  const said = (c: MechCheck): string | null => {
+    if (words === null) return null;
+    // A forecast or a refusal is the defining module's; every other module check names its module.
+    const id: string = "id" in c ? c.id : game.rules.mechanics.defining.id;
+    const screen = state === null ? null : observe(game, state).screen;
+    const shown = screen !== null && screen.view === "encounter" ? (screen.mech?.[id] ?? null) : null;
+    const carried = state?.run.mech?.[id] ?? null;
+    return words(c, { shown, carried, card: names, enemy: (uid) => labelOf.get(uid) ?? null });
+  };
   ex.script.forEach((s, at) => {
     if ("act" in s) {
       let narration: string[] = [];
+      let text = actionText(game, names, s.act, null);
       if (state !== null) {
         try {
           const before = observe(game, state);
-          const result = step(game, state, toAction(ex, s.act));
+          const action = toAction(ex, s.act);
+          // An end of the turn by a module's payload ("press", "hold") is named as the screen names it then.
+          const named = s.act.do === "endTurn" && !("spend" in s.act) ? before.endTurnNames?.[actionKey(action)] : undefined;
+          if (named !== undefined) text = `${named}.`;
+          const result = step(game, state, action);
           if (result.ok) {
             narration = narrate(result.events, before, observe(game, result.state));
             state = result.state;
@@ -409,10 +464,14 @@ function viewEncounterExample(game: Game, ex: Example): ExampleView {
           state = null;
         }
       }
-      steps.push({ kind: "act", text: actionText(game, names, s.act, null), narration });
+      steps.push({ kind: "act", text, narration });
     } else {
       const checks = "expect" in s ? s.expect : s.afterEnemyTurn;
-      steps.push({ kind: "check", when: "expect" in s ? "now" : "afterEnemyTurn", sentences: checks.map((c) => checkSentence(game, names, ex.setup.case, c)), failed: failedAt(report.failures, at) });
+      const sentences = checks.flatMap((c) => {
+        const line = isModuleCheck(c) ? said(c) : onPayload(c) ? (said(c) ?? checkSentence(game, names, ex.setup.case, c)) : checkSentence(game, names, ex.setup.case, c);
+        return line === null ? [] : [line];
+      });
+      steps.push({ kind: "check", when: "expect" in s ? "now" : "afterEnemyTurn", sentences, failed: failedAt(report.failures, at) });
     }
   });
   const lastCheck = [...steps].reverse().find((x) => x.kind === "check");
@@ -537,7 +596,7 @@ function viewRunExample(game: Game, ex: RunExample): ExampleView {
 }
 
 /** The cards a script's actions name, by their labels: played, spent, chosen, upgraded or removed. */
-function playedCards(script: readonly (Example["script"][number] | RunExample["script"][number])[], card: (label: string) => string | undefined): Set<string> {
+function playedCards(script: readonly (ModuleExample["script"][number] | RunExample["script"][number])[], card: (label: string) => string | undefined): Set<string> {
   const out = new Set<string>();
   for (const s of script) {
     if (!("act" in s)) continue;
@@ -565,7 +624,7 @@ function withFlagMeanings(game: Game, line: string): string {
   });
 }
 
-export function viewExample(game: Game, ex: AnyExample): ExampleView {
-  const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex);
+export function viewExample(game: Game, ex: AnyExample, words: ExampleWords | null = null): ExampleView {
+  const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex, words);
   return { ...v, steps: v.steps.map((st) => (st.kind === "act" ? { ...st, narration: st.narration.map((l) => withFlagMeanings(game, l)) } : st)), setup: v.setup.map((l) => withFlagMeanings(game, l)) };
 }
