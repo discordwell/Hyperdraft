@@ -5,19 +5,22 @@
 //   `collectMarks`): its words sentence by sentence with the runs a term's mark covers, the things that look like they
 //   mean something and carry no mark, the symbols it draws with the anchor each stands in, the cards it shows to pick
 //   from, and the spots in sight a walk may take;
-// - the frames at rest (no moment, no staging, no Names), in order, those that show a spot no frame before showed: each
-//   walked three ways, by the mouse on the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and
-//   the keys, going in, the upgrades; explain-finger.ts: the way to the wiki and back, the upgrades drawn), and by a
-//   finger in Chromium and in WebKit (explain-finger.ts: by tap and hold, going in, the upgrades, the way to the wiki),
-//   at the first phone size for a game drawn in the phone form and else on a touch desk (1024 by 768);
+// - the frames at rest (no moment, no staging, no Names), in order, those that show a spot no frame before showed (a
+//   word, a thing, a card offered, or an anchor of words with no mark, a `tip`): each walked three ways, by the mouse on
+//   the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and the keys, going in, the upgrades;
+//   explain-finger.ts: the way to the wiki and back, the upgrades drawn), and by a finger in Chromium and in WebKit
+//   (explain-finger.ts: by tap and hold, going in, the upgrades, the way to the wiki), at the first phone size for a
+//   game drawn in the phone form and else on a touch desk (1024 by 768); the words inside each explanation a walk
+//   opens, at each level, and inside each wiki page it reaches, read as a page's are (marks.ts `collectMarks` "open");
 // - planted faults on a frame of the game's own (PLANTS), each of which the pass must show.
 //
 // The sample (`SAMPLE`, said in the index as `rule`): each meaning once, a word by its term, a thing by its page, a card
-// offered by its page, on the first frame at rest that draws it. The hover, the finger's tap or hold and the way to the
-// wiki take every meaning, up to `EVERY.most` a way; the right click's hold, going in and the upgrades take at most
-// `SOME.each` meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing
-// with no page, a card offered), up to `SOME.most` a way; the keys, the first frame of each kind of page. What the
-// sample passes over is counted by kind in each way's `sampledOut`.
+// offered by its page (drawn upgraded, its own), an anchor of words with no mark by its words, on the first frame at
+// rest that draws it. The hover, the finger's tap or hold and the way to the wiki take every meaning, up to `EVERY.most`
+// a way; the anchors with no mark, every one up to `TIPS.most` a way; the right click's hold, going in and the upgrades
+// take at most `SOME.each` meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a
+// thing, a thing with no page, a card offered), up to `SOME.most` a way; the keys, the first frame of each kind of page.
+// What the sample passes over is counted by kind in each way's `sampledOut`.
 //
 // Cached whole: one file by the build, the explanation walker (`EXPLAIN_WALKER`: this pass, the marks reader, the two
 // walkers and the finger) and every frame's hash.
@@ -26,11 +29,11 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { launch } from "../packages/client/gfx/browser.ts";
 import { FROZEN_PAGE } from "../packages/client/gfx/browser.ts";
-import type { ExplainOpts, Kind, Spot } from "../packages/shell/gfx/explain.ts";
+import type { ExplainOpts, ExplainSpot, Kind, Spot } from "../packages/shell/gfx/explain.ts";
 import { hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades, spotKey, spotsOf, wikiPages } from "../packages/shell/gfx/explain.ts";
 import type { Hand, Took } from "../packages/shell/gfx/explain-finger.ts";
-import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
-import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PickTry, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
+import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, openWords, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
+import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PickTry, Sentence, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
 import { MARKS_VERSION, collectMarks, symbolClashes } from "../packages/shell/gfx/marks.ts";
 import { behindNow, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { finger as fingerOf } from "../packages/shell/gfx/input/finger.ts";
@@ -80,8 +83,10 @@ export const EVERY = { each: Number.POSITIVE_INFINITY, most: 60 } as const;
 export const SOME = { each: 3, most: 30 } as const;
 /** The cards offered whose upgrades are read: every one, up to `most` a way. */
 export const PICKS = { each: 24, most: 24 } as const;
+/** The anchors of words with no mark, each shown by a hover and a tap: every one, up to `most` a way. */
+export const TIPS = { each: Number.POSITIVE_INFINITY, most: 40 } as const;
 
-export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page), on the first frame at rest that draws it; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
+export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page and whether it is drawn upgraded, an anchor of words with no mark by its words), on the first frame at rest that draws it; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the anchors with no mark by a hover and a finger's tap, every one up to ${TIPS.most} a way; the words inside each explanation a walk opens and each wiki page it reaches; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
 
 /** Frames no walk takes: a layer held mid-play or a page drawn with Names on. The intro is walked (its words are the game's). */
 const MID = (t: string): boolean => t === STAGING_TAG || t.startsWith(`${MOMENT_TAG}:`) || t.startsWith(`${NAMES_TAG}:`);
@@ -134,6 +139,8 @@ class WayWalk {
   readonly out: Record<string, number> = {};
   private readonly seen = new Map<Walk, Set<string>>();
   private readonly taken = new Map<Walk, Map<string, number>>();
+  /** The sentences read inside what the walks opened, each once a way. */
+  private readonly said = new Set<string>();
   readonly pickedKinds = new Set<string>();
   readonly keyKinds = new Set<string>();
   readonly way: Way;
@@ -169,12 +176,30 @@ class WayWalk {
 
   record(frame: string, w: Walk, t: Took): void {
     this.seenOf(w).add(spotKey(t.spot));
-    this.spots.push({ frame, walk: w, spot: t.spot, faults: t.faults, ...(t.inner === undefined ? {} : { inner: t.inner }), ...(t.upgrades === undefined ? {} : { upgrades: t.upgrades }) });
+    const words = (t.words ?? []).filter((s) => {
+      const k = `${s.within ?? ""}\u0000${s.explains ?? ""}\u0000${s.text}`;
+      if (this.said.has(k)) return false;
+      this.said.add(k);
+      return true;
+    });
+    this.spots.push({ frame, walk: w, spot: t.spot, faults: t.faults, ...(t.inner === undefined ? {} : { inner: t.inner }), ...(t.upgrades === undefined ? {} : { upgrades: t.upgrades }), ...(words.length === 0 ? {} : { words }) });
   }
 
   read(blind: string | null): WayRead {
     return { way: this.way, size: sizeName(this.size), frames: this.frames, spots: this.spots, picks: this.picks, behind: this.behind, sampledOut: this.out, blind, failed: this.failed };
   }
+}
+
+/** A reader of the words inside what a walk of explain.ts opens (its `opened`), kept by spot until the walk tells it (`of`). */
+function readOpen(page: Page): { readonly opened: (spot: ExplainSpot) => Promise<void>; readonly of: (spot: ExplainSpot) => readonly Sentence[] } {
+  const got = new Map<string, Sentence[]>();
+  return {
+    opened: async (spot) => {
+      const k = spotKey(spot);
+      got.set(k, await openWords(page, got.get(k) ?? []));
+    },
+    of: (spot) => got.get(spotKey(spot)) ?? [],
+  };
 }
 
 /** Loads a frame again where the game has moved since it was loaded (a walk that acted, which its faults say). */
@@ -191,10 +216,13 @@ async function mouseFrame(page: Page, w: WayWalk, f: Frame, kind: string, pages:
     const chosen = await w.take(page, walk, kinds, by);
     if (chosen.length === 0) return;
     const seen = await w.only(page, walk, kinds, chosen);
-    await go({ seen, limit: 200, walked: (spot, faults) => w.record(f.id, walk, { spot, faults }) }, chosen);
+    const read = readOpen(page);
+    await go({ seen, limit: 200, opened: read.opened, walked: (spot, faults) => w.record(f.id, walk, { spot, faults, words: read.of(spot) }) }, chosen);
     await again(page, f, size, at);
   };
   await run("show", ["word", "thing"], EVERY, (o) => hoverShows(page, o));
+  // The anchors of words with no mark: a hover still shows their words (LN496), and a click opens nothing and plays nothing.
+  await run("tip", ["tip"], TIPS, (o) => hoverShows(page, { ...o, kinds: ["tip"] }));
   // The way to the wiki: its own spots, walked by explain-finger.ts.
   {
     const chosen = await w.take(page, "wiki", ["word", "thing"], EVERY);
@@ -215,7 +243,8 @@ async function mouseFrame(page: Page, w: WayWalk, f: Frame, kind: string, pages:
       const inner = new Map<string, number>();
       for (const s of chosen) inner.set(spotKey(s), await innerWords(page, s));
       const seen = await w.only(page, "nested", ["thing", "word", "pick"], chosen);
-      await nestedToWiki(page, { seen, limit: 200, walked: (spot, faults) => w.record(f.id, "nested", { spot, faults, inner: inner.get(spotKey(spot)) ?? 0 }) });
+      const read = readOpen(page);
+      await nestedToWiki(page, { seen, limit: 200, opened: read.opened, walked: (spot, faults) => w.record(f.id, "nested", { spot, faults, inner: inner.get(spotKey(spot)) ?? 0, words: read.of(spot) }) });
       await again(page, f, size, at);
     }
   }
@@ -300,6 +329,10 @@ async function fingerFrame(page: Page, w: WayWalk, browser: string, f: Frame, ki
   const at = await placeOf(page);
   const shows = await w.take(page, "show", ["word", "thing", "pick"], EVERY);
   if (shows.length > 0) await fingerShowsAndCloses(page, browser, shows, (t, walk) => w.record(f.id, walk, t));
+  await again(page, f, w.size, at);
+  // The anchors of words with no mark: a tap shows their words, and a tap where nothing is closes them.
+  const tips = await w.take(page, "tip", ["tip"], TIPS);
+  if (tips.length > 0) await fingerShowsAndCloses(page, browser, tips, (t, walk) => w.record(f.id, walk === "show" ? "tip" : "hold", t));
   await again(page, f, w.size, at);
   const wiki = await w.take(page, "wiki", ["word", "thing"], EVERY);
   if (wiki.length > 0) await wikiAndBack(page, { kind: "finger", browser }, wiki, pages, (t) => w.record(f.id, "wiki", t));
