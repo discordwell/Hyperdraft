@@ -13,7 +13,8 @@ import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
 import { courseText } from "../../mechanics/course/words.ts";
-import { callsOf, eventsOf, hitsBy } from "../helpers/fake-port.ts";
+import { callsOf, eventsOf, hitsBy, stackKey } from "../helpers/fake-port.ts";
+import { foldCounted, foldSteps } from "../../mechanics/course/standing.ts";
 import { M, built, inline, laid, move, rulesWith, size, stands, unwritten, workOnce } from "./kit.ts";
 
 const wall = inline("wall", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } });
@@ -243,5 +244,33 @@ describe("P-mason: the mason road's cards", () => {
     const bare = WALL_OPS.mendWalls.worth(op, 0, thing, r(false) as never);
     expect(bare).toBe(2 * 2 * M());
     expect(WALL_OPS.mendWalls.worth(op, 0, thing, r(true) as never)).toBeGreaterThan(bare);
+  });
+});
+
+// A4 r2 integrator (2026-12-19; LN443, LN448, the A3 r2 true-text C6): Raise the Fold wears "Wall 10", and Pen Them In,
+// "Every foe gains 1 Blinded for each wall standing on the course", left it out of its count. The pack's own cards.
+describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () => {
+  const real = (key: "fold" | "penin") => inline(key, MASON_KINDS[key].course as never);
+  const penin = real("penin");
+  const theFold = real("fold");
+  const walls = (folds: number) => [
+    ...Array.from({ length: folds }, (_, i) => built(10 + i, theFold, i, { health: 10 })),
+    built(20, wall, folds, { health: 10 }),
+    built(21, wall, folds + 1, { health: 10 }),
+  ];
+
+  it("Pen Them In counts Raise the Fold standing: the Fold and two walls give every foe 3 Blinded", () => {
+    const { f } = workOnce([laid(3, penin, 3)], { foes: [{}, {}], cards: [wall, theFold], course: { built: walls(1) } });
+    expect([f.stacks.get(stackKey(100, "blinded")), f.stacks.get(stackKey(101, "blinded"))]).toEqual([3, 3]);
+  });
+
+  it("the Fold still counts the other walls, as its face says: two other walls give its first step, and a second Fold changes nothing", () => {
+    const op = MASON_KINDS.fold.course.ops[0] as Parameters<typeof foldCounted>[0];
+    const data = rulesWith("fell", [wall, theFold]).data;
+    const read = (folds: number) => {
+      const c = { built: walls(folds) } as never;
+      return [foldCounted(op, c, data), foldSteps(op, c, data, courseTuning(game))];
+    };
+    expect([read(0), read(1), read(2)]).toEqual([[2, 1], [2, 1], [2, 1]]);
   });
 });

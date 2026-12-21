@@ -7,6 +7,7 @@ import { seed } from "../src/ids.ts";
 import { encounterKey, rngKeys } from "../src/rng-keys.ts";
 import { playCase, rewardText } from "../src/run/leads.ts";
 import { goldRange } from "../src/content.ts";
+import { goldMid } from "../src/run/economy.ts";
 import { caseGold } from "../src/run/rewards.ts";
 import { resetFakes } from "./run/fakes.ts";
 import { C, mkAct, mkCase, sim, win, world } from "./run/world.ts";
@@ -76,7 +77,7 @@ describe("a fight's gold from a range (ask only-skating T3-coin-shop)", () => {
   it("the range's middle is the tier's gold, so a reader of one number reads its mean", () => {
     const game = spreadWorld();
     const mean = SEEDS.reduce((a, n) => a + paid(game, "cold", n), 0) / SEEDS.length;
-    expect(Math.abs(mean - game.content.economy.gold.normal)).toBeLessThan(1);
+    expect(Math.abs(mean - goldMid(game.content.economy.gold.normal))).toBeLessThan(1);
   });
 
   it("the draw is the fight's own: the same fight on the same seed pays the same, and a forced roll pins it", () => {

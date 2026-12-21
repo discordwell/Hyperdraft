@@ -2,7 +2,8 @@
 // the page; packages/wiki/src/registry.ts `AskFile`). Pages rank by a term named in the question (its name or a form,
 // any case), then a page's whole title in it, then title words, then words of its text. A term's answer is its short,
 // then how to make it the way the question asks (or the cards and trophies that make it), or for a question of what
-// reads it, those that read it; any other page's is its first line; the pages it rests on come with it.
+// reads it, those that read it, or for one of how it is lost, the sentences that say what takes it; any other page's is
+// its first line; the pages it rests on come with it.
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
@@ -46,12 +47,37 @@ function termFinders(p: AskPage, terms: CompiledTerms | null): RegExp[] {
   return [new RegExp(`(?<![\\p{L}\\p{N}])${escape(p.title)}s?(?![\\p{L}\\p{N}])`, "iu")];
 }
 
-/** The score of one page for a question; 0 is no match. */
-export function scorePage(q: string, qTokens: readonly string[], p: AskPage, terms: CompiledTerms | null): number {
+/** Where a question says something: a span of it. */
+type Span = { readonly start: number; readonly end: number };
+
+const anyCase = (re: RegExp, flags: string): RegExp => new RegExp(re.source, flags);
+
+/**
+ * Where a question names a thing whole, in any case: a card's, trophy's or foe's title, or a name the game's terms read
+ * first. Read in one pass beside the terms, as the matcher marks words (packages/wiki/src/match.ts `findHits`): a term's
+ * word inside a name is the name's, and a name that is a term's word whole is the term.
+ */
+function namedSpans(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): Span[] {
+  const things = [...pages.filter((p) => p.kind === "card" || p.kind === "trophy" || p.kind === "foe").map((p) => p.title), ...(terms?.names ?? []).map((n) => n.thing)];
+  const items = [
+    ...pages.filter((p) => p.kind === "term").map((p) => ({ name: false, matchers: termFinders(p, terms).map((re) => anyCase(re, "giu")) })),
+    ...[...new Set(things.map((n) => n.trim()))].filter((n) => n !== "").map((n) => ({ name: true, matchers: nameMatchers(n).map((re) => anyCase(re, "gi")) })),
+  ];
+  return findHits(items, q).filter((h) => h.term.name);
+}
+
+/**
+ * The score of one page for a question; 0 is no match. A term counts where the question says it outside every name in
+ * `named` (namedSpans).
+ * Regression (shell-mend, 2026-12-20): "what does Break Guard do" was answered with the term Guard, "Behind the Wall"
+ * with wall, bench-wiki's "Scaffold Guard" with the guard term: a term's word inside a name scored over the name.
+ */
+export function scorePage(q: string, qTokens: readonly string[], p: AskPage, terms: CompiledTerms | null, named: readonly Span[] = []): number {
   let score = 0;
   if (p.kind === "term") {
+    const outside = (m: RegExpExecArray) => named.every((s) => m.index + m[0].length <= s.start || m.index >= s.end);
     const hit = termFinders(p, terms)
-      .map((re) => q.match(re)?.[0].length ?? 0)
+      .flatMap((re) => [...q.matchAll(anyCase(re, "giu"))].filter(outside).map((m) => m[0].length))
       .reduce((a, b) => Math.max(a, b), 0);
     if (hit > 0) score += 10_000 + hit;
   }
@@ -68,8 +94,9 @@ export function scorePage(q: string, qTokens: readonly string[], p: AskPage, ter
 /** The pages ranked for a question, best first; none that match nothing. */
 export function rankPages(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
   const qTokens = tokensOf(q);
+  const named = namedSpans(q, pages, terms);
   return pages
-    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms) }))
+    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.p);
@@ -138,6 +165,81 @@ export function howLine(q: string, p: AskPage): string | null {
 /** Whether a question asks what reads a term. */
 export const readsAsked = (q: string): boolean => READS_ASKED.test(q);
 
+/**
+ * A question that asks how a term is lost (lose, remove, take away, get rid of, break, strip, clear), or how to take
+ * one's term from them ("take a foe's guard").
+ */
+const LOSING_ASKED =
+  /(?<![\p{L}\p{N}])(los(e|es|ing)|lost|remov(e|es|ing)|tak(e|es|ing) away|get(ting)? rid|rid of|break(s|ing)?|strip(s|ping)?|clear(s|ing)?|tak(e|es|ing) (an? |the )?[\p{L}\p{N} ]*?['’]s|tak(e|es|ing) (its|their|his|her))(?![\p{L}\p{N}])/iu;
+
+/** Whether a question asks how a term is lost. */
+export const losingAsked = (q: string): boolean => LOSING_ASKED.test(q);
+
+/** The ways a page's "To ..." lines say a term is lost. */
+const LOSING_WAYS = new Set(["lose", "remove", "take", "strip", "clear", "break", "spend", "end"]);
+
+/** The word that stands for the term in a sentence the losing patterns read. */
+const TERM = "\uE000";
+/** A sentence that says the term (or "it", "them", where the sentence before says the term) is lost or spent. */
+const LOST = [
+  new RegExp(`(?<![\\p{L}\\p{N}])(los(e|es|ing)|lost|spends?|spent|remov(e|es|ing)|strip(s|ping)?|clear(s|ing)?|break(s|ing)?|tak(e|es|ing) away)\\s+((all|of|its|their|your|the|that|this|every|each|an?|\\d+)\\s+){0,3}(${TERM}|them|it)(?![\\p{L}\\p{N}])(?!\\s+in\\s+health)`, "iu"),
+  new RegExp(`(?<![\\p{L}\\p{N}])(${TERM}|it|they|them)(['’]s|\\s+(is|are|was|were|gets?))\\s+(all\\s+)?(spent|lost|removed|stripped|cleared|broken|gone)(?![\\p{L}\\p{N}])`, "iu"),
+  new RegExp(`(?<![\\p{L}\\p{N}])(${TERM}|it|they)\\s+((never|do not|does not|don['’]t|doesn['’]t)\\s+)?wears?\\s+off(?![\\p{L}\\p{N}])`, "iu"),
+];
+
+/**
+ * Of a text, the sentences that say a term is lost or spent, each with the sentence before it where it says the term
+ * only as "it" or "them" ("Hit the front foe once for twice its Cracks. It loses them all."); `foe` is whether the
+ * clause that says so names a foe (or, through "it", the sentence before does).
+ */
+function lostSentences(text: string, finders: readonly RegExp[]): { readonly said: string; readonly foe: boolean }[] {
+  const sentences = text.match(/[^.!?]+[.!?]*/gu)?.map((s) => s.trim()).filter((s) => s !== "") ?? [];
+  const says = (s: string) => finders.some((re) => anyCase(re, "iu").test(s));
+  return sentences.flatMap((s, i) => {
+    const clause = finders
+      .reduce((m, re) => m.replace(anyCase(re, "giu"), TERM), s)
+      .split(/,\s+and\s+|,\s+but\s+|;\s+/u)
+      .find((c) => LOST.some((re) => re.test(c)));
+    if (clause === undefined) return [];
+    if (says(s)) return [{ said: s, foe: FOE_SAID.test(clause) }];
+    // "It loses them all" is the term's only where the sentence before says the term.
+    const before = sentences[i - 1];
+    if (before === undefined || !says(before)) return [];
+    return [{ said: `${before} ${s}`, foe: FOE_SAID.test(clause) || FOE_SAID.test(before) }];
+  });
+}
+
+/** The most things a losing answer quotes. */
+const MOST_LOST = 3;
+
+/**
+ * How a term is lost, from the page's own sentences and its readers' (each reader's first line, its name before it):
+ * where the question names a foe, only those whose clause names one when any does (a foe's term is not lost by a
+ * sentence that spends your own), else those that name a foe first. Empty where nothing says it.
+ * Regression (shell-mend verify, round 1): "how do I take a foe's guard" also quoted Counterweight, whose "that Guard is
+ * spent" spends the player's own Guard.
+ */
+function losingLines(q: string, p: AskPage, readers: readonly AskPage[], terms: CompiledTerms | null): { readonly own: string[]; readonly by: { readonly page: AskPage; readonly said: string }[] } {
+  const finders = termFinders(p, terms);
+  const foe = FOE_SAID.test(q);
+  const shown = firstLine(p);
+  const own = p.text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !/^(Makes|Reads) it:/u.test(l) && (!/^To \p{L}/u.test(l) || LOSING_WAYS.has(lineWay(l).way)))
+    .flatMap((l) => (/^To \p{L}/u.test(l) ? [l] : lostSentences(l, finders).map((x) => x.said)))
+    .filter((s, i, all) => !shown.includes(s) && all.indexOf(s) === i);
+  const all = readers.flatMap((r) => {
+    const line = r.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? "";
+    const body = line.replace(new RegExp(`^${escape(r.title)}(\\s*\\([^)]*\\))?\\+?:\\s*`, "u"), "");
+    const said = lostSentences(body, finders);
+    const best = said.find((x) => x.foe === foe) ?? said[0];
+    return best === undefined ? [] : [{ page: r, said: best.said, foe: best.foe }];
+  });
+  const by = (foe && all.some((x) => x.foe) ? all.filter((x) => x.foe) : all).sort((a, b) => Number(b.foe === foe) - Number(a.foe === foe)).slice(0, MOST_LOST);
+  return { own, by: by.map(({ page, said }) => ({ page, said })) };
+}
+
 /** The most pages an answer links. */
 export const MOST_LINKS = 8;
 
@@ -174,10 +276,22 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   if (best.kind === "term") {
     const things = (ids: readonly string[] | undefined) => (ids ?? []).map((id) => byId.get(id)).filter((p): p is AskPage => p !== undefined && (p.kind === "card" || p.kind === "trophy"));
     const makers = things(best.makes);
-    const how = howLine(q, best);
+    // The question's own words: a word inside a thing's name it says ("Break Guard", "Get Behind the Wall") asks nothing.
+    const asked = namedSpans(q, pages, terms).reduceRight((s, n) => `${s.slice(0, n.start)}${" ".repeat(n.end - n.start)}${s.slice(n.end)}`, q);
+    // How it is lost, where the question asks that: the page's own sentence and its readers' that say it is lost or
+    // spent, else the page's words alone.
+    // Regression (shell-mend, 2026-12-20): "how do I take a foe's guard", "how do I make a foe lose guard" and "how do
+    // I get rid of cracks" were answered with the cards that make the term.
+    if (losingAsked(asked)) {
+      const lost = losingLines(asked, best, things(best.reads), terms);
+      const said = [...lost.own, ...lost.by.map((x) => `${x.page.title}: ${x.said}`)];
+      const links = [best.id, ...lost.by.map((x) => x.page.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
+      return { answer: [firstLine(best), ...said].join(" "), pages: links.slice(0, MOST_LINKS) };
+    }
+    const how = howLine(asked, best);
     // What reads it, where the question asks that (and not how to come by it): its readers, first in its links.
     // Regression (shell-wiki verify, round 2): "what reads cracks" was answered with the cards that make Cracks.
-    if (readsAsked(q) && how === null) {
+    if (readsAsked(asked) && how === null) {
       const readers = things(best.reads);
       const read = readers.length === 0 ? "" : ` Read by ${listed(readers.map((p) => p.title))}.`;
       const links = [best.id, ...readers.map((p) => p.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));

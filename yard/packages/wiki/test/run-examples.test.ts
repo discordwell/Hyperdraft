@@ -3,12 +3,20 @@
 // `step`, and checks that report what they found.
 
 import { describe, expect, it } from "vitest";
-import type { RunExample } from "@yard/core";
+import type { CardDef, CardId, Game, RunExample } from "@yard/core";
 import { buildRunExampleState, caseId, leadId, observe, runRunExample, starterEntries } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { card, endTurn, inCase } from "../src/examples/dsl.ts";
 import { rags } from "../src/examples/case.ts";
 import { fence, morning } from "../src/examples/run.ts";
+import { viewExample } from "../src/examples.ts";
+
+/** The first game with shop-only copies of two of its cards and a second shelf of two (LN538). */
+function shelved(): Game {
+  const c = noir.content;
+  const own = Object.fromEntries(["canvass", "peephole"].map((id): [string, CardDef] => [`shelf_${id}`, { ...c.cards[id as CardId]!, id: `shelf_${id}` as CardId, name: `Shelf ${c.cards[id as CardId]!.name}`, fenceOnly: true } as CardDef]));
+  return { ...noir, content: { ...c, cards: { ...c.cards, ...own }, economy: { ...c.economy, fence: { ...c.economy.fence, secondShelf: { cards: 2 } } } } } as Game;
+}
 
 const board = (day: number): RunExample["setup"] => ({ difficulty: "regular", seed: 1, start: { at: "board", day }, board: [{ lead: leadId("a1_midpoint_the_jungle_under_the_viaduct"), lastDay: 11, soured: false }], offDutyLeft: 2 });
 
@@ -34,6 +42,17 @@ describe("run examples", () => {
     expect(runRunExample(noir, fence).ok).toBe(true);
     const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 3, removal: 75 }, { check: "day", is: 9 }] }] };
     expect(runRunExample(noir, wrong).failures.map((f) => f.actual)).toEqual(["Fence: 6 cards, removal 100", "day 6"]);
+  });
+
+  // An example buys by place, both shelves in one row (core `cardsForSale`): the seventh card is the second shelf's first.
+  it("buy a second-shelf card by its place after the first shelf's, and name it on the page", () => {
+    const g = shelved();
+    const ex: RunExample = { ...fence, id: "shelf", script: [{ act: { do: "fence" } }, { act: { do: "buyCard", at: 6, label: "Shelf" } }, { expect: [{ check: "card", card: "Shelf", inDeck: true }] }] };
+    const report = runRunExample(g, ex);
+    expect(report.ok, JSON.stringify(report.failures)).toBe(true);
+    expect(report.cards.get("Shelf")?.card).toMatch(/^shelf_/);
+    const said = viewExample(g, ex).steps.flatMap((st) => (st.kind === "act" ? [st.text] : []));
+    expect(said[1]).toMatch(/^Buy the Fence's seventh card \(Shelf [A-Za-z ]+, \d+ gold\)\.$/);
   });
 
   it("stop at an action with nothing at that place, saying so", () => {

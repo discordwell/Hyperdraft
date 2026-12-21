@@ -67,16 +67,30 @@ export function processWords(where: string, text: string): ProcessHit[] {
   return out;
 }
 
-/** Every text the player reads: the game's wiki data, the manual and every page of the site. */
+/**
+ * The game's own names (its cards', relics', enemies', fights' and people's) as one pattern, longest first: a name is
+ * the game's, never its history (the third game's card Previously On read as rule history on every card page).
+ */
+export function namesPattern(model: Model): RegExp | null {
+  const names = [...new Set([...model.cards.map((c) => c.def.name), ...model.relics.map((r) => r.def.name), ...model.enemies.map((e) => e.def.name), ...model.cases.map((c) => c.def.name), ...model.people.map((p) => p.name)])]
+    .filter((n) => n.trim() !== "")
+    .sort((a, b) => b.length - a.length);
+  if (names.length === 0) return null;
+  return new RegExp(`(?<![\\w-])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w-])`, "g");
+}
+
+/** Every text the player reads: the game's wiki data, the manual and every page of the site, each read with the game's own names taken out. */
 export function checkPlayerText(model: Model, files: ReadonlyMap<string, string>, manualMd: string): CheckResult {
   const hits: ProcessHit[] = [];
-  for (const [n, t] of Object.entries(model.wiki.rules)) hits.push(...processWords(`rule ${n}`, t));
-  for (const t of model.wiki.terms) hits.push(...processWords(`glossary ${t.name}`, t.short));
-  for (const d of [model.wiki.differ.lede, ...model.wiki.differ.standard, ...model.wiki.differ.different.map((x) => `${x.title} ${x.text}`)]) hits.push(...processWords("how it differs", d));
-  hits.push(...processWords("manual.md", manualMd));
+  const names = namesPattern(model);
+  const read = (where: string, text: string) => hits.push(...processWords(where, names === null ? text : text.replace(names, " ")));
+  for (const [n, t] of Object.entries(model.wiki.rules)) read(`rule ${n}`, t);
+  for (const t of model.wiki.terms) read(`glossary ${t.name}`, t.short);
+  for (const d of [model.wiki.differ.lede, ...model.wiki.differ.standard, ...model.wiki.differ.different.map((x) => `${x.title} ${x.text}`)]) read("how it differs", d);
+  read("manual.md", manualMd);
   for (const [path, html] of files) {
     if (!path.endsWith(".html")) continue;
-    hits.push(...processWords(path, visibleText(html)));
+    read(path, visibleText(html));
   }
   return {
     id: "playerText",

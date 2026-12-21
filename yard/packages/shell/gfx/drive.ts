@@ -1,6 +1,7 @@
 // A legal action made on a shell page by the game's own gesture for it (page.ts `ShellHooks.gesture`, the game's
-// gesture table): a click on its control, a drag of a card onto its target, a key. Never by the hooks' `act`. The play
-// spec of the graphics loop (input/play.spec.ts) and the whole-game test (loops/whole.ts) make every action this way.
+// gesture table): a click on its control, a drag of a card onto its target, a key, or several of them in turn. Never by
+// the hooks' `act`. The play spec of the graphics loop (input/play.spec.ts) and the whole-game test (loops/whole.ts)
+// make every action this way.
 // On a phone (input/phone-play.touch.spec.ts; the YARD kit, DESIGN 1.1) the same gestures are made by a finger alone
 // (input/finger.ts): a click is a tap, a drag is a finger drawn from the card to its target, and a key cannot be made:
 // a play whose only gesture is a key fails, as no phone player could make it.
@@ -11,7 +12,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Gesture, ShellHooks } from "../src/page.ts";
-import { WAY_BACK, clicksOf, sel } from "../src/page.ts";
+import { WAY_BACK, clicksOf, firstControl, sel } from "../src/page.ts";
 import type { ControlsRead, WaysBack } from "./controls.ts";
 import { controlsRead, neitherDrawn, wayIn, wayWords } from "./controls.ts";
 import type { Finger } from "./input/finger.ts";
@@ -70,12 +71,18 @@ export async function tapOn(page: Page, finger: Finger, sel: string, nth = 0): P
   await tap(finger, p);
 }
 
+/** A gesture made alone: a click, a drag or a key. */
+type One = Exclude<Gesture, { readonly kind: "steps" }>;
+/** The gestures a legal action is made by, in turn: several (`steps`: the shared look sorted, then DONE), or one. */
+const partsOf = (g: Gesture): readonly One[] => (g.kind === "steps" ? g.steps.flatMap(partsOf) : [g]);
+/** The gesture made first (page.ts `firstControl` reads the same): the one the frames pass and the proof hold to `via`'s rules. */
+const firstOf = (g: Gesture | null): One | null => (g === null ? null : (partsOf(g)[0] ?? null));
 /** A click's gesture. */
 type Click = Extract<Gesture, { readonly kind: "click" }>;
 /** A click's gesture reached through other controls: a `via` of one or more. */
 type Through = Click & { readonly via: readonly string[] };
 /** The controls a click is reached through, or null: none, or a `via` of none, which page.ts `firstControl` reads as none. */
-const viaOf = (g: Gesture): readonly string[] | null => (g.kind === "click" && g.via !== undefined && g.via.length > 0 ? g.via : null);
+const viaOf = (g: One): readonly string[] | null => (g.kind === "click" && g.via !== undefined && g.via.length > 0 ? g.via : null);
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -171,10 +178,12 @@ type Way = { readonly g: Through; readonly from: number; readonly rest: readonly
 
 /** The way to `key`'s control now: its gesture reaches it through other controls, and its control waits behind them. Throws by name. */
 async function wayOf(page: Page, key: string): Promise<Way> {
-  const g = await gestureOf(page, key);
-  if (g === null) throw new Error(`${key} has no gesture: it is not legal`);
-  const via = viaOf(g);
-  if (g.kind !== "click" || via === null) throw new Error(`${key}: its gesture names no control that opens it (no \`via\`)`);
+  const whole = await gestureOf(page, key);
+  if (whole === null) throw new Error(`${key} has no gesture: it is not legal`);
+  // Of several gestures in turn, the first made: the frames pass reads the same (gfx/controls.ts).
+  const g = firstOf(whole);
+  const via = g === null ? null : viaOf(g);
+  if (g === null || g.kind !== "click" || via === null) throw new Error(`${key}: its gesture names no control that opens it (no \`via\`)`);
   const c = await controlOf(page, key);
   if (c?.on === true) throw new Error(`${key}: its control ${g.at} is on the page already: nothing stands behind ${wayWords(via)} now`);
   const from = c?.via === null || c?.via === undefined ? -1 : wayIn(c.via);
@@ -232,8 +241,9 @@ async function bring(page: Page, key: string, g: Click, by: By, nth = 0): Promis
 
 /**
  * Makes a legal action by its gesture, by the mouse and keyboard or (`by` touch) by a finger alone; returns the
- * gesture's kind. A click behind a click opens first (`bring`). Throws when the page has no control to make it, and by
- * touch when its gesture is a key.
+ * gesture's kind. Several gestures in turn (`steps`: the shared look sorted, then DONE) are each made as they come, the
+ * action by the last. A click behind a click opens first (`bring`). Throws when the page has no control to make it, and
+ * by touch when its gesture is a key.
  */
 export async function perform(page: Page, key: string, by: By = DESK): Promise<Gesture["kind"]> {
   const g = await gestureOf(page, key);
@@ -241,6 +251,22 @@ export async function perform(page: Page, key: string, by: By = DESK): Promise<G
   // A touch's click comes when the browser has read the gesture, after the finger lifts: the action is made when the
   // game's revision moves, and a touch that never moves it did not make the play.
   const was = by.kind === "touch" ? await page.evaluate(() => (window as unknown as Win).__yard.revision()) : 0;
+  const parts = partsOf(g);
+  for (const [i, part] of parts.entries()) await make(page, key, part, by, i === 0);
+  const last = parts.at(-1);
+  if (by.kind === "touch")
+    await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {
+      throw new Error(`${key}: a finger made its gesture (a ${last?.kind === "click" ? `tap on ${last.at}` : `drag from ${last?.kind === "drag" ? last.from : ""}`}) and the game did not move in ${ACT_MS / 1000} s`);
+    });
+  return g.kind;
+}
+
+/**
+ * One gesture of a legal action made on the page: a click, a drag or a key. `first`: the first made, the one the frames
+ * pass and the proof hold to `via`'s rules (`bring`); a later click of several is made as it comes (`later`).
+ */
+async function make(page: Page, key: string, g: One, by: By, first: boolean): Promise<void> {
+  if (g.kind === "click" && !first) return later(page, key, g, by);
   // Every legal action has its control on the page drawn now, or a control of the way to it drawn (`via`: `bring`
   // presses through it, and names one with none drawn).
   const control = g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
@@ -274,11 +300,20 @@ export async function perform(page: Page, key: string, by: By = DESK): Promise<G
     }
   } else if (by.kind === "touch") throw new Error(`${key}: its only gesture is the key ${g.key}, and a phone has no keys: give it a control a finger presses (the game's gesture table)`);
   else await page.keyboard.press(g.key);
-  if (by.kind === "touch")
-    await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {
-      throw new Error(`${key}: a finger made its gesture (a ${g.kind === "click" ? `tap on ${g.at}` : `drag from ${g.kind === "drag" ? g.from : ""}`}) and the game did not move in ${ACT_MS / 1000} s`);
-    });
-  return g.kind;
+}
+
+/**
+ * A click made after another of several in turn (`steps`), as it comes: its own control on the page, or the first of
+ * its `via` (page.ts `firstControl`), then each control of `clicksOf` waited for and pressed where it is seen.
+ */
+async function later(page: Page, key: string, g: Click, by: By): Promise<void> {
+  const own = await onPage(page, g.at);
+  const control = firstControl(g, () => own);
+  if (control !== null && !(await onPage(page, control))) throw new Error(`${key} is legal and its control ${control} is not on the ${await pageKind(page)} page`);
+  for (const at of clicksOf(g, () => own)) {
+    await page.locator(at).first().waitFor({ state: "visible" });
+    await press(page, at, by, `${key}: its control`);
+  }
 }
 
 /**
@@ -319,36 +354,43 @@ const waysBack = async (page: Page, ways: WaysBack): Promise<{ readonly at: numb
 
 /**
  * The way back out of what each control of a click's `via` opens (page.ts `WAY_BACK`; the owner, LN539: "should allow
- * you to back out"). For `key`, whose control stands behind a click now, from the way in drawn now (its `nth` element):
- * for each control of the way, the way opened up to it (`step`), the way back found in what it opened and pressed; then
- * what is still open closed a layer at a time, each by its own way back (one may step back past more than its own).
+ * you to back out"). For `key`, whose control stands behind a click now, from the way in drawn now: for each control of
+ * the way from the `at`th (0, the way in), the way opened up to it (`step`), the way back found in what it opened and
+ * pressed; then what is still open closed a layer at a time, each by its own way back (one may step back past more than
+ * its own). The way opens by the first element drawn of each control, but the `at`th by its `nth` (the kit verifier of
+ * harness-via, round 2, 2026-12-21: past the way in, only the first was backed out of, so a second CARDS whose column
+ * had no BACK passed on a game whose frames start no way part-way).
  * What a press opened has its own way back: a control the press draws, shows or marks `data-control="back"`, told from
- * those drawn before it as an element and in its place (`WaysBack`); or, where a part of the way is open under it and
- * the press drew none, the way back of that part, kept or made anew in its place, whose press then closes what the last
- * press opened and no more (a drawer's one BACK, a step back at each press: the kit verifier of harness-via, round 1,
- * 2026-12-20). Each way back closes what its press opened and takes no action: once the page is still and LATE_MS has
- * passed, the revision, the legal actions and what the player sees are as they were, and a control of the way is drawn
- * again. A press outside what opened may close it for a player too; the harness holds a game to the marked control.
- * Throws by name; returns what it saw, in words. The page is left as it was.
+ * those drawn before it as an element and in its place, that a player can press (`WaysBack`); or, where a part of the
+ * way is open under it and the press drew none, the way back of that part, kept, made anew in its place or moved, or
+ * drawn over it, whose press then closes what the last press opened and no more (a drawer's one BACK, a step back at
+ * each press: the kit verifier of harness-via, round 1, 2026-12-20). Each way back closes what its press opened and
+ * takes no action: once the page is still and LATE_MS has passed, the revision, the legal actions and what the player
+ * sees are as they were, and a control of the way is drawn again. A press outside what opened may close it for a player
+ * too; the harness holds a game to the marked control. Throws by name; returns what it saw, in words. The page is left
+ * as it was.
  */
-export async function backOut(page: Page, key: string, by: By = DESK, nth = 0): Promise<string> {
+export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, at = 0): Promise<string> {
   const way = await wayOf(page, key);
+  if (at >= way.rest.length) throw new Error(`${key}: the way to its control has ${way.rest.length} control${way.rest.length === 1 ? "" : "s"} to press, and no ${ordinal(at)}`);
   const back = sel.control(WAY_BACK);
   const before = await calmNow(page);
   const said: string[] = [];
+  /** Which element drawn of the `d`th control of the way is pressed. */
+  const pick = (d: number): number => (d === at ? nth : 0);
   /** The ask for the way back of what the `d`th press opened: a part of the way is open under it past the first press, or where the way started part-way. */
   const ask = (d: number): WaysBack => ({ sel: back, mode: "new", layer: d, under: way.from + d > 0 });
-  /** The `d`th control of the way as what it opened is named: the way in by its `nth` element. */
-  const shutName = (d: number): string => openerName(way, d, d === 0 ? nth : 0);
+  /** The `d`th control of the way as what it opened is named: by its element pressed, past the first. */
+  const shutName = (d: number): string => openerName(way, d, pick(d));
   const noWayBack = (d: number, more = ""): string => `${key}: what pressing ${shutName(d)} opened has no way back: mark the control that closes it ${back} (the harness holds a game to that control; a press outside what opened is not enough${more})`;
-  for (let depth = 0; depth < way.rest.length; depth++) {
+  for (let depth = at; depth < way.rest.length; depth++) {
     // Opened up to `depth`, the ways back drawn before each press kept, layer by layer: the one a press draws or marks is
     // told apart from any already there (another page's BACK, a way back of a layer under it). A control the press
     // draws, shows or marks so (an opener that turns into BACK) counts. Each layer's own is found as it opens, so the
     // one above can be told to be its, kept.
     for (let d = 0; d <= depth; d++) {
       await waysBack(page, { sel: back, mode: "keep", layer: d });
-      await step(page, key, way, d, by, d === 0 ? nth : 0);
+      await step(page, key, way, d, by, pick(d));
       if (d < depth) await waysBack(page, ask(d));
     }
     if ((await waysBack(page, ask(depth))).at < 0) throw new Error(noWayBack(depth));
@@ -356,11 +398,15 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0): 
     let after = before;
     for (let d = depth; d >= 0; ) {
       const shut = shutName(d);
-      const { at, stepBack } = await waysBack(page, ask(d));
-      if (at < 0) throw new Error(`${key}: once what ${shutName(d + 1)} opened was closed, what pressing ${shut} opened has no way back drawn: mark the control that closes it ${back}`);
-      await press(page, back, by, `${key}: the way back,`, at);
-      // Closed: what the press opened is gone, and a control of the way up to it is drawn again.
-      const gone = (c: ControlsRead["controls"][number] | null) => c !== null && !brought(way, d, c) && way.rest.slice(0, d + 1).some((_, j) => drawnAt(way, j, c));
+      const { at: which, stepBack } = await waysBack(page, ask(d));
+      if (which < 0) throw new Error(`${key}: once what ${shutName(d + 1)} opened was closed, what pressing ${shut} opened has no way back drawn: mark the control that closes it ${back}`);
+      await press(page, back, by, `${key}: the way back,`, which);
+      // Closed: what the press opened is gone, and a control of the way up to it is drawn again: for the way back of the
+      // part under, any control of the `via`, even one before where the way started, so one that closes more than its
+      // part is named for it below (the kit verifier of harness-via, round 2, 2026-12-21: from a frame with a part open,
+      // it waited 20 s and said the control was not drawn again).
+      const gone = (c: ControlsRead["controls"][number] | null) =>
+        c !== null && !brought(way, d, c) && (stepBack ? (c.via ?? []).slice(0, way.from + d + 1).some((v) => v.drawn.length > 0) : way.rest.slice(0, d + 1).some((_, j) => drawnAt(way, j, c)));
       const closed = await until(page, async () => gone(await controlOf(page, key)) || (await gameNow(page)).revision !== before.revision, ACT_MS);
       after = await calmNow(page, LATE_MS);
       if (after.revision !== before.revision) throw new Error(`${key}: its way back ${back} took an action (the game moved from revision ${before.revision} to ${after.revision}): backing out changes nothing`);

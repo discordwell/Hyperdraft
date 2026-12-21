@@ -7,7 +7,7 @@
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
-import { COUNTS, COURSE, DELVE_ARCHETYPES, FEED_KINDS, PLACES, STATUS_WORDS, WORKED } from "../types.ts";
+import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
@@ -46,7 +46,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   topple: { who: (v) => one(WHO, v) },
   stone: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
   light: {},
-  edgeTier: { count: (v) => v === WORKED },
+  edgeTier: { count: (v) => v === EDGES },
   foldMend: { who: (v) => one(WHO, v), count: (v) => one(FEED_KINDS, v), from: (v) => isInt(v) && v >= 1 },
   loose: { n: isInt },
   oreHits: { who: (v) => one(WHO, v), per: isNum },
@@ -135,7 +135,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "worked", "forgeStep"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -154,7 +154,6 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (v["onBuild"] !== undefined && kind !== "stands" && kind !== "spike") out.push(`${where}.onBuild is on a card that is not built (${String(kind)})`);
   if (v["onFace"] !== undefined && v["digs"] === undefined) out.push(`${where}.onFace is on a card that does not dig`);
   if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
-  if (v["worked"] !== undefined && (v["worked"] !== true || kind !== "edge")) out.push(`${where}.worked is true on an edge, or absent`);
   const step = v["forgeStep"];
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
 }
@@ -435,7 +434,8 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
   if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
-  if (!["worked", "place", "card"].includes(t.temperBar)) at("temperBar", `temperBar is "worked", "place" or "card"`);
+  if (!["every", "raised", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "every", "raised" or "place"`);
+  if (!["rising", "flat"].includes(t.temperShape)) at("temperShape", `temperShape is "rising" or "flat"`);
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);

@@ -88,8 +88,14 @@ export type Hover = { readonly id: number; readonly el: HTMLElement; readonly wo
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
 
-/** A finger's pointer event as the tooltips read it: which finger, and where. */
-export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number };
+/**
+ * A finger's pointer event as the tooltips read it: which finger, where, and when it happened (the event's own
+ * `timeStamp`, on `performance.now()`'s clock; absent where the caller has none, read as when it is handled).
+ */
+export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
+
+/** Now, on the clock pointer events' `timeStamp` is on. */
+const eventNow = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
@@ -102,8 +108,9 @@ export const TIP_SLOP = 10;
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped (a
  * button, a link, a control), so its words open on a hold alone (touch rule 2); else a tap opens them too (rule 1).
  * `took`: the anchor's release click is taken, so a press that opened words is not also a press on what it lies on.
+ * `untook`: that click is not coming (the press became a drag), so the anchor takes no later click for it.
  */
-export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void };
+export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void; readonly untook?: () => void };
 
 /** What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). */
 export const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
@@ -134,13 +141,15 @@ export class Tips {
   private readonly listeners = new Set<() => void>();
   private nextId = 1;
   private unpin: (() => void) | null = null;
+  /** The last press whose words opened, and how its anchor stops waiting for its click (`lifted`). */
+  private taken: { readonly pointerId: number; readonly untook: () => void } | null = null;
   /** A long-press opened a card's peek: until it ends, no tooltip opens by that press. */
   private pressTaken = false;
   /**
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -434,29 +443,43 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
+    // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
+    // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
+    // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
+    const at = e.timeStamp ?? eventNow();
     const timer = setTimeout(() => {
       if (this.pressing?.timer !== timer) return;
       this.pressing = null;
       // The page took the anchor away while the finger held it: it opens none.
       if (!p.from.isConnected) return;
-      p.took();
+      this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-    }, TIP_PRESS_MS);
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer };
+    }, Math.max(0, TIP_PRESS_MS - (eventNow() - at)));
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, timer };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
     const p = this.pressing;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
   }
-  /** A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). */
+  /**
+   * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
+   * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
+   */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
-    if (p.press.acts || !this.tapsOpen || Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
-    p.press.took();
+    const held = (e.timeStamp ?? eventNow()) - p.at >= TIP_PRESS_MS;
+    if ((p.press.acts || !this.tapsOpen) && !held) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
+    this.take(p.press, e.pointerId);
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
+  }
+  /** The press of `pointerId` opened `p`'s words: its anchor takes the release click, until that press is a drag. */
+  private take(p: Press, pointerId: number): void {
+    p.took();
+    this.taken = p.untook === undefined ? null : { pointerId, untook: p.untook };
   }
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
@@ -489,6 +512,11 @@ export class Tips {
    */
   lifted(pointerId: number): void {
     if (this.pressing?.pointerId === pointerId) this.dropPress();
+    // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
+    // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
+    // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
+    if (this.taken?.pointerId === pointerId) this.taken.untook();
+    this.taken = null;
     this.clear();
   }
   /** Whether a press is under way that may still open words. For tests. */
@@ -875,7 +903,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
-  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
   // The pointer of the press under way: a mouse's click on an anchor that does nothing else opens its page.
   const by = useRef("");
   const held = (from: HTMLElement): Held => ({ id: id.current, words: wordsRef.current, el: opts.anchor?.() ?? from, from, page: opts.page ?? null });
@@ -910,7 +938,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The innermost anchor on the press's path claims it first; an outer one's claim is refused (Tips.touchDown).
       const from = e.currentTarget;
       const el = opts.anchor?.() ?? from;
-      tips.touchDown({ id: id.current, el, from, words: () => wordsRef.current, acts: actsOf(from, opts.acts), took: () => void (pressed.current = true) }, touch(e), e.nativeEvent);
+      tips.touchDown({ id: id.current, el, from, words: () => wordsRef.current, acts: actsOf(from, opts.acts), took: () => void (pressed.current = true), untook: () => void (pressed.current = false) }, touch(e), e.nativeEvent);
     },
     onPointerUp: (e) => {
       if (e.pointerType !== "mouse") tips.touchUp(touch(e));
@@ -1193,8 +1221,10 @@ function Explanation(props: {
           </div>
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
-        {o.words.extra !== undefined && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+        {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {cardShown && <CardSection face={card.face} held={held} words={cardOwn || o.words.line.trim() !== card.face.text.trim()} phone={props.phone} />}
+        {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
+        {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
         {!held && props.input === "keys" && depth === 1 && (
           <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: "var(--fs-xs)" }}>

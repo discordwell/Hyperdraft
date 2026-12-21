@@ -17,10 +17,15 @@ import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
+import type { Came } from "../mechanics/course/names.ts";
+import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { gameOf, narrated } from "./fixtures.ts";
+import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
+import { eventPage } from "./event.ts";
+import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
@@ -249,9 +254,10 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), so the client takes no
-  // step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it stepped past, is
-  // gone with the board).
+  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
+  // a rest that would mend nothing, which wait on the run page (ADDENDUM 10 item 7; content/map.ts `waits`), so the
+  // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
+  // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
@@ -300,10 +306,49 @@ function fellIn(g: Game, state: GameState, o: Observation, by: DelveTook | undef
   return { name, kind: at?.kind ?? "", ...(by === undefined ? {} : { by }) };
 }
 
+/**
+ * On the reward of a fight that gave one of the King's keepers' things (content/kit.ts; its case's `onClose`), that
+ * thing's flag, so the page shows it as it is gained (A4 r3, 2026-12-19; LN470, LN481).
+ */
+const kitOf = (g: Game, state: GameState): Pick<DelveObs, "kit"> => {
+  const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
+  if (last === null || last.result !== "victory") return {};
+  const close = g.content.cases[last.case]?.onClose ?? [];
+  const kit = close.flatMap((op) => (op.op === "setFlag" && pieceOf(op.flag) !== null && state.run.flags.includes(op.flag) ? [op.flag as string] : []))[0];
+  return kit === undefined ? {} : { kit };
+};
+
+/** The event the run stands at (event.ts), on the board while it does. */
+const eventOf = (g: Game, s: DelveState): Pick<DelveObs, "event"> => {
+  const event = eventPage(g, s.inner);
+  return event === null ? {} : { event };
+};
+
 const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> => {
   const fell = fellIn(g, s.inner, o, s.took);
   return fell === undefined ? {} : { fell };
 };
+
+/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
+const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+
+/**
+ * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
+ * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
+ * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ */
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
+  let foes = after.foes ?? before.foes ?? [];
+  if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
+    const came: Came[] = [...before.foes];
+    walk(blocksOf(log), (e) => {
+      if (e.e === "arrived" && !came.some((c) => c.uid === (e.enemy as number))) came.push({ uid: e.enemy, enemy: e.def, cast: e.cast });
+      return false;
+    });
+    foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
+  }
+  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+}
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
@@ -318,11 +363,36 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * pack, and `namesHeld` reads that off the save itself, so the table needs no edit when the content changes.
  * A3 r3 (2026-12-18; LN426): the table was keyed by the head's own hash, so each change of content closed every
  * released save until the table was edited by hand.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): the hosted build, 36ecdf9d0 (df76…, and efd8… its ring-and-a-half), whose
+ * runs opened as another build's content. What it holds that the head holds otherwise is carried below (`benchBehind`,
+ * `STOOD`); its saves are test/fixtures/hosted-36ecdf9d0, made with that commit's own code.
+ * ADDENDUM-12 part 5 (2026-12-19): the lane's pushed head a87f8dc1b (94bd…, and 9b1e… its ring-and-a-half), whose Trader
+ * sold three cards and two keepsakes; a visit saved there keeps the stock it had, and the next visit is the head's. Its
+ * saves are test/fixtures/lane-a87f8dc1b, made with that commit's own code.
+ * ADDENDUM-15 item 0 (2026-12-20): the hosted pin b5251c643 (9247…, and bad5… its ring-and-a-half). Its content was the
+ * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
+ * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
+ * ADDENDUM-15 (2026-12-20): every PLAYABLE head is hosted as soon as it is written, so a head lists its own hashes
+ * here before the stage moves its content. The hosted f3793bc54's (0528…, and 023e… its ring-and-a-half; the content
+ * of 78954b176, whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-f3793bc54, made at
+ * that commit's tree by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the
+ * head's own hash opens as stored (the shell asks no migration for it), so a head's listing changes nothing until its
+ * content moves.
+ * ADDENDUM-16 and -17 (2026-12-20): the hosted 0418b3dd1's content was f3793bc54's (0528…, 023e…), already listed.
+ * ADDENDUM-18 (2026-12-20): the head eb09ef6e1, whose words name the mountain (239f…, and f9db… its ring-and-a-half);
+ * its saves are test/fixtures/hosted-eb09ef6e1.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d"]],
 ];
+
+/**
+ * The listed hashes of the builds whose map's `bench` stop was Keld's bench, a prize stop: the trunk's before the join
+ * (791f…, 31d4…), the shelf's pin (5669…, 2507…) and the hosted 36ecdf9d0 (df76…, efd8…). From a87f8dc1b on the stop is
+ * an event (A4 r3), and a save's own `met` says what its run did at each; only these have `benchBehind` carried.
+ */
+const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022bec6d89", "5669ff00d7cf546b", "25074b7df50055ca", "df7664bd9e0cf6c9", "efd8d8674528b367"]);
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
@@ -343,6 +413,56 @@ function namesHeld(g: Game, inner: GameState): boolean {
   return Object.hasOwn(c.cases, screen.enc.caseId) && screen.enc.enemies.every((e) => Object.hasOwn(c.enemies, e.enemy));
 }
 
+/**
+ * A4 r3 (2026-12-19; LN469, LN480): a released save standing on the map's `bench` stop came to Keld's bench before the
+ * stop was an event, and its card choice was (or is still) the bench's own. Its event is behind it, so the run does not
+ * meet one there too; every `bench` stop it has not reached is an event.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): so is every `bench` stop of the act's map the run has taken: each was Keld's
+ * bench, the event "bench" of the head's pool, and an event is met once a run (course/events.ts `drawable`), so the run
+ * does not meet Keld's Bench again at a later stop. A bench of an act before this one is not on the save's map and
+ * cannot be read.
+ * ADDENDUM-15 follow-up (2026-12-20): only a save of a build whose bench was Keld's (`KELDS_BENCH`). It ran for every
+ * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
+ * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
+ */
+export function benchBehind(inner: GameState): void {
+  const map = inner.run.map;
+  if (map === undefined) return;
+  const benches = map.stops.filter((s) => s.kind === "bench" && (s.id === map.at || map.taken.includes(s.id)));
+  const r = (inner.run.mech?.[COURSE] ?? { ore: {} }) as CourseRun;
+  const met = r.met ?? [];
+  const behind = benches.filter((b) => !met.some((m) => m.act === inner.run.act && m.stop === b.id));
+  if (behind.length === 0) return;
+  inner.run.mech = { ...(inner.run.mech ?? {}), [COURSE]: { ...r, met: [...met, ...behind.map((b) => ({ act: inner.run.act, stop: b.id, event: "bench", on: true as const }))] } };
+}
+
+/**
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): what a released save may hold standing on the course that the head's pack
+ * no longer stands, by its card, and what it stands as here. Nothing a hosted save (36ecdf9d0) names has left the pack
+ * (every card, keepsake, foe and fight it can name is the head's); one card stands no more:
+ *
+ *   held in the save                                   | carried as
+ *   ---------------------------------------------------|-----------------------------------------------------------------
+ *   Lamp Niche standing on its block: a light, and the | stands on for the rest of that fight and keeps its light, held as
+ *   next card a tier higher (kind "stands", up to      | a lit wall holds one (`Built.lamp`); the head's Lamp Niche is a
+ *   36ecdf9d0)                                         | move that lights the walls beside it and keeps no block (LN468)
+ *
+ * The nearest thing the head has: a thing on its block that is one of the lights lit while it stands, and lifts the
+ * next card as its card still says. Its card in the deck is the same Lamp Niche, a move from the next fight.
+ */
+const STOOD: Readonly<Record<string, (b: Built) => Built>> = {
+  delve_niche: (b) => (b.lamp === true ? b : { ...b, lamp: true }),
+};
+
+/** A released save's fight with each thing standing on the course carried as `STOOD` says. */
+export function stoodCarried(inner: GameState): void {
+  const screen = inner.screen;
+  if (screen.screen !== "encounter") return;
+  const course = screen.enc.mech?.[COURSE] as unknown as CourseState | undefined;
+  if (course === undefined || !Array.isArray(course.built)) return;
+  course.built = course.built.map((b) => (b.at >= 0 ? (STOOD[b.card]?.(b) ?? b) : b));
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -356,6 +476,8 @@ export const engine: Engine<Shape> = {
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
+    if (KELDS_BENCH.has(previous)) benchBehind(inner);
+    stoodCarried(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
@@ -364,7 +486,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -391,7 +513,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),

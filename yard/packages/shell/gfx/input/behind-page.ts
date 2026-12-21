@@ -241,6 +241,20 @@ export type ChainBreaks = {
   readonly deadDupAt?: number;
   /** The game's frames hold only the page with nothing open: no frame starts the way part-way. */
   readonly oneFrame?: boolean;
+  /**
+   * SERVICES stays as it is and opens a sheet: each press pushes a screen over the last, in one place, each screen with
+   * its own BACK in the same spot of its head, which takes off that screen alone (no fault). `keep`: the screens under
+   * the top stay drawn, covered by it; `hide`: only the top is drawn. With `noBackAt`, the screen that control pushes has
+   * no BACK.
+   */
+  readonly stack?: "keep" | "hide";
+  /** A control turned into BACK sits this many px lower once the part past it is open too (with `recreate`: a BACK made anew and moved). */
+  readonly shiftsBack?: number;
+  /**
+   * A second of the `n`th control of the way, drawn after the real one while it waits to be pressed, that opens the same
+   * next part but leaves it with no way back of its own: the `n`th control stays as it is.
+   */
+  readonly dupNoBackAt?: number;
 };
 
 export const SERVICES = '[data-control="services"]';
@@ -250,13 +264,15 @@ export const CARDS = '[data-control="cards"]';
  * The shop whose removal is two or three presses away: SERVICES opens a row holding the next control of the way (CARDS,
  * then REMOVE A CARD), and REMOVE A CARD opens the deck, each card a removal. Each control of the way turns into its
  * own way back where it stands (BACK, `data-control="back"`), a step back; or (`drawer`) SERVICES opens a drawer with
- * one BACK over the part shown, each part's control a row lower than the last's. Frame `shop` opens with nothing open,
+ * one BACK over the part shown, each part's control a row lower than the last's; or (`stack`) a sheet of screens, each
+ * over the last with its own BACK in one spot. Frame `shop` opens with nothing open,
  * frame `shop-open` with SERVICES open (so the way starts at the next control).
  */
 export function chainPage(breaks: ChainBreaks = {}): string {
   return `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
   body { margin: 0; font: 16px sans-serif } button { width: 180px; min-height: 44px; margin: 4px; font: inherit; vertical-align: top }
   [data-region=fence] { position: absolute; inset: 0; overflow-y: auto; padding: 12px } .fold { max-height: 0; overflow: hidden } .gap { height: 52px }
+  [data-region=sheet] { position: absolute; left: 210px; top: 12px; width: 200px; height: 300px } .screen { position: absolute; inset: 0; background: #fff; border: 1px solid #444 }
 </style></head><body data-page-kind="service">
 <div data-region="fence"></div>
 <script>
@@ -264,7 +280,7 @@ export function chainPage(breaks: ChainBreaks = {}): string {
   const breaks = ${JSON.stringify(breaks)};
   const WAY = ${JSON.stringify((breaks.chain ?? 2) === 3 ? [["services", "SERVICES"], ["cards", "CARDS"], ["remove-card", "REMOVE A CARD"]] : [["services", "SERVICES"], ["remove-card", "REMOVE A CARD"]])};
   const k = WAY.length;
-  const fresh = (open) => ({ revision: 0, deck: [1, 2, 3], removed: null, gold: 100, open });
+  const fresh = (open) => ({ revision: 0, deck: [1, 2, 3], removed: null, gold: 100, open, dup: false });
   let state = fresh(0);
   const fence = document.querySelector("[data-region=fence]");
   const act = (key) => {
@@ -285,7 +301,7 @@ export function chainPage(breaks: ChainBreaks = {}): string {
   // back (in a drawer, it does nothing: the drawer's BACK is the way back).
   const press = (i) => {
     if (state.open > i) {
-      if (breaks.drawer !== undefined) return;
+      if (breaks.drawer !== undefined || breaks.stack !== undefined) return;
       if (breaks.actsTwiceAt === i) { state.revision++; state.gold -= 10; }
       else if (breaks.noBackAt !== i) state.open = breaks.backAll && i === k - 1 ? 0 : i;
     } else state.open = i + 1;
@@ -296,6 +312,9 @@ export function chainPage(breaks: ChainBreaks = {}): string {
   // One element for each control of the way, and the drawer's BACK, kept across draws as React keeps it; or made anew.
   const keptWay = WAY.map((_, i) => button("", {}, () => press(i)));
   const keptBack = button("BACK", { "data-control": "back" }, drawerBack);
+  // Each screen's BACK in a sheet: it takes off the top screen.
+  const screenBack = () => button("BACK", { "data-control": "back" }, () => { state.open--; draw(); });
+  const keptScreenBacks = WAY.map(screenBack);
   const way = (i) => (breaks.recreate ? button("", {}, () => press(i)) : keptWay[i]);
   const named = (b, words, name) => { b.textContent = words; b.setAttribute("data-control", name); return b; };
   const deck = () => {
@@ -305,10 +324,33 @@ export function chainPage(breaks: ChainBreaks = {}): string {
     return d;
   };
   const dead = (i) => button(WAY[i][1], { "data-control": WAY[i][0] }, () => {});
+  const dupOpens = (i) => button(WAY[i][1], { "data-control": WAY[i][0] }, () => { if (state.open === i) { state.open = i + 1; state.dup = true; draw(); } });
   const gap = () => Object.assign(document.createElement("div"), { className: "gap" });
   function draw() {
     fence.replaceChildren(button("LEAVE", { "data-action-key": "leave", "data-move-on": "leave" }, () => act("leave")));
     if (state.removed !== null) return;
+    if (state.open <= (breaks.dupNoBackAt ?? -1)) state.dup = false;
+    if (breaks.stack !== undefined) {
+      const row = document.createElement("div");
+      row.append(named(way(0), WAY[0][1], WAY[0][0]));
+      fence.append(row);
+      if (state.open === 0) return;
+      // The screens, each over the last in one place, its BACK in its head; the next control a row lower, the deck lower still.
+      const sheet = document.createElement("div");
+      sheet.setAttribute("data-region", "sheet");
+      for (let s = breaks.stack === "keep" ? 1 : state.open; s <= state.open; s++) {
+        const screen = document.createElement("div");
+        screen.className = "screen";
+        screen.style.zIndex = String(s);
+        if (breaks.noBackAt !== s - 1) screen.append(breaks.recreate ? screenBack() : keptScreenBacks[s - 1]);
+        else screen.append(gap());
+        if (s < k) screen.append(named(way(s), WAY[s][1], WAY[s][0]));
+        else screen.append(gap(), deck());
+        sheet.append(screen);
+      }
+      fence.append(sheet);
+      return;
+    }
     if (breaks.drawer !== undefined) {
       const row = document.createElement("div");
       row.append(named(way(0), WAY[0][1], WAY[0][0]));
@@ -332,11 +374,15 @@ export function chainPage(breaks: ChainBreaks = {}): string {
     for (let i = 0; i < k && i <= state.open; i++) {
       const [name, words] = WAY[i];
       const open = state.open > i;
-      const turns = open && breaks.noBackAt !== i && breaks.actsTwiceAt !== i;
+      // Opened by the second of it, which leaves what it opened with no way back.
+      const byDup = open && breaks.dupNoBackAt === i && state.dup;
+      const turns = open && breaks.noBackAt !== i && breaks.actsTwiceAt !== i && !byDup;
       const row = document.createElement("div");
       if (i === 0 && breaks.foldedFirst) row.className = "fold";
+      if (turns && breaks.shiftsBack !== undefined && state.open > i + 1) row.style.marginTop = breaks.shiftsBack + "px";
       row.append(named(way(i), turns ? "BACK" : words, turns ? "back" : name));
       if (breaks.deadDupAt === i && !open) row.append(dead(i));
+      if (breaks.dupNoBackAt === i && (!open || byDup)) row.append(dupOpens(i));
       // An opener that stays drawn once open: its way back beside it.
       if (open && breaks.actsTwiceAt === i) row.append(button("BACK", { "data-control": "back" }, () => { state.open = i; draw(); }));
       fence.append(row);

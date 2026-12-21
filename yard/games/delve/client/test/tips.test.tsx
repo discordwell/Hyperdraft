@@ -160,3 +160,24 @@ describe("every control delve draws", () => {
     expect(Object.keys(client.views.drawers)).toContain(DRAWER.stats);
   });
 });
+
+// A4 r3 fixer (2026-12-19; LN449, LN450, LN451, the owner: "We are overloading the word 'work'"): 'Work' keeps one
+// meaning, the turn's act. A4 r2's words test reads the keywords and the glyphs' titles; the discard pile's tooltip still
+// said "Cards laid and Worked". Here every scripted frame is read whole, its words and every tooltip and label on it.
+describe("every word a frame draws, its tooltips and labels among them", () => {
+  const frames = script(null).frames;
+  /** A use of the root 'work' for anything but the Work: "worked", "working", "works" in lower case, a lower "work". */
+  const other = (text: string): string[] =>
+    [...text.replace(/\b(?:Works?|WORKS?)\b/g, "").matchAll(/.{0,40}\bwork(?:ed|s|ing|er|ers)?\b.{0,40}/gi)].map((m) => m[0].replace(/\s+/g, " ").trim());
+
+  it("says 'work' for the Work alone (LN449)", () => {
+    const said = new Set<string>();
+    for (const f of frames) {
+      const markup = rendered(loaded(f), 1440, 900);
+      for (const e of elements(markup))
+        for (const [k, v] of Object.entries(e.attrs)) if (k.startsWith("data-tip") || k === "aria-label" || k === "title") for (const x of other(v)) said.add(`${k}: ${x}`);
+      for (const x of other(markup.replace(/<[^>]*>/g, " "))) said.add(`text: ${x}`);
+    }
+    expect([...said]).toEqual([]);
+  });
+});

@@ -13,6 +13,7 @@
 
 import type { Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
+import { swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -252,6 +253,10 @@ export function startDrag(opts: {
     if (dragging) measure();
     store.set(null);
     if (!dragging || s === null) return;
+    // A press that lifted the card is a drag, not a tap: the browser's click after a small one (a finger or a mouse let
+    // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
+    // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
+    swallowReleaseClick();
     const target = over(point);
     if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };

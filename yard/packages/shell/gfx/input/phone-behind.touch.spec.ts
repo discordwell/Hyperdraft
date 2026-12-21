@@ -5,7 +5,8 @@
 // nothing changed; two taps where the opener was take nothing; a list with no way back, a deck drawn where the opener
 // stood, and a way back whose action lands a moment late named; a removal two and three presses away tapped through,
 // each part backed out of by its own way back (in a drawer, its one BACK a step back at each tap), each control tapped
-// twice. The mouse's, with every break: input/behind.spec.ts.
+// twice (a sheet of screens each over the last, the ones under covered, a screen at a time). The mouse's, with every
+// break: input/behind.spec.ts.
 // Run in the phone run (loops/client.ts `phoneRun`).
 
 import type { Page } from "@playwright/test";
@@ -93,6 +94,24 @@ test("by a finger: a drawer under one BACK kept across its parts, a step back at
   expect(await revision(page)).toBe(1);
   await openChain(page, { chain: 3, noBackAt: 1, recreate: true });
   await expect(backOut(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
+});
+
+// The kit verifier of harness-via, round 2, 2026-12-21: a sheet of screens each over the last, each with its BACK in one
+// spot, the ones under left drawn and covered, failed ("the way back ... is drawn where no point of it can be pressed"),
+// and a second CARDS that opens a part with no way back passed on a game whose frames start no way part-way.
+test("by a finger: a sheet of screens each over the last, the ones under covered, backed out of a screen at a time; a screen with no BACK, and a part with none opened by a second CARDS, named", async ({ page, browserName }) => {
+  test.setTimeout(300_000);
+  const f = await finger(page, browserName);
+  const by = { kind: "touch", finger: f } as const;
+  const BACK = '[data-control="back"]';
+  await openChain(page, { chain: 3, stack: "keep" });
+  expect(await backOut(page, "removeCard:2", by)).toBe(`removeCard:2: ${SERVICES} opened ${CARDS}, and ${BACK} closed it with nothing changed; ${CARDS} opened ${OPENER}, and ${BACK} closed it with nothing changed; ${OPENER} opened ${removal(2)}, and ${BACK} closed it with nothing changed`);
+  expect(await perform(page, "removeCard:2", by)).toBe("click");
+  expect(await revision(page)).toBe(1);
+  await openChain(page, { chain: 3, stack: "keep", noBackAt: 1 });
+  await expect(backOut(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK} (the harness holds a game to that control; a press outside what opened is not enough)`);
+  await openChain(page, { chain: 3, dupNoBackAt: 1, oneFrame: true });
+  await expect(proveBehind(page, by)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} (the 2nd drawn) opened has no way back`);
 });
 
 test("by a finger: a part of the way with no way back, and a second control of the way that acts when tapped twice, named", async ({ page, browserName }) => {
