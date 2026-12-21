@@ -8,6 +8,7 @@ export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -1;
   return built;
 };
 

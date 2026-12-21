@@ -33,7 +33,7 @@ import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Lay
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { sharesOf } from "./shares.ts";
+import { lastRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
@@ -282,7 +282,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean };
+export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -296,7 +296,12 @@ export function weightOf(def: string, g: Game = game): Weight {
  * Regression (the cast-3d looker, 2026-12-20): the Thing from the Bottom, the biggest and oldest thing, kept by its role
  * alone, gave way to two Floodlight Moths and stood the smallest in the room, at 0.27 of the Beast.
  */
-export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium" || thingDataOf(g, enemy)?.cls === "keter", drawn: reachDrawn(look.figureArt(enemy)) });
+export function sizeOf(enemy: string, g: Game = game): FigureSize {
+  const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
+  const size = { scale: figureScale(key), reach: figureReach(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
+  if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "alone" };
+  return enemy === "beast_a3_scp_3125" ? { ...size, place: "alone" } : size;
+}
 
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */
 export { sharesOf };
@@ -338,7 +343,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
-  const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
+  const stand = (id: FigureId, x: number, height: number, lift = 0): Stand => ({ id, feet: { x, y: ground - lift }, height, intent: { x, y: ground - lift - height - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
@@ -346,12 +351,12 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // (`BACK_SHRINK`), the things' homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
   // and under its intent, in front of its oval, so the boss's numbers and blows read as his.
   // It takes only the room the things' lines leave over, each at least `PLATE_LEAST`, and stands smaller in less.
-  const to = win.x + w - EDGE;
+  const edge = win.x + w - EDGE;
   const asideHalf = Math.max(i.aside?.reach ?? 0, BOX_HALF);
   const asideWant = i.aside ? 2 * asideHalf * heroH * i.aside.scale * (1 - BACK_SHRINK * i.aside.lift) + GAP : 0;
-  const asideW = Math.max(0, Math.min(asideWant, to - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
+  const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
-  const from = win.x + w * ACROSS.things + asideW;
+  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 110);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -362,8 +367,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
-  const wants = i.roster.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
-  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, i.roster.map((uid) => size(uid).keep === true));
+  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
+  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
@@ -375,14 +380,24 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // What stands on the floor at some point of the fight, whoever is loose, in the cage or shut now: every home with its
   // figure and its intent over it. The fallen are laid clear of it, so they lie still all fight.
   const homes: Rect[] = [];
-  i.roster.forEach((uid, k) => {
+  for (const [uid, s] of spots) {
+    const box = boxOf(s, size(uid).reach);
+    stands.set(s.id, s);
+    homes.push(box);
+    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: box.w, h: PLATE_H });
+    things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
+  }
+  row.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
-    const lineW = Math.min(PLATE_W, share - GAP);
-    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole));
+    // Leave a second row for status chips when the crowd has to wrap them below the push.
+    const narrow = spots.size > 0 && share < PLATE_LEAST;
+    const lift = narrow && share < 118 ? 16 : 0;
+    const lineW = Math.min(PLATE_W, share - (narrow ? 3 : GAP));
+    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET - lift, w: Math.round(lineW), h: PLATE_H });
+    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - lift - ceiling - INTENT_H - 12), lift);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     stands.set(s.id, s);
@@ -395,7 +410,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     const members = i.roster.filter((uid) => group.includes(uid) && i.stands.get(uid) === "shut");
     if (members.length === 0) continue;
     cells.push(members.map(thingFigure));
-    if (members.length < 2) continue;
+    if (members.length < 2 || spots.has(members[0]!)) continue;
     const ks = members.map((uid) => i.roster.indexOf(uid));
     const side = ks.every((k, n) => n === 0 || k === ks[n - 1]! + 1);
     const first = ks[0]!;
@@ -584,7 +599,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const enemy = enemyOf.get(t.figure) ?? "";
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
-      else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
+      else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
+        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
+        if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
+        else figures.push(prop);
+      } else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
     const aside = sceneAsideOf(g, enc.case.id as string);

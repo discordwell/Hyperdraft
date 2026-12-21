@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { look } from "../art.tsx";
+import { phoneFightLayout } from "../phone/fight.tsx";
+import { PHONE_SHORT, PHONE_SIZES, meets } from "../phone/rect.tsx";
+import { thingFigure } from "../shape.tsx";
+import { figureOf } from "../skin/cast.ts";
+import { cast } from "../skin/theatre.tsx";
+import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
+
+describe("inside SCP-3125's room", () => {
+  it("uses the hand for the boss key and keeps the whole cast within the figure budget", () => {
+    expect(figureOf(look.figureArt("beast_a3_scp_3125"))).toBe("scp_3125");
+    for (const name of ["scp_3125", "portal", "spider", "door", "terminal"]) {
+      const { root } = cast(look.figureArt(`beast_a3_${name}`));
+      let vertices = 0, groups = 0;
+      root.traverse(o => {
+        if (o instanceof THREE.Group) groups++;
+        if (o instanceof THREE.Mesh) {
+          vertices += o.geometry.getAttribute("position").count;
+          expect(o.geometry.index, name).not.toBeNull();
+          expect(o.material.color, name).toBeInstanceOf(THREE.Color);
+          if (o.material.transparent) expect(o.material.depthWrite, name).toBe(false);
+        }
+      });
+      expect(vertices, name).toBeLessThanOrEqual(30_000);
+      expect(groups, name).toBeLessThanOrEqual(40);
+    }
+  });
+
+  it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_SHORT];
+    for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
+      const phone = size.w < 1024;
+      const result = boxFor(size, phone ? "phone" : "desk");
+      if (!result.ok) throw new Error("no fight box");
+      const old = [1, 2, 3, 4, 5, 6, 8], terminal = 9, portal = 10;
+      const spiders = Array.from({ length: count }, (_, k) => k + 11);
+      const roster = [...old, terminal, ...(count < 5 ? [portal] : []), ...spiders];
+      const id = (u: number) => u === terminal ? "terminal" : u === portal ? "portal" : u === 8 ? "scp_3125" : "spider";
+      const input: LayoutInput = {
+        box: result.box, framed: null, roster, sizes: new Map(roster.map(u => [u, sizeOf(`beast_a3_${id(u)}`)])),
+        stands: new Map(old.map(u => [u, "shut"])), cells: [[1, 3], [2], [4, 5], [6], [8]], fallen: [],
+      };
+      const l = phone ? phoneFightLayout(input) : layoutFrom(input);
+      const box = (uid: number) => l.things.find(t => t.uid === uid)!.box;
+      const stand = (uid: number) => l.stands.get(thingFigure(uid))!;
+      expect(l.cells).toHaveLength(5);
+      for (const uid of roster) {
+        const b = box(uid);
+        expect(b.x).toBeGreaterThanOrEqual(l.stage.x - 1);
+        expect(b.y).toBeGreaterThanOrEqual(l.stage.y - 1);
+        expect(b.x + b.w).toBeLessThanOrEqual(l.stage.x + l.stage.w + 1);
+        expect(b.y + b.h).toBeLessThanOrEqual(l.stage.y + l.stage.h + 1);
+        if (uid !== terminal) expect(meets(b, box(terminal))).toBe(false);
+      }
+      expect(stand(terminal).feet.y).toBe(l.ground);
+      if (count < 5) {
+        expect(stand(portal).feet.y).toBeLessThan(stand(spiders[0]!).feet.y);
+        expect(stand(portal).height).toBeGreaterThan(stand(terminal).height);
+      }
+      for (const uid of spiders) {
+        const plate = l.lines.get(uid)!;
+        expect(Math.abs(plate.x + plate.w / 2 - stand(uid).feet.x)).toBeLessThan(1);
+        expect(plate.y).toBeGreaterThanOrEqual(stand(uid).feet.y);
+        expect(plate.w).toBeGreaterThanOrEqual(phone ? 44 : 86);
+      }
+      if ("phone" in l) for (const uid of count < 5 ? [terminal, portal] : [terminal]) {
+        expect(l.phone.columns.find(c => c.id === thingFigure(uid))!.r).toEqual(box(uid));
+      }
+    }
+  });
+});
