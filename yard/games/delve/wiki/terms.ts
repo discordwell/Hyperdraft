@@ -384,6 +384,12 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
+/**
+ * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
+ * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
+ */
+const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.length <= 1 ? (ways[0] ?? "") : `${ways.slice(0, -1).join(", ")} or ${ways.at(-1)}`}: what each pays is on its own page.`)([...new Set(roles.makes(T.gold).map(say))]);
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
@@ -867,7 +873,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     row({

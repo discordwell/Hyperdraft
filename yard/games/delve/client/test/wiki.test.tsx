@@ -112,6 +112,18 @@ describe("the wiki's pages of delve's things", () => {
       expect(line).not.toContain(MOUNTAIN);
     }
   });
+
+  // The ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game ("each foe your noise woke pays
+  // 4 gold when you win") while the gold page said only "Fights pay gold." (delve-wiki, 2026-12-21): the page says which
+  // keepsakes pay more, each by name, so a model reads the pay as theirs.
+  it("says on the gold page which keepsakes pay more gold, each by name", () => {
+    const gold = ask.pages.find((p) => p.id === "t:gold");
+    const how = gold?.text.split("\n").find((l) => l.startsWith("To gain more gold, "));
+    expect(how, gold?.text).toBeDefined();
+    const makers = Object.values(game.content.relics).filter((r) => gold!.makes.includes(`r:${r.id}`));
+    expect(makers.length).toBeGreaterThan(0);
+    for (const r of makers) expect(how).toContain(r.name);
+  });
 });
 
 describe("the terms delve draws", () => {
