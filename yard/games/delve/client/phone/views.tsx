@@ -16,6 +16,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
@@ -336,7 +337,7 @@ function RemovalTab(props: { readonly card: DelveObs["inner"]["run"]["deck"][num
 function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; readonly k: ActionKey | null; readonly gold: number; readonly r: Rect; readonly price: Rect }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
-  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}` });
+  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   return (
     <>
@@ -368,7 +369,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
  * stands under it at rest (`removalLine`).
  */
 function PhoneRemovalOffer(props: { readonly stock: RemovalStock; readonly price: number; readonly gold: number; readonly r: Rect; readonly why: Rect | null; readonly send: Props["send"] }) {
-  const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold) });
+  const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold), ...whyMore(props.stock === "short", removalLine(props.stock, props.price, props.gold), "Take a card out") });
   return (
     <span data-removal={props.stock} style={{ display: "contents" }}>
       <UiButton control={CONTROL.remove} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={{ ...at(props.r), minHeight: TAP, padding: "0 6px", fontSize: 13, textTransform: "none", letterSpacing: "normal", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, border: "var(--stroke) dashed var(--hot)", color: props.stock === "short" ? "var(--hot)" : undefined }}>

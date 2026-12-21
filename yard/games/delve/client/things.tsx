@@ -2,6 +2,8 @@
 // the YARD kit's GRAMMAR.md): a foe's (`e:<id>`), a keepsake's (`r:<id>`), a card's (`c:<id>`), a term's (`t:<id>`), each
 // only where wiki/ask.json holds that page.
 
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
@@ -43,3 +45,11 @@ export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
 }
+
+/**
+ * A refused action's Why? on the words of the thing that refuses it (the YARD kit's design 2.5; the shell's `openWhy`):
+ * the reason the page gives, in the game's words, and the action as a player would name it; nothing where it is not
+ * refused. For a control the shell's ActionButton does not draw with a reason: a ware her gold does not reach, and her
+ * removal.
+ */
+export const whyMore = (refused: boolean, reason: string, action: string): Pick<TipWords, "more"> => (refused ? { more: { label: "Why?", go: () => openWhy(reason, action) } } : {});

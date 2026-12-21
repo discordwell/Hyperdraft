@@ -37,6 +37,7 @@ import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
@@ -1241,7 +1242,7 @@ function HostBust(props: { readonly who: Host; readonly size?: number }) {
  */
 export function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly size?: Size; readonly leaves?: boolean; readonly stock?: Stock; readonly full?: number | undefined }) {
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}` });
+  const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(props.stock === "short", props.line, `Buy ${f.said.title}`) });
   const names = useSnap().shell.settings.labels;
   const phone = useForm() === "phone";
   const size = props.small === true ? SMALL : (props.size ?? CARD);
@@ -1347,7 +1348,7 @@ type KeepsakeForSale = FenceView["relics"][number];
 function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
-  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}` });
+  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const pic = Math.round(props.size.w * 0.62);
   return (
@@ -1521,7 +1522,7 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
  * there was no reading it without taking one.
  */
 function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: number; readonly gold: number; readonly size: Size; readonly gone: CardView | null; readonly o: Observation; readonly send: Props["send"] }) {
-  const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold) });
+  const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold), ...whyMore(props.stock === "short", removalLine(props.stock, props.price, props.gold), "Take a card out") });
   const glyph = Math.round(props.size.w * 0.42);
   if (props.stock === "used" && props.gone !== null)
     return (

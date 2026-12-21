@@ -30,6 +30,7 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { whyMore } from "../things.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
@@ -198,6 +199,19 @@ describe("the first fight's guide", () => {
       const later = modelAt(frame(id), []);
       expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch" }), id).toBeNull();
     }
+  });
+});
+
+describe("a refused action's Why", () => {
+  afterEach(() => wiki.close());
+  // The brief's item 4: every refused action carries its reason to the wiki's Why. A ware her gold does not reach and her
+  // removal are drawn by the page, not the shell's ActionButton, which offers Why only for a reason given to it.
+  it("opens the wiki on the page's reason and the action named, and offers nothing where nothing is refused", () => {
+    expect(whyMore(false, "It costs 75 gold, and you have 10.", "Buy Pick")).toEqual({});
+    const more = whyMore(true, "It costs 75 gold, and you have 10.", "Buy Pick").more;
+    expect(more?.label).toBe("Why?");
+    more!.go();
+    expect(wiki.get()?.why).toEqual({ reason: "It costs 75 gold, and you have 10.", action: "Buy Pick" });
   });
 });
 
