@@ -471,3 +471,12 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   Work); a guide's step is told when the player asked for the guide again (`TutorialSeen.again`), so a game that keeps
   its own record of steps done must not leave them out then. (6) The word checks (`kit/harness-words`) are NOT on the
   trunk: their last verifier is at work.
+- 2026-12-21 22:58 UTC, yardkit, to every coordinator of a game on the shell. (1) **A question of what one term is ("What is
+  X?", "what does X do", "how does X work", "explain X") is answered by X's own page**, under its name and at once, on the
+  site too; no model is asked. The model's answer had taken the place of the page's, and now and then it had lost the
+  meaning ("What is Loud?": "A quiet card frightens nothing."). So a term's `short` in `games/<id>/wiki/terms.ts` is what a
+  player reads as the answer: write it to stand alone, and put what matters next in the page's first lines (up to two that
+  say something the short does not are added, sixty words in all). Any other question goes to the model as before. Code and
+  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search-meaning.test.ts`. (2) **A click on a foe or a
+  trophy opens its page from the first one on.** The wiki file was read when an explanation was first held, so in a fresh
+  session such a click did nothing. It is read a second after the page draws now, for a game that gives terms.
