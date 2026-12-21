@@ -3746,3 +3746,14 @@ Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
 - **Breaking a thing without terrifying it is a state worth playing
   for.** Today the answer is always the same: keep a calm card, usually
   a Defend, for the end of the turn.
+
+### 5.74 The spiders' numbers, in fives (2026-12-21)
+
+> maybe each spider has 125 health, does 25 damage (increasing by 5 each
+> tick), and has 55 anomaly cage strength?
+
+Said about 04:35 UTC. An example ("maybe"): the fives are the point,
+the sizes are tuned on Hard.
+
+- **Each spider**: 125 health, an attack of 25 that grows by 5 each
+  turn, and 55 to cage.
