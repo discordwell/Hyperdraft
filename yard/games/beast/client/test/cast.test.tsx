@@ -25,9 +25,7 @@ const ENEMIES = Object.keys(game.content.enemies);
  * art tables (art/tables.ts), stand as the fallback figure until the Mac builds each from that list; G1 (LN706, LN708)
  * gives each a figure of its own, and takes it off this list. Nothing else may stand as the stand-in.
  */
-const AWAITING_FIGURE: readonly string[] = [
-  "beast_a3_scp_035",
-];
+const AWAITING_FIGURE: readonly string[] = [];
 const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
 
 /** The Scenes that act (a pattern of their own), by name: none since A4 r3 (LN696: the Doorman is fought at the gate). */
