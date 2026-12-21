@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-21T11:42:44.669Z",
+  "at": "2026-12-21T13:18:44.473Z",
   "machine": {
     "mechanicsHash": "79036ad0c5292e06",
     "contentHash": "2c63e7aca54d07ab",
-    "commit": "dd5f5bcb4b7e",
-    "load": 10.14
+    "commit": "5a4ab93c2f03",
+    "load": 48.42
   },
   "plan": {
     "source": "yard/games/only-skating/bible/plan.ts",
@@ -192,7 +192,8 @@
     {
       "check": "art.screens",
       "state": "fail",
-      "examined": 0,
+      "examined": 235,
+      "value": 2.16,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -200,19 +201,579 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [
         {
-          "code": "verdict.nothing-examined",
-          "path": "art.screens",
-          "message": "nothing examined: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90",
-          "row": null,
+          "code": "art.screens",
+          "path": "boss-1024x768.png",
+          "message": "figure band 13.6% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 7.0 under their feet (rows 622 to 880)",
+          "row": "L57",
           "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1280x720.png",
+          "message": "figure band 11.7% edges, over the accepted screens' 11.4% at 1280 wide: 5.3 points where the figures stand (rows 430 to 602), 6.4 under their feet (rows 602 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1440x900.png",
+          "message": "figure band 12.0% edges, over the accepted screens' 11.2% at 1440 wide: 7.4 points where the figures stand (rows 430 to 639), 4.6 under their feet (rows 639 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1920x1080.png",
+          "message": "figure band 10.9% edges, over the accepted screens' 10.5% at 1920 wide: 6.6 points where the figures stand (rows 430 to 629), 4.3 under their feet (rows 629 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-2560x1440.png",
+          "message": "figure band 11.1% edges, over the accepted screens' 10.7% at 2560 wide: 6.4 points where the figures stand (rows 430 to 628), 4.7 under their feet (rows 628 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1024x768.png",
+          "message": "strong colour 4.1% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1280x720.png",
+          "message": "holds 3.63 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1280x720.png",
+          "message": "strong colour 3.4% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1440x900.png",
+          "message": "strong colour 4.3% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1920x1080.png",
+          "message": "holds 3.80 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-1920x1080.png",
+          "message": "strong colour 3.9% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "home-2560x1440.png",
+          "message": "strong colour 3.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1024x768.png",
+          "message": "figure band 15.4% edges, over the accepted screens' 12.1% at 1024 wide: 5.8 points where the figures stand (rows 430 to 615), 9.7 under their feet (rows 615 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1280x720.png",
+          "message": "figure band 15.5% edges, over the accepted screens' 11.4% at 1280 wide: 5.3 points where the figures stand (rows 430 to 596), 10.2 under their feet (rows 596 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1280x720.png",
+          "message": "strong colour 6.6% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1440x900.png",
+          "message": "figure band 14.6% edges, over the accepted screens' 11.2% at 1440 wide: 6.6 points where the figures stand (rows 430 to 632), 8.0 under their feet (rows 632 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1440x900.png",
+          "message": "strong colour 6.6% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1920x1080.png",
+          "message": "figure band 14.2% edges, over the accepted screens' 10.5% at 1920 wide: 6.3 points where the figures stand (rows 430 to 623), 7.9 under their feet (rows 623 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-1920x1080.png",
+          "message": "strong colour 5.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-2560x1440.png",
+          "message": "figure band 14.4% edges, over the accepted screens' 10.7% at 2560 wide: 6.3 points where the figures stand (rows 430 to 623), 8.2 under their feet (rows 623 to 880)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "last-2560x1440.png",
+          "message": "strong colour 5.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1024x768.png",
+          "message": "holds 2.49 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1024x768.png",
+          "message": "strong colour 1.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1280x720.png",
+          "message": "holds 2.16 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1280x720.png",
+          "message": "strong colour 1.6% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1440x900.png",
+          "message": "holds 2.22 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1440x900.png",
+          "message": "strong colour 1.6% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1920x1080.png",
+          "message": "holds 2.38 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-1920x1080.png",
+          "message": "strong colour 1.5% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-2560x1440.png",
+          "message": "holds 2.39 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "offer-2560x1440.png",
+          "message": "strong colour 1.5% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1024x768.png",
+          "message": "holds 2.50 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1024x768.png",
+          "message": "figure band 12.5% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1024x768.png",
+          "message": "strong colour 1.0% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1280x720.png",
+          "message": "holds 2.52 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1280x720.png",
+          "message": "strong colour 0.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1440x900.png",
+          "message": "holds 2.42 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1440x900.png",
+          "message": "strong colour 0.8% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1920x1080.png",
+          "message": "holds 2.42 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1920x1080.png",
+          "message": "strong colour 0.7% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-2560x1440.png",
+          "message": "holds 2.41 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-2560x1440.png",
+          "message": "strong colour 0.7% of the screen, under 6.9%, the least of the picked style's own kept screens (vigil)",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-1024x768.png",
+          "message": "holds 2.35 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-1280x720.png",
+          "message": "holds 2.31 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-1440x900.png",
+          "message": "holds 2.30 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-1920x1080.png",
+          "message": "holds 2.28 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2-1024x768.png",
+          "message": "holds 1.46 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2-1280x720.png",
+          "message": "holds 1.35 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2-1440x900.png",
+          "message": "holds 1.31 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2-1920x1080.png",
+          "message": "holds 1.33 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2-2560x1440.png",
+          "message": "holds 1.33 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-down-2560x1440.png",
+          "message": "holds 2.27 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-1024x768.png",
+          "message": "holds 1.68 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-1280x720.png",
+          "message": "holds 1.66 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-1440x900.png",
+          "message": "holds 1.63 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-1920x1080.png",
+          "message": "holds 1.64 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2-1024x768.png",
+          "message": "holds 1.68 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2-1280x720.png",
+          "message": "holds 1.66 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2-1440x900.png",
+          "message": "holds 1.63 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2-1920x1080.png",
+          "message": "holds 1.64 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2-2560x1440.png",
+          "message": "holds 1.65 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-2560x1440.png",
+          "message": "holds 1.65 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-3-1024x768.png",
+          "message": "holds 1.68 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-3-1280x720.png",
+          "message": "holds 1.66 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-3-1440x900.png",
+          "message": "holds 1.63 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-3-1920x1080.png",
+          "message": "holds 1.64 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-3-2560x1440.png",
+          "message": "holds 1.65 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-4-1024x768.png",
+          "message": "holds 1.68 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-4-1280x720.png",
+          "message": "holds 1.66 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-4-1440x900.png",
+          "message": "holds 1.63 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-4-1920x1080.png",
+          "message": "holds 1.64 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-4-2560x1440.png",
+          "message": "holds 1.65 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-5-1024x768.png",
+          "message": "holds 1.46 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-5-1280x720.png",
+          "message": "holds 1.35 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-5-1440x900.png",
+          "message": "holds 1.31 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-5-1920x1080.png",
+          "message": "holds 1.33 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/ending-secret-5-2560x1440.png",
+          "message": "holds 1.33 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-2560x1440.png",
+          "message": "holds 2.56 hues, under 2.58, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/scene-a1-late-1024x768.png",
+          "message": "figure band 22.5% edges, over the accepted scenes' 22.2% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/scene-a1-late-2-1024x768.png",
+          "message": "figure band 22.5% edges, over the accepted scenes' 22.2% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens-tool",
+          "path": "yard/games/only-skating/art/screens.ts",
+          "message": "the screens tool on screens/home-1024x768.png, screens/home-1280x720.png, screens/home-1440x900.png, screens/home-1920x1080.png, screens/home-2560x1440.png and 10 more: stage: the game's 3D stage did not draw (no WebGL2 in the browser), so the screen shows the 2D fallback",
+          "row": null,
+          "fix": "make the game's screens tool pass on this build: from yard/, `node games/only-skating/art/screens.ts` composes the screens again and prints each problem under its picture"
         }
       ],
-      "evidence": "nothing examined: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90"
+      "evidence": "only-skating's composed screens (final/vigil/screens)\npictures: 235 in the batch\nreferences: docs/yard/only-skating/style/references.json (the game's, named by its manifest's art)\nscreens: 35 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 6.9% (the picked style's own kept screens); 25 of 35 out: fail\n  boss-1024x768.png: 4.87 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 17.3%\n  boss-1280x720.png: 5.36 hues, figure band 11.7% at 1280 wide (line 11.4%), strong colour 13.6%\n  boss-1440x900.png: 5.05 hues, figure band 12.0% at 1440 wide (line 11.2%), strong colour 15.8%\n  boss-1920x1080.png: 5.07 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 14.1%\n  boss-2560x1440.png: 5.06 hues, figure band 11.1% at 2560 wide (line 10.7%), strong colour 14.0%\n  fight-1024x768.png: 3.88 hues, figure band 11.6% at 1024 wide (line 12.1%), strong colour 18.3%\n  fight-1280x720.png: 3.90 hues, figure band 9.7% at 1280 wide (line 11.4%), strong colour 15.6%\n  fight-1440x900.png: 3.88 hues, figure band 10.0% at 1440 wide (line 11.2%), strong colour 18.1%\n  fight-1920x1080.png: 3.88 hues, figure band 9.1% at 1920 wide (line 10.5%), strong colour 16.3%\n  fight-2560x1440.png: 3.86 hues, figure band 9.2% at 2560 wide (line 10.7%), strong colour 16.3%\n  hard-1024x768.png: 4.10 hues, figure band 10.1% at 1024 wide (line 12.1%), strong colour 15.7%\n  hard-1280x720.png: 4.54 hues, figure band 8.5% at 1280 wide (line 11.4%), strong colour 13.7%\n  hard-1440x900.png: 4.31 hues, figure band 8.8% at 1440 wide (line 11.2%), strong colour 15.7%\n  hard-1920x1080.png: 4.34 hues, figure band 8.2% at 1920 wide (line 10.5%), strong colour 14.1%\n  hard-2560x1440.png: 4.31 hues, figure band 8.2% at 2560 wide (line 10.7%), strong colour 14.0%\n  home-1024x768.png: 3.83 hues, figure band 7.5% at 1024 wide (line 12.1%), strong colour 4.1%\n  home-1280x720.png: 3.63 hues, figure band 7.1% at 1280 wide (line 11.4%), strong colour 3.4%\n  home-1440x900.png: 3.93 hues, figure band 5.9% at 1440 wide (line 11.2%), strong colour 4.3%\n  home-1920x1080.png: 3.80 hues, figure band 5.9% at 1920 wide (line 10.5%), strong colour 3.9%\n  home-2560x1440.png: 3.83 hues, figure band 6.0% at 2560 wide (line 10.7%), strong colour 3.8%\n  last-1024x768.png: 6.26 hues, figure band 15.4% at 1024 wide (line 12.1%), strong colour 7.5%\n  last-1280x720.png: 6.29 hues, figure band 15.5% at 1280 wide (line 11.4%), strong colour 6.6%\n  last-1440x900.png: 6.29 hues, figure band 14.6% at 1440 wide (line 11.2%), strong colour 6.6%\n  last-1920x1080.png: 6.27 hues, figure band 14.2% at 1920 wide (line 10.5%), strong colour 5.8%\n  last-2560x1440.png: 6.26 hues, figure band 14.4% at 2560 wide (line 10.7%), strong colour 5.8%\n  offer-1024x768.png: 2.49 hues, figure band 1.0% at 1024 wide (line 12.1%), strong colour 1.8%\n  offer-1280x720.png: 2.16 hues, figure band 3.2% at 1280 wide (line 11.4%), strong colour 1.6%\n  offer-1440x900.png: 2.22 hues, figure band 1.0% at 1440 wide (line 11.2%), strong colour 1.6%\n  offer-1920x1080.png: 2.38 hues, figure band 1.5% at 1920 wide (line 10.5%), strong colour 1.5%\n  offer-2560x1440.png: 2.39 hues, figure band 1.6% at 2560 wide (line 10.7%), strong colour 1.5%\n  run-1024x768.png: 2.50 hues, figure band 12.5% at 1024 wide (line 12.1%), strong colour 1.0%\n  run-1280x720.png: 2.52 hues, figure band 11.1% at 1280 wide (line 11.4%), strong colour 0.8%\n  run-1440x900.png: 2.42 hues, figure band 10.6% at 1440 wide (line 11.2%), strong colour 0.8%\n  run-1920x1080.png: 2.42 hues, figure band 9.3% at 1920 wide (line 10.5%), strong colour 0.7%\n  run-2560x1440.png: 2.41 hues, figure band 9.4% at 2560 wide (line 10.7%), strong colour 0.7%\nscenes: 200 scenes, hues at least 2.58 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 38 of 200 out: fail\n  scenes/ending-down-1024x768.png: 2.35 hues, figure band 5.8% at 1024 wide, strong colour 5.3%\n  scenes/ending-down-1280x720.png: 2.31 hues, figure band 6.2% at 1280 wide, strong colour 6.3%\n  scenes/ending-down-1440x900.png: 2.30 hues, figure band 6.3% at 1440 wide, strong colour 6.5%\n  scenes/ending-down-1920x1080.png: 2.28 hues, figure band 5.6% at 1920 wide, strong colour 5.8%\n  scenes/ending-down-2-1024x768.png: 1.46 hues, figure band 1.0% at 1024 wide, strong colour 0.8%\n  scenes/ending-down-2-1280x720.png: 1.35 hues, figure band 0.9% at 1280 wide, strong colour 0.9%\n  scenes/ending-down-2-1440x900.png: 1.31 hues, figure band 0.9% at 1440 wide, strong colour 0.9%\n  scenes/ending-down-2-1920x1080.png: 1.33 hues, figure band 0.6% at 1920 wide, strong colour 0.9%\n  scenes/ending-down-2-2560x1440.png: 1.33 hues, figure band 0.7% at 2560 wide, strong colour 0.9%\n  scenes/ending-down-2560x1440.png: 2.27 hues, figure band 5.7% at 2560 wide, strong colour 5.8%\n  scenes/ending-secret-1024x768.png: 1.68 hues, figure band 5.1% at 1024 wide, strong colour 5.4%\n  scenes/ending-secret-1280x720.png: 1.66 hues, figure band 5.2% at 1280 wide, strong colour 6.4%\n  scenes/ending-secret-1440x900.png: 1.63 hues, figure band 5.2% at 1440 wide, strong colour 6.6%\n  scenes/ending-secret-1920x1080.png: 1.64 hues, figure band 4.6% at 1920 wide, strong colour 5.9%\n  scenes/ending-secret-2-1024x768.png: 1.68 hues, figure band 5.1% at 1024 wide, strong colour 5.4%\n  scenes/ending-secret-2-1280x720.png: 1.66 hues, figure band 5.3% at 1280 wide, strong colour 6.4%\n  scenes/ending-secret-2-1440x900.png: 1.63 hues, figure band 5.2% at 1440 wide, strong colour 6.6%\n  scenes/ending-secret-2-1920x1080.png: 1.64 hues, figure band 4.6% at 1920 wide, strong colour 5.9%\n  scenes/ending-secret-2-2560x1440.png: 1.65 hues, figure band 4.7% at 2560 wide, strong colour 5.9%\n  scenes/ending-secret-2560x1440.png: 1.65 hues, figure band 4.7% at 2560 wide, strong colour 5.9%\n  scenes/ending-secret-3-1024x768.png: 1.68 hues, figure band 5.1% at 1024 wide, strong colour 5.4%\n  scenes/ending-secret-3-1280x720.png: 1.66 hues, figure band 5.2% at 1280 wide, strong colour 6.4%\n  scenes/ending-secret-3-1440x900.png: 1.63 hues, figure band 5.2% at 1440 wide, strong colour 6.6%\n  scenes/ending-secret-3-1920x1080.png: 1.64 hues, figure band 4.6% at 1920 wide, strong colour 5.9%\n  scenes/ending-secret-3-2560x1440.png: 1.65 hues, figure band 4.7% at 2560 wide, strong colour 5.9%\n  scenes/ending-secret-4-1024x768.png: 1.68 hues, figure band 5.1% at 1024 wide, strong colour 5.4%\n  scenes/ending-secret-4-1280x720.png: 1.66 hues, figure band 5.1% at 1280 wide, strong colour 6.4%\n  scenes/ending-secret-4-1440x900.png: 1.63 hues, figure band 5.2% at 1440 wide, strong colour 6.6%\n  scenes/ending-secret-4-1920x1080.png: 1.64 hues, figure band 4.6% at 1920 wide, strong colour 5.9%\n  scenes/ending-secret-4-2560x1440.png: 1.65 hues, figure band 4.7% at 2560 wide, strong colour 5.9%\n  scenes/ending-secret-5-1024x768.png: 1.46 hues, figure band 1.0% at 1024 wide, strong colour 0.8%\n  scenes/ending-secret-5-1280x720.png: 1.35 hues, figure band 0.9% at 1280 wide, strong colour 0.9%\n  scenes/ending-secret-5-1440x900.png: 1.31 hues, figure band 0.9% at 1440 wide, strong colour 0.9%\n  scenes/ending-secret-5-1920x1080.png: 1.33 hues, figure band 0.6% at 1920 wide, strong colour 0.9%\n  scenes/ending-secret-5-2560x1440.png: 1.33 hues, figure band 0.7% at 2560 wide, strong colour 0.9%\n  scenes/intro-1-1024x768.png: 2.72 hues, figure band 11.9% at 1024 wide, strong colour 3.8%\n  scenes/intro-1-1280x720.png: 2.74 hues, figure band 8.9% at 1280 wide, strong colour 2.8%\n  scenes/intro-1-1440x900.png: 2.59 hues, figure band 10.5% at 1440 wide, strong colour 3.6%\n  scenes/intro-1-1920x1080.png: 2.63 hues, figure band 10.2% at 1920 wide, strong colour 3.3%\n  scenes/intro-1-2560x1440.png: 2.56 hues, figure band 10.1% at 2560 wide, strong colour 3.2%\n  scenes/intro-2-1024x768.png: 7.89 hues, figure band 14.1% at 1024 wide, strong colour 3.0%\n  scenes/intro-2-1280x720.png: 7.88 hues, figure band 12.3% at 1280 wide, strong colour 2.2%\n  scenes/intro-2-1440x900.png: 7.82 hues, figure band 14.4% at 1440 wide, strong colour 2.9%\n  scenes/intro-2-1920x1080.png: 7.76 hues, figure band 13.1% at 1920 wide, strong colour 2.6%\n  scenes/intro-2-2560x1440.png: 7.82 hues, figure band 13.1% at 2560 wide, strong colour 2.6%\n  scenes/intro-3-1024x768.png: 4.62 hues, figure band 12.4% at 1024 wide, strong colour 2.1%\n  scenes/intro-3-1280x720.png: 4.44 hues, figure band 11.0% at 1280 wide, strong colour 1.6%\n  scenes/intro-3-1440x900.png: 4.51 hues, figure band 12.5% at 1440 wide, strong colour 2.1%\n  scenes/intro-3-1920x1080.png: 4.55 hues, figure band 11.3% at 1920 wide, strong colour 1.9%\n  scenes/intro-3-2560x1440.png: 4.32 hues, figure band 11.4% at 2560 wide, strong colour 1.8%\n  scenes/scene-a1-home-1024x768.png: 5.28 hues, figure band 14.4% at 1024 wide, strong colour 8.7%\n  scenes/scene-a1-home-1280x720.png: 5.20 hues, figure band 14.7% at 1280 wide, strong colour 10.3%\n  scenes/scene-a1-home-1440x900.png: 5.16 hues, figure band 16.1% at 1440 wide, strong colour 10.5%\n  scenes/scene-a1-home-1920x1080.png: 5.15 hues, figure band 14.3% at 1920 wide, strong colour 9.5%\n  scenes/scene-a1-home-2-1024x768.png: 5.28 hues, figure band 14.4% at 1024 wide, strong colour 8.7%\n  scenes/scene-a1-home-2-1280x720.png: 5.20 hues, figure band 15.0% at 1280 wide, strong colour 10.3%\n  scenes/scene-a1-home-2-1440x900.png: 5.16 hues, figure band 16.1% at 1440 wide, strong colour 10.5%\n  scenes/scene-a1-home-2-1920x1080.png: 5.17 hues, figure band 14.3% at 1920 wide, strong colour 9.5%\n  scenes/scene-a1-home-2-2560x1440.png: 5.16 hues, figure band 14.3% at 2560 wide, strong colour 9.5%\n  scenes/scene-a1-home-2560x1440.png: 5.16 hues, figure band 14.4% at 2560 wide, strong colour 9.5%\n  scenes/scene-a1-home-3-1024x768.png: 5.28 hues, figure band 14.4% at 1024 wide, strong colour 8.7%\n  scenes/scene-a1-home-3-1280x720.png: 5.20 hues, figure band 14.6% at 1280 wide, strong colour 10.3%\n  scenes/scene-a1-home-3-1440x900.png: 5.16 hues, figure band 16.1% at 1440 wide, strong colour 10.5%\n  scenes/scene-a1-home-3-1920x1080.png: 5.17 hues, figure band 14.3% at 1920 wide, strong colour 9.5%\n  scenes/scene-a1-home-3-2560x1440.png: 5.16 hues, figure band 14.3% at 2560 wide, strong colour 9.5%\n  scenes/scene-a1-late-1024x768.png: 7.01 hues, figure band 22.5% at 1024 wide, strong colour 5.8%\n  scenes/scene-a1-late-1280x720.png: 6.86 hues, figure band 21.5% at 1280 wide, strong colour 6.4%\n  scenes/scene-a1-late-1440x900.png: 6.98 hues, figure band 23.1% at 1440 wide, strong colour 6.7%\n  scenes/scene-a1-late-1920x1080.png: 6.97 hues, figure band 21.3% at 1920 wide, strong colour 6.0%\n  scenes/scene-a1-late-2-1024x768.png: 7.01 hues, figure band 22.5% at 1024 wide, strong colour 5.8%\n  scenes/scene-a1-late-2-1280x720.png: 6.86 hues, figure band 21.2% at 1280 wide, strong colour 6.4%\n  scenes/scene-a1-late-2-1440x900.png: 6.99 hues, figure band 23.1% at 1440 wide, strong colour 6.7%\n  scenes/scene-a1-late-2-1920x1080.png: 6.97 hues, figure band 21.3% at 1920 wide, strong colour 6.0%\n  scenes/scene-a1-late-2-2560x1440.png: 6.95 hues, figure band 21.4% at 2560 wide, strong colour 6.0%\n  scenes/scene-a1-late-2560x1440.png: 6.95 hues, figure band 21.4% at 2560 wide, strong colour 6.0%\n  scenes/scene-a1-mid-1024x768.png: 4.09 hues, figure band 9.6% at 1024 wide, strong colour 7.3%\n  scenes/scene-a1-mid-1280x720.png: 4.16 hues, figure band 10.4% at 1280 wide, strong colour 7.5%\n  scenes/scene-a1-mid-1440x900.png: 3.99 hues, figure band 11.1% at 1440 wide, strong colour 8.7%\n  scenes/scene-a1-mid-1920x1080.png: 4.02 hues, figure band 10.2% at 1920 wide, strong colour 7.8%\n  scenes/scene-a1-mid-2-1024x768.png: 4.09 hues, figure band 9.6% at 1024 wide, strong colour 7.3%\n  scenes/scene-a1-mid-2-1280x720.png: 4.16 hues, figure band 10.2% at 1280 wide, strong colour 7.5%\n  scenes/scene-a1-mid-2-1440x900.png: 3.99 hues, figure band 11.1% at 1440 wide, strong colour 8.7%\n  scenes/scene-a1-mid-2-1920x1080.png: 4.02 hues, figure band 10.2% at 1920 wide, strong colour 7.8%\n  scenes/scene-a1-mid-2-2560x1440.png: 4.02 hues, figure band 10.1% at 2560 wide, strong colour 7.8%\n  scenes/scene-a1-mid-2560x1440.png: 4.02 hues, figure band 10.1% at 2560 wide, strong colour 7.8%\n  scenes/scene-a2-home-1024x768.png: 6.22 hues, figure band 14.9% at 1024 wide, strong colour 3.5%\n  scenes/scene-a2-home-1280x720.png: 6.00 hues, figure band 15.1% at 1280 wide, strong colour 4.0%\n  scenes/scene-a2-home-1440x900.png: 5.99 hues, figure band 16.1% at 1440 wide, strong colour 4.2%\n  scenes/scene-a2-home-1920x1080.png: 5.96 hues, figure band 14.9% at 1920 wide, strong colour 3.7%\n  scenes/scene-a2-home-2-1024x768.png: 6.22 hues, figure band 14.9% at 1024 wide, strong colour 3.5%\n  scenes/scene-a2-home-2-1280x720.png: 6.00 hues, figure band 15.1% at 1280 wide, strong colour 4.0%\n  scenes/scene-a2-home-2-1440x900.png: 5.99 hues, figure band 16.1% at 1440 wide, strong colour 4.2%\n  scenes/scene-a2-home-2-1920x1080.png: 5.96 hues, figure band 14.9% at 1920 wide, strong colour 3.7%\n  scenes/scene-a2-home-2-2560x1440.png: 5.89 hues, figure band 14.9% at 2560 wide, strong colour 3.7%\n  scenes/scene-a2-home-2560x1440.png: 5.91 hues, figure band 14.9% at 2560 wide, strong colour 3.7%\n  scenes/scene-a2-home-3-1024x768.png: 6.22 hues, figure band 14.9% at 1024 wide, strong colour 3.5%\n  scenes/scene-a2-home-3-1280x720.png: 6.00 hues, figure band 14.8% at 1280 wide, strong colour 4.0%\n  scenes/scene-a2-home-3-1440x900.png: 5.99 hues, figure band 16.1% at 1440 wide, strong colour 4.2%\n  scenes/scene-a2-home-3-1920x1080.png: 5.96 hues, figure band 14.9% at 1920 wide, strong colour 3.7%\n  scenes/scene-a2-home-3-2560x1440.png: 5.89 hues, figure band 14.9% at 2560 wide, strong colour 3.7%\n  scenes/scene-a2-late-1024x768.png: 5.01 hues, figure band 14.7% at 1024 wide, strong colour 5.5%\n  scenes/scene-a2-late-1280x720.png: 4.83 hues, figure band 15.0% at 1280 wide, strong colour 6.4%\n  scenes/scene-a2-late-1440x900.png: 4.84 hues, figure band 16.2% at 1440 wide, strong colour 6.7%\n  scenes/scene-a2-late-1920x1080.png: 4.76 hues, figure band 15.2% at 1920 wide, strong colour 5.9%\n  scenes/scene-a2-late-2-1024x768.png: 5.01 hues, figure band 14.7% at 1024 wide, strong colour 5.5%\n  scenes/scene-a2-late-2-1280x720.png: 4.83 hues, figure band 15.0% at 1280 wide, strong colour 6.4%\n  scenes/scene-a2-late-2-1440x900.png: 4.84 hues, figure band 16.2% at 1440 wide, strong colour 6.7%\n  scenes/scene-a2-late-2-1920x1080.png: 4.76 hues, figure band 15.2% at 1920 wide, strong colour 5.9%\n  scenes/scene-a2-late-2-2560x1440.png: 4.79 hues, figure band 15.3% at 2560 wide, strong colour 5.9%\n  scenes/scene-a2-late-2560x1440.png: 4.79 hues, figure band 15.3% at 2560 wide, strong colour 5.9%\n  scenes/scene-a2-mid-1024x768.png: 7.24 hues, figure band 16.2% at 1024 wide, strong colour 7.4%\n  scenes/scene-a2-mid-1280x720.png: 7.32 hues, figure band 15.3% at 1280 wide, strong colour 8.4%\n  scenes/scene-a2-mid-1440x900.png: 7.11 hues, figure band 16.4% at 1440 wide, strong colour 8.9%\n  scenes/scene-a2-mid-1920x1080.png: 7.17 hues, figure band 15.8% at 1920 wide, strong colour 8.0%\n  scenes/scene-a2-mid-2-1024x768.png: 7.24 hues, figure band 16.2% at 1024 wide, strong colour 7.4%\n  scenes/scene-a2-mid-2-1280x720.png: 7.32 hues, figure band 15.3% at 1280 wide, strong colour 8.4%\n  scenes/scene-a2-mid-2-1440x900.png: 7.11 hues, figure band 16.4% at 1440 wide, strong colour 8.9%\n  scenes/scene-a2-mid-2-1920x1080.png: 7.17 hues, figure band 15.8% at 1920 wide, strong colour 8.0%\n  scenes/scene-a2-mid-2-2560x1440.png: 7.15 hues, figure band 15.9% at 2560 wide, strong colour 8.0%\n  scenes/scene-a2-mid-2560x1440.png: 7.13 hues, figure band 15.9% at 2560 wide, strong colour 8.0%\n  scenes/scene-a3-home-1024x768.png: 7.10 hues, figure band 15.9% at 1024 wide, strong colour 4.9%\n  scenes/scene-a3-home-1280x720.png: 6.86 hues, figure band 15.3% at 1280 wide, strong colour 5.5%\n  scenes/scene-a3-home-1440x900.png: 6.79 hues, figure band 16.4% at 1440 wide, strong colour 5.7%\n  scenes/scene-a3-home-1920x1080.png: 6.61 hues, figure band 15.1% at 1920 wide, strong colour 5.0%\n  scenes/scene-a3-home-2-1024x768.png: 7.10 hues, figure band 15.9% at 1024 wide, strong colour 4.9%\n  scenes/scene-a3-home-2-1280x720.png: 6.85 hues, figure band 15.3% at 1280 wide, strong colour 5.5%\n  scenes/scene-a3-home-2-1440x900.png: 6.79 hues, figure band 16.4% at 1440 wide, strong colour 5.7%\n  scenes/scene-a3-home-2-1920x1080.png: 6.61 hues, figure band 15.1% at 1920 wide, strong colour 5.0%\n  scenes/scene-a3-home-2-2560x1440.png: 6.59 hues, figure band 15.2% at 2560 wide, strong colour 5.1%\n  scenes/scene-a3-home-2560x1440.png: 6.61 hues, figure band 15.2% at 2560 wide, strong colour 5.1%\n  scenes/scene-a3-home-3-1024x768.png: 7.10 hues, figure band 15.9% at 1024 wide, strong colour 4.9%\n  scenes/scene-a3-home-3-1280x720.png: 6.85 hues, figure band 15.2% at 1280 wide, strong colour 5.5%\n  scenes/scene-a3-home-3-1440x900.png: 6.79 hues, figure band 16.4% at 1440 wide, strong colour 5.7%\n  scenes/scene-a3-home-3-1920x1080.png: 6.61 hues, figure band 15.1% at 1920 wide, strong colour 5.0%\n  scenes/scene-a3-home-3-2560x1440.png: 6.59 hues, figure band 15.2% at 2560 wide, strong colour 5.1%\n  scenes/scene-a3-late-1024x768.png: 3.84 hues, figure band 15.6% at 1024 wide, strong colour 6.3%\n  scenes/scene-a3-late-1280x720.png: 4.09 hues, figure band 16.7% at 1280 wide, strong colour 6.3%\n  scenes/scene-a3-late-1440x900.png: 3.73 hues, figure band 17.7% at 1440 wide, strong colour 7.3%\n  scenes/scene-a3-late-1920x1080.png: 3.76 hues, figure band 16.5% at 1920 wide, strong colour 6.5%\n  scenes/scene-a3-late-2-1024x768.png: 3.84 hues, figure band 15.6% at 1024 wide, strong colour 6.3%\n  scenes/scene-a3-late-2-1280x720.png: 4.09 hues, figure band 16.6% at 1280 wide, strong colour 6.3%\n  scenes/scene-a3-late-2-1440x900.png: 3.74 hues, figure band 17.7% at 1440 wide, strong colour 7.3%\n  scenes/scene-a3-late-2-1920x1080.png: 3.76 hues, figure band 16.5% at 1920 wide, strong colour 6.5%\n  scenes/scene-a3-late-2-2560x1440.png: 3.75 hues, figure band 16.5% at 2560 wide, strong colour 6.5%\n  scenes/scene-a3-late-2560x1440.png: 3.75 hues, figure band 16.6% at 2560 wide, strong colour 6.5%\n  scenes/scene-a3-late-3-1024x768.png: 3.84 hues, figure band 15.6% at 1024 wide, strong colour 6.3%\n  scenes/scene-a3-late-3-1280x720.png: 4.09 hues, figure band 16.4% at 1280 wide, strong colour 6.3%\n  scenes/scene-a3-late-3-1440x900.png: 3.74 hues, figure band 17.7% at 1440 wide, strong colour 7.3%\n  scenes/scene-a3-late-3-1920x1080.png: 3.76 hues, figure band 16.5% at 1920 wide, strong colour 6.5%\n  scenes/scene-a3-late-3-2560x1440.png: 3.75 hues, figure band 16.5% at 2560 wide, strong colour 6.5%\n  scenes/scene-a3-mid-1024x768.png: 3.22 hues, figure band 12.2% at 1024 wide, strong colour 7.6%\n  scenes/scene-a3-mid-1280x720.png: 3.34 hues, figure band 12.3% at 1280 wide, strong colour 7.5%\n  scenes/scene-a3-mid-1440x900.png: 3.15 hues, figure band 13.3% at 1440 wide, strong colour 8.9%\n  scenes/scene-a3-mid-1920x1080.png: 3.13 hues, figure band 12.3% at 1920 wide, strong colour 8.0%\n  scenes/scene-a3-mid-2560x1440.png: 3.12 hues, figure band 12.2% at 2560 wide, strong colour 8.0%\n  scenes/seam-1-1024x768.png: 4.38 hues, figure band 21.8% at 1024 wide, strong colour 2.8%\n  scenes/seam-1-1280x720.png: 4.32 hues, figure band 20.6% at 1280 wide, strong colour 2.9%\n  scenes/seam-1-1440x900.png: 4.26 hues, figure band 22.4% at 1440 wide, strong colour 3.0%\n  scenes/seam-1-1920x1080.png: 4.24 hues, figure band 20.5% at 1920 wide, strong colour 2.7%\n  scenes/seam-1-2-1024x768.png: 4.38 hues, figure band 21.8% at 1024 wide, strong colour 2.8%\n  scenes/seam-1-2-1280x720.png: 4.32 hues, figure band 20.5% at 1280 wide, strong colour 2.9%\n  scenes/seam-1-2-1440x900.png: 4.26 hues, figure band 22.4% at 1440 wide, strong colour 3.0%\n  scenes/seam-1-2-1920x1080.png: 4.24 hues, figure band 20.5% at 1920 wide, strong colour 2.7%\n  scenes/seam-1-2-2560x1440.png: 4.32 hues, figure band 20.4% at 2560 wide, strong colour 2.7%\n  scenes/seam-1-2560x1440.png: 4.32 hues, figure band 20.4% at 2560 wide, strong colour 2.7%\n  scenes/seam-1-3-1024x768.png: 3.12 hues, figure band 2.0% at 1024 wide, strong colour 0.3%\n  scenes/seam-1-3-1280x720.png: 2.82 hues, figure band 2.0% at 1280 wide, strong colour 0.3%\n  scenes/seam-1-3-1440x900.png: 3.20 hues, figure band 3.4% at 1440 wide, strong colour 0.3%\n  scenes/seam-1-3-1920x1080.png: 2.81 hues, figure band 3.7% at 1920 wide, strong colour 0.2%\n  scenes/seam-1-3-2560x1440.png: 2.81 hues, figure band 3.6% at 2560 wide, strong colour 0.2%\n  scenes/seam-1-4-1024x768.png: 6.28 hues, figure band 14.1% at 1024 wide, strong colour 5.1%\n  scenes/seam-1-4-1280x720.png: 6.16 hues, figure band 13.5% at 1280 wide, strong colour 5.9%\n  scenes/seam-1-4-1440x900.png: 6.25 hues, figure band 14.5% at 1440 wide, strong colour 6.1%\n  scenes/seam-1-4-1920x1080.png: 6.08 hues, figure band 13.6% at 1920 wide, strong colour 5.5%\n  scenes/seam-1-4-2560x1440.png: 6.14 hues, figure band 13.6% at 2560 wide, strong colour 5.5%\n  scenes/seam-1-5-1024x768.png: 6.28 hues, figure band 14.1% at 1024 wide, strong colour 5.1%\n  scenes/seam-1-5-1280x720.png: 6.16 hues, figure band 13.3% at 1280 wide, strong colour 5.9%\n  scenes/seam-1-5-1440x900.png: 6.25 hues, figure band 14.5% at 1440 wide, strong colour 6.1%\n  scenes/seam-1-5-1920x1080.png: 6.08 hues, figure band 13.6% at 1920 wide, strong colour 5.5%\n  scenes/seam-1-5-2560x1440.png: 6.14 hues, figure band 13.6% at 2560 wide, strong colour 5.5%\n  scenes/seam-2-1024x768.png: 4.70 hues, figure band 14.9% at 1024 wide, strong colour 6.5%\n  scenes/seam-2-1280x720.png: 4.61 hues, figure band 14.7% at 1280 wide, strong colour 7.5%\n  scenes/seam-2-1440x900.png: 4.61 hues, figure band 16.0% at 1440 wide, strong colour 7.8%\n  scenes/seam-2-1920x1080.png: 4.53 hues, figure band 14.8% at 1920 wide, strong colour 6.9%\n  scenes/seam-2-2-1024x768.png: 4.70 hues, figure band 14.9% at 1024 wide, strong colour 6.5%\n  scenes/seam-2-2-1280x720.png: 4.61 hues, figure band 14.6% at 1280 wide, strong colour 7.5%\n  scenes/seam-2-2-1440x900.png: 4.61 hues, figure band 16.0% at 1440 wide, strong colour 7.8%\n  scenes/seam-2-2-1920x1080.png: 4.53 hues, figure band 14.8% at 1920 wide, strong colour 6.9%\n  scenes/seam-2-2-2560x1440.png: 4.50 hues, figure band 14.8% at 2560 wide, strong colour 6.9%\n  scenes/seam-2-2560x1440.png: 4.50 hues, figure band 14.8% at 2560 wide, strong colour 6.9%\n  scenes/seam-2-3-1024x768.png: 3.11 hues, figure band 1.5% at 1024 wide, strong colour 1.0%\n  scenes/seam-2-3-1280x720.png: 2.82 hues, figure band 1.5% at 1280 wide, strong colour 1.0%\n  scenes/seam-2-3-1440x900.png: 2.67 hues, figure band 2.4% at 1440 wide, strong colour 1.1%\n  scenes/seam-2-3-1920x1080.png: 2.62 hues, figure band 2.1% at 1920 wide, strong colour 1.0%\n  scenes/seam-2-3-2560x1440.png: 2.76 hues, figure band 2.0% at 2560 wide, strong colour 1.0%\n  scenes/seam-2-4-1024x768.png: 3.90 hues, figure band 19.0% at 1024 wide, strong colour 11.8%\n  scenes/seam-2-4-1280x720.png: 3.77 hues, figure band 18.9% at 1280 wide, strong colour 12.1%\n  scenes/seam-2-4-1440x900.png: 3.77 hues, figure band 20.6% at 1440 wide, strong colour 14.0%\n  scenes/seam-2-4-1920x1080.png: 3.73 hues, figure band 19.1% at 1920 wide, strong colour 12.4%\n  scenes/seam-2-4-2560x1440.png: 3.74 hues, figure band 19.1% at 2560 wide, strong colour 12.4%\nthe screens tool (yard/games/only-skating/art/screens.ts) composed them from this build and failed rules of its own; its last lines:\n      scenes/seam-2-3-1920x1080: lead blue 50.5%, bands of 5% or more emerald azure blue, red plus orange 0.0%, near-black 63.1%\n      scenes/seam-2-3-2560x1440: lead blue 48.4%, bands of 5% or more emerald azure blue, red plus orange 0.0%, near-black 62.8%\n      scenes/seam-2-4-1024x768: lead azure 50.0%, bands of 5% or more yellow azure blue, red plus orange 0.4%, near-black 50.8%\n      scenes/seam-2-4-1280x720: lead azure 53.3%, bands of 5% or more yellow azure blue, red plus orange 0.5%, near-black 50.6%\n      scenes/seam-2-4-1440x900: lead azure 50.9%, bands of 5% or more yellow azure blue, red plus orange 0.5%, near-black 45.8%\n      scenes/seam-2-4-1920x1080: lead azure 51.6%, bands of 5% or more yellow azure blue, red plus orange 0.4%, near-black 51.4%\n      scenes/seam-2-4-2560x1440: lead azure 51.3%, bands of 5% or more yellow azure blue, red plus orange 0.5%, near-black 51.3%\n    LN314: home-1024x768.png: figure band 7.5% at 1024 wide, the accepted screens' busy line 12.1%: under"
     },
     {
       "check": "content.card-words",
@@ -226,8 +787,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "120 card faces read (every card at tiers 0 to 1); the longest 26 words; 0 over 40"
@@ -243,8 +804,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "evidence": "only-skating's bible and audio name no source to credit"
     },
@@ -259,8 +820,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "49353 pages: 60 card kinds in 45 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -276,8 +837,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "entries": [],
       "evidence": "60 card kinds read from the engine's words, 52 played by the chassis's own play; 60 card kinds drawn, 52 with their place once the turn has ended; no look-alike pair"
@@ -293,8 +854,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "49353 pages: 60 card kinds in 45 places, each in hand, laid or played, and offered, at two sizes; 179695 claims read, 179695 held to the engine's step, 0 not, 0 unread"
@@ -310,8 +871,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -326,8 +887,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "evidence": "10157 runs of words from yard/games/only-skating/bible, yard/games/only-skating/content, yard/games/only-skating/wiki, yard/games/only-skating/client, held to 540 rows of docs/yard/only-skating/research: no hit"
     },
@@ -342,11 +903,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 40 pages drawn with Names on read too; allowed on 2 pages: a control scrolled out of view inside a scroller that ends inside the window: action:removeCard:# (6)"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 40 pages drawn with Names on read too; allowed on 2 pages: a control scrolled out of view inside a scroller that ends inside the window: action:removeCard:# (6)"
     },
     {
       "check": "screen.covered",
@@ -359,11 +920,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "entries": [],
-      "evidence": "775 pages, client build 9cb23bb2fc90, walker 2ed8e261a837; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "775 pages, client build 9f35d37ba44a, walker 2ed8e261a837; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -376,11 +937,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 775 pages drawn on the shell: 0 dress parts and 300 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 775 pages drawn on the shell: 0 dress parts and 300 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -393,11 +954,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 455 fight pages read; the least tallest figure stands 21.2% of its screen's height (the line 20.8%)"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 455 fight pages read; the least tallest figure stands 21.2% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -410,11 +971,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 1450 intent chips and 165 status chips read"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 1450 intent chips and 165 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -427,11 +988,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 0 cards in reach read under a pending choice; 1860 cards in reach read on a play turn, the least shown 1"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 0 cards in reach read under a pending choice; 1860 cards in reach read on a play turn, the least shown 1"
     },
     {
       "check": "screen.harder-way",
@@ -444,11 +1005,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 150 pages offer ways on; a harder way on 5 of them"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 150 pages offer ways on; a harder way on 5 of them"
     },
     {
       "check": "screen.installed-card-seen",
@@ -461,11 +1022,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 380 fight pages state where their cards are; 0 cards stand on a board; 115 pages held at a step's moment, not read: they draw the replay part way"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 380 fight pages state where their cards are; 0 cards stand on a board; 115 pages held at a step's moment, not read: they draw the replay part way"
     },
     {
       "check": "screen.intro-pictured",
@@ -478,11 +1039,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; the intro: 3 screens; words a screen 1: 12, 2: 22, 3: 15"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; the intro: 3 screens; words a screen 1: 12, 2: 22, 3: 15"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -495,11 +1056,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 155 run pages declare the act's map; 3235 stops ahead read, 0 of them hidden on purpose (shown as unknown)"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 155 run pages declare the act's map; 3235 stops ahead read, 0 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.money-always-shown",
@@ -512,11 +1073,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 705 pages of a run hold money"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 705 pages of a run hold money"
     },
     {
       "check": "screen.pending-choice",
@@ -529,11 +1090,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (495), 1BraceGain 5 Block. (Brace) (180), 1Ollie+6 to the line. (Ollie) (75), 2540+6 to the line. Three spins. (540) (25), 3900+8 to the line. Four spins. (900) (15), 0One Foot+2 to the line. A Hands. (One Foot) (5), 1360+5 to the line. Two spins. (360) (5), 1Hang On+3 to the line. Two Hands. (Hang On) (5), Brass Kicktail 250 (Brass Kicktail: 250 coin) (5), Cracked Deck 300 (Cracked Deck: 300 coin) (5), Patchwork Deck 300 (Patchwork Deck: 300 coin) (5), PebbleHard puts it in your deck, and not (Pebble) (5)"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (495), 1BraceGain 5 Block. (Brace) (180), 1Ollie+6 to the line. (Ollie) (75), 2540+6 to the line. Three spins. (540) (25), 3900+8 to the line. Four spins. (900) (15), 0One Foot+2 to the line. A Hands. (One Foot) (5), 1360+5 to the line. Two spins. (360) (5), 1Hang On+3 to the line. Two Hands. (Hang On) (5), Brass Kicktail 250 (Brass Kicktail: 250 coin) (5), Cracked Deck 300 (Cracked Deck: 300 coin) (5), Patchwork Deck 300 (Patchwork Deck: 300 coin) (5), PebbleHard puts it in your deck, and not (Pebble) (5)"
     },
     {
       "check": "screen.phone-fits",
@@ -546,8 +1107,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [
         {
@@ -1614,8 +2175,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "620 phone pages (155 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 3be12ba7c006; no fault; 620 pages read for titles and hover rules; 120 anchors opened by a finger on 49 pages, each kind of anchor drawn on a frame at rest once; 35 kinds of anchor left untried, past the pass's most tries: words Sand; words Unbending Captain; words Act #: Private Collection; words Sign here; words Velvet; words Bailiff on the Rails; words The Kick's Bailiff; words Dues; ..."
@@ -1631,8 +2192,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "620 phone pages (155 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 3be12ba7c006; no fault; 11983 press areas read"
@@ -1648,8 +2209,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "evidence": "620 phone pages (155 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 3be12ba7c006; no fault; 8 pages turned upright and back (title, newRun, fight, reward, run, rest, service, ending)"
@@ -1665,11 +2226,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "8 screens, 3582 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-21T11:26:48.376Z, client build 9cb23bb2fc90; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "8 screens, 3889 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-21T13:06:49.479Z, client build 9f35d37ba44a; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -1682,11 +2243,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 14 scenes declared by row and at the acts' seams; 105 pages play one, 105 of them draw it"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 14 scenes declared by row and at the acts' seams; 105 pages play one, 105 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -1699,11 +2260,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; the faintest text 6.51:1 (\"they hurt you. wouldn't \", stash @1024x768) against a floor of 2.5:1; 4409 of 30771 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; the faintest text 6.51:1 (\"they hurt you. wouldn't \", stash @1024x768) against a floor of 2.5:1; 4409 of 30771 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -1716,11 +2277,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; the smallest text by size: 1024x768 9 px (floor 8), 1280x720 8.44 px (floor 7.5), 1440x900 11 px (floor 8), 1920x1080 13.2 px (floor 9.5), 2560x1440 17.6 px (floor 13); with Names on (40 pages): 1024x768 11 px, 1280x720 10.31 px, 1440x900 11 px, 1920x1080 13.2 px, 2560x1440 17.6 px"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; the smallest text by size: 1024x768 9 px (floor 8), 1280x720 8.44 px (floor 7.5), 1440x900 11 px (floor 8), 1920x1080 13.2 px (floor 9.5), 2560x1440 17.6 px (floor 13); with Names on (40 pages): 1024x768 11 px, 1280x720 10.31 px, 1440x900 11 px, 1920x1080 13.2 px, 2560x1440 17.6 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -1733,11 +2294,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 7078 controls read on 775 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 7078 controls read on 775 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -1750,11 +2311,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 660 pages: 1220 figures and 3130 controls with an action held to the state; 0 pages whose facts say nothing of the state; 115 pages held at a step's moment, read at their step's end"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 660 pages: 1220 figures and 3130 controls with an action held to the state; 0 pages whose facts say nothing of the state; 115 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -1767,8 +2328,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "entries": [
         {
@@ -1817,7 +2378,7 @@
           "path": "scene-a2-home-2 @2560x1440: 51 words on scene:2 over 48: ACT No Man's Land Fight Stash Rest Shop Hard fight Boss Spin Grind Hands Flip Wheels Nibs CONTINUE I asked the dark gods to make me"
         }
       ],
-      "evidence": "775 pages, client build 9cb23bb2fc90, walker 2ed8e261a837; 15 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "775 pages, client build 9f35d37ba44a, walker 2ed8e261a837; 15 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -1830,11 +2391,11 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
-      "evidence": "775 pages (155 frames at 5 sizes), client build 9cb23bb2fc90, walker 2ed8e261a837; no fault; 455 fight pages, the most words at rest 16 against 30"
+      "evidence": "775 pages (155 frames at 5 sizes), client build 9f35d37ba44a, walker 2ed8e261a837; no fault; 455 fight pages, the most words at rest 16 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -1847,8 +2408,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "2c63e7aca54d07ab",
-        "commit": "dd5f5bcb4b7e",
-        "load": 10.14
+        "commit": "5a4ab93c2f03",
+        "load": 48.42
       },
       "faults": [],
       "entries": [
@@ -2795,7 +3356,7 @@
           "path": "scene:a3.closing: \"Leave it. This one stays.\" (a line of the story, spoken, Lord Alabaster): no verdict: 0 trusted readers answered it as it stands"
         }
       ],
-      "evidence": "457 lines on the route (155 recorded pages at 1440x900, client build 9cb23bb2fc90, walker 2ed8e261a837; the telling, on one dealt run (seed 1): 37 scenes), 457 in the sample; 259 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, codex@2b54d02759, claude-sonnet@9b9e38a4d3); 198 not passed, 116 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+      "evidence": "457 lines on the route (155 recorded pages at 1440x900, client build 9f35d37ba44a, walker 2ed8e261a837; the telling, on one dealt run (seed 1): 37 scenes), 457 in the sample; 259 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, codex@2b54d02759, claude-sonnet@9b9e38a4d3); 198 not passed, 116 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],

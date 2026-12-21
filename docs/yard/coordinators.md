@@ -55,6 +55,19 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
   shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
 
+## A second machine on a trunk numbers its notes under its own name
+
+Found 2026-12-21: the Mac and the machine on Boat both work on `yard-trunk`, and between two pushes each gave a late
+note the id LN749, for different games. One trunk had one block of note numbers (`yard/harness/ledger/blocks.ts`).
+
+- A machine that shares a trunk with another names itself in its own `lanes.json` (in the folder every worktree
+  shares, `<git common dir>/yard/lanes.json`): `"notes": "<name>"`. `yard/harness/ledger/blocks.json` gives that name
+  a first number, as it gives a trunk one. The machine on Boat is `yard-trunk@boat`, from LN6001. The Mac names
+  nothing and keeps the trunk's block.
+- LN749 stands as it is on both sides: each note is cited in its own game's files, so neither is numbered again.
+  `yard/harness/ledger/clashes-kept.json` lists it, and the ledger's check passes that one clash and no other.
+- Each machine pushes the trunk after every advance that writes a run's record, and merges the remote's first.
+
 ## From yardkit
 
 - 2026-12-19 01:55 UTC, to the trunk and pelagic. What is coming from `yard-kit`, so nothing surprises a lane:

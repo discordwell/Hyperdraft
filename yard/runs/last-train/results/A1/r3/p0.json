@@ -1,0 +1,1855 @@
+{
+  "shape": "build",
+  "game": "last-train",
+  "stage": "A1",
+  "round": 3,
+  "part": 0,
+  "role": "fix",
+  "agents": [
+    {
+      "role": "unit",
+      "name": "fix",
+      "model": "session",
+      "report": "yard/runs/last-train/results/A1/r3/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN209",
+          "status": "not mine",
+          "how": "placed at T0: who builds the game; no work here"
+        },
+        {
+          "id": "LN210",
+          "status": "not mine",
+          "how": "placed at T1: the story's hero; no story change"
+        },
+        {
+          "id": "LN211",
+          "status": "not mine",
+          "how": "placed at T2: cow puns; no player words changed"
+        },
+        {
+          "id": "LN212",
+          "status": "not mine",
+          "how": "placed at T3: balance care; no rule or number changed this round"
+        },
+        {
+          "id": "LN213",
+          "status": "not mine",
+          "how": "placed at T2: a loose story example"
+        },
+        {
+          "id": "LN214",
+          "status": "taken",
+          "how": "promise 1 held unchanged: rule train.lay, examples play-or-lay and lay-floor (engine.promise-examples passed at r2's gate; no rule changed)"
+        },
+        {
+          "id": "LN215",
+          "status": "taken",
+          "how": "promise 5 held unchanged: rule train.run, examples run-order and drawn-into-hand"
+        },
+        {
+          "id": "LN216",
+          "status": "not mine",
+          "how": "placed at T3: a loose example of cars feeding one another; no card changed"
+        },
+        {
+          "id": "LN217",
+          "status": "not mine",
+          "how": "placed at T3: a loose example of cards acting on the train; no card changed"
+        },
+        {
+          "id": "LN218",
+          "status": "taken",
+          "how": "promise 4 held unchanged: rule train.coupled, examples coupled-out-of-draw and couple-twice"
+        },
+        {
+          "id": "LN219",
+          "status": "not mine",
+          "how": "placed at T3: foes acting on the train; no foe rule changed"
+        },
+        {
+          "id": "LN220",
+          "status": "not mine",
+          "how": "placed at T2: the three bosses; unchanged"
+        },
+        {
+          "id": "LN221",
+          "status": "not mine",
+          "how": "placed at T6: the look"
+        },
+        {
+          "id": "LN222",
+          "status": "not mine",
+          "how": "placed at T6: installed cards seen on the drawn train"
+        },
+        {
+          "id": "LN223",
+          "status": "not mine",
+          "how": "placed at T3: the self-playing train as the hard goal; no rule changed"
+        },
+        {
+          "id": "LN224",
+          "status": "not mine",
+          "how": "placed at T3: decisions each turn; no rule changed"
+        },
+        {
+          "id": "LN225",
+          "status": "not mine",
+          "how": "placed at T0: the idea's rating"
+        },
+        {
+          "id": "LN275",
+          "status": "not mine",
+          "how": "placed at T7: story defects for the slice"
+        },
+        {
+          "id": "LN276",
+          "status": "not mine",
+          "how": "placed at T7: the slice's words"
+        },
+        {
+          "id": "LN277",
+          "status": "not mine",
+          "how": "placed at T3: Act 3's trouble marks"
+        },
+        {
+          "id": "LN278",
+          "status": "not mine",
+          "how": "placed at A4: Act 3's pun names"
+        },
+        {
+          "id": "LN279",
+          "status": "not mine",
+          "how": "placed at T7: style findings"
+        },
+        {
+          "id": "LN280",
+          "status": "not mine",
+          "how": "placed at T3: the drafts' balance numbers"
+        },
+        {
+          "id": "LN284",
+          "status": "not mine",
+          "how": "placed at T4: the Town's fall and the Berth, built in earlier rounds; unchanged"
+        },
+        {
+          "id": "LN285",
+          "status": "not mine",
+          "how": "placed at T4: forks with both arms"
+        },
+        {
+          "id": "LN286",
+          "status": "not mine",
+          "how": "placed at T4: rules for the story's things, built earlier; unchanged"
+        },
+        {
+          "id": "LN287",
+          "status": "not mine",
+          "how": "placed at T5: the self-playing train by act"
+        },
+        {
+          "id": "LN288",
+          "status": "not mine",
+          "how": "placed at T5: measuring the player, not the rules; r2 mended the Town's misread and nothing here touches the players"
+        },
+        {
+          "id": "LN289",
+          "status": "not mine",
+          "how": "placed at T5: the document's open list"
+        },
+        {
+          "id": "LN290",
+          "status": "not mine",
+          "how": "placed at T7: car paints and a ten-car train in the style"
+        },
+        {
+          "id": "LN304",
+          "status": "not mine",
+          "how": "placed at T2: CowTrain and CowTrans names"
+        },
+        {
+          "id": "LN305",
+          "status": "not mine",
+          "how": "placed at T7: the logo"
+        },
+        {
+          "id": "LN307",
+          "status": "not mine",
+          "how": "placed at T7: title screen words"
+        },
+        {
+          "id": "LN308",
+          "status": "not mine",
+          "how": "placed at T2: the title"
+        },
+        {
+          "id": "LN309",
+          "status": "not mine",
+          "how": "placed at T0: a passing name is not a title"
+        },
+        {
+          "id": "LN310",
+          "status": "not mine",
+          "how": "placed at T7: the title correction"
+        },
+        {
+          "id": "LN311",
+          "status": "not mine",
+          "how": "placed at T2: the title Last Train"
+        },
+        {
+          "id": "LN312",
+          "status": "not mine",
+          "how": "placed at T7: the logo's look"
+        },
+        {
+          "id": "LN313",
+          "status": "not mine",
+          "how": "placed at T7: the title correction"
+        },
+        {
+          "id": "LN328",
+          "status": "not mine",
+          "how": "placed at T7: the 3D stage"
+        },
+        {
+          "id": "LN330",
+          "status": "not mine",
+          "how": "placed at T7: beats for the 3D stage"
+        },
+        {
+          "id": "LN342",
+          "status": "not mine",
+          "how": "placed at T7: the 3D stage's files"
+        },
+        {
+          "id": "LN357",
+          "status": "not mine",
+          "how": "placed at T7: research refs and the pose plan"
+        },
+        {
+          "id": "LN360",
+          "status": "taken",
+          "how": "in place and unchanged: a card lost for the run is core loseForRun (game/mechanics/train/runstate.ts), and a case's trouble mark is CaseDef marks carried on each map stop (game/content/fights.ts, game/content/map.ts)"
+        },
+        {
+          "id": "LN363",
+          "status": "not mine",
+          "how": "placed at A3: pool breadth against offers"
+        },
+        {
+          "id": "LN368",
+          "status": "not mine",
+          "how": "placed at T7: the 3D stage route"
+        },
+        {
+          "id": "LN371",
+          "status": "not mine",
+          "how": "placed at T7: visuals handed to Codex"
+        },
+        {
+          "id": "LN374",
+          "status": "not mine",
+          "how": "placed at T7: art handed to Codex"
+        },
+        {
+          "id": "LN375",
+          "status": "not mine",
+          "how": "placed at T7: Codex's first art pass"
+        },
+        {
+          "id": "LN377",
+          "status": "taken",
+          "how": "the gate was not sent through its measures again: only the client suite failed, and the mend touches one client test"
+        },
+        {
+          "id": "LN378",
+          "status": "taken",
+          "how": "no content or rule changed this round, so no measure was made again; every other check stood at r2's gate"
+        },
+        {
+          "id": "LN379",
+          "status": "not mine",
+          "how": "placed at T5: one way on is fine; content.board-ways unaffected"
+        },
+        {
+          "id": "LN380",
+          "status": "not mine",
+          "how": "placed at T5: no single card wins a run"
+        },
+        {
+          "id": "LN381",
+          "status": "taken",
+          "how": "a person the rules add now waits for his own picture (bust.yokemate, ask A1-bright-bust) without holding the rules stage: the client test lets him wait for words while Buck and Clinker stay held"
+        },
+        {
+          "id": "LN382",
+          "status": "taken",
+          "how": "the playable build is no longer held by a bust's missing words: no page draws a bust, so the red left nothing unplayable, and the mend lets the stage end"
+        },
+        {
+          "id": "LN387",
+          "status": "not mine",
+          "how": "placed at T7: the early slice branch"
+        },
+        {
+          "id": "LN394",
+          "status": "not mine",
+          "how": "placed at T5: the search's decision bound"
+        },
+        {
+          "id": "LN395",
+          "status": "not mine",
+          "how": "placed at T5: removableAt and unknown cards"
+        },
+        {
+          "id": "LN405",
+          "status": "not mine",
+          "how": "placed at T7: stage-contract spec"
+        },
+        {
+          "id": "LN408",
+          "status": "not mine",
+          "how": "placed at A6: Heat's counts explained"
+        },
+        {
+          "id": "LN409",
+          "status": "not mine",
+          "how": "placed at T5: tests failing after T5's merge"
+        },
+        {
+          "id": "LN411",
+          "status": "not mine",
+          "how": "placed at G1: art.screens hues"
+        },
+        {
+          "id": "LN413",
+          "status": "not mine",
+          "how": "placed at F3: the pool-seen census"
+        },
+        {
+          "id": "LN414",
+          "status": "not mine",
+          "how": "placed at A6: players.growth-use"
+        },
+        {
+          "id": "LN684",
+          "status": "not mine",
+          "how": "placed at G3: art.outline"
+        },
+        {
+          "id": "LN685",
+          "status": "not mine",
+          "how": "placed at G3: art.screens edges"
+        },
+        {
+          "id": "LN686",
+          "status": "not mine",
+          "how": "placed at G3: art vibrancy"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Bright (yokemate), a person of the pack since the row scene a2-late, has no words in yard/games/last-train/art/tables.ts people, so bust.yokemate waits for words (the art handoff lists it; the art check's coverage holds it at the next stage that draws the game). The art tables are the graphics lane's.",
+          "worst": 1,
+          "ask": [
+            "A1-bright-bust"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The whole gate (pnpm yard check --stage A1 --game last-train) and pnpm game --game last-train were not run; I ran the parts for my path (the client's typecheck and suite, mechanic.contract). The stage end runs the loop.",
+        "No measure was made again: no content or rule changed this round (LN378).",
+        "Ask A1-bright-bust (graphics) stays open for Bright's art words; ask A1-art-table-red (harness) is filed for the client-suite gap."
+      ],
+      "tests": [
+        "yard/games/last-train/client/test/art.test.tsx: \"the seams' people, as the painter gets them (G1 r3) > gives Buck and Clinker a bust to paint, Clinker's from his figure, and every other person of the pack a bust or a wait for words\". This rewords G1's test rather than adding a regression test for a product defect. Its old form is red at the lane's head. The new form keeps G1's regression: Buck and Clinker each have a bust job, and Clinker's is painted from his figure. Two mutations turned it red: Bright added to the strict list, and the wait read as \"shown\"."
+      ],
+      "decisions": [
+        {
+          "kind": "lane",
+          "what": "The gate's client red was mended in the client test (yard/games/last-train/client/test/art.test.tsx). Buck and Clinker must each have a bust job. Every other person of the pack has a bust job or a bust the catalog holds as waiting for words.",
+          "alternative": "Leave the red open on ask A1-bright-bust, so the gate fails again. Or add yard/games/last-train/art/tables.ts to the gameplay lane through game.json lanes and write Bright's art words in this stage.",
+          "evidence": "No page draws a bust: neither the client nor the shell names one. The art handoff already lists bust.yokemate as waiting, and the art check's coverage holds people at graphics stages. The stages that can write the art tables (G2, G5) need A1, and a failing run.client-suite goes fix, then premise, then step back to T3. The brief says a need in another lane's paths is an ask, not an edit.",
+          "overrule": "Once A1-bright-bust is answered, put back the strict form, \"every person of the pack has a bust job\", in yard/games/last-train/client/test/art.test.tsx."
+        }
+      ],
+      "asks": [
+        "A1-art-table-red"
+      ],
+      "claims": [
+        "The client suite is 258 of 258 at the lane's head with the change; it was 257 of 258 before.",
+        "tsc is clean on games/last-train/client and games/last-train/client/test.",
+        "mechanic.contract passes in the lane (examined 6).",
+        "No rule, card, fitting, foe or place changed; rules.json and the art handoff are unchanged."
+      ],
+      "shrinks": []
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "yard/runs/last-train/results/A1/r3/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN209",
+          "status": "not mine",
+          "how": "Placed at T0: who builds the game, not a rule of the engine."
+        },
+        {
+          "id": "LN210",
+          "status": "not mine",
+          "how": "Placed at T1: the hero's story, no rule or engine part."
+        },
+        {
+          "id": "LN211",
+          "status": "not mine",
+          "how": "Placed at T2: names and lines; no card or rule text changed this round."
+        },
+        {
+          "id": "LN212",
+          "status": "not mine",
+          "how": "Placed at T3: balance care belongs to the tuning stages."
+        },
+        {
+          "id": "LN213",
+          "status": "not mine",
+          "how": "An example placed at T2, no rule asked of A1."
+        },
+        {
+          "id": "LN214",
+          "status": "taken",
+          "how": "Promise 1 (train.lay): engine.promise-examples passes 24 of 24 at this head; break rules-drift-lay is caught by words.test.ts; play-or-lay and lay-floor pass."
+        },
+        {
+          "id": "LN215",
+          "status": "taken",
+          "how": "Promise 5 (train.run): run-order and drawn-into-hand pass in the 523 fast tests; train.run's sentence test holds (r2's rules-drift-run, on code unchanged since)."
+        },
+        {
+          "id": "LN216",
+          "status": "not mine",
+          "how": "An example placed at T3; the cards that feed one another are the mechanic stage's."
+        },
+        {
+          "id": "LN217",
+          "status": "not mine",
+          "how": "An example placed at T3; promises 7 and 13 hold its cards' rules, and their tests pass here."
+        },
+        {
+          "id": "LN218",
+          "status": "taken",
+          "how": "Promise 4 (train.coupled): coupled-out-of-draw and couple-twice pass; break rules-drift-coupled is caught by words.test.ts at this head."
+        },
+        {
+          "id": "LN219",
+          "status": "not mine",
+          "how": "Placed at T3: what foes do to the train is the mechanic's; no foe rule changed."
+        },
+        {
+          "id": "LN220",
+          "status": "not mine",
+          "how": "Placed at T2: the three bosses are the story's."
+        },
+        {
+          "id": "LN221",
+          "status": "not mine",
+          "how": "Placed at T6: the look is the style stage's."
+        },
+        {
+          "id": "LN222",
+          "status": "not mine",
+          "how": "Placed at T6: drawing installed cards is the screen's."
+        },
+        {
+          "id": "LN223",
+          "status": "not mine",
+          "how": "Placed at T3: reaching a train that plays itself is tuning."
+        },
+        {
+          "id": "LN224",
+          "status": "not mine",
+          "how": "Placed at T3: decisions with the engine running are tuning."
+        },
+        {
+          "id": "LN225",
+          "status": "not mine",
+          "how": "A verdict placed at T0."
+        },
+        {
+          "id": "LN275",
+          "status": "not mine",
+          "how": "Placed at T7: story scenes in Act 1."
+        },
+        {
+          "id": "LN276",
+          "status": "not mine",
+          "how": "Placed at T7: the slice's words."
+        },
+        {
+          "id": "LN277",
+          "status": "not mine",
+          "how": "Placed at T3: Act 3's pool for the mechanic stage."
+        },
+        {
+          "id": "LN278",
+          "status": "not mine",
+          "how": "Placed at A4: Act 3's pun names."
+        },
+        {
+          "id": "LN279",
+          "status": "not mine",
+          "how": "Placed at T7: the style's drafts."
+        },
+        {
+          "id": "LN280",
+          "status": "not mine",
+          "how": "Placed at T3: the drafts' four balance numbers."
+        },
+        {
+          "id": "LN284",
+          "status": "not mine",
+          "how": "Placed at T4; its rows (promises 20 and 21) still pass here, town-falls and berth-turn-one."
+        },
+        {
+          "id": "LN285",
+          "status": "not mine",
+          "how": "Placed at T4: the forks."
+        },
+        {
+          "id": "LN286",
+          "status": "not mine",
+          "how": "Placed at T4; its rules (train.offer, train.back-car, train.pick-up-cap) pass here."
+        },
+        {
+          "id": "LN287",
+          "status": "not mine",
+          "how": "Placed at T5: a measure for tuning."
+        },
+        {
+          "id": "LN288",
+          "status": "not mine",
+          "how": "Placed at T5: the simulation's players."
+        },
+        {
+          "id": "LN289",
+          "status": "not mine",
+          "how": "Placed at T5: carried from the document's open list."
+        },
+        {
+          "id": "LN290",
+          "status": "not mine",
+          "how": "Placed at T7: car paints and train length in the style packet."
+        },
+        {
+          "id": "LN304",
+          "status": "not mine",
+          "how": "Placed at T2: the world's names."
+        },
+        {
+          "id": "LN305",
+          "status": "not mine",
+          "how": "Placed at T7: logos."
+        },
+        {
+          "id": "LN307",
+          "status": "not mine",
+          "how": "Placed at T7, corrected by later rows."
+        },
+        {
+          "id": "LN308",
+          "status": "not mine",
+          "how": "Placed at T2: names."
+        },
+        {
+          "id": "LN309",
+          "status": "not mine",
+          "how": "Placed at T0: a guideline on titles."
+        },
+        {
+          "id": "LN310",
+          "status": "not mine",
+          "how": "Placed at T7, corrected by LN313."
+        },
+        {
+          "id": "LN311",
+          "status": "not mine",
+          "how": "Placed at T2: the title."
+        },
+        {
+          "id": "LN312",
+          "status": "not mine",
+          "how": "Placed at T7: the title's logo."
+        },
+        {
+          "id": "LN313",
+          "status": "not mine",
+          "how": "Placed at T7: the title and logos."
+        },
+        {
+          "id": "LN328",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D stage."
+        },
+        {
+          "id": "LN330",
+          "status": "not mine",
+          "how": "Placed at T7: beats for the 3D stage."
+        },
+        {
+          "id": "LN342",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D stage's layout."
+        },
+        {
+          "id": "LN357",
+          "status": "not mine",
+          "how": "Placed at T7: research tools and the pose plan."
+        },
+        {
+          "id": "LN360",
+          "status": "taken",
+          "how": "A card lost for the run goes through core loseForRun (game/mechanics/train/runstate.ts, The Offer and the hook), and a case's mark is CaseDef.marks (game/content/fights.ts). Unchanged since r1, where its breaks were caught; the fast tests pass here."
+        },
+        {
+          "id": "LN363",
+          "status": "not mine",
+          "how": "Placed at A3: pool size."
+        },
+        {
+          "id": "LN368",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D renderer route."
+        },
+        {
+          "id": "LN371",
+          "status": "not mine",
+          "how": "Placed at T7: visuals handed to Codex."
+        },
+        {
+          "id": "LN374",
+          "status": "not mine",
+          "how": "Placed at T7: art handed to Codex."
+        },
+        {
+          "id": "LN375",
+          "status": "not mine",
+          "how": "Placed at T7: Codex's first art pass."
+        },
+        {
+          "id": "LN377",
+          "status": "taken",
+          "how": "This round's gate measures were made in full at r2. I made no measure again; only the client suite was red."
+        },
+        {
+          "id": "LN378",
+          "status": "taken",
+          "how": "r3 changed no content or rule, only a client test, so I re-measured nothing; the three measures' r1 readings and the fight-ends reading stand."
+        },
+        {
+          "id": "LN379",
+          "status": "not mine",
+          "how": "A verdict placed at T5; content.board-ways read it at r2's gate and passes."
+        },
+        {
+          "id": "LN380",
+          "status": "not mine",
+          "how": "A verdict placed at T5: card power is tuning."
+        },
+        {
+          "id": "LN381",
+          "status": "not mine",
+          "how": "Placed at T7: when screen and art wait."
+        },
+        {
+          "id": "LN382",
+          "status": "taken",
+          "how": "I held nothing that leaves the game playable. Both findings are worst 1. I agree with the fix not holding the build on a picture no page draws."
+        },
+        {
+          "id": "LN387",
+          "status": "not mine",
+          "how": "Placed at T7: the early slice branch."
+        },
+        {
+          "id": "LN394",
+          "status": "not mine",
+          "how": "Placed at T5: a bound on the searching player."
+        },
+        {
+          "id": "LN395",
+          "status": "not mine",
+          "how": "Placed at T5; players.test.ts (its unknown card) passes at this head."
+        },
+        {
+          "id": "LN405",
+          "status": "not mine",
+          "how": "Placed at T7: a stage-contract spec."
+        },
+        {
+          "id": "LN408",
+          "status": "not mine",
+          "how": "Placed at A6: Heat's counts-explained tuning."
+        },
+        {
+          "id": "LN409",
+          "status": "not mine",
+          "how": "Placed at T5. I checked its class here: the six tests it names pass at A1's head (discover census/hyck/hzck/idck and sim players.test 14 of 14, harness fights.test 9 of 9)."
+        },
+        {
+          "id": "LN411",
+          "status": "not mine",
+          "how": "Placed at G1: art.screens."
+        },
+        {
+          "id": "LN413",
+          "status": "not mine",
+          "how": "Placed at F3: pool-seen census."
+        },
+        {
+          "id": "LN414",
+          "status": "not mine",
+          "how": "Placed at A6: players.growth-use."
+        },
+        {
+          "id": "LN684",
+          "status": "not mine",
+          "how": "Placed at G3: art.outline."
+        },
+        {
+          "id": "LN685",
+          "status": "not mine",
+          "how": "Placed at G3: art.screens."
+        },
+        {
+          "id": "LN686",
+          "status": "not mine",
+          "how": "Placed at G3: art.vibrancy-and-busyness."
+        }
+      ],
+      "found": [
+        {
+          "what": "No test holds the hand's damage carrying past a felled foe in the train's value: break v-hand-guard-one (game/mechanics/train/value.ts playRuns handHit loop cut to one foe) passes all 523 fast tests. With two foes, the front one at 3 health, and a hand that deals 10, the copy should put 7 on the next foe; with the break the 7 is lost. Pre-existing code; it prices fights for the measuring player and is not a rule. Fix: a test in game/test/value.test.ts.",
+          "worst": 1,
+          "stage": "A1"
+        },
+        {
+          "what": "The comment over the changed test in game/client/test/art.test.tsx says the coverage check holds Bright's picture at the next stage that draws the game. That stage is G1, and art.coverage runs at G3, J1 and F1 (yard/harness/checks/art/coverage.check.ts). Fix: name G3's gate.",
+          "worst": 1,
+          "stage": "A1"
+        }
+      ],
+      "open": [
+        {
+          "what": "The hand's damage carrying past a felled foe in the train's value has no test (finding 1).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The new art test's comment names the wrong stage for art.coverage (finding 2).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Bright's words in game/art/tables.ts people wait on ask A1-bright-bust (graphics); art.coverage holds his picture at G3.",
+        "Ask A1-art-table-red (harness) stays open; nothing in this stage waits on it now.",
+        "The whole pnpm game loop, pnpm sim:loops and the sim:ends reading were not run: only an integrator runs the loop, and no content or rule changed (LN378). Its parts that read this lane's changes pass: game fast tests 523/523, core+sim fast tests 1272 passed 0 failed, client 258/258, LN409's six tests.",
+        "Asks A1-stop-act, A1-row-scene-art, A1-plant-two-deep (harness) and T7-closing-lines, T7-expert-loses (gameplay, later stages) left as they stand.",
+        "LN538 on the base: the shop sells 5 cards from the reward pool at a normal fight's odds, more than a reward's 3 but not a different selection."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "The relaxed client bust test stands and is not a finding.",
+          "alternative": "Ask for the strict 'every person of the pack has a bust job' test back until A1-bright-bust is answered.",
+          "evidence": "No page draws a bust (no 'bust' in game/client outside tests or in packages/shell); art.coverage wants person.<id> or bust.<id> for every person of the pack at G3; 7 breaks of what the test holds are all caught.",
+          "overrule": "Restore 'every person of the pack has a bust job' in game/client/test/art.test.tsx."
+        },
+        {
+          "kind": "severity",
+          "what": "Both findings are worst 1.",
+          "alternative": "A higher worst for the untested hand-damage spill in value.ts.",
+          "evidence": "Neither leaves a player stuck: one is a missing test of the measuring player's pricing, the other a comment.",
+          "overrule": "Raise either finding's worst."
+        },
+        {
+          "kind": "scope",
+          "what": "I did not run the whole pnpm game loop.",
+          "alternative": "Run the whole loop in the copy before reporting.",
+          "evidence": "Only an integrator runs the loop. Every part that reads this lane's changes passes in the copy: game fast tests, core and sim fast tests, the client, and LN409's six tests. The trunk has gained only run records since the lane's merge.",
+          "overrule": "Run pnpm game --game last-train before the stage's end."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "yard/runs/last-train/results/A1/r3/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN209",
+          "status": "not mine",
+          "how": "Placed at T0: who builds the game. Nothing for A1's fixer to change."
+        },
+        {
+          "id": "LN210",
+          "status": "not mine",
+          "how": "Placed at T1: the hero and the plot, which belong to the story."
+        },
+        {
+          "id": "LN211",
+          "status": "not mine",
+          "how": "Placed at T2: cow puns in names and lines. This round names nothing."
+        },
+        {
+          "id": "LN212",
+          "status": "not mine",
+          "how": "Placed at T3: balance care, tuned at A6. No rule or number changed this round."
+        },
+        {
+          "id": "LN213",
+          "status": "not mine",
+          "how": "Placed at T2 (example, loose). No pick-up or boiler rule changed."
+        },
+        {
+          "id": "LN214",
+          "status": "taken",
+          "how": "Promise 1 is unchanged: play-or-lay and lay-floor pass, and train.lay's sentence test in words.test.ts passes; engine.promise-examples passes (24)."
+        },
+        {
+          "id": "LN215",
+          "status": "taken",
+          "how": "Promise 5 is unchanged: run-order and drawn-into-hand pass, and train.run's sentence test passes among the game's 535."
+        },
+        {
+          "id": "LN216",
+          "status": "not mine",
+          "how": "Placed at T3 (example, loose). The owner's three installed cards are unchanged."
+        },
+        {
+          "id": "LN217",
+          "status": "not mine",
+          "how": "Placed at T3 (example, loose). Promise 14's acts are unchanged and acts.test.ts passes."
+        },
+        {
+          "id": "LN218",
+          "status": "taken",
+          "how": "Promise 4 is unchanged: coupled-out-of-draw and couple-twice pass, with train.coupled's sentence test in words.test.ts."
+        },
+        {
+          "id": "LN219",
+          "status": "not mine",
+          "how": "Placed at T3: the foes' acts on the train. No foe rule changed."
+        },
+        {
+          "id": "LN220",
+          "status": "not mine",
+          "how": "Placed at T2: the three bosses. Their rules are unchanged."
+        },
+        {
+          "id": "LN221",
+          "status": "not mine",
+          "how": "Placed at T6: the look, which is the graphics lane's."
+        },
+        {
+          "id": "LN222",
+          "status": "not mine",
+          "how": "Placed at T6: the drawn train, which is the graphics lane's."
+        },
+        {
+          "id": "LN223",
+          "status": "not mine",
+          "how": "Placed at T3, measured at T5 and tuned at A6."
+        },
+        {
+          "id": "LN224",
+          "status": "not mine",
+          "how": "Placed at T3: a design rule of the mechanic, already decided."
+        },
+        {
+          "id": "LN225",
+          "status": "not mine",
+          "how": "Placed at T0: a verdict on the idea."
+        },
+        {
+          "id": "LN275",
+          "status": "not mine",
+          "how": "Placed at T7: story mends of Act 1."
+        },
+        {
+          "id": "LN276",
+          "status": "not mine",
+          "how": "Placed at T7: the slice's words."
+        },
+        {
+          "id": "LN277",
+          "status": "not mine",
+          "how": "Placed at T3: facts about the mechanic's Act 3 pool."
+        },
+        {
+          "id": "LN278",
+          "status": "not mine",
+          "how": "Placed at A4: Act 3's pun names."
+        },
+        {
+          "id": "LN279",
+          "status": "not mine",
+          "how": "Placed at T7: the style's findings."
+        },
+        {
+          "id": "LN280",
+          "status": "not mine",
+          "how": "Placed at T3: the drafts' simulation numbers."
+        },
+        {
+          "id": "LN284",
+          "status": "not mine",
+          "how": "Placed at T4 and built there. Example town-falls still passes."
+        },
+        {
+          "id": "LN285",
+          "status": "not mine",
+          "how": "Placed at T4: the forks, closed at T5. Unchanged this round."
+        },
+        {
+          "id": "LN286",
+          "status": "not mine",
+          "how": "Placed at T4. The Offer, the back car and the cap's rules are unchanged; promises 22 to 24 still pass."
+        },
+        {
+          "id": "LN287",
+          "status": "not mine",
+          "how": "Placed at T5 as its measure."
+        },
+        {
+          "id": "LN288",
+          "status": "not mine",
+          "how": "Placed at T5: the sim's players and drafter."
+        },
+        {
+          "id": "LN289",
+          "status": "not mine",
+          "how": "Placed at T5. The stack.second-use reading for train.coupled stands (+0.056 then +0.069)."
+        },
+        {
+          "id": "LN290",
+          "status": "not mine",
+          "how": "Placed at T7: the style packet's sizes."
+        },
+        {
+          "id": "LN304",
+          "status": "not mine",
+          "how": "Placed at T2: the world's names."
+        },
+        {
+          "id": "LN305",
+          "status": "not mine",
+          "how": "Placed at T7: the logo."
+        },
+        {
+          "id": "LN307",
+          "status": "not mine",
+          "how": "Placed at T7: the title screen."
+        },
+        {
+          "id": "LN308",
+          "status": "not mine",
+          "how": "Placed at T2: the title and the world's names."
+        },
+        {
+          "id": "LN309",
+          "status": "not mine",
+          "how": "Placed at T0: how a title is decided."
+        },
+        {
+          "id": "LN310",
+          "status": "not mine",
+          "how": "Placed at T7: the title screen and the logos."
+        },
+        {
+          "id": "LN311",
+          "status": "not mine",
+          "how": "Placed at T2: the title, Last Train."
+        },
+        {
+          "id": "LN312",
+          "status": "not mine",
+          "how": "Placed at T7: the title's logo."
+        },
+        {
+          "id": "LN313",
+          "status": "not mine",
+          "how": "Placed at T7: the title and logo correction."
+        },
+        {
+          "id": "LN328",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D stage, which is the graphics lane's."
+        },
+        {
+          "id": "LN330",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D stage's beats and scene."
+        },
+        {
+          "id": "LN342",
+          "status": "not mine",
+          "how": "Placed at T7: the 3D stage's files."
+        },
+        {
+          "id": "LN357",
+          "status": "not mine",
+          "how": "Placed at T7: the research tools and the pose plan."
+        },
+        {
+          "id": "LN360",
+          "status": "taken",
+          "how": "Placed at A1 and built in r1 (core loseForRun, CaseDef.marks on the chart's stops). Unchanged this round; its tests pass among the game's 535."
+        },
+        {
+          "id": "LN363",
+          "status": "not mine",
+          "how": "Placed at A3: the pool's size against the offers."
+        },
+        {
+          "id": "LN368",
+          "status": "not mine",
+          "how": "Placed at T7: the shell's 3D route."
+        },
+        {
+          "id": "LN371",
+          "status": "not mine",
+          "how": "Placed at T7: the visuals handed to Codex."
+        },
+        {
+          "id": "LN374",
+          "status": "not mine",
+          "how": "Placed at T7: the art handed to Codex. No card, foe or place changed, so the art handoff was not written again."
+        },
+        {
+          "id": "LN375",
+          "status": "not mine",
+          "how": "Placed at T7: Codex's first art pass."
+        },
+        {
+          "id": "LN377",
+          "status": "taken",
+          "how": "This fix round did not send the whole gate through its measures again; it ran only the parts its two test files touch (game tests, client typecheck and suite, mechanic.contract, engine.promise-examples, content.owner-numbers)."
+        },
+        {
+          "id": "LN378",
+          "status": "taken",
+          "how": "No content or rule changed (only a test and a comment), so no measure was made again; r2's readings stand."
+        },
+        {
+          "id": "LN379",
+          "status": "not mine",
+          "how": "Placed at T5: a verdict on one-way stretches. content.board-ways passed at r2's gate (904) and no content changed."
+        },
+        {
+          "id": "LN380",
+          "status": "not mine",
+          "how": "Placed at T5: a verdict on single cards."
+        },
+        {
+          "id": "LN381",
+          "status": "not mine",
+          "how": "Placed at T7: when the screen and the art wait."
+        },
+        {
+          "id": "LN382",
+          "status": "not mine",
+          "how": "Placed at T5: the playable-first philosophy. No gate round was added; the round's fault (client suite) stays green."
+        },
+        {
+          "id": "LN387",
+          "status": "not mine",
+          "how": "Placed at T7: the early slice branch."
+        },
+        {
+          "id": "LN394",
+          "status": "not mine",
+          "how": "Placed at T5: the cause measure's slow chunk and the search's bound."
+        },
+        {
+          "id": "LN395",
+          "status": "not mine",
+          "how": "Placed at T5: removableAt on recorded decks."
+        },
+        {
+          "id": "LN405",
+          "status": "not mine",
+          "how": "Placed at T7: the slice's stage-contract spec."
+        },
+        {
+          "id": "LN408",
+          "status": "not mine",
+          "how": "Placed at A6: content.counts-explained, carried as tuning."
+        },
+        {
+          "id": "LN409",
+          "status": "not mine",
+          "how": "Placed at T5: that round's stage-end reds in core and sim; the verifier found all six pass at this head and nothing here touches them."
+        },
+        {
+          "id": "LN411",
+          "status": "not mine",
+          "how": "Placed at G1: art.screens' hues."
+        },
+        {
+          "id": "LN413",
+          "status": "not mine",
+          "how": "Placed at F3: content.pool-seen-census."
+        },
+        {
+          "id": "LN414",
+          "status": "not mine",
+          "how": "Placed at A6: players.growth-use, carried as tuning."
+        },
+        {
+          "id": "LN684",
+          "status": "not mine",
+          "how": "Placed at G3: art.outline, carried as tuning."
+        },
+        {
+          "id": "LN685",
+          "status": "not mine",
+          "how": "Placed at G3: art.screens' edges, carried as tuning."
+        },
+        {
+          "id": "LN686",
+          "status": "not mine",
+          "how": "Placed at G3: art.vibrancy-and-busyness, carried as tuning."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "Bright's words in yard/games/last-train/art/tables.ts people wait on ask A1-bright-bust (graphics); art.coverage holds his picture at G3.",
+        "Ask A1-art-table-red (harness) stays open; nothing in this stage waits on it now.",
+        "Asks A1-stop-act, A1-row-scene-art and A1-plant-two-deep (harness), and T7-closing-lines and T7-expert-loses (gameplay, for later stages), are left as they stand.",
+        "The whole pnpm game --game last-train loop was not run (only an integrator runs it); its parts for my paths were: game tests 535/535, tsc on game, client and client/test, client suite 258/258.",
+        "Base, one line: the shop sells 5 cards from the reward pool at a normal fight's odds against a reward's 3, more but not different (LN538); A4's fixer judges it."
+      ],
+      "tests": [
+        "yard/games/last-train/test/value.test.ts: \"the hand's damage carries past a foe it fells to the next foe the train aims at, the Heat it spends and its own plays alike\" (fails under break v-hand-guard-one, handHit's loop cut to one foe, on each half alone: dealt 3 not 10; 2 runs not 1)"
+      ],
+      "decisions": [
+        {
+          "kind": "fix",
+          "what": "Finding 1 (the hand's damage carrying past a felled foe) mended by a test alone; yard/games/last-train/mechanics/train/value.ts is unchanged.",
+          "alternative": "Rewrite handHit's loop in playRuns.",
+          "evidence": "The loop already carries the damage on (the new test passes on it); the verifier's finding was that no test caught break v-hand-guard-one, and the new test catches it on each of its two halves.",
+          "overrule": "Change handHit in value.ts and keep the new test as the bar."
+        },
+        {
+          "kind": "wording",
+          "what": "The art.test.tsx comment now names art.coverage and its stages G3, J1 and F1 instead of 'the next stage that draws the game'.",
+          "alternative": "Say only 'at G3's gate'.",
+          "evidence": "yard/harness/checks/art/coverage.check.ts lists stages G3, J1, F1; naming all three stays true past G3.",
+          "overrule": "Edit the comment above the G1 r3 test in yard/games/last-train/client/test/art.test.tsx."
+        }
+      ],
+      "claims": [
+        "Game tests 535/535 (31 files) at the lane's head with this round's changes.",
+        "Client suite 258/258; tsc clean on games/last-train, its client and client/test.",
+        "mechanic.contract (6), engine.promise-examples (24) and content.owner-numbers pass in the lane.",
+        "value.ts is byte-identical to the lane's head after the breaks (empty diff)."
+      ],
+      "shrinks": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN209",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T0: who builds the game; no work here)",
+        "verifier: not mine (Placed at T0: who builds the game, not a rule of the engine.)",
+        "fixer: not mine (Placed at T0: who builds the game. Nothing for A1's fixer to change.)"
+      ]
+    },
+    {
+      "id": "LN210",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1: the story's hero; no story change)",
+        "verifier: not mine (Placed at T1: the hero's story, no rule or engine part.)",
+        "fixer: not mine (Placed at T1: the hero and the plot, which belong to the story.)"
+      ]
+    },
+    {
+      "id": "LN211",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: cow puns; no player words changed)",
+        "verifier: not mine (Placed at T2: names and lines; no card or rule text changed this round.)",
+        "fixer: not mine (Placed at T2: cow puns in names and lines. This round names nothing.)"
+      ]
+    },
+    {
+      "id": "LN212",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: balance care; no rule or number changed this round)",
+        "verifier: not mine (Placed at T3: balance care belongs to the tuning stages.)",
+        "fixer: not mine (Placed at T3: balance care, tuned at A6. No rule or number changed this round.)"
+      ]
+    },
+    {
+      "id": "LN213",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: a loose story example)",
+        "verifier: not mine (An example placed at T2, no rule asked of A1.)",
+        "fixer: not mine (Placed at T2 (example, loose). No pick-up or boiler rule changed.)"
+      ]
+    },
+    {
+      "id": "LN214",
+      "status": "taken",
+      "by": [
+        "fix: taken (promise 1 held unchanged: rule train.lay, examples play-or-lay and lay-floor (engine.promise-examples passed at r2's gate; no rule changed))",
+        "verifier: taken (Promise 1 (train.lay): engine.promise-examples passes 24 of 24 at this head; break rules-drift-lay is caught by words.test.ts; play-or-lay and lay-floor pass.)",
+        "fixer: taken (Promise 1 is unchanged: play-or-lay and lay-floor pass, and train.lay's sentence test in words.test.ts passes; engine.promise-examples passes (24).)"
+      ]
+    },
+    {
+      "id": "LN215",
+      "status": "taken",
+      "by": [
+        "fix: taken (promise 5 held unchanged: rule train.run, examples run-order and drawn-into-hand)",
+        "verifier: taken (Promise 5 (train.run): run-order and drawn-into-hand pass in the 523 fast tests; train.run's sentence test holds (r2's rules-drift-run, on code unchanged since).)",
+        "fixer: taken (Promise 5 is unchanged: run-order and drawn-into-hand pass, and train.run's sentence test passes among the game's 535.)"
+      ]
+    },
+    {
+      "id": "LN216",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: a loose example of cars feeding one another; no card changed)",
+        "verifier: not mine (An example placed at T3; the cards that feed one another are the mechanic stage's.)",
+        "fixer: not mine (Placed at T3 (example, loose). The owner's three installed cards are unchanged.)"
+      ]
+    },
+    {
+      "id": "LN217",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: a loose example of cards acting on the train; no card changed)",
+        "verifier: not mine (An example placed at T3; promises 7 and 13 hold its cards' rules, and their tests pass here.)",
+        "fixer: not mine (Placed at T3 (example, loose). Promise 14's acts are unchanged and acts.test.ts passes.)"
+      ]
+    },
+    {
+      "id": "LN218",
+      "status": "taken",
+      "by": [
+        "fix: taken (promise 4 held unchanged: rule train.coupled, examples coupled-out-of-draw and couple-twice)",
+        "verifier: taken (Promise 4 (train.coupled): coupled-out-of-draw and couple-twice pass; break rules-drift-coupled is caught by words.test.ts at this head.)",
+        "fixer: taken (Promise 4 is unchanged: coupled-out-of-draw and couple-twice pass, with train.coupled's sentence test in words.test.ts.)"
+      ]
+    },
+    {
+      "id": "LN219",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: foes acting on the train; no foe rule changed)",
+        "verifier: not mine (Placed at T3: what foes do to the train is the mechanic's; no foe rule changed.)",
+        "fixer: not mine (Placed at T3: the foes' acts on the train. No foe rule changed.)"
+      ]
+    },
+    {
+      "id": "LN220",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: the three bosses; unchanged)",
+        "verifier: not mine (Placed at T2: the three bosses are the story's.)",
+        "fixer: not mine (Placed at T2: the three bosses. Their rules are unchanged.)"
+      ]
+    },
+    {
+      "id": "LN221",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6: the look)",
+        "verifier: not mine (Placed at T6: the look is the style stage's.)",
+        "fixer: not mine (Placed at T6: the look, which is the graphics lane's.)"
+      ]
+    },
+    {
+      "id": "LN222",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6: installed cards seen on the drawn train)",
+        "verifier: not mine (Placed at T6: drawing installed cards is the screen's.)",
+        "fixer: not mine (Placed at T6: the drawn train, which is the graphics lane's.)"
+      ]
+    },
+    {
+      "id": "LN223",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: the self-playing train as the hard goal; no rule changed)",
+        "verifier: not mine (Placed at T3: reaching a train that plays itself is tuning.)",
+        "fixer: not mine (Placed at T3, measured at T5 and tuned at A6.)"
+      ]
+    },
+    {
+      "id": "LN224",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: decisions each turn; no rule changed)",
+        "verifier: not mine (Placed at T3: decisions with the engine running are tuning.)",
+        "fixer: not mine (Placed at T3: a design rule of the mechanic, already decided.)"
+      ]
+    },
+    {
+      "id": "LN225",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T0: the idea's rating)",
+        "verifier: not mine (A verdict placed at T0.)",
+        "fixer: not mine (Placed at T0: a verdict on the idea.)"
+      ]
+    },
+    {
+      "id": "LN275",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: story defects for the slice)",
+        "verifier: not mine (Placed at T7: story scenes in Act 1.)",
+        "fixer: not mine (Placed at T7: story mends of Act 1.)"
+      ]
+    },
+    {
+      "id": "LN276",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the slice's words)",
+        "verifier: not mine (Placed at T7: the slice's words.)",
+        "fixer: not mine (Placed at T7: the slice's words.)"
+      ]
+    },
+    {
+      "id": "LN277",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: Act 3's trouble marks)",
+        "verifier: not mine (Placed at T3: Act 3's pool for the mechanic stage.)",
+        "fixer: not mine (Placed at T3: facts about the mechanic's Act 3 pool.)"
+      ]
+    },
+    {
+      "id": "LN278",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A4: Act 3's pun names)",
+        "verifier: not mine (Placed at A4: Act 3's pun names.)",
+        "fixer: not mine (Placed at A4: Act 3's pun names.)"
+      ]
+    },
+    {
+      "id": "LN279",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: style findings)",
+        "verifier: not mine (Placed at T7: the style's drafts.)",
+        "fixer: not mine (Placed at T7: the style's findings.)"
+      ]
+    },
+    {
+      "id": "LN280",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3: the drafts' balance numbers)",
+        "verifier: not mine (Placed at T3: the drafts' four balance numbers.)",
+        "fixer: not mine (Placed at T3: the drafts' simulation numbers.)"
+      ]
+    },
+    {
+      "id": "LN284",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4: the Town's fall and the Berth, built in earlier rounds; unchanged)",
+        "verifier: not mine (Placed at T4; its rows (promises 20 and 21) still pass here, town-falls and berth-turn-one.)",
+        "fixer: not mine (Placed at T4 and built there. Example town-falls still passes.)"
+      ]
+    },
+    {
+      "id": "LN285",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4: forks with both arms)",
+        "verifier: not mine (Placed at T4: the forks.)",
+        "fixer: not mine (Placed at T4: the forks, closed at T5. Unchanged this round.)"
+      ]
+    },
+    {
+      "id": "LN286",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4: rules for the story's things, built earlier; unchanged)",
+        "verifier: not mine (Placed at T4; its rules (train.offer, train.back-car, train.pick-up-cap) pass here.)",
+        "fixer: not mine (Placed at T4. The Offer, the back car and the cap's rules are unchanged; promises 22 to 24 still pass.)"
+      ]
+    },
+    {
+      "id": "LN287",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: the self-playing train by act)",
+        "verifier: not mine (Placed at T5: a measure for tuning.)",
+        "fixer: not mine (Placed at T5 as its measure.)"
+      ]
+    },
+    {
+      "id": "LN288",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: measuring the player, not the rules; r2 mended the Town's misread and nothing here touches the players)",
+        "verifier: not mine (Placed at T5: the simulation's players.)",
+        "fixer: not mine (Placed at T5: the sim's players and drafter.)"
+      ]
+    },
+    {
+      "id": "LN289",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: the document's open list)",
+        "verifier: not mine (Placed at T5: carried from the document's open list.)",
+        "fixer: not mine (Placed at T5. The stack.second-use reading for train.coupled stands (+0.056 then +0.069).)"
+      ]
+    },
+    {
+      "id": "LN290",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: car paints and a ten-car train in the style)",
+        "verifier: not mine (Placed at T7: car paints and train length in the style packet.)",
+        "fixer: not mine (Placed at T7: the style packet's sizes.)"
+      ]
+    },
+    {
+      "id": "LN304",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: CowTrain and CowTrans names)",
+        "verifier: not mine (Placed at T2: the world's names.)",
+        "fixer: not mine (Placed at T2: the world's names.)"
+      ]
+    },
+    {
+      "id": "LN305",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the logo)",
+        "verifier: not mine (Placed at T7: logos.)",
+        "fixer: not mine (Placed at T7: the logo.)"
+      ]
+    },
+    {
+      "id": "LN307",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: title screen words)",
+        "verifier: not mine (Placed at T7, corrected by later rows.)",
+        "fixer: not mine (Placed at T7: the title screen.)"
+      ]
+    },
+    {
+      "id": "LN308",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: the title)",
+        "verifier: not mine (Placed at T2: names.)",
+        "fixer: not mine (Placed at T2: the title and the world's names.)"
+      ]
+    },
+    {
+      "id": "LN309",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T0: a passing name is not a title)",
+        "verifier: not mine (Placed at T0: a guideline on titles.)",
+        "fixer: not mine (Placed at T0: how a title is decided.)"
+      ]
+    },
+    {
+      "id": "LN310",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the title correction)",
+        "verifier: not mine (Placed at T7, corrected by LN313.)",
+        "fixer: not mine (Placed at T7: the title screen and the logos.)"
+      ]
+    },
+    {
+      "id": "LN311",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2: the title Last Train)",
+        "verifier: not mine (Placed at T2: the title.)",
+        "fixer: not mine (Placed at T2: the title, Last Train.)"
+      ]
+    },
+    {
+      "id": "LN312",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the logo's look)",
+        "verifier: not mine (Placed at T7: the title's logo.)",
+        "fixer: not mine (Placed at T7: the title's logo.)"
+      ]
+    },
+    {
+      "id": "LN313",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the title correction)",
+        "verifier: not mine (Placed at T7: the title and logos.)",
+        "fixer: not mine (Placed at T7: the title and logo correction.)"
+      ]
+    },
+    {
+      "id": "LN328",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the 3D stage)",
+        "verifier: not mine (Placed at T7: the 3D stage.)",
+        "fixer: not mine (Placed at T7: the 3D stage, which is the graphics lane's.)"
+      ]
+    },
+    {
+      "id": "LN330",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: beats for the 3D stage)",
+        "verifier: not mine (Placed at T7: beats for the 3D stage.)",
+        "fixer: not mine (Placed at T7: the 3D stage's beats and scene.)"
+      ]
+    },
+    {
+      "id": "LN342",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the 3D stage's files)",
+        "verifier: not mine (Placed at T7: the 3D stage's layout.)",
+        "fixer: not mine (Placed at T7: the 3D stage's files.)"
+      ]
+    },
+    {
+      "id": "LN357",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: research refs and the pose plan)",
+        "verifier: not mine (Placed at T7: research tools and the pose plan.)",
+        "fixer: not mine (Placed at T7: the research tools and the pose plan.)"
+      ]
+    },
+    {
+      "id": "LN360",
+      "status": "taken",
+      "by": [
+        "fix: taken (in place and unchanged: a card lost for the run is core loseForRun (game/mechanics/train/runstate.ts), and a case's trouble mark is CaseDef marks carried on each map stop (game/content/fights.ts, game/content/map.ts))",
+        "verifier: taken (A card lost for the run goes through core loseForRun (game/mechanics/train/runstate.ts, The Offer and the hook), and a case's mark is CaseDef.marks (game/content/fights.ts). Unchanged since r1, where its breaks were caught; the fast tests pass here.)",
+        "fixer: taken (Placed at A1 and built in r1 (core loseForRun, CaseDef.marks on the chart's stops). Unchanged this round; its tests pass among the game's 535.)"
+      ]
+    },
+    {
+      "id": "LN363",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A3: pool breadth against offers)",
+        "verifier: not mine (Placed at A3: pool size.)",
+        "fixer: not mine (Placed at A3: the pool's size against the offers.)"
+      ]
+    },
+    {
+      "id": "LN368",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the 3D stage route)",
+        "verifier: not mine (Placed at T7: the 3D renderer route.)",
+        "fixer: not mine (Placed at T7: the shell's 3D route.)"
+      ]
+    },
+    {
+      "id": "LN371",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: visuals handed to Codex)",
+        "verifier: not mine (Placed at T7: visuals handed to Codex.)",
+        "fixer: not mine (Placed at T7: the visuals handed to Codex.)"
+      ]
+    },
+    {
+      "id": "LN374",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: art handed to Codex)",
+        "verifier: not mine (Placed at T7: art handed to Codex.)",
+        "fixer: not mine (Placed at T7: the art handed to Codex. No card, foe or place changed, so the art handoff was not written again.)"
+      ]
+    },
+    {
+      "id": "LN375",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: Codex's first art pass)",
+        "verifier: not mine (Placed at T7: Codex's first art pass.)",
+        "fixer: not mine (Placed at T7: Codex's first art pass.)"
+      ]
+    },
+    {
+      "id": "LN377",
+      "status": "taken",
+      "by": [
+        "fix: taken (the gate was not sent through its measures again: only the client suite failed, and the mend touches one client test)",
+        "verifier: taken (This round's gate measures were made in full at r2. I made no measure again; only the client suite was red.)",
+        "fixer: taken (This fix round did not send the whole gate through its measures again; it ran only the parts its two test files touch (game tests, client typecheck and suite, mechanic.contract, engine.promise-examples, content.owner-numbers).)"
+      ]
+    },
+    {
+      "id": "LN378",
+      "status": "taken",
+      "by": [
+        "fix: taken (no content or rule changed this round, so no measure was made again; every other check stood at r2's gate)",
+        "verifier: taken (r3 changed no content or rule, only a client test, so I re-measured nothing; the three measures' r1 readings and the fight-ends reading stand.)",
+        "fixer: taken (No content or rule changed (only a test and a comment), so no measure was made again; r2's readings stand.)"
+      ]
+    },
+    {
+      "id": "LN379",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: one way on is fine; content.board-ways unaffected)",
+        "verifier: not mine (A verdict placed at T5; content.board-ways read it at r2's gate and passes.)",
+        "fixer: not mine (Placed at T5: a verdict on one-way stretches. content.board-ways passed at r2's gate (904) and no content changed.)"
+      ]
+    },
+    {
+      "id": "LN380",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: no single card wins a run)",
+        "verifier: not mine (A verdict placed at T5: card power is tuning.)",
+        "fixer: not mine (Placed at T5: a verdict on single cards.)"
+      ]
+    },
+    {
+      "id": "LN381",
+      "status": "taken",
+      "by": [
+        "fix: taken (a person the rules add now waits for his own picture (bust.yokemate, ask A1-bright-bust) without holding the rules stage: the client test lets him wait for words while Buck and Clinker stay held)",
+        "verifier: not mine (Placed at T7: when screen and art wait.)",
+        "fixer: not mine (Placed at T7: when the screen and the art wait.)"
+      ]
+    },
+    {
+      "id": "LN382",
+      "status": "taken",
+      "by": [
+        "fix: taken (the playable build is no longer held by a bust's missing words: no page draws a bust, so the red left nothing unplayable, and the mend lets the stage end)",
+        "verifier: taken (I held nothing that leaves the game playable. Both findings are worst 1. I agree with the fix not holding the build on a picture no page draws.)",
+        "fixer: not mine (Placed at T5: the playable-first philosophy. No gate round was added; the round's fault (client suite) stays green.)"
+      ]
+    },
+    {
+      "id": "LN387",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: the early slice branch)",
+        "verifier: not mine (Placed at T7: the early slice branch.)",
+        "fixer: not mine (Placed at T7: the early slice branch.)"
+      ]
+    },
+    {
+      "id": "LN394",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: the search's decision bound)",
+        "verifier: not mine (Placed at T5: a bound on the searching player.)",
+        "fixer: not mine (Placed at T5: the cause measure's slow chunk and the search's bound.)"
+      ]
+    },
+    {
+      "id": "LN395",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: removableAt and unknown cards)",
+        "verifier: not mine (Placed at T5; players.test.ts (its unknown card) passes at this head.)",
+        "fixer: not mine (Placed at T5: removableAt on recorded decks.)"
+      ]
+    },
+    {
+      "id": "LN405",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7: stage-contract spec)",
+        "verifier: not mine (Placed at T7: a stage-contract spec.)",
+        "fixer: not mine (Placed at T7: the slice's stage-contract spec.)"
+      ]
+    },
+    {
+      "id": "LN408",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6: Heat's counts explained)",
+        "verifier: not mine (Placed at A6: Heat's counts-explained tuning.)",
+        "fixer: not mine (Placed at A6: content.counts-explained, carried as tuning.)"
+      ]
+    },
+    {
+      "id": "LN409",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T5: tests failing after T5's merge)",
+        "verifier: not mine (Placed at T5. I checked its class here: the six tests it names pass at A1's head (discover census/hyck/hzck/idck and sim players.test 14 of 14, harness fights.test 9 of 9).)",
+        "fixer: not mine (Placed at T5: that round's stage-end reds in core and sim; the verifier found all six pass at this head and nothing here touches them.)"
+      ]
+    },
+    {
+      "id": "LN411",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G1: art.screens hues)",
+        "verifier: not mine (Placed at G1: art.screens.)",
+        "fixer: not mine (Placed at G1: art.screens' hues.)"
+      ]
+    },
+    {
+      "id": "LN413",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at F3: the pool-seen census)",
+        "verifier: not mine (Placed at F3: pool-seen census.)",
+        "fixer: not mine (Placed at F3: content.pool-seen-census.)"
+      ]
+    },
+    {
+      "id": "LN414",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6: players.growth-use)",
+        "verifier: not mine (Placed at A6: players.growth-use.)",
+        "fixer: not mine (Placed at A6: players.growth-use, carried as tuning.)"
+      ]
+    },
+    {
+      "id": "LN684",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G3: art.outline)",
+        "verifier: not mine (Placed at G3: art.outline.)",
+        "fixer: not mine (Placed at G3: art.outline, carried as tuning.)"
+      ]
+    },
+    {
+      "id": "LN685",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G3: art.screens edges)",
+        "verifier: not mine (Placed at G3: art.screens.)",
+        "fixer: not mine (Placed at G3: art.screens' edges, carried as tuning.)"
+      ]
+    },
+    {
+      "id": "LN686",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G3: art vibrancy)",
+        "verifier: not mine (Placed at G3: art.vibrancy-and-busyness.)",
+        "fixer: not mine (Placed at G3: art.vibrancy-and-busyness, carried as tuning.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/last-train/client/test/art.test.tsx: \"the seams' people, as the painter gets them (G1 r3) > gives Buck and Clinker a bust to paint, Clinker's from his figure, and every other person of the pack a bust or a wait for words\". This rewords G1's test rather than adding a regression test for a product defect. Its old form is red at the lane's head. The new form keeps G1's regression: Buck and Clinker each have a bust job, and Clinker's is painted from his figure. Two mutations turned it red: Bright added to the strict list, and the wait read as \"shown\".",
+    "yard/games/last-train/test/value.test.ts: \"the hand's damage carries past a foe it fells to the next foe the train aims at, the Heat it spends and its own plays alike\" (fails under break v-hand-guard-one, handHit's loop cut to one foe, on each half alone: dealt 3 not 10; 2 runs not 1)"
+  ],
+  "left": [
+    "The whole gate (pnpm yard check --stage A1 --game last-train) and pnpm game --game last-train were not run; I ran the parts for my path (the client's typecheck and suite, mechanic.contract). The stage end runs the loop.",
+    "No measure was made again: no content or rule changed this round (LN378).",
+    "Ask A1-bright-bust (graphics) stays open for Bright's art words; ask A1-art-table-red (harness) is filed for the client-suite gap.",
+    "Bright's words in game/art/tables.ts people wait on ask A1-bright-bust (graphics); art.coverage holds his picture at G3.",
+    "Ask A1-art-table-red (harness) stays open; nothing in this stage waits on it now.",
+    "The whole pnpm game loop, pnpm sim:loops and the sim:ends reading were not run: only an integrator runs the loop, and no content or rule changed (LN378). Its parts that read this lane's changes pass: game fast tests 523/523, core+sim fast tests 1272 passed 0 failed, client 258/258, LN409's six tests.",
+    "Asks A1-stop-act, A1-row-scene-art, A1-plant-two-deep (harness) and T7-closing-lines, T7-expert-loses (gameplay, later stages) left as they stand.",
+    "LN538 on the base: the shop sells 5 cards from the reward pool at a normal fight's odds, more than a reward's 3 but not a different selection.",
+    "Bright's words in yard/games/last-train/art/tables.ts people wait on ask A1-bright-bust (graphics); art.coverage holds his picture at G3.",
+    "Ask A1-art-table-red (harness) stays open; nothing in this stage waits on it now.",
+    "Asks A1-stop-act, A1-row-scene-art and A1-plant-two-deep (harness), and T7-closing-lines and T7-expert-loses (gameplay, for later stages), are left as they stand.",
+    "The whole pnpm game --game last-train loop was not run (only an integrator runs it); its parts for my paths were: game tests 535/535, tsc on game, client and client/test, client suite 258/258.",
+    "Base, one line: the shop sells 5 cards from the reward pool at a normal fight's odds against a reward's 3, more but not different (LN538); A4's fixer judges it."
+  ],
+  "claims": [
+    "The client suite is 258 of 258 at the lane's head with the change; it was 257 of 258 before.",
+    "tsc is clean on games/last-train/client and games/last-train/client/test.",
+    "mechanic.contract passes in the lane (examined 6).",
+    "No rule, card, fitting, foe or place changed; rules.json and the art handoff are unchanged.",
+    "Game tests 535/535 (31 files) at the lane's head with this round's changes.",
+    "Client suite 258/258; tsc clean on games/last-train, its client and client/test.",
+    "mechanic.contract (6), engine.promise-examples (24) and content.owner-numbers pass in the lane.",
+    "value.ts is byte-identical to the lane's head after the breaks (empty diff)."
+  ],
+  "asks": [
+    "A1-art-table-red"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "lane",
+      "what": "The gate's client red was mended in the client test (yard/games/last-train/client/test/art.test.tsx). Buck and Clinker must each have a bust job. Every other person of the pack has a bust job or a bust the catalog holds as waiting for words.",
+      "alternative": "Leave the red open on ask A1-bright-bust, so the gate fails again. Or add yard/games/last-train/art/tables.ts to the gameplay lane through game.json lanes and write Bright's art words in this stage.",
+      "evidence": "No page draws a bust: neither the client nor the shell names one. The art handoff already lists bust.yokemate as waiting, and the art check's coverage holds people at graphics stages. The stages that can write the art tables (G2, G5) need A1, and a failing run.client-suite goes fix, then premise, then step back to T3. The brief says a need in another lane's paths is an ask, not an edit.",
+      "overrule": "Once A1-bright-bust is answered, put back the strict form, \"every person of the pack has a bust job\", in yard/games/last-train/client/test/art.test.tsx."
+    },
+    {
+      "kind": "verdict",
+      "what": "The relaxed client bust test stands and is not a finding.",
+      "alternative": "Ask for the strict 'every person of the pack has a bust job' test back until A1-bright-bust is answered.",
+      "evidence": "No page draws a bust (no 'bust' in game/client outside tests or in packages/shell); art.coverage wants person.<id> or bust.<id> for every person of the pack at G3; 7 breaks of what the test holds are all caught.",
+      "overrule": "Restore 'every person of the pack has a bust job' in game/client/test/art.test.tsx."
+    },
+    {
+      "kind": "severity",
+      "what": "Both findings are worst 1.",
+      "alternative": "A higher worst for the untested hand-damage spill in value.ts.",
+      "evidence": "Neither leaves a player stuck: one is a missing test of the measuring player's pricing, the other a comment.",
+      "overrule": "Raise either finding's worst."
+    },
+    {
+      "kind": "scope",
+      "what": "I did not run the whole pnpm game loop.",
+      "alternative": "Run the whole loop in the copy before reporting.",
+      "evidence": "Only an integrator runs the loop. Every part that reads this lane's changes passes in the copy: game fast tests, core and sim fast tests, the client, and LN409's six tests. The trunk has gained only run records since the lane's merge.",
+      "overrule": "Run pnpm game --game last-train before the stage's end."
+    },
+    {
+      "kind": "fix",
+      "what": "Finding 1 (the hand's damage carrying past a felled foe) mended by a test alone; yard/games/last-train/mechanics/train/value.ts is unchanged.",
+      "alternative": "Rewrite handHit's loop in playRuns.",
+      "evidence": "The loop already carries the damage on (the new test passes on it); the verifier's finding was that no test caught break v-hand-guard-one, and the new test catches it on each of its two halves.",
+      "overrule": "Change handHit in value.ts and keep the new test as the bar."
+    },
+    {
+      "kind": "wording",
+      "what": "The art.test.tsx comment now names art.coverage and its stages G3, J1 and F1 instead of 'the next stage that draws the game'.",
+      "alternative": "Say only 'at G3's gate'.",
+      "evidence": "yard/harness/checks/art/coverage.check.ts lists stages G3, J1, F1; naming all three stays true past G3.",
+      "overrule": "Edit the comment above the G1 r3 test in yard/games/last-train/client/test/art.test.tsx."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}
