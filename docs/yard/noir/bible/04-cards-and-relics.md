@@ -206,7 +206,6 @@ Each carries both home symbols and does something both decks want, without namin
 | Squeeze | Uncommon | 1 | Skill | lips, key | Apply 2 Exposed. Paired: apply 2 Shaken. | Apply 3 Exposed. Paired: apply 3 Shaken. | Grifter, Fixer | The deck pairs rarely and has its statuses. | A Paired Squeeze is two statuses: two Con Artist hits and an Every Angle step. |
 | Rumor Mill | Uncommon | 2 | Skill | lips, book | Apply 2 Shaken and 2 Exposed to all enemies. | Costs 1. Apply 2 Shaken and 2 Exposed to all enemies. | Grifter, Scholar | One-enemy cases only. | Sample. |
 | Filing System | Uncommon | 1 | Habit | key, book | Whenever you spend a card, gain 2 Block. **(V19)** | Costs 0. Whenever you spend a card, gain 2 Block. | Fixer, Scholar | The deck spends under 2 a turn. | Game-changing: both archetypes spend most, and extra spends become a wall too. |
-
 | Called Shot | Common | 1 | Attack | boot, lens | Scry 2. Deal 3 damage once for each card in your window. | Scry 2. Deal 3 damage once, plus once for each card in your window. | Bruiser, Legwork | The deck neither scries nor holds Grit. | Doubled pool (2026-12-19): the window as hits, so Grit multiplies the digging. Telegraphed reads the window as a threshold, this as a scale, and a hit aimed at a target that is gone lands on the next enemy (F0). Upgraded one hit more. |
 | Mean Streak | Uncommon | 1 | Habit | boot, lips | Whenever you gain Grit, apply 2 Bleeding to all enemies. | Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies. | Bruiser, Grifter | The deck gains Grit under once a turn. | Doubled pool: each gain of Grit (Bad Temper, Mean Drunk, Dead to Rights) puts 2 Bleeding on every enemy; the trigger says gain (F4). Upgraded it gains 2 Grit as it lands, and that gain pays (F5). T1's edge from your Grit to Bleeding; nothing leads back. |
 | Knock Heads | Uncommon | 1 | Attack | boot, key | Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again. | Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice. | Bruiser, Fixer | The act's cases left have one enemy each. | Doubled pool: 5 to every enemy, and 5 more Paired, each hit carrying Grit to each enemy. Double Cross hits one target twice Paired; this hits all of them for less. Upgraded the pair pays two hits. |
@@ -627,38 +626,39 @@ Each pairing is two cards whose texts never mention each other; they combine thr
 
 Counted by a script over this file's tables, which reads each row's rarity, type, symbols and tags.
 
-**Reward cards: 100.**
+**Reward cards: 200**, counted from the game's data on the doubled pool (2026-12-20). The tables before it counted the first hundred.
 
 | Group | Common | Uncommon | Rare | Total | Symbols | Home symbol | Wild |
 |---|---|---|---|---|---|---|---|
-| Bruiser | 4 | 6 | 3 | 13 | 19 | 9 boot (47%) | 1 |
-| Legwork | 4 | 6 | 3 | 13 | 19 | 8 lens (42%) | 2 |
-| Grifter | 4 | 6 | 3 | 13 | 19 | 8 lips (42%) | 2 |
-| Fixer | 4 | 6 | 3 | 13 | 20 | 9 key (45%) | 2 |
-| Scholar | 4 | 6 | 3 | 13 | 23 | 10 book (43%) | 3 |
-| Bridges | 0 | 10 | 0 | 10 | 20 | both homes on each | 0 |
-| Neutral (8 drinks) | 10 | 10 | 5 | 25 | 29 | none | 8 |
-| **All** | **30** | **50** | **20** | **100** | **149** | | **18** |
+| Bruiser | 8 | 14 | 4 | 26 | 40 | 19 boot (48%) | 3 |
+| Legwork | 8 | 14 | 4 | 26 | 39 | 18 lens (46%) | 5 |
+| Grifter | 8 | 14 | 4 | 26 | 39 | 19 lips (49%) | 4 |
+| Fixer | 8 | 14 | 4 | 26 | 42 | 21 key (50%) | 4 |
+| Scholar | 8 | 14 | 4 | 26 | 49 | 22 book (45%) | 6 |
+| Bridges | 2 | 17 | 1 | 20 | 40 | both homes on each | 0 |
+| Neutral (16 drinks) | 18 | 23 | 9 | 50 | 59 | none | 16 |
+| **All** | **60** | **110** | **30** | **200** | **308** | | **38** |
 
-- Symbols per card: 149 / 100 = **1.49** (plan: 1.5). Wild: 18 of 149 = **12.1%** (plan: about 12%), on 17 cards.
-- Symbol totals: boot 22, lens 23, lips 29, key 28, book 29, wild 18. Boot and lens run lowest because Bruiser and Legwork's strong cards carry one symbol; the starter deck's 3 boots and 3 lenses make up for it.
-- Types: 60 Skills, 22 Attacks, 18 Habits. Drinks: 8 (Bourbon, Needle Beer, Coffee Royale, Applejack, Rotgut, Bathtub Gin, Sacramental Wine, Absinthe); every one is Drink 1 or 2 (lint 3).
-- Pocket: 3 cards, all Fixer (lint 9 allows 4).
-- Game-changing uncommons: 21 of 50 (plan: at least a third, 17).
+- Symbols per card: 308 / 200 = **1.54** (plan: 1.5). Wild: 38 of 308 = **12.3%** (plan: about 12%), on 37 cards.
+- Symbol totals: boot 51, lens 45, lips 57, key 61, book 56, wild 38. Boot and lens run lowest because Bruiser and Legwork's strong cards carry one symbol; the starter deck's 3 boots and 3 lenses make up for it.
+- Types: 109 Skills, 45 Attacks, 46 Habits. Drinks: 16 (Bourbon, Needle Beer, Coffee Royale, Applejack, Rotgut, Bathtub Gin, Sacramental Wine, Absinthe, Red Eye, Gin Rickey, Hot Toddy, Chaser, Bender, Firewater, Last Call, Moonshine); every one is Drink 1 or 2 (lint 3).
+- Pocket: 4 cards, all Fixer (lint 9 allows 4).
+- Powers: 10, two a deck (part 1 economy.powers): Bad Temper and Hothead, Dead to Rights and Casing the Joint, The Long Con and Word Gets Around, On the Payroll and Connections, Airtight Case and The Big Picture.
+- Game-changing uncommons were 21 of the first hundred's uncommons (plan: at least a third); they are not counted again for the second hundred.
 - Sample cards kept: all 25 of part 1 §6.2; Grease Palm's upgrade changed (§0).
 
-**Relics: 56.**
+**Relics: 79.**
 
 | Job | Common | Fence | Uncommon | Rare | Boss | Total |
 |---|---|---|---|---|---|---|
-| Archetype (4 each) | 10 | | 5 | 5 | | 20 |
-| Drinking | 4 | | 3 | 1 | | 8 |
-| Case and neutral | 4 | | 7 | 2 | | 13 |
-| Fence-only | | 5 | | | | 5 |
-| Boss | | | | | 10 | 10 |
-| **All** | **18** | **5** | **15** | **8** | **10** | **56** |
+| Archetype (6 each) | 15 | | 9 | 6 | | 30 |
+| Drinking | 6 | | 6 | 2 | | 14 |
+| Case and neutral | 6 | | 8 | 3 | | 17 |
+| Fence-only | | 6 | | | | 6 |
+| Boss | | | | | 12 | 12 |
+| **All** | **27** | **6** | **23** | **11** | **12** | **79** |
 
-Commons and Fence-only together make the plan's 23 commons. Per archetype: Bruiser 2/1/1 (common/uncommon/rare), Legwork 2/1/1, Grifter 2/1/1, Fixer 2/1/1, Scholar 2/1/1. Sample relics kept: all 10; Gin Mill's text changed (§0) and Iron Liver's for the bill (§16).
+Per archetype: Bruiser 3/2/1 (common/uncommon/rare), Legwork 3/2/1, Grifter 3/2/1, Fixer 3/2/1, Scholar 3/1/2. Sample relics kept: all 10; Gin Mill's text changed (§0) and Iron Liver's for the bill (§16).
 
 **Junk: 3** (Bruise, Hangover, Chalked Palm).
 
