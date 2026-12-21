@@ -374,6 +374,15 @@ describe("the pages between fights on a phone", () => {
       keep(shop, "the shop");
       // A card on the shelf stands at its narrow face's least: its name, its picture and its Loud number.
       expect(shop.goods.w, at(s)).toBeGreaterThanOrEqual(76);
+      // Its rules are read on it, so the faces take the shelf's height. Regression (2026-12-21, seen at 844 by 390): at a
+      // card's own shape a shelf of seven cut the rules of twelve faces in fourteen at the foot, over an empty third of
+      // the page; at 712 by 300 the first face stood off the page's left and the last under her trophies.
+      for (const story of [false, true]) {
+        const seven = phoneShopLayout(s, { bar: RUN_BAR, cards: 7, trophies: game.content.economy.fence.relics, removal: true, story });
+        keep(seven, "the shop, seven cards");
+        const r = (name: string): Rect => seven.parts.find((p) => p.name === name)!.r;
+        expect(r("shelf").y + r("shelf").h - (r("price 1").y + r("price 1").h), `${at(s)}: the room left under the prices`).toBeLessThanOrEqual(4);
+      }
       for (const cards of [5, 12, 24]) keep(phoneTakeOutLayout(s, { cards, ends: true }), `the take-out, ${cards} cards`);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
