@@ -21,6 +21,8 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useMemo } from "react";
+import { thingPage } from "./wiki.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -163,12 +165,14 @@ export function Count(props: {
   const tip = useTip(props.tip);
   const labels = useSnap().shell.settings.labels;
   const title = useGlyphTitle(props.glyph);
+  // Its wiki page, by the term its title says (LN496; `data-thing`, shell-things' contract).
+  const thing = thingPage(props.tip.title);
   const tone = props.tone ?? "plain";
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = props.chip === true || tone !== "plain";
   const size = props.size ?? 18;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none" }}>
+    <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none" }}>
       <span
         className="display"
         data-tone={tone === "plain" ? undefined : tone}
@@ -324,7 +328,7 @@ export function thingPick(cage: CageView, card: string | null, uid: number): "ru
  * (screen.truth, T7 r10, 2026-12-14): the Counting Man's chip said "grit", his count's id, where the facts said
  * "counted", so every frame of his room read his count held and not drawn.
  */
-const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
+export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
 
 /**
  * A thing's statuses as its line draws them, by the ids its chips carry (`data-status`): the state's, with Cornered
@@ -337,7 +341,7 @@ export function statusesShown(statuses: Readonly<Record<string, number>>, thing:
 }
 
 /** A status's words from the game's table: its name, and its note without the name it opens with. */
-function statusWords(id: string, n: number): TipWords {
+export function statusWords(id: string, n: number): TipWords {
   const def = (game.statuses ?? []).find((d) => d.id === id);
   const name = def?.name ?? id;
   const note = def?.note ?? "";
@@ -382,6 +386,9 @@ function NerveBar(props: { readonly x: CageThing; readonly ghost: number | null 
  * there "12/8 +4" read as the body's.
  */
 export const IN_CAGE_TIP = { title: "In your cage", line: "It's in your cage now. Its numbers stay here, where it stood." } as const;
+
+/** The mark of a thing the card held takes to its nerve. */
+export const RUNS_IN_TIP = { title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." } as const;
 
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
@@ -428,7 +435,7 @@ export function ThingLine(props: ThingLineProps) {
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
         ))}
-        {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
+        {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={RUNS_IN_TIP} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
       {props.play}
@@ -629,6 +636,60 @@ const GAP = 6;
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
 
 /**
+ * When an end of the turn the player pressed was last taken, on the clock a press's `timeStamp` reads
+ * (`performance.now()`): set once the press's step has run, which holds the page for seconds while the things take their
+ * turn. A press made before then was made while the turn was ending, and is dropped (`endGate`), wherever it lands.
+ * Regression (the kit's shell-touch verifier, 2026-12-19): a quick double tap on END TURN ended two turns, the second
+ * tap running after the things' turn and pressing the next turn's END TURN.
+ */
+let endTaken = Number.NEGATIVE_INFINITY;
+
+/** The handlers round the ends' controls that drop a press made while the turn was ending (`endTaken`). */
+export type EndGate = {
+  readonly onPointerDownCapture: (e: { readonly timeStamp: number }) => void;
+  readonly onClickCapture: (e: { readonly timeStamp: number; preventDefault(): void; stopPropagation(): void }) => void;
+  readonly onClick: (e: { readonly target: EventTarget | null }) => void;
+};
+
+/**
+ * The ends' gate (`endTaken`): a press stamped before the last end was taken goes nowhere; a press taken stamps it. And a
+ * press begun while the turn was not his (`live` false: the foe's replay playing) goes nowhere either, though its click
+ * comes once the turn is his. Regression (the phone unit's second player, 2026-12-19): a tap during the foe's replay
+ * skipped it, and its click ended the turn just begun.
+ */
+export function endGate(now: () => number = () => performance.now(), live: () => boolean = () => true): EndGate {
+  // Whether the press the next click ends began on his turn; null for a click with no press (the keys).
+  let pressLive: boolean | null = null;
+  return {
+    onPointerDownCapture: () => {
+      pressLive = live();
+    },
+    onClickCapture: (e) => {
+      const began = pressLive;
+      pressLive = null;
+      if (e.timeStamp >= endTaken && began !== false) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    // After the control's own press has run its step (the click's bubble, past the control).
+    onClick: (e) => {
+      const t = e.target as Element | null;
+      if (t !== null && typeof t.closest === "function" && t.closest("[data-action-key]") !== null) endTaken = now();
+    },
+  };
+}
+
+/** The ends' gate for a page's END TURN and HOLD DOOR, kept across its renders: a press begun while the foe's replay plays is not his. */
+export function useEndGate(): EndGate {
+  const store = useStore();
+  return useMemo(() => endGate(undefined, () => store.getSnapshot().shell.replayKind !== "other"), [store]);
+}
+
+/** Whether a key's press was made while the turn was ending (`endTaken`), and marks one taken (the fight's E and H). */
+export const endKeyStale = (timeStamp: number): boolean => timeStamp < endTaken;
+export const endKeyTaken = (now: () => number = () => performance.now()): void => void (endTaken = now());
+
+/**
  * The ends of the turn (2.5, 2.6): the next-video disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
  * TURN", its tooltip and accessible name its offer's name ("End turn: shut the door on two"); while the pack offers
  * `hold`, the held door beside it (`CONTROL.holdDoor`), its own name and price. Under each, what it does to the cage and
@@ -640,6 +701,7 @@ export function Ends(props: EndsProps) {
   // A4 r3: going in stands where the held door does; the cage is empty at the open door, so the two never stand together.
   const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
+  const gate = useEndGate();
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true };
   // A short cage's hold not offered because it would end the run: the next-video disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
@@ -649,7 +711,7 @@ export function Ends(props: EndsProps) {
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <EndTurnDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
@@ -804,7 +866,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
-    <span {...tip} {...CLEAR} data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
+    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
       <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
       <Glyph name="forfeit" size={14} />
@@ -819,7 +881,7 @@ function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readon
   const line = props.owed ? `A dare lost as the last room cleared: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands at the start of your next turn.${matSaid(props.mat)}`;
   const tip = useTip({ title: props.owed ? "Forfeit owed" : "Forfeit due", line });
   return (
-    <span {...tip} data-forfeit={props.owed ? "owed" : "due"} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, ...WARN, border: "1.5px solid var(--chip-frame)" }}>
+    <span {...tip} data-thing="t:forfeit" data-forfeit={props.owed ? "owed" : "due"} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, ...WARN, border: "1.5px solid var(--chip-frame)" }}>
       <Glyph name="forfeit" size={14} />
       {props.n}
     </span>

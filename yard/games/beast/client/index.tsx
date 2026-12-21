@@ -36,6 +36,8 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { cardFace, tutorial, upgradesFor, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -172,7 +174,14 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
-  words,
+  // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
+  words: { ...words, terms },
+  // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
+  // fight's guide (wiki.tsx).
+  wiki: { cardFace, why },
+  // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
+  upgradesOf: (face) => upgradesFor(face),
+  tutorial,
   engine,
   skin: skins,
   art,
@@ -191,6 +200,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
+  // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
+  forms: ["desk", "phone"],
 };
 
 /**
