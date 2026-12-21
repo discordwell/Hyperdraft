@@ -4,6 +4,13 @@ import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plu
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
+import { GREY_MAN_FIGURES } from './grey_man.ts';
+import { O5_FIGURES } from './o5.ts';
+import { DOORMAN_FIGURES } from './doorman.ts';
+import { SCP_3125_FIGURES } from './scp_3125.ts';
+import { ACT_ONE_ELITES } from './elites1.ts';
+import { ACT_TWO_ELITES } from './elites2.ts';
+import { ACT_THREE_ELITES } from './elites3.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -20,7 +27,12 @@ const aliases: Readonly<Record<string, string>> = {
 const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
-const FIGURES: Readonly<Record<string, Build>> = { ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES };
+const FIGURES: Readonly<Record<string, Build>> = {
+  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES,
+  // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
+  ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
+  ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
+};
 
 /**
  * The kind of figure a key stands as, its key behind `enemy/` and `beast_` (through the first cast's names), or null
