@@ -415,7 +415,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
         </span>
-        <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", overflow: "hidden" }}>
+        <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
         </span>
