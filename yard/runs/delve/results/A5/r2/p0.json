@@ -1,0 +1,16 @@
+{
+  "job": {
+    "stage": "A5",
+    "round": 2,
+    "game": "delve",
+    "complete": false,
+    "done": 26,
+    "of": 30
+  },
+  "halt": {
+    "reason": "over-slots",
+    "message": "the harness's own processes held 6.5 cores against 4 slots for 20 minutes"
+  },
+  "decisions": [],
+  "sig": "09cd0e524eb3d9b90b5c4d099f939e633e848278ffbe30b225e521e13571fed2"
+}

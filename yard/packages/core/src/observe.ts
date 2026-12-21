@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
+import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
@@ -620,9 +620,17 @@ export type RewardView = {
     | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
+/** A card for sale at the Fence, on either shelf. */
+export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly sold: boolean };
+
 export type FenceView = {
   readonly view: "fence";
-  readonly cards: readonly { readonly card: CardFaceView; readonly price: number; readonly sold: boolean }[];
+  readonly cards: readonly FenceCardView[];
+  /**
+   * The second shelf (content `Fence.secondShelf`, LN538): cards only the Fence sells, which no fight offers, bought with
+   * `buyCard` as the first shelf's are. Absent where the game's Fence has none.
+   */
+  readonly secondShelf?: readonly FenceCardView[];
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
@@ -1352,15 +1360,19 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
     }
-    case "fence":
+    case "fence": {
+      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run.relics), price: c.price, sold: c.sold });
+      const second = screen.stock.secondShelf;
       return {
         view: "fence",
-        cards: screen.stock.cards.map((c) => ({ card: offerView(game, c.offer, wilds, run.relics), price: c.price, sold: c.sold })),
+        cards: screen.stock.cards.map(forSale),
+        ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
         ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
       };
+    }
     case "study": {
       const upgrades = legal.flatMap((l) => {
         if (l.action.t !== "upgrade") return [];

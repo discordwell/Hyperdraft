@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:growth",
  "game": "only-skating",
- "at": "2026-12-15T17:19:06.014Z",
+ "at": "2026-12-21T06:51:11.959Z",
  "machine": "here",
  "workers": 4,
- "wallSeconds": 623.012,
+ "wallSeconds": 716.945,
  "chunks": {
-  "total": 200,
-  "played": 200,
+  "total": 55,
+  "played": 55,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 2480.9367156660005,
+ "threadSeconds": 1607.6255062499997,
  "perChunk": {
-  "mean": 12.404683578330003,
-  "q1": 9.039289728999982,
-  "median": 12.10617814600003,
-  "q3": 15.725721229499992,
-  "max": 24.272483332999983
+  "mean": 29.229554659090905,
+  "q1": 24.673149666499988,
+  "median": 29.968466874999983,
+  "q3": 33.7200046665,
+  "max": 42.652804542
  }
 }

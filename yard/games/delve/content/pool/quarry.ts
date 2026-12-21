@@ -46,4 +46,17 @@ export const QUARRY_KINDS = {
   // forge does not offer it (forge.ts `raisable`); the referee's finding 9 lists it as a number that stays, and why.
   holdsplit: { name: "Hold the Split", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "guardPer", count: "cracksFront", size: s(0, 1) }] } },
   faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }] } },
+  // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
+  // LN460): three more cards that start Cracks on a foe that has none, one at each rarity, none on the front foe alone,
+  // beside Wedge (the front foe) and Plug Drill (every foe, on the face). Quarryman's Bar and Brittle Ground keep A3 r2's
+  // rule, Cracks only on a foe already cracked: its reason holds (alone in the starter they fed on its own hits and read
+  // self-starting), and these are the starters a player arranges for them. Each stack is M, as every applier's (B9).
+  // Names and numbers on measurement: run/results/A4/r2/p0/author-act-one.md.
+  scoring: { name: "Scoring Iron", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "status", who: "farthest", status: "cracks", stacks: s(1) }] } },
+  drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
+  // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
+  // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.
+  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
 } as const satisfies Record<string, Kind>;

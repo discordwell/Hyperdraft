@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { forgetJob, jobAlive, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, jobAlive, jobHaltOf, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { processesUnder } from "../run/stage.ts";
 
 const root = mkdtempSync(join(tmpdir(), "yard-ho-job-"));
@@ -78,6 +78,28 @@ describe("a job the runner starts", () => {
     forgetJob(j.file);
     expect(jobStanding(readJobPlan(j.file), false)).toBe("not started");
     expect(jobAlive(readJobPlan(j.file)!)).toBe(false);
+  });
+
+  // Regression (2026-12-21, the second game's tuning stage): the machine halted the job over its slots at 26 of 30
+  // chunks. Its result, which says so and holds no measure, was read as the part's result, and the stage went on to
+  // the agent that reads the measures.
+  it("that the machine halted is halted, not done: its result says it did not finish", async () => {
+    const j = standIn("halted", { before: 50, after: 0, writes: false });
+    const plan = startJob(j.file, "2026-12-10T00:00:00.000Z")!;
+    expect(await waitGone(plan, 10_000)).toBe(true);
+    writeFileSync(j.out, JSON.stringify({ job: { stage: "T5", round: 1, complete: false, done: 26, of: 30 }, halt: { reason: "over-slots", message: "held 6.5 cores against 4 slots for 20 minutes" }, decisions: [] }));
+    const halt = jobHaltOf(j.out);
+    expect(halt).toEqual({ reason: "over-slots", message: "held 6.5 cores against 4 slots for 20 minutes" });
+    expect(jobStanding(readJobPlan(j.file), true, jobAlive, halt !== null)).toBe("halted");
+    // Its process forgotten and its result still on file, it is halted still: nothing reads that file as a result.
+    forgetJob(j.file);
+    expect(jobStanding(readJobPlan(j.file), true, jobAlive, halt !== null)).toBe("halted");
+    expect(jobStanding(null, true, jobAlive, true)).toBe("halted");
+    // A finished job's result is no halt, and a halted result is read only once the job's process is gone.
+    writeFileSync(j.out, JSON.stringify({ job: { stage: "T5", round: 1, complete: true, done: 30, of: 30 }, decisions: [] }));
+    expect(jobHaltOf(j.out)).toBeNull();
+    expect(jobStanding(readJobPlan(j.file), true, jobAlive, false)).toBe("done");
+    expect(jobStanding({ stage: "T5", round: 1, part: 0, cwd: root, argv: [], out: "x", log: "y", pid: 1 }, true, () => true, true)).toBe("finishing");
   });
 
   it("reads a result written with no plan, or before a start, as before", () => {

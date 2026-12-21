@@ -161,10 +161,10 @@ export const facts: FactsTable<Shape> = {
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
     const e = fightOf(o);
     if (e === null) return t;
-    // The draw pile, the cards out this turn (in the observation's discard pile until the turn ends), the discard pile
-    // without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
+    // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
+    // observation's discard pile until the turn ends), the discard pile without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -194,7 +194,7 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile or used up; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -205,6 +205,8 @@ export const facts: FactsTable<Shape> = {
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
     for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = "exhausted";
+    // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
+    if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
     for (const x of e.enemies) at[WHERE.thing(uidOf(x.uid))] = inside.has(uidOf(x.uid)) ? "cage" : "loose";
     for (const c of e.caged ?? []) at[WHERE.thing(uidOf(c.uid))] = "shut";
@@ -248,6 +250,10 @@ export const AIM_TAG = "aim";
 export const EXAMPLE_TAG = "example:11";
 /** The tag of a fight frame whose room holds fallen staff (LN203 to LN208). */
 export const FALLEN_TAG = "fallen";
+/** `removing`: his deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539, slice.tsx `removing`). */
+export const REMOVING_TAG = "removing";
+/** The frame of his deck opened over Nan's hatch. */
+export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
  * Synthesis 11's room and deck on the real module: the Counting Man and two hall moths, Regular, with the starter and
@@ -586,6 +592,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     seen.add(id);
     make();
   };
+  /**
+   * Nan's hatch, and his deck opened over it for her take-out where his prize money covers it (LN539: the deck is drawn
+   * only once her offer is pressed), so the looks see both.
+   */
+  const shopFrames = (s: S) => {
+    once("shop", () => push("shop", pastScenes(s)));
+    const f = s.screen.screen === "fence" ? s.screen.stock : null;
+    if (f !== null && !f.removalUsed && s.run.gold >= f.removalPrice) once(FRAME_TAKE_OUT, () => push(FRAME_TAKE_OUT, pastScenes(s), [REMOVING_TAG]));
+  };
   /** A frame of each picture of the scenes a state plays, the first time they play. */
   const sceneFrames = (s: S) => {
     const sc = scenesOf(s);
@@ -671,7 +686,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       const t = engine.step(s, key);
       if (!t.ok) continue;
       if (want === "stores") reward(t.state);
-      else if (want === "shop" && t.state.screen.screen === "fence") once("shop", () => push("shop", pastScenes(t.state)));
+      else if (want === "shop" && t.state.screen.screen === "fence") shopFrames(t.state);
       else if (want === "rest") restStop(t.state);
     }
   };
@@ -717,7 +732,7 @@ export function script(variant: string | null = null): { readonly frames: readon
         continue;
       }
       reward(s);
-      if (o.screen.view === "fence") once("shop", () => push("shop", pastScenes(s)));
+      if (o.screen.view === "fence") shopFrames(s);
       else if (o.screen.view === "study") once("study", () => push("study", pastScenes(s)));
       s = press(s, choiceOf(o, route));
     }
@@ -1078,6 +1093,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     const t = play(play(s, "Put Up Bars"), "Read Me the Rules");
     if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Read Me the Rules opened no choice");
     push("fight-choice", t);
+  });
+
+  // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while
+  // the engine waits on it, the hand left in sight. Regression (the owner, 2026-12-20): no page drew this choice, and the
+  // run waited on it for good.
+  moment("a look at the pile", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "sneak_peek"] }, ["Sneak Peek"]);
+    const t = play(s, "Sneak Peek");
+    if (fightOf(packObs(t))?.pending?.choice !== "scryPlace") throw new Missed("Sneak Peek opened no look");
+    push("fight-look", t);
   });
 
   // A dare open (6): Last to Leave's ten bars and its bet, with its forfeit and its pay by his plate.
@@ -1458,7 +1483,7 @@ export const frames: FrameSource<Shape> = {
   // began the act, before the pictures are gone on from; `deck-raised` turns the deck drawer's toggle on; `history` puts
   // on the page the history a device that played the frames' finished runs keeps, and `video:<n>` opens one of its
   // videos; `raised:<uid>` opens the raised face of the card drawn under that uid (raised.tsx `openRaised`, the page's
-  // own and no slice's), and a frame without it shuts any left open.
+  // own and no slice's), and a frame without it shuts any left open; `removing` opens his deck over Nan's hatch (LN539).
   place: (tags, send) => {
     const raised = tagOf(tags, RAISED_TAG);
     openRaised(raised === undefined ? null : Number(raised));
@@ -1470,6 +1495,7 @@ export const frames: FrameSource<Shape> = {
     const aim = tagOf(tags, AIM_TAG);
     if (aim !== undefined) local({ t: "aim", card: Number(aim) });
     if (tags.includes(DECK_RAISED_TAG)) local({ t: "raised" });
+    if (tags.includes(REMOVING_TAG)) local({ t: "removing", open: true });
     if (tags.includes(HISTORY_TAG)) local({ t: "history", history: madeFor(asked).history });
     const video = tagOf(tags, VIDEO_TAG);
     if (video !== undefined) local({ t: "video", n: Number(video) });

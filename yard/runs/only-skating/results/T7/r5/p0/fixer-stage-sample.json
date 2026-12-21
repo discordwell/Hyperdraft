@@ -1,0 +1,1012 @@
+{
+ "game": "only-skating",
+ "from": "fight",
+ "layout": [
+  {
+   "size": {
+    "w": 1440,
+    "h": 900
+   },
+   "stage": {
+    "x": 0,
+    "y": 40,
+    "w": 1440,
+    "h": 660
+   },
+   "backdrop": "bg/city/stair",
+   "bandTop": 700,
+   "acting": null,
+   "figures": [
+    {
+     "id": "hero",
+     "art": "player",
+     "faces": "right",
+     "kind": "fighter",
+     "weight": "small",
+     "dark": false,
+     "height": 200,
+     "feet": {
+      "x": 238,
+      "y": 457
+     },
+     "box": {
+      "x": 146,
+      "y": 273,
+      "w": 184,
+      "h": 184
+     }
+    },
+    {
+     "id": "e1",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 256,
+     "feet": {
+      "x": 801,
+      "y": 540
+     },
+     "box": {
+      "x": 683,
+      "y": 304,
+      "w": 236,
+      "h": 236
+     }
+    },
+    {
+     "id": "e2",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 256,
+     "feet": {
+      "x": 1064,
+      "y": 540
+     },
+     "box": {
+      "x": 946,
+      "y": 304,
+      "w": 236,
+      "h": 236
+     }
+    },
+    {
+     "id": "e3",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 256,
+     "feet": {
+      "x": 1327,
+      "y": 540
+     },
+     "box": {
+      "x": 1209,
+      "y": 304,
+      "w": 236,
+      "h": 236
+     }
+    }
+   ]
+  },
+  {
+   "size": {
+    "w": 1024,
+    "h": 768
+   },
+   "stage": {
+    "x": 0,
+    "y": 40,
+    "w": 1024,
+    "h": 528
+   },
+   "backdrop": "bg/city/stair",
+   "bandTop": 568,
+   "acting": null,
+   "figures": [
+    {
+     "id": "hero",
+     "art": "player",
+     "faces": "right",
+     "kind": "fighter",
+     "weight": "small",
+     "dark": false,
+     "height": 160,
+     "feet": {
+      "x": 169,
+      "y": 374
+     },
+     "box": {
+      "x": 95,
+      "y": 227,
+      "w": 147,
+      "h": 147
+     }
+    },
+    {
+     "id": "e1",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 205,
+     "feet": {
+      "x": 572,
+      "y": 440
+     },
+     "box": {
+      "x": 477,
+      "y": 251,
+      "w": 189,
+      "h": 189
+     }
+    },
+    {
+     "id": "e2",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 205,
+     "feet": {
+      "x": 757,
+      "y": 440
+     },
+     "box": {
+      "x": 662,
+      "y": 251,
+      "w": 189,
+      "h": 189
+     }
+    },
+    {
+     "id": "e3",
+     "art": "enemy/trooper",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 205,
+     "feet": {
+      "x": 943,
+      "y": 440
+     },
+     "box": {
+      "x": 848,
+      "y": 251,
+      "w": 189,
+      "h": 189
+     }
+    }
+   ]
+  }
+ ],
+ "turn": [
+  {
+   "key": "play:10",
+   "name": "Play Boneless",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 500,
+     "beats": [
+      {
+       "beat": "pose",
+       "who": "hero",
+       "pose": "boneless",
+       "as": "attack"
+      }
+     ]
+    },
+    {
+     "at": 140,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 10,
+       "from": "hand",
+       "to": "line"
+      }
+     ]
+    },
+    {
+     "at": 230,
+     "dur": 180,
+     "beats": [
+      {
+       "beat": "guard",
+       "who": "hero",
+       "amount": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "play:4",
+   "name": "Play Ollie",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 500,
+     "beats": [
+      {
+       "beat": "pose",
+       "who": "hero",
+       "pose": "ollie",
+       "as": "attack"
+      }
+     ]
+    },
+    {
+     "at": 140,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 4,
+       "from": "hand",
+       "to": "line"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "play:1",
+   "name": "Play Ollie",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 500,
+     "beats": [
+      {
+       "beat": "pose",
+       "who": "hero",
+       "pose": "ollie",
+       "as": "attack"
+      }
+     ]
+    },
+    {
+     "at": 140,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 1,
+       "from": "hand",
+       "to": "line"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "endTurn:land:1",
+   "name": "Land on Trooper 1: 0 + 16 = 16. Fells Trooper 1.",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 140,
+     "beats": [
+      {
+       "beat": "pose",
+       "who": "hero",
+       "pose": "ollie",
+       "as": "attack"
+      },
+      {
+       "beat": "attack",
+       "who": "hero",
+       "at": [
+        "e1",
+        "e2"
+       ],
+       "hits": 2,
+       "swing": "blow",
+       "weight": "small"
+      }
+     ]
+    },
+    {
+     "at": 140,
+     "dur": 320,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "e1",
+       "amount": 13,
+       "blocked": false,
+       "by": "small"
+      }
+     ]
+    },
+    {
+     "at": 460,
+     "dur": 400,
+     "beats": [
+      {
+       "beat": "defeat",
+       "who": "e1",
+       "how": "fall",
+       "weight": "medium"
+      }
+     ]
+    },
+    {
+     "at": 860,
+     "dur": 278,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "e2",
+       "amount": 3,
+       "blocked": false,
+       "by": "small"
+      }
+     ]
+    },
+    {
+     "at": 1288,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 5,
+       "from": "hand",
+       "to": "discard"
+      }
+     ]
+    },
+    {
+     "at": 1378,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 2,
+       "from": "hand",
+       "to": "discard"
+      }
+     ]
+    },
+    {
+     "at": 1578,
+     "dur": 100,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "e2"
+      },
+      {
+       "beat": "attack",
+       "who": "e2",
+       "at": [
+        "hero"
+       ],
+       "hits": 1,
+       "swing": "blow",
+       "weight": "medium"
+      }
+     ]
+    },
+    {
+     "at": 1678,
+     "dur": 460,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "hero",
+       "amount": 2,
+       "blocked": false,
+       "by": "medium"
+      },
+      {
+       "beat": "status",
+       "who": "e2",
+       "glyph": "gold",
+       "delta": 2
+      }
+     ]
+    },
+    {
+     "at": 2138,
+     "dur": 100,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "e3"
+      },
+      {
+       "beat": "attack",
+       "who": "e3",
+       "at": [
+        "hero"
+       ],
+       "hits": 1,
+       "swing": "blow",
+       "weight": "medium"
+      }
+     ]
+    },
+    {
+     "at": 2238,
+     "dur": 460,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "hero",
+       "amount": 6,
+       "blocked": false,
+       "by": "medium"
+      },
+      {
+       "beat": "status",
+       "who": "e3",
+       "glyph": "gold",
+       "delta": 6
+      }
+     ]
+    },
+    {
+     "at": 2698,
+     "dur": 120,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "hero"
+      }
+     ]
+    },
+    {
+     "at": 2698,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 7,
+       "from": "draw",
+       "to": "hand"
+      }
+     ]
+    },
+    {
+     "at": 2788,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 6,
+       "from": "draw",
+       "to": "hand"
+      }
+     ]
+    },
+    {
+     "at": 2878,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 3,
+       "from": "draw",
+       "to": "hand"
+      }
+     ]
+    },
+    {
+     "at": 2968,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 8,
+       "from": "draw",
+       "to": "hand"
+      }
+     ]
+    },
+    {
+     "at": 3058,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 9,
+       "from": "draw",
+       "to": "hand"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "multiTarget": {
+  "key": "endTurn:land:1",
+  "name": "Land on Trooper 1: 0 + 16 = 16. Fells Trooper 1.",
+  "cues": [
+   {
+    "at": 0,
+    "dur": 140,
+    "beats": [
+     {
+      "beat": "pose",
+      "who": "hero",
+      "pose": "ollie",
+      "as": "attack"
+     },
+     {
+      "beat": "attack",
+      "who": "hero",
+      "at": [
+       "e1",
+       "e2"
+      ],
+      "hits": 2,
+      "swing": "blow",
+      "weight": "small"
+     }
+    ]
+   },
+   {
+    "at": 140,
+    "dur": 320,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "e1",
+      "amount": 13,
+      "blocked": false,
+      "by": "small"
+     }
+    ]
+   },
+   {
+    "at": 460,
+    "dur": 400,
+    "beats": [
+     {
+      "beat": "defeat",
+      "who": "e1",
+      "how": "fall",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 860,
+    "dur": 278,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "e2",
+      "amount": 3,
+      "blocked": false,
+      "by": "small"
+     }
+    ]
+   },
+   {
+    "at": 1288,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 5,
+      "from": "hand",
+      "to": "discard"
+     }
+    ]
+   },
+   {
+    "at": 1378,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 2,
+      "from": "hand",
+      "to": "discard"
+     }
+    ]
+   },
+   {
+    "at": 1578,
+    "dur": 100,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "e2"
+     },
+     {
+      "beat": "attack",
+      "who": "e2",
+      "at": [
+       "hero"
+      ],
+      "hits": 1,
+      "swing": "blow",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 1678,
+    "dur": 460,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "hero",
+      "amount": 2,
+      "blocked": false,
+      "by": "medium"
+     },
+     {
+      "beat": "status",
+      "who": "e2",
+      "glyph": "gold",
+      "delta": 2
+     }
+    ]
+   },
+   {
+    "at": 2138,
+    "dur": 100,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "e3"
+     },
+     {
+      "beat": "attack",
+      "who": "e3",
+      "at": [
+       "hero"
+      ],
+      "hits": 1,
+      "swing": "blow",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 2238,
+    "dur": 460,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "hero",
+      "amount": 6,
+      "blocked": false,
+      "by": "medium"
+     },
+     {
+      "beat": "status",
+      "who": "e3",
+      "glyph": "gold",
+      "delta": 6
+     }
+    ]
+   },
+   {
+    "at": 2698,
+    "dur": 120,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "hero"
+     }
+    ]
+   },
+   {
+    "at": 2698,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 7,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2788,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 6,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2878,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 3,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2968,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 8,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 3058,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 9,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   }
+  ]
+ },
+ "multiHit": {
+  "key": "endTurn:land:1",
+  "name": "Land on Trooper 1: 0 + 16 = 16. Fells Trooper 1.",
+  "cues": [
+   {
+    "at": 0,
+    "dur": 140,
+    "beats": [
+     {
+      "beat": "pose",
+      "who": "hero",
+      "pose": "ollie",
+      "as": "attack"
+     },
+     {
+      "beat": "attack",
+      "who": "hero",
+      "at": [
+       "e1",
+       "e2"
+      ],
+      "hits": 2,
+      "swing": "blow",
+      "weight": "small"
+     }
+    ]
+   },
+   {
+    "at": 140,
+    "dur": 320,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "e1",
+      "amount": 13,
+      "blocked": false,
+      "by": "small"
+     }
+    ]
+   },
+   {
+    "at": 460,
+    "dur": 400,
+    "beats": [
+     {
+      "beat": "defeat",
+      "who": "e1",
+      "how": "fall",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 860,
+    "dur": 278,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "e2",
+      "amount": 3,
+      "blocked": false,
+      "by": "small"
+     }
+    ]
+   },
+   {
+    "at": 1288,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 5,
+      "from": "hand",
+      "to": "discard"
+     }
+    ]
+   },
+   {
+    "at": 1378,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 2,
+      "from": "hand",
+      "to": "discard"
+     }
+    ]
+   },
+   {
+    "at": 1578,
+    "dur": 100,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "e2"
+     },
+     {
+      "beat": "attack",
+      "who": "e2",
+      "at": [
+       "hero"
+      ],
+      "hits": 1,
+      "swing": "blow",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 1678,
+    "dur": 460,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "hero",
+      "amount": 2,
+      "blocked": false,
+      "by": "medium"
+     },
+     {
+      "beat": "status",
+      "who": "e2",
+      "glyph": "gold",
+      "delta": 2
+     }
+    ]
+   },
+   {
+    "at": 2138,
+    "dur": 100,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "e3"
+     },
+     {
+      "beat": "attack",
+      "who": "e3",
+      "at": [
+       "hero"
+      ],
+      "hits": 1,
+      "swing": "blow",
+      "weight": "medium"
+     }
+    ]
+   },
+   {
+    "at": 2238,
+    "dur": 460,
+    "beats": [
+     {
+      "beat": "hit",
+      "who": "hero",
+      "amount": 6,
+      "blocked": false,
+      "by": "medium"
+     },
+     {
+      "beat": "status",
+      "who": "e3",
+      "glyph": "gold",
+      "delta": 6
+     }
+    ]
+   },
+   {
+    "at": 2698,
+    "dur": 120,
+    "beats": [
+     {
+      "beat": "turn",
+      "who": "hero"
+     }
+    ]
+   },
+   {
+    "at": 2698,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 7,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2788,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 6,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2878,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 3,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 2968,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 8,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   },
+   {
+    "at": 3058,
+    "dur": 200,
+    "beats": [
+     {
+      "beat": "card",
+      "uid": 9,
+      "from": "draw",
+      "to": "hand"
+     }
+    ]
+   }
+  ]
+ }
+}

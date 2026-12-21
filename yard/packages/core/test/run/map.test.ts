@@ -4,10 +4,10 @@
 import { describe, expect, it } from "vitest";
 import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
 import { LAST_STOP } from "../../src/content.ts";
-import { dealOnEntry, mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf } from "../../src/run/map.ts";
+import { dealOnEntry, mapFaults, mapView, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf, waitsAt } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { seed } from "../../src/ids.ts";
-import { mkCase, world } from "./world.ts";
+import { mkAct, mkCase, world } from "./world.ts";
 
 const KINDS: MapRules["kinds"] = {
   fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
@@ -253,5 +253,64 @@ describe("each promise's check fails a map planted to break it", () => {
     const faults = mapFaults(game, planted);
     expect(faults.some((f) => f.includes("in the first row"))).toBe(true);
     expect(faults.some((f) => f.includes("before the last fight"))).toBe(true);
+  });
+});
+
+// delve ADDENDUM 10 item 7 (2026-12-19): a stop that is the one way on waits for the player's press where the game says
+// so (`MapRules.waits`): the act's last fight, and a rest that would mend nothing. Absent, nothing waits.
+describe("the stops that wait (MapRules.waits)", () => {
+  const stop = (kind: string): MapStop => ({ id: "s", row: 1, col: 0, kind, case: null, to: [] }) as unknown as MapStop;
+  const run = (hp: number) => ({ ...initialRun(mapGame(RULES), { seed: seed(1), difficulty: "regular" }), hp, maxHp: 50 });
+
+  it("waits at the last fight and at a rest that would mend nothing, where the game says so", () => {
+    const game = mapGame({ ...RULES, waits: ["last", "idle"] });
+    expect(waitsAt(game, run(50), stop(LAST_STOP))).toBe(true);
+    expect(waitsAt(game, run(50), stop("rest"))).toBe(true);
+    expect(waitsAt(game, run(20), stop("rest"))).toBe(false);
+    expect(waitsAt(game, run(50), stop("fight"))).toBe(false);
+    expect(waitsAt(game, run(50), stop("shop"))).toBe(false);
+  });
+
+  it("waits nowhere where the game does not say so", () => {
+    const game = mapGame(RULES);
+    for (const kind of [LAST_STOP, "rest", "fight"]) expect(waitsAt(game, run(50), stop(kind)), kind).toBe(false);
+    expect(waitsAt(mapGame({ ...RULES, waits: ["last"] }), run(50), stop("rest"))).toBe(false);
+  });
+
+  // beast LN676 (2026-12-20): with only one way on, the run walked into the next room without showing the map. "rooms":
+  // every stop that is the one way on once the player has stood on a stop of the act; the act's first is still taken.
+  it("waits at every stop after the act's first where the game says rooms", () => {
+    const game = mapGame({ ...RULES, waits: ["rooms"] });
+    const on = (at: string | null) => ({ ...run(20), map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
+    for (const kind of [LAST_STOP, "rest", "fight", "shop", "elite"]) expect(waitsAt(game, on("s0"), stop(kind)), kind).toBe(true);
+    for (const kind of [LAST_STOP, "fight"]) expect(waitsAt(game, on(null), stop(kind)), `${kind}, the act's first`).toBe(false);
+  });
+});
+
+// delve ADDENDUM-12 part 1 (2026-12-19; LN541): the last act's boss wins the run and pays nothing (rule 102), so its stop
+// promises nothing; an earlier act's last fight still says its tier's gold, as a range where the game gives one.
+describe("what the last fight's stop promises", () => {
+  const twoActs = (gold: Game["content"]["economy"]["gold"]): Game => {
+    const g = world({ cases: [mkCase("boss2", { tier: "boss" })], acts: [mkAct({ act: 1 }), mkAct({ act: 2, boss: "boss2" })], economy: { gold } });
+    return { ...g, content: { ...g.content, map: RULES } };
+  };
+  const lastOf = (game: Game, act: 1 | 2) => {
+    const run = { ...initialRun(game, { seed: seed(3), difficulty: "regular" }), act };
+    const v = mapView(game, { ...run, map: makeMap(game, run, act) })!;
+    return v.stops.find((s) => s.kind === LAST_STOP)!;
+  };
+
+  it("says an earlier act's boss gold as its range, and nothing for the last act's", () => {
+    const game = twoActs({ normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } });
+    const first = lastOf(game, 1);
+    expect(first.says).toMatch(/^95 to 105 gold/);
+    expect(first.pays).toMatchObject({ gold: 100, goldRange: { min: 95, max: 105 } });
+    const last = lastOf(game, 2);
+    expect(last.says).toBe("");
+    expect(last.pays).toEqual({ gold: 0, relic: false, card: false, takes: [] });
+  });
+
+  it("promises nothing at the last act's boss with flat gold too", () => {
+    expect(lastOf(twoActs({ normal: 15, elite: 30, boss: 100 }), 2).says).toBe("");
   });
 });

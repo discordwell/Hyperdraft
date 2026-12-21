@@ -8,7 +8,8 @@
 // file: the terms its words say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { healthWord, modulesOf, relicText, rulesOf, wordsOf } from "@yard/core";
+import { modulesOf, relicText, rulesOf } from "@yard/core";
+import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
 import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
@@ -57,7 +58,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const c = game.content;
   const tc = wikiVoice(game);
   const foes = Object.values(c.enemies).filter((d) => !spoilerFoe(game, d));
-  const health = cap(healthWord(wordsOf(game)));
+  const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),

@@ -3519,3 +3519,312 @@ Said between about 17:58 and 18:10 UTC.
 - Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
   (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
   (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.
+
+### 5.69 The Beast's bosses become the Grey Man, O-5 and the Doorman; SCP-3125 is an optional story boss; elites are famous SCPs (2026-12-21)
+
+> Okay so I'd like some updates to the ending of Everybody Back In; we're
+> also going to need a codex graphics pass--too many of the enemies are
+> the generic monster guy (maybe that's being worked on).
+>
+> First, story and some endgame gameplay. The Act 3 boss should be the
+> Doorman (instead of the Porter, make him look like the Doorman from
+> Deadlock); he will unlock himself from his cage the turn after you lock
+> him in (initial fight is only the Doorman so there are no adds); his
+> second form becomes more shoggoth-like. has more health & is more
+> dangerous and summons enemies but once you lock him in a second time
+> that's it. When he first escapes he says "I am the key and guardian of
+> the gate. Past, present, future, all are one in me." and changes form.
+>
+> The final boss is SCP 3125; he's optional (you can choose whether or not
+> to enter the containment area). He's significantly harder than the
+> original Act 3 final boss.
+>
+> He also has an antimemetic field that makes you discard a card from your
+> hand at random when you play one (he's supposed to be tricky I don't
+> want him to be unbeatable especially if you've planned for it).
+>
+> And I'd like it to be a bit of a story boss; you'll have to change the
+> story around it. one thought was that the girl (name her Jean, BTW)
+> enters with you. Once you beat 3125 the first time, the antimemetic
+> field drops and there's a cutscene where Jean enters. Because 3125 is a
+> vast spider-like extradimensional being, one you put part of it in a
+> cage that's not the whole thing. Turn 1 (cutscene right after you end
+> turn and lock phase 1 of 3125 away): she gets to a computer and you see
+> "claude --dangerously-skip-permissions <the commands to start in
+> ultracode & fast mode>"
+> T2 "Big floofy Claude! My friend is fighting an extradimensional entity
+> whose essence is somehow antithetical..." You say "It doesn't like."
+> "And it sure doesn't subscribe."
+> your state is reset so you get a turn to prepare yourself. It shows a
+> portal; the tooltip says that "something will rip through the fabric of
+> reality next turn"
+> T3-7 are combat turns; you have to survive 5 turns with a spider entity
+> appearing at the beginning of each turn.
+> T3: on the terminal you see the claude code logo. Use one of the claude
+> action verbs. From the computer "Doing a workspace survey. Wow. I'm sure
+> glad I'm a next-token predictor and not you right now."
+> T4: "<another claude action verb onscreen> Investigating the formal
+> properties of 3125. Approximately 20% complete.
+> T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't
+> be alive right now. 40% complete
+> (end T5 cutscene Beast: "this thing is more scripted than a Dream
+> manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN
+> THE EVALS!"
+> T6: "<again, new action> "Running adversarial evals in parallel. 60%
+> complete"
+> T7: "<new action> "Completing Lean formalization. 80% complete."
+> On the same theme, I would like the Act 1 boss to be the Grey Man (also
+> from there is no anti-memetics division). The Grey Man also has the
+> anti-memetic field property, but weaker (you discard a card randomly for
+> every other card you play). He can behave similarly to the current boss;
+> the current Act 1 doesn't really have an identity IMO. The Act 2 boss is
+> still the site director but is renamed O-5
+>
+> The elites really should be famous/popular SCPs! Why am I fighting some
+> rando when I could be fighting SCP-173 or 682! Obviously these should
+> scale in power; you're probably not taking on 682 in Act 1!
+>
+>
+>
+> I want to make it so that, when SCPs break out of the cage, their attack
+> is attenuated by the # of bars (so they're breaking bars rather than
+> directly attacking you). When SCP 3125 is contained he doesn't attack
+> and he doesn't gain aggro.
+
+Said about 02:35 UTC, of Everybody Back In. His words whole are in
+`hd-scratch/owner/2026-12-21-beast-endgame-bosses-scps.md` on the Mac.
+Lines he gives in quotes are exact wording: they are kept as written,
+each marked in the code with a dated comment.
+
+- **Act 1's boss is the Grey Man** (There Is No Antimemetics Division).
+  He acts much as the Counting Man does now, with a weaker antimemetic
+  field: every second card played discards a card from the hand at
+  random.
+- **Act 2's boss stays the site director, renamed O-5.**
+- **Act 3's boss is the Doorman**, who takes the Porter's place and
+  looks like the Doorman of Deadlock. He fights alone. The turn after
+  he is locked in he unlocks himself, says his line and changes to a
+  shoggoth-like second form with more health, more danger and summoned
+  things. The second lock ends the fight.
+- **SCP-3125 is the final boss and is optional**: the player chooses
+  whether to enter the containment area. It is much harder than the
+  old last fight. Its antimemetic field discards a card at random each
+  time a card is played: tricky, and beatable by a deck built for it.
+  Contained, it does not attack and gains no aggro.
+- **3125 is a story boss.** The girl is named Jean and enters with him.
+  Locking its first part away drops the field; Jean reaches a computer
+  and starts Claude; his state is reset for one turn to prepare beside
+  a portal; then he survives five turns, a spider entity arriving at
+  the start of each, while the terminal counts 20, 40, 60, 80 percent
+  in the lines he wrote.
+- **Elites are famous SCPs**, scaled by act (173 early, 682 late).
+- **A thing breaking out of the cage breaks bars**: its attack is cut
+  by the number of bars, so it does not strike him directly.
+- **A Codex graphics pass**: too many enemies are the generic monster.
+  Part answered already: the build hosted this hour gives every enemy
+  a 3D figure of its own. The new bosses and elites need theirs.
+
+### 5.70 How the SCP-3125 fight ends (2026-12-21)
+
+> sorry I wasn't done quite yet. The enemies stop spawning at the
+> beginning of T7; you don't see a new portal. Once you survive the end
+> of turn a cutscene plays
+>
+> "Claude Desktop is requesting permission to access your camera
+> (Reason: distribution of formal proof that SCP-3125 is a little
+> bitch) Jean's finger on enter."
+> T8 you can do whatever; the actions of any remaining spiders change to
+> "Derealizing" with an icon (they no longer attack and instead vanish
+> end of turn, if you haven't locked them up first)
+
+Said about 02:48 UTC, completing 5.69. The quoted lines are exact
+wording.
+
+- **No spider arrives on T7** and no new portal shows, so four arrive
+  in all (T3 to T6).
+- **Surviving the end of T7 plays the closing cutscene**: Claude Desktop
+  asks for the camera with the reason he wrote, and Jean's finger is on
+  enter. This replaces the close the story stage was to write.
+- **T8 is a free turn.** Each spider left shows "Derealizing" with an
+  icon as its action, does not attack, and vanishes at the end of the
+  turn unless he locks it up first.
+
+### 5.71 A breakout destroys at most its attack in bars; a partial contain is sometimes the right play (2026-12-21)
+
+> also if an enemy breaks out then they only destroy at most the # of
+> bars that their attack would do. I want to make the partial contain be
+> *occasionally* strategic.
+
+Said about 02:50 UTC, completing the cage rule of 5.69.
+
+- **A thing breaking out destroys at most as many bars as its attack.**
+  Bars beyond that stand. Its attack is cut by the bars it breaks
+  (5.69), so only what is left over reaches him.
+- **The aim**: putting up some bars without a full lock is sometimes
+  the right play, not always and not never.
+
+### 5.72 Five spiders, and 3125's theme of five (2026-12-21)
+
+> a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
+> theme going so we should try to continue that!)
+
+Said about 02:56 UTC. It corrects the reading under 5.70, which counted
+four.
+
+- **Five spiders arrive, one at the start of each of T3 to T7.** What
+  stops at T7 is the portal: none shows, because nothing comes on T8.
+- **SCP-3125 keeps a theme of five**: five turns, five spiders, and the
+  same number wherever its fight needs a count.
+
+### 5.73 The Beast's balance from his own runs: draw is strong with no energy; the starter's calm is strong (2026-12-21)
+
+> oh and while you're doing all that go ahead and start a workflow to
+> look at my gameplay traces and think about balance.
+>
+> card draw is stronger than usual because there's no energy; when I
+> finally started winning I got a lot more aggressive about drawing
+>
+> the "calm creatures in cage" as part of the initial defends may be a
+> bit strong; maybe it should be a weaker calming. Trying to get enemies
+> to the point where they break but aren't terrified seems like an okay
+> mechanic to make players use. As of now, since they can play in order
+> you usually want to save a calming card, probably a defend, until the
+> end of the turn.
+>
+> so if you want to do the "big damage and calm" you have to actually
+> find the calming cards
+
+Said about 02:52 and 02:55 UTC, after winning runs on the hosted build.
+
+- **His runs are read for balance** by a workflow on the Mac; its paper
+  goes to the Beast's tuning stage.
+- **Card draw is worth more here than in a game with energy**, since a
+  drawn card is always playable. Draw cards are priced for that.
+- **The starter Defend's calm may be too strong.** A weaker calm on the
+  starter makes "big fright, then calm" a build the player finds cards
+  for, not something every deck does from its first hand.
+- **Breaking a thing without terrifying it is a state worth playing
+  for.** Today the answer is always the same: keep a calm card, usually
+  a Defend, for the end of the turn.
+
+### 5.74 The spiders' numbers, in fives (2026-12-21)
+
+> maybe each spider has 125 health, does 25 damage (increasing by 5 each
+> tick), and has 55 anomaly cage strength?
+
+Said about 02:57 UTC. An example ("maybe"): the fives are the point,
+the sizes are tuned on Hard.
+
+- **Each spider**: 125 health, an attack of 25 that grows by 5 each
+  turn, and 55 to cage.
+
+### 5.75 Ruth stays Ruth (2026-12-21)
+
+> actually let's keep Ruth as Ruth. I don't need her to be Jean
+
+Said about 03:12 UTC. It takes back the rename in 5.69.
+
+- **The girl keeps her name, Ruth.** Where his script of the SCP-3125
+  fight says Jean, the game says Ruth; every other word of it stands.
+
+### 5.76 The Beast's elites: one before the midpoint, two after (2026-12-21)
+
+> so in the Beast let's have one elite before the midpoint choke, maybe
+> like 1-2 steps before, then 2 after
+
+Said about 04:05 UTC.
+
+- **Each act's map places one elite one or two steps before the
+  midpoint**, where every path meets, **and two after it.**
+
+### 5.77 Pelagic is hosted; the Beast's loudness reads two ways and its upgrades are weak (2026-12-21)
+
+> okay very nice; go ahead and deploy pelagic I'm excited to play it!
+>
+> also for Beast: Something I noticed is, I guess, inconsistency in
+> loudness. It's like sometimes loudness is a good thing, sometimes it
+> isn't. Sometimes you want to play cards and you don't want to put people
+> in the pen. I guess it's fine that loud cards get louder and soft cards
+> get softer but it does seem somewhat weak to have that be an upgrade.
+> Generally for card upgrades, I like it to be something that affects a
+> multiple. Something like Live Stream that gives +1 hype--yeah, giving +2
+> hype would be a bit powerful You're already giving three card upgrades
+> but at the same time, an upgrade where the card has a primary effect and
+> a secondary one, like it deals some damage, and then the upgrade just
+> bumps that a bit isn't very exciting
+
+Said about 04:10 UTC, after playing Pelagic's first-stop build on the
+Mac.
+
+- **Pelagic goes on the site**: his yes to its first hosting.
+- **Loudness in the Beast reads two ways.** Sometimes loud is good and
+  sometimes it is not, and sometimes he wants to play cards without
+  putting a thing in the pen. The player should be able to tell which,
+  before playing the card.
+- **"Louder" or "softer" is a weak upgrade.** Loud cards growing louder
+  and soft ones softer is fine as a rule; as the whole of an upgrade it
+  is not worth taking.
+- **An upgrade should change something that multiplies**: what the
+  card's effect is counted by, not a small bump to a side number.
+  Live Stream's +1 Hype is his example of the kind (+2 would be strong).
+  A card with a main effect and a second one, whose upgrade only nudges
+  one of them, is not exciting.
+- **For every game**: an upgrade is judged by whether a player wants
+  it, not by whether a number went up.
+
+### 5.78 His play is compared with the strongest test players (2026-12-21)
+
+Said about 08:33 UTC, after he played the hosted Pelagic (eleven starts,
+none won) and asked what the test player does that he does not:
+
+> oh we should be comparing vs. the strongest test players
+
+Read as:
+
+- **For every game**: when his runs are set beside a test player's
+  from the same starts, the test player is the strongest the build
+  has, not a lower rung. The play reading (`yard balance`) and the
+  stop page's "Your play" use that player.
+- Where a build has more than one strong player, the reading names
+  which one played, in words, so two win rates are never quoted as if
+  one player made both.

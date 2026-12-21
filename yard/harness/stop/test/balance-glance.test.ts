@@ -7,7 +7,7 @@
 // read, the figures the command printed from them (yard/notes/harness-HR-c.md); no replay.
 
 import { describe, expect, it } from "vitest";
-import { type BalanceRead, type FightRead, type Offer, type RunRead, GLANCE_LINES, THE_REST, balanceGlance, balanceParts, balanceText, cut, cutWords, departuresOf } from "../balance.ts";
+import { type BalanceRead, type FightRead, type Offer, type PlayerRead, type RunRead, GLANCE_LINES, THE_REST, balanceGlance, balanceParts, balanceText, cut, cutWords, departuresOf } from "../balance.ts";
 
 const fight = (name: string, o: Partial<FightRead> = {}): FightRead => ({ name, tier: "normal", act: 1, result: "won", turns: 3, maxHp: 60, hpIn: 60, hpOut: 60, firstFoeTurn: 0, ends: 3, blind: 0, lifted: 0, ...o });
 const offer = (name: string, offered: number, taken: number): Offer => ({ kind: "card", name, offered, taken });
@@ -30,6 +30,10 @@ function run(n: number, o: { readonly reach: RunRead["reach"]; readonly took: re
     damage: [{ source: "Drive Home", amount: o.drive }, { source: "Struck Lode", amount: 90 - o.drive }, { source: "Pick", amount: 10 }],
     lifts: { steps: 4, fell: 4, ends: 40, cards: [] },
     reference: { reach: { result: "lost", act: 1, fight: "The Great Tor", won: 5 } },
+    players: [
+      { player: "the shipped expert", line: { reach: { result: "lost", act: 1, fight: "The Great Tor", won: 5 } } },
+      { player: "the search", line: { reach: { result: "lost", act: 1, fight: "The Great Tor", won: 3 } } },
+    ],
     readOn: null,
   };
 }
@@ -43,7 +47,11 @@ const runs: RunRead[] = [
   run(2, { reach: { result: "lost", act: 2, fight: "Watch on the Shelf", won: 9 }, took: [...took.slice(0, 2), took[3]!], drive: 45, fights: [fight("Wolves at the Fold", { firstFoeTurn: 9 }), tor(), fight("Watch on the Shelf", { act: 2, result: "lost", hpIn: 50, hpOut: 0 })] }),
   run(1, { reach: { result: "lost", act: 1, fight: "The Great Tor", won: 5 }, took: took.slice(0, 3), drive: 63, fights: [fight("Wolves at the Fold"), tor({ result: "lost", hpOut: 0 })] }),
 ];
-const read: BalanceRead = { game: "g", title: "The King Below", runs, refused: [], reference: "reference", departures: departuresOf(runs), folders: [] };
+const players: PlayerRead[] = [
+  { id: "expert", name: "the shipped expert", flags: "--bot t2 --boss-c3 4,6,4", starts: 5, won: 0, depth: 5 * 1005 },
+  { id: "rung", name: "the search", flags: "--bot t2 --policy prior", starts: 5, won: 0, depth: 5 * 1003 },
+];
+const read: BalanceRead = { game: "g", title: "The King Below", runs, refused: [], reference: "the shipped expert", players, tried: 5, unmade: [], departures: departuresOf(runs, "the shipped expert"), folders: [] };
 
 describe("the balance read's first screen", () => {
   const glance = balanceGlance(read);
@@ -52,8 +60,10 @@ describe("the balance read's first screen", () => {
     expect(glance.length).toBeLessThanOrEqual(GLANCE_LINES);
     for (const l of glance) expect(l.length).toBeLessThanOrEqual(120);
     expect(glance[0]).toBe("Five runs on Hard: two won, three lost in Acts 3, 2 and 1.");
-    expect(glance[1]).toBe("Drive Home did 49% of your damage (63% in run 1); next, Struck Lode with 41%.");
-    expect(glance[2]).toBe("Never taken: Muffle (offered 25 times), Topple (25), Brace (20), Cairn (20), and seven more cards as often.");
+    // BRIEF 5.78: how far the strongest test player got from the same starts, named, and the others there.
+    expect(glance[1]).toBe("The strongest test player (the shipped expert) won none of your five starts; the search won none.");
+    expect(glance[2]).toBe("Drive Home did 49% of your damage (63% in run 1); next, Struck Lode with 41%.");
+    expect(glance[3]).toBe("Never taken: Muffle (offered 25 times), Topple (25), Brace (20), Cairn (20), and seven more cards as often.");
     expect(glance).toContain("Never chosen between fights: rest (offered 15 times).");
     expect(glance).toContain("A foe's move was hidden at 35% of your turn ends; one came into view 20 times, each as a foe fell.");
     expect(glance).toContain("Off the targets:");
@@ -75,7 +85,14 @@ describe("the balance read's first screen", () => {
     const [first, rest] = text.split(`\n\n---- ${THE_REST} ----\n`);
     expect(first!.split("\n")).toEqual([...glance]);
     expect(rest).toContain("How far each run got");
-    expect(rest).toContain("Against the reference player, on your own starts");
+    expect(rest).toContain("Against the strongest test player, on your own starts");
+  });
+
+  it("names the strongest test player where its wins on his Hard starts depart from the target (BRIEF 5.78)", () => {
+    const d = read.departures.find((x) => x.target === "hard.beatable")!;
+    expect(d.says).toMatch(/^The strongest test player \(the shipped expert\) won none of the five starts of your runs on Hard; the target: /);
+    expect(d.short).toMatch(/^The shipped expert won none of your five starts on Hard \(target: /);
+    expect(balanceText(read, { ids: false })).not.toContain("reference");
   });
 
   it("holds at a dozen lines when many targets depart, and says how many more are below", () => {

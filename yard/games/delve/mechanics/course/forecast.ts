@@ -1,17 +1,22 @@
 // The forecast (2.3; promise 3): before Work is pressed each block shows what will fire there and at which tier, and
-// "what is shown is what happens". The Work is public and has no chance in it, so the forecast is the Work itself, run
-// on a copy of the fight through the module's own port with each fire recorded (the port's `fired`, which the real
-// port ignores). The text game and the client read it; nothing else does. T5 r2 (looker-rules F3, looker-screen S3):
-// the port reported each fire and no screen had a source to show it from.
+// "what is shown is what happens". The Work is public and has no chance in it, so the forecast is the turn's end itself,
+// run on a copy of the fight. T5 r2 (looker-rules F3, looker-screen S3): the port reported each fire and no screen had a
+// source to show it from.
+//
+// A4 r2 (LN446, LN457: the damage preview and the fight's resolution are one function): every forecast here is one run
+// of the step's own turn end (core `runTurnEnd`: the course's Work as the fight lays it, its keepsakes held, then the
+// noise hearing it) on a copy, watched through the course's port (port.ts `watchingWork`): each fire as the Work makes
+// it, and each hit with the card that made it and the amount core deals the foe, its statuses and Wren's in it. Before,
+// the fires came from a second Work run with a port of its own and the page sized each hit from the card's tier, so a
+// worked edge fired again (Draw the Edge, Bellows Chain) showed one hit and dealt two, and Rise, Undermined, a lit foe
+// and the Stonemason's Gloves were in the fight and not on the card.
 
-import type { CardUid, EncSim, EventBlock, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
-import type { Laid } from "../types.ts";
-import { courseOf, laidCards, rowView, workRules } from "./data.ts";
-import { keptRow, withHeld } from "./keepsakes.ts";
-import { coursePort } from "./port.ts";
+import { courseOf, dataFn, rowView } from "./data.ts";
+import { lightsLit } from "./ops/counts.ts";
+import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
-import { work } from "./work.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
@@ -20,27 +25,132 @@ import { work } from "./work.ts";
  */
 export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number };
 
-/** The Work of `row` run on `es` through the module's own port, each fire recorded (`fired`, which the real port ignores). */
-function workFires(es: EncSim, row: readonly Laid[]): Fire[] {
+/**
+ * One hit the Work deals a foe: the card (or thing standing) that made it, the foe, what core's hit was for, and the fire
+ * of that card it was dealt in (its index in the preview's fires; -1 for a hit a thing deals in another card's fire, as
+ * a lode's ore hits as a Pick digs).
+ */
+export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number };
+
+/**
+ * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
+ * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
+ */
+export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
+
+/**
+ * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
+ * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
+ * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
+ * Dowsing, Hammer and Gad or Follow the Vein changed it.
+ */
+export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
+
+/**
+ * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
+ * its card, the seam's ore each fire digs, the events said (empty when not asked for), and the fight after it, before the
+ * foes' turn.
+ */
+export type Preview = {
+  readonly fires: readonly Fire[];
+  readonly dealt: readonly Dealt[];
+  readonly dug: readonly Dug[];
+  /**
+   * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
+   * index. A4 r3 fixer (2026-12-19; LN444, LN468): the page asked whether a card with the op `light` had fired, so a
+   * Lamp Niche's lit walls left the foes drawn dark through the Work, and a dark foe's mark said nothing of the light.
+   */
+  readonly lit: readonly number[];
+  readonly events: readonly EventBlock[];
+  readonly after: GameState;
+};
+
+/**
+ * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses
+ * (`rowProblem`). With `said` the events are kept, said as the step says them; without, the log stays quiet and only
+ * the fires are read (a hit's amount is read off core's `hit` event, which a quiet log does not keep).
+ */
+function watched(es: EncSim, payload: string, said: boolean): Preview | null {
+  const row = rowOf(payload);
+  if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
+  const fires: Fire[] = [];
+  const dealt: Dealt[] = [];
+  let striking: { readonly card: number; readonly foe: number; readonly fire: number } | null = null;
+  const log = createLog(said);
+  // Core's hit on the foe the port is hitting is that card's hit: one event, the amount with every status in it.
+  const seen: EventLog = {
+    ...log,
+    emit: (e) => {
+      if (striking !== null && e.e === "hit" && e.target.unit === "enemy" && (e.target.uid as number) === striking.foe) {
+        dealt.push({ ...striking, amount: e.amount });
+        striking = null;
+      }
+      log.emit(e);
+    },
+  };
+  const run = encSim({ game: es.game, state: es.state, log: seen });
+  // The seam's ore dug as each fire starts (the course's own state, which the Work changes in place): what it rose by
+  // until the next fire starts, or the turn's end, is the fire's.
   const c = courseOf(es);
-  const r = withHeld(workRules(es.game, c.place), es.run.relics);
-  const out: Fire[] = [];
-  work(c, keptRow(es.run.relics, laidCards(es, row, r.t)), { ...coursePort(es), fired: (at, uid, tier, times) => void out.push({ at, uid, tier, times }) }, r);
-  return out;
+  const dug: Dug[] = [];
+  let mark = c.dug;
+  const lit: number[] = [];
+  const data = dataFn(es.game);
+  const settle = (): void => {
+    const fire = fires.length - 1;
+    if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
+    if (fire >= 0) lit[fire] = lightsLit(c, data);
+    mark = c.dug;
+  };
+  watchingWork(
+    {
+      fired: (at, uid, tier, times) => {
+        settle();
+        fires.push({ at, uid, tier, times });
+      },
+      hitting: (card, foe, deal) => {
+        const fire = fires.length - 1;
+        striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
+        try {
+          deal();
+        } finally {
+          striking = null;
+        }
+      },
+    },
+    () => {
+      seen.open("endTurn", "Forecast of the Work");
+      runTurnEnd(run, payload);
+      seen.close();
+    },
+  );
+  settle();
+  return { fires, dealt, dug, lit, events: seen.take(), after: es.state };
+}
+
+/**
+ * The preview of the row `payload` (A4 r2, LN446, LN457): the step's own turn end on a copy of `state`, watched, with its
+ * events said. The page reads every number it previews of the Work off it: the fires and their tiers, each hit a laid
+ * card deals, what is said, and the fight after. Null for a row the module refuses. Reads `state` and writes nothing.
+ */
+export function preview(game: Game, state: GameState, payload: string): Preview | null {
+  const after = cloneState(state);
+  return watched(encSim({ game, state: after, log: createLog(false) }), payload, true);
 }
 
 /**
  * The course's `endTurn.forecast` (core `EndTurnPayloads.forecast`; LN38, harness HG-B item 1): what the row `payload`
  * would fire on the course, block by block in the Work's order. Core's `payloadForecast` calls it on a copy of the fight
- * drawn from public information, only for a row `problem` takes. A thing beside the course fires from no block, and
- * the contract's fire has a place from 0 (`mechanic.forecast`), so the member leaves those fires out: the edges' tiers
- * still hold Temper's lift, and `forecast` below keeps them for the page's marks beside the course. Ask
- * A1-forecast-bounds (to the harness) asks the contract for a fire from no place; with it, these fires join the member.
+ * drawn from public information, only for a row `problem` takes, and drops the copy after, so the turn's end runs on it.
+ * A thing beside the course fires from no block, and the contract's fire has a place from 0 (`mechanic.forecast`), so
+ * the member leaves those fires out: the edges' tiers still hold Temper's lift, and `forecast` below keeps them for the
+ * page's marks beside the course. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
+ * with it, these fires join the member.
  */
 export function fires(es: EncSim, payload: string): PayloadFire[] | null {
-  const row = rowOf(payload);
-  if (row === null) return null;
-  return workFires(es, row).flatMap((f) => (f.at < 0 ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
+  const seen = watched(es, payload, false);
+  if (seen === null) return null;
+  return seen.fires.flatMap((f) => (f.at < 0 ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
 }
 
 /**
@@ -49,10 +159,8 @@ export function fires(es: EncSim, payload: string): PayloadFire[] | null {
  * `state` and writes nothing. Its fires on the course are the contract's member's (`fires`).
  */
 export function forecast(game: Game, state: GameState, payload: string): Fire[] | null {
-  const es = encSim({ game, state: cloneState(state), log: createLog(false) });
-  const row = rowOf(payload);
-  if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
-  return workFires(es, row);
+  const seen = watched(encSim({ game, state: cloneState(state), log: createLog(false) }), payload, false);
+  return seen === null ? null : [...seen.fires];
 }
 
 /**
@@ -61,16 +169,9 @@ export function forecast(game: Game, state: GameState, payload: string): Fire[] 
  * on a copy of the fight with the log on, and the state after it, before the foes' turn. Each fire names its block, its
  * card and its tier; each hit, snap, shy, wall, dig and ring is there, and a fire into an empty next block shows as its
  * one fire. The text game narrates them; the session's `forecast` prints them. Null for a row the module refuses.
- * Reads `state` and writes nothing.
+ * Reads `state` and writes nothing. The preview's own run (`preview`).
  */
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
-  const after = cloneState(state);
-  const log = createLog(true);
-  const es = encSim({ game, state: after, log });
-  const row = rowOf(payload);
-  if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
-  log.open("endTurn", "Forecast of the Work");
-  runTurnEnd(es, payload);
-  log.close();
-  return { events: log.take(), after };
+  const seen = preview(game, state, payload);
+  return seen === null ? null : { events: seen.events, after: seen.after };
 }
