@@ -28,7 +28,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, cardsForSale, onMap, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -56,13 +56,13 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
-import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
+import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
-import type { BeastObs, GlyphName, Model, Paid, Shape } from "./shape.tsx";
+import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { cardNumbers, faceOf, loudFace, pileCards, sceneOf } from "./table.tsx";
 
@@ -401,12 +401,20 @@ const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overf
  * A price in prize money: the glyph and the number, said after what it buys as "…, for 50". Regression (the cold read,
  * T7 r10, 2026-12-15): a trophy's name ran into its price, "The Old Padlock50", and the take-out's, "Take a card out15".
  */
-function Price(props: { readonly n: number }) {
+function Price(props: { readonly n: number; readonly full?: number | undefined }) {
+  // At her half price (LN538): the full price struck out before it, and said as "…, half price, for 7, not 15".
+  const full = props.full;
   return (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
-      <span style={UNSEEN}>, for </span>
+      <span style={UNSEEN}>{full === undefined ? ", for " : ", half price, for "}</span>
       <Glyph name="prize" size={16} />
+      {full !== undefined && (
+        <s data-full-price="" aria-hidden="true" style={{ opacity: 0.75 }}>
+          {full}
+        </s>
+      )}
       <span>{props.n}</span>
+      {full !== undefined && <span style={UNSEEN}>{`, not ${full}`}</span>}
     </span>
   );
 }
@@ -570,19 +578,21 @@ function Wall(props: { readonly w: number; readonly h: number; readonly radius: 
  * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
  */
 function Run(props: Dressed) {
-  const heal = props.model.rest?.heal ?? null;
+  const rest = props.model.rest;
+  const heal = rest?.heal ?? null;
+  const words = healedWords(rest?.by ?? "other");
   const line = 48;
   const choice = choiceParts(props.model);
   return (
-    <Page {...props} region={heal === null ? "run" : "rest"} style={{ isolation: "isolate" }}>
+    <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room, o) => {
         const over = (heal === null ? 0 : line + GAP) + (choice.things.length === 0 ? 0 : CHOICE_H + GAP) + (choice.plain.length === 0 ? 0 : 44 + GAP);
         return (
           <>
             <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {heal !== null && (
-              <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-                <Glyph name="rest" size={44} />
+              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
+                <Glyph name={words.glyph} size={44} />
                 <span>+{heal}</span>
               </span>
             )}
@@ -737,10 +747,14 @@ export function paidTitle(p: Paid): string {
   return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
 }
 
-/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay. */
+/**
+ * The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay:
+ * its range, and what this fight drew of it (LN540).
+ */
 export function paidLine(p: Paid): string {
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
-  const tier = p.tier === undefined ? "" : ` A ${TIER_SAID[p.tier.of].said} pays ${p.tier.n} more.`;
+  const t = p.tier;
+  const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
@@ -825,47 +839,108 @@ function Reward(props: Dressed) {
 
 // ---- Nan's hatch (the shop) ---------------------------------------------------------------------------------------------
 
-type ForSale = Offered & { readonly price: number; readonly sold: boolean };
+/** A card for sale: its price, and `full` where it is at her half price (LN538): the price it would be, struck out. */
+type ForSale = Offered & { readonly price: number; readonly sold: boolean; readonly full?: number };
 type TrophyForSale = TrophyOffered & { readonly price: number; readonly sold: boolean };
 
-/** The shop's controls: each card and trophy for sale, each card of the deck she would take out, and leaving. */
-export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
+/**
+ * The shop's controls: each card for sale, on her first shelf (`cards`) and on her own (`own`: core `FenceView.secondShelf`,
+ * cards only she sells; LN538, 2026-12-19), each trophy, each card of the deck she would take out, and leaving.
+ */
+export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly own: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
-  if (o === null || o.screen.view !== "fence") return { cards: [], trophies: [], removal: null, remove: [], plain: [...legal] };
+  if (o === null || o.screen.view !== "fence") return { cards: [], own: [], trophies: [], removal: null, remove: [], plain: [...legal] };
   const s = o.screen;
-  const cards = s.cards.map((c, i) => ({ card: c.card, uid: 2000 + i, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) }));
+  const sale = (c: FenceView["cards"][number], uid: number): ForSale => ({ card: c.card, uid, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) });
+  // Her first shelf's card at half price (core `fence.halfPrice`; LN538, LN541): its price under the one its rarity lists.
+  const listed = gameAt(o).content.economy.cardPrice as Readonly<Record<string, number | undefined>>;
+  const cards = s.cards.map((c, i) => {
+    const full = listed[c.card.rarity];
+    return { ...sale(c, 2000 + i), ...(full !== undefined && c.price < full ? { full } : {}) };
+  });
+  const own = (s.secondShelf ?? []).map((c, i) => sale(c, 2100 + i));
   const trophies = s.relics.map((r) => ({ relic: r.relic, name: r.name, text: r.text, price: r.price, sold: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic) }));
   const remove = s.removalUsed ? [] : o.run.deck.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }));
-  return { cards, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+  return { cards, own, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...own.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+}
+
+/**
+ * Her own shelf's caption (LN538, 2026-12-19; the owner: a shop's cards "a wider and different selection worth paying
+ * for"): the words over the cards only she sells, what they mean in its tooltip.
+ */
+export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
+const OWN_CAPTION_H = 22;
+
+function OwnCaption() {
+  const tip = useTip(OWN_SHELF, { focusable: false });
+  return (
+    <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, flex: "none" }}>
+      {OWN_SHELF.title}
+    </span>
+  );
+}
+
+/**
+ * A card for sale on a shelf: an empty space marked sold once bought, else the card, its price under it; at her half
+ * price (LN538, LN541, 2026-12-19: Spire's shop puts one card on sale), marked "Half price" on a slip at its top, its
+ * full price struck out before its price.
+ */
+function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonly w: number; readonly h: number }) {
+  const c = props.c;
+  if (c.sold) return <SoldSpace w={props.w} h={props.h + PRICE_H + 4} what={c.card.name} />;
+  const button = <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold, c.price, props.o.run.gold)} under={<Price n={c.price} full={c.full} />} />;
+  if (c.full === undefined) return button;
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      {button}
+      <HalfMark />
+    </span>
+  );
+}
+
+/** The words over a card at her half price (LN538): a slip at its top. A picture, never a control. */
+export const HALF_PRICE = "Half price";
+
+function HalfMark() {
+  return (
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+      {HALF_PRICE}
+    </span>
+  );
 }
 
 /** Why a thing for sale cannot be bought now. */
-const notNow = (sold: boolean): string => (sold ? "Sold." : "Not enough prize money.");
+/**
+ * Why a thing for sale cannot be bought now: sold, or out of reach, said as what it costs and what he has (LN538, LN541,
+ * 2026-12-19: three trophies, each drawn with its price; one out of reach says what it costs and what the player has).
+ */
+export const notNow = (sold: boolean, price: number, gold: number): string => (sold ? "Sold." : `It costs ${price} prize money, and you have ${gold}.`);
 
 /** A trophy for sale: its picture, name and price, what it does when pointed at; the button that buys it. */
-function TrophySale(props: { readonly t: TrophyForSale }) {
+function TrophySale(props: { readonly t: TrophyForSale; readonly gold: number }) {
   const t = props.t;
+  const short = notNow(t.sold, t.price, props.gold);
   const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
-  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${notNow(t.sold)} ${t.text}` });
+  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${short} ${t.text}` });
   // One that cannot be bought says why behind a hover on it, as a card for sale does: a disabled button takes no hover in
   // some browsers. Regression (the first-timer, T7 r2, 2026-12-11): a trophy he could not afford was dashed, and its
   // hover said nothing of why. The button inside says the same, since the shell opens the innermost tooltip under the
   // pointer: the looker-rules and the first-timer (T7 r6, 2026-12-12) read only "Not enough prize money." there.
   if (t.k === null)
     return (
-      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${notNow(t.sold)} ${t.text}`}>
-        <TrophySaleButton t={t} tip={why} />
+      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${short} ${t.text}`}>
+        <TrophySaleButton t={t} tip={why} reason={short} />
       </NotNow>
     );
-  return <TrophySaleButton t={t} tip={tip} />;
+  return <TrophySaleButton t={t} tip={tip} reason={short} />;
 }
 
-function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined }) {
+function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined; readonly reason: string }) {
   const t = props.t;
   const tip = props.tip;
   return (
-    <ActionButton actionKey={t.k} reason={notNow(t.sold)} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={props.reason} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
         <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
       </span>
@@ -882,6 +957,9 @@ function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: Retu
 /** The goods' cards at most this wide, and the room under each for its price. */
 const GOODS_W = 128;
 const PRICE_H = 24;
+/** A trophy for sale's height, and its column's for `n` of them. */
+const TROPHY_H = 64;
+const trophiesH = (n: number): number => (n === 0 ? 0 : n * TROPHY_H + (n - 1) * 10);
 
 /**
  * A card or a trophy sold: its place on the shelf left empty, with SOLD chalked in it, so it never looks like one he only
@@ -902,13 +980,15 @@ export const SHOP_HEADING = "The Shop";
 const HEADING_H = 34;
 
 /**
- * The shop's deck row, sized for the deck as the visit can leave it (every card on the shelf bought), so a buy never
- * wraps the row. Regression (the first-timer, T7 r4, 2026-12-12): a card bought wrapped the deck row to a second line and
- * the page moved up by 84 px.
+ * The goods' cards on the shop's page: as wide as `GOODS_W`, narrower where the room's height, less what else stands on
+ * the page (`rest`), does not hold a row of them for each shelf.
  */
-export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards">, w: number, h: number, takenFrom = 0): { readonly w: number; readonly h: number; readonly perRow: number } {
-  return fitCards(Math.max(parts.remove.length, takenFrom) + parts.cards.filter((c) => !c.sold).length, w, h, 96);
+export function goodsSize(roomH: number, rest: number, shelves: number): { readonly w: number; readonly h: number } {
+  const each = (roomH - rest) / Math.max(1, shelves) - PRICE_H - 4;
+  const h = Math.max(60, Math.min(Math.round(GOODS_W * ASPECT), Math.floor(each)));
+  return { w: Math.round(h / ASPECT), h };
 }
+
 
 /**
  * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
@@ -950,47 +1030,150 @@ function Shop(props: Dressed) {
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room, o) => {
-        const goods = { w: GOODS_W, h: Math.round(GOODS_W * ASPECT) };
+        if (o.screen.view !== "fence") return null;
         const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
         const nan = nanSays(o);
         const face = hatchNanH(room.h);
-        // A take-out done keeps its place: the deck row stands as it did, the card it took counted (`TakenOut`).
-        const taken = o.screen.view === "fence" && o.screen.removalUsed;
-        const left = room.h - (goods.h + PRICE_H) - leave - head - Math.max(HEADING_H, face) - 4 * GAP - (nan === null ? 0 : STORY_LINE_H + GAP);
-        const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP, taken ? o.run.deck.length + 1 : 0);
+        const own = parts.own.length > 0;
+        // Two rows of wares (LN538, LN539): the five a fight could offer and the trophies; her own shelf, under its
+        // caption, and her take-out's offer. His deck is drawn only once the offer is pressed, over her page.
+        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + GAP;
+        const even = goodsSize(room.h, fixed, 2);
+        // The first row is as tall as its trophies' column where that is taller than its cards (three trophies, LN541).
+        const tall = trophiesH(parts.trophies.length);
+        const goods = tall > even.h + PRICE_H + 4 ? goodsSize(room.h - tall, fixed, 1) : even;
+        const offer = takeOutOffer(o.screen, parts, o.run.gold);
+        const opened = props.model.removing === true && offer === "open";
         return (
           <>
-            {nan !== null && <StoryLine line={nan} />}
-            <div className="row" style={{ gap: 14, alignItems: "center", flex: "none" }}>
-              {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
-              <Heading glyph="shop" words={SHOP_HEADING} />
-            </div>
-            <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-              <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
-                {parts.cards.map((c) =>
-                  c.sold ? (
-                    <SoldSpace key={c.uid} w={goods.w} h={goods.h + PRICE_H + 4} what={c.card.name} />
-                  ) : (
-                    <CardButton key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} zone="shop" w={goods.w} h={goods.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />
-                  ),
+            <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: GAP, flex: "none", width: "100%" }}>
+              {nan !== null && <StoryLine line={nan} />}
+              <div className="row" style={{ gap: 14, alignItems: "center", flex: "none" }}>
+                {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
+                <Heading glyph="shop" words={SHOP_HEADING} />
+              </div>
+              <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
+                <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+                  {parts.cards.map((c) => (
+                    <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
+                  ))}
+                </div>
+                {parts.trophies.length > 0 && (
+                  <div data-region="options" className="col" style={{ gap: 10 }}>
+                    {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={TROPHY_H} what={t.name} /> : <TrophySale key={t.relic} t={t} gold={o.run.gold} />))}
+                  </div>
                 )}
               </div>
-              {parts.trophies.length > 0 && (
-                <div data-region="options" className="col" style={{ gap: 10 }}>
-                  {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={64} what={t.name} /> : <TrophySale key={t.relic} t={t} />))}
-                </div>
-              )}
+              <div className="row" style={{ gap: 18, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
+                {own && (
+                  <div className="col" style={{ alignItems: "center", gap: GAP / 2, flex: "none" }}>
+                    <OwnCaption />
+                    <div className="row" data-zone="own" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+                      {parts.own.map((c) => (
+                        <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} gone={gone} w={goods.w} h={goods.h} send={props.send} />
+              </div>
+              <Plain legal={parts.plain} />
             </div>
-            {parts.removal !== null && o.screen.view === "fence" && <TakeOut n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} size={deck} send={props.send} onTaken={setGone} />}
-            {taken && <TakenOut o={o} size={deck} gone={gone} />}
-            <Plain legal={parts.plain} />
+            {opened && parts.removal !== null && <RemovalDeck n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} room={room} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
     </Page>
   );
 }
+
+/**
+ * What Nan's take-out offer is now (LN539): to be opened, out of reach of his prize money, with no card of his deck she
+ * would take, or used on this visit.
+ */
+export type TakeOutState = "open" | "short" | "none" | "used";
+
+export function takeOutOffer(f: FenceView, parts: Pick<ReturnType<typeof shopParts>, "remove">, gold: number): TakeOutState {
+  if (f.removalUsed) return "used";
+  if (gold < f.removalPrice) return "short";
+  return parts.remove.some((r) => r.k !== null) ? "open" : "none";
+}
+
+/** The tooltip on Nan's take-out offer, by what it is now (LN539, 2026-12-19). */
+export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, ends: boolean, gone: string | null = null): { readonly title: string; readonly line: string } {
+  const title = `Take a card out: ${n} prize money`;
+  if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
+  if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
+  if (offer === "none") return { title, line: "Nan keeps every card of your deck in: every deck needs them." };
+  return { title, line: `Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken.${ends ? " Then nothing here is left that you can pay for, so your visit ends." : ""}` };
+}
+
+/** The message Nan's take-out offer sends, and its Back's (LN539). */
+export const OPEN_TAKE_OUT: Msg = { t: "removing", open: true };
+export const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
+
+/**
+ * Nan's take-out offer (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and
+ * should allow you to back out)"): at a ware's size beside her own shelf, its glyph, its words and its price; a press
+ * opens his deck over her page (`RemovalDeck`), and nothing is taken until a card of it is picked and taken out. Out of
+ * reach, or with no card she would take, it says why; used on this visit, it says which card went. Where taking a card
+ * out leaves nothing here to pay for, it says the visit ends (ask T5-shop-remove-ends, the template's). Regression: his
+ * whole deck was laid out under her shelves at every visit, the first click of it a pick for her take-out, with no way
+ * to look at the shop without it.
+ */
+function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number; readonly gold: number; readonly ends: boolean; readonly gone: string | null; readonly w: number; readonly h: number; readonly send: Props["send"] }) {
+  const { offer, n } = props;
+  const words = takeOutOfferTip(offer, n, props.gold, props.ends, props.gone);
+  const tip = useTip(words);
+  const used = offer === "used";
+  const box = (
+    <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) dashed var(--line)", opacity: offer === "open" ? 1 : 0.6, textAlign: "center" }}>
+      <Glyph name="discard" size={Math.round(Math.min(40, props.w * 0.36))} />
+      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+        {used ? takenOutWords(props.gone) : "Take a card out"}
+      </span>
+      {props.ends && offer === "open" && (
+        <span className="small" data-removal-ends="true">
+          {ENDS_VISIT}
+        </span>
+      )}
+    </span>
+  );
+  const button = (
+    <UiButton control={CONTROL.takeOutOpen} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      {box}
+      <span style={{ visibility: used ? "hidden" : undefined }}>
+        <Price n={n} />
+      </span>
+    </UiButton>
+  );
+  return offer === "open" ? button : <NotNow title={words.title} why={words.line}>{button}</NotNow>;
+}
+
+/**
+ * His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19): what to do, the deck to pick from and the take-out
+ * (`TakeOut`: a card picked, then taken out, or dragged onto it), and Back, which shuts it with no card taken out and no
+ * prize money spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert.
+ */
+function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation; readonly room: { readonly w: number; readonly h: number }; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+  const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no prize money is spent." });
+  const size = fitCards(props.cards.length, props.room.w, props.room.h - REMOVAL_REST, 96);
+  return (
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: GAP, padding: PAD, boxSizing: "border-box", background: "var(--back)", color: "var(--on-back)" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
+        {`Pick the card Nan takes out of your deck, for ${props.n} prize money.`}
+      </h2>
+      <TakeOut n={props.n} ends={props.ends} cards={props.cards} o={props.o} size={size} send={props.send} onTaken={props.onTaken} />
+      <UiButton control={CONTROL.takeOutBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}>
+        Back
+      </UiButton>
+    </div>
+  );
+}
+
+/** What stands on the opened deck beside its cards: its heading, the take-out's row, the deck's word, Back, the gaps. */
+const REMOVAL_REST = 40 + 36 + 18 + 44 + 5 * GAP + 2 * PAD;
 
 /** The height of the word over the shop's deck row. */
 const DECK_LABEL_H = 18;
@@ -1004,9 +1187,11 @@ const BIN = TAKE_OUT;
  * beast T5-shop-remove-ends: the visit ended with no word, the player meaning to buy after). The template's, kept.
  */
 export function removalEnds(f: FenceView, gold: number, g: Game = game): boolean {
-  if (f.removalUsed || !(onMap(g) || g.content.oneWay === "on")) return false;
+  if (f.removalUsed || g.content.economy.fence.stays === "open" || !(onMap(g) || g.content.oneWay === "on")) return false;
   const left = gold - f.removalPrice;
-  return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
+  // Both shelves, as core's `fenceActions` reads them (`cardsForSale`). Regression (core-eco's report, de770c7ac): it read
+  // her first shelf alone, so with a card of her own shelf in reach it said the visit ended, and the visit went on.
+  return !cardsForSale(f).some(({ slot }) => !slot.sold && slot.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
 
 /** What the take-out says under its price where it ends the visit. */
@@ -1050,46 +1235,13 @@ export function takeOutKey(cards: readonly Offered[], picked: number | null): Ac
 }
 
 /**
- * A take-out done, in the take-out's place: that it is done, and the deck as it now stands, to look at. Regression (the
- * looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the deck row and the take-out went, LEAVE jumped 370 px up at
- * 1024 by 768, and nothing said a card had gone.
- */
-function TakenOut(props: { readonly o: Observation; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly gone?: string | null }) {
-  const { w, h, perRow } = props.size;
-  const cards = props.o.run.deck;
-  return (
-    <>
-      <span data-taken-out="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", fontSize: "var(--fs-md)", opacity: 0.8 }}>
-        <Glyph name="discard" size={22} />
-        {/* Which one, where the page saw it go (the looker-screen, T7 r6, 2026-12-12: "A card is taken out" said not which). */}
-        {takenOutWords(props.gone ?? null)}
-      </span>
-      <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px`, flex: "none" }}>
-        Your deck
-      </span>
-      <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: 8, width: evenRow(cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
-        {cards.map((c) => (
-          <SmallFace key={c.uid} card={c} uid={c.uid} o={props.o} w={w} h={h} zone="remove" />
-        ))}
-      </div>
-    </>
-  );
-}
-
-/**
- * Taking a card of the deck out: the deck drawn small, each card picked by a click, and the take-out control, which
- * takes the card picked out for its price; or a card dragged onto that control. Regression (the first-timer, T7 r1 p1,
- * 2026-12-11): each card of the deck was the button that took it out, so one click to look at a card deleted it, with
- * no word at rest and no undo.
- */
-/** What the take-out's place says once it is done: the card by name where the page saw it go. */
-/**
  * What a press on a card of his deck at Nan's hatch does, after its words. Regression (G2 r1 p1, the looker-rules,
  * 2026-12-17): its hover was the card's text alone, and only TAKE A CARD OUT's said, once a card was picked, what the
  * press had done.
  */
 export const pickOutLine = (picked: boolean): string => (picked ? "Click it again to keep it." : "Click it to pick it for Take out, or drag it there.");
 
+/** What the take-out's offer says once it is done: the card by name where the page saw it go. */
 export const takenOutWords = (gone: string | null): string => (gone === null ? "A card is taken out" : `${gone} is taken out`);
 
 /**
@@ -1103,6 +1255,12 @@ export function takeOutTip(picked: string | null, n: number, ends = false): { re
   return { title: `Take out ${picked} for ${n} prize money`, line: `Click to take ${picked} out of your deck for good, or pick another card first.${after}` };
 }
 
+/**
+ * Taking a card of the deck out: the deck drawn small, each card picked by a click, and the take-out control, which
+ * takes the card picked out for its price; or a card dragged onto that control. Regression (the first-timer, T7 r1 p1,
+ * 2026-12-11): each card of the deck was the button that took it out, so one click to look at a card deleted it, with
+ * no word at rest and no undo.
+ */
 function TakeOut(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"]; readonly onTaken?: (name: string) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const { w, h, perRow } = props.size;
@@ -1706,29 +1864,30 @@ export function route(m: Model): Route {
 }
 
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
-export const RESTED_WORDS = { title: "Go on", label: (heal: number) => `You slept and healed ${heal}. Go on`, line: (heal: number) => `You slept in the Rest room and healed ${heal}. Go on to what comes next.`, said: "You slept.", go: "GO ON" } as const;
+export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
 /**
- * A Rest the run went straight on from (slice.tsx `healedBefore`, the template's): over the page it came to, what the
- * Rest healed, until it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast
+ * A heal off a fight the run went on from (slice.tsx `healedOf`): over the page it came to, what healed him and how
+ * much, until it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast
  * T7-rest-seen). The run page draws its own (`Run`), so this stands over every other page.
  */
 function RestedOver(props: Dressed) {
   const heal = props.model.rest?.heal ?? 0;
+  const words = healedWords(props.model.rest?.by ?? "other");
   const o = pageObs(props.model);
   const rect = windowOf(props.dress, props.box, o);
-  const tip = useTip({ title: RESTED_WORDS.title, line: RESTED_WORDS.line(heal) });
+  const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   return (
     // It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
     // integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
     // under this panel, and stood on its inert page until it timed out.
-    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={RESTED_WORDS.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
       <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-        <Glyph name="rest" size={64} />
+        <Glyph name={words.glyph} size={64} />
         <span>+{heal}</span>
       </span>
-      <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        {RESTED_WORDS.said}
+      <span data-rested-said="" className="display" style={{ fontSize: "var(--fs-lg)" }}>
+        {words.said}
       </span>
       {/* His health after the sleep, as the bar counts it. Regression (G2 r1 p1, the looker-rules, 2026-12-17): the panel
           said "+2" and covered the bar, so the health it healed to was drawn nowhere on the page. */}
@@ -1755,8 +1914,10 @@ function RestedOver(props: Dressed) {
  * 2026-12-15): he slept at 9B, Cell Nine's scene of row 10 played, and only then the Rest at row 9 said "You slept."
  */
 export function overOf(m: Model): "scene" | "rested" | null {
-  if (m.rest !== null && route(m).view !== "run") return "rested";
-  return m.scene < scenesNow(m).length ? "scene" : null;
+  const scenes = m.scene < scenesNow(m).length;
+  // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
+  if (m.rest !== null && route(m).view !== "run" && !(scenes && m.rest.by === "acts")) return "rested";
+  return scenes ? "scene" : null;
 }
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */

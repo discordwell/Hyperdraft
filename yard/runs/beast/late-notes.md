@@ -1519,3 +1519,108 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN727 corrects LN700 and the name in LN699 and LN711: nobody is renamed, the girl of the last fight's script is Ruth, and where a quoted line of the script names Jean the acts stage writes Ruth in that one word and keeps every other word as written, with the dated comment naming LN727
 - placed: A4
+
+## LN729
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: Each act's map plan places one elite room before the midpoint row every path runs through and two elite rooms after it, with each stop's kind still visible ahead so a route can be planned around or through an elite where the plan offers a way round.
+- quote: so in the Beast let's have one elite before the midpoint choke / then 2 after
+- mark: instruction, kept
+- placed: A4
+
+## LN730
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: The elite before the midpoint sits near it, one or two rows before as his example of how near, and its row is changed on evidence.
+- quote: maybe like 1-2 steps before
+- mark: example, loose
+- placed: A4
+
+## LN731
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that.
+- quote: inconsistency in loudness. It's like sometimes loudness is a good thing, sometimes it isn't / Sometimes you want to play cards and you don't want to put people in the pen
+- mark: complaint, kept
+- placed: A4
+
+## LN736
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that. (from LN731).
+- placed: A4
+
+## LN732
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that.
+- quote: I guess it's fine that loud cards get louder and soft cards get softer but it does seem somewhat weak to have that be an upgrade
+- mark: complaint, kept
+- placed: A5
+
+## LN737
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that. (from LN732).
+- placed: A5
+
+## LN733
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's upgrade changes something that multiplies, such as the count its effect scales by, a second firing or a condition removed, rather than one flat number.
+- quote: Generally for card upgrades, I like it to be something that affects a multiple
+- mark: guideline, loose
+- placed: A3
+
+## LN734
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: Live Stream's upgrade of +1 Hype is his example of the right kind and size of upgrade, one step of a multiplier, and two steps is his example of too strong.
+- quote: Something like Live Stream that gives +1 hype--yeah, giving +2 hype would be a bit powerful
+- mark: example, loose
+- placed: A5
+
+## LN735
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose.
+- quote: an upgrade where the card has a primary effect and a secondary one, like it deals some damage, and then the upgrade just bumps that a bit isn't very exciting
+- mark: guideline, loose
+- placed: A3
+
+## LN738
+
+- at: 2026-12-21T04:14:50.516Z
+- by: maintainer
+- rule: By LN729 with LN703 each act has three elite places, one before the midpoint row and two after, so the acts stage names in its report which famous SCP stands in which place by act, and keeps each stop's kind visible ahead on the map
+- placed: A4
+
+## LN739
+
+- at: 2026-12-21T04:14:51.801Z
+- by: maintainer
+- rule: For LN731 the acts round checks that Loud and Quiet each do one job a player can say in a sentence and that the card's preview shows what its noise will do now, and it changes no card's upgrade, since LN732 to LN735 are for the tuning stages
+- placed: A4
+
+## LN740
+
+- at: 2026-12-21T04:14:53.126Z
+- by: maintainer
+- rule: For LN732 to LN735 the first tuning stage writes a census of every card's upgrade by kind (multiplier, second firing, condition removed, flat bump, louder or softer alone) with how often the strongest player took each when offered, and the stage that tunes on Hard replaces the flat bumps and the loudness-only ones and says why each was weak
+- placed: A5
+
+## LN741
+
+- at: 2026-12-21T04:23:07.962Z
+- by: maintainer
+- rule: So that no part of this round falls between its seats: the author of act one writes the Grey Man and act one's three elite places, the author of act two the rename to O-5 and act two's three elite places, the author of act three the Doorman in his two forms, act three's three elite places and the optional SCP-3125 fight with its script and close, and the integrator the shared rules and files (the antimemetic field as one rule with two strengths, the cage's breakout rule of LN704 with LN717 and its preview, the check of LN731, the foes' ids and shapes of LN710, and the amendments to the story and mechanic documents)
+- placed: A4
