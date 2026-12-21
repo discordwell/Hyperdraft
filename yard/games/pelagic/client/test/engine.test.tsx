@@ -216,16 +216,19 @@ describe("a change of the draft", () => {
     expect(line[0]).not.toMatch(/order:|[0-9]+:/);
   });
 
-  it("is taken back by the shell's undo", () => {
+  it("is taken back by the shell's undo, the ring opened for it with it: one press", () => {
+    // Regression (2026-12-21, the owner's undo): the ring and the order were two steps for UNDO, so one press took back
+    // the order and left its ring open, and the second shut it.
     const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
     const draft = s.draft;
     expect(session.act(KEY.ring(x.id)).ok).toBe(true);
     expect(session.act(KEY.order(x.id, x.order)).ok).toBe(true);
     expect((session.obs() as PgObs).turn!.draft).not.toEqual(draft);
-    expect(session.undo()).toBe(true);
+    expect(session.undoKey()).toBe(KEY.order(x.id, x.order));
     expect(session.undo()).toBe(true);
     expect((session.obs() as PgObs).turn!.draft).toEqual(draft);
     expect((session.obs() as PgObs).turn!.ring).toBeNull();
+    expect(session.undoDepth()).toBe(0);
   });
 });
 
@@ -243,19 +246,23 @@ describe("a run's record", () => {
     let undone = 0;
     let orders = 0;
     for (let i = 0; i < 300 && session.obs().screen.view !== "over"; i++) {
+      // The keys since the last step the player made: a ring opened for an order goes with it (`undoPasses`).
+      let ring = null as { readonly key: string; readonly before: PgState } | null;
       for (const key of player.next(state)) {
         expect(session.act(key).ok).toBe(true);
         session.ready();
         const before = state;
         state = go(state, key).state;
-        // Now and then a change of the draft is taken back and made again.
+        // Now and then a change of the draft is taken back and made again: with the ring opened for it, one press.
         if (readKey(key)?.t === "order" && orders++ % 2 === 0) {
           expect(session.undo()).toBe(true);
-          expect((session.obs() as PgObs).turn).toEqual(engine.observe(before).turn);
+          expect((session.obs() as PgObs).turn).toEqual(engine.observe(ring?.before ?? before).turn);
           undone++;
+          if (ring !== null) expect(session.act(ring.key).ok).toBe(true);
           expect(session.act(key).ok).toBe(true);
           session.ready();
         }
+        ring = readKey(key)?.t === "ring" ? { key, before: ring?.before ?? before } : null;
       }
     }
     expect(undone).toBeGreaterThan(0);

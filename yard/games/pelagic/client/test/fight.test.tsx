@@ -806,9 +806,11 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
   const floorOf = (n: number) => ({ followers: Array.from({ length: n }, (_, i) => ({ id: 100 + i, row: Math.floor(i / 3), place: i % 3 })), floor: 6 }) as unknown as FallView;
   const crowd = [1, 2, 3, 4, 5, 6, 7];
 
-  it("draws the undo clear of the piles' column and inside the stage, at every size of both forms (L140)", () => {
+  it("draws the undo clear of the piles' column, of every plate and off the stage, at every size of both forms (L140)", () => {
     // Regression (looker-screen, looker-first-timer): on a desk the undo stood at the band's foot under the piles'
-    // column, and once a card was out of the fight a press on its middle hit the hand limit's box.
+    // column, and once a card was out of the fight a press on its middle hit the hand limit's box. It stood at the
+    // stage's top left after that, where the owner never found it (2026-12-21): by the hand and END TURN now
+    // (test/undo.test.tsx holds it there).
     const start = firstFight();
     for (const { form, sizes } of FORMS)
       for (const [w, h] of sizes) {
@@ -816,10 +818,9 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         const { html, m } = drawn(start, box);
         const l = layoutFor(m, box)!.l;
         const u = px(tagsAt(html, '[data-control="undo"]')[0]!);
-        const undo: R = { x: u.left!, y: u.top ?? box.size.h - u.bottom! - u["min-height"]!, w: u["min-width"]!, h: u["min-height"]! };
+        const undo: R = { x: u.left!, y: u.top!, w: u.width!, h: u.height! };
         const at = `${form} ${w}x${h}`;
-        expect(undo.y + undo.h, at).toBeLessThanOrEqual(l.bandTop);
-        expect(undo.y, at).toBeGreaterThanOrEqual(l.stage.y);
+        expect(overlap(undo, l.stage), at).toBe(false);
         const pilesTag = tagsAt(html, '[data-region="piles"]')[0];
         if (form === "desk") {
           const p = px(pilesTag!);

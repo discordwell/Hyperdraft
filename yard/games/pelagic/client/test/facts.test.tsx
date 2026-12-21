@@ -11,7 +11,7 @@ import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import { engine } from "../engine.tsx";
-import { FORECAST, facts, frames, heldChips } from "../facts.tsx";
+import { FORECAST, facts, frames, heldChips, isAfterField } from "../facts.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState } from "../shape.tsx";
 import { FIG, VALUE, ZONE, mechOf } from "../shape.tsx";
@@ -74,7 +74,7 @@ describe("the numbers a page marks", () => {
       const truth = facts.truth(obsOf(f));
       for (const e of page(f)) {
         const field = e.attrs["data-value-of"];
-        if (field === undefined || FORECAST.includes(field)) continue;
+        if (field === undefined || FORECAST.includes(field) || isAfterField(field)) continue;
         const shown = firstNumber(e.text);
         if (shown === null) continue;
         if (truth[field] === undefined) unknown.add(`${field} (${f.id})`);

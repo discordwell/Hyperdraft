@@ -32,8 +32,8 @@ import { ART, DEPTH_OF_ACT, FIG, THING, mechOf, pageObs } from "./shape.tsx";
  * card is sized by the box's height (`phoneCard`).
  */
 const SIZES = {
-  desk: { band: 200, left: 100, right: 352, card: { w: 120, h: 170 }, gap: 10, least: 5, plate: { hero: 156, hunter: 164, kin: 116, follower: 92, least: 60 }, slot: { hero: 0.27, hunter: 0.24, kin: 0.11, follower: 0.09 }, plateH: 54, toggle: 56, end: { w: 132, h: 120 }, strip: 34, fall: { w: 92, h: 64 }, lift: 0.17 },
-  phone: { band: 112, left: 0, right: 120, card: { w: 84, h: 104 }, gap: 4, least: 3, plate: { hero: 96, hunter: 96, kin: 64, follower: 56, least: PHONE.tap }, slot: { hero: 0.2, hunter: 0.22, kin: 0.12, follower: 0.1 }, plateH: PHONE.tap + 6, toggle: 46, end: { w: 108, h: 64 }, strip: PHONE.tap, fall: { w: 64, h: PHONE.tap }, lift: 0.15 },
+  desk: { band: 200, left: 100, right: 352, card: { w: 120, h: 170 }, gap: 10, least: 5, plate: { hero: 156, hunter: 164, kin: 116, follower: 92, least: 60 }, slot: { hero: 0.27, hunter: 0.24, kin: 0.11, follower: 0.09 }, plateH: 54, toggle: 56, end: { w: 132, h: 120 }, strip: 34, fall: { w: 92, h: 64 }, lift: 0.17, undo: { w: 92, h: 60 } },
+  phone: { band: 112, left: 0, right: 120, card: { w: 84, h: 104 }, gap: 4, least: 3, plate: { hero: 96, hunter: 96, kin: 64, follower: 56, least: PHONE.tap }, slot: { hero: 0.2, hunter: 0.22, kin: 0.12, follower: 0.1 }, plateH: PHONE.tap + 6, toggle: 46, end: { w: 108, h: 64 }, strip: PHONE.tap, fall: { w: 64, h: PHONE.tap }, lift: 0.15, undo: { w: 108, h: PHONE.tap } },
 } as const;
 
 /**
@@ -281,12 +281,19 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
       ? { x: right0.x + pad, y: endTurn.y - pad - z.toggle, w: z.toggle, h: z.toggle }
       : { x: endTurn.x - pad - z.toggle, y: outcome.y + outcome.h + pad, w: z.toggle, h: z.toggle };
   const bite: Rect = form === "phone" ? { x: right0.x + right0.w - pad - z.toggle, y: ink.y, w: z.toggle, h: z.toggle } : { x: ink.x, y: ink.y + z.toggle + pad, w: z.toggle, h: z.toggle };
+  // UNDO where the turn is planned (2026-12-21, the owner's undo): on a desk at the hand's right end, beside END TURN's
+  // column, its foot level with END TURN's; on a phone in the rail, over the ink and the Bite, as wide as the rail.
+  const undo: Rect =
+    form === "phone"
+      ? { x: right0.x + pad, y: ink.y - pad - z.undo.h, w: right0.w - 2 * pad, h: z.undo.h }
+      : { x: right0.x - z.undo.w, y: endTurn.y + endTurn.h - z.undo.h, w: z.undo.w, h: z.undo.h };
   const sources: Rect =
     form === "phone"
-      ? { x: right0.x + pad, y: outcome.y + outcome.h + pad, w: right0.w - 2 * pad, h: ink.y - pad - (outcome.y + outcome.h + pad) }
+      ? { x: right0.x + pad, y: outcome.y + outcome.h + pad, w: right0.w - 2 * pad, h: undo.y - pad - (outcome.y + outcome.h + pad) }
       : { x: right0.x + pad, y: outcome.y + outcome.h + pad, w: ink.x - pad - (right0.x + pad), h: right0.y + right0.h - pad - (outcome.y + outcome.h + pad) };
   const handX = win.x + z.left;
-  const handW = (form === "phone" ? stage.w : win.w - z.right) - z.left - (form === "phone" ? 8 : 0);
+  // A desk's hand ends a gap short of UNDO.
+  const handW = (form === "phone" ? stage.w : undo.x - 12 - win.x) - z.left - (form === "phone" ? 8 : 0);
   return {
     stage,
     hero: standing({ x: lefts[0]!.cx, y: near }, tall(TALL.hero)),
@@ -300,6 +307,7 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
     endTurn,
     ink,
     bite,
+    undo,
     outcome,
     bandTop,
   };

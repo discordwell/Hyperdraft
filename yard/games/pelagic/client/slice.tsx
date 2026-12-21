@@ -5,13 +5,23 @@
 // - `scene`: how many pictures of the scenes the run plays now the player has gone on from, none again after a step;
 // - `removal`: the shop's clean-out shows the deck, opened by a click, and left by the way back or Escape with nothing
 //   removed and nothing paid (LN539, LN2064b). A step closes it.
+// - `kept`: why the newest step of this turn that undo cannot take back was kept, said by UNDO while nothing is left to
+//   take back (undo.tsx; 2026-12-21, the owner's undo). A step undo takes back leaves it as it was; a new turn clears it.
 // The ring of a follower's orders and the spend step are the engine's state, not this (engine.tsx): each change of them
 // is a key the run records. Nothing here outlives a reload.
 
+import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
-import type { Local, Model, Shape } from "./shape.tsx";
+import { keptBy } from "./engine.tsx";
+import type { Kept, Local, Model, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, scene: 0, removal: false };
+const NONE: Local = { aim: null, scene: 0, removal: false, kept: null };
+
+/** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
+export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
+  if (why === "turn") return null;
+  return why ?? was;
+}
 
 /** Escape (`Slice.cancel`): the card picked up goes, else the clean-out's list closes; null when nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removal ? { ...l, removal: false } : null);
@@ -32,7 +42,7 @@ export const slice: Slice<Shape> = {
     }
   },
   // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-  onStep: () => NONE,
+  onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])) }),
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,
 };

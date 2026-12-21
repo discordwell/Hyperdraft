@@ -25,7 +25,7 @@ import { handExtra } from "../mechanics/fall/hand.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
-import type { ClientKey, PgAction, PgObs, PgState, ScryView, Shape } from "./shape.tsx";
+import type { ClientKey, Kept, PgAction, PgObs, PgState, ScryView, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, played, problemIn, proposalIn, quiet, sameTurn, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
 
@@ -322,22 +322,44 @@ function scryOf(inner: GameState, o: Observation): ScryView | null {
 
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
-/** Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing (the template's rule). */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
+/**
+ * Undo (SPEC §6.9): a play, a hand choice or a look's answer is undoable when its events revealed nothing (the
+ * template's rule). The owner, 2026-12-21: "when you draw a card (something that you couldn't know beforehand) you can't
+ * do that and then undo". A look's answer only orders cards she has seen (to the top or the bottom of the pile); it was
+ * kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
+ * test/undo.test.tsx). One that draws after it still reveals, and is kept.
+ */
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace"]);
+/** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
+function revealed(e: GameEvent): Kept | null {
   switch (e.e) {
     case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
+      return e.from === "unseen" ? (e.to === "revealed" ? "look" : "draw") : e.to === "revealed" ? "look" : null;
     case "shuffled":
+      return "shuffle";
     case "intent":
+      return "intent";
     case "arrived":
+      return "arrive";
     case "turnStarted":
     case "encounterEnded":
     case "runEnded":
-      return true;
+      return "turn";
     default:
-      return false;
+      return null;
   }
+}
+
+/**
+ * Why undo cannot take a step back, or null where it can (`undoable`): a change of the draft always can; a step of the
+ * pack's can when its kind may be taken back and its events showed nothing hidden. The UNDO control says the why where
+ * it stands (undo.tsx), read off the step's shown events by the slice (slice.tsx `onStep`).
+ */
+export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
+  if (a.t === "client") return null;
+  let why: Kept | null = null;
+  walk(blocks, (e) => (why = revealed(e)) !== null);
+  return why ?? (UNDOABLE.has(a.action.t) ? null : a.action.t === "endTurn" ? "turn" : "step");
 }
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -369,7 +391,10 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
   own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),
   // A change of the draft shows nothing hidden: undo takes it back. The pack's steps keep the template's rule.
-  undoable: (a, log) => clientOf(a) !== null || (UNDOABLE.has(packOf(a)!.t) && !walk(packBlocks(log), reveals)),
+  undoable: (a, log) => keptBy(a, packBlocks(log)) === null,
+  // A follower's ring opened or shut plans nothing: one press of UNDO takes back the order given with the ring opened
+  // for it, not the order and then the ring (2026-12-21, the owner's undo: one step a press).
+  undoPasses: (key) => readKey(key)?.t === "ring",
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(packBlocks(log), (e) => {

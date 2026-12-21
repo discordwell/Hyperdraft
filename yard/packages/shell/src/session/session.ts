@@ -186,15 +186,36 @@ export class Session<G extends GameShape> {
     return this.undoStack.length;
   }
 
-  /** The key of the action an undo would take back now, or null. */
+  /** The key of the action an undo would take back now, or null: the step the player made, under any it passes (`undoPasses`). */
   undoKey(): string | null {
-    return this.undoStack.at(-1)?.key ?? null;
+    return this.undoStack.at(-1 - this.passingOnTop())?.key ?? null;
+  }
+
+  /** How many frames on top of the stack an undo passes (Engine.undoPasses), leaving one under them. */
+  private passingOnTop(): number {
+    let n = 0;
+    while (n < this.undoStack.length - 1 && this.engine.undoPasses?.(this.undoStack[this.undoStack.length - 1 - n]!.key) === true) n++;
+    return n;
+  }
+
+  /**
+   * The frame one press goes back to, or null with none: past the frames on top an undo passes, the step under them,
+   * and the frames under that one it passes too (a follower's ring opened to give the order taken back).
+   */
+  private undoFrom(): number | null {
+    if (this.undoStack.length === 0) return null;
+    const passes = (i: number) => this.engine.undoPasses?.(this.undoStack[i]!.key) === true;
+    let i = this.undoStack.length - 1 - this.passingOnTop();
+    while (i > 0 && passes(i - 1)) i--;
+    return i;
   }
 
   undo(): boolean {
-    const frame = this.undoStack.pop();
-    if (frame === undefined) return false;
-    this.recorder?.undo();
+    const from = this.undoFrom();
+    if (from === null) return false;
+    const frame = this.undoStack[from]!;
+    for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
+    this.undoStack.length = from;
     this.state = frame.state;
     this.commit(frame.obs);
     this.save();

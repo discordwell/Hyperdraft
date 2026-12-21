@@ -83,6 +83,13 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
  */
 export const FORECAST: readonly string[] = [VALUE.hunterLoses, VALUE.marenTakes];
 
+/**
+ * The board's numbers before END TURN (after.tsx, shape.tsx `VALUE.strikes` and the rest; the owner, 2026-12-21): each
+ * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
+ * each to the turn the engine plays.
+ */
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|eats|takes)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
+
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
 

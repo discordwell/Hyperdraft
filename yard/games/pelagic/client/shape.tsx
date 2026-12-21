@@ -141,7 +141,59 @@ export type Outcome = {
   readonly pulled: readonly number[];
   /** What reaches Maren in the hunt's turn (the plan's `total`, `afterBlock`, `unknown`): halved when inked. */
   readonly maren: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
+  /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
+  readonly after: After;
 };
+
+/**
+ * What END TURN does to each figure standing now, read on core's forecast's own run of the turn's end and the hunt's
+ * turn (`forecastTurn`'s events, and its copy as each part leaves it; turn.tsx `afterOf`), never from a list of the
+ * rules: so it says what the engine does whatever the rules become. The owner, 2026-12-21: "these sorts of games are
+ * better when they give precise combat calculations"; the page draws each number on the figure it is about (fight.tsx).
+ */
+export type After = {
+  /** Each follower standing now, by id. */
+  readonly followers: Readonly<Record<number, FollowerAfter>>;
+  /** Each foe on the board now, by uid. */
+  readonly foes: Readonly<Record<number, FoeAfter>>;
+  /** Maren's health as the hunt's turn leaves it (the ink's bill comes after, as her next turn starts). */
+  readonly hp: number;
+  /** The fall as the hunt's turn leaves it. */
+  readonly fall: number;
+  /** Each foe that strikes at Maren in the hunt's turn, in the order they act. */
+  readonly hunt: readonly HuntStrike[];
+  /**
+   * What cannot be known before the turn ends: `drew`, a card comes off the unseen pile in the turn (the copy draws one
+   * of its own), so what follows it may differ; `hidden`, a strike is dark or a newcomer's move not yet picked, so the
+   * hunt's turn may do more than it says.
+   */
+  readonly unknown: { readonly drew: boolean; readonly hidden: boolean };
+};
+
+export type FollowerAfter = {
+  /** Its strike as it lands, everything that changes it counted (what it eats first, Shoal and the rest): on the kin that blocks it (its uid) or the hunter (`h`). Null: it strikes nothing. */
+  readonly strike: { readonly n: number; readonly at: number | "h" } | null;
+  /** What it eats at the turn's end, its Gulp's included. */
+  readonly eats: number;
+  /** The damage it takes: from a kin that blocks it, and guarding in the hunt's turn. */
+  readonly takes: number;
+  /** Where it dies: at the turn's end, in the hunt's turn, or not. */
+  readonly dies: "end" | "hunt" | null;
+};
+
+export type FoeAfter = {
+  /** The health it loses, in both parts. */
+  readonly loses: number;
+  /** Its health as the hunt's turn leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
+  readonly hp: number;
+  /** Where it dies, or not (a kin that flees as the hunter dies does not). */
+  readonly dies: "end" | "hunt" | null;
+  /** What it eats from the fall in the hunt's turn: a kin grows +1/+1 a bite. */
+  readonly eats: number;
+};
+
+/** A foe's strikes at Maren in the hunt's turn: what they are before the guards, what reaches her health, and who guards and takes what. */
+export type HuntStrike = { readonly foe: number; readonly hits: number; readonly reaches: number; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
 
 /** One follower's orders as the ring offers them: each it may take now, by its key; a refused one with the module's why. */
 export type RingChoice = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };
@@ -212,7 +264,22 @@ export type PgView = View;
  * the target: LN503, LN2061c); how many pictures of the scenes the run plays now the player has gone on from; and
  * whether the shop's clean-out shows the deck (LN539: shown on a click, with a way back that removes nothing).
  */
-export type Local = { readonly aim: number | null; readonly scene: number; readonly removal: boolean };
+export type Local = {
+  readonly aim: number | null;
+  readonly scene: number;
+  readonly removal: boolean;
+  /**
+   * Why the newest step of this turn that undo cannot take back was kept (engine.tsx `keptBy`), or null where none was
+   * this turn: UNDO says it where it stands while nothing is left to take back (undo.tsx; the owner, 2026-12-21).
+   */
+  readonly kept: Kept | null;
+};
+
+/**
+ * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
+ * of the hunt's shown, a foe come in, the turn's end, or a kind of step undo never takes back.
+ */
+export type Kept = "draw" | "look" | "shuffle" | "intent" | "arrive" | "turn" | "step";
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -399,6 +466,20 @@ export const VALUE = {
   /** The outcome's numbers (Outcome): what the hunter loses, what reaches Maren after Block. */
   hunterLoses: "outcome:hunter",
   marenTakes: "outcome:maren",
+  /**
+   * The numbers on the board before END TURN (Outcome.after; the owner, 2026-12-21: precise combat calculations), each on
+   * the figure it is about: a follower's strike as it lands, what it eats and what it takes; a foe's loss, what it eats
+   * and the hunter's health after; Maren's health after; the fall after; what each strike of the hunt's turn lands on her.
+   */
+  strikes: (follower: number) => `f${follower}:strikes`,
+  eats: (follower: number) => `f${follower}:eats`,
+  takes: (follower: number) => `f${follower}:takes`,
+  foeLoses: (uid: number) => `e${uid}:loses`,
+  foeEats: (uid: number) => `e${uid}:eats`,
+  foeAfter: (uid: number) => `e${uid}:after`,
+  reaches: (uid: number) => `e${uid}:reaches`,
+  hpAfter: "hp:after",
+  fallAfter: "fall:after",
   sources: (c: Colour) => `sources:${c}`,
   /** The deck's count, drawn by the Gang drawer (the template's facts give it). */
   deck: "deck",
@@ -470,6 +551,12 @@ export type FightLayout = {
   readonly endTurn: Rect;
   readonly ink: Rect;
   readonly bite: Rect;
+  /**
+   * UNDO, where the turn is planned: on a desk between the hand and the column of END TURN, its foot level with END
+   * TURN's; on a phone in the rail over the ink and the Bite (the owner, 2026-12-21: he never found the undo at the
+   * stage's corner).
+   */
+  readonly undo: Rect;
   /** Where the outcome's strip stands before END TURN (3.2 step 5): clear of the hand and of every figure's plate. */
   readonly outcome: Rect;
   readonly bandTop: number;

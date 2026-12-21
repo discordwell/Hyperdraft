@@ -12,7 +12,7 @@
 // - `gangOf`: the basic sources and the button between fights (ask T4-settings-client).
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
-import type { EncSim, Game, GameState, MechEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { EncSim, EnemyUid, Game, GameEvent, GameState, MechEvent, Observation, TurnForecast } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, forecastTurn, gameForRun, payloadsOf, planOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -25,7 +25,7 @@ import { inkGiven } from "../mechanics/ink/bill.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, Order, StrikeRef } from "../mechanics/types.ts";
 import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
-import type { FallPayload, GangView, OrderChoice, Outcome, PgState, RingChoice, TurnView } from "./shape.tsx";
+import type { After, FallPayload, FoeAfter, FollowerAfter, GangView, HuntStrike, OrderChoice, Outcome, PgState, RingChoice, TurnView } from "./shape.tsx";
 import { KEY, draftOf } from "./shape.tsx";
 
 /** The pack as this run plays it (its tuning). */
@@ -192,15 +192,26 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
   // each before END TURN, synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20). Not claims: `events` is the turn's end.
   const later: MechEvent[] = [];
   let lost = 0;
-  const fc = forecastTurn(es, {
-    payload: payloadText(draft),
-    listen(e, enemyTurn) {
-      if (e.e === "mech") {
-        const ev: MechEvent = e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about };
-        (enemyTurn ? later : events).push(ev);
-      } else if (!enemyTurn && e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === hunter && e.delta < 0) lost -= e.delta;
-    },
+  let forecast: TurnForecast | null = null;
+  // One run of the forecast: its events and its copy at the two moments read each figure's numbers too (`afterOf`).
+  const read = afterOf(es, inner.run.hp, (ears) => {
+    const fc = forecastTurn(es, {
+      payload: payloadText(draft),
+      listen(e, enemyTurn) {
+        ears.listen(e, enemyTurn);
+        if (e.e === "mech") {
+          const ev: MechEvent = e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about };
+          (enemyTurn ? later : events).push(ev);
+        } else if (!enemyTurn && e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === hunter && e.delta < 0) lost -= e.delta;
+      },
+      between: ears.between,
+      after: ears.after,
+    });
+    forecast = fc;
+    return fc.bySource;
   });
+  const fc = forecast! as TurnForecast;
+  const hidden = planOf(es, fc).unknown.length > 0;
   const fall = events.filter((e) => e.by === FALL);
   const of = (ev: string) => fall.filter((e) => e.ev === ev);
   const both = (ev: string) => [...events, ...later].filter((e) => e.by === FALL && e.ev === ev);
@@ -216,8 +227,100 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     bold: both(FALL_EV.bold).reduce((n, e) => n + e.n, 0),
     huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
     pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
-    maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: planOf(es, fc).unknown.length > 0 },
+    maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: hidden },
+    after: { ...read, unknown: { drew: fc.drew, hidden } },
   };
+}
+
+// ---- each figure's numbers after END TURN --------------------------------------------------------------------------
+
+/** What a run of the turn lends its reader: each event, with whether the hunt's turn has begun, and the run as each part leaves it. */
+export type Ears = {
+  readonly listen: (e: GameEvent, enemyTurn: boolean) => void;
+  readonly between: (at: EncSim) => void;
+  readonly after: (at: EncSim) => void;
+};
+
+/** A foe's hits on Maren in the hunt's turn, before the guards and past them, by the foe whose they were (core `TurnForecast.bySource`). */
+export type BySource = readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
+
+/** The figures as a moment of the run holds them: each follower's damage, each foe's health, the fall. */
+type Held = { readonly followers: ReadonlyMap<number, number>; readonly foes: ReadonlyMap<number, number>; readonly fall: number };
+function heldAt(es: EncSim): Held {
+  const s = fallOf(es);
+  return { followers: new Map((s?.followers ?? []).map((f) => [f.id, f.damage])), foes: new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp])), fall: s?.fall ?? 0 };
+}
+
+/**
+ * What a run of the turn's end and the hunt's turn does to each figure standing on `now` (shape.tsx `After`), read from
+ * the run alone: `run` runs it with the ears (core's forecast for the page; the engine's own end of the turn on the real
+ * state in the proof, test/after.test.tsx) and gives each foe's hits on Maren. What it reads:
+ * - who stands and what each holds as each part ends, from the run's state then (`heldAt`): a follower or a foe gone
+ *   from the board died there, a follower's damage is what it took, the fall what is left;
+ * - Maren's health by her health's events (the forecast's copy holds her health so high no hit ends it);
+ * - a striker's strike as it lands, by the hits of the turn's end: a kin's block names its striker, and the next hit on
+ *   that kin is the striker's; a striker's hit on the hunter comes just before the fall's `strike` event naming it;
+ * - what each eats (the fall's `eat` and `gulp`; the hunt's `hunt-eats`), each guard and what it takes (`guard`), and
+ *   the foes killed (core's `defeated`).
+ */
+export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySource): Omit<After, "unknown"> {
+  const start = heldAt(now);
+  const hunter = theHunter(now) as number | null;
+  let between: Held | null = null;
+  let after: Held | null = null;
+  const strike = new Map<number, { readonly n: number; readonly at: number | "h" }>();
+  const eats = new Map<number, number>();
+  const loses = new Map<number, number>();
+  const foeEats = new Map<number, number>();
+  const killed = new Map<number, "end" | "hunt">();
+  const guards = new Map<number, { readonly follower: number; readonly takes: number }[]>();
+  const add = (m: Map<number, number>, k: number, n: number) => m.set(k, (m.get(k) ?? 0) + n);
+  let hp = 0;
+  const blockedBy = new Map<number, number>();
+  let onHunter: number | null = null;
+  const bySource = run({
+    listen(e, enemyTurn) {
+      if (e.e === "hp") {
+        if (e.unit.unit === "player") hp += e.delta;
+        else if (e.delta < 0) add(loses, e.unit.uid as number, -e.delta);
+      } else if (e.e === "defeated" && e.how === "killed" && !killed.has(e.enemy as number)) killed.set(e.enemy as number, enemyTurn ? "hunt" : "end");
+      else if (e.e === "hit" && !enemyTurn && e.target.unit === "enemy") {
+        const uid = e.target.uid as number;
+        const f = blockedBy.get(uid);
+        if (f !== undefined) {
+          strike.set(f, { n: e.amount, at: uid });
+          blockedBy.delete(uid);
+        } else onHunter = uid === hunter ? e.amount : null;
+      } else if (e.e === "mech" && e.by === FALL) {
+        const f = e.about?.block;
+        const foe = e.about?.foe as number | undefined;
+        if (enemyTurn) {
+          if (e.ev === FALL_EV.guard && f !== undefined && foe !== undefined) guards.set(foe, [...(guards.get(foe) ?? []), { follower: f, takes: e.n }]);
+          if (e.ev === FALL_EV.huntEats && foe !== undefined) add(foeEats, foe, e.n);
+        } else if ((e.ev === FALL_EV.eat || e.ev === FALL_EV.gulp) && f !== undefined) add(eats, f, e.n);
+        else if (e.ev === FALL_EV.block && f !== undefined && foe !== undefined) blockedBy.set(foe, f);
+        else if (e.ev === FALL_EV.strike && f !== undefined && onHunter !== null) {
+          if (!strike.has(f)) strike.set(f, { n: onHunter, at: "h" });
+          onHunter = null;
+        }
+      }
+    },
+    between: (at) => (between = heldAt(at)),
+    after: (at) => (after = heldAt(at)),
+  });
+  const end: Held = between ?? after ?? start;
+  const last: Held = after ?? end;
+  const followers: Record<number, FollowerAfter> = {};
+  for (const [id, damage] of start.followers) {
+    const dies = !end.followers.has(id) ? "end" : !last.followers.has(id) ? "hunt" : null;
+    const took = last.followers.get(id) ?? end.followers.get(id) ?? damage;
+    followers[id] = { strike: strike.get(id) ?? null, eats: eats.get(id) ?? 0, takes: Math.max(0, took - damage), dies };
+  }
+  const foes: Record<number, FoeAfter> = {};
+  for (const uid of start.foes.keys()) foes[uid] = { loses: loses.get(uid) ?? 0, hp: last.foes.get(uid) ?? 0, dies: killed.get(uid) ?? null, eats: foeEats.get(uid) ?? 0 };
+  const hunt: HuntStrike[] = bySource.flatMap((x) => (x.actor === null ? [] : [{ foe: x.actor as number, hits: x.hits, reaches: x.pastBlock, guards: guards.get(x.actor as number) ?? [] }]));
+  for (const [foe, gs] of guards) if (!hunt.some((x) => x.foe === foe)) hunt.push({ foe, hits: 0, reaches: 0, guards: gs });
+  return { followers, foes, hp: Math.max(0, hpNow + hp), fall: last.fall, hunt };
 }
 
 /** The button's key: the fall's act between fights (mechanics/fall/gang.ts), offered while the deck's basics differ from its answer. */

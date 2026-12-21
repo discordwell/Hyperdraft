@@ -32,13 +32,14 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusRow, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
+import { AfterMarks, foeLine, followerLine, heroLine, reachLine, withLine } from "./after.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
+import { UndoControl } from "./undo.tsx";
 import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -315,7 +316,7 @@ export const BLOCK_RULE: string = ["fall.block", "fall.block-guard"]
   .join(" ");
 
 /** A follower's plate under it: its power and its toughness (each part grown past the printed marked), its order, its marks. */
-function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderChoice | null; readonly rect: Rect; readonly u: number; readonly blockedBy: string | null; readonly dies: boolean }) {
+function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderChoice | null; readonly rect: Rect; readonly u: number; readonly blockedBy: string | null; readonly dies: boolean; readonly ahead?: string | null }) {
   const { f, u } = props;
   const phone = useForm() === "phone";
   const grownP = f.now.power > f.printed.power;
@@ -325,8 +326,8 @@ function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderC
     f.damage > 0 ? `${f.damage} damage on it this round.` : "",
     props.order === null ? "" : `${ORDER[props.order.kind].word}.`,
     props.blockedBy === null ? "" : `${props.blockedBy} blocks its strike. ${BLOCK_RULE}`,
-    // The preview's word on it (synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20).
-    props.dies ? "It dies if you end the turn now." : "",
+    // The preview's word on it (synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20), and its numbers (2026-12-21).
+    props.ahead ?? (props.dies ? "It dies if you end the turn now." : ""),
     // On a phone its marks are drawn with no tooltip of their own (a mark's tap inside the plate's is under a finger's
     // size), so the plate's says them.
     ...(phone ? followerChips(f).map(statusWords) : []),
@@ -412,8 +413,8 @@ function OrderButton(props: { readonly kind: OrderKind; readonly actionKey: Acti
  * A shown strike's guard chip beside its foe: pressed with a follower's ring open, it sets that follower to guard it;
  * with every ring shut, a follower dragged onto it does. Its count is the followers guarding it in the draft.
  */
-function GuardChip(props: { readonly s: StrikeRef; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly guards: number; readonly foe: string; readonly lit: boolean }) {
-  const tip = useTip({ title: `Guard ${props.foe}`, line: props.actionKey === null ? `${props.guards} ${props.guards === 1 ? "follower stands" : "followers stand"} against this strike. Drag a follower here to guard it.` : "Press to set the open follower to guard this strike." }, { page: THING.term(TERM.guard) });
+function GuardChip(props: { readonly s: StrikeRef; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly guards: number; readonly foe: string; readonly lit: boolean; readonly ahead?: string | null }) {
+  const tip = useTip({ title: `Guard ${props.foe}`, line: withLine(props.actionKey === null ? `${props.guards} ${props.guards === 1 ? "follower stands" : "followers stand"} against this strike. Drag a follower here to guard it.` : "Press to set the open follower to guard this strike.", props.ahead ?? null) }, { page: THING.term(TERM.guard) });
   const face = (
     <>
       <Glyph name="guard" size={Math.round(props.rect.h * 0.55)} />
@@ -878,11 +879,10 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean })
 }
 
 /**
- * Where the undo stands: at the stage's top left, in both forms, clear of the intents over the hunt. On a desk it stood at
- * the band's foot under the piles' column, which covered all of it once a card was out of the fight (the slice's p1
- * fixer, 2026-12-20: a press on its middle hit the hand limit's box, L140).
+ * The stage's top left corner, clear of the intents over the hunt: a prompt and the "Dealt again" caption stand beside it.
+ * The undo stood here, and the owner never found it (2026-12-21): it stands by the hand and END TURN now (undo.tsx).
  */
-export function undoRect(l: Pick<FightLayout, "stage">, phone: boolean): Rect {
+export function cornerRect(l: Pick<FightLayout, "stage">, phone: boolean): Rect {
   const tap = phone ? PHONE.tap : 40;
   const pad = phone ? 4 : 8;
   return { x: l.stage.x + pad, y: l.stage.y + pad, w: tap, h: tap };
@@ -893,12 +893,12 @@ export function undoRect(l: Pick<FightLayout, "stage">, phone: boolean): Rect {
  * the hand (L100). It stood just over the hand's band, where Maren's plate stands, and read "SP" or "RDS" under it (the
  * slice's p1 fixer, 2026-12-20). On a desk it stands at the stage's middle, over the hunt's water. On a phone's low stage
  * the foes' intents reach the top, and a prompt at the middle covered the hunter's strike chips (the gate's
- * screen.phone-press-size on fight-spend), so it stands at the left, beside the undo, over Maren, who has no intent.
+ * screen.phone-press-size on fight-spend), so it stands at the left, beside the corner, over Maren, who has no intent.
  */
 export function promptPlace(l: Pick<FightLayout, "stage">, phone: boolean): CSSProperties {
   if (phone) {
-    const undo = undoRect(l, true);
-    return { position: "absolute", left: undo.x + undo.w + 8, top: l.stage.y + 4, whiteSpace: "nowrap", zIndex: 13 };
+    const corner = cornerRect(l, true);
+    return { position: "absolute", left: corner.x + corner.w + 8, top: l.stage.y + 4, whiteSpace: "nowrap", zIndex: 13 };
   }
   return { position: "absolute", left: l.stage.x + l.stage.w / 2, top: l.stage.y + 8, transform: "translateX(-50%)", whiteSpace: "nowrap", zIndex: 13 };
 }
@@ -1026,6 +1026,8 @@ export function Fight(props: Props) {
   const v = m.view;
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = (m.obs as PgObs | null)?.turn ?? null;
+  // What END TURN does to each figure, drawn on it (after.tsx; the owner's precise numbers, 2026-12-21).
+  const after = t?.outcome?.after ?? null;
   const ink: InkView | null = mechOf(o)?.ink ?? null;
   const legalKeys = new Set(m.legal.map((x) => x.key as string));
   const legalKey = (k: ActionKey | null | undefined): ActionKey | null => (k !== null && k !== undefined && legalKeys.has(k) ? k : null);
@@ -1177,7 +1179,8 @@ export function Fight(props: Props) {
   const big = phone ? 18 : 26;
   const exhausted = enc.exhausted.length;
   const heroRect = l.plates.hero;
-  const heroP = heroPlate(o, enc, v);
+  const heroBare = heroPlate(o, enc, v);
+  const heroP = after === null ? heroBare : { ...heroBare, tip: withLine(heroBare.tip ?? `Health ${heroBare.hp} of ${heroBare.maxHp}.`, heroLine(after, o.run.hp)) };
   // The piles and the hand's limit, each with its own mark: in the band's left column on a desk; in the run bar's middle
   // on a phone, each a tap's size (the slice's fixer, 2026-12-20: in the rail each was under a tap, LN4011).
   const pileSize = phone ? 16 : 20;
@@ -1225,7 +1228,8 @@ export function Fight(props: Props) {
       {[...foes].sort((a, b) => foeAt(a.uid as number).feet.y - foeAt(b.uid as number).feet.y).map((e) => {
         const uid = e.uid as number;
         const p = foeAt(uid);
-        const plate = foePlate(e, v);
+        const bare = foePlate(e, v);
+        const plate = after === null ? bare : { ...bare, tip: withLine(bare.tip ?? `Health ${bare.hp} of ${bare.maxHp}.`, foeLine(after, uid, isHunter(e))) };
         const plateRect = foePlateRect(uid);
         // A card dropped on this foe lands on its drawing (its body as the stage fits it) or on its plate, never on the
         // room between, where another foe's plate may stand in a crowd; while a card that can go to it is held, its
@@ -1275,7 +1279,7 @@ export function Fight(props: Props) {
         return (
           <div key={f.id} style={{ display: "contents" }}>
             <FollowerAnchor f={f} rect={rect} ringKey={ringKey} onPointerDown={ringKey === null ? null : dragFollower(f)} />
-            <FollowerPlate f={f} order={orderShown(t, f)} rect={plateRect} u={u} blockedBy={blockOf(f.id)} dies={t?.outcome?.dies.followers.includes(f.id) === true} />
+            <FollowerPlate f={f} order={orderShown(t, f)} rect={plateRect} u={u} blockedBy={blockOf(f.id)} dies={t?.outcome?.dies.followers.includes(f.id) === true} ahead={after === null ? null : followerLine(after, f.id, (uid) => foes.find((x) => (x.uid as number) === uid)?.name ?? "a kin")} />
           </div>
         );
       })}
@@ -1287,7 +1291,7 @@ export function Fight(props: Props) {
         const choice = ringOpen === null ? null : (t!.choices[ringOpen] ?? []).find((c) => c.order.kind === "g" && c.order.guards === s);
         const key = legalKey(choice?.key);
         const guards = fall.followers.filter((f) => { const ord = orderShown(t, f); return ord?.kind === "g" && ord.guards === s; }).length;
-        return <GuardChip key={String(s)} s={s} rect={r} actionKey={key} guards={guards} foe={e.name} lit={key !== null} />;
+        return <GuardChip key={String(s)} s={s} rect={r} actionKey={key} guards={guards} foe={e.name} lit={key !== null} ahead={after === null ? null : reachLine(after, e.uid as number, (id) => fall.followers.find((f) => f.id === id)?.name ?? "A follower")} />;
       })}
       {ringOpen !== null && t !== null && (() => {
         const f = fall.followers.find((x) => x.id === ringOpen);
@@ -1300,8 +1304,23 @@ export function Fight(props: Props) {
       {/* The fall: what the hunt leaves on the floor, eaten by a follower dragged onto it. Its box is the anchor of its words. */}
       <FallBox fall={fall} rect={l.fall} size={big} through={aimFree !== null} />
       {fall.rivalSources !== null && <Count glyph="source" n={fall.rivalSources} title="The rival's sources" line={`What it can pay each turn.${fall.rivalHand === null ? "" : ` Its hand: ${fall.rivalHand.join(", ")}.`}`} size={big * 0.7} style={{ position: "absolute", left: l.stage.x + l.stage.w - 70, top: l.stage.y + 6, ...CHIP, padding: "2px 6px" }} />}
-      {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen" }} lines={[{ by: null, text: "Dealt again" }]} style={phone ? { position: "absolute", left: undoRect(l, phone).x, top: undoRect(l, phone).y + undoRect(l, phone).h + 4 } : { position: "absolute", left: undoRect(l, phone).x + undoRect(l, phone).w + 12, top: l.stage.y + 8 }} />}
-      <UndoButton style={{ position: "absolute", ...at(undoRect(l, phone), { width: undefined, height: undefined }), minWidth: tap, minHeight: tap }} />
+      {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen" }} lines={[{ by: null, text: "Dealt again" }]} style={phone ? { position: "absolute", left: cornerRect(l, phone).x, top: cornerRect(l, phone).y + cornerRect(l, phone).h + 4 } : { position: "absolute", left: cornerRect(l, phone).x + cornerRect(l, phone).w + 12, top: l.stage.y + 8 }} />}
+      {after !== null && (
+        <AfterMarks
+          after={after}
+          hpNow={o.run.hp}
+          fallNow={fall.fall}
+          at={{
+            hero: heroRect,
+            followers: fall.followers.map((f) => ({ id: f.id, plate: followerPlateRect(f, followerAt(f)) })),
+            foes: foes.map((e) => {
+              const r = rows.get(e.uid as number);
+              return { uid: e.uid as number, hunter: isHunter(e), plate: foePlateRect(e.uid as number), intent: r === undefined ? null : { x: r.cx - 28, y: r.bottom - (phone ? PHONE.tap : 34), w: 56, h: phone ? PHONE.tap : 34 } };
+            }),
+            fall: l.fall,
+          }}
+        />
+      )}
       </div>
       {scry !== null && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? scryCard(scryRect(l.stage, phone)) : scryDeskCard(scryRect(l.stage, phone))} rect={scryRect(l.stage, phone)} />}
       {choice !== null && (
@@ -1330,6 +1349,7 @@ export function Fight(props: Props) {
           <Toggle control={CONTROL.bite} glyph="bite" on={t.bite.on} actionKey={legalKey(t.bite.key)} why={t.bite.why} rect={l.bite} title="Bite" line={`${termShort(TERM.bite)} This one costs you ${t.bite.price} health.`} n={t.bite.price} field={VALUE.bitePrice} thing={THING.term(TERM.bite)} />
         </>
       )}
+      <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />
       <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>
         {done !== null ? (
           <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ width: "100%", height: "100%", fontSize: phone ? 16 : "var(--fs-xl)" }}>
