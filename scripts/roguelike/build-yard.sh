@@ -20,6 +20,11 @@
 # Music beds are downloaded once and kept in YARD_AUDIO_CACHE (default: this checkout's own
 # yard/packages/client/node_modules/.cache/yard-audio). YARD_MUSIC=optional ships without a bed that could not be
 # downloaded; by default a missing bed fails the build.
+#
+# A game's build is its pinned commit's, its art folder's and the settings' below, so it is kept in YARD_SHELF_CACHE
+# (default: yard/shelf in the git folder every worktree shares) and a deploy builds only what a pin moved: seven games
+# took over twenty minutes on a busy machine for a deploy that changed one (2026-12-21). YARD_SHELF_CACHE=off builds
+# all of them anew. A build no deploy has used for 14 days goes.
 set -euo pipefail
 REF="${1:?usage: build-yard.sh <ref> <out-dir>}"
 OUT="${2:?usage: build-yard.sh <ref> <out-dir>}"
@@ -34,6 +39,8 @@ if [ -e "${OUT}" ] && [ -n "$(ls -A "${OUT}")" ]; then
   exit 1
 fi
 mkdir -p "${OUT}" "${CACHE}"
+KEEP="${YARD_SHELF_CACHE:-$(git -C "${ROOT}" rev-parse --path-format=absolute --git-common-dir)/yard/shelf}"
+[ "${KEEP}" = off ] || mkdir -p "${KEEP}"
 OUT="$(cd "${OUT}" && pwd)"
 
 # The site's settings every game's client is built with: the title's kicker links back to the shelf
@@ -49,6 +56,18 @@ git -C "${ROOT}" archive "${REF}" -- yard scripts/roguelike | tar -x -C "${WORK}
 PINS="${WORK}/pins.jsonl"
 : > "${PINS}"
 json() { node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"))[process.argv[1]]; process.stdout.write(v == null ? "" : String(v))' "$1"; }
+# The list's line for the pin at hand: when it was first committed (following a move; its place in history breaks a tie),
+# and the pinned commit's date.
+note_pin() {
+  FIRST="$(git -C "${ROOT}" log --follow --format='%H %ct' "${REF}" -- "${PIN}" | tail -1)"
+  PINNED="${FIRST#* } $(git -C "${ROOT}" rev-list --count "${FIRST%% *}")"
+  DATE="$(git -C "${ROOT}" show -s --format=%cI "${COMMIT}")"
+  git -C "${ROOT}" show "${REF}:${PIN}" | node -e '
+    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const [id, commit, pinned, date] = process.argv.slice(1);
+    console.log(JSON.stringify({ id, commit, art: p.art ?? null, note: p.note ?? null, pinned: pinned.split(" ").map(Number), date }));
+  ' "${ID}" "${SHORT}" "${PINNED}" "${DATE}" >> "${PINS}"
+}
 for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | grep -E '^yard/games/[a-z0-9][a-z0-9-]*/release\.json$' || true); do
   ID="$(basename "$(dirname "${PIN}")")"
   COMMIT="$(git -C "${ROOT}" show "${REF}:${PIN}" | json commit)"
@@ -57,12 +76,21 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
     exit 1
   fi
   SHORT="$(git -C "${ROOT}" rev-parse --short=8 "${COMMIT}")"
+  ART="$(git -C "${ROOT}" show "${REF}:${PIN}" | json art)"
+  KEY="$(printf '%s\n' "$(git -C "${ROOT}" rev-parse "${COMMIT}")" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
+  KEPT="${KEEP}/${ID}-${SHORT}-${KEY:0:12}"
+  if [ "${KEEP}" != off ] && [ -d "${KEPT}" ]; then
+    echo ">> ${ID}: ${SHORT} as it was built before"
+    touch "${KEPT}"
+    cp -Rp "${KEPT}" "${OUT}/${ID}"
+    note_pin
+    continue
+  fi
   echo ">> ${ID}: building ${SHORT}"
   G="${WORK}/game-${ID}"
   mkdir -p "${G}"
   git -C "${ROOT}" archive "${COMMIT}" -- yard docs/yard | tar -x -C "${G}"
   CLIENT="$(json client < "${G}/yard/games/${ID}/game.json")"
-  ART="$(git -C "${ROOT}" show "${REF}:${PIN}" | json art)"
   if [ -n "${ART}" ] && [ -f "${G}/${CLIENT}" ]; then
     if [[ ! "$ART" =~ ^art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*$ || "/$ART/" == */../* ]]; then
       echo "ERROR: invalid art folder in ${PIN}" >&2
@@ -87,16 +115,14 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
     node "${WORK}/site/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"
   fi
-  # When the pin was first committed (following a move; its place in history breaks a tie), and the pinned commit's date.
-  FIRST="$(git -C "${ROOT}" log --follow --format='%H %ct' "${REF}" -- "${PIN}" | tail -1)"
-  PINNED="${FIRST#* } $(git -C "${ROOT}" rev-list --count "${FIRST%% *}")"
-  DATE="$(git -C "${ROOT}" show -s --format=%cI "${COMMIT}")"
-  git -C "${ROOT}" show "${REF}:${PIN}" | node -e '
-    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const [id, commit, pinned, date] = process.argv.slice(1);
-    console.log(JSON.stringify({ id, commit, art: p.art ?? null, note: p.note ?? null, pinned: pinned.split(" ").map(Number), date }));
-  ' "${ID}" "${SHORT}" "${PINNED}" "${DATE}" >> "${PINS}"
+  if [ "${KEEP}" != off ]; then
+    rm -rf "${KEPT}.part"
+    cp -Rp "${OUT}/${ID}" "${KEPT}.part"
+    mv "${KEPT}.part" "${KEPT}"
+  fi
+  note_pin
   rm -rf "${G}"
 done
+[ "${KEEP}" = off ] || find "${KEEP}" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
 
 node "${WORK}/site/scripts/roguelike/games-json.mjs" "${OUT}" "${PINS}"
