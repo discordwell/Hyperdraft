@@ -22,35 +22,34 @@ import { reading } from "../games/pelagic/content/terms.ts";
 type Rule = "none" | "gulp" | "shoal" | "mix";
 type Branch = { readonly arm: string; readonly rule: Rule; readonly inject?: readonly string[] };
 type Checkpoint = { readonly at: "a1first" | "a2first" | "a2mid" | "a3first"; readonly branches: readonly Branch[] };
-type Family = { readonly start: readonly string[]; readonly trunkArm: string; readonly checkpoints: readonly Checkpoint[] };
+/** `trunkStops`: the trunk is played only until its last checkpoint, and gives no row of its own (its arm's rows exist). */
+type Family = { readonly start: readonly string[]; readonly trunkArm: string; readonly checkpoints: readonly Checkpoint[]; readonly trunkStops?: true };
 
 const GULP5 = ["sea_cucumber", "brittle_star", "basket_star", "sea_cucumber", "pelican_eel"];
-const turnArms = (inj: string): Branch[] => [
-  { arm: "STAY", rule: "gulp", inject: [inj] },
-  { arm: "TURN", rule: "shoal", inject: [inj] },
-  { arm: "STAY0", rule: "gulp" },
-];
+const SHARK = ["lantern_shark"];
 const FAMILIES: Record<string, Family> = {
-  // Probe A and method probe 3: one build from the first card screen, Act 2's first or Act 3's first.
-  A: {
-    start: [],
-    trunkArm: "NONE",
+  // Probe A: one build, or both mixed, from the first card screen. "None" is the expert's own rows (X0, reused).
+  A: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "GULP@1", rule: "gulp" }, { arm: "SHOAL@1", rule: "shoal" }, { arm: "MIX@1", rule: "mix" }] }] },
+  // Method probe 3's later starts: one build from Act 2's first card screen or Act 3's first.
+  A23: {
+    start: [], trunkArm: "NONE", trunkStops: true,
     checkpoints: [
-      { at: "a1first", branches: [{ arm: "GULP@1", rule: "gulp" }, { arm: "SHOAL@1", rule: "shoal" }, { arm: "MIX@1", rule: "mix" }] },
       { at: "a2first", branches: [{ arm: "GULP@A2", rule: "gulp" }, { arm: "SHOAL@A2", rule: "shoal" }] },
       { at: "a3first", branches: [{ arm: "GULP@A3", rule: "gulp" }, { arm: "SHOAL@A3", rule: "shoal" }] },
     ],
   },
-  // Probe B (method probe 4, built): a deck holding k Gulp cards from the start, no reward taken until the fork; at the
-  // fork the Lantern Shark is put in the deck (that screen's pick), and the run then stays Gulp or turns Shoal; STAY0
-  // does not get the Shark and stays Gulp. The trunk (NONE) takes no reward card at all.
+  // Probe B (method probe 4, built): the deck holds k Gulp cards from the start and takes no reward card until the fork
+  // (the expert's own rule). At the fork the Lantern Shark is put in the deck as that screen's pick, and the run then
+  // stays Gulp (STAY) or turns Shoal (TURN). Forks: the first card screen of Act 1, and the first of Act 2 from day 5.
+  // B<k>0 holds the control: no Shark, stay Gulp.
   ...Object.fromEntries(
-    [1, 3, 5].map((k) => [
-      `B${k}`,
-      { start: GULP5.slice(0, k), trunkArm: "NONE", checkpoints: [{ at: "a1first", branches: turnArms("lantern_shark").map((b) => ({ ...b, arm: `${b.arm}@early` })) }, { at: "a2mid", branches: turnArms("lantern_shark").map((b) => ({ ...b, arm: `${b.arm}@mid` })) }] } satisfies Family,
+    [1, 3, 5].flatMap((k) => [
+      [`B${k}`, { start: GULP5.slice(0, k), trunkArm: "NONE", trunkStops: true, checkpoints: (["a1first", "a2mid"] as const).map((at) => ({ at, branches: [{ arm: `STAY@${at}`, rule: "gulp" as Rule, inject: SHARK }, { arm: `TURN@${at}`, rule: "shoal" as Rule, inject: SHARK }] })) } satisfies Family],
+      [`B${k}0`, { start: GULP5.slice(0, k), trunkArm: "NONE", trunkStops: true, checkpoints: (["a1first", "a2mid"] as const).map((at) => ({ at, branches: [{ arm: `STAY0@${at}`, rule: "gulp" as Rule }] })) } satisfies Family],
     ]),
   ),
   // Probe C: the expert with blank cards (Hard's own junk, Silt: a draw that does nothing, which the button ignores).
+  // C0 is the expert itself, run with PELAGIC_PROBE_SOURCES set for the source shifts.
   C0: { start: [], trunkArm: "X0", checkpoints: [] },
   C2: { start: ["silt", "silt"], trunkArm: "BLANK2", checkpoints: [] },
   C4: { start: ["silt", "silt", "silt", "silt"], trunkArm: "BLANK4", checkpoints: [] },
@@ -71,7 +70,7 @@ const game = sim.applyOverrides(await sim.loadGame(flags.game), flags.overrides)
 const opts = sim.botOptions(flags.spec);
 const bot = sim.makeBot(game, flags.spec);
 const seeds: number[] = sim.seedsOf(flags.pool, Number(nS), Number(fromS));
-const allArms = [trunkArm, ...fam.checkpoints.flatMap((c) => c.branches.map((b) => b.arm))];
+const allArms = [...(fam.trunkStops ? [] : [trunkArm]), ...fam.checkpoints.flatMap((c) => c.branches.map((b) => b.arm))];
 
 // ---- builds by the game's own reading of its cards (no card names) ---------------------------------------------------
 const roles = new Map<string, { shoal: number; gulp: number }>();
@@ -146,11 +145,12 @@ const atCheckpoint = (cp: Checkpoint["at"], s: GameState): boolean =>
 type Trace = { ev: any[]; i: number; enc: { case: string; tier: string; act: number; day: number; hp0: number } | null };
 
 /** Plays from `s` to the run's end; at the trunk, snapshots each checkpoint met. */
-function play(s0: GameState, ctl: Ctl, tr: Trace, cps: readonly Checkpoint[], snaps: Map<string, { s: GameState; tr: Trace }>): { result: string; last: GameState } {
+function play(s0: GameState, ctl: Ctl, tr: Trace, cps: readonly Checkpoint[], snaps: Map<string, { s: GameState; tr: Trace }>, stops = false): { result: string; last: GameState } {
   let s = s0;
   const hpByTurn: number[] = [];
   for (;;) {
     if (s.screen.screen === "over") return { result: (s.screen as any).result, last: s };
+    if (stops && cps.every((cp) => snaps.has(cp.at))) return { result: "stopped", last: s };
     if (tr.i >= 20_000) return { result: "capped", last: s };
     if (s.screen.screen === "encounter" && (s.screen as any).enc.turn > sim.STALL_TURNS) return { result: sim.endAtCap(hpByTurn, s.run.hp), last: s };
     for (const cp of cps) if (!snaps.has(cp.at) && atCheckpoint(cp.at, s)) snaps.set(cp.at, { s, tr: { ev: [...tr.ev], i: tr.i, enc: null } });
@@ -207,8 +207,8 @@ for (const sd of seeds) {
   bot.reset();
   const snaps = new Map<string, { s: GameState; tr: Trace }>();
   const trunkTr: Trace = { ev: [], i: 0, enc: null };
-  const trunk = play(s0, { rule: "none", skipNextCard: false }, trunkTr, fam.checkpoints, snaps);
-  rows.push(rowOf(sd, trunkArm, trunk, trunkTr, null));
+  const trunk = play(s0, { rule: "none", skipNextCard: false }, trunkTr, fam.checkpoints, snaps, fam.trunkStops === true);
+  if (!fam.trunkStops) rows.push(rowOf(sd, trunkArm, trunk, trunkTr, null));
   for (const cp of fam.checkpoints) {
     const snap = snaps.get(cp.at);
     for (const b of cp.branches) {
