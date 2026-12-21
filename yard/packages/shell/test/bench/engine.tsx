@@ -23,8 +23,9 @@ export type BenchState = { readonly inner: GameState; readonly bench: Bench };
 export type BenchObs = { readonly inner: Observation; readonly bench: Bench; readonly legal: readonly Legal<Shape>[] };
 export type BenchView = { readonly inner: View; readonly bench: Bench };
 
-export type Local = { readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null };
-export type Msg = { readonly t: "rested"; readonly heal: number };
+/** `removing`: the shop's deck shown to pick a card to take out (fence.tsx), opened by a press and closed by BACK. */
+export type Local = { readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly removing: boolean };
+export type Msg = { readonly t: "rested"; readonly heal: number } | { readonly t: "removing"; readonly open: boolean };
 export type Model = {
   readonly obs: BenchObs | null;
   readonly shown: BenchObs | null;
@@ -32,6 +33,7 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly dug: readonly Dug[];
   readonly rest: { readonly heal: number } | null;
+  readonly removing: boolean;
   readonly shell: ShellState;
 };
 export type Shape = {
