@@ -111,7 +111,7 @@ export const words: GameWords = {
     nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
     panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder, and calming the cage takes it off.",
     push: "How hard what is in the cage pushes on the bars: each thing's own push, which its class sets, and its panic.",
-    bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts.`,
+    bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
     cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",
     door: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands open.",
     cell: `Where a shut door puts what was in the cage, out of the fight. When you win the fight, each cell pays prize money: ${cellPay({ heads: 1, classes: [] }, false)} for a cell of one, ${cellPay({ heads: 2, classes: [] }, false)} for two, ${cellPay({ heads: 3, classes: [] }, false)} for three.`,

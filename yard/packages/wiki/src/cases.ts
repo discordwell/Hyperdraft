@@ -309,7 +309,9 @@ const rowSaid = (row: number): number => row + 1;
 
 /**
  * Every way to reach a case on a game's map (core MapRules): the kind of stop that deals it, where that kind stands, the
- * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop.
+ * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop. A
+ * fight no stop deals says so: a pack may keep one for its tests and its worked examples (the Beast's two Hard fights of
+ * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
   const rules = game.content.map!;
@@ -346,6 +348,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
 

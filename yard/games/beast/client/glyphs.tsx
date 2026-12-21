@@ -130,6 +130,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A boss's call: one more thing in through the door.
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
+  // A4 r3 (LN715): Derealizing, a figure going to dashes.
+  fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 
   // ---- a dare: its bet and its forfeit ----
@@ -157,7 +159,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // a toggle): a card of paper with two chevrons rising on it. Ruth's page raises a card, so nothing of it is his pink.
   raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2), title: "Raised face" },
   // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
-  // current colour, so it never reads as the end-turn control's pink play button.
+  // current colour, so it never reads as the cover's pink play button.
   videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },
   // The Site's book: Ruth's fat cream ring binder (packet "Character colours"), its rings on the spine and a label.
   book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 3v18", 1.6) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },
