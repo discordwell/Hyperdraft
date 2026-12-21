@@ -386,7 +386,7 @@ export function HandView({
             No cards in hand
           </div>
         ) : (
-          <div className="flex justify-center items-end min-h-[230px] pb-2">
+          <div className="flex justify-center items-end min-h-[230px] pb-2" data-hand-fan="">
             {cards.map((card, index) => {
               const isSelected = selectedCardId === card.id;
               const canCast = castableCards.includes(card.id);
@@ -418,6 +418,9 @@ export function HandView({
                     }
                   )}
                   style={{
+                    // A slot narrower than its card lets the next one overlap it: the hand fits the board's width.
+                    flex: index === cards.length - 1 ? '0 0 auto' : '0 1 auto',
+                    minWidth: 0,
                     transform: `rotate(${position.rotation}deg) translateY(${isSelected ? -30 : position.translateY}px)`,
                     transformOrigin: 'bottom center',
                     zIndex: isSelected ? 100 : position.zIndex,

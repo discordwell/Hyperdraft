@@ -132,6 +132,21 @@ describe('the header', () => {
   });
 });
 
+// A hand of seven pushed the sidebar, with Pass Priority, out of a 1440px window. happy-dom lays nothing out, so this
+// reads the styles that let the hand and the area around it shrink.
+it('lets a full hand shrink beside the sidebar instead of pushing it out', () => {
+  start(mtgState({ hand: Array.from({ length: 7 }, (_, i) => creature(`c-${i}`, `Card ${i}`, ME)) }));
+  const { container } = renderView();
+  const slots = Array.from(container.querySelector('[data-hand-fan]')!.children) as HTMLElement[];
+  expect(slots.map((slot) => slot.style.minWidth)).toEqual(Array(7).fill('0'));
+  expect(slots.slice(0, -1).every((slot) => slot.style.flex.startsWith('0 1'))).toBe(true);
+  // Each flex item from the hand up to the row that holds the sidebar may be narrower than its content.
+  const row = screen.getByRole('button', { name: 'Concede' }).closest('.w-80')!.parentElement!;
+  for (let el = container.querySelector('[data-hand-fan]')!.closest('.flex-1')!; el !== row; el = el.parentElement!) {
+    if (el.classList.contains('flex-1')) expect(el.className).toContain('min-w-0');
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Combat on the board
 // ---------------------------------------------------------------------------

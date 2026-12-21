@@ -619,7 +619,7 @@ export function GameBoard({
             />
           )}
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <HandView
             cards={gameState.hand}
             selectedCardId={selectedCardId}

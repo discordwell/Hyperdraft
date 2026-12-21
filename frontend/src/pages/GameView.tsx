@@ -713,8 +713,10 @@ export function GameView() {
       />
     </div>
     <div className="min-h-[calc(100vh-3.5rem)] bg-brand-ink flex">
-      {/* Main Game Area */}
-      <div className="flex-1 relative">
+      {/* Main Game Area. min-w-0: a full hand is wider than the space beside
+          the sidebar, and without it the sidebar, with its Pass button, left
+          the window. */}
+      <div className="flex-1 min-w-0 relative">
         <GameBoard
           gameState={gameState}
           playerId={playerId}
