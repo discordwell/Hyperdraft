@@ -11,7 +11,7 @@
 //   on a strike worth it, not on the first strike it meets (the ink's designer, 2026-12-21). At a won leaf, and as
 //   `wonValue`, it is 0: no bill lands once the fight is won, and the ink carries nothing into the run, so `runWorth`
 //   multiplies nothing.
-// - `inkRelicWorth`: Old Shell's and Squirt's worth a fight, over `INKS_A_FIGHT` inks (the given first and one chosen).
+// - `inkRelicWorth`: Old Shell's and Squirt's worth a fight, over `INKS_A_FIGHT` inks.
 
 import type { EncSim, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { foeOf } from "../fall/data.ts";
@@ -31,8 +31,8 @@ export const DRAW_WORTH = 1.5;
 export const FOE_HP = 0.6;
 
 /**
- * The inks of a fight a keepsake's worth is read over: the given first and one she chooses. F2's built bill is kept
- * while a second ink comes in some fights and not most (14.3), so two is the most a fight's keepsake is counted for.
+ * The inks of a fight a keepsake's worth is read over: two. The shipped expert makes the standing ink 1.55 times a
+ * fight, a second in 45% of fights (hd-scratch/pelagic-design/ink.md); as T4 built it, the given first and one chosen.
  */
 export const INKS_A_FIGHT = 2;
 

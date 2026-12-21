@@ -3,7 +3,8 @@
 // (an ink at her turn's end, the first given); `costs` at `turn-start` (the bill, set from the count as the ink is made,
 // lands as her next turn starts) and `hurts` at `card` (Black Water, Long Jet and Out of the Cloud read it).
 // The view is `InkView` in `mech.ink`: the inks, whether this round is inked, the bill owed, the next ink's bill (what
-// the ink's button shows), whether the next ink is the given one, and why an ink now is refused.
+// the ink's button shows), what the next ink does (`cut`), whether the next ink is the given one (the `first: "given"`
+// arm alone), and why an ink now is refused.
 
 import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import type { Bill, InkState, InkTuning } from "../types.ts";
