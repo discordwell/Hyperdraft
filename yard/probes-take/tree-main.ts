@@ -15,6 +15,11 @@
 //   shoalc shoal, but only a card whose colours the deck's spells already ask for (no third colour)
 //   plain  the size control for shoalc: on a screen where shoalc would take a card, the in-colour offered spell of NEITHER
 //          build with the most cardWorth; skip when there is none. Shop card buys: only in-colour cards of neither build.
+//   worth  the offered card that lowers the predicted HP a plain fight costs the most, by two numbers fitted on the other
+//          arms' fights (scripts/fights_v.py, seeds dev[0..100)): a deck costs W_SOLO x (each spell's cardWorth, seen
+//          10/N of the time, times the chance its colours are there) + W_SIZE x N, the button's sources counted in N.
+//          Skip when no card lowers it. No pair of cards is ever scored. A source card is never
+//          taken (the fit has no price for one that comes in rested). The shop stays the expert's.
 // No card is named in a rule. Cards named in FAMILY (start cards, an injected card) are the probe's fixed treatments.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { CardId, GameState } from "../packages/core/src/index.ts";
@@ -22,10 +27,11 @@ import { cloneState, createCard, gainPlace, legalAction, newRun, observe, seed, 
 import * as sim from "../packages/sim/src/index.ts";
 import { reading } from "../games/pelagic/content/terms.ts";
 import { cardOf } from "../games/pelagic/mechanics/fall/data.ts";
+import { buttonAnswer, consistency, drawsOf } from "../games/pelagic/mechanics/fall/button.ts";
 import { costOf } from "../games/pelagic/mechanics/fall/mana.ts";
 import { fallTuning } from "../games/pelagic/mechanics/fall/tuning.ts";
 
-type Rule = "none" | "gulp" | "shoal" | "mix" | "shoalc" | "plain";
+type Rule = "none" | "gulp" | "shoal" | "mix" | "shoalc" | "plain" | "worth";
 type Branch = { readonly arm: string; readonly rule: Rule; readonly inject?: readonly string[] };
 type Checkpoint = { readonly at: "a1first" | "a2first" | "a2mid" | "a3first"; readonly branches: readonly Branch[] };
 /** `trunkStops`: the trunk is played only until its last checkpoint, and gives no row of its own (its arm's rows exist). */
@@ -38,6 +44,8 @@ const FAMILIES: Record<string, Family> = {
   A: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "GULP@1", rule: "gulp" }, { arm: "SHOAL@1", rule: "shoal" }, { arm: "MIX@1", rule: "mix" }] }] },
   // Shoal with colour discipline, and its size control: as many cards, same colours, no build.
   AC: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "SHOALC@1", rule: "shoalc" }, { arm: "PLAIN@1", rule: "plain" }] }] },
+  // The place-pricing rule with no pair terms.
+  W: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "WORTH@1", rule: "worth" }] }] },
   // The census drafter (--draft lift:probes-take/lift-top14.json in the plan line's flags), played by the same fighter.
   D14: { start: [], trunkArm: "D14", checkpoints: [] },
   // Method probe 3's later starts: one build from Act 2's first card screen or Act 3's first.
@@ -118,6 +126,31 @@ const inBuild = (rule: Rule, id: string, s: GameState): boolean => {
 };
 const deckCount = (s: GameState, b: "shoal" | "gulp"): number => Object.values(s.run.deck).filter((c) => (roles.get(c.card)?.[b] ?? 0) > 0).length;
 
+const W_SOLO = Number(process.env["PROBE_W_SOLO"] ?? "-3.64");
+const W_SIZE = Number(process.env["PROBE_W_SIZE"] ?? "0.26");
+/** Predicted HP a plain fight costs with these cards, up to a constant (rule `worth`). */
+function costOfDeck(cards: readonly string[]): number {
+  const own = cards.filter((c) => !(cardOf(game, c as CardId)?.kind === "source" && cardOf(game, c as CardId)?.source?.basic === true));
+  const a = buttonAnswer(game, own.map((c) => ({ card: c as CardId })));
+  const spells = own.filter((c) => { const d = cardOf(game, c as CardId); return d !== null && d.kind !== "source"; });
+  const blanks = own.filter((c) => cardOf(game, c as CardId) === null).length;
+  const N = spells.length + a.total + blanks;
+  let solo = 0;
+  for (const id of spells) {
+    const cost = costOf(cardOf(game, id as CardId)!, 0, fallTuning(game));
+    const mv = cost.generic + COLS.reduce((t, c) => t + (cost.pips[c] ?? 0), 0);
+    let q = 1;
+    for (const c of COLS) {
+      const P = cost.pips[c] ?? 0;
+      if (P === 0) continue;
+      const r = consistency(N, a.total, a.sources[c], mv, P, drawsOf(game));
+      q *= r === null ? 0 : Number(r.num) / Number(r.den);
+    }
+    solo += (0.175 / 6.05) * worth(id) * q * (10 / N);
+  }
+  return W_SOLO * solo + W_SIZE * N;
+}
+
 /** The rule's pick among offered card ids, or null to skip. */
 function pick(rule: Rule, offered: readonly string[], s: GameState): string | null {
   const score = (b: "shoal" | "gulp", id: string): [number, number] => [roles.get(id)?.[b] ?? 0, worth(id)];
@@ -135,6 +168,12 @@ function pick(rule: Rule, offered: readonly string[], s: GameState): string | nu
     if (rule === "shoalc") return pick("shoal", shoal, s);
     const other = mine.filter((id) => inBuild("plain", id, s) && cardOf(game, id as CardId)?.kind !== "source");
     return other.sort((x, y) => worth(y) - worth(x) || (x < y ? -1 : 1))[0] ?? null;
+  }
+  if (rule === "worth") {
+    const deck = Object.values(s.run.deck).map((c) => c.card as string);
+    const now = costOfDeck(deck);
+    const ranked = offered.filter((id) => cardOf(game, id as CardId)?.kind !== "source").map((id) => ({ id, gain: now - costOfDeck([...deck, id]) })).sort((x, y) => y.gain - x.gain || (x.id < y.id ? -1 : 1));
+    return ranked[0] !== undefined && ranked[0].gain > 0 ? ranked[0].id : null;
   }
   if (rule === "mix") {
     const g = best("gulp"), h = best("shoal");
@@ -166,7 +205,7 @@ function decide(ctl: Ctl, s: GameState): { key: string; steered?: string } {
     return key === d.key ? d : { key, steered: "rule" };
   }
   const chosen = legal.find((l) => l.key === d.key);
-  if (ctl.rule !== "none" && chosen?.action.t === "buyCard" && !inBuild(ctl.rule, chosen.action.card, s)) {
+  if (ctl.rule !== "none" && ctl.rule !== "worth" && chosen?.action.t === "buyCard" && !inBuild(ctl.rule, chosen.action.card, s)) {
     const ranked = sim.runChoice(game, obs, opts.run, opts.variant) as any[];
     const alt = ranked.find((x) => !(x.legal.action.t === "buyCard" && !inBuild(ctl.rule, x.legal.action.card, s)));
     if (alt !== undefined) return { key: alt.legal.key, steered: "shop" };
