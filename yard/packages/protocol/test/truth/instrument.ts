@@ -41,7 +41,7 @@ export function instrument(base: Game): Instrumented {
             const targets = "target" in op && op.target !== undefined ? selectUnits(es, op.target as never, ctx) : [];
             const only = targets.length === 1 ? targets[0]! : null;
             const p = es.enc.piles;
-            const scryWhen = staticTotal(es, "scryBonus") - staticTotal(es, "scryBonus", "none");
+            const scryWhen = staticTotal(es, "scryBonus") - staticTotal(es, "scryBonus", "unseen");
             const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, revealable: p.unseen.length + p.discard.length, drawable: p.window.length + p.unseen.length + p.discard.length, scryWhen };
             running.push({ by: ctx.source, op, at, seq: tagged.length });
             starts.push({ by: ctx.source, op, at, seq: tagged.length });

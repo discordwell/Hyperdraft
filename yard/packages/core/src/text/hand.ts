@@ -10,12 +10,18 @@
 // scry there leaves out a bonus whose condition is read as it begins (Shiner's
 // Paired cards in hand, which Crime Scene's own Put may take). A damage
 // part also keeps the attacks the copy landed, so a hit that something between
-// two hits changed (Lead Pipe's Grit on a kill) shows as it lands (damage.ts).
-// A hit that lands after the copy met unseen cards between two hits (Back
-// Alley Rules' draw on a kill) is not known either: the cards the copy drew
-// are a guess, and a number that reads the hand would be the guess's. Such a
-// part prints as its rule (the doubled pool's merge, 2026-12-20: Public
-// Record beside Back Alley Rules listed five hits where three landed other).
+// two hits changed (Lead Pipe's Grit on a kill) or that moved on to another
+// enemy (rule 70's re-aim) shows as it lands (damage.ts); so does the one
+// damage operation of the branch an "If" or "Paired:" part ran. A hit that
+// lands after the copy met unseen cards between two hits (Back Alley Rules'
+// draw on a kill) is not known either: the cards the copy drew are a guess,
+// and a number that reads the hand would be the guess's. Such a part prints
+// as its rule (the doubled pool's merge, 2026-12-20: Public Record beside Back
+// Alley Rules listed five hits where three landed other). Where a part's hits
+// are not listed and one of them moved on to another enemy, the target's own
+// statuses are not what those hits meet, so the part reads with no target (the
+// doubled pool's review, 2026-12-20: Sucker Punch beside Back Alley Rules read
+// 4 three times and landed 4, 4 and 3).
 //
 // A card that targets is played on a copy for each enemy you could choose; a
 // sentence every target agrees on is shown as it lands. Where they differ, it
@@ -24,12 +30,14 @@
 // a Spent: text happen later, so their counts print as their rule too.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
+import type { Op } from "../ops.ts";
+import type { EffectCtx } from "../state.ts";
 import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
 import { defOf, encSim, faceOf } from "../engine/lookup.ts";
 import { namesChosen, needsTarget, playedEffect, startCardPlay } from "../engine/encounter.ts";
-import { runEffect } from "../engine/interpreter.ts";
+import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
 import { cardText, effectSentences } from "./render.ts";
@@ -99,22 +107,42 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
       return;
     }
     // The last part runs only for the hits a damage part lands: nothing after it reads it.
-    if (i === effect.length - 1 && op.op !== "damage") {
+    if (i === effect.length - 1 && op.op !== "damage" && op.op !== "if") {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }
     const here = encSim({ game: es.game, state: cloneState(sim.state), log: quiet });
     before = { unseen: sim.enc.piles.unseen.length, shuffles: sim.enc.shuffles };
     hitUnseen = false;
-    landed = op.op === "damage" ? [] : null;
+    // The damage operation whose hits this part lands, read before it runs as the `if` reads its condition.
+    const by = landedBy(sim, op, ctx);
+    landed = op.op === "damage" || op.op === "if" ? [] : null;
     runEffect(sim, [op], ctx, null);
+    const hits: readonly LandedHit[] = landed ?? [];
+    landed = null;
     // With no target, a part on the target did nothing here, so neither it nor what comes after it is known.
     const blind = target === null && namesChosen(op);
     // A hit landed after unseen cards were met: the part's counts are not known, and its hits are not listed.
-    at.push({ game: es.game, combat: hitUnseen ? { es: here, ctx, countsUnknown: true } : landed === null || blind ? { es: here, ctx } : { es: here, ctx, landed } });
-    landed = null;
+    const listed = !hitUnseen && !blind && by !== null;
+    // A hit not listed that moved on to another enemy did not meet the target's statuses: the part reads with no target.
+    const moved = !listed && target !== null && hits.some((h) => h.target !== target);
+    const partCtx = moved ? { ...ctx, target: null } : ctx;
+    at.push({ game: es.game, combat: listed ? { es: here, ctx, landed: hits, landedBy: by } : { es: here, ctx: partCtx, ...(hitUnseen ? { countsUnknown: true } : {}) } });
     const enc = sim.enc;
     unknown = blind || enc.pending !== null || enc.outcome !== null || enc.piles.unseen.length < before.unseen || enc.shuffles !== before.shuffles;
   });
   return (i) => at[i]!;
+}
+
+/**
+ * The damage operation a part's hits come from: the part, or the one damage operation of the branch an `if` part runs
+ * now (By the Book's second 8, Blackjack's Paired three). Null for any other part, and for a branch with more than one
+ * damage operation, or an `if` of its own, whose hits the list could not tell apart.
+ */
+function landedBy(es: EncSim, op: Op, ctx: EffectCtx): Op | null {
+  if (op.op === "damage") return op;
+  if (op.op !== "if") return null;
+  const branch = evalCondition(es, op.cond, ctx) ? op.then : op.else;
+  const damage = branch.filter((o) => o.op === "damage");
+  return damage.length === 1 && !branch.some((o) => o.op === "if") ? damage[0]! : null;
 }

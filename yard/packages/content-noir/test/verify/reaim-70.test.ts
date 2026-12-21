@@ -32,6 +32,12 @@ const cases = [
     enemies: [DUMMY, POST],
     steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "b", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }],
   }),
+  caseOf("r70_steps_dummies", {
+    enemies: [DUMMY, DUMMY],
+    steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "b", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }],
+  }),
+  // A Dummy alone, and a Post the cleared room brings in.
+  caseOf("r70_dummy_wave", { enemies: [DUMMY], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }], turn: 9 }] as never }),
 ];
 const g = gameWith({ cases, cards: [BY_THE_BOOK, KIDNEY_PUNCH, FINISHER, FILL_TWO] });
 /** The game as the other games play rule 70: the re-aim off. */
@@ -118,5 +124,31 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
     expect(handText(g, s, 1)).toBe("Apply 1 Exposed. Deal 4 damage, then 4, then 3.");
     expect(hitsOf(g, s, 1, 1)).toEqual([[1, 4], [1, 4], [2, 3]]);
     expect(hitsOf(g, s, 1, 2)).toEqual([[2, 4], [2, 4], [1, 3]]);
+  });
+
+  // The doubled pool's review (2026-12-20): beside Back Alley Rules, whose draw on the Dummy's fall meets cards nobody
+  // has seen, the part printed the target's own 4 for every hit, and the hit that moved on to the Post landed 3.
+  it("Sucker Punch beside Back Alley Rules: a hit that moves on after an unseen draw is not promised the target's Exposed", () => {
+    const s = edit(play(g, start(g, { case: "r70_dummy_post", deck: ["back_alley_rules", "sucker_punch", ...Array<string>(12).fill("duck")] }), 1), (c) => void (enc(c).player.energy = 9));
+    expect(hitsOf(g, s, 2, 1)).toEqual([[1, 4], [1, 4], [2, 3]]);
+    expect(handText(g, s, 2)).toBe("Apply 1 Exposed. Deal 3 damage 3 times.");
+  });
+
+  // The doubled pool's review (2026-12-20): a damage part inside "If" or "Paired:" printed the plain number however its
+  // hits landed: 7 three times where 7, 5 and 5 landed, 8 where 12 landed.
+  it("Blackjack Paired into the wave the cleared room brings: the hand lists its hits as they land", () => {
+    const s = withStatus(edit(start(g, { case: "r70_dummy_wave", deck: deck("blackjack") }), (c) => void (enc(c).piles.hand[0]!.paired = true)), 1, "exposed", 2);
+    expect(hitsOf(g, s, 1, 1)).toEqual([[1, 7], [2, 5], [2, 5]]);
+    expect(handText(g, s, 1)).toBe("Pocket. Deal 7 damage. Paired: deal 7 damage, then 5, then 5 instead.");
+  });
+
+  it("By the Book and Double Cross between two Exposed Dummies: the second part's hit moves on at 12, and the hand says 12", () => {
+    const exposed = (s: GameState) => withStatus(withStatus(s, 1, "exposed", 2), 2, "exposed", 2);
+    const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "by_the_book") }), 1));
+    expect(hitsOf(g, filled, 2, 1)).toEqual([[1, 12], [2, 12]]);
+    expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 12 damage.");
+    const paired = exposed(edit(start(g, { case: "r70_two_dummies", deck: deck("double_cross") }), (c) => void (enc(c).piles.hand[0]!.paired = true)));
+    expect(hitsOf(g, paired, 1, 1)).toEqual([[1, 12], [2, 12]]);
+    expect(handText(g, paired, 1)).toBe("Deal 12 damage. Paired: deal 12 damage again.");
   });
 });

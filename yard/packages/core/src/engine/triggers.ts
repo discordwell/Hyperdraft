@@ -235,18 +235,24 @@ export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
 /**
  * The sum of a numeric static modifier's values (n, delta) now in force; 0 if
  * none. A spendLimitAlways (V33) or a scryBonus (F1) with a condition counts
- * only while it holds, read now; with `conditions` "none", not at all: a text
- * that cannot know the state the effect will meet (a part printed after a
- * choice, text/hand.ts) leaves such a bonus to its relic's own words.
+ * only while it holds, read now. With `conditions` "unseen", for a text that
+ * cannot know the state the effect will meet (a part printed after a choice or
+ * a hidden draw, text/hand.ts), a condition that the choice or the draw can
+ * move is left out, and such a bonus left to its relic's own words (Shiner's
+ * Paired cards in hand, which Crime Scene's own Put may take); a condition on
+ * your Drunk is still read now, since only a Drink moves it and no card drinks
+ * between its choice and a later scry (the doubled pool's review, 2026-12-20:
+ * Shot Glass's 2 was left off Second Look's second scry, which revealed it).
  */
 export function staticTotal(
   es: EncSim,
   kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways" | "drinkScries",
-  conditions: "now" | "none" = "now",
+  conditions: "now" | "unseen" = "now",
 ): number {
   let total = 0;
   for (const { mod: s, source } of staticsWithSource(es, kind)) {
-    const holds = (when: Condition | undefined) => when === undefined || (conditions === "now" && evalCondition(es, when, { source, target: null, subject: null, paired: false }));
+    const known = (when: Condition) => conditions === "now" || (when.cond === "compare" && when.of.count === "drunk");
+    const holds = (when: Condition | undefined) => when === undefined || (known(when) && evalCondition(es, when, { source, target: null, subject: null, paired: false }));
     switch (s.mod) {
       case "scryBonus":
         if (holds(s.when)) total += s.n;

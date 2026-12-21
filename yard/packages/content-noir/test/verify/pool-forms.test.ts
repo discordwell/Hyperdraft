@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
-import { cardId, cardUid, observe, relicId, unusedParts, withTuning } from "@yard/core";
-import { DUMMY, POST, accepted, act, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeep, scryKeepAll, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardId, cardUid, observe, relicId, spendAction, unusedParts, withTuning } from "@yard/core";
+import { DUMMY, POST, accepted, act, attackCard, caseOf, edit, end, enc, flatEvents, gameWith, play, scryKeep, scryKeepAll, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const relic = (id: string, statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } });
@@ -73,6 +73,20 @@ describe("F1: a scry bonus that holds only while its condition does", () => {
     // A scry the play reaches before any choice is known, and shows the bonus: Snoop beside the same three.
     expect(handText(g, setHand(start(g, { case: "forms_post", deck: deck("snoop"), relics: ["f1_shiner"] }), [1, 2, 3, 4, 5], [2, 3, 4]), 1)).toBe("Scry 5. Draw 1 card.");
   });
+
+  // The doubled pool's review (2026-12-20): a scry printed after a choice left out Shot Glass's 2, which the play then
+  // revealed: "Scry 4. Scry 2." and 4 and 4.
+  it("Shot Glass: a scry after a choice still shows its 2 at Drunk 2, since only a Drink moves the Drunk it reads", () => {
+    const s = drunk(start(g, { case: "forms_post", deck: ["second_look", "throw_out_the_duds", ...Array<string>(20).fill("jab")], relics: ["f1_shot_glass"] }), 2);
+    expect(handText(g, s, 1)).toBe("Scry 4. Scry 4.");
+    const first = play(g, s, 1);
+    expect(revealed(first)).toBe(4);
+    expect(revealed(scryKeep(g, first, scryShows(first)))).toBe(4);
+    expect(handText(g, s, 2)).toBe("Exhaust up to 2 cards from your hand. Scry 7.");
+    expect(revealed(act(g, play(g, s, 2), { t: "doneChoosing" }).state)).toBe(7);
+    // Below Drunk 2 the bonus is not there, and the hand leaves it out.
+    expect(handText(g, drunk(s, 1), 1)).toBe("Scry 2. Scry 2.");
+  });
 });
 
 describe("F2: a trigger on a spent card that shows a symbol, or is a Drink card", () => {
@@ -140,6 +154,22 @@ describe("F3: your Block as a count", () => {
     expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage.");
     expect(hp(play(g, block(s, 7), 1, 1))).toEqual([[1, 193]]);
     expect(handText(g, s, 1)).toBe("Deal damage equal to your Block.");
+  });
+
+  // The doubled pool's review (2026-12-20): with 5 Grit and no Block the hand read its words and the play dealt 5.
+  it("Stiff-Arm at 0 Block still hits for your Grit, and the hand shows that number", () => {
+    const s = edit(start(g, { case: "forms_post", deck: deck("f3_stiff_arm") }), (c) => void (enc(c).player.statuses.grit = 5));
+    expect(handText(g, s, 1)).toBe("Deal 5 damage.");
+    expect(hp(play(g, s, 1, 1))).toEqual([[1, 195]]);
+  });
+
+  // The doubled pool's review (2026-12-20): Last Man Standing at 0 Block told "takes 0 (not an attack)" of every enemy
+  // at every turn's end.
+  it("Last Man Standing at 0 Block lands no hit and says nothing; with Block it hits every enemy", () => {
+    const s = play(g, start(g, { case: "forms_dummy_post", deck: deck("f3_last_man") }), 1);
+    const hits = (b: number) => flatEvents(act(g, block(s, b), spendAction([])).events).filter((e) => e.e === "hit" && (e["target"] as { unit: string }).unit === "enemy").map((e) => e["amount"]);
+    expect(hits(0)).toEqual([]);
+    expect(hits(3)).toEqual([3, 3]);
   });
 
   it("Dig In doubles your Block", () => {

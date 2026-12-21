@@ -343,8 +343,10 @@ export function quantity(
     return words(`${n}`, noun(n), after);
   };
   if (typeof amount === "number") return known(amount);
-  const shown = countedShown(tc, amount);
-  if (shown !== null) return known(shown);
+  // At 0 the words say what the card waits on (countedShown), unless the number shown is not 0: an attack's Grit on a
+  // count of 0 (the doubled pool's review, 2026-12-20: Stiff-Arm at 0 Block and 5 Grit read its words and dealt 5).
+  const shown = shownAmount(tc, amount);
+  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
   const { base, per, of } = amount;
   if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));

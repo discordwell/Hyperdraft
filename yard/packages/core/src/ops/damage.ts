@@ -14,7 +14,8 @@
 // later damage part of the card does the same, hit by hit. The card's context
 // keeps the enemy first chosen, so a count or condition on the target reads
 // it, and a status aimed at it does nothing. A counted number of hits (V10)
-// is read once, as the operation starts; 0 hits deal nothing.
+// is read once, as the operation starts; 0 hits deal nothing, and a counted
+// amount that comes to no damage lands no hit.
 
 import type { EncSim, LandedHit, OpModule, TextCtx } from "../rules.ts";
 import type { DamageOp, Sel } from "../ops.ts";
@@ -36,13 +37,14 @@ export const damage: OpModule<"damage"> = {
     const only = targets[0];
     if (only !== undefined && targets.length === 1 && hits === 1) {
       // The amount aimed at the one target, as the many-target path reads it (rule 68).
-      dealHit(es, ctx.source, actorOf(ctx), only, evalAmount(es, op.amount, aimedAt(ctx, only).ctx), isAttack(ctx.source, "damage"));
+      const aim = aimedAt(ctx, only).ctx;
+      land(es, op, aim, only, evalAmount(es, op.amount, aim));
       return;
     }
     const next = targets.length === 0 ? reaimed(es, op, ctx) : null;
     if (next !== null) {
       // The amount is read with the card's own context, so a count on the target reads the enemy first chosen.
-      if (hits === 1) dealHit(es, ctx.source, actorOf(ctx), next, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "damage"));
+      if (hits === 1) land(es, op, ctx, next, evalAmount(es, op.amount, ctx));
       // One frame a hit, each still aimed at the enemy first chosen, so each lands on whoever stands leftmost as it comes.
       else pushInOrder(es, Array.from({ length: hits }, () => ({ op: { ...op, times: 1 }, ctx })));
       return;
@@ -73,6 +75,22 @@ export const damage: OpModule<"damage"> = {
 };
 
 /**
+ * One hit of the operation. A counted amount that comes to no damage at all lands no hit and says nothing, as a count of
+ * 0 hits deals nothing (the doubled pool's review, 2026-12-20: Last Man Standing at 0 Block, Casing the Joint at an
+ * empty window and Up in Smoke at 0 Exhausted each told "takes 0" of every enemy at every firing). An attack's count of
+ * 0 still hits for its Grit (Stiff-Arm at 0 Block).
+ */
+function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount: number): void {
+  const attack = isAttack(ctx.source, "damage");
+  const attacker = actorOf(ctx);
+  if (typeof op.amount !== "number" && amount <= 0) {
+    const you = attack && attacker !== null ? statusesOf(es, attacker) : null;
+    if (computeHit(amount, you, statusesOf(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)) === 0) return;
+  }
+  dealHit(es, ctx.source, attacker, target, amount, attack);
+}
+
+/**
  * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget; 2026-12-18, the owner, LN447: "Things that promise firing
  * twice should, if the first fire would mine the ore out, fire after that as well"): the enemy a hit aimed at the
  * card's chosen enemy lands on once that enemy is gone, the leftmost standing. Null where the game keeps rule 70 as
@@ -88,13 +106,15 @@ function reaimed(es: EncSim, op: DamageOp, ctx: EffectCtx): UnitRef | null {
 /**
  * A hand card's damage part whose copy of the play landed a hit other than
  * the plain text says, because something between two hits changed it (Lead
- * Pipe's Grit on a kill): the hits as they landed, each round over the
- * targets left to right, as "deal 4, 5 and 5 damage to all enemies, then 5
- * and 6". Null when every hit landed as the plain text says (rule 65).
+ * Pipe's Grit on a kill) or it moved on to another enemy (rule 70's re-aim):
+ * the hits as they landed, each round over the targets left to right, as
+ * "deal 4, 5 and 5 damage to all enemies, then 5 and 6". Null when every hit
+ * landed as the plain text says (rule 65).
  */
 function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   const combat = tc.combat;
-  const landed = combat?.landed;
+  // The hits are this operation's: the part's own, or those of the one damage operation in the branch an `if` ran.
+  const landed = combat?.landedBy === op ? combat.landed : undefined;
   const base = shownAmount(tc, op.amount);
   if (combat === null || landed === undefined || base === null) return null;
   const attacker = actorOf(combat.ctx);
