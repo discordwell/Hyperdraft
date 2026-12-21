@@ -772,7 +772,7 @@ function TakePanel(props: { readonly scry: Scry; readonly at: ScryView | null; r
       </span>
       <div className="row" style={{ gap: TAKE.gap, flexWrap: "nowrap", alignItems: "flex-start" }}>
         {cards.map((c) => (
-          <div key={c.uid as number} className="col" style={{ gap: TAKE.gap, alignItems: "center", width: card.w }}>
+          <div key={c.uid as number} className={props.phone ? "row" : "col"} style={{ gap: TAKE.gap, alignItems: "center", flexWrap: "nowrap", width: card.w + (props.phone ? TAKE.gap + TAKE.beside : 0) }}>
             <Card face={faceOf(c, c.uid as number)} w={card.w} h={card.h} zone="scry" kindWord={false} tips={!props.phone} />
             <TakeAnswer actionKey={keyOf(c.uid)} name={c.name} rest={rest} attrs={(() => { const k = keyOf(c.uid); return k === null ? undefined : scryAttrs(k, props.at); })()} />
           </div>
@@ -785,20 +785,23 @@ function TakePanel(props: { readonly scry: Scry; readonly at: ScryView | null; r
 function TakeAnswer(props: { readonly actionKey: ActionKey | null; readonly name: string; readonly rest: number; readonly attrs: Readonly<Record<string, string>> | undefined }) {
   const tip = useTip({ title: "Take", line: `${props.name} goes into your hand${props.rest > 0 ? "; the others go to the bottom of your pile" : ""}.` });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} attrs={props.attrs} style={{ minHeight: PHONE.tap, minWidth: PHONE.tap, width: "100%" }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} attrs={props.attrs} style={{ minHeight: PHONE.tap, minWidth: PHONE.tap, flex: "1 1 0", alignSelf: "stretch", padding: 0 }}>
       TAKE
     </ActionButton>
   );
 }
 
-/** A pick panel's parts, in px: its padding, the gaps, a press's height. */
-export const TAKE = { pad: 6, gap: 6, press: PHONE.tap } as const;
+/** A pick panel's parts, in px: its padding, the gaps, a press's height, and a press's width where it stands beside its card. */
+export const TAKE = { pad: 6, gap: 6, press: PHONE.tap, beside: 64 } as const;
 
-/** A pick's card: as tall as the panel leaves under its prompt and over the presses, and narrow enough that `n` fit across. */
+/**
+ * A pick's card: as tall as the panel leaves under its prompt and narrow enough that `n` fit across. On a desk its press
+ * stands under it; on a phone, beside it, since a card over its press was too short to hold its words.
+ */
 export function takeCard(panel: Rect, n: number, phone: boolean): { readonly w: number; readonly h: number } {
   const prompt = Math.ceil((phone ? 14 : SCRY.prompt) * 1.2 * 2);
-  const byH = panel.h - 2 * TAKE.pad - prompt - TAKE.press - 2 * TAKE.gap - 4;
-  const byW = (panel.w - 2 * TAKE.pad - (Math.max(1, n) - 1) * TAKE.gap) / Math.max(1, n);
+  const byH = panel.h - 2 * TAKE.pad - prompt - (phone ? TAKE.gap : TAKE.press + 2 * TAKE.gap) - 4;
+  const byW = (panel.w - 2 * TAKE.pad - (Math.max(1, n) - 1) * TAKE.gap) / Math.max(1, n) - (phone ? TAKE.gap + TAKE.beside : 0);
   const h = Math.max(0, Math.floor(Math.min(SCRY.card.h, byH, byW / 0.71)));
   return { w: Math.max(PHONE.tap, Math.floor(h * 0.71)), h };
 }

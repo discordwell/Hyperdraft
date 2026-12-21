@@ -434,8 +434,10 @@ describe("the fight page", () => {
       const r = scryRect(laid.l.stage, box.form === "phone");
       expect(r.y + r.h, at).toBeLessThanOrEqual(laid.l.bandTop);
       const card = takeCard(r, shown.length, box.form === "phone");
-      expect(card.h, `${at}: a card drawn`).toBeGreaterThan(40);
-      expect(shown.length * card.w + (shown.length - 1) * TAKE.gap + 2 * TAKE.pad, `${at}: the cards fit across`).toBeLessThanOrEqual(r.w);
+      // Under 130 px a card had no room for its words (a phone's, seen in the browser with its press under it).
+      expect(card.h, `${at}: a card that holds its words`).toBeGreaterThanOrEqual(130);
+      const each = card.w + (box.form === "phone" ? TAKE.gap + TAKE.beside : 0);
+      expect(shown.length * each + (shown.length - 1) * TAKE.gap + 2 * TAKE.pad, `${at}: the cards and their presses fit across`).toBeLessThanOrEqual(r.w);
     }
   });
 
