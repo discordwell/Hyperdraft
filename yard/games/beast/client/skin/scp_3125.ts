@@ -109,14 +109,16 @@ const part: Build = ({ body, joint, move, turn }) => {
     move((time, attack, hit) => {
       finger.visible = hit < .32;
       const beat = time * 2.4 - fifth * i, lift = Math.max(0, cos(beat)) ** 8;
-      const curl = attack ** 1.7, step = lift * (1 - attack), reach = sin(attack * PI);
+      // The reach move sweeps from the spot. Close by contact even on the tallest rig's short lunge.
+      const grasp = Math.min(1, attack / .57);
+      const curl = grasp ** 2.25, step = lift * (1 - grasp), reach = sin(grasp * PI);
       const open = 1 - curl;
       finger.rotation.z = -fifth * i + .15 * sin(i * 4) + .06 * sin(beat) + .24 * curl;
       pts[0]!.set(0, 13, 1);
-      pts[1]!.set(-6 + 4 * sin(2 * i), 31 + 3 * reach, 7 + 11 * attack);
-      pts[2]!.set(-6 + 5 * step, 39 + (13 + 4 * sin(i)) * open, 11 + 9 * step + 24 * attack);
-      pts[3]!.set(12 - 9 * step, 26 + (33 + 5 * cos(i)) * open + 3 * reach, 18 + 32 * attack);
-      pts[4]!.set(3 + (25 + 6 * cos(i)) * open - 10 * step, 5 + (36 + 11 * sin(i)) * open + 8 * step, 25 + 33 * attack);
+      pts[1]!.set(-6 + 4 * sin(2 * i), 31 + 3 * reach, 7 + 11 * grasp);
+      pts[2]!.set(-6 + 5 * step, 39 + (13 + 4 * sin(i)) * open, 11 + 9 * step + 24 * grasp);
+      pts[3]!.set(12 - 9 * step, 26 + (33 + 5 * cos(i)) * open + 3 * reach, 18 + 32 * grasp);
+      pts[4]!.set(3 + (25 + 6 * cos(i)) * open - 10 * step, 5 + (36 + 11 * sin(i)) * open + 8 * step, 25 + 33 * grasp);
       fit.forEach(f => f());
     });
   }
@@ -272,7 +274,8 @@ const spider: Build = ({ body, joint, move, turn }) => {
     shin.finish(skin);
     shin.ball(violet, 0, .42, 2.5, 2, .94, 1);
     const upper = span(thigh, hip, knee), lower = span(shin, knee, toe);
-    move((time, a) => {
+    move((time, attack) => {
+      const a = Math.min(1, attack / .68);
       const leap = front ? a : 0, tap = i === -1 ? Math.max(0, sin(6 * time)) ** 4 : 0;
       knee.set(side * (front ? 14 : 22) + leap * (side * 3 + 2) + (side ? 0 : 4), (front ? 12 : side ? 25 : 32) + tap*4, hip.z * 1.6);
       toe.set(side * (front ? 17 : 30) + (side ? 0 : -3) + side*10*leap + 8*leap, -25 + tap*10 + (60 + side*2)*leap, hip.z*2.4 + 16*leap);
