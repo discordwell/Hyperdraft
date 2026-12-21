@@ -4,7 +4,8 @@
 // - every frame at the desk's full size (1440 by 900): the marks read in the page (packages/shell/gfx/marks.ts
 //   `collectMarks`): its words sentence by sentence with the runs a term's mark covers, the things that look like they
 //   mean something and carry no mark, the symbols it draws with the anchor each stands in, the cards it shows to pick
-//   from, and the spots in sight a walk may take;
+//   from, and the spots in sight a walk may take; and for a game drawn in the phone form, every frame's words again at
+//   the first phone size on a touch screen (`phone`);
 // - the frames at rest (no moment, no staging, no Names), in order, those that show a spot no frame before showed (a
 //   word, a thing, a card offered, or an anchor of words with no mark, a `tip`): each walked three ways, by the mouse on
 //   the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and the keys, going in, the upgrades;
@@ -33,7 +34,7 @@ import type { ExplainOpts, ExplainSpot, Kind, Spot } from "../packages/shell/gfx
 import { hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades, spotKey, spotsOf, wikiPages } from "../packages/shell/gfx/explain.ts";
 import type { Hand, Took } from "../packages/shell/gfx/explain-finger.ts";
 import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, openWords, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
-import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PickTry, Sentence, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
+import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PhoneWords, PickTry, Sentence, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
 import { MARKS_VERSION, collectMarks, symbolClashes } from "../packages/shell/gfx/marks.ts";
 import { behindNow, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { finger as fingerOf } from "../packages/shell/gfx/input/finger.ts";
@@ -406,6 +407,33 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   );
   await Promise.all(pagesRead.map((p) => p.context().close()));
   lap("marks");
+
+  // A game drawn in the phone form: every frame's words at rest at the first phone size, on a touch screen, as the desk's.
+  // Regression (harness-words verify r2, its plant K3): a term marked on the desk and drawn plain on a phone passed, as
+  // only the desk's words at rest were read.
+  let phone: PhoneWords | undefined;
+  if (o.form === "phone") {
+    const size = PHONE[0]!;
+    const said = new Map<string, readonly Sentence[]>();
+    const pagesPhone = await Promise.all(Array.from({ length: Math.max(1, Math.min(o.workers, o.jobs.length)) }, () => openAt(o.browser, o.url, o.query, size, { scale: PHONE_DEVICE.scale, mobile: true })));
+    let at = 0;
+    await Promise.all(
+      pagesPhone.map(async (page) => {
+        for (let i = at++; i < o.jobs.length; i = at++) {
+          const j = o.jobs[i]!;
+          try {
+            await loadPhoneFrame(page, j.f, size);
+            said.set(j.f.id, ((await page.evaluate(collectMarks, "words")) as MarksRead).sentences);
+          } catch (e) {
+            failed.push(`${j.f.id} @${sizeName(size)} words: ${errLine(e)}`);
+          }
+        }
+      }),
+    );
+    await Promise.all(pagesPhone.map((p) => p.context().close()));
+    phone = { size: sizeName(size), frames: o.jobs.flatMap((j) => (said.has(j.f.id) ? [{ frame: j.f.id, sentences: said.get(j.f.id)! }] : [])) };
+    lap("phone words");
+  }
   const frames: MarksFrame[] = o.jobs.flatMap((j) => {
     const m = marks.get(j.f.id);
     return m === undefined ? [] : [{ frame: j.f.id, kind: o.desk(j)?.kind ?? kinds.get(j.f.id) ?? null, tags: j.f.tags, marks: m, behind: behind.get(j.f.id) ?? 0 }];
@@ -483,7 +511,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   const plants = laid.plants;
   const notLaid = laid.notLaid;
   lap("plants");
-  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], titles, ms: Math.round(performance.now() - t0) };
+  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], titles, ...(phone === undefined ? {} : { phone }), ms: Math.round(performance.now() - t0) };
   writeFileSync(cache, JSON.stringify({ index, plants, notLaid, failed }));
   return { index, failed, plants, notLaid, ms: index.ms, phases, cached: false };
 }

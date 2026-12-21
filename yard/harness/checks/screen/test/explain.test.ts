@@ -228,6 +228,19 @@ describe("the words inside, and the pages", () => {
     expect(v.faults![0]!.message).toMatch(/"Gain 4 Block\.": "Block" \(the term Block\) is marked as the term draw/);
   });
 
+  // Regression (harness-words verify r2, its plant K3): every term at rest drawn plain in the phone form alone, marked on
+  // the desk, passed: only the desk's words at rest were read.
+  it("reads the words of every frame at rest at a phone's size, where the game is drawn in the phone form", async () => {
+    const plain = { text: "Gain 5 Block.", marks: [], within: null, region: "hand" };
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "phone-plain", (x) => void (x.phone = { size: "844x390", frames: [{ frame: x.frames[0]!.frame, sentences: [plain] }] })));
+    expect(v.state).toBe("fail");
+    expect(codes(v.faults)).toEqual(["screen.keyword-unmarked"]);
+    expect(v.faults![0]!.path).toMatch(/\(phone at 844x390\)$/);
+    const marked = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "phone-marked", (x) => void (x.phone = { size: "844x390", frames: [{ frame: x.frames[0]!.frame, sentences: [{ ...plain, marks: [{ from: 7, to: 12, term: "block" }] }] }] })));
+    expect(marked.state).toBe("pass");
+    expect(marked.evidence).toMatch(/on 1 at 844x390/);
+  });
+
   // Regression (harness-words verify r2, on beast): "Act 1: The Deep Cells" read Cells as the term, the registry naming no act.
   it("reads an act's name before the terms", async () => {
     const ctx = plantExplainRoot(t.ctx, "act-name", (x) => void x.frames[0]!.marks.sentences.push({ text: "Act 1: The Block Lands", marks: [], within: null, region: "map" }));

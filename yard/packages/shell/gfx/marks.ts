@@ -84,8 +84,9 @@ export type MarksRead = {
 /**
  * The marks a page draws (runs in the page). `scope` "open": only the words inside what is open over the page (each
  * explanation, and the wiki), with what each explains, and nothing else read; a walk reads them while it holds one open.
+ * "words": the page's words alone, with no census, symbols or spots (the phone's frames at rest).
  */
-export function collectMarks(scope: "page" | "open" | void = "page"): MarksRead {
+export function collectMarks(scope: "page" | "open" | "words" | void = "page"): MarksRead {
   const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
   const MARK = "[data-term], [data-thing], [data-term-of]";
   const OFF = "[data-region=wiki], [data-explain]";
@@ -177,7 +178,7 @@ export function collectMarks(scope: "page" | "open" | void = "page"): MarksRead 
     said.add(key);
     sentences.push({ text: trimmed, marks: marks.map((m) => ({ from: Math.max(0, m.from - lead), to: Math.min(trimmed.length, m.to - lead), term: m.term })).filter((m) => m.to > m.from), within, region: regionOf(b), ...(open === null ? {} : { open, explains }) });
   }
-  if (scope === "open") return { version: 2, sentences, unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: [], canvases: 0 };
+  if (scope === "open" || scope === "words") return { version: 2, sentences, unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: [], canvases: 0 };
 
   // The census: what looks like it means something and carries no mark.
   const unmarked: Unmarked[] = [];
@@ -399,8 +400,16 @@ export type ExplainIndex = {
   readonly pages: readonly string[];
   /** Each page's title, by its id (the census reads an anchor's words against them). */
   readonly titles?: Readonly<Record<string, string>>;
+  /**
+   * A game drawn in the phone form: every frame's words at rest read at the first phone size on a touch screen, as the
+   * desk's are (a surface may mark a term on the desk and draw it plain on a phone). Absent for a game drawn on the desk alone.
+   */
+  readonly phone?: PhoneWords;
   readonly ms: number;
 };
+
+/** The words of every frame at rest at a phone's size (`size`), sentence by sentence, as `collectMarks` reads them. */
+export type PhoneWords = { readonly size: string; readonly frames: readonly { readonly frame: string; readonly sentences: readonly Sentence[] }[] };
 
 // ---------------------------------------------------------------------------
 // What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).

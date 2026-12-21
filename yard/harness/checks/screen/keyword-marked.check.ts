@@ -4,7 +4,8 @@
 //
 // What it reads: every frame of the game's run (title, intro, map, fight, reward, service, rest, ending, and each
 // layer over them), its words sentence by sentence as the explanation pass read them at 1440 by 900
-// (packages/shell/gfx/marks.ts `collectMarks`), and the words inside what the pass's walks opened over those pages
+// (packages/shell/gfx/marks.ts `collectMarks`) and, for a game drawn in the phone form, at the first phone size on a
+// touch screen, and the words inside what the pass's walks opened over those pages
 // (each explanation at each level, each wiki page, three ways), and the game's registry (its wiki/terms.ts), compiled
 // as the shell compiles it: the registry's own matcher (packages/wiki/src/registry.ts `findTerms`), the game's title
 // taken whole and its things' names read first, so a term's word inside a card's name is the name's. Each use of a term
@@ -27,11 +28,15 @@ const ROW = "LN473";
 /** Sentences read in one place: a frame at rest (`path` its frame and kind), or inside what a walk opened over it (its frame, way and size). */
 export type Read = { readonly frame: string; readonly path: string; readonly kind: string | null; readonly sentences: readonly Sentence[] };
 
-/** The places a pass read words in: every frame at rest, and inside what each way's walks opened over the frames. */
-export function readsOf(index: Pick<ExplainIndex, "frames" | "ways">): Read[] {
+/**
+ * The places a pass read words in: every frame at rest on the desk, and at a phone's size for a game drawn in the phone
+ * form, and inside what each way's walks opened over the frames.
+ */
+export function readsOf(index: Pick<ExplainIndex, "frames" | "ways" | "phone">): Read[] {
   const kinds = new Map(index.frames.map((f) => [f.frame, f.kind]));
   return [
     ...index.frames.map((f) => ({ frame: f.frame, path: `${f.frame} (${f.kind ?? "a page"})`, kind: f.kind, sentences: f.marks.sentences })),
+    ...(index.phone?.frames ?? []).map((f) => ({ frame: f.frame, path: `${f.frame} (phone at ${index.phone!.size})`, kind: kinds.get(f.frame) ?? null, sentences: f.sentences })),
     ...index.ways.flatMap((w) => w.spots.filter((s) => (s.words ?? []).length > 0).map((s) => ({ frame: s.frame, path: `${s.frame} (${w.way} at ${w.size})`, kind: kinds.get(s.frame) ?? null, sentences: s.words! }))),
   ];
 }
@@ -119,8 +124,9 @@ const check: Check = {
     const { index } = got.set;
     const reads = readsOf(index);
     const r = unmarkedTerms(reads, compileTerms(t.terms, t.title, namesOf(game, t.terms)));
-    const inside = reads.length - index.frames.length;
-    const said = [`${r.sentences} sentences on ${index.frames.length} frames and inside ${inside} things the walks opened (explanations, wiki pages) read against ${t.terms.terms.length} terms (names first, the title whole): ${r.uses} uses of a term`, ...(r.faults.length === 0 ? [] : [`unmarked, by term: ${tally(r.faults.map((f) => /the term (.+?)\)/.exec(f.message)?.[1] ?? "?"))}`])];
+    const atPhone = index.phone?.frames.length ?? 0;
+    const inside = reads.length - index.frames.length - atPhone;
+    const said = [`${r.sentences} sentences on ${index.frames.length} frames${index.phone === undefined ? "" : `, on ${atPhone} at ${index.phone.size}`} and inside ${inside} things the walks opened (explanations, wiki pages) read against ${t.terms.terms.length} terms (names first, the title whole): ${r.uses} uses of a term`, ...(r.faults.length === 0 ? [] : [`unmarked, by term: ${tally(r.faults.map((f) => /the term (.+?)\)/.exec(f.message)?.[1] ?? "?"))}`])];
     const unread: Fault[] = index.frames.length === 0 ? [{ code: "screen.marks-unread", path: got.set.dir, message: "the explanation pass read no frame's words", row: ROW, fix: `run \`pnpm gfx --game ${ctx.gameId}\`` }] : [];
     return explainVerdict(check, ctx, got.set, r.sentences, [...unread, ...r.faults], [], said, []);
   },
