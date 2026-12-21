@@ -42,6 +42,9 @@ for (const n of [0, 1, 2, 3, 4, 6]) {
 }
 for (const r of ["shoal", "gorge"] as const) for (const [name, d] of Object.entries(routeDecks(r))) DECKS[`R:${name}`] = d.cards.map(idOf).filter((c) => !c.startsWith("source_"));
 const names = opt("decks", Object.keys(DECKS).join(",")).split(",");
+// Probe C's decks: "X" is the run's own deck at the state (its spells, Silt included; basics by the button), "X+bN"
+// adds N more Silt (a blank: a draw that does nothing). The run's relics stay. PELAGIC_PROBE_SOURCES shifts the button.
+const stateDeck = own.includes("--state-deck");
 
 // ---- the state: the expert's run on the seed, at the act's start --------------------------------------------------------
 const sd = sim.seedsOf(flags.pool, 1, seedIndex)[0]!;
@@ -57,7 +60,7 @@ for (let i = 0; i < 20_000; i++) {
 }
 const set = trialSet(game, base);
 const trials = set.trials.filter((t) => roles.has(t.role));
-process.stderr.write(`seed ${sd} act ${base.run.act} day ${base.run.day}; relics held ${base.run.relics.join(",")} (cleared); trials ${trials.map((t) => `${t.role}:${t.caseId}`).join(" ")}\n`);
+process.stderr.write(`seed ${sd} act ${base.run.act} day ${base.run.day}; relics held ${base.run.relics.join(",")}${own.includes("--state-deck") ? " (kept)" : " (cleared)"}; deck ${Object.values(base.run.deck).map((c) => c.card).sort().join(",")}; trials ${trials.map((t) => `${t.role}:${t.caseId}`).join(" ")}\n`);
 const t = trialsOf(game, { ...set, trials }, pilot, { cache: null });
 
 /** The run with `cards` (and Silt) as its whole deck, no relics, and the button pressed by the module's own act. */
@@ -67,6 +70,18 @@ function withDeck(cards: string[]): GameState {
   s.run.relics = [];
   const place = gainPlace(s);
   for (const c of [...cards, game.content.hardJunk]) createCard(s.run, c as CardId, 0, "run", place);
+  return pressed(s);
+}
+
+/** The run's own deck and relics, with `blanks` more Silt, and the button pressed (under any shift). */
+function ownDeck(blanks: number): GameState {
+  const s = cloneState(base);
+  const place = gainPlace(s);
+  for (let i = 0; i < blanks; i++) createCard(s.run, game.content.hardJunk, 0, "run", place);
+  return pressed(s);
+}
+
+function pressed(s: GameState): GameState {
   const press = observe(game, s).legal.find((l: any) => l.key === "mech:fall:button");
   if (press === undefined) return s;
   const r = step(game, s, press.action, { events: false });
@@ -79,14 +94,14 @@ if (existsSync(out)) for (const l of readFileSync(out, "utf8").split("\n")) if (
 for (let k = k0; k < K; k++) {
   for (const name of names) {
     if (done.has(`${name}|${k}`)) continue;
-    const s = withDeck(DECKS[name]!);
+    const s = stateDeck ? ownDeck(Number(/^X(?:\+b(\d+))?$/.exec(name)?.[1] ?? 0)) : withDeck(DECKS[name]!);
     const cards = Object.values(s.run.deck).map((c) => c.card as string);
     const a = buttonAnswer(game, Object.values(s.run.deck).map((c) => ({ card: c.card })));
     const N = cards.length;
     const t0 = performance.now();
     const rs = runTrials(t, s, null, k);
     const secs = (performance.now() - t0) / 1000;
-    const lines = rs.map((r, i) => JSON.stringify({ deck: name, k, role: trials[i]!.role, case: trials[i]!.caseId, end: r.end, hpLost: r.hpLost, maxHp: r.maxHp, foesLeft: (r as any).foesLeft ?? 0, turns: r.turns, plays: r.plays, N, sources: a.sources, cards, secs }));
+    const lines = rs.map((r, i) => JSON.stringify({ deck: name, shift: Number(process.env["PELAGIC_PROBE_SOURCES"] ?? 0) || 0, act, seed: sd, k, role: trials[i]!.role, case: trials[i]!.caseId, end: r.end, hpLost: r.hpLost, maxHp: r.maxHp, foesLeft: (r as any).foesLeft ?? 0, turns: r.turns, plays: r.plays, N, sources: a.sources, cards, secs }));
     appendFileSync(out, lines.join("\n") + "\n");
     process.stderr.write(`${name} k${k}: ${rs.map((r) => (r.end === "won" ? `${r.hpLost}` : r.end)).join(" ")} (${secs.toFixed(1)} s)\n`);
   }
