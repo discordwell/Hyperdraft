@@ -184,6 +184,12 @@ function caseName(game: Game, id: string): string {
   return game.content.cases[id as CaseId]?.name ?? id;
 }
 
+/**
+ * An act this page has no sentence for: a game's module may add one to core's examples before its wiki stage writes
+ * its words (the first: the acts between fights, a stop and a row scene). The page names it and goes on.
+ */
+const otherAct = (a: { readonly do: string }): string => `the act “${a.do}”`;
+
 /** What an action does, as the page lists it. `before` is the state it was taken in, for what an offer showed. */
 function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction | MechAction, before: GameState | null): string {
   switch (a.do) {
@@ -247,6 +253,8 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
       return `Choose ${names(a.card)}.`;
     case "doneChoosing":
       return "Choose no more cards.";
+    default:
+      return `${otherAct(a)}.`;
   }
 }
 
@@ -294,6 +302,8 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction | 
       return `choose ${names(a.card)}`;
     case "doneChoosing":
       return "choose no more cards";
+    default:
+      return otherAct(a);
   }
 }
 
