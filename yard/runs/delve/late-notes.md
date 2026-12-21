@@ -2029,3 +2029,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: This round's measuring job stands at 26 of 30 chunks and its result (run/results/A5/r2/p0.json) says complete false, because the top rung's runs on confirm seeds 106, 108, 113 and 117 on Hard (pnpm sim:runs --game delve --bot c3 --policy games/delve/players/run-policy.json --hard --seeds confirm --from 106 --runs 1 --workers 0) do not end in 15 minutes where the other 46 of seeds 100 to 149 take 9 to 509 seconds, and the chunk took 391 seconds before the rollouts player was changed to take the best ends as candidates (sim encounter-search and turn-search): before anything else find on one of those seeds with one thread why the run is that slow, mend the cause with a test that bounds the work of a turn, then start the job again from the lane (it keeps its chunks) and read the whole measure, never a part of it, and while the job runs start no other heavy command
 - placed: A5
+
+## LN749
+
+- at: 2026-12-21T15:21:33.323Z
+- by: maintainer
+- rule: content.fire-census still fails after A5's one fix round (19 cards no player plays and the keepsake Lucky Coin never held; section 4 of run/results/A5/r2/p1/solo.md gives the lab's reading and the drafter's weight of each) and it does not stop play, so by LN385 it is this stage's first work: make each of the 20 worth taking with a change the lab backs or say why it stands, read the census again (pnpm sim:coverage, then the check content.fire-census), and say in your report whether it passes; the reference level was closed at A5 for this failure alone while the ladder passes (the reference wins 153 of 300 on Hard, 58 points over the rung below on reaching the final boss), so read A5 r2's report as the certificate and tune by it.
+- placed: A6

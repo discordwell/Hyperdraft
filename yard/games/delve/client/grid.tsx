@@ -79,7 +79,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
 }
 
 /** The kinds of the map that are a harder fight (the elite's tier): their stops are marked "Harder" with their pay. */
-const HARDER_KINDS: ReadonlySet<string> = new Set(Object.entries(game.content.map?.kinds ?? {}).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : [])));
+export const HARDER_KINDS: ReadonlySet<string> = new Set(Object.entries(game.content.map?.kinds ?? {}).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : [])));
 
 /** The word a harder way wears under its stop (packet section 8: "Harder", with what it pays beside it). */
 export const HARDER = "Harder";
@@ -155,7 +155,7 @@ export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; 
 }
 
 /** A harder stop's tooltip: its kind's word and what is there, and what it pays beyond a plain fight. */
-const harderWords = (stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } => {
+export const harderWords = (stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } => {
   const pays = stopPays(stop);
   return { title: `${word}: ${stop.says ?? ""}`, line: pays.length === 0 ? "A harder fight." : `A harder fight. Win it for ${pays.map((p) => p.says).join(" and ")} on top of what you dig.` };
 };

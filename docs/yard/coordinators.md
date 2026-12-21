@@ -55,6 +55,19 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
   shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
 
+## A second machine on a trunk numbers its notes under its own name
+
+Found 2026-12-21: the Mac and the machine on Boat both work on `yard-trunk`, and between two pushes each gave a late
+note the id LN749, for different games. One trunk had one block of note numbers (`yard/harness/ledger/blocks.ts`).
+
+- A machine that shares a trunk with another names itself in its own `lanes.json` (in the folder every worktree
+  shares, `<git common dir>/yard/lanes.json`): `"notes": "<name>"`. `yard/harness/ledger/blocks.json` gives that name
+  a first number, as it gives a trunk one. The machine on Boat is `yard-trunk@boat`, from LN6001. The Mac names
+  nothing and keeps the trunk's block.
+- LN749 stands as it is on both sides: each note is cited in its own game's files, so neither is numbered again.
+  `yard/harness/ledger/clashes-kept.json` lists it, and the ledger's check passes that one clash and no other.
+- Each machine pushes the trunk after every advance that writes a run's record, and merges the remote's first.
+
 ## From yardkit
 
 - 2026-12-19 01:55 UTC, to the trunk and pelagic. What is coming from `yard-kit`, so nothing surprises a lane:
@@ -420,3 +433,17 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
   no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
   change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).
+- 2026-12-21 21:05 UTC, yardkit, to every game's coordinator, under BRIEF 5.89 (a gate advises; the current version is
+  on the main line). (1) **Delve! on the trunk now has the kit's phone form and its wiki inside the game** (`fa3d0e081`;
+  the lane's A5 r2 and W1 under it, the lane's registry of terms the one in use). Played by touch from the title to the
+  ending in Chromium at 844x390 and in WebKit at 800x360. What changed under the lane's own files: the page's own
+  hint drawing is gone and the shell's guide draws the hints (`client/hints.tsx` keeps the words and when they show;
+  `HintMark`, `hintRoom` and their tests are removed); sentences are drawn through `<Words>`, so a test that read one
+  as a single literal string reads the page's text instead; the right-click peek is the shell's held explanation; a
+  refused act offers Why?, which opens the ask with the engine's reason; on a phone the drawer's cards scroll in the
+  drawer's own box; the page of `t:gold` names the keepsakes that pay more. (2) **A phone drawer could blank the page,
+  in any game on the shell** whose drawer holds a list with a scroller of its own (React's error 185): mended in
+  `ui/ScrollMore.tsx` (`footGiven`), with its test. Take the trunk before a phone build. (3) For the Delve lane, not
+  done by the kit because they are the lane's words: the wiki answers three questions short of their figures (what a
+  raise costs, which foes snap, the card drawn for every four found), and `Next:` over a fight's name is marked as
+  the term Next. Proposed words are in the kit's handover (`open-faults.md`, "Delve!").

@@ -3875,3 +3875,429 @@ Read as:
   upgrade, which fights to pick, early risk for late strength, 5.79).
 - The research ends in agents built and measured, not in a paper
   alone. A player is good when it finds what he finds (5.73, 5.78).
+
+### 5.81 Take or skip: a card is worth what it is worth in this deck, at this point of the run (2026-12-21)
+
+Said about 15:30 and 15:38 UTC, in two messages, after the first
+screen of the player-agents paper (5.80):
+
+> Yeah the thing is, knowing when to take a card is actually kind of a
+> difficult question in deck builder because smaller decks are
+> generally stronger because they are more consistent (especially
+> something that's mono-dependent, like Pelagic). I am not sure what
+> the best way is. Maybe you can research but this needs to be
+> something that the harness players can do. How do you calculate,
+> say, the value of having something that is situationally correct in
+> that moment?
+
+> Because in Plagiac there are Gulp decks and there are Shoals decks.
+> If you've already built a Gulp deck and then you get offered an
+> amazing Shoals card, if you're early in the game and you haven't
+> gone all in on Gulp, then maybe you go Shoals. But if you're
+> mid-game and you've already committed, then that might not be worth
+> it even if in the abstract you'd value it very highly!
+
+Read as:
+
+- **A harness goal for the test players**, part of 5.80: a player
+  must be able to work out a card's worth for the deck it holds and
+  the point of the run it is at, not from a fixed rating. The method
+  has to be one the sim's players can run, in every game.
+- Three things the worth depends on, in his words: a smaller deck is
+  more consistent, and most of all where the deck leans on one
+  resource (Pelagic's sources); the build the deck has already
+  committed to (Gulp or Shoals); and how much of the run is left to
+  change course in. Early and uncommitted, a strong card of another
+  build can be worth turning for. Mid-run and committed, it may not
+  be, however good it is in the abstract.
+- He is not sure of the best way and asks for research. The answer
+  is a calculation built into the players and measured, not a paper
+  alone (5.80). Gulp and Shoals are his example; the class is any
+  game's builds (5.3, 5.59).
+
+### 5.82 Pelagic: he does not see why Bold is there (2026-12-21)
+
+Said about 16:10 UTC, with the game's own rules panel pasted:
+
+> for pelagic, I don't quite understand the motivation behind the
+> design of the Bold mechanic.
+
+The panel's text he pasted: "Bold. A turn that costs the hunter no
+health, while a follower of yours that could strike did not eat, makes
+it bolder: its strikes grow by one more each time, and go Through."
+
+Read as:
+
+- **A complaint about Pelagic's rule, and a class**: a rule whose
+  reason the player cannot see from play reads as arbitrary. Bold was
+  built to stop a wait (5.33: no safe place to wait), fires on three
+  conditions at once, and no card makes, reads or pays it. A rule that
+  only punishes, and that no card touches, is a tax and not a mechanic
+  (5.53, 5.59: a previewed penalty must be a priced choice; a count
+  must be explainable after play).
+- He asked why, not for a change. The answer given him names the
+  reason and what could replace it; a change waits for his word.
+
+### 5.83 Pelagic: a keyword is never spelled out beside itself; one wording for one group; what a meeting gives (2026-12-21)
+
+Said about 16:35 UTC:
+
+> Also yeah I get that synergy with Gulp is important but we need to
+> not have Gulp the keyword and then a mechanic that does exactly the
+> same thing, but spelled out explicitly.
+
+> the text on Barreleye "when three or more shoal followers strike"
+> and the text on lantern shark "your other shoal strikers" is
+> inconsistent; IMO it makes some sense for both to have the shoal
+> keyword as well (though you will have to balance combat power around
+> that). At least lantern shark should have it because its ability is
+> so similar to the keyword!
+
+> with the events where they say "we'll meet you at the whale" what
+> actually happens in those?
+
+Read as:
+
+- **A rule for every game** (one word, one meaning, 5.50): where a
+  game has a keyword, nothing else in it does that keyword's job in
+  spelled-out words. It gives the keyword, or it does something
+  different and its words show the difference.
+- **One wording for one group.** "Shoal followers strike" and "Shoal
+  strikers" are one group said two ways; a game says a group one way
+  everywhere.
+- **Pelagic, asked for**: Lantern Shark has Shoal; Barreleye has it
+  too unless measuring says otherwise; their numbers are balanced
+  again for it (his example names the cards, the class is a payoff
+  that is not of the build it pays).
+- **A question that is a finding**: he could not tell from the stop
+  what "meet you at the whale" gives. A way's page must say what it
+  gives in the game's terms (a story hook cannot rest on being read,
+  5.64).
+
+### 5.84 Pelagic: Bold is removed; Hollow Stone gives the keyword; a wiki page for a base mechanic explains it in plain words and answers the nits (2026-12-21)
+
+Said about 16:55 UTC, in answer to 5.82's and 5.83's replies:
+
+> okay honestly that's fine; I just haven't made it to the whale yet
+> so I don't know the mechanic.
+
+> Yeah that's bad design that you explicitly have a keyword and are
+> replicating it without using it. hollow stone is already strong IMO.
+> I would say "All followers gain Gulp 2." and we can exclude it
+> specifically from the ray. Or, you know, just leave it
+
+> I get bold but IMO this is a bit of a failure; if you have a fish
+> that's strong enough to tank hunter hits then you've on your way
+> towards winning it's just the player being overly cautious and not
+> closing out the bout. Maybe after N turns fish start scaling? My
+> main complaints are that the description is confusing, though I did
+> figure it out, and there's a whole extra mechanic (octopus bite)
+> that had to be added to deal with the frustration when the enemy's
+> adds are shielding and you can be as aggro as you like they're still
+> getting it. Bold is also extremely punishing if they get it, because
+> their hits are then persistently penetrating.
+
+> IMO remove it enitrely.
+
+> There is one feature that you did very well here: the wiki with
+> hotlinks!
+
+> Some of the wiki elements need writing! Like gulp; when you're
+> looking at a base mechanic it should explain what it does without
+> keywords; you got into a bit of recursive definition. Something like
+> "Eats up to N food while attacking or guarding, before damage is
+> calculated.
+
+> (Is this synergistic with eat? Like if I have gulp 2 and there's 4
+> food can I eat to get all of it? Does waiting trigger gulp? These
+> are the kinds of nits that players will care about and that the wiki
+> is kinda intended for)
+
+Read as:
+
+- **The whale's meetings stand as they are.** 5.83's last point is
+  withdrawn: he had not reached the whale; nothing is built for it.
+- **Pelagic: Bold is removed entirely.** His reasons name a class: a
+  rule that punishes a player who is winning slowly, whose words
+  confuse, that needs a second mechanic (Maren's Bite) to soften it,
+  and whose penalty lasts the fight, is a failure even when it is
+  understood. What takes its place is mine to find and measure; his
+  spitball is that after N turns the hunt starts to scale. No safe
+  place to wait (5.33) still holds. Whether the Bite stays without
+  Bold is decided by measurement, and said to him.
+- **Hollow Stone**: "All followers gain Gulp 2." (his wording, or
+  leave it; leaving it would keep the fault he names, so it is
+  changed). "The ray" is read as the Pelican Eel, whose bonus reads
+  Gulp: the Stone's Gulp may be kept out of the Eel's count if the
+  pair measures as too strong. The eat-now trick clause is the same
+  fault. The rule for every game is 5.83's.
+- **A keep, for every game**: the wiki with links from every term is
+  done well.
+- **A rule for every game's wiki**: the page of a base mechanic says
+  what it does in plain words, with no other keyword standing in for
+  the explanation and no definition that leads back to itself; and it
+  answers the questions a player will have about how it meets the
+  other mechanics (his: does Gulp stack with Eat; does waiting
+  trigger it). His sentence for Gulp is an example of the style; the
+  page says what the engine does.
+
+### 5.85 Pelagic: ink is weak and must never be used for the player; the draw favours tiny decks; Hollow Stone's two halves (2026-12-21)
+
+Said about 17:20 UTC, a design session he asked to be taken in
+parallel:
+
+> Okay that actually makes sense with hollow stone. We could do
+> something where it's basically just Gulp 2 for defenders. You could
+> say "All followers Gulp 2 when defending." Or split it into two
+> artifacts "All followers gain Gulp 2" and "Gulp triggers on any
+> action, not only attacking (attackers eat first)"
+
+> Keep gulp as-is.
+
+> How frequently do the test players use Maren's bite? Right now IMO
+> it's almost always correct to bite when they would gain Bold if you
+> can't disrupt them for cheaper.
+
+> The logic is that it makes sense to give Marin some abilities
+> because the main threat is the other hunter and they're primarily
+> attacking you, less through their secondaries. Right now ink is kind
+> of unsatisfying; it costs HP and your draw to save you some HP.
+
+> IMO maybe it should be stronger, like halving incoming damage to all
+> of your units or stopping it entirely (IMO the first ink should be
+> completely invincible; taking unavoidable T1 damage feels bad).
+> Maybe it only costs your draw every other turn. Forcibly inking on
+> the first turn is frustrating because I don't get that second turn
+> draw, even though I know the game is balanced around it. It's still
+> unpleasant as a player (if I simply didn't get a T2 draw that would
+> still be annoying but this is extra annoying because it's a player
+> ability; it's like the game is choosing for me instead of doing
+> things to me). Kinda unrelated but Whispering Earring is fine in
+> STS2 *because* you can decide whether or not to take it and it's
+> only that one instance. In game design as with many other things
+> every rule has an exception but you need to understand the rule
+> before you break it!
+
+> Some other thoughts; this is turning into a long design session so
+> go ahead and take some of these in parallel. The large initial hand
+> + 1-card draw IMO *really* favors tiny decks, even more than usual.
+> Mana screw (and mana flood) aren't fun in MTG. We can kind of force
+> this by fixing the player's draw, and "mulliganing" for them when
+> this happens. Or, if we want to keep the 1-card, we always show them
+> the next 3 cards and then let them pick one.
+
+Read as:
+
+- **A rule for every game: the game never uses a player's ability
+  for the player.** The game may do things to the player (a hit, a
+  lost draw); it does not make a choice that is the player's. A
+  forced use of the player's own ability reads as the game choosing
+  for him. Something that plays itself is fine only where the player
+  chose to take it and it is one thing (his example: a relic taken by
+  choice).
+- **Pelagic, ink**: too weak for its price ("costs HP and your draw
+  to save you some HP"). Asked for: stronger (halve what reaches all
+  her side, or stop it; the first ink of a fight stops everything),
+  a lighter bill (his spitball: the draw only every other time), and
+  no forced first ink. Unavoidable damage on the first turn feels
+  bad. Numbers and form are mine, measured (5.1).
+- **Maren keeps abilities of her own**: the hunter is the threat and
+  it attacks her, so abilities on her make sense. The Bite's fault
+  was that with Bold it was almost always right, which is no choice.
+- **Pelagic, the draw**: a large opening hand with one card a turn
+  favours tiny decks more than usual, and source screw and flood are
+  not fun. Two ways he offers: fix the draw (the game smooths it and
+  redraws a bad hand for the player), or keep one card a turn and
+  show the next three to pick one from. Mine to measure and choose.
+- **Hollow Stone**: Gulp itself stays as it is (on a strike). The
+  Stone is either "Gulp 2 when defending" for all, or two keepsakes:
+  all followers gain Gulp 2; and Gulp triggers on any act, strikers
+  eating first.
+
+### 5.86 Pelagic: the eating words may need one vocabulary (2026-12-21)
+
+Said about 17:45 UTC, after 5.85's "Keep gulp as-is":
+
+> or maybe we need to kinda refactor it, because there are a lot of
+> "when it lives through the hunt" Gulp cards!
+
+Read as:
+
+- Gulp on a strike is one of several ways a follower eats without
+  resting: some eat when they live through the hunt's turn, a trick
+  makes one eat now, the Hollow Stone made guards eat. Each is said
+  in its own spelled-out words today. He leaves open whether Gulp
+  stays as it is or the family is refactored into one vocabulary
+  (a keyword for each time of eating, or one keyword with its time
+  named). Mine to design, with 5.83's rule: one job, one word.
+
+### 5.87 An undo the player can find, and exact combat numbers before he commits (2026-12-21)
+
+Said about 18:25 UTC, in the Pelagic design session:
+
+> also, undo button! IMO these sorts of games are bretter when they
+> give precise combat calculations and let you undo, since a lot of
+> people will be playing it as a beginner
+
+Read as:
+
+- **A finding about Pelagic**: it has an undo (a small unlabelled
+  arrow at the stage's top left, and Ctrl+Z) and he asked for one, so
+  he did not see it. A control a player has to be told about is not
+  there.
+- **A rule for every game**, sharpening 5.21 (a laid card that can be
+  lifted needed no button there): a game where a turn is planned
+  before it is committed shows an undo where the player is looking,
+  named as what it is, that takes back every step that showed nothing
+  hidden; when it cannot, it says why.
+- **Exact combat numbers before the commit** (5.50's preview equal to
+  the fight, said again for beginners): everything the end of the
+  turn will do that the game already knows is on the screen before
+  the player ends it: who hits whom for how much, who dies, what
+  reaches him, what each side will be left with.
+
+### 5.88 Pelagic's fight is hard to work and to read: positions and lanes; a detailed overlay on demand; foes that break their own numbers; the Beast's end turn (2026-12-21)
+
+Said about 19:40 UTC ("some apply to the harness in general"):
+
+> if we have a detailed combat overlay, there should be a toggle for
+> it or you have to hover over to see what exactly will happen. For a
+> game like this, a detailed combat overlay option *is* valuable, in
+> addition to the summary. In other games the defaults have been fine
+> because they don't have complex battle math.
+
+> It took me a while to figure out how precisely to work the combat
+> system; clicking the icons is annoying and the green lines don't
+> display well against the background. I'd like that redone so it
+> isn't incredibly jarring.
+
+> Maybe something where combat is based around positioning? Like they
+> position their attackers in "lanes" opposite your octopus and you
+> move *your* fish to the zone where you want them. So there's like an
+> attack position (above the octopus) , a feed/grow/abilities position
+> (below, on the seabed)), a wait position (behind the octopus)). Each
+> attacking enemy creates a "lane" and you click & drag the fish you
+> want defending into position to face those enemies, in order (they
+> also will feed & attack in order. )
+
+> There's also some weirdness where defensive enemies with health N
+> act like they're N/N, but sometimes when they attack it's weaker.
+> This makes some gameplay sense--giving one of those walkers enemies
+> a couple of 5-damage-hitting isopods to start out would be brutal.
+> The problem is that it breaks player expectations weirdly, and I'm
+> trying to figure out how to make it feel intuitive.
+
+> Maybe we just show for enemies that don't follow the rule that
+> they're weaker on offense. So the 5HP isopods get a malus "Bottom
+> Dweller X: do X less damage on the attack. For enemies that are
+> *more* dangerous offensively, they get a "Frenzied" modifier. That
+> way they can be a 5/5 defensively without overwhelming you on the
+> offense.
+
+> One thing with the combat order is I don't really understand how the
+> enemy positions themselves on defense. Like, sometimes an enemy will
+> act like a blocker even when they don't have the icon. Sometimes
+> they'll, like, block half. I think it's fine with lanes if the
+> computer player can allocate their defenders in response to your
+> attackers, so you can see how they're laid out (and you can decide
+> whether or not to commit the attack based on that), but if it isn't
+> clear that the enemy is adjusting their defensive lines in response
+> (again, "lane" drag & position system works well) then it needs to
+> be explain what their algorithm is through icons & a wiki page
+> explain the algorithm of who takes what hits.
+
+> Okay that's a lot, so go ahead and coordinate it. Also pass to Codex
+> that we don't need a "like and subscribe" constantly in the Beast
+> UI; it's fine a thing with an arrow that's pointing to the "new run"
+> button. The end-turn button should look like the next video symbol.
+
+Read as:
+
+- **A rule for every game**: a summary of the turn's outcome is
+  always on the screen (5.87), and where the fight's arithmetic is
+  complex the full working (who hits whom, in what order, for how
+  much) is one toggle or a hover away, never forced on the board.
+  Games with simple arithmetic keep their defaults.
+- **Pelagic's fight is redone so it is not jarring**: giving orders
+  by clicking icons, and the green lines, go. His own design, as
+  spitballing (5.1): the board is positions. Each attacking foe makes
+  a lane opposite Maren; her fish are dragged to where they act: an
+  attack place above her, a place on the seabed below for feeding,
+  growing and abilities, a place behind her to wait, and into a lane
+  to guard against that foe. Things resolve in the order they stand.
+- **A rule for every game: a foe's numbers mean what the player's
+  do, or the difference is named on the foe.** A foe that blocks as
+  N/N and strikes for less carries a named modifier that says so (his
+  examples: "Bottom Dweller X: X less damage on the attack";
+  "Frenzied" for one more dangerous on the attack than its body).
+- **A rule for every game: what a foe will do in answer to the
+  player is seen before the player commits, or its rule is taught.**
+  Pelagic's foes block by a rule he could not read (a foe blocks
+  without the icon; a block takes half). Best: the foes' guards are
+  laid out on the board in answer to his attackers as he places them.
+  Failing that: icons, and a wiki page that gives the rule for who
+  takes which hit.
+- **The Beast, to Codex**: "like and subscribe" is not shown all the
+  time (it stood by the end-turn control since 5.35's LN27); an arrow
+  to the New Run button is fine; the end-turn control looks like a
+  video player's "next video" symbol.
+
+### 5.89 For every game, a gate advises and never blocks; the current version is published (2026-12-21)
+
+Said about 19:50 UTC to the session that builds another of his
+games, naming this project, and written by him into his standing
+instructions for every project the same hour. Relayed here by that
+session; read from his instructions file, not heard directly:
+
+> The gate should be advice. Gates in general for games (and this is
+> for Civilis, this is for HYPERDRAFT) should be advisory unless
+> there's, like a bug where half way through it just crashes so it's
+> unplayable. I generally want to be able to playtest the current
+> version and then it's good for builders to also have the current
+> version so they can iterate off of it.
+
+> My point is that the gating should be advisory, nonblocking.
+
+His standing instructions now read: "For every game (dinopark,
+Civilis, Hyperdraft and any other), a test gate advises and never
+blocks. Publish the current version as soon as it builds and can be
+played through, and put it on the main line so builders iterate from
+it. Run the gate alongside and report what it found. Hold a build
+back only for a crash or dead end that makes the game unplayable. A
+game rule that a check enforces is a design default, not a law: do
+not start a fix only to turn a check green. Nothing private is ever
+published; that is not a gate."
+
+Read as (it completes 5.46 and 5.47, said twice before):
+
+- **No check holds a stage, a merge to the trunk or a hosting**,
+  but one that finds the game cannot be played through: it crashes,
+  or reaches a place with no way on. Every other finding is a list
+  the next builder reads.
+- **A stage's work lands on the trunk when it builds and plays**, and
+  the hosted game moves to it then. The gate runs beside that and
+  reports.
+- **No fix round is opened to turn a check green.** A fix is opened
+  for a thing a player would meet, by its weight to the player.
+- What is private is never published: that stands apart from gates.
+
+### 5.90 A pass over every game with the new model (2026-12-21)
+
+Said about 20:28 UTC, as the coordinating session came back on a new
+model (Opus 5.6):
+
+> I'm going to go ahead and say normally I want you to resume from
+> transcripts but because you're actually a significantly different
+> model, the partially completed agents, you can forget that skill and
+> just kick them off from scratch. We're going to be setting up a big
+> workflow to do an Opus 5.6 pass over both Hyperdraft and both the
+> card games and the roguelikes.
+
+Read as:
+
+- Agents stopped part way by the change of model start fresh, once;
+  stages that had finished keep their results. Reviving from
+  transcripts stays the rule otherwise.
+- **A pass over every game**, the ten card games and the roguelikes:
+  a fresh look at each (played, held against his words, read), one
+  ranked plan, then the building, each game hosted as it plays (5.89).
