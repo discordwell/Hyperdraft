@@ -26,6 +26,8 @@ export const gestures: Gestures<Shape> = (l, obs) => {
   if (a.t === "lay") return { kind: "drag", from: SEL.handCard(a.card), to: SEL.drop(DROP.flatcar(a.flatcar)) };
   if (a.t === "inner") {
     const x = a.action;
+    // At the yard's shop a card is picked out of her deck, which REMOVE A CARD opens and its "back" shuts (page.ts, `via`).
+    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [SEL.control(CONTROL.removeCard)] };
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
     if (x.t === "play") return { kind: "drag", from: SEL.handCard(x.card), to: x.target === null ? SEL.stageAim : SEL.drop(DROP.foe(x.target)) };
   }

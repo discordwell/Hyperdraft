@@ -35,13 +35,37 @@ export function writeGuide(storage: KeyValueStore | null, ns: Namespace, flag: G
   try {
     if (flag === null) storage?.removeItem(guideKey(ns));
     else storage?.setItem(guideKey(ns), String(flag));
+    if (flag === "done") storage?.removeItem(againKey(ns));
   } catch {
     // A store that refuses (a private window): the guide is this page's alone.
   }
 }
 
-/** Settings' "show the guide again": the next fight of a run shows it from its first step. */
-export const guideAgain = (storage: KeyValueStore | null, ns: Namespace): void => writeGuide(storage, ns, null);
+/** That the guide was asked for again, on this device until that guide is done. */
+const againKey = (ns: Namespace): string => storageKey(ns, "guide-again");
+
+/**
+ * Settings' "show the guide again": the next fight of a run shows it from its first step. The steps are told it was
+ * asked for (`TutorialSeen.again`): a game's own record of what this device has done leaves a step out only unasked.
+ * Regression (the YARD kit, 2026-12-21): asked for on a device that had done every step, the guide showed nothing.
+ */
+export function guideAgain(storage: KeyValueStore | null, ns: Namespace): void {
+  writeGuide(storage, ns, null);
+  try {
+    storage?.setItem(againKey(ns), "1");
+  } catch {
+    // A store that refuses keeps no flag either: the guide is this page's alone.
+  }
+}
+
+/** Whether the guide under way was asked for again (`guideAgain`). */
+export function guideAsked(storage: KeyValueStore | null, ns: Namespace): boolean {
+  try {
+    return (storage?.getItem(againKey(ns)) ?? null) !== null;
+  } catch {
+    return false;
+  }
+}
 
 /** Where the page is, for the guide's flag (`guideFlagAt`). */
 export type GuideWhere = {
@@ -126,7 +150,7 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
     const next = guideFlagAt(flag, { fight, inRun, newRun, started: started.current });
     if (next !== flag) set(next);
   }, [fight, inRun, newRun]);
-  const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input };
+  const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input, again: guideAsked(storage, ns) };
   const at = typeof flag === "number" && fight ? stepAt(props.steps, flag, seen) : null;
   useEffect(() => {
     if (at === null || at === flag) return;

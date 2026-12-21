@@ -449,7 +449,7 @@ describe("the words for the hand that plays", () => {
     expect(mouse).toContain("Drag a card here to lay it.");
     // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
     // turn, in a finger's words; the desk's for a mouse.
-    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input });
+    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input, again: false });
     expect(tutorial[0]!.when!(seen("touch"))).toBe(true);
     expect(tutorial[0]!.says(seen("touch"))).toBe(LAY_HINT_TOUCH);
     expect(tutorial[0]!.says(seen("mouse"))).toBe(HINTS.lay.words);
