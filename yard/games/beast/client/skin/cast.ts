@@ -548,7 +548,7 @@ export const SMUDGE = 'enemy/scp_3125';
 /** The art key the Director stands as (client/art.tsx draws her in code; skin/act2.ts builds her). */
 export const DIRECTOR = 'enemy/beast_director';
 
-/** The art key the Porter stands as, the front gate's Scene (the style's `villain`; skin/act3.ts builds him). */
+/** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
 export const PORTER = 'enemy/villain';
 
 /**

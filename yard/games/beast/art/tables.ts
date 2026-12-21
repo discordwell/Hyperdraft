@@ -476,13 +476,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     wide: true,
   }),
   beast_a3_gate_one: actThing({
-    name: "The Doorman", act: 3, height: 0.98, noun: "doorman",
+    name: "The Doorman", act: 3, height: 1.09, noun: "doorman",
     kind: "the Doorman, a tall formal hotel doorman in livery who holds every door open, the villain of the night",
-    look: "A tall, thin, very formal hotel doorman of our own: a long dark plum livery coat to the knee with two rows of brass buttons, gold braid at the cuffs and shoulders, white gloves and a tall top hat with a gold band. A heavy ring of old keys hangs at his belt, and he holds open a plain slate-blue door in its own frame, which he carries with him. His long, polite face smiles and does not show its teeth. It is read by its silhouette: a tall man in a top hat holding open a door he carries",
-    idle: `standing very straight beside his open door, one white-gloved hand holding it wide, the other gesturing politely through it, after you; ${LEFT}`,
-    caged: "standing very straight in the cage, his door leaned against the outside of the bars, his ring of keys hanging just out of reach, sulking",
+    look: "A tall, long-armed bellhop in a deep red tailcoat with gold epaulettes, collar, cuffs and keyhole buttons. Black trousers with a gold stripe, polished black shoes, white gloves and a luminous ring of three keys at his hip. A tilted round red cap over a copper curl. He has a freckled porcelain face, pale blue keyholes shining in black eye sockets and a little smile under a curled white moustache. He carries a narrow plum door in a gold-trimmed frame, cold light spilling through the crack",
+    idle: `standing at attention with one hand on the door and the other over his heart, bowing a little to peer inside as the keys turn by themselves, ${LEFT}`,
+    caged: "standing very straight in the cage, his door leaned against the outside of the bars, his ring of keys hanging just out of reach, still smiling",
     fits: TALL_CAGE,
-    contact: `the instant his blow lands: swinging his door shut toward screen-left with one white-gloved hand, the other raising his top hat, smiling politely; ${LEFT}`,
+    contact: `his sleeve stretching impossibly far toward screen-left to sweep the door open, the other hand raised in welcome. Beyond the door a great blue eye with a keyhole pupil opens among the stars, ${LEFT}`,
   }),
   beast_a3_gate_two: actThing({
     name: "The Doorman Unlocked", act: 3, height: 1.2, noun: "doorman",

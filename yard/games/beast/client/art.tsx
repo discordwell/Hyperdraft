@@ -202,7 +202,7 @@ export function figureReach(key: string): number {
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (STYLE_FIGURES.has(key)) return castReach(key);
+  if (STYLE_HEIGHT[key] !== undefined) return castReach(key);
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -1585,11 +1585,8 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
  */
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
 
-/** `STYLE_ART`'s figures' heights beside the Beast, the art tables' (art/tables.ts `KENNEL_DOG`, `FENCE_WALKER`, `RUNNER_FIGURE`). */
-const STYLE_HEIGHT: Readonly<Record<string, number>> = { "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
-
-/** The art keys of `STYLE_ART`'s figures. */
-const STYLE_FIGURES: ReadonlySet<string> = new Set(Object.values(STYLE_ART).map((id) => `enemy/${id}`));
+/** The Doorman and the style's three Act 3 figures take their heights from the art tables, including the Doorman's door. */
+const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
 
 export const look: Look = {
   figureArt: (enemy) => {
