@@ -361,7 +361,11 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const bandTop = win.y + win.h - BAND_H;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM };
+  // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
+  // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
+  const homeWidth = (w * (1 - ACROSS.things) - EDGE + GAP) / Math.max(1, i.roster.length) - GAP;
+  const extra = Math.round(Math.min(48, Math.max(0, PLATE_LEAST - homeWidth)));
+  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM - extra };
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
@@ -409,7 +413,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - GAP);
-    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H });
+    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
     const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole));
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;

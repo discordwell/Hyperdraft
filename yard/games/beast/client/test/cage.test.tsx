@@ -457,6 +457,16 @@ describe("a card held over the nerve bar", () => {
     expect(mark["data-tip-line"]).toContain(`${panic} panic`);
   });
 
+  it("lets a short cage's push and shortfall wrap inside its plate when both grow", () => {
+    const t = turn(shortCage());
+    const pv = Object.values(t.previews)[0]!;
+    const markup = render(<CagePlate cage={t.cage} preview={pv} box={{ ...BOX, w: 173, h: 34 }} />);
+    const plate = walk(markup).elements.find((a) => a["data-region"] === "cage")!;
+    expect(plate["style"]).toContain("flex-wrap:wrap");
+    expect(plate["style"]).toContain("min-height:34px");
+    expect(numbersIn(markup).filter((n) => n.path.some((a) => "data-preview" in a)).map((n) => n.n)).toEqual([pv.push, pv.door.short]);
+  });
+
   it("draws the panic left by a calm, including zero, from the preview even when Fright stays put", () => {
     const t = turn(shortCage());
     const x = t.cage.things.find((x) => x.inCage)!;

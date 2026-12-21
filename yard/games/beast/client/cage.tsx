@@ -167,18 +167,22 @@ export function Count(props: {
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = props.chip === true || tone !== "plain";
   const size = props.size ?? 18;
+  const tight = size <= 14;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none" }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none", maxWidth: "100%" }}>
       <span
         className="display"
         data-tone={tone === "plain" ? undefined : tone}
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 2,
+          justifyContent: "center",
+          maxWidth: "100%",
+          flexWrap: "wrap",
+          gap: tight ? 1 : 2,
           whiteSpace: "nowrap",
           fontSize: size,
-          ...(chip ? { padding: "1px 5px", minHeight: size + 6, borderRadius: (size + 6) / 2, boxSizing: "border-box", border: `1.5px solid ${tone === "his" ? HIS : "var(--chip-frame)"}`, ...(tone === "warn" ? WARN : { background: "var(--chip)", color: "var(--on-chip)" }) } : {}),
+          ...(chip ? { padding: tight ? "1px 2px" : "1px 5px", minHeight: size + 6, borderRadius: (size + 6) / 2, boxSizing: "border-box", border: `1.5px solid ${tone === "his" ? HIS : "var(--chip-frame)"}`, ...(tone === "warn" ? WARN : { background: "var(--chip)", color: "var(--on-chip)" }) } : {}),
         }}
       >
         <Glyph name={props.glyph} size={size + 2} {...(props.name === undefined ? {} : { title: props.name })} />
@@ -254,7 +258,7 @@ export function CagePlate(props: CagePlateProps) {
       aria-label="The cage"
       className="plate"
       {...CLEAR}
-      style={{ ...at(props.box), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "2px 10px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
+      style={{ ...at(props.box, { height: undefined, minHeight: props.box.h }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
       <Count glyph="bars" n={c.bars} field={VALUE.bars} ghost={ghostOf(c.bars, pv?.bars)} tip={{ title: `Bars: ${c.bars}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
@@ -346,15 +350,15 @@ function statusWords(id: string, n: number): TipWords {
 }
 
 /** At zero the target doubles as the nerve, so the number stays at the same end of the bar all fight. */
-function BreakTarget({ x }: { readonly x: CageThing }) {
+function BreakTarget({ x, compact }: { readonly x: CageThing; readonly compact: boolean }) {
   const fig = thingFigure(x.uid);
   const left = x.nerve - x.fright;
   const title = `${left} more Fright to break`;
   const line = `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that adds one to its push.`;
   const tip = useTip({ title, line });
   return (
-    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-ink-tile-light)", padding: "1px 5px 1px 2px", borderRadius: 10, fontSize: 16, lineHeight: 1, fontWeight: 700 }}>
-      <Glyph name="target" size={16} />
+    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: "auto", gap: compact ? 1 : 2, background: "var(--game-ink-tile-light)", padding: compact ? "1px 3px 1px 1px" : "1px 5px 1px 2px", borderRadius: 10, fontSize: compact ? 14 : 16, lineHeight: 1, fontWeight: 700 }}>
+      <Glyph name="target" size={compact ? 14 : 16} />
       <span data-value-of={x.fright === 0 ? VALUE.nerve(fig) : undefined}>
         <span data-value-of={VALUE.frightLeft(fig)}>{left}</span>
       </span>
@@ -401,7 +405,7 @@ function BreakPreview({ thing: x, preview: pv, compact }: ThingPreview & { reado
       role="img"
       aria-label={`${title}. ${line}`}
       className="display"
-      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: 2, minHeight: 21, borderRadius: 11, padding: "0 4px", fontSize: 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
+      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
       <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>
       {mark === "exact" && <><Glyph name="exact" size={18} />{!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}</>}
@@ -474,20 +478,21 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
+  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 15;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
   return (
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { top: props.box.y + props.box.h, transform: "translateY(-100%)", height: undefined, minHeight: props.box.h }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
         {!compact && shield}
-        <span className="display" style={{ fontSize: compact ? 15 : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+        <span className="display" style={{ fontSize: compact ? chipSize : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
           {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} />
         </span>
-        {!x.inCage && <BreakTarget x={x} />}
+        {!x.inCage && <BreakTarget x={x} compact={compact} />}
         {x.panic > 0 && (
           <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
@@ -497,16 +502,16 @@ export function ThingLine(props: ThingLineProps) {
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact ? 2 : 4, minHeight: 24 }}>
         {compact && shield}
         <BreakPreview thing={x} preview={pv} compact={compact} />
-        {x.inCage && <Count glyph="cage" tone="his" size={15} n={null} attrs={{ "data-line-in-cage": fig }} tip={IN_CAGE_TIP} />}
-        <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={15} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
-        {x.out > 0 && <Count glyph="cornered" chip size={15} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
+        {x.inCage && <Count glyph="cage" tone="his" size={chipSize} n={null} attrs={{ "data-line-in-cage": fig }} tip={IN_CAGE_TIP} />}
+        <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
+        {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
         {x.marks.map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={15} n={null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
+          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
         ))}
         {statuses.map(([id, n]) => (
-          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
+          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
         ))}
-        {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
+        {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
       {props.play}
     </div>
