@@ -120,7 +120,7 @@ describe("the numbers a page marks", () => {
     expect(t[VALUE.fall]).toBe(fall.fall);
     expect(t[VALUE.manaNow]).toBe(fall.manaNow);
     expect(t[VALUE.handLimit]).toBe(fall.handLimit);
-    for (const x of fall.followers) expect([t[VALUE.power(x.id)], t[VALUE.toughness(x.id)]]).toEqual([x.now.power, x.now.toughness]);
+    for (const x of fall.followers) expect([t[VALUE.power(x.id)], t[VALUE.toughness(x.id)]]).toEqual([x.plate.power, x.plate.toughness]);
     for (const e of o.screen.view === "encounter" ? o.screen.enemies : []) expect(t[VALUE.foeHp(e.uid as number)]).toBe(e.hp);
     expect(t[VALUE.hp]).toBe(o.run.hp);
     expect(t[VALUE.gold]).toBe(o.run.gold);
@@ -187,9 +187,9 @@ describe("a foe's intent read as chips", () => {
     ]);
   });
 
-  it("is an Eat with its number, a kin's Guard as the block's bar with none, and a Call with how many come", () => {
+  it("is an Eat with its number, a kin's Wait with none, and a Call with how many come", () => {
     expect(heldChips({ part: "mech", by: "fall", ev: "eat", n: 2, text: "" } as unknown as PartView)).toEqual([{ glyph: "eat", n: 2, times: 1 }]);
-    expect(heldChips({ part: "mech", by: "fall", ev: "guard", n: 0, text: "" } as unknown as PartView)).toEqual([{ glyph: "block", n: null, times: 1 }]);
+    expect(heldChips({ part: "mech", by: "fall", ev: "wait", n: 0, text: "" } as unknown as PartView)).toEqual([{ glyph: "wait", n: null, times: 1 }]);
     expect(heldChips({ part: "arrives", arrivals: [{ enemy: "kin_squid", name: "Squid", count: 2 }] } as unknown as PartView)).toEqual([{ glyph: "call", n: 2, times: 1 }]);
   });
 });

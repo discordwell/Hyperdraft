@@ -243,6 +243,8 @@ export type Rig = {
   readonly tilt: Channel;
   /** Radians, positive turns toward the other side: a small figure's tumble in the air. */
   readonly spin: Channel;
+  /** 1 while it lies over, having acted (StageFigure.turned), 0 upright. */
+  readonly turn: Channel;
   /** The chest's rise and the head's nod beyond the breath, as shares of the height. */
   readonly rise: Channel;
   readonly nod: Channel;
@@ -374,6 +376,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     squash: new Channel(0),
     tilt: new Channel(0),
     spin: new Channel(0),
+    turn: new Channel(0),
     rise: new Channel(0),
     nod: new Channel(0),
     pose: new Steps<string>("idle"),
@@ -419,7 +422,7 @@ function moves(r: Rig): readonly Channel[] {
 
 /** Every channel a rig has. */
 function channels(r: Rig): readonly Channel[] {
-  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha];
+  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.value, r.rim, r.turn, r.alpha];
 }
 
 /** A figure's value at rest by its part in the picture: a figure down stays in full colour. */
@@ -581,6 +584,7 @@ export class Director {
       r.slot.place(x);
       r.pool.place(f.id === this.light ? 1 : POOL_REST);
       r.rim.place(f.dark ? 1 : 0);
+      this.turnTo(r, f, t, true);
       const arrival = this.arrivals.get(f.id);
       if (arrival !== undefined) {
         this.arrivals.delete(f.id);
@@ -605,6 +609,7 @@ export class Director {
       r.pool.to(t, beat.lightOn, f.id === this.light ? 1 : POOL_REST, ease.out);
     }
     this.rimTo(r, f.dark, t);
+    this.turnTo(r, f, t);
     if (r.slot.final() !== x && r.leaveAt === null) {
       // It moved: a walk to the new place in strides once a fallen figure has drained away. After a snap it is
       // already where it ends; in a cut's hold it changes place unseen.
@@ -644,12 +649,14 @@ export class Director {
       this.rigs.set(f.id, r);
       r.pool.place(f.id === this.light ? 1 : POOL_REST);
       r.rim.place(f.dark ? 1 : 0);
+      this.turnTo(r, f, t, true);
       r.value.place(valueOf(f.kind));
     }
     this.name(r, f);
     r.kind = f.kind;
     r.rides = f.rides ?? null;
     if (!fresh) this.rimTo(r, f.dark, t);
+    if (!fresh) this.turnTo(r, f, t);
     r.slot.place(f.feet.x);
     r.height = f.height;
     r.feetY = f.feet.y;
@@ -691,6 +698,7 @@ export class Director {
       r.value.place(valueOf(f.kind));
       r.pool.place(0);
       r.rim.place(f.dark ? 1 : 0);
+      this.turnTo(r, f, t, true);
       r.height = f.height;
       r.feetY = y;
       // A figure down from the start (a save opened mid-fight): already lying in its defeat pose, or crumpled.
@@ -723,8 +731,16 @@ export class Director {
       r.grow.reset();
     }
     this.rimTo(r, f.dark, t);
+    this.turnTo(r, f, t);
     r.height = f.height;
     r.feetY = y;
+  }
+
+  private turnTo(r: Rig, f: StageFigure, t: number, fresh = false): void {
+    const over = f.turned === true ? 1 : 0;
+    if (r.turn.final() === over) return;
+    if (fresh || this.reduced || this.snapped) r.turn.place(over);
+    else r.turn.to(t, beat.brighten, over, ease.inOut);
   }
 
   private rimTo(r: Rig, dark: boolean, t: number): void {
@@ -1879,6 +1895,7 @@ export class Director {
       for (const c of [...moves(r), r.drain, r.split, r.dy, r.grow]) c.reset();
       r.value.place(valueOf(r.kind));
       r.rim.place(r.rim.final());
+      r.turn.place(r.turn.final());
       r.alpha.place(1);
       r.approach = 0;
       r.throws = null;

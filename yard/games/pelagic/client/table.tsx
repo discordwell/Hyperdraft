@@ -14,14 +14,19 @@ import type { DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigur
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { STATUS } from "../content/keys.ts";
 import { TERM, terms } from "../content/terms.ts";
 import { foeOf } from "../mechanics/fall/data.ts";
+import type { KinView } from "../mechanics/fall/observe.ts";
+import { bodyWord, plateOf } from "../mechanics/fall/observe.ts";
 import { fitRow, widthAt } from "../skin/theatre.ts";
 import { figureOf } from "./art.tsx";
 import { BAR_H, barHeight } from "./bar.tsx";
+import { BodyNumbers, LifeNumbers, bodyLine, bodySize, creatureChips, kinLine } from "./body.tsx";
 import type { Depth, FallView, FightLayout, FollowerView, Model, Standing, StrikeRef } from "./shape.tsx";
-import { ART, DEPTH_OF_ACT, FIG, THING, mechOf, pageObs } from "./shape.tsx";
+import { ART, DEPTH_OF_ACT, FIG, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
@@ -408,18 +413,19 @@ export function layoutFor(m: Pick<Model, "obs" | "shown" | "view">, box: DesignB
  */
 export const KIN_UNDER = 0.8;
 
-/** Every figure of a fight at its place, in the stage's own box, as wanted (the layout's heights). */
+/** Every figure of a fight at its place, in the stage's own box, as wanted (the layout's heights); a tapped creature of either side lies over (`turned`). */
 function figuresOf(l: FightLayout, fall: FallView, placed: readonly EnemyView[]): StageFigure[] {
+  const tapped = new Set(fall.kin.filter((k) => k.tapped).map((k) => k.uid));
   const local = (p: Point): Point => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   return [
     { id: FIG.hero, art: ART.hero, faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "medium", kind: "fighter", dark: false },
     ...fall.followers.map((f): StageFigure => {
       const p = followerPlace(l, f);
-      return { id: FIG.follower(f.id), art: figureOf("follower", f.kind), faces: "right", feet: local(p.feet), height: p.height, weight: "small", kind: "fighter", dark: false };
+      return { id: FIG.follower(f.id), art: figureOf("follower", f.kind), faces: "right", feet: local(p.feet), height: p.height, weight: "small", kind: "fighter", dark: false, turned: f.tapped };
     }),
     ...placed.map((e): StageFigure => {
       const p = foePlace(l, placed, e.uid as number);
-      return { id: FIG.foe(e.uid as number), art: figureOf("foe", e.enemy as string), faces: "left", feet: local(p.feet), height: p.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: e.intentHidden === true };
+      return { id: FIG.foe(e.uid as number), art: figureOf("foe", e.enemy as string), faces: "left", feet: local(p.feet), height: p.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: e.intentHidden === true, turned: tapped.has(e.uid as number) };
     }),
   ];
 }
@@ -529,9 +535,8 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
     case "mech":
       if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: said(p.text) }];
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
-      // A kin's Guard is its block, drawn as the block's bar and never the follower's guard shield (synthesis 3.1, LN2088;
-      // the slice's p1 fixer, 2026-12-20), its line the term's.
-      if (p.ev === "guard") return [{ glyph: "block", n: null, times: 1, tip: termShort(TERM.guardIntent) }];
+      // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
+      if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":
     case "call":
@@ -545,7 +550,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
 
 /**
  * A foe's intent as chips over its head (L74: a symbol and a number; its words in a tooltip): a strike's number and
- * its marks (Through, Beckon, Gape, Twice, At glow), an Eat, a Grow, a guard, a Call. A dark foe's strike while the
+ * its marks (Through, Beckon, Gape, Twice, At glow), an Eat, a Grow, a Wait, a Call. A dark foe's strike while the
  * floor does not glow is the unread stamp (the module's `intentHidden`, promise 24). The facts read the same function.
  */
 export function foeIntent(e: EnemyView): Intent | null {
@@ -555,31 +560,36 @@ export function foeIntent(e: EnemyView): Intent | null {
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
 }
 
-/** A foe's plate: its health and statuses, and its tooltip's line, its kind and its next move in words. */
-export function foePlate(e: EnemyView, v: Model["view"]): PlateModel {
+/**
+ * A foe's plate: a kin's is a creature's, its power and toughness, as a follower's is; the hunter's a player's, its life
+ * total with its bar (the owner, 2026-12-21). Its statuses, and its tooltip's line: what it is, whether it can block and
+ * whom, and its next move in words. `kin`, the kin as the module shows it (absent for the hunter); `names`, a follower's
+ * name by its id.
+ */
+export function foePlate(e: EnemyView, v: Model["view"], u: number, kin?: KinView, names: (id: number) => string = () => "a follower"): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
+  const figure = FIG.foe(e.uid as number);
   const next = e.intentHidden === true ? " Its next move is hidden." : e.intent === null ? "" : ` Next: ${e.intent.text}.`;
   // Its page is the foe's (LN2094: the plate is the foe's anchor; a box round it carried the page, which no explanation read).
-  return { figure: FIG.foe(e.uid as number), hp, maxHp: e.maxHp, block: 0, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: foeIntent(e), tip: `${isHunter(e) ? "The hunter" : "A kin"}. Health ${hp} of ${e.maxHp}.${next}`, page: THING.foe(e.enemy as string) };
+  const plate = { figure, hp, maxHp: e.maxHp, block: 0, owner: "enemy", intent: foeIntent(e), page: THING.foe(e.enemy as string) } as const;
+  const statuses = p?.statuses ?? e.statuses;
+  if (kin === undefined) return { ...plate, statuses: statusChips(statuses), tip: `The hunter. Health ${hp} of ${e.maxHp}.${next}`, instead: { drawn: <LifeNumbers figure={figure} hp={hp} u={u} />, said: `health ${hp} of ${e.maxHp}`, bar: true } };
+  // Its toughness follows its health as the step plays; what it ate is in its numbers, so its Grown is no mark of its own.
+  const n = plateOf(kin.printed, { ...kin.now, toughness: e.maxHp }, Math.max(0, e.maxHp - hp));
+  const { [STATUS.grown as keyof Statuses]: _, ...held } = statuses;
+  return {
+    ...plate,
+    statuses: [...creatureChips(kin, "kin"), ...statusChips(held as Statuses)],
+    tip: `A kin, ${bodyLine({ ...kin, plate: n, damage: Math.max(0, e.maxHp - hp) })} ${kin.stings ? `It stings: ${termShort(TERM.stings).toLowerCase()} ` : ""}${kinLine(kin, names)}${next}`,
+    instead: { drawn: <BodyNumbers n={n} size={bodySize(u)} fields={{ power: VALUE.kinPower(e.uid as number), toughness: valueField.hp(figure) }} />, said: bodyWord(n) },
+  };
 }
 
-/** Maren's plate: her health and her statuses (Inked, Away); Pelagic gives her no Block. */
-export function heroPlate(o: Observation, enc: EncounterView, v: Model["view"]): PlateModel {
+/** Maren's plate: her life total and her statuses (Inked, Away); Pelagic gives her no Block. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Model["view"], u: number): PlateModel {
   const hp = v?.hp ?? o.run.hp;
-  return { figure: FIG.hero, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: statusChips(v?.encounter?.statuses ?? enc.statuses), intent: null, tip: `Health ${hp} of ${o.run.maxHp}. The hunt's strikes that pass your guards reach you.` };
-}
-
-/**
- * A follower's marks under it: new (it joined this turn) and rested (it acted), each a glyph alone. A mark's tip is the
- * words after its name: the chip says its name first (the shell's StatusRow, "New. ..."), so a tip that began with it
- * again read "New. New: it joined this turn" (the slice's fixer, 2026-12-20, the cold read).
- */
-export function followerChips(f: FollowerView): StatusChip[] {
-  const out: StatusChip[] = [];
-  if (f.isNew) out.push({ glyph: "new", n: 1, tip: "It joined this turn, so it may only guard or wait.", shown: "none" });
-  else if (f.rested) out.push({ glyph: "rested", n: 1, tip: "It ate last round, so it waits this one.", shown: "none" });
-  return out;
+  return { figure: FIG.hero, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: statusChips(v?.encounter?.statuses ?? enc.statuses), intent: null, tip: `Health ${hp} of ${o.run.maxHp}. The hunt's strikes that pass your guards reach you.`, instead: { drawn: <LifeNumbers figure={FIG.hero} hp={hp} u={u} />, said: `health ${hp} of ${o.run.maxHp}`, bar: true } };
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------

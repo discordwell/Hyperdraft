@@ -33,18 +33,21 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusRow, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import type { BlockWhy } from "../mechanics/types.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
+import { BLOCK_WHY } from "../mechanics/fall/observe.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
 import { AfterMarks, fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "./after.tsx";
+import { BodyNumbers, bodyLine, bodySize, followerChips } from "./body.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { UndoControl } from "./undo.tsx";
-import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, KinView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { costRoom } from "./skin.tsx";
-import { encounterOf, figureRect, foeIntent, foePlace, foePlate, followerChips, followerPlace, heroPlate, intentAt, isHunter, layoutFor, nameInSight, presentedHand, sizesOf, slotsOf, strikeOf, termShort, wordWidth } from "./table.tsx";
+import { encounterOf, figureRect, foeIntent, foePlace, foePlate, followerPlace, heroPlate, intentAt, isHunter, layoutFor, nameInSight, presentedHand, sizesOf, slotsOf, strikeOf, termShort, wordWidth } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 type Play = { readonly key: ActionKey; readonly target: number | null };
@@ -306,25 +309,21 @@ export function namesSaid(names: readonly string[]): string {
 }
 
 /**
- * Who blocks, in the fall's own rules, both halves (the module's words, as the wiki's rule pages say them): a plate's
- * blocked line said half of it in words of its own, and a kin's Guard intent the other half (T7 r2's first-timer 3).
+ * Who blocks, in the fall's own rules, both halves (the module's words, as the wiki's rule pages say them).
  */
-export const BLOCK_RULE: string = ["fall.block", "fall.block-guard"]
+export const BLOCK_RULE: string = ["fall.block", "fall.block-saves"]
   .map((id) => modulesOf(game).flatMap((m) => rulesOf(game, m)).find((r) => r.id === id)?.text ?? "")
   .filter((x) => x !== "")
   .join(" ");
 
-/** A follower's plate under it: its power and its toughness (each part grown past the printed marked), its order, its marks. */
-function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderChoice | null; readonly rect: Rect; readonly u: number; readonly blockedBy: string | null; readonly dies: boolean; readonly ahead?: string | null }) {
+/** A follower's plate under it: its power and toughness now (body.tsx, the one form for a creature), its order, its marks. */
+function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderChoice | null; readonly rect: Rect; readonly u: number; readonly blockedBy: { readonly name: string; readonly why: BlockWhy } | null; readonly dies: boolean; readonly ahead?: string | null }) {
   const { f, u } = props;
   const phone = useForm() === "phone";
-  const grownP = f.now.power > f.printed.power;
-  const grownT = f.now.toughness > f.printed.toughness;
   const line = [
-    `Power ${f.now.power}${grownP ? ` (printed ${f.printed.power})` : ""}, toughness ${f.now.toughness}${grownT ? ` (printed ${f.printed.toughness})` : ""}.`,
-    f.damage > 0 ? `${f.damage} damage on it this round.` : "",
+    bodyLine(f),
     props.order === null ? "" : `${ORDER[props.order.kind].word}.`,
-    props.blockedBy === null ? "" : `${props.blockedBy} blocks its strike. ${BLOCK_RULE}`,
+    props.blockedBy === null ? "" : `${props.blockedBy.name} blocks its strike: ${BLOCK_WHY[props.blockedBy.why]}. ${BLOCK_RULE}`,
     // The preview's word on it (synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20), and its numbers (2026-12-21).
     props.ahead ?? (props.dies ? "It dies if you end the turn now." : ""),
     // On a phone its marks are drawn with no tooltip of their own (a mark's tap inside the plate's is under a finger's
@@ -332,16 +331,9 @@ function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderC
     ...(phone ? followerChips(f).map(statusWords) : []),
   ].filter((s) => s !== "").join(" ");
   const tip = useTip({ title: f.name, line }, { page: followerPage(f) });
-  const n = (grown: boolean): CSSProperties => ({ minWidth: 22 * u, height: 22 * u, padding: `0 ${3 * u}px`, borderRadius: 11 * u, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: Math.max(PHONE.text, 16 * u), background: "var(--paper)", color: "var(--on-paper)", ...(grown ? { boxShadow: "0 0 0 2px var(--focus)" } : {}) });
   return (
     <div {...tip} data-plate-of={FIG.follower(f.id)} data-dies={props.dies ? "" : undefined} style={{ ...at(props.rect), display: "flex", flexWrap: "wrap", alignContent: "center", alignItems: "center", gap: 3 * u, padding: 3 * u, boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: 8 * u, fontSize: Math.max(PHONE.text, 14 * u), ...(props.dies ? { outline: "3px solid var(--hot)", outlineOffset: 1 } : {}) }}>
-      <span data-value-of={VALUE.power(f.id)} data-grown={grownP ? "" : undefined} style={n(grownP)}>
-        {f.now.power}
-      </span>
-      <span data-value-of={VALUE.toughness(f.id)} data-grown={grownT ? "" : undefined} style={n(grownT)}>
-        {f.now.toughness}
-      </span>
-      {f.damage > 0 && <span style={{ color: "var(--hot)" }}>−{f.damage}</span>}
+      <BodyNumbers n={f.plate} size={bodySize(u)} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} />
       {props.order !== null && <Glyph name={ORDER[props.order.kind].glyph} size={Math.round(18 * u)} />}
       {phone ? followerChips(f).map((c) => <Glyph key={c.glyph} name={c.glyph} size={16} />) : <StatusRow figure={FIG.follower(f.id)} statuses={followerChips(f)} u={u * 0.8} />}
     </div>
@@ -1091,11 +1083,18 @@ export function Fight(props: Props) {
   // lower. Its intent row stands over that, not over the head: at the head a row lay over the column's top and left a
   // finger 37 px of it (the gate's screen.phone-press-size, fight-aim, T7 r2).
   const reachTop = (uid: number, p: Standing): number => Math.min(p.feet.y - p.height, foePlateRect(uid).y - tap - 8);
-  const blocks = t?.outcome?.blocks ?? fall.blocks;
+  const blocks = t?.blocks ?? fall.blocks;
   const blockOf = (id: number) => {
     const b = blocks.find((x) => x.striker === id);
-    return b === undefined ? null : (foes.find((e) => (e.uid as number) === b.kin)?.name ?? "A kin");
+    return b === undefined ? null : { name: foes.find((e) => (e.uid as number) === b.kin)?.name ?? "A kin", why: b.why };
   };
+  /** A kin as the module shows it, with the block it makes for the draft; undefined for the hunter. */
+  const kinOf = (uid: number): KinView | undefined => {
+    const k = fall.kin.find((x) => x.uid === uid);
+    const b = blocks.find((x) => x.kin === uid);
+    return k === undefined ? undefined : { ...k, blocks: b === undefined ? null : { striker: b.striker, why: b.why } };
+  };
+  const nameOf = (id: number): string => fall.followers.find((f) => f.id === id)?.name ?? "a follower";
   const pending = enc.pending;
   const scry = pending !== null && pending.choice === "scryPlace" ? pending : null;
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
@@ -1170,7 +1169,7 @@ export function Fight(props: Props) {
   const big = phone ? 18 : 26;
   const exhausted = enc.exhausted.length;
   const heroRect = l.plates.hero;
-  const heroBare = heroPlate(o, enc, v);
+  const heroBare = heroPlate(o, enc, v, u);
   const heroP = after === null ? heroBare : { ...heroBare, tip: withLine(heroBare.tip ?? `Health ${heroBare.hp} of ${heroBare.maxHp}.`, heroLine(after, o.run.hp, t?.ink.on === true && ink !== null ? ink.next.health : 0)) };
   // The piles and the hand's limit, each with its own mark: in the band's left column on a desk; in the run bar's middle
   // on a phone, each a tap's size (the slice's fixer, 2026-12-20: in the rail each was under a tap, LN4011).
@@ -1219,7 +1218,7 @@ export function Fight(props: Props) {
       {[...foes].sort((a, b) => foeAt(a.uid as number).feet.y - foeAt(b.uid as number).feet.y).map((e) => {
         const uid = e.uid as number;
         const p = foeAt(uid);
-        const bare = foePlate(e, v);
+        const bare = foePlate(e, v, u, kinOf(uid), nameOf);
         const plate = after === null ? bare : { ...bare, tip: withLine(withLine(bare.tip ?? `Health ${bare.hp} of ${bare.maxHp}.`, reachLine(after, uid, (id) => fall.followers.find((f) => f.id === id)?.name ?? "A follower")), foeLine(after, uid, isHunter(e))) };
         const plateRect = foePlateRect(uid);
         // A card dropped on this foe lands on its drawing (its body as the stage fits it) or on its plate, never on the
@@ -1305,7 +1304,7 @@ export function Fight(props: Props) {
             // On a phone a figure's statuses stand over its plate (`PhoneStatuses`): its marks stand over them.
             hero: { plate: heroRect, lift: phone && heroP.statuses.length > 0 ? 22 : 0 },
             followers: fall.followers.map((f) => ({ id: f.id, plate: followerPlateRect(f, followerAt(f)) })),
-            foes: foes.map((e) => ({ uid: e.uid as number, hunter: isHunter(e), plate: foePlateRect(e.uid as number), lift: phone && foePlate(e, v).statuses.length > 0 ? 22 : 0 })),
+            foes: foes.map((e) => ({ uid: e.uid as number, hunter: isHunter(e), plate: foePlateRect(e.uid as number), lift: phone && foePlate(e, v, u, kinOf(e.uid as number)).statuses.length > 0 ? 22 : 0 })),
             fall: l.fall,
           }}
         />

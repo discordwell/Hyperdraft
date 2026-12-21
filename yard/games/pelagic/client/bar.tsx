@@ -133,7 +133,8 @@ export const healthOf = (m: Pick<Model, "view">, o: Observation): number => m.vi
 
 export function Health(props: { readonly hp: number; readonly max: number }) {
   const say = SAY.health(props.hp, props.max);
-  return <BarItem glyph={MARK.health} n={`${props.hp}/${props.max}`} valueOf={VALUE.hp} label={say.label} tip={say.tip} />;
+  // A life total is the heart and one number (2026-12-21): only a creature is written 2/3. The most is in its words.
+  return <BarItem glyph={MARK.health} n={props.hp} valueOf={VALUE.hp} label={say.label} tip={say.tip} />;
 }
 
 export function Catch(props: { readonly n: number }) {

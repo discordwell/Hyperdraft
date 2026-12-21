@@ -23,7 +23,8 @@ const claw = fill('M1 21Q5 5 22 2Q13 9 10 21L7 16ZM13 22Q16 13 23 10L20 21Z')
 const guard = fill('M12 1L22 6Q22 18 12 23Q2 18 2 6ZM12 5L6 8Q6 15 12 19Z')
 const cloud = fill('M1 19Q6 19 6 14A5 5 0 0 1 8 5A6 6 0 0 1 19 8C26 10 22 20 16 18Q13 21 10 18Q6 22 1 19')
 const fish = fill('M2 6L8 10Q16 2 23 12Q16 22 8 14L2 18Z' + bead(17, 11, 1.5))
-const low = fill('M2 13Q12 20 22 13Q20 22 12 22Q4 22 2 13Z' + bead(12, 10, 3))
+// Tapped: a card laid on its side, for a creature of either side that has struck, eaten or tended (2026-12-21).
+const laid = fill('M1 12H23V22H1ZM5 15V19H19V15Z') + line('M7 8V2H17V8', 2.4)
 const fight = fill('M1 8Q12 8 11 16Q2 18 1 8ZM23 8Q12 8 13 16Q22 18 23 8Z' +
   bead(7, 13, 1.5) + bead(17, 13, 1.5))
 const hidden = line('M3 10Q12 1 21 10M3 14Q12 23 21 14M5 21L19 3')
@@ -53,8 +54,6 @@ export const marks = {
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
   fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),
   ink: cloud,
-  // A kin's block is a bar, never a follower's guard shield (synthesis 3.1, LN2088; the slice's p1 fixer, 2026-12-20).
-  block: line('M3 12H21', 5) + line('M4 5V19M20 5V19', 2.8),
   // A follower that dies if the turn ends now: it sinks to the floor (the preview, synthesis 3.2 step 5).
   dies: line('M12 2V14M6 9L12 15L18 9M3 20Q7 17 12 20T21 20', 2.8),
   call: fill('M2 2L8 7Q17 6 17 15Q9 17 6 10L1 11L4 7Z' + bead(20,20,3)) +
@@ -67,7 +66,7 @@ export const marks = {
   'at-glow': line('M2 15Q12 19 22 15M6 21H18') + fill(bead(12, 8, 5)),
   hidden,
   new: line('M3 16Q12 26 21 16M12 3V10M3 6L6 10M21 6L18 10'),
-  rested: low,
+  tapped: laid,
   grown: line('M2 5L7 9Q15 1 22 12Q15 23 7 15L2 19Z',2.6) +
     fill('M8 12Q13 7 17 12Q13 17 8 12'),
   dazzled: line('M12 2V7M12 17V22M2 12H7M17 12H22M5 5L7 7M19 19L17 17M19 5L17 7M5 19L7 17'),

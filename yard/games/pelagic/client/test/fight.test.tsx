@@ -238,8 +238,8 @@ describe("the fight page", () => {
         for (const c of ["glow", "drift", "heat"] as const) expect(v.get(VALUE.mana(c)), at).toBe(fall.mana[c] > 0 ? String(fall.mana[c]) : undefined);
         if (fall.putDown > 0) expect(v.get(VALUE.putDown), at).toBe(String(fall.putDown));
         for (const f of fall.followers) {
-          expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.now.power));
-          expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.now.toughness));
+          expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.power));
+          expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.toughness));
           expect(html, `${at}: ${f.name}'s marks`).toContain(`data-status-row="${FIG.follower(f.id)}"`);
         }
         expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
@@ -877,18 +877,18 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     expect(outcomeLine(guarded, null, () => "?")).toContain("your guards stop the rest");
   });
 
-  it("says each mark over a foe in its term's own words, and draws a kin's Guard as the block's bar, never a follower's guard shield (LN2087, LN2088)", () => {
+  it("says each mark over a foe in its term's own words, and a kin's Wait with a follower's wait mark, never the guard shield (LN2087, LN2088)", () => {
     // Regression (looker-rules): Through said "It passes every guard" and Beckon "your biggest follower", against the
-    // terms; a kin's Guard wore the guard shield of a follower's order.
+    // terms.
     const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
     const foe = {
       uid: 9, enemy: kin, intentHidden: false,
-      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "guard", n: 0, text: "steps in front" }] },
+      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
     } as unknown as EnemyView;
     const chips = foeIntent(foe)!.chips;
     const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
     for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"], ["at-glow", "at-glow"], ["twice", "twice"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
-    expect(chips.find((c) => c.tip === short("guard-intent"))?.glyph).toBe("block");
+    expect(chips.find((c) => c.tip === short("wait-intent"))?.glyph).toBe("wait");
     expect(chips.some((c) => c.glyph === "guard")).toBe(false);
   });
 
@@ -1180,7 +1180,7 @@ describe("the figures as the stage draws them (T7 r2's fixer, 2026-12-20)", () =
     expect(pulled).toContain(`A Beckon strike pulls ${f.name} in front of it.`);
     expect(t.outcome!.pulled, "no pull where no Beckon strikes").toEqual([]);
     const rules = modulesOf(game).flatMap((m) => rulesOf(game, m));
-    for (const id of ["fall.block", "fall.block-guard"]) expect(BLOCK_RULE, id).toContain(rules.find((r) => r.id === id)!.text);
+    for (const id of ["fall.block", "fall.block-saves"]) expect(BLOCK_RULE, id).toContain(rules.find((r) => r.id === id)!.text);
   });
 
   it("gives each foe's drawing its words and its wiki page, and lets a press through it where the stage takes it (first-timer 11)", () => {

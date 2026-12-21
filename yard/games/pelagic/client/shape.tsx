@@ -22,12 +22,12 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, HubView, MechEvent, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
+import type { FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
-import type { CardKind, Colour, FallPayload, ManaCost, OrderKind, StrikeRef } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StrikeRef } from "../mechanics/types.ts";
 import { parsePayload, payloadText } from "../mechanics/types.ts";
 
-export type { CardKind, Colour, FallPayload, FallView, FollowerView, InkView, ManaCost, OrderKind, StrikeRef };
+export type { CardKind, Colour, FallPayload, FallView, FollowerView, InkView, KinBlock, KinView, ManaCost, OrderKind, StrikeRef };
 
 // ---- the client's own keys (engine.tsx reads them; every other key is the pack's) ------------------------------------
 
@@ -204,6 +204,13 @@ export type TurnView = {
   /** Each follower's choices, by follower id: those of the open ring are its controls; the rest are read for drags. */
   readonly choices: Readonly<Record<number, readonly RingChoice[]>>;
   readonly ink: { readonly on: boolean; readonly key: ActionKey | null; readonly why: string | null };
+  /**
+   * What the kin do if END TURN is pressed on the draft: who blocks whom, and why (the module's own `kinBlocks`; the
+   * owner, 2026-12-21: what a foe will do in answer to the player is seen before he commits).
+   */
+  readonly blocks: readonly KinBlock[];
+  /** The same if this follower struck beside the draft's strikers, by follower id: what the kin would answer, before it is let go. */
+  readonly blocksIf: Readonly<Record<number, readonly KinBlock[]>>;
   /** The spend step: open, how many must go, and the cards marked (the newest first unless she picks). Null: none needed. */
   readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[] } | null;
   /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. */
@@ -442,6 +449,8 @@ export const CONTROL = {
  * the run's catch, drawn on every page of a run (`screen.money-always-shown`).
  */
 export const VALUE = {
+  /** A kin's power (its toughness less its damage is its health, the plate's own field). */
+  kinPower: (uid: number) => `e${uid}:power`,
   gold: "gold",
   hp: "hp",
   fall: "fall",
@@ -487,11 +496,11 @@ export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "block", "dies",
+  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3)
   "call", "grow", "through", "beckon", "gape", "twice", "at-glow", "hidden",
   // statuses (8.4)
-  "new", "rested", "grown", "dazzled", "grabbed", "glowing", "inked", "away",
+  "new", "tapped", "grown", "dazzled", "grabbed", "glowing", "inked", "away",
   // the map's stops
   ...STOP_KINDS.map((k) => `stop-${k}` as const),
 ] as const;

@@ -39,14 +39,14 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
 
 /**
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
- * Guard is the block's bar, never a follower's guard shield (LN2088; the slice's p1 fixer, 2026-12-20).
+ * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, guard: { glyph: "block", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
  * a strike's number and how many times, its Twice when it strikes more than once, and each of its marks (Through,
- * Beckon, Gape, At glow); an Eat and a Grow with their number, a guard; a Call with how many come; a status by its id;
+ * Beckon, Gape, At glow); an Eat and a Grow with their number, a Wait; a Call with how many come; a status by its id;
  * anything else the hidden mark. Read off the observation's parts, never off the fight's chips.
  */
 export function heldChips(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number }[] {
@@ -129,7 +129,8 @@ export const facts: FactsTable<Shape> = {
       Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.inks]: mech.ink.inks });
       // Each colour's mana in the pool, and how many laid sources give it.
       for (const c of COLOURS) Object.assign(t, { [VALUE.mana(c)]: f.mana[c], [VALUE.sources(c)]: f.sources.filter((s) => s.colours.includes(c)).length });
-      for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.now.power, [VALUE.toughness(x.id)]: x.now.toughness });
+      for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.plate.power, [VALUE.toughness(x.id)]: x.plate.toughness });
+      for (const x of f.kin) t[VALUE.kinPower(x.uid)] = x.plate.power;
       for (const [uid, n] of Object.entries(f.grown)) t[VALUE.grown(Number(uid))] = n;
     }
     return t;
@@ -153,19 +154,21 @@ export const facts: FactsTable<Shape> = {
     return at;
   },
   reach: [ZONE.hand],
-  // Maren, each follower and each foe as the observation holds them: statuses (a follower's New and Rested are the
-  // fall's), and each foe's intent as the chips the fight draws, unread while a dark hunter's strike is hidden. An
+  // Maren, each follower and each foe as the observation holds them: statuses (New and Tapped are the fall's; a kin's
+  // Grown is in its power and toughness, and no mark of its own), and each foe's intent as the chips the fight draws, unread while a dark hunter's strike is hidden. An
   // intent with no part (a Hesitate) shows nothing.
   figures: (o) => {
     const sc = o.screen;
     if (sc.view !== "encounter") return [];
-    const followers = mechOf(o)?.fall.followers ?? [];
+    const fall = mechOf(o)?.fall ?? null;
+    const followers = fall?.followers ?? [];
+    const kin = new Map((fall?.kin ?? []).map((k) => [k.uid, k]));
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
-      ...followers.map((f) => ({ figure: FIG.follower(f.id), statuses: { ...(f.isNew ? { new: 1 } : {}), ...(f.rested ? { rested: 1 } : {}) }, intent: null })),
+      ...followers.map((f) => ({ figure: FIG.follower(f.id), statuses: { ...(f.isNew ? { new: 1 } : {}), ...(f.tapped && !f.isNew ? { tapped: 1 } : {}) }, intent: null })),
       ...sc.enemies.map((x) => ({
         figure: FIG.foe(x.uid as number),
-        statuses: held(x.statuses),
+        statuses: kin.has(x.uid as number) ? { ...held({ ...x.statuses, grown: 0 }), ...(kin.get(x.uid as number)!.tapped ? { tapped: 1 } : {}) } : held(x.statuses),
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null || x.intent.parts.length === 0 ? null : { unread: false, chips: x.intent.parts.flatMap(heldChips) },
       })),
     ];

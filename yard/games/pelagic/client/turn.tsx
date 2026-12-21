@@ -20,10 +20,10 @@ import { shownStrikes } from "../mechanics/fall/block.ts";
 import { answerSentence, buttonAnswer, buttonLine, heldAsAnswered } from "../mechanics/fall/button.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
-import { byJoined, keywordN } from "../mechanics/fall/round.ts";
+import { byJoined, keywordN, kinBlocks } from "../mechanics/fall/round.ts";
 import { inkGiven } from "../mechanics/ink/bill.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
-import type { Follower, Order, StrikeRef } from "../mechanics/types.ts";
+import type { Follower, KinBlock, Order, StrikeRef } from "../mechanics/types.ts";
 import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
 import type { After, FallPayload, FoeAfter, FollowerAfter, GangView, HuntStrike, OrderChoice, Outcome, PgState, RingChoice, TurnView } from "./shape.tsx";
 import { KEY, draftOf } from "./shape.tsx";
@@ -106,12 +106,15 @@ export function endOf(extra: number, s: Pick<PgState, "spending">, d: FallPayloa
   return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end };
 }
 
+/** The turn's controls: the turn view without what is read ahead of END TURN (the kin's blocks, the outcome). */
+export type TurnKeys = Omit<TurnView, "outcome" | "blocks" | "blocksIf">;
+
 /**
  * The turn as the page sets it, without the outcome (`turnOf` adds it; a step reads this alone, so no forecast runs).
  * Null where no turn is offered: off a fight, in the hunt's turn, with a choice open, or with no draft. In the spend step
  * no follower or ink takes a change: only the hand's cards, the way back and DONE.
  */
-export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): Omit<TurnView, "outcome"> | null {
+export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnKeys | null {
   const d = s.draft;
   if (d === null || !onTurn(inner)) return null;
   const es = quiet(inner);
@@ -146,7 +149,7 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
  * - the ink's toggle when the module takes it.
  * END TURN's key is apart (`TurnView.end`): it is the pack's end of the turn, or `spend:open`.
  */
-export function turnKeys(t: Omit<TurnView, "outcome">, hand: readonly number[]): ActionKey[] {
+export function turnKeys(t: TurnKeys, hand: readonly number[]): ActionKey[] {
   if (t.spend?.open === true) return [...hand.map((uid) => KEY.spend(uid)), KEY.spendBack];
   const out: ActionKey[] = [];
   const current = (id: number) => orderOf(t.draft, id);
@@ -166,10 +169,20 @@ export function turnKeys(t: Omit<TurnView, "outcome">, hand: readonly number[]):
   return out;
 }
 
-/** The turn the fight page draws: `turnKeysOf` and the draft's outcome. */
+/** The kin's answer to a draft: who blocks whom, and why (mechanics/fall/round.ts `kinBlocks`, a pure reading of its orders). */
+export function blocksOf(inner: GameState, draft: FallPayload): readonly KinBlock[] {
+  const es = quiet(inner);
+  const s = fallOf(es);
+  return s === null ? [] : kinBlocks(es, s, draft.orders);
+}
+
+/** The turn the fight page draws: `turnKeysOf`, the kin's answer to the draft and to each follower that might strike too, and the draft's outcome. */
 export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnView | null {
   const t = turnKeysOf(inner, s);
-  return t === null ? null : { ...t, outcome: outcomeOf(inner, t.draft) };
+  if (t === null) return null;
+  const could = Object.entries(t.choices).filter(([, cs]) => cs.some((c) => c.order.kind === "s" && c.key !== null));
+  const blocksIf = Object.fromEntries(could.map(([id]) => [Number(id), blocksOf(inner, withOrder(t.draft, Number(id), { kind: "s" }))]));
+  return { ...t, blocks: blocksOf(inner, t.draft), blocksIf, outcome: outcomeOf(inner, t.draft) };
 }
 
 /**

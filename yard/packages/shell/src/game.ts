@@ -588,6 +588,11 @@ export type StageFigure = {
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
   /**
+   * It has acted and cannot act again for now (a tapped creature; pelagic, 2026-12-21): it leans over the way it faces
+   * and its light is lower, on every stage, until the scene says otherwise. Absent: it stands upright.
+   */
+  readonly turned?: boolean;
+  /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
    * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.
@@ -802,6 +807,12 @@ export type PlateModel = {
    * T6-train-stage). Absent: none.
    */
   readonly mark?: string;
+  /**
+   * What the plate shows in place of its health's numbers, and how it is said ("Isopod, 1/5"): a game's creature that is
+   * a power and a toughness, or a player's life total (pelagic, 2026-12-21). `bar`: the health's bar stays beside it.
+   * Absent: the health now over the most, and its bar.
+   */
+  readonly instead?: { readonly drawn: ReactNode; readonly said: string; readonly bar?: true };
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
 };
