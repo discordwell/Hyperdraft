@@ -12,7 +12,7 @@ const plant: Plant = {
     return {
       game,
       ctx: plantExplainRoot(ctx, plant.id, (x) => {
-        x.ways[0]!.spots[1]!.faults = [{ rule: 6, at: 'thing "Bell"', what: "a click opened no wiki page (its page r:bell is in the wiki file)" }];
+        x.ways[0]!.spots.find((s) => s.walk === "show" && s.spot.name === "Bell")!.faults = [{ rule: 6, at: 'thing "Bell"', what: "a click opened no wiki page (its page r:bell is in the wiki file)" }];
       }),
     };
   },

@@ -1,15 +1,16 @@
 // What the explanation checks' plants start from (the kit's GRAMMAR.md): a clean explanation read, written beside the
 // base's desk facts as the facts step's explanation pass writes it (loops/explain-facts.ts): a fight and a reward of the
-// scaffold's pack, the word Block marked wherever it is said, each thing marked with its page, one symbol a meaning; and
-// every walk, three ways, keeping its rules: each word and thing shown, taken to its page and back, held, gone into,
-// and each card offered held for its upgrades drawn as the pack's. Every explanation check passes it as it is (the
-// upgrades' with the scaffold's game); a plant changes one thing.
+// scaffold's pack, the word Block marked wherever it is said, each thing marked with its page, one symbol a meaning, an
+// anchor of words with no mark (Shaken); and every walk, three ways, keeping its rules: each word and thing shown, taken
+// to its page and back, held, gone into, the words inside each explanation and page marked (Block plain only in its
+// own), the anchor with no mark shown by a hover and a tap, and each card offered held for its upgrades drawn as the
+// pack's. Every explanation check passes it as it is (the upgrades' with the scaffold's game); a plant changes one thing.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CardDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
-import type { ExplainIndex, MarksFrame, UpgradesDrawn, WalkedSpot, Way, WayRead } from "../../../packages/shell/gfx/marks.ts";
+import type { ExplainIndex, MarksFrame, Sentence, UpgradesDrawn, WalkedSpot, Way, WayRead } from "../../../packages/shell/gfx/marks.ts";
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { game as scaffold } from "../../scaffold/content/index.ts";
 import type { Ctx, Game } from "../../checks/types.ts";
@@ -47,6 +48,7 @@ export function cleanFrames(): Mutable<MarksFrame>[] {
   const spots = [
     { key: "word:t:block", kind: "word" as const, page: "t:block", name: "Block" },
     { key: "thing:r:bell", kind: "thing" as const, page: "r:bell", name: "Bell" },
+    { key: "tip:Shaken", kind: "tip" as const, page: null, name: "Shaken" },
   ];
   return [
     {
@@ -90,7 +92,13 @@ export function cleanFrames(): Mutable<MarksFrame>[] {
 
 const word = { kind: "word" as const, name: "Block", page: "t:block", alone: true };
 const thing = { kind: "thing" as const, name: "Bell", page: "r:bell", alone: true };
+const tip = { kind: "tip" as const, name: "Shaken", page: null, alone: true };
 const pick = { kind: "pick" as const, name: "Scaffold Strike", page: `c:${OFFERED}`, alone: false };
+
+/** The words inside the Block's explanation (its own, plain), the Bell's (Block marked) and Block's wiki page (its own). */
+const BLOCK_SAID: Sentence = { text: "Block stops damage this turn.", marks: [], within: null, region: null, open: "explanation", explains: "Block" };
+const BELL_SAID: Sentence = { text: "As your turn starts, gain 2 Block.", marks: [{ from: 28, to: 33, term: "block" }], within: "r:bell", region: null, open: "explanation", explains: "Bell" };
+const PAGE_SAID: Sentence = { text: "Block stops damage until your next turn.", marks: [], within: "t:block", region: "wiki", open: "wiki", explains: "Block" };
 
 /** One way's clean walk: each walk once on each spot, with no fault. */
 export function cleanWay(way: Way): Mutable<WayRead> {
@@ -100,9 +108,10 @@ export function cleanWay(way: Way): Mutable<WayRead> {
     size: way === "mouse" ? "1440x900" : "844x390",
     frames: [FIGHT, REWARD],
     spots: [
-      at(FIGHT, "show", word),
-      at(FIGHT, "show", thing),
-      at(FIGHT, "wiki", word),
+      at(FIGHT, "show", word, { words: [BLOCK_SAID] }),
+      at(FIGHT, "show", thing, { words: [BELL_SAID] }),
+      at(FIGHT, "tip", tip),
+      at(FIGHT, "wiki", word, { words: [PAGE_SAID] }),
       at(FIGHT, "wiki", thing),
       at(FIGHT, "hold", word),
       at(FIGHT, "hold", thing),
@@ -119,7 +128,7 @@ export function cleanWay(way: Way): Mutable<WayRead> {
 
 /** The clean explanation section. */
 export function cleanExplain(): Mutable<ExplainIndex> {
-  return { walker: "plant", form: "phone", desk: "1440x900", rule: "each meaning once (a plant's)", frames: cleanFrames(), ways: [cleanWay("mouse"), cleanWay("finger-chromium"), cleanWay("finger-webkit")], pages: ["t:block", "r:bell", `c:${OFFERED}`], ms: 0 };
+  return { walker: "plant", form: "phone", desk: "1440x900", rule: "each meaning once (a plant's)", frames: cleanFrames(), ways: [cleanWay("mouse"), cleanWay("finger-chromium"), cleanWay("finger-webkit")], pages: ["t:block", "r:bell", `c:${OFFERED}`], titles: { "t:block": "Block", "r:bell": "Bell", [`c:${OFFERED}`]: "Scaffold Strike" }, ms: 0 };
 }
 
 /**

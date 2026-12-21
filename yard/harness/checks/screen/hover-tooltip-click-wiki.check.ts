@@ -22,9 +22,14 @@
 //   beside words in its own row: their icon), anything with a title or an aria-label, with no explanation either, in the game's regions
 //   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so is a named picture, or an anchor of words that is no control
 //   and carries no mark where its words name a page the build's wiki file holds (a foe's plate named as its page is, with
-//   no `PlateModel.page`); one whose words name no page explains itself on a hover and has no page to open: those are
-//   listed once, `screen.thing-no-page`, a plain finding. A game cannot pass by marking nothing: one whose pages mark no
-//   word and no thing at all is `screen.nothing-marked`.
+//   no `PlateModel.page`); one whose words name no page has no page to open: those are listed once,
+//   `screen.thing-no-page`, a plain finding, and each is walked as a `tip` (a hover, and a finger's tap, must show its
+//   words: `screen.tip-unshown`, `screen.tip-untapped`; a click on it opens nothing and plays nothing);
+// - each mark's page against the wiki file: a word, a thing or a card offered marked with a page the file does not hold,
+//   where its name names a page the file holds (a card face's id mistyped: its click and its Wiki control reach nothing),
+//   is `screen.wiki-page-missing`; one whose name names no page of the file (a thing of the client alone, as the
+//   bench's Bench Bell) is listed once, `screen.thing-page-absent`, a plain finding. A game cannot pass by marking
+//   nothing: one whose pages mark no word and no thing at all is `screen.nothing-marked`.
 //
 // A game that names no terms says so once (`wiki.no-registry`, a plain finding); its things are read as any game's.
 
@@ -38,9 +43,9 @@ const ROW = "LN496";
 
 const WHAT: Readonly<Record<string, string>> = { card: "a card face", glyph: "a glyph", image: "an image", titled: "a title or a label", explained: "an anchor of words" };
 
-/** The page of the build's wiki file whose title an anchor's words name (its title whole, or before a colon, its count dropped), or null. */
+/** The page of the build's wiki file whose title an anchor's words name (its title whole, or before a colon, its count and a tier's "+" dropped), or null. */
 export function pageNamed(name: string, titles: Readonly<Record<string, string>>): string | null {
-  const fold = (s: string) => s.replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const fold = (s: string) => s.replace(/\++\s*$/, "").replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   const said = [fold(name), fold(name.split(":")[0] ?? "")].filter((s) => s !== "");
   for (const [id, title] of Object.entries(titles)) if (said.includes(fold(title))) return id;
   return null;
@@ -91,6 +96,43 @@ export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind
   return { faults: [...found.values()].map(({ fault, n }) => (n === 1 ? fault : { ...fault, message: `${fault.message} (on ${n} frames)` })), alone: [...alone] };
 }
 
+/**
+ * Each mark whose page the wiki file does not hold, once a page: a fault where its name names a page the file holds (the
+ * mark's page is wrong: a click and a Wiki control reach nothing, where the file has the page its words name), and else
+ * listed in `absent` (a thing the wiki has no page of). Regression (harness-words, 2026-12-21): a hand card's face id
+ * mistyped (c:scaffold_strike_x for Scaffold Strike) was walked as a thing legitimately without a page, and passed.
+ */
+export function missingPages(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[], pages: readonly string[], titles: Readonly<Record<string, string>> = {}): { readonly faults: Fault[]; readonly absent: readonly string[] } {
+  const held = new Set(pages);
+  const faults = new Map<string, { fault: Fault; n: number }>();
+  const absent = new Map<string, string>();
+  for (const f of frames)
+    for (const s of f.marks.spots) {
+      if (s.page === null || held.has(s.page)) continue;
+      const named = pageNamed(s.name, titles);
+      if (named === null) {
+        absent.set(s.page, `${s.page} "${s.name}"`);
+        continue;
+      }
+      const had = faults.get(s.page);
+      if (had !== undefined) {
+        had.n++;
+        continue;
+      }
+      faults.set(s.page, {
+        n: 1,
+        fault: {
+          code: "screen.wiki-page-missing",
+          path: `${f.frame} (${f.kind ?? "a page"})`,
+          message: `${s.kind} "${s.name}" is marked with the page ${s.page}, which the wiki file does not hold, though it holds ${named} ("${titles[named]}") for its name: its click and its Wiki control reach no page`,
+          row: ROW,
+          fix: s.page.startsWith("c:") ? "give the card face its pack id (CardFace `id`: the card's id in the game's pack, page c:<id>)" : `mark it with the page the wiki file holds for it (${named})`,
+        },
+      });
+    }
+  return { faults: [...faults.values()].map(({ fault, n }) => (n === 1 ? fault : { ...fault, message: `${fault.message} (on ${n} frames)` })), absent: [...absent.values()] };
+}
+
 const check: Check = {
   id: "screen.hover-tooltip-click-wiki",
   rows: [ROW, "LN473"],
@@ -98,7 +140,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "an explanation or a wiki page out of reach; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked"],
+  plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked", "screen.page-missing", "screen.tip-dead"],
   reads: ["facts"],
   needs: "a client that marks each thing it draws with its wiki page (data-thing through useThing or useTip's page, a card face's id) and its terms (GameWords.terms), so each shows its explanation on a hover, a tap or a hold and opens its page",
   async run(_game, ctx) {
@@ -107,17 +149,22 @@ const check: Check = {
     const { index } = got.set;
     const t = await termsFor(ctx);
     const notes: Fault[] = t.terms === null ? [note("wiki.no-registry", t.file, `no registry: the game names no terms (no ${t.file}), so no word is marked or walked; its things are`, "LN473", "copy the scaffold's yard/harness/scaffold/wiki/terms.ts to yard/games/<game>/wiki/terms.ts and state each of the game's terms in it")] : [];
-    const walked = walkFaults(index.ways, ["show", "wiki"], ROW);
+    const walked = walkFaults(index.ways, ["show", "wiki", "tip"], ROW);
     const census = unmarkedThings(index.frames, index.titles ?? {});
-    const spots = spotsOf(index.ways, ["show", "wiki"]);
+    const spots = spotsOf(index.ways, ["show", "wiki", "tip"]);
+    const tipped = new Set(spotsOf(index.ways, ["tip"]).map((s) => s.spot.name.replace(/\d+/g, "#")));
     const listed = census.alone.slice(0, 12).map((n) => `"${n}"`).join(", ");
     if (census.alone.length > 0)
-      notes.push(note("screen.thing-no-page", got.set.dir, `${census.alone.length} anchors of words explain themselves on a hover and carry no page, and the wiki file holds none of them, so a click on them opens nothing (LN496 asks it to open the wiki): ${listed}${census.alone.length > 12 ? ` and ${census.alone.length - 12} more` : ""}`, ROW, "give the wiki a page of each (a rule's page, u:<rule>) and its anchor that page (useTip(words, { page }))"));
-    const marked = index.frames.reduce((n, f) => n + f.marks.spots.filter((s) => s.kind !== "pick").length, 0);
+      notes.push(note("screen.thing-no-page", got.set.dir, `${census.alone.length} anchors of words carry no page, and the wiki file holds none of them, so a click on them opens nothing (LN496 asks it to open the wiki); ${census.alone.filter((n) => tipped.has(n)).length} of them walked by a hover and a finger's tap: ${listed}${census.alone.length > 12 ? ` and ${census.alone.length - 12} more` : ""}`, ROW, "give the wiki a page of each (a rule's page, u:<rule>) and its anchor that page (useTip(words, { page }))"));
+    const missing = missingPages(index.frames, index.pages, index.titles ?? {});
+    if (missing.absent.length > 0)
+      notes.push(note("screen.thing-page-absent", got.set.dir, `${missing.absent.length} marks name a page the wiki file does not hold and their names name none of its pages, so their explanations draw no Wiki control: ${missing.absent.slice(0, 8).join(", ")}${missing.absent.length > 8 ? ` and ${missing.absent.length - 8} more` : ""}`, ROW, "give the wiki a page of each, or mark it with no page"));
+    // What a game marks: its words and things (a card offered and an anchor with no mark are no mark of their own).
+    const marked = index.frames.reduce((n, f) => n + f.marks.spots.filter((s) => s.kind === "word" || s.kind === "thing").length, 0);
     const none: Fault[] = marked === 0 ? [{ code: "screen.nothing-marked", path: got.set.dir, message: `no page of the ${index.frames.length} read marks a word or a thing (data-term, data-thing): nothing on screen explains itself or reaches the wiki`, row: ROW, fix: "draw the game's words through <Words> with its terms, and mark each thing with its page (useThing, a card face's id)" }] : [];
-    const faults = [...none, ...walked, ...census.faults];
+    const faults = [...none, ...walked, ...census.faults, ...missing.faults];
     const said = [
-      walkedSaid(index.ways, ["show", "wiki"]),
+      walkedSaid(index.ways, ["show", "wiki", "tip"]),
       `the census read ${index.frames.length} frames: ${census.faults.length} things with no mark and no way to their page, ${census.alone.length} anchors of words with no page in the wiki`,
       `wiki file: ${index.pages.length} pages`,
       ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`]),

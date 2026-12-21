@@ -62,13 +62,15 @@ export function explainVerdict(check: Check, ctx: Ctx, set: ExplainSet, examined
 }
 
 /** The codes the mouse's walks' faults are filed under, by walk, by what each says (explain.ts names none). */
+const SHOW: readonly (readonly [RegExp, string])[] = [
+  [/showed no explanation/, "screen.tip-unshown"],
+  [/opened no wiki page/, "screen.click-no-wiki"],
+  [/opened the wiki/, "screen.click-wiki-unasked"],
+  [/acted/, "screen.click-acted"],
+];
 const CODES: Readonly<Record<Walk, readonly (readonly [RegExp, string])[]>> = {
-  show: [
-    [/showed no explanation/, "screen.tip-unshown"],
-    [/opened no wiki page/, "screen.click-no-wiki"],
-    [/opened the wiki/, "screen.click-wiki-unasked"],
-    [/acted/, "screen.click-acted"],
-  ],
+  show: SHOW,
+  tip: SHOW,
   wiki: [],
   hold: [
     [/held no explanation/, "screen.hold-none"],

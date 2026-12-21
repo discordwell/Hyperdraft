@@ -12,7 +12,7 @@ const plant: Plant = {
     return {
       game,
       ctx: plantExplainRoot(ctx, plant.id, (x) => {
-        x.ways[0]!.spots[4]!.faults = [{ rule: 2, at: 'word "Block"', what: "its held explanation closed as the mouse rested elsewhere" }];
+        x.ways[0]!.spots.find((s) => s.walk === "hold" && s.spot.name === "Block")!.faults = [{ rule: 2, at: 'word "Block"', what: "its held explanation closed as the mouse rested elsewhere" }];
       }),
     };
   },

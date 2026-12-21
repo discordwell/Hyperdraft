@@ -8,13 +8,16 @@ import { symbolClashes, symbolMeaning } from "../../../../packages/shell/gfx/mar
 import type { Check, Plant } from "../../types.ts";
 import { PACK_GAME, plantExplainRoot } from "../../../plants/screen/explain-base.ts";
 import keywordMarked from "../keyword-marked.check.ts";
-import hoverWiki, { pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
+import hoverWiki, { missingPages, pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
 import holds from "../right-click-holds-the-explanation.check.ts";
 import nested from "../nested-explanations-click-to-wiki.check.ts";
 import upgrades, { behindSaid } from "../right-click-shows-upgrades.check.ts";
 import symbols from "../one-symbol-a-kind-everywhere.check.ts";
 import { codeOf } from "../explain.ts";
 import keywordPlain from "../../../plants/screen/keyword-plain.plant.ts";
+import keywordPlainInside from "../../../plants/screen/keyword-plain-inside.plant.ts";
+import pageMissing from "../../../plants/screen/page-missing.plant.ts";
+import tipDead from "../../../plants/screen/tip-dead.plant.ts";
 import popoutOff from "../../../plants/screen/popout-off.plant.ts";
 import clickNothing from "../../../plants/screen/click-opens-nothing.plant.ts";
 import chipUnmarked from "../../../plants/screen/chip-unmarked.plant.ts";
@@ -52,7 +55,8 @@ describe("the clean explanation read", () => {
 
   it("reads a term inside its own page and a thing's name holding a term's word as no unmarked use", async () => {
     const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "own-page"));
-    expect(v.evidence).toMatch(/2 uses of a term/);
+    // Two on the frames at rest, and three inside what each of the three ways opened (Block's own explanation, its own page, and the Bell's).
+    expect(v.evidence).toMatch(/11 uses of a term/);
     expect(v.state).toBe("pass");
   });
 
@@ -65,6 +69,11 @@ describe("the clean explanation read", () => {
 describe("each plant", () => {
   const cases: readonly [Check, Plant, string][] = [
     [keywordMarked, keywordPlain, "screen.keyword-unmarked"],
+    // Regressions (harness-words verify r1): K2, a term plain inside an explanation; H2, a thing whose page is a 404;
+    // H5, an unmarked chip whose hover shows nothing.
+    [keywordMarked, keywordPlainInside, "screen.keyword-unmarked"],
+    [hoverWiki, pageMissing, "screen.wiki-page-missing"],
+    [hoverWiki, tipDead, "screen.tip-unshown"],
     [hoverWiki, popoutOff, "screen.tip-unshown"],
     [hoverWiki, clickNothing, "screen.click-no-wiki"],
     [hoverWiki, chipUnmarked, "screen.thing-unmarked"],
@@ -89,7 +98,7 @@ describe("each plant", () => {
     });
 
   it("each fails only its own check", async () => {
-    for (const plant of [keywordPlain, chipUnmarked, holdLetsGo, nestedFourth, faceDiffers, twoGlyphs]) {
+    for (const plant of [keywordPlain, keywordPlainInside, chipUnmarked, pageMissing, tipDead, holdLetsGo, nestedFourth, faceDiffers, twoGlyphs]) {
       const made = await plant.make(NO_GAME, t.ctx);
       const failing: string[] = [];
       for (const c of CHECKS) if ((await c.run(PACK_GAME, made.ctx)).state === "fail") failing.push(c.id);
@@ -133,10 +142,10 @@ describe("the edges", () => {
     for (const c of [keywordMarked, symbols]) expect((await c.run(PACK_GAME, ctx)).state, c.id).toBe("pass");
   });
 
-  it("fails a game that marks nothing", async () => {
+  it("fails a game that marks nothing, its anchors with no mark and its cards offered counting for none", async () => {
     const ctx = plantExplainRoot(t.ctx, "nothing", (x) => {
-      for (const f of x.frames) f.marks.spots = [];
-      for (const w of x.ways) w.spots = [];
+      for (const f of x.frames) f.marks.spots = f.marks.spots.filter((s) => s.kind === "tip" || s.kind === "pick");
+      for (const w of x.ways) w.spots = w.spots.filter((s) => s.walk === "tip");
     });
     expect(codes((await hoverWiki.run(PACK_GAME, ctx)).faults)).toContain("screen.nothing-marked");
     expect(codes((await holds.run(PACK_GAME, ctx)).faults)).toContain("screen.hold-unread");
@@ -183,6 +192,33 @@ describe("the edges", () => {
     );
     expect(codes(v.faults)).toEqual(["screen.upgrades-differ"]);
     expect(v.faults![0]!.message).toMatch(/no further upgrade, and the pack has 1/);
+  });
+});
+
+describe("the words inside, and the pages", () => {
+  it("reads the words inside each explanation and wiki page the walks opened, a term's own excused", async () => {
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "inside"));
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/inside 9 things the walks opened/);
+    const k2 = await keywordMarked.run(NO_GAME, (await keywordPlainInside.make(NO_GAME, t.ctx)).ctx);
+    expect(k2.faults![0]!.message).toMatch(/^inside the explanation of "Bell" on the fight page, "Ring it: gain 3 Block\.": "Block" \(the term Block\) is drawn plain/);
+  });
+
+  it("lists a mark whose page the wiki file lacks and whose name names none of its pages, failing nothing", async () => {
+    const frames = [{ frame: "f", kind: "fight", marks: { spots: [{ key: "thing:r:bench_bell", kind: "thing" as const, page: "r:bench_bell", name: "Bench Bell" }, { key: "pick:c:a_x+", kind: "pick" as const, page: "c:a_x", name: "Anvil+" }] } }] as never;
+    const got = missingPages(frames, ["c:a"], { "c:a": "Anvil" });
+    expect(got.absent).toEqual(['r:bench_bell "Bench Bell"']);
+    expect(got.faults.map((f) => f.code)).toEqual(["screen.wiki-page-missing"]);
+    expect(got.faults[0]!.message).toMatch(/pick "Anvil\+" is marked with the page c:a_x, which the wiki file does not hold, though it holds c:a \("Anvil"\)/);
+    const v = await hoverWiki.run(NO_GAME, plantExplainRoot(t.ctx, "absent", (x) => void x.frames[0]!.marks.spots.push({ key: "thing:r:bench_bell", kind: "thing", page: "r:bench_bell", name: "Bench Bell" })));
+    expect(v.state).toBe("pass");
+    expect(codes(v.faults)).toEqual(["screen.thing-page-absent"]);
+  });
+
+  it("says how many anchors with no page the walks showed", async () => {
+    const v = await hoverWiki.run(NO_GAME, plantExplainRoot(t.ctx, "no-page", (x) => void x.frames[0]!.marks.unmarked.push({ what: "explained", name: "Shaken", region: "fight" })));
+    expect(v.state).toBe("pass");
+    expect(v.faults![0]!.message).toMatch(/^1 anchors of words carry no page.*; 1 of them walked by a hover and a finger's tap: "Shaken"/);
   });
 });
 
