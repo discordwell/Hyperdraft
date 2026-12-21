@@ -349,12 +349,16 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   const col = column(size);
   const ways = wayParts(col, ["leave"]);
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
+  // The column's rows over LEAVE. Three trophies and the take-out at their full height stood under LEAVE on a phone 300
+  // tall (2026-12-21): there the rows give up height alike, to a finger's size at the least.
+  const rows = need.trophies + (need.removal ? 1 : 0);
+  const rowH = Math.max(TAP, Math.min(SHELF_TROPHY_H, Math.floor((ways.top - col.y) / Math.max(1, rows)) - GAP));
   let y = col.y;
   for (let k = 0; k < need.trophies; k++) {
-    parts.push(part(`trophy ${k + 1}`, "control", { x: col.x, y, w: col.w, h: SHELF_TROPHY_H }, { px: 12 }));
-    y += SHELF_TROPHY_H + GAP;
+    parts.push(part(`trophy ${k + 1}`, "control", { x: col.x, y, w: col.w, h: rowH }, { px: 12 }));
+    y += rowH + GAP;
   }
-  if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: SHELF_TROPHY_H + 4 }, { px: 13 }));
+  if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: Math.max(rowH, Math.min(SHELF_TROPHY_H + 4, ways.top - GAP - y)) }, { px: 13 }));
   const c = content(size, true);
   parts.push(part("nan", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
   parts.push(part("heading", "words", { x: c.x + TAP + 8, y: c.y, w: Math.min(160, c.w - TAP - 8), h: TAP }, { px: 18 }));

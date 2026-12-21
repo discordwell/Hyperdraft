@@ -69,7 +69,11 @@ describe("the phone's reward page after a Hard fight", () => {
   it("draws what the Hard fight paid on top of its cells, at every size a phone is held at", () => {
     const state = wonIn("eyes");
     const paid = engine.observe(state).paid!;
-    expect(paid.tier).toEqual({ n: game.content.economy.gold.elite, of: "elite" });
+    const gold = game.content.economy.gold.elite;
+    const { min, max } = typeof gold === "number" ? { min: gold, max: gold } : gold;
+    expect(paid.tier).toMatchObject({ of: "elite", lo: min, hi: max });
+    expect(paid.tier!.n).toBeGreaterThanOrEqual(min);
+    expect(paid.tier!.n).toBeLessThanOrEqual(max);
     for (const size of PHONE_SIZES) {
       const markup = phonePage(state, size);
       expect(markup, `${size.w}x${size.h}`).toContain('data-paid-tier="elite"');

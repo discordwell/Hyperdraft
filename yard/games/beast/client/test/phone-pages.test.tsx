@@ -228,8 +228,9 @@ describe("the run's pages on a phone", () => {
       const o = pageObs(model)!;
       const parts = shopParts(model);
       const faces = tagsWith(markup, { "data-card-zone": "shop" }).filter((t) => /data-control="face-/.test(t));
-      expect(faces.length, at(s)).toBe(parts.cards.length);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), cards: parts.cards.length, trophies: parts.trophies.length, removal: true, story: markup.includes("data-story-line") });
+      const goods = parts.cards.length + parts.own.length;
+      expect(faces.length, at(s)).toBe(goods);
+      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), cards: goods, trophies: parts.trophies.length, removal: true, story: markup.includes("data-story-line") });
       for (const t of faces) {
         expect(Math.abs(boxOf(t).w - l.goods.w), at(s)).toBeLessThanOrEqual(1);
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);

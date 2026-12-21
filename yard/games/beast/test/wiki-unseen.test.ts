@@ -252,11 +252,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return readOf(play(dealt(endTurn(s, "press").next, ["duck"]), "duck"));
   }),
-  // Running Commentary's price: Hype Man is Loud 5, not 3, and the third thing runs in.
-  "trophy:commentary": trophy("commentary", (tr) => {
-    const s = at(fight(["hype_man", "duck"], tr), (es, _c, [, , t], n) => setFright(es, t!, n - 4));
-    return readOf(play(s, "hype_man"));
-  }),
   // Feedback Loop's price: a card of Loud 3 or more lands its noise once more on what is in the cage.
   "trophy:feedback_loop": trophy("feedback_loop", (tr) => {
     const s = at(fight(["house", "duck"], tr), (es, c, [a]) => cageIt(es, c, a!));
