@@ -523,10 +523,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "the same open door, standing; it is never caged",
   }),
   beast_a3_terminal: actThing({
-    name: "The Terminal", act: 3, height: 0.6, noun: "terminal",
+    name: "The Terminal", act: 3, height: 0.72, noun: "terminal",
     kind: "the terminal Ruth sits at in SCP-3125's room, running Claude Code against it",
-    look: "An open laptop on a short steel desk, with its power cable looped over one side and a coral mug of tea beside it. A coral starburst and the name Claude Code sit above rows of pale text on its dark screen. The cursor blinks and warm light falls across the keys",
-    caged: "the same laptop on its desk, its screen still glowing; it is never caged",
+    look: "Ruth sits on a round stool at a short steel desk, seen from three quarters behind. She is a slight young woman with night-blue hair in a low ponytail, a slate-blue cardigan over a cream shirt, a blank staff pass, plain trousers and flat shoes. Beside her open cream ring binder and coral mug of tea, the laptop casts warm light on her cheek and hands. A coral starburst and the name Claude Code sit above pale text on its dark screen",
+    idle: "Ruth types in bursts, pauses to push a strand of hair behind her ear, leans in and types faster. The cursor blinks",
+    caged: "Ruth still at her laptop, its screen glowing. Neither is ever caged",
   }),
   beast_a3_portal: actThing({
     name: "The Portal", act: 3, height: 1.0, noun: "portal",
