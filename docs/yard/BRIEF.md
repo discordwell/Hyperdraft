@@ -3958,7 +3958,7 @@ Said about 16:35 UTC:
 
 Read as:
 
-- **A rule for every game** (one word, one meaning, 5.51): where a
+- **A rule for every game** (one word, one meaning, 5.50): where a
   game has a keyword, nothing else in it does that keyword's job in
   spelled-out words. It gives the keyword, or it does something
   different and its words show the difference.
@@ -3972,4 +3972,4 @@ Read as:
 - **A question that is a finding**: he could not tell from the stop
   what "meet you at the whale" gives. A way's page must say what it
   gives in the game's terms (a story hook cannot rest on being read,
-  5.73).
+  5.64).
