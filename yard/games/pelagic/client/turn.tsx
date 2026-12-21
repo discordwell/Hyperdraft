@@ -3,7 +3,7 @@
 // - the draft's life: `drafting` (Maren's turn in a fight, its end not yet taken) and `onTurn` (that, with no choice
 //   open, so the turn's controls are offered);
 // - `turnOf`: the turn the fight page draws (`TurnView`): each follower's orders with their keys or the module's own
-//   refusal, the ink and the Bite with theirs, the spend step, END TURN's key and name, and the outcome;
+//   refusal, the ink with its own, the spend step, END TURN's key and name, and the outcome;
 // - `turnKeys`: every key of the client's own the page offers now, and `endOf`, END TURN's. The engine's `legal`
 //   and `step` read both, so the page is offered exactly what a step takes and a recorded run replays (shell
 //   node/replay.ts takes only what `legal` lists);
@@ -20,7 +20,7 @@ import { shownStrikes } from "../mechanics/fall/block.ts";
 import { answerSentence, buttonAnswer, buttonLine, heldAsAnswered } from "../mechanics/fall/button.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
-import { bitePrice, byJoined, keywordN } from "../mechanics/fall/round.ts";
+import { byJoined, keywordN } from "../mechanics/fall/round.ts";
 import { inkGiven } from "../mechanics/ink/bill.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, Order, StrikeRef } from "../mechanics/types.ts";
@@ -50,7 +50,7 @@ export function sameTurn(a: GameState, b: GameState): boolean {
   return a.screen.enc.key === b.screen.enc.key && a.screen.enc.turn === b.screen.enc.turn;
 }
 
-export const NO_DRAFT: FallPayload = { orders: [], ink: false, bite: false, spend: [] };
+export const NO_DRAFT: FallPayload = { orders: [], ink: false, spend: [] };
 
 const byFollower = (orders: readonly Order[]): Order[] => [...orders].sort((a, b) => a.follower - b.follower);
 
@@ -109,7 +109,7 @@ export function endOf(extra: number, s: Pick<PgState, "spending">, d: FallPayloa
 /**
  * The turn as the page sets it, without the outcome (`turnOf` adds it; a step reads this alone, so no forecast runs).
  * Null where no turn is offered: off a fight, in the hunt's turn, with a choice open, or with no draft. In the spend step
- * no follower, ink or Bite takes a change: only the hand's cards, the way back and DONE.
+ * no follower or ink takes a change: only the hand's cards, the way back and DONE.
  */
 export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): Omit<TurnView, "outcome"> | null {
   const d = s.draft;
@@ -127,13 +127,11 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
   // A toggle is offered when the module takes the draft with it flipped; else its refusal says why. The first ink of a
   // fight is the game's own (InkView.given): it stands on, and nothing toggles it.
   const inkWhy = s.spending || ink === null || given ? null : problemIn(es, { ...d, ink: !d.ink });
-  const biteWhy = s.spending ? null : problemIn(es, { ...d, bite: !d.bite });
   return {
     draft: d,
     ring: s.ring,
     choices,
     ink: { on: d.ink || given, key: s.spending || ink === null || given || inkWhy !== null ? null : KEY.ink(!d.ink), why: inkWhy },
-    bite: { on: d.bite, price: fs === null ? 0 : bitePrice(es.game, fs), key: s.spending || biteWhy !== null ? null : KEY.bite(!d.bite), why: biteWhy },
     spend: extra > 0 ? { open: s.spending, extra, marked: d.spend } : null,
     end: endOf(extra, s, d),
   };
@@ -145,7 +143,7 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
  * - else each follower's ring that has an order to change to, and the open ring's way off and every order it takes;
  * - for every follower whose ring is shut, an Eat and each guard it may take, which a drag sends (the follower onto the
  *   fall, or onto a shown strike's chip; the architect's gesture table);
- * - the ink's and the Bite's toggles when the module takes them.
+ * - the ink's toggle when the module takes it.
  * END TURN's key is apart (`TurnView.end`): it is the pack's end of the turn, or `spend:open`.
  */
 export function turnKeys(t: Omit<TurnView, "outcome">, hand: readonly number[]): ActionKey[] {
@@ -165,7 +163,6 @@ export function turnKeys(t: Omit<TurnView, "outcome">, hand: readonly number[]):
     for (const c of cs) if (c.key !== null && (c.order.kind === "e" || c.order.kind === "g") && !sameOrder(c.order, current(id))) out.push(c.key);
   }
   if (t.ink.key !== null) out.push(t.ink.key);
-  if (t.bite.key !== null) out.push(t.bite.key);
   return out;
 }
 
@@ -188,7 +185,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
   if (problemIn(es, draft) !== null) return null;
   const hunter = theHunter(es);
   const events: MechEvent[] = [];
-  // The fall's events of the hunt's turn on the copy: what dies there, Bold, and what the hunt eats (the preview names
+  // The fall's events of the hunt's turn on the copy: what dies there and what the hunt eats (the preview names
   // each before END TURN, synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20). Not claims: `events` is the turn's end.
   const later: MechEvent[] = [];
   let lost = 0;
@@ -213,7 +210,6 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
       followers: both(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])),
       foes: both(FALL_EV.sink).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
     },
-    bold: both(FALL_EV.bold).reduce((n, e) => n + e.n, 0),
     huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
     pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: planOf(es, fc).unknown.length > 0 },

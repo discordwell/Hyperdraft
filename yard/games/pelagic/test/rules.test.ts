@@ -10,7 +10,8 @@ import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { BASIC, FIGHTS, STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { join, theHunter } from "../mechanics/fall/floor.ts";
+import { join, powerOf, theHunter } from "../mechanics/fall/floor.ts";
+import { fallTurnEnd } from "../mechanics/fall/round.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState, PelagicTuning } from "../mechanics/types.ts";
@@ -127,22 +128,6 @@ describe("the kin's blocks, step by step", () => {
   });
 });
 
-// ---- Bold carries Through (promise 13) -------------------------------------------------------------------------------
-
-describe("Bold's Through", () => {
-  // P13d: a Bold hunter's strikes without Through passed. A ready Rockfish waits, so Bold rises; the hunter's strike, 3
-  // and Bold's 1, kills the fresh Lanternfish guarding it, and the rest carries to Maren. With no Bold, none does.
-  it("promise 13: a Bold hunter's strikes carry Through past the guards", () => {
-    const start = fightOf(game, HUNT.alone, []);
-    const bold = withFloor(game, withFloor(game, start, ["rockfish"]), ["lanternfish"], undefined, true);
-    const boldAfter = endTurn(game, bold, "2:g>h");
-    expect(fallEvents(boldAfter.events).filter((e) => e.ev === FALL_EV.bold).map((e) => e.n)).toEqual([1]);
-    expect(hp(game, bold) - hp(game, boldAfter.state)).toBeGreaterThan(0);
-    const calm = withFloor(game, start, ["rockfish", "lanternfish"], undefined, true);
-    expect(hp(game, calm) - hp(game, endTurn(game, calm, "2:g>h").state)).toBe(0);
-  });
-});
-
 // ---- the glow -----------------------------------------------------------------------------------------------------------
 
 describe("the glow", () => {
@@ -232,17 +217,61 @@ describe("the cards' rules a break left standing", () => {
   });
 
   // X22: no `shoalStrike` trigger fired: Lantern Shark's fry never joined, and Barreleye never drew.
-  it("Lantern Shark: three Shoal followers striking together bring a fry", () => {
+  it("Lantern Shark: three Shoal strikers bring a fry, the Shark one of them (it has Shoal)", () => {
     const s = withFloor(game, fightOf(game, HUNT.alone, []), ["lantern-shark", "lanternfish", "lanternfish", "lanternfish"]);
-    expect(fallIn(game, endTurn(game, s, "1:s,2:s,3:s,4:s").state).followers).toHaveLength(5);
-    expect(fallIn(game, endTurn(game, s, "1:s,2:s,3:s").state).followers).toHaveLength(4);
+    expect(fallIn(game, endTurn(game, s, "2:s,3:s,4:s").state).followers).toHaveLength(5);
+    expect(fallIn(game, endTurn(game, s, "1:s,2:s,3:s").state).followers).toHaveLength(5);
+    expect(fallIn(game, endTurn(game, s, "2:s,3:s").state).followers).toHaveLength(4);
   });
 
   // X23: Pyrosome vented with any one Shoal striker beside it, not two.
-  it("Pyrosome vents one only when two other Shoal followers strike with it", () => {
+  it("Pyrosome vents one only when it strikes with two other Shoal strikers", () => {
     const after = (kinds: readonly string[], payload: string): number => fallIn(game, endTurn(game, withFloor(game, fightOf(game, HUNT.alone, []), kinds, (f) => (f.fall = 3)), payload).state).fall;
     expect(after(["pyrosome", "lanternfish"], "1:s,2:s")).toBe(3);
     expect(after(["pyrosome", "lanternfish", "krill"], "1:s,2:s,3:s")).toBe(2);
   });
 });
 
+
+// ---- keywords a keepsake gives (the owner, 2026-12-21: "All followers gain Gulp 2.") -----------------------------------
+
+describe("a keyword a keepsake gives is the keyword", () => {
+  const STONE = { keepsakes: [idOf("hollow-stone")] };
+  /** Her round with these followers ready over a fall of `fall`, under the Stone. */
+  const round = (kinds: readonly string[], payload: string, fall = 5) => {
+    const s = withFloor(game, fightOf(game, HUNT.alone, [], STONE), kinds, (f) => (f.fall = fall));
+    return { s, after: endTurn(game, s, payload) };
+  };
+
+  it("promise 14: Hollow Stone: a striker with no Gulp of its own gulps 2 as it strikes and does not rest", () => {
+    const { s, after } = round(["rockfish"], "1:s");
+    const f = fallIn(game, after.state);
+    expect([f.followers[0]?.bites, f.followers[0]?.rested, f.fall]).toEqual([2, false, 3]);
+    expect(fallEvents(after.events).filter((e) => e.ev === FALL_EV.gulp).map((e) => e.n)).toEqual([2]);
+    // It strikes with the bites it gulped: 2 and 2.
+    expect(hunterHp(game, s) - hunterHp(game, after.state)).toBe(4);
+  });
+
+  it("promise 14: Hollow Stone: a follower with a larger Gulp of its own keeps the larger", () => {
+    const { after } = round(["brittle-star"], "1:s");
+    expect(fallIn(game, after.state).followers[0]?.bites).toBe(3);
+  });
+
+  it("promise 14: what reads Gulp reads the Stone's: the Pelican Eel grows a Rockfish's gulped bites +2/+2", () => {
+    const s = withFloor(game, fightOf(game, HUNT.alone, [], STONE), ["rockfish", "pelican-eel"], (f) => (f.fall = 5));
+    // The Rockfish (2/2) gulps 2 under the Stone; beside the Eel its 2 bites are +4/+4.
+    const eel = endTurn(game, s, "1:s").state;
+    const es = read(game, eel);
+    const f = fallOf(es)!.followers[0]!;
+    expect([f.bites, powerOf(es, fallOf(es)!, f)]).toEqual([2, 6]);
+  });
+
+  it("Hollow Stone: the eat order still rests, and a guard eats nothing", () => {
+    // Her round alone (no hunt's turn and no next turn's start, which readies her followers).
+    const s = withFloor(game, fightOf(game, HUNT.alone, [], STONE), ["rockfish"], (f) => (f.fall = 5));
+    const ate = fallIn(game, edit(game, s, (es) => fallTurnEnd(es, fallOf(es)!, { payload: "1:e", heard: [] })));
+    expect([ate.followers[0]?.bites, ate.followers[0]?.rested]).toEqual([2, true]);
+    const guard = round(["rockfish"], "1:g>h").after;
+    expect(fallEvents(guard.events).filter((e) => e.ev === FALL_EV.eat || e.ev === FALL_EV.gulp)).toEqual([]);
+  });
+});

@@ -81,7 +81,7 @@ export type Keyword =
  *   nor blocks; both this round;
  * - `feed`: put `n` into the fall (Settle);
  * - `sink`: the follower it picks dies (Sinking): it sinks as any death does;
- * - `eat`: the follower it picks eats up to `n` now and does not rest (Gobble);
+ * - `eat`: the follower it picks gulps up to `n` now: it eats and does not rest (Gobble);
  * - `double`: the fall doubles (What Falls);
  * - `vent`: take up to `n` (all of it, or what was put down this turn) from the fall; the hunter takes the tuning's
  *   `vent` for each (Spout, Hot Plume, the Vent Keeper);
@@ -89,7 +89,7 @@ export type Keyword =
  * - `draw`: draw `n`; `ifLooked`: only when a look at the deck came before it this turn (Pick Through, L26);
  * - `look`: look at the top `n` of the deck and put any on the bottom (core's scry); each is a look this turn;
  * - `mana`: add mana of any colour (Change Colour);
- * - `away`: stop the next hit on Maren this round; `draws`: and draw that many when it stops one (Jet Away practised);
+ * - `away`: Maren is Away this round (the next hit on her is stopped); `draws`: and draw that many when it stops one (Jet Away practised);
  * - `returnEaten`: what it ate this fight goes back into the fall (Sea Cucumber practised, a `dies` trigger);
  * - `inkLine`: for the rest of the fight, each turn she inks after a follower of hers struck, the hunter takes `each`
  *   for every ink this fight, that turn's counted (F7's lasting Black Water, 14.3; the fall's turn end reads it).
@@ -178,7 +178,7 @@ export type KeepsakeRule =
   | { readonly k: "squirt"; readonly n: number } // ink: when you ink, each kin takes n for each ink this fight
   | { readonly k: "combOfLight"; readonly n: number } // a fight starts with n in the fall for each colour among her sources
   | { readonly k: "firstStrikerThrough" } // Shark Tooth: each turn
-  | { readonly k: "hollowStone"; readonly eat: number; readonly huntTimes: number }
+  | { readonly k: "hollowStone"; readonly gulp: number; readonly huntTimes: number } // every follower of hers has Gulp `gulp`
   | { readonly k: "ventMore"; readonly n: number } // Warm Stone
   | { readonly k: "shoalMore"; readonly n: number } // Lantern Shard
   | { readonly k: "blot" } // on an inked turn the hunt does not eat
@@ -267,13 +267,8 @@ export type FallState = {
   floorPump: { power: number; toughness: number };
   /** F7's lasting Black Water: the hunter takes this for each ink this fight, each turn she inks after a follower struck. */
   inkLine: number;
-  /** Times Bold has risen this fight, and the sum of its rises: the hunter's strikes are that much bigger (3.4). */
-  bold: number;
-  boldSum: number;
   /** Grown on each foe, by uid: what it ate this fight, and for the hunter its Grow too (14.4 `grown`). */
   grown: Record<string, number>;
-  /** Maren's Bites this fight: the next costs the tuning's price and step for each (3.4). */
-  bites: number;
   glowing: boolean;
   glowNext: boolean;
   /** Away: the next hit that reaches her this round is stopped (Jet Away). */
@@ -281,8 +276,6 @@ export type FallState = {
   awayDraws: number;
   /** Looks at the deck this turn (Pick Through, L26). */
   looks: number;
-  /** The hunter's health as her turn started: Bold reads whether her turn cost it any. */
-  hunterAtStart: number;
   /** The foes standing at the fall's last member call: one gone since then died, and sinks (6.4 item 3). */
   known: number[];
   /** Her followers that died this fight (Glass Bottle reads the first). */
@@ -299,7 +292,7 @@ export type FallState = {
   /** Whether the first striker of this turn, and of this fight, has had its keepsake's gift. */
   struckThisTurn: boolean;
   struckThisFight: boolean;
-  /** A hit took her health this fight (Don't get touched, 12): the ink's bill and the Bite are no hit. */
+  /** A hit took her health this fight (Don't get touched, 12): the ink's bill is no hit. */
   touched: boolean;
   /** Her health as the hit now landing met the guards: `afterHit` reads whether the hit took any. */
   hpAtHit: number;
@@ -370,8 +363,8 @@ export type Order = { readonly follower: number; readonly kind: OrderKind; reado
 /** A kin's block (promise 9): the kin, by its uid, stands before the striker, by its follower id. */
 export type KinBlock = { readonly kin: number; readonly striker: number };
 
-/** `<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink`, `;bite` and `;spend:<uid>.<uid>`, in that order. */
-export type FallPayload = { readonly orders: readonly Order[]; readonly ink: boolean; readonly bite: boolean; readonly spend: readonly number[] };
+/** `<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink` and `;spend:<uid>.<uid>`, in that order. */
+export type FallPayload = { readonly orders: readonly Order[]; readonly ink: boolean; readonly spend: readonly number[] };
 
 /** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the flags. */
 export function payloadText(p: FallPayload): string {
@@ -379,7 +372,7 @@ export function payloadText(p: FallPayload): string {
     .sort((a, b) => a.follower - b.follower)
     .map((o) => `${o.follower}:${o.kind}${o.kind === "g" && o.guards !== undefined ? `>${o.guards}` : ""}`)
     .join(",");
-  return `${orders}${p.ink ? ";ink" : ""}${p.bite ? ";bite" : ""}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
+  return `${orders}${p.ink ? ";ink" : ""}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
 }
 
 /** The payload a string names, or why it names none (in words the text game can show). Order of the parts is free. */
@@ -396,16 +389,14 @@ export function parsePayload(s: string): FallPayload | { readonly refused: strin
     orders.push(guards === undefined ? { follower: Number(m[1]), kind } : { follower: Number(m[1]), kind, guards });
   }
   let ink = false;
-  let bite = false;
   let spend: number[] = [];
   for (const f of flags.map((x) => x.trim()).filter((x) => x !== "")) {
     if (f === "ink") ink = true;
-    else if (f === "bite") bite = true;
     else if (f.startsWith("spend:")) spend = f.slice(6).split(".").filter((x) => x !== "").map(Number);
-    else return { refused: `"${f}" is not ink, bite or spend` };
+    else return { refused: `"${f}" is not ink or spend` };
   }
   if (spend.some((n) => !Number.isInteger(n) || n < 0)) return { refused: "spend names cards by their numbers" };
-  return { orders, ink, bite, spend };
+  return { orders, ink, spend };
 }
 
 // ---- events (emitMech's `ev`; `tell` words each) -------------------------------------------------------------------
@@ -415,15 +406,14 @@ export const FALL_EV = {
   spend: "spend", // a card spent at the hand's limit (6.0); n: the card's uid
   eat: "eat", // a follower eats; n: bites; about.block: its id
   gulp: "gulp", // a Gulp follower eats as it strikes; n: bites
-  bite: "bite", // Maren's Bite; n: its price in health
   block: "block", // a kin blocks a striker; n: the striker's id
   strike: "strike", // a striker wounds the hunter; n: damage
   sink: "sink", // a death sinks; n: food put in
   tend: "tend", // n: food put in
   vent: "vent", // n: food vented
-  bold: "bold", // Bold rises; n: its rise
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   huntEats: "hunt-eats", // the hunt eats; n: bites; about.foe
+  late: "late", // a fight that runs long: the hunter's strikes grow; n: the growth; about.foe
   join: "join", // a follower joins; n: its id
   flee: "flee", // the kin flee as the hunter falls; n: how many
   dealt: "dealt", // the opening six dealt again
@@ -472,12 +462,14 @@ export type FallTuning = {
   readonly deathMost: number;
   /** F6 `vent-pay`: the hunter takes this for each food vented (4; LN2075). */
   readonly vent: number;
-  /** F13 `bite-price`: the Bite's first price, and its rise each Bite after in a fight; `byRule`: the game bites by rule. */
-  readonly bite: { readonly price: number; readonly step: number; readonly form: "rising" | "flat" | "byRule" };
-  /** F3 `bold`: rises by one more each time and carries Through (`rising`), or a flat +1 with no Through. */
-  readonly bold: "rising" | "flat";
   /** F4 `hunter-feed`: a hunter's bite grows its strikes 1 (`grows`), or heals it `heal` (draft-2's arm). */
   readonly hunterFeed: { readonly form: "grows" | "heals"; readonly heal: number };
+  /**
+   * A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from her turn `from`, the
+   * hunter's strikes go Through and grow `grow` as each of her turns starts, shown in its Grown and in every strike it
+   * shows; null, none.
+   */
+  readonly late: { readonly from: number; readonly grow: number } | null;
   /** F5 `eel`: the Pelican Eel's form (8.1): `gulp` (built), `doubled` (round 1's), `grows` (+1/+1 a food put down). */
   readonly eel: "gulp" | "doubled" | "grows";
   /** F7 `ink-line`: Black Water's form: `oneShot` (built) or `lasting` (each inked turn, only while a follower struck). */
@@ -498,7 +490,7 @@ export type FallTuning = {
   readonly opening: "six" | "seven" | "noDraw";
   /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
   readonly keepsPlace: "cost" | "free";
-  /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with Bold, never a turn count). */
+  /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with what it eats, never a turn count). */
   readonly foe: "hunt" | "rival";
   /** Catch a fight pays, flat until the trunk's ranges land (LN2068a): plain, hard, boss. */
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };

@@ -25,7 +25,7 @@ import type { Unit } from "../players/forks.ts";
 import { ACT1_FIGHTS, FORKS_FILE, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, dealt, gather, liftTableFor, loadPack, missingCards, neverStrikingGame, playUnit, readForks, seedsAt, woundsWithNoStrike } from "../players/forks.ts";
 import { MEASURED, lateOf, measuresOf } from "../players/measures.ts";
 import type { FightRecord, RunRecord } from "../players/record.ts";
-import { differs, fightStart, neverStrikes, noInk, playFight, playRun, quietOf } from "../players/record.ts";
+import { differs, fightStart, neverStrikes, noInk, playFight, playRun } from "../players/record.ts";
 import { edit, flat, read } from "./helpers/fight.ts";
 import { HUNT, deal, game as fixture } from "./helpers/fixture.ts";
 
@@ -55,8 +55,9 @@ describe("the job", () => {
 
   it("parses as a job spec, one chunk an arm, each on the job's dev seeds from the pool's first", () => {
     // A fork the job lacks a tool for (F12, the shop's lean, until the trunk's shop shelves land; LN2068a) has no chunk:
-    // its arms would play the same game, and the job names it refused instead.
-    const lacked = forks.filter((f) => (spec.lacks ?? []).some((l) => l.part.startsWith(`F${forks.indexOf(f) + 1} ${f.id}:`)));
+    // its arms would play the same game, and the job names it refused instead. A fork's number is its name in synthesis
+    // 14.3, kept when a fork before it is dropped (F3 `bold`, 2026-12-21), so the part is read by the fork's id.
+    const lacked = forks.filter((f) => (spec.lacks ?? []).some((l) => new RegExp(`^F\\d+ ${f.id}:`).test(l.part)));
     expect(lacked.map((f) => f.id)).toEqual(["shop-lean"]);
     const arms = forks.filter((f) => !lacked.includes(f)).flatMap((f) => f.arms.map((a) => `${f.id}-${a.name}`));
     expect(spec.chunks.map((c) => c.id)).toEqual(arms);
@@ -129,8 +130,6 @@ describe("the populations", () => {
   it("give each fork the players and fights its measure reads", () => {
     const shadowed = (f: string) => new Set(runs(unitsOf(f)).flatMap((u) => u.shadows));
     expect(shadowed("foe")).toEqual(new Set(["greedy"]));
-    expect(shadowed("bold")).toEqual(new Set(["never-strikes"]));
-    expect(shadowed("bite-price")).toEqual(new Set(["never-strikes"]));
     expect(shadowed("keeps-place")).toEqual(new Set(["without"]));
     expect(runs(unitsOf("ink-bill")).filter((u) => u.player === "no-ink").length).toBe(SEEDS.length);
     expect(new Set(runs(unitsOf("colours")).map((u) => u.shape))).toEqual(new Set([null, "splash", "mono"]));
@@ -213,9 +212,9 @@ describe("the players", () => {
     expect(never.has(idOf("source-heat"))).toBe(true);
   });
 
-  it("change only what their rule names: strikes made waits and no Bite; the ink struck", () => {
-    const p = parsePayload("1:s,2:g>h,3:e,4:s;ink;bite;spend:7") as FallPayload;
-    expect(neverStrikes(p)).toEqual({ ...p, orders: [{ follower: 1, kind: "w" }, { follower: 2, kind: "g", guards: "h" }, { follower: 3, kind: "e" }, { follower: 4, kind: "w" }], bite: false });
+  it("change only what their rule names: strikes made waits; the ink struck", () => {
+    const p = parsePayload("1:s,2:g>h,3:e,4:s;ink;spend:7") as FallPayload;
+    expect(neverStrikes(p)).toEqual({ ...p, orders: [{ follower: 1, kind: "w" }, { follower: 2, kind: "g", guards: "h" }, { follower: 3, kind: "e" }, { follower: 4, kind: "w" }] });
     expect(noInk(p)).toEqual({ ...p, ink: false });
   });
 });
@@ -255,26 +254,7 @@ function oneReady(): { readonly g: Game; readonly s: GameState } {
   return { g, s };
 }
 
-/** The reading of one end of the turn: the payload sent on `s`, stepped, read as LN2073 reads it. */
-function readEnd(g: Game, s: GameState, payload: string): ReturnType<typeof quietOf> {
-  const chosen = parsePayload(payload) as FallPayload;
-  const key = `endTurn:${payload}`;
-  const legal = legalActions(g, s).find((l) => l.key === key) ?? { action: { t: "endTurn" as const, payload } };
-  const r = step(g, s, legal.action, { events: true });
-  if (!r.ok) throw new Error(`${payload} was refused`);
-  return quietOf(g, s, chosen, flat(r.events));
-}
-
-describe("a turn's end, read (LN2073: the share of quiet turns bitten)", () => {
-  it("reads a Bite that holds Bold off as a quiet turn bitten, a wait as quiet, and a strike that wounds the hunter as neither", () => {
-    const { g, s } = oneReady();
-    expect(readEnd(g, s, "1:w")).toBe("quiet");
-    expect(readEnd(g, s, "1:w;bite")).toBe("bitten");
-    expect(readEnd(g, s, "1:s")).toBe("none");
-    // A Bite on a turn whose strike already wounded the hunter held nothing off.
-    expect(readEnd(g, s, "1:s;bite")).toBe("none");
-  });
-
+describe("a turn's end, read", () => {
   it("reads orders as the game proposed them as the same, whether a wait is named or not, and others as different", () => {
     const { g, s } = oneReady();
     expect(fallOf(read(g, s))!.followers.length).toBe(1);
@@ -290,7 +270,7 @@ describe("a turn's end, read (LN2073: the share of quiet turns bitten)", () => {
 
 const fightRec = (o: Partial<FightRecord>): FightRecord => ({
   tag: "run", player: "reference", fight: "a1-shark", act: 1, tier: "elite", seed: 1, at: 0, won: true, capped: false, turns: 6, hpStart: 80, hpEnd: 70,
-  inks: 0, given: 1, firstInkTurn: 0, bites: 0, quiet: 0, quietBitten: 0, bold: 0, nothingEarly: 0, shortOfSources: false, orderTurns: 0, ordersDiffer: 0,
+  inks: 0, given: 1, firstInkTurn: 0, nothingEarly: 0, shortOfSources: false, orderTurns: 0, ordersDiffer: 0,
   dealt: { total: 30, turnEnd: 24, hunt: 6, cards: {} }, keepsakes: [], ...o,
 });
 const runRec = (o: Partial<RunRecord>): RunRecord => ({ tag: "run", seed: 1, player: "reference", result: "lost", act: 1, fights: [], shadows: [], offers: [], deck: [], sources: { glow: 3, drift: 3, heat: 0 }, keepsakes: [], ...o });
@@ -304,11 +284,6 @@ describe("the measures, on planted records", () => {
     expect(m["share of turns whose orders differ from the proposed orders"]).toBe(0.25);
   });
 
-  it("read the share of quiet turns bitten over every quiet turn, and nothing where none was quiet", () => {
-    const runs = [runRec({ fights: [fightRec({ quiet: 4, quietBitten: 3 }), fightRec({ quiet: 4, quietBitten: 1, bold: 3 })] })];
-    expect(measuresOf("bite-price", { runs, fights: [], dummies: [] }, CTX).measure["share of quiet turns the strong policy bites on"]).toBe(0.5);
-    expect(measuresOf("bold", { runs: [runRec({ fights: [fightRec({})] })], fights: [], dummies: [] }, CTX).measure["share of quiet turns bitten"]).toBeNull();
-  });
 
   it("read a route deck against its base over the late window, and the partners' ratio", () => {
     const d = (deck: string, late: number) => ({ tag: deck, deck, seed: 1, fight: "a1-shark", dealt: [1, 1, 1, 1, 1, 1, late, late, late], turns: 9 });

@@ -6,7 +6,7 @@
 //
 // Core spends no energy (`energy` 0, every face costs 0) and core's draw is the fall's (`draw`), so the turn is the fall's.
 // The fall's own statuses are inert in core's hit (`exposedBps` and `shakenBps` at 1, `takesMore` stands for none):
-// Grown and Bold add to a foe's strikes as `hitBonus`, and the rest are marks the fall and the ink read.
+// Grown adds to a foe's strikes as `hitBonus`, and the rest are marks the fall and the ink read.
 
 import type { ActionDef, CaseDef, Content, EncSim, EnemyDef, Game, GameState, Json, LeadDef, Mechanic, Op, RelicDef, StatusTable } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, indexById, leadId, relicId } from "../../../../packages/core/src/index.ts";
@@ -138,7 +138,7 @@ export const KEEPSAKE_RELICS: readonly RelicDef[] = [
   keepsake("squirt", "Squirt", "uncommon", { [INK]: { k: "squirt", n: 1 } }),
   keepsake("comb-of-light", "Comb of Light", "uncommon", { [FALL]: { k: "combOfLight", n: 1 } }),
   keepsake("shark-tooth", "Shark Tooth", "uncommon", { [FALL]: { k: "firstStrikerThrough" } }),
-  keepsake("hollow-stone", "Hollow Stone", "rare", { [FALL]: { k: "hollowStone", eat: 2, huntTimes: 2 } }),
+  keepsake("hollow-stone", "Hollow Stone", "rare", { [FALL]: { k: "hollowStone", gulp: 2, huntTimes: 2 } }),
   keepsake("warm-stone", "Warm Stone", "rare", { [FALL]: { k: "ventMore", n: 1 } }),
   keepsake("lantern-shard", "Lantern Shard", "rare", { [FALL]: { k: "shoalMore", n: 2 } }),
   keepsake("blot", "Blot", "rare", { [FALL]: { k: "blot" } }),
@@ -152,7 +152,6 @@ const STATUSES: StatusTable = [
   { id: STATUS.inked, behaviour: "takesMore", ticks: "never", name: "Inked" },
   { id: STATUS.away, behaviour: "takesMore", ticks: "never", name: "Away" },
   { id: STATUS.grown, behaviour: "hitBonus", ticks: "never", name: "Grown" },
-  { id: STATUS.bold, behaviour: "hitBonus", ticks: "never", name: "Bold" },
   { id: STATUS.dazzled, behaviour: "takesMore", ticks: "sideEnd", name: "Dazzled" },
   { id: STATUS.grabbed, behaviour: "takesMore", ticks: "sideEnd", name: "Grabbed" },
 ];

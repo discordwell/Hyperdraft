@@ -13,7 +13,7 @@
 // })`), whose leaf adds the fall's and the ink's value, drafting whole runs by the harness's selective drafter where the
 // census's lift table is found (`--lift`, else `<runs>/<game>/lab/lift.json` beside the job's chunks; T5's job runs the
 // census first), else by its run policy, and the result says which. Beside it: the greedy player (`bot: "greedy"`, F1);
-// the never-striking player (the searching player with every strike made a wait, no Bite, and every card that wounds a
+// the never-striking player (the searching player with every strike made a wait, and every card that wounds a
 // foe unplayable: synthesis 15.4's "no strike and no damage card"; F3, F13); the no-ink player (the searching player
 // with her ink struck from every end of the turn; F2's "ink forbidden").
 //
@@ -209,10 +209,6 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     about: "whole runs, three acts, by the reference player and again by the no-ink player",
     units: (seeds) => [...base(seeds), ...runsOf(seeds, "no-ink", { player: "no-ink" })],
   },
-  bold: {
-    about: "whole runs, three acts; each fight played again from the same start by the never-striking player",
-    units: (seeds) => base(seeds, ["never-strikes"]),
-  },
   "hunter-feed": { about: "whole runs, three acts", units: (seeds) => base(seeds) },
   eel: {
     about: "Gorge's base, partners, partners with the Pelican Eel and the Eel alone, Shoal's and Vent's bases and scalers alone, each on the routes measure's fights (every hard fight and boss, the hunter's health and hers times its stress) on the pool's first 48 seeds; whole runs",
@@ -242,10 +238,6 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
   practice: { about: "whole runs, three acts", units: (seeds) => base(seeds) },
   opening: { about: "whole runs, three acts", units: (seeds) => base(seeds) },
   "shop-lean": { about: "whole runs, three acts", units: (seeds) => base(seeds) },
-  "bite-price": {
-    about: "whole runs, three acts; each fight played again from the same start by the never-striking player",
-    units: (seeds) => base(seeds, ["never-strikes"]),
-  },
   "keeps-place": {
     about: "whole runs, three acts; each fight where Hollow Stone or Lantern Shard is held played again without it, and the first fight after a card is taken played again without that card",
     units: (seeds) => base(seeds, ["without"]),

@@ -49,8 +49,6 @@ export function runReadings(runs: readonly RunRecord[]): Readings {
     "turns a fight": mean(fights.map((f) => f.turns)),
     "health lost a fight": mean(fights.map(lostIn)),
     "inks a fight": mean(fights.map((f) => f.inks + f.given)),
-    "bites a fight": mean(fights.map((f) => f.bites)),
-    "fights where Bold is met": share(fights.filter((f) => f.bold > 0).length, fights.length),
   };
 }
 
@@ -71,8 +69,6 @@ function adds(pairs: readonly { readonly a: FightRecord; readonly b: FightRecord
 /** The share of fights' damage dealt in the hunt's turn: a guard's power back on a kin that struck it (LN141). */
 const guardShare = (fights: readonly FightRecord[]): Reading => share(sum(fights.map((f) => f.dealt.hunt)), sum(fights.map((f) => f.dealt.total)));
 
-/** The share of quiet turns bitten (LN2073): of the turns Bold rose or would have with no Bite, those a Bite held off. */
-const quietBitten = (fights: readonly FightRecord[]): Reading => share(sum(fights.map((f) => f.quietBitten)), sum(fights.map((f) => f.quiet)));
 
 // ---- the routes measure's readings -------------------------------------------------------------------------------------
 
@@ -124,18 +120,6 @@ const MEASURES: Readonly<Record<string, ForkMeasure>> = {
       // LN2074 and LN2069, T5's: the first chosen ink on turn 1, and fights lost short of sources.
       "share of fights whose first chosen ink came on turn 1": share(inked.filter((f) => f.firstInkTurn === 1).length, inked.length),
       "share of fights lost short of sources": share(fights.filter((f) => !f.won && f.shortOfSources).length, fights.length),
-    };
-  },
-  // F3: the never-striking player's fights at the turn cap; the searching player's fights won; the share of quiet turns bitten.
-  bold: (r) => {
-    const base = runsTagged(r, "run");
-    const never = shadowsOf(base, "never-strikes");
-    const fights = fightsOf(base);
-    return {
-      "never-striking player's fights": never.length,
-      "never-striking player's fights at the turn cap": never.filter((f) => f.capped).length,
-      "searching player's fights won": share(fights.filter((f) => f.won).length, fights.length),
-      "share of quiet turns bitten": quietBitten(fights),
     };
   },
   // F4: turns a fight, and fights at the turn cap.
@@ -227,18 +211,7 @@ const MEASURES: Readonly<Record<string, ForkMeasure>> = {
       "share of runs that end with Heat": share(runs.filter((x) => x.sources.heat > 0).length, runs.length),
     };
   },
-  // F13: the share of quiet turns bitten; fights where Bold is met; the never-striking player's fights at the turn cap.
-  "bite-price": (r) => {
-    const base = runsTagged(r, "run");
-    const fights = fightsOf(base);
-    const never = shadowsOf(base, "never-strikes");
-    return {
-      "share of quiet turns the strong policy bites on": quietBitten(fights),
-      "fights where Bold is met": share(fights.filter((f) => f.bold > 0).length, fights.length),
-      "never-striking player's fights": never.length,
-      "never-striking player's fights at the turn cap": never.filter((f) => f.capped).length,
-    };
-  },
+  // F13: Bites a fight; the never-striking player's fights at the turn cap.
   // F14: what Hollow Stone and Lantern Shard add, against a card offer's (LN139); the guards' share with them held (LN141).
   "keeps-place": (r) => {
     const base = runsTagged(r, "run");

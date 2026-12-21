@@ -92,7 +92,7 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       const { lead, tail } = amountParts(c.n);
       const head = c.to === "hunter" ? `the hunter takes ${lead}${tail}` : `${lead} damage to a ${said.aim}${tail}`;
       const more: string[] = [];
-      if (c.rich !== undefined && c.rich > 0) more.push(`a foe it kills leaves ${c.rich} more in the fall`);
+      if (c.rich !== undefined && c.rich > 0) more.push(`a foe it kills has Rich ${c.rich}`);
       // Black Water practised (11.6): the ink chosen this turn is made after the card, so it is dealt as her next turn starts.
       if (c.chosen === true && typeof c.n !== "number") more.push(`if you ink this turn, ${c.to === "hunter" ? "it" : "that foe"} takes ${c.n.each} more as your next turn starts`);
       return [head, ...more];
@@ -102,7 +102,8 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       const { stats, grows } = pumpWords(c.power, c.toughness);
       const head = grows ? `this round ${who} ${many ? "get" : "gets"} ${stats}` : `${who} ${many ? "get" : "gets"} ${stats} this round`;
       if (c.eatsIfLives === undefined || c.eatsIfLives <= 0) return [head];
-      return [head, many ? `each that lives through the hunt's turn eats up to ${c.eatsIfLives}` : `if it lives through the hunt's turn, it eats up to ${c.eatsIfLives}`];
+      // It eats as her next turn starts and does not rest: a gulp (the eat clause below).
+      return [head, many ? `each that lives through the hunt's turn gulps up to ${c.eatsIfLives}` : `if it lives through the hunt's turn, it gulps up to ${c.eatsIfLives}`];
     }
     case "fry": {
       const what = said.fry ? "" : " (1/1, Shoal)";
@@ -121,8 +122,12 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       return [`${who} ${many ? "die" : "dies"}`];
     }
     case "eat": {
+      // A card's eat does not rest the eater, so it is a gulp: eating rests a follower only as the eat order (LN2084;
+      // the owner, 2026-12-21: no card spells out a keyword's job without naming it).
       const { who, many } = pickWords(c.who);
-      return [many ? `${who} each eat up to ${c.n} now and do not rest` : `${who} eats up to ${c.n} now and does not rest`];
+      // A follower's own trigger says when; a trick's "now" says it eats as the card is played.
+      const now = c.who === "self" ? "" : " now";
+      return [many ? `${who} each gulp up to ${c.n}${now}` : `${who} gulps up to ${c.n}${now}`];
     }
     case "double":
       return ["double the fall"];
@@ -141,7 +146,7 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
     case "mana":
       return [`add ${numberWord(c.any)} mana of any colour`];
     case "away":
-      return c.draws === undefined || c.draws <= 0 ? ["stop the next hit on Maren this round"] : ["stop the next hit on Maren this round", `when it stops one, draw ${cardsWord(c.draws)}`];
+      return c.draws === undefined || c.draws <= 0 ? ["Maren is Away this round"] : ["Maren is Away this round", `when Away stops a hit, draw ${cardsWord(c.draws)}`];
     case "returnEaten":
       return ["what it ate this fight goes back into the fall"];
     case "inkLine":
@@ -191,10 +196,11 @@ function whenWords(tr: Trigger): string {
       return "At the end of your turn";
     case "survives":
       return "When it lives through the hunt's turn";
+    // One wording for the Shoal followers striking this turn: Shoal strikers (the owner, 2026-12-21).
     case "strikes":
-      return tr.strikesWith === undefined ? "When it strikes" : `When it strikes with ${numberWord(tr.strikesWith)} or more other Shoal followers`;
+      return tr.strikesWith === undefined ? "When it strikes" : `When it strikes with ${numberWord(tr.strikesWith)} or more other Shoal strikers`;
     case "shoalStrike":
-      return `When ${numberWord(tr.least)} or more Shoal followers strike`;
+      return `When you have ${numberWord(tr.least)} or more Shoal strikers`;
   }
 }
 
@@ -312,7 +318,7 @@ const timesWord = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
   switch (rule.k) {
     case "firstDeathFeeds":
-      return `The first follower of yours to die each fight leaves ${rule.n} more in the fall.`;
+      return `Your first follower to die each fight has Rich ${rule.n}.`;
     case "mostHealth":
       return `+${rule.n} most health.`;
     case "oldShell":
@@ -324,7 +330,8 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
     case "firstStrikerThrough":
       return "Your first striker each turn has Through.";
     case "hollowStone": {
-      const free = `Eating does not rest a follower: your strikers and guards eat up to ${rule.eat} as they act.`;
+      // The owner's words, 2026-12-21: "All followers gain Gulp 2."
+      const free = `All followers gain Gulp ${rule.gulp}.`;
       // F14 `keeps-place` (foes.ts `eatTimes`): the built arm's cost, or none.
       return t.keepsPlace === "cost" ? `${free} The hunt's Eats take ${timesWord(rule.huntTimes)} as much.` : free;
     }
@@ -343,7 +350,7 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
     case "tendMore":
       return `Each tend puts ${rule.n} more into the fall.`;
     case "deathsFeed":
-      return `Each follower of yours that dies leaves ${rule.n} more in the fall.`;
+      return `All followers gain Rich ${rule.n}.`;
     case "fryAtStart":
       return rule.n === 1 ? "Each fight starts with a fry on your floor." : `Each fight starts with ${numberWord(rule.n)} fry on your floor.`;
     case "twoColours":
@@ -351,7 +358,7 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
     case "gulpMore":
       return `Gulp eats up to ${rule.n} more.`;
     case "shoalVent":
-      return `When ${numberWord(rule.least)} or more Shoal followers strike, Vent ${rule.n}.`;
+      return `When you have ${numberWord(rule.least)} or more Shoal strikers, Vent ${rule.n}.`;
     case "theirDeadMine":
       return "What the hunt's dead put into the fall counts as put down by you.";
     case "inkedVent":
@@ -409,16 +416,16 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("round", "A round is your turn and the hunt's turn after it; what lasts this round lasts until your next turn starts."),
     // The fall (4; promises 6, 7, 22, 23).
     rule("sink", `Whatever dies in a fight, on either side, puts its printed toughness into the fall, at most ${t.deathMost}.`),
-    rule("rich", "A body with Rich puts that much more into the fall when it dies."),
+    rule("rich", "A body with Rich puts that much more into the fall when it dies; given Rich by a keepsake or a card, it keeps the larger Rich."),
     rule("eat", `An eater rests and takes up to ${t.eat} from the fall.`),
     rule("eat-order", "Eaters eat in the order they joined, before anything dies that round."),
     rule("grown", "Each bite a follower eats is +1/+1 until the fight ends."),
-    rule("gulp", "A follower with Gulp eats from the fall as it strikes, up to its Gulp, and it does not rest for it."),
+    rule("gulp", "To gulp is to eat from the fall without resting. A follower with Gulp gulps up to its Gulp as it strikes, before its damage; given Gulp by a keepsake, it keeps the larger Gulp."),
     rule("tend", "A follower with Tend may tend: it rests and puts its Tend into the fall."),
     rule("put-down", "What your side puts into the fall in a turn is put down this turn, and it is gone at the end of that turn."),
     rule("vent", `Vent takes food from the fall, up to its number, and the hunter takes ${t.vent} for each.`),
     rule("fry", "A fry is a 1/1 Shoal follower with no card of its own."),
-    rule("shoal", "A Shoal striker gets +1 power for each other Shoal follower striking with it."),
+    rule("shoal", "A Shoal striker gets +1 power for each other Shoal striker."),
     rule("through", "What a Through striker's blocker does not stop goes on to the hunter, and what a Through strike's guards do not stop goes on to Maren."),
     rule("shell", "A follower with Shell takes that much less from each strike."),
     // Strikes and blocks (3.2 step 6c, 3.3; promises 9, 10).
@@ -445,26 +452,13 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
       t.hunterFeed.form === "heals" ? `The hunter heals ${t.hunterFeed.heal} for each bite it eats.` : "The hunter's strikes grow 1 for each bite it eats, and nothing heals in a fight.",
     ),
     rule("grow", "A Grow adds to the hunter's Grown, and every later strike of the hunter's is that much bigger."),
+    // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?").
+    ...(t.late === null ? [] : [rule("late", `From turn ${t.late.from}, the hunter's strikes go Through and grow ${t.late.grow} as each of your turns starts.`)]),
     rule("glow", "Laying a Glow source or playing a Glow card makes the floor glow this round."),
     rule("dark", "A dark hunter's strike shows its number only while the floor glows."),
-    // Bold and the Bite (3.4; promises 13, 14, 25).
-    rule("bold", "If the hunter lost no health in your turn while a follower of yours that could have struck did not eat, Bold rises."),
-    rule(
-      "bold-rise",
-      t.bold === "rising"
-        ? "The first time Bold rises the hunter's strikes grow 1, the second time 2 more, and so on for the rest of the fight, and a Bold hunter's strikes go Through."
-        : "Each time Bold rises the hunter's strikes grow 1 for the rest of the fight.",
-    ),
-    ...(t.bite.form === "byRule"
-      ? [rule("bite", `When Bold would rise, the game takes Maren's Bite for you while your health is above its price: you lose ${t.bite.price} health and the hunter loses 1, and Bold does not rise.`)]
-      : [
-          rule("bite", `At the end of your turn you may take Maren's Bite: you lose ${t.bite.price} health and the hunter loses 1, past every kin.`),
-          rule("bite-price", t.bite.form === "rising" ? `Each Bite after the first in a fight costs ${t.bite.step} more than the one before.` : "Every Bite in a fight costs the same."),
-          rule("bite-refused", "A Bite is refused while your health is at its price or below."),
-        ]),
     // The end (promises 12, 18).
     rule("win", "The hunter at 0 wins the fight and its kin flee, whatever wounded it."),
-    rule("ends", "The fall, every grown body and Bold are gone when the fight ends."),
+    rule("ends", "The fall and every grown body are gone when the fight ends."),
   ];
   // F1's other arm, the deck foe (rival.ts says its own rules).
   return t.foe === "rival" ? [...rules, ...RIVAL_RULES] : rules;

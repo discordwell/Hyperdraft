@@ -108,12 +108,11 @@ export const STATUS = {
   inked: "inked", // Maren: one stack an ink this fight
   away: "away", // Maren, this round
   grown: "grown", // a foe: what it ate (and the hunter's Grow); hitBonus, so a shown strike reads true (6.4 item 4)
-  bold: "bold", // the hunter: the sum of Bold's rises; hitBonus
   dazzled: "dazzled", // a kin, this round: it cannot block
   grabbed: "grabbed", // a kin, this round: it neither acts nor blocks
 } as const;
-/** The nine of 8.4, the three that are the fall's view and the six above. */
-export const STATUSES_SHOWN = ["new", "rested", "grown", "dazzled", "grabbed", "glowing", "bold", "inked", "away"] as const;
+/** The eight of 8.4, the three that are the fall's view and the five above. */
+export const STATUSES_SHOWN = ["new", "rested", "grown", "dazzled", "grabbed", "glowing", "inked", "away"] as const;
 
 // ---- the map (draft-2 11.1, kept by 12) ------------------------------------------------------------------------------
 

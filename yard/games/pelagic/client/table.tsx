@@ -6,7 +6,7 @@
 //
 // The layout is the packet's (docs/yard/pelagic/style/packet-lime-mat.md, section 3): the gang on the left of a lit
 // pool, Maren nearest and her floor of two rows behind her, the hunt on the right, the fall between the sides; the
-// hand flat along the bottom; the sources, the mana, the ink, the Bite and END TURN at the lower right. On a phone held
+// hand flat along the bottom; the sources, the mana, the ink and END TURN at the lower right. On a phone held
 // on its side the right column becomes a rail beside the stage and the hand, so every control keeps a finger's size.
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
@@ -274,13 +274,12 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
   const pad = form === "phone" ? 6 : 12;
   const outcome: Rect = { x: right0.x + pad, y: right0.y + pad, w: right0.w - 2 * pad, h: z.strip };
   const endTurn: Rect = { x: right0.x + right0.w - pad - z.end.w, y: right0.y + right0.h - pad - z.end.h, w: z.end.w, h: z.end.h };
-  // A desk's column under the outcome: the sources over the mana, the ink over the Bite, then END TURN's shell. A phone's
-  // rail, top to bottom: the outcome, the sources and the mana, the ink beside the Bite, END TURN.
+  // A desk's column under the outcome: the sources over the mana, the ink, then END TURN's shell. A phone's rail, top to
+  // bottom: the outcome, the sources and the mana, the ink, END TURN.
   const ink: Rect =
     form === "phone"
       ? { x: right0.x + pad, y: endTurn.y - pad - z.toggle, w: z.toggle, h: z.toggle }
       : { x: endTurn.x - pad - z.toggle, y: outcome.y + outcome.h + pad, w: z.toggle, h: z.toggle };
-  const bite: Rect = form === "phone" ? { x: right0.x + right0.w - pad - z.toggle, y: ink.y, w: z.toggle, h: z.toggle } : { x: ink.x, y: ink.y + z.toggle + pad, w: z.toggle, h: z.toggle };
   const sources: Rect =
     form === "phone"
       ? { x: right0.x + pad, y: outcome.y + outcome.h + pad, w: right0.w - 2 * pad, h: ink.y - pad - (outcome.y + outcome.h + pad) }
@@ -299,7 +298,6 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
     hand: { x: handX + (form === "phone" ? 6 : 0), y: bandTop + (form === "phone" ? 4 : 16), w: handW, h: z.card.h },
     endTurn,
     ink,
-    bite,
     outcome,
     bandTop,
   };
@@ -477,7 +475,7 @@ export function weightOf(enemy: string): Weight {
 /** A status's line for its tooltip: the game's own note (content statuses), else its name. */
 const statusLine = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.note ?? (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** The statuses a figure holds, each with its count (`screen.glyphs`): Grown, Dazzled, Grabbed, Bold, Inked, Away. */
+/** The statuses a figure holds, each with its count (`screen.glyphs`): Grown, Dazzled, Grabbed, Inked, Away. */
 export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];

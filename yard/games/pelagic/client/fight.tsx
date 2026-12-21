@@ -1,7 +1,7 @@
 // The fight's page (packages/shell/src/game.ts `Views.fight`; the T7 fight unit, round 1, 2026-12-20), drawn over the
 // stage the shell stands from `stage` (table.tsx `sceneOf`): the run bar; Maren's plate; each follower at its place on
 // the floor with its power, its toughness, its order and its marks; each foe's plate and its intent over its head; the
-// guards and the kin's blocks as lines; the fall; the sources and the mana; the ink, the Bite and END TURN; what the
+// guards and the kin's blocks as lines; the fall; the sources and the mana; the ink and END TURN; what the
 // turn's end will do (the outcome strip); the hand with its limit and its piles. Words at rest are few (BRIEF 5.4):
 // numbers and marks, their words in tooltips.
 //
@@ -136,14 +136,14 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 /**
  * What the page says END TURN will do (the outcome strip), each a claim the sweep holds to the step: the hunter loses
  * what the turn's end takes from it; Maren loses what passes her guards, said only where nothing else of the turn's end
- * moves her health (no Bite, no ink, nothing of the hunt's turn unknown).
+ * moves her health (no ink, nothing of the hunt's turn unknown).
  */
 export function outcomeSays(t: TurnView, hunter: number | null): { readonly hunter: Says | null; readonly maren: Says | null } {
   const o = t.outcome;
   const end = t.end.key;
   // In the spend step's door (`spend:open`) END TURN ends nothing yet: no claim.
   if (o === null || !end.startsWith("endTurn:")) return { hunter: null, maren: null };
-  const quiet = !t.bite.on && !t.ink.on && !o.maren.unknown;
+  const quiet = !t.ink.on && !o.maren.unknown;
   return {
     hunter: hunter === null ? null : { what: "hits", of: valueField.hp(FIG.foe(hunter)), n: o.hunter, on: [end] },
     maren: quiet ? { what: "hits", of: valueField.hp(FIG.hero), n: o.maren.afterBlock, on: [end] } : null,
@@ -270,7 +270,6 @@ export const TERM = {
   fall: "the-fall",
   putDown: "put-down",
   ink: "ink",
-  bite: "marens-bite",
   mana: "mana",
   source: "source",
   follower: "follower",
@@ -561,7 +560,7 @@ function SourceToken(props: { readonly card: number; readonly colours: readonly 
   );
 }
 
-/** The ink's or the Bite's toggle: a control when the module takes the change, else its state alone with why in its tooltip. */
+/** The ink's toggle: a control when the module takes the change, else its state alone with why in its tooltip. */
 function Toggle(props: { readonly control: string; readonly glyph: GlyphName; readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly title: string; readonly line: string; readonly n: number | null; readonly field: string; readonly thing: string }) {
   const tip = useTip({ title: props.title, line: props.actionKey === null && props.why !== null ? `${props.line} ${props.why}` : props.line }, { page: props.thing });
   const style: CSSProperties = { ...at(props.rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: Math.max(PHONE.text, props.rect.h * 0.28), ...(props.on ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
@@ -586,21 +585,19 @@ function Toggle(props: { readonly control: string; readonly glyph: GlyphName; re
 
 /**
  * The rest of what the turn's end will do, past the hunter's loss and the hunt's strikes on Maren (synthesis 3.2 step 5,
- * 3.4; LN2061d, LN502; the slice's p1 fixer, 2026-12-20: the strip said two numbers, and guards died, Bold rose and the
- * kin grew with no word before END TURN): the Bite's price and the ink's bill in health, the followers that die, Bold's
- * rise and what the hunt eats from the fall, each a mark and a number, in that order, only where it is not 0.
+ * 3.4; LN2061d, LN502; the slice's p1 fixer, 2026-12-20: the strip said two numbers, and guards died and the kin grew
+ * with no word before END TURN): the ink's bill in health, the followers that die and what the hunt eats from the fall,
+ * each a mark and a number, in that order, only where it is not 0.
  */
-export type OutcomeMark = { readonly glyph: GlyphName; readonly n: number; readonly part: "bite" | "bill" | "dies" | "bold" | "eats" };
+export type OutcomeMark = { readonly glyph: GlyphName; readonly n: number; readonly part: "bill" | "dies" | "eats" };
 
 export function outcomeMarks(t: TurnView, ink: InkView | null): readonly OutcomeMark[] {
   const o = t.outcome;
   if (o === null) return [];
   const bill = t.ink.on && ink !== null ? ink.next : null;
   const marks: OutcomeMark[] = [];
-  if (t.bite.on) marks.push({ glyph: "bite", n: t.bite.price, part: "bite" });
   if (bill !== null && bill.health > 0) marks.push({ glyph: "ink", n: bill.health, part: "bill" });
   if (o.dies.followers.length > 0) marks.push({ glyph: "dies", n: o.dies.followers.length, part: "dies" });
-  if (o.bold > 0) marks.push({ glyph: "bold", n: o.bold, part: "bold" });
   if (o.huntEats > 0) marks.push({ glyph: "eat", n: o.huntEats, part: "eats" });
   return marks;
 }
@@ -611,16 +608,12 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   if (o === null) return "Nothing is forecast yet.";
   const said = (part: OutcomeMark["part"], n: number): string => {
     switch (part) {
-      case "bite":
-        return `The Bite costs you ${n} health.`;
       case "bill":
         return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? ", and you draw no card" : ""}.`;
       case "dies": {
         const who = o.dies.followers.map(names);
         return `${namesSaid(who)} ${who.length === 1 ? "dies" : "die"}.`;
       }
-      case "bold":
-        return `The hunter grows bolder: Bold rises by ${n}.`;
       case "eats":
         return `The hunt eats ${n} from the fall, and each bite makes a kin bigger.`;
     }
@@ -642,8 +635,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
 
 /**
  * What the turn's end will do, before END TURN: what the hunter loses, what reaches Maren (an unknown part marked), and
- * every other cost of it (`outcomeMarks`): the Bite, the ink's bill, the followers that die, Bold's rise, the hunt's
- * meal. Its words say each.
+ * every other cost of it (`outcomeMarks`): the ink's bill, the followers that die, the hunt's meal. Its words say each.
  */
 function OutcomeStrip(props: { readonly t: TurnView | null; readonly ink: InkView | null; readonly hunter: EnemyView | null; readonly names: (id: number) => string; readonly rect: Rect; readonly size: number }) {
   const o = props.t?.outcome ?? null;
@@ -666,7 +658,7 @@ function OutcomeStrip(props: { readonly t: TurnView | null; readonly ink: InkVie
       {outcomeMarks(props.t, props.ink).map((mk) => (
         <span key={mk.part} data-outcome={mk.part} className="row" style={part}>
           <Glyph name={mk.glyph} size={g} />
-          <span>{mk.part === "bold" ? `+${mk.n}` : mk.n}</span>
+          <span>{mk.n}</span>
         </span>
       ))}
     </div>
@@ -1327,7 +1319,6 @@ export function Fight(props: Props) {
       {t !== null && !spending && (
         <>
           <Toggle control={CONTROL.ink} glyph="ink" on={t.ink.on} actionKey={legalKey(t.ink.key)} why={t.ink.why} rect={l.ink} title="Ink" line={`${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink's bill is ${ink.next.draw ? "a card and " : ""}${ink.next.health} health.`}`} n={ink?.inks ?? null} field={VALUE.inks} thing={THING.term(TERM.ink)} />
-          <Toggle control={CONTROL.bite} glyph="bite" on={t.bite.on} actionKey={legalKey(t.bite.key)} why={t.bite.why} rect={l.bite} title="Bite" line={`${termShort(TERM.bite)} This one costs you ${t.bite.price} health.`} n={t.bite.price} field={VALUE.bitePrice} thing={THING.term(TERM.bite)} />
         </>
       )}
       <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>

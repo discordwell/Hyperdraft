@@ -4,9 +4,7 @@
 //
 // What a record holds:
 //   - a fight: its key, act and tier; won, or run to the turn cap; health in and out; inks chosen and given, and the turn
-//     of the first chosen; Bites, quiet turns and quiet turns bitten (a quiet turn: Bold rises at its end, or would have
-//     with no Bite: the same end of the turn stepped again on a copy, LN2073); Bold's rises; turns among the first three
-//     with no card to play; whether a turn of the first four was short of sources (none laid, none in the hand, fewer on
+//     of the first chosen; Bites; turns among the first three with no card to play; whether a turn of the first four was short of sources (none laid, none in the hand, fewer on
 //     the floor than the turn's number); turns with a follower, and those whose orders differ from the orders the game
 //     proposed; the damage dealt to foes by each card played, at her turn's end, and in the hunt's turn (a guard's power
 //     back on a kin); the keepsakes held;
@@ -31,7 +29,7 @@ import { FALL, FALL_EV, INK, INK_EV, parsePayload, payloadText } from "../mechan
 
 export type Tier = "normal" | "elite" | "boss";
 
-/** Damage dealt to foes: by each card played (its key), at her turn's end (strikes, the Bite, the floor's own), and in the hunt's turn (guards). */
+/** Damage dealt to foes: by each card played (its key), at her turn's end (strikes and the floor's own), and in the hunt's turn (guards). */
 export type Dealt = { total: number; turnEnd: number; hunt: number; cards: Record<string, number> };
 
 export type FightRecord = {
@@ -57,12 +55,6 @@ export type FightRecord = {
   readonly given: number;
   /** The turn of the first ink chosen, or 0 for none. */
   readonly firstInkTurn: number;
-  readonly bites: number;
-  /** Turns whose end raised Bold or would have with no Bite (LN2073), and of them the turns bitten (by her or by rule). */
-  readonly quiet: number;
-  readonly quietBitten: number;
-  /** Bold's rises. */
-  readonly bold: number;
   /** Turns among the first three that began with no card she could play (F11). */
   readonly nothingEarly: number;
   /** A turn of the first four ended short of sources: none laid, none in the hand, fewer on the floor than its number (F11, LN2069). */
@@ -210,8 +202,8 @@ export class RuledBot implements Bot {
  */
 const ruledTruth = (_obs: Observation, model: ReturnType<typeof publicModel>): GameState => model.sample(0);
 
-/** The never-striking player's rule: every strike waits, and no Bite (synthesis 15.4: no strike and no damage card). */
-export const neverStrikes = (p: FallPayload): FallPayload => ({ ...p, orders: p.orders.map((o) => (o.kind === "s" ? { follower: o.follower, kind: "w" } : o)), bite: false });
+/** The never-striking player's rule: every strike waits (synthesis 15.4: no strike and no damage card). */
+export const neverStrikes = (p: FallPayload): FallPayload => ({ ...p, orders: p.orders.map((o) => (o.kind === "s" ? { follower: o.follower, kind: "w" } : o)) });
 /** The no-ink player's rule: she never chooses to ink (the first ink, where the game gives it, still comes). */
 export const noInk = (p: FallPayload): FallPayload => ({ ...p, ink: false });
 
@@ -262,10 +254,6 @@ type Track = {
   inks: number;
   given: number;
   firstInkTurn: number;
-  bites: number;
-  quiet: number;
-  quietBitten: number;
-  bold: number;
   nothingEarly: number;
   shortOfSources: boolean;
   orderTurns: number;
@@ -293,23 +281,6 @@ export function differs(game: Game, state: GameState, chosen: FallPayload): bool
   return proposed === null ? null : ordersKey(proposed.orders) !== ordersKey(chosen.orders);
 }
 
-/** Whether the same end of the turn with no Bite raises Bold: stepped again on a copy. */
-function boldWithoutBite(game: Game, state: GameState, chosen: FallPayload): boolean {
-  const r = step(game, cloneState(state), { t: "endTurn", payload: payloadText({ ...chosen, bite: false }) }, { events: true });
-  return r.ok && countSaid(flat(r.events), FALL, FALL_EV.bold) > 0;
-}
-
-/**
- * An end of the turn as LN2073 reads it: `quiet` when Bold rose at its end, `bitten` when a Bite held Bold off (hers,
- * when the same end with no Bite raises Bold; or the game's by rule under F13's byRule, whose payload holds none), and
- * `none` otherwise. `state` is the state the end was sent on, `events` what its step did.
- */
-export function quietOf(game: Game, state: GameState, chosen: FallPayload | null, events: readonly GameEvent[]): "quiet" | "bitten" | "none" {
-  if (countSaid(events, FALL, FALL_EV.bold) > 0) return "quiet";
-  if (countSaid(events, FALL, FALL_EV.bite) === 0) return "none";
-  return chosen === null || !chosen.bite || boldWithoutBite(game, state, chosen) ? "bitten" : "none";
-}
-
 /**
  * Plays one fight from `start` to its end with the seat's player, recording; returns the record and the state after. A
  * fight not over by `TURN_CAP` is counted lost and capped.
@@ -319,7 +290,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta): { read
   const { game } = seat;
   const caseId = start.screen.enc.caseId as string;
   const def = caseDef(game.content, caseId as CaseId);
-  const t: Track = { inks: 0, given: 0, firstInkTurn: 0, bites: 0, quiet: 0, quietBitten: 0, bold: 0, nothingEarly: 0, shortOfSources: false, orderTurns: 0, ordersDiffer: 0, dealt: { total: 0, turnEnd: 0, hunt: 0, cards: {} } };
+  const t: Track = { inks: 0, given: 0, firstInkTurn: 0, nothingEarly: 0, shortOfSources: false, orderTurns: 0, ordersDiffer: 0, dealt: { total: 0, turnEnd: 0, hunt: 0, cards: {} } };
   const record = (won: boolean, capped: boolean, hpEnd: number, turns: number): FightRecord => ({
     tag: meta.tag, player: seat.name, fight: fightOfCase(caseId)?.key ?? caseId, act: def.act, tier: tierOf(game, caseId), seed: meta.seed, at: meta.at ?? 0,
     won, capped, turns, hpStart: start.run.hp, hpEnd, ...t, keepsakes: (start.run.relics as readonly string[]).map(keyOf),
@@ -355,17 +326,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta): { read
     const r = step(game, state, a, { events: true });
     if (!r.ok) throw new Error(`playFight: a legal action was rejected (${legal.key})`);
     const events = flat(r.events);
-    // A Bite in an end of the turn is hers (the payload's) or the game's by rule (F13 byRule): either holds Bold off.
-    const bit = countSaid(events, FALL, FALL_EV.bite);
-    const rose = countSaid(events, FALL, FALL_EV.bold);
-    t.bites += bit;
-    t.bold += rose;
     t.given += countSaid(events, INK, INK_EV.given);
-    if (ending) {
-      const q = quietOf(game, state, chosen, events);
-      if (q !== "none") t.quiet++;
-      if (q === "bitten") t.quietBitten++;
-    }
     const split = damageSplit(r.events);
     t.dealt.total += split.own + split.hunt;
     t.dealt.hunt += split.hunt;

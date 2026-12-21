@@ -26,7 +26,7 @@ vi.mock("../mechanics/fall/rival.ts", async (actual) => ({
 
 const game = withTestFoes(fixture);
 
-/** Drift sources and Rockfish: no card that wounds a foe, so only strikes and the Bite reach the hunter. */
+/** Drift sources and Rockfish: no card that wounds a foe, so only strikes reach the hunter. */
 const PLAIN_DECK = ids([BASIC.drift, BASIC.drift, BASIC.drift, BASIC.drift, "rockfish", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"]);
 /** Four Glow sources among six Rockfish: the seven cards of turn one hold a Glow source and are never all sources. */
 const GLOW_DECK = ids([BASIC.glow, BASIC.glow, BASIC.glow, BASIC.glow, "rockfish", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"]);
@@ -218,14 +218,17 @@ function playOut(g: Game, s0: GameState): { readonly state: GameState; readonly 
 
 const mechOf = (events: readonly GameEvent[], ev: string): number => events.filter((e) => e.e === "mech" && e.by === FALL && e.ev === ev).length;
 
-describe("promise 25: every state the hunt can drive the floor into has an answer the player always holds", () => {
-  it("promise 25: a wall of six kin that block every striker: the Bite reaches the hunter, and a searching player wins", () => {
-    const s0 = edit(game, fightOf(game, testKey("wall"), PLAIN_DECK, { hp: 60 }), (es) => {
-      foeIn(es, "plain").hp = 3;
-    });
-    const { state, events } = playOut(game, s0);
-    expect(state.run.lastEncounter?.result).toBe("victory");
-    expect(mechOf(events, FALL_EV.bite)).toBeGreaterThan(0);
+describe("promise 25: every state the hunt can drive the floor into has an answer the player holds", () => {
+  it("promise 25: a wall of six kin that block every striker: strikers that kill the kin, or a card that wounds past them, and a searching player wins", () => {
+    // Morays (3/2) kill the stones (1/3) that step in front of them; Rockfish (2/2) cannot, and Nip reaches the hunter.
+    for (const [deck, ev] of [[ids([BASIC.drift, BASIC.drift, BASIC.drift, BASIC.drift, BASIC.glow, BASIC.glow, "moray", "moray", "moray", "moray", "moray", "moray"]), FALL_EV.sink], [ids([BASIC.drift, BASIC.drift, BASIC.drift, BASIC.drift, "rockfish", "rockfish", "rockfish", "rockfish", "nip", "nip"]), null]] as const) {
+      const s0 = edit(game, fightOf(game, testKey("wall"), deck, { hp: 60 }), (es) => {
+        foeIn(es, "plain").hp = 3;
+      });
+      const { state, events } = playOut(game, s0);
+      expect(state.run.lastEncounter?.result).toBe("victory");
+      if (ev !== null) expect(mechOf(events, ev)).toBeGreaterThan(0);
+    }
   });
 
   it("promise 25: a full fall under the hunter's Eat: her followers eat first, and a searching player wins", () => {
@@ -243,19 +246,6 @@ describe("promise 25: every state the hunt can drive the floor into has an answe
     expect(fallIn(game, s0).followers).toEqual([]);
     const { state } = playOut(game, s0);
     expect(state.run.lastEncounter?.result).toBe("victory");
-  });
-
-  it("promise 25: a hunter Bold three times: a strike or the Bite, and a searching player wins", () => {
-    const s0 = edit(game, fightOf(game, testKey("plain"), STARTER_DECK, { hp: 60 }), (es) => {
-      const s = fallOf(es)!;
-      s.bold = 3;
-      s.boldSum = 6;
-      changeStacks(es, { unit: "enemy", uid: foeIn(es, "plain").uid }, STATUS.bold, 6);
-      plantFry(s, 2);
-    });
-    const { state, events } = playOut(game, s0);
-    expect(state.run.lastEncounter?.result).toBe("victory");
-    expect(mechOf(events, FALL_EV.strike) + mechOf(events, FALL_EV.bite)).toBeGreaterThan(0);
   });
 });
 

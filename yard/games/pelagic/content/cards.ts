@@ -80,8 +80,9 @@ const NAMED_38: Readonly<Record<string, NamedCard>> = {
     rarity: "rare",
     line: "glow",
     data: follower(
-      body(cost(1, { glow: 2 }), 2, 3, { statics: [{ st: "shoalStrikers", power: 1 }], triggers: [{ when: "shoalStrike", least: 3, does: [fry(1)] }] }),
-      body(cost(1, { glow: 2 }), 2, 3, { statics: [{ st: "shoalStrikers", power: 1 }], triggers: [{ when: "shoalStrike", least: 3, does: [fry(1)] }, { when: "joins", does: [fry(1)] }] }),
+      // Shoal on its payoff: the owner, 2026-12-21, "At least lantern shark should have it".
+      body(cost(1, { glow: 2 }), 2, 3, { keywords: [shoal], statics: [{ st: "shoalStrikers", power: 1 }], triggers: [{ when: "shoalStrike", least: 3, does: [fry(1)] }] }),
+      body(cost(1, { glow: 2 }), 2, 3, { keywords: [shoal], statics: [{ st: "shoalStrikers", power: 1 }], triggers: [{ when: "shoalStrike", least: 3, does: [fry(1)] }, { when: "joins", does: [fry(1)] }] }),
     ),
   },
   "spawning-run": { name: "Spawning Run", rarity: "common", line: "glow", data: spell(trick(cost(1, G), [fry(2)])) },

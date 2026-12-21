@@ -1,8 +1,7 @@
 // F1's deck foe (T4 unit rival, 2026-12-19; synthesis 10, LN2081): under `tuning.mech.fall.foe` "rival" the hunter
 // plays a public hand from a deck of its own plays and four sources, lays a source a turn, and pays with the sources it
-// has laid, never with a turn count. Its rule's example is a function of the deck foe it plays, so the deliberate breaks
-// run the same example on a planted deck foe whose ramp reads the turn count, or Bold's rises (the T4 verifier's finding
-// 4: a player who kept Bold at 0 held it to its smallest strike), and see each fail.
+// has laid, never with a turn count. Its rule's example is a function of the deck foe it plays, so the deliberate break
+// runs the same example on a planted deck foe whose ramp reads the turn count, and sees it fail.
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, EncSim, EnemyUid, Game, GameState, Json, Op } from "../../../packages/core/src/index.ts";
@@ -49,7 +48,7 @@ function tuned(g: Game, fall: Partial<FallTuning>): Game {
 const game = withFights(withTestFoes(fixture));
 const rival = tuned(game, { foe: "rival" });
 
-/** Drift sources and Rockfish: nothing wounds a foe, so only strikes and the Bite reach the hunter. */
+/** Drift sources and Rockfish: nothing wounds a foe, so only strikes reach the hunter. */
 const PLAIN_DECK = ids([BASIC.drift, BASIC.drift, BASIC.drift, BASIC.drift, "rockfish", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"]);
 
 type DeckFoe = (es: EncSim, s: FallState, hunter: EnemyUid) => readonly Op[];
@@ -91,9 +90,8 @@ const shown = (g: Game, s: GameState): string | undefined => {
 // ---- the rule's example (synthesis 10, LN2081) ----------------------------------------------------------------------
 
 /**
- * Its dear cards wait on its sources, never on the turn or on Bold: against the hunter of a Strike 2 and a Strike 5, a
- * deck with no source shows the Strike 2 for twelve turns, Bold risen or not; a source drawn is laid as the next turn
- * starts, and the Strike 5 comes.
+ * Its dear cards wait on its sources, never on the turn: against the hunter of a Strike 2 and a Strike 5, a deck with
+ * no source shows the Strike 2 for twelve turns; a source drawn is laid as the next turn starts, and the Strike 5 comes.
  */
 function dearCardsWaitOnSources(deckFoe: DeckFoe): void {
   const s0 = fightOf(game, testKey("two-strikes"), PLAIN_DECK, { hp: 60 });
@@ -101,7 +99,6 @@ function dearCardsWaitOnSources(deckFoe: DeckFoe): void {
     plant(f, { deck: cards(strike(2).id, strike(5).id, strike(2).id, strike(5).id), hand: [], spent: [], playing: null, turn: 0, draws: 0, laid: 0 });
     for (let turn = 1; turn <= 12; turn++) {
       es.enc.turn = turn;
-      f.bold = turn % 3;
       expect(deckFoe(es, f, h), `turn ${turn}, no source`).toEqual(strike(2).effect);
     }
     const r = rivalOf(f)!;
@@ -113,7 +110,7 @@ function dearCardsWaitOnSources(deckFoe: DeckFoe): void {
 }
 
 describe("the deck foe pays with its sources (synthesis 10, LN2081)", () => {
-  it("its dear cards wait on its sources, never on the turn or on Bold", () => {
+  it("its dear cards wait on its sources, never on the turn", () => {
     dearCardsWaitOnSources(rivalIntents);
   });
 
@@ -121,14 +118,9 @@ describe("the deck foe pays with its sources (synthesis 10, LN2081)", () => {
     failsItsCheck(() => dearCardsWaitOnSources((es, s, h) => rivalPlay(es, s, h, () => Math.floor(es.enc.turn / 3))));
   });
 
-  it("break: paying with Bold's rises (round 1's deck foe), caught by the example 'its dear cards wait on its sources'", () => {
-    failsItsCheck(() => dearCardsWaitOnSources((es, s, h) => rivalPlay(es, s, h, () => s.bold)));
-  });
-
-  it("in play, a player who keeps Bold at 0 still meets its Strike 5 once it has laid a source", () => {
+  it("in play, a player who never strikes still meets its Strike 5 once it has laid a source", () => {
     let s = fightOf(rival, testKey("two-strikes"), PLAIN_DECK, { hp: 60 });
     const seen: string[] = [];
-    // No follower of hers could strike, so Bold cannot rise, whatever the turn.
     for (let turn = 1; turn <= 8; turn++) {
       const laid = rivalOf(fallIn(rival, s))?.laid ?? 0;
       const play = shown(rival, s)!;
@@ -136,7 +128,6 @@ describe("the deck foe pays with its sources (synthesis 10, LN2081)", () => {
       seen.push(play);
       s = endTurn(rival, s, "").state;
     }
-    expect(fallIn(rival, s).bold).toBe(0);
     expect(seen).toContain(strike(5).id);
   });
 });
@@ -191,7 +182,6 @@ describe("the deck foe's deck and hand", () => {
       const whole = [...rivalDeck(patternOf("rival-three"))].sort();
       for (let turn = 1; turn <= 20; turn++) {
         es.enc.turn = turn;
-        f.bold = turn % 3;
         f.fall = turn % 2 === 0 ? 3 : 0;
         const play = rivalIntents(es, f, h);
         const r = rivalOf(f)!;

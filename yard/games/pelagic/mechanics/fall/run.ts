@@ -1,6 +1,6 @@
 // The fall between fights (T4 unit fall-run; the architect's headers, 2026-12-19; 6.1 `run`, story 7.6, promises 18 and
 // 30). The run state is the kit alone (`FallRun`): pieces the Unknowns' ways bring, in the order brought, standing on
-// her side as a fight opens (`initFall`). Nothing of a fight's floor, fall, grown bodies, Bold or inks is carried
+// her side as a fight opens (`initFall`). Nothing of a fight's floor, fall, grown bodies or inks is carried
 // (promise 18). `close` pays the fight's deeds done (12; `deedPays` each, in catch, the run's gold). No `pays`: a deed is
 // paid only when done, so it is no fixed pay of a case.
 //
@@ -107,7 +107,7 @@ export function deedsDone(es: EncSim, s: FallState | null): readonly FightDeed[]
 
 /**
  * As a fight closes: each deed done pays `deedPays` catch (the run's gold), and the kit gains what the fight brings.
- * Nothing reads the fight's length, its floor, its fall, its grown bodies, Bold or the inks (promise 18): the run state
+ * Nothing reads the fight's length, its floor, its fall, its grown bodies or the inks (promise 18): the run state
  * is the kit alone.
  */
 export function fallRunClose(es: EncSim, s: FallState | null, r: FallRun): FallRun {

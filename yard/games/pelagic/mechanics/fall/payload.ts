@@ -1,19 +1,18 @@
 // The end of the turn's payloads (T4 unit fall-round; 6.1 `endTurn`, promises 4, 5, 9, 14). The payload is types.ts
 // `FallPayload`, written by `payloadText` and read by `parsePayload`; nothing else writes or reads its form.
 //
-// - `none`: "", every follower waits, no ink, no bite, no spend; the round takes it in every state;
+// - `none`: "", every follower waits, no ink, no spend; the round takes it in every state;
 // - `menu`: the proposed orders (strike with what lives through its block and has power, tend with a powerless tender,
-//   eat with the rest while the fall lasts, the free followers spread over the shown strikes) with ink and with the Bite, then each other order plan, then `none`;
+//   eat with the rest while the fall lasts, the free followers spread over the shown strikes) with ink, then each other order plan, then `none`;
 //   each names the newest in `;spend:` while the hand is over its limit;
 // - `problem`: a follower not on the floor; a new follower set to strike, eat or tend; a tend without Tend; a guard
 //   naming no strike, or one the hunt does not show; an Eat on a fall that is empty when that eater eats; an ink the
-//   ink refuses (`inkRefused` in ink/bill.ts, read, never run); a Bite at its price or less of her health, or under
-//   F13's `byRule` arm; a spend naming a card not in the hand, twice, or more than the extra; each in words;
+//   ink refuses (`inkRefused` in ink/bill.ts, read, never run); a spend naming a card not in the hand, twice, or more than the extra; each in words;
 // - `cards`: the uids the payload spends; `read`: a typed turn (in `name`'s words, the payload's own form, or "end
 //   turn"); `forecast`: the cards the turn's end fires (each follower's `strikes`, `eats`, `turnEnd` and `shoalStrike`
 //   triggers, by its card), by running the round on the copy core gives;
-// - `search.seeds`: "" and the order plans (six order plans by four guard plans), each with ink off and on and the
-//   Bite off and on where she may take them, naming no spend, each one `problem` takes;
+// - `search.seeds`: "" and the order plans (six order plans by four guard plans), each with ink off and on where she
+//   may take it, naming no spend, each one `problem` takes;
 // - `search.grow`: one more order, given to any follower the payload leaves waiting, in every place (any follower,
 //   whatever its number), or one more flag: the X4-contract's "growth in every order" for orders. No `reorder`.
 
@@ -27,9 +26,9 @@ import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { shownStrikes } from "./block.ts";
 import { idOf } from "./data.ts";
-import { powerOf, sizeOf, theHunter } from "./floor.ts";
+import { gulpOf, powerOf, sizeOf, theHunter } from "./floor.ts";
 import { handExtra } from "./hand.ts";
-import { bitePrice, blockHits, byJoined, fallTurnEnd, firesOf, followerById, keepsake, keepsakeN, keywordN, kinBlocks, toughLeft } from "./round.ts";
+import { blockHits, byJoined, fallTurnEnd, firesOf, followerById, keepsakeN, keywordN, kinBlocks, toughLeft } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 const NONE = "";
@@ -76,7 +75,7 @@ function orderPlans(fl: Floor): Plan[] {
   const eatFirst = new Map<number, Order>();
   eatWhileFood(fl, ready, "s", eatFirst);
   const gorge = new Map<number, Order>();
-  const gulpers = ready.filter((f) => keywordN(game, f, "gulp") > 0);
+  const gulpers = ready.filter((f) => gulpOf(es, f) > 0);
   for (const f of gulpers) gorge.set(f.id, order(f, "s"));
   eatWhileFood(fl, ready.filter((f) => !gorge.has(f.id)), "s", gorge);
   const tend = new Map(ready.map((f) => [f.id, order(f, keywordN(game, f, "tend") > 0 ? "t" : "s")]));
@@ -117,14 +116,12 @@ function guardPlans(fl: Floor, plan: Plan): Plan[] {
   return [plan, wall, spreadOut, all];
 }
 
-const asPayload = (plan: Plan, ink = false, bite = false): FallPayload => ({ orders: [...plan.values()], ink, bite, spend: [] });
+const asPayload = (plan: Plan, ink = false): FallPayload => ({ orders: [...plan.values()], ink, spend: [] });
 
-/** Whether a payload's ink and Bite flags change anything now: the first ink of a fight is given (5), the Bite needs a hunter. */
-function flagsOpen(es: EncSim, s: FallState): { readonly ink: boolean; readonly bite: boolean } {
+/** Whether a payload's ink flag changes anything now: the first ink of a fight is given (5). */
+function inkOpen(es: EncSim): boolean {
   const ink = inkOf(es);
-  const given = ink !== null && inkGiven(es, ink);
-  const bite = fallTuning(es.game).bite.form !== "byRule" && theHunter(es) !== null && es.run.hp > bitePrice(es.game, s);
-  return { ink: ink !== null && !given, bite };
+  return ink !== null && !inkGiven(es, ink);
 }
 
 /** The distinct payloads of these, in order, that `problem` takes. */
@@ -141,11 +138,9 @@ function seedsOf(es: EncSim): readonly string[] {
   const s = fallOf(es);
   if (s === null) return [NONE];
   const fl = floorOf(es, s);
-  const open = flagsOpen(es, s);
+  const open = inkOpen(es);
   const out: FallPayload[] = [asPayload(new Map())];
-  for (const o of orderPlans(fl))
-    for (const plan of guardPlans(fl, o))
-      for (const ink of open.ink ? [false, true] : [false]) for (const bite of open.bite ? [false, true] : [false]) out.push(asPayload(plan, ink, bite));
+  for (const o of orderPlans(fl)) for (const plan of guardPlans(fl, o)) for (const ink of open ? [false, true] : [false]) out.push(asPayload(plan, ink));
   return taken(es, out);
 }
 
@@ -161,12 +156,10 @@ function menuOf(es: EncSim): readonly string[] {
   const s = fallOf(es);
   if (s === null) return [NONE];
   const fl = floorOf(es, s);
-  const open = flagsOpen(es, s);
   const orders = orderPlans(fl);
   const proposed = guardPlans(fl, orders[0]!)[2]!;
   const listed: FallPayload[] = [asPayload(proposed)];
-  if (open.ink) listed.push(asPayload(proposed, true));
-  if (open.bite) listed.push(asPayload(proposed, false, true));
+  if (inkOpen(es)) listed.push(asPayload(proposed, true));
   for (const o of orders.slice(1)) listed.push(asPayload(guardPlans(fl, o)[2]!));
   listed.push(asPayload(guardPlans(fl, orders[orders.length - 1]!)[3]!), asPayload(new Map()));
   return taken(es, listed).map((p) => withSpend(es, p));
@@ -190,9 +183,7 @@ function growOf(es: EncSim, payload: string): readonly string[] {
     }
     for (const ref of refs) add(order(f, "g", ref));
   }
-  const open = flagsOpen(es, s);
-  if (open.ink && !p.ink) out.push({ ...p, ink: true });
-  if (open.bite && !p.bite) out.push({ ...p, bite: true });
+  if (inkOpen(es) && !p.ink) out.push({ ...p, ink: true });
   return taken(es, out).filter((x) => x !== payload);
 }
 
@@ -220,24 +211,14 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (o.kind === "t" && keywordN(game, f, "tend") === 0) return `${who} has no Tend to tend with.`;
   }
   const t = fallTuning(game);
-  const hollow = keepsake(es, "hollowStone");
   let food = s.fall;
   for (const f of byJoined(s.followers)) {
-    const kind = p.orders.find((o) => o.follower === f.id)?.kind;
-    if (kind === "e") {
-      if (food <= 0) return `The fall will be empty when ${followerName(game, f)} ${f.id} eats.`;
-      food -= Math.min(t.eat + keepsakeN(es, "eatMore"), food);
-    } else if (kind === "g" && hollow !== undefined) food -= Math.min(hollow.eat, food);
+    if (p.orders.find((o) => o.follower === f.id)?.kind !== "e") continue;
+    if (food <= 0) return `The fall will be empty when ${followerName(game, f)} ${f.id} eats.`;
+    food -= Math.min(t.eat + keepsakeN(es, "eatMore"), food);
   }
-  if (p.bite) {
-    if (t.bite.form === "byRule") return "The game bites by rule in this fight: there is no Bite to choose.";
-    if (theHunter(es) === null) return "No hunter stands to bite.";
-    const price = bitePrice(game, s);
-    if (es.run.hp <= price) return `Your Bite costs ${price} health and you have ${es.run.hp}: you may bite only while your health is above its price.`;
-  }
-  // The Bite is paid before the ink is weighed as the turn ends (round.ts), so an ink beside it is weighed after its price.
   if (p.ink && inkOf(es) !== null) {
-    const why = inkRefused(game, es, p.bite ? bitePrice(game, s) : 0);
+    const why = inkRefused(game, es);
     if (why !== null) return why;
   }
   if (p.spend.length > 0) {
@@ -268,7 +249,6 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
   const orders = [...p.orders].sort((a, b) => a.follower - b.follower).map((o) => `${who(o.follower)} ${verb[o.kind]}${o.guards === undefined ? "" : ` ${strike(o.guards)}`}`);
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
   if (p.ink) parts.push("ink");
-  if (p.bite) parts.push(s === null || fight === undefined ? "bite" : `bite (${bitePrice(fight.game, s)} health)`);
   if (p.spend.length > 0) parts.push(`spend ${p.spend.map((u) => card(u as CardUid)).join(", ")}`);
   return `End turn: ${parts.join("; ")}`;
 }
@@ -277,7 +257,7 @@ const VERBS: Readonly<Record<string, Order["kind"]>> = { strikes: "s", guards: "
 
 /**
  * A turn typed in `name`'s words, as the screen or the check names it ("End turn: Bosun 1 guards Squid 3's strike,
- * follower 2 strikes; ink; bite (4 health); spend Nip #7"): each order by the follower's number before its verb, a
+ * follower 2 strikes; ink; spend Nip #7"): each order by the follower's number before its verb, a
  * guard's strike by the foe's number or the hunter's, and each spent card as the screen names it. Null when the text
  * is not in those words; refused when it names a card that is not one.
  */
@@ -302,11 +282,9 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
       orders.push({ follower, kind, guards: at[1] !== undefined ? "h" : Number(at[2]) });
     }
   let ink = false;
-  let bite = false;
   let spend: number[] = [];
   for (const part of rest) {
     if (/^ink$/i.test(part)) ink = true;
-    else if (/^bite(?: \(\d+ health\))?$/i.test(part)) bite = true;
     else {
       const sp = /^spend (.+)$/i.exec(part);
       if (sp === null) return null;
@@ -317,7 +295,7 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
       }
     }
   }
-  return { orders, ink, bite, spend };
+  return { orders, ink, spend };
 }
 
 function readTyped(typed: string, card: (named: string) => CardUid | null): string | { readonly refused: string } | null {

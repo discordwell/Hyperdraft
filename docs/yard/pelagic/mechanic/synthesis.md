@@ -37,10 +37,8 @@ in the hunt's turn is halved. The bill comes at her next turn's start and rises 
 that turn, and 2 health for each ink before this one. The first ink of each fight is given: the game inks for her as
 her first turn ends. Her choice starts at the second. Her own cards count the inks of the fight and pay more for each.
 
-**What stops a wait.** Bold: when Maren's turn costs the hunter no health though a follower that could have struck did
-not eat, the hunter's strikes grow, by 1 the first time, 2 the second, 3 the third, and from then on they carry
-Through. And Maren's Bite, always held: her health for 1 of the hunter's, past every kin, at 2 the first time in a
-fight and 1 more each time after.
+**What stops a wait.** A fight that runs long: from turn 20 the hunter's strikes go Through and grow 1 as each of
+Maren's turns starts (3.4). Bold and Maren's Bite, the round 1 and 2 answers, are removed (the owner, 2026-12-21).
 
 **Routes.** Shoal (Glow: many small strikers that count each other), Gorge (Drift: Gulp followers and the food made for
 them), Vent (Heat: the fall turned into damage on the hunter). Ink is Maren's own package; it is not yet a route
@@ -141,10 +139,10 @@ sources, they go back and six more are drawn, once, free, and the screen says "d
    at most six followers a side: a seventh of Maren's cannot be played, and a fry that would join a full floor does
    not. Laying a Glow source or playing a Glow card makes the floor glow for the round; the Glow source's line says so.
 5. **Orders.** Give each ready follower one order: **strike**, **guard** (one shown strike), **eat**, **tend** (a
-   follower with Tend) or **wait**. Choose whether Maren **inks** and whether she **bites**. The game proposes orders,
+   follower with Tend) or **wait**. Choose whether Maren **inks**. The game proposes orders,
    marks each (3.1), and draws each guard's line and each block the kin will make. Before End turn the screen shows the
    round's outcome (6.1 `endTurn`): what each eater will eat, the blocks, what dies, the damage to the hunter, what
-   reaches Maren, Bold's rise and its cause, Beckon's pull, what the hunt's Eat will take, and the bill.
+   reaches Maren, Beckon's pull, what the hunt's Eat will take, and the bill.
 6. **End the turn.** First **the hand**: above eight cards (seven from Act 3, Maren's arms), a spend step opens once
    End turn is pressed. The hand marks the newest; she picks others if she will and confirms. The extra are spent, the
    ones picked and then the newest. The hand's limit is shown beside the hand, and a line says so when it falls to
@@ -153,20 +151,19 @@ sources, they go back and six more are drawn, once, free, and the screen says "d
    - **a. Eating.** Eaters eat in the order they joined; each takes up to 2 from the fall and rests. Food this round
      makes later (deaths at c, Tend at d) is not there yet. A follower with **Gulp N** eats up to N as it strikes and
      does not rest for it. Each bite is +1/+1 until the fight ends (**grown**).
-   - **b. Maren's Bite**, if chosen: she loses its price (2, and 1 more for each Bite before this one this fight), the
-     hunter loses 1, past every kin. **Ink**, if chosen; on the first turn of a fight it is given.
+   - **b. Ink**, if chosen; on the first turn of a fight it is given.
    - **c. Strikes.** Each ready kin blocks by the shown rule (3.3). A blocked striker and its kin deal damage to each
      other. A striker nobody blocks wounds the hunter. A striker with Through that kills its blocker carries the rest
      to the hunter. What dies sinks.
    - **d. The floor's own.** Tenders put their Tend into the fall and rest. Cards that say "at the end of your turn"
      act (the Vent Keeper; a Lantern Shark's fry joins).
-   - **e. Bold** is read (3.4).
    - **f. The hunt's turn.** Its kin stand ready. The hunter, then each kin from the left, does what it showed. A strike
      meets the followers set to guard it: it deals its damage to them, smallest first (by size, 13), killing what it
      can, and each guard deals its power back to a kin that struck it. A guard never wounds the hunter. A strike nobody
      guards hits Maren; on an inked turn, what reaches her is halved, rounded down. An Eat takes from the fall: a kin
      grows +1/+1 a bite, and the hunter's strikes grow 1 a bite (its Grown). Nothing heals. A Call brings one kin (at
-     most six stand). A Grow adds to the hunter's Grown: every later strike is bigger.
+     most six stand). A Grow adds to the hunter's Grown: every later strike is bigger. From turn 20 the hunter's Grown
+     rises 1 as each of her turns starts, and its strikes go Through (3.4).
 7. **The end.** The hunter at 0: the hunt breaks, the kin flee, the fight is won, whatever wounded it. Maren at 0: the
    run is over.
 
@@ -177,21 +174,44 @@ the striker it can kill. Failing that, a kin that shows Guard, or that stings, s
 kin that is Dazzled or Grabbed does not block. The rule is fixed and its blocks are drawn as red bars before the turn
 ends, so the player plans against it.
 
-### 3.4 Bold and Maren's Bite: what a wait costs, and the answer always held
+### 3.4 What a wait costs: a fight that runs long
 
-**Bold.** At step 6e: if the hunter lost no health in your turn, and you had a follower that could have struck (it
-joined before this turn) and did not eat, the hunter grows bolder. The first time its strikes grow by 1, the second by 2, the third by
-3, for the rest of the fight, and a Bold hunter's strikes carry Through. Eating everything is no wait: it spends the
-fall. Guarding, tending or waiting with a follower that could have struck is. So is striking into kin that block every
-striker: a turn of strikes that leaves the hunter whole raises Bold (F2). The screen says it before End turn (the
-preview shows Bold's rise and its cause) and after (a line names the cause). Bold fires on what the player did, never
-on a turn number (L75), and asks nothing on the turns a new gang cannot yet strike (LN319).
+**Bold is removed** (the owner, 2026-12-21, after playing: "IMO remove it enitrely"). It read the turn's outcome (a
+turn that cost the hunter no health while a follower that could strike did not eat) and grew the hunter's strikes by
+one more each time, with Through. He found its words confusing, its Through too punishing once met, and the Bite
+(below) a second mechanic made only to soften it; a fish strong enough to tank the hunter's hits is on its way to
+winning. Its status, its count, its preview and after-lines, its term and its rule are gone, and so are F3 `bold` and
+F13's `byRule` arm.
 
-**Maren's Bite.** At any turn's end: her health for 1 of the hunter's, past every kin. It costs 2 the first time in a
-fight and 1 more each time after (2, 3, 4 ...), and she may bite while her health is above its price. It holds Bold
-off for that turn (the hunter lost health), it reaches a hunter behind a wall of kin, and it ends a fight that nothing
-else can. Its rising price is why a strong player sometimes takes Bold instead (15.6); at a flat 2 it was taken on
-nearly every quiet turn, so Bold was a tax and not a choice (LN319).
+**What replaced it** (measured by the rules unit, 2026-12-21; the numbers are in its report,
+`hd-scratch/pelagic-play/rules.md`). With Bold gone and nothing in its place, a fight can be waited out: the
+never-striking player of 15.4 (strikes made waits, no Bite, no card that wounds) reached the turn cap of 40, alive, in
+25 of 40 single Hard fights with the starter (none of 240 with Bold), and the searching player itself held three of
+four starter fights against the One That Hasn't Eaten to the cap. So the owner's own spitball is built ("Maybe after N
+turns fish start scaling?"):
+
+- **From turn 20, the hunter's strikes go Through and grow 1 as each of Maren's turns starts** (`late` in the fall's
+  tuning). The growth is the hunter's Grown, so every strike it shows is the strike that comes, as with a Grow. It
+  lasts only the fight, reads nothing she did, and needs no other rule to soften it. The growth alone did not end a
+  fight held by one fresh guard set against each strike (a guard stops all of a strike without Through): the searching
+  player held two of four starter fights against the One That Hasn't Eaten to the cap that way, so the strikes go
+  Through from the same turn. The intent shows the grown number; Through by this rule shows in the rule, the Grown
+  status and the preview's line of what reaches her, not on the strike's chip (core's intent reads an attack's own
+  words).
+- **Turn 20 is past every fight played to win.** The expert's won fights in whole Hard runs end by turn 18 (p99 12);
+  a fight that is still going at turn 20 is one held without striking, and from then the hunt's pressure rises until
+  it ends.
+- **The cost of the turn number** (L75: "no rule fires on an announced turn"): this is a rule on an announced turn,
+  the owner's spitball against his earlier row. It is built because he named it after play; the row is the thing that
+  would overrule it, with a rule that reads what she did in its place (Bold was that rule).
+
+**Maren's Bite is removed too** (the rules unit's measure, 2026-12-21). It was her health for 1 of the hunter's, past
+every kin, kept to hold Bold off and to reach a hunter behind a wall of kin. With Bold gone the expert's Hard runs do
+not need it: 49 of 60 won with it and 49 of 60 without, on the same seeds, with no fight at the turn cap either way; it
+was taken 0.13 times a fight. A wall of kin that blocks every striker is met by strikers that kill the kin and by
+the cards that wound past them (Nip, Jet, Spout, Vent), and no wall lasts past turn 20's growth. What would overrule:
+a fight the harness's players find in which kin block every striker and no card in the deck reaches the hunter
+(LN154); the Bite or a card in the starter is then the answer to hold.
 
 ### 3.5 What of Magic's fight is kept, and what is changed (LN2028)
 
@@ -205,7 +225,7 @@ nearly every quiet turn, so Bold was a tax and not a choice (LN319).
 | A hand kept between turns | kept, by core's `pocket` keyword on every card | LN2057a: the turn is not Slay the Spire's |
 | Attackers chosen, blockers chosen by the defender | your strikers are yours; the hunt blocks by a shown rule; your guards are named on your turn against shown strikes | core none. Choosing blocks inside the foe's turn is a large core change (engine-costs K4b) |
 | Several blockers on one attacker | kept for your guards | `beforeBlock` sends each hit to its guards |
-| A blocker deals its damage to the attacker | a guard deals its power to a kin that struck it, and nothing to the hunter | LN141: a wall is not paid; the hunter is wounded by strikes, cards and the Bite |
+| A blocker deals its damage to the attacker | a guard deals its power to a kin that struck it, and nothing to the hunter | LN141: a wall is not paid; the hunter is wounded by strikes and cards |
 | Damage both ways, gone at the turn's end | kept for followers and kin; the hunter's wounds stay | the hunter is the hunt's life |
 | "Until end of turn" ends before the other side acts | "this round" lasts through the hunt's turn | the hunt acts after her, and her answers are played before it (F3) |
 | Instants and the stack | dropped; one armed answer (Jet Away) | a screen with no second person cannot make priority plain (LN2028) |
@@ -277,7 +297,7 @@ is inked, the bill owed. Its effects land on the chassis's own paths:
   L62 in the middle of a fight (`yard/games/pelagic/test/mechanic-contract.test.ts` plays it on core);
 - its count where both modules and the screen can read it: a chassis status on Maren, **Inked**, one stack an ink,
   dropped when the fight ends. The fall's cards that read inks read that status. `ink` never calls a member of `fall`
-  and never writes the fall, a grown count, a follower, an order or Bold;
+  and never writes the fall, a grown count, a follower or an order;
 - Squirt's hits on kin are `dealHit` on chassis foes. A kin that dies of one sinks because `fall` reads what died at its
   own next member call; `ink` puts nothing into the fall;
 - no path of `ink`'s wounds the hunter. Core wins a fight only when no foe stands, so a hunter felled outside `fall`
@@ -293,7 +313,7 @@ turn starts with `ink` then `fall`; a turn ends with `fall` then `ink`, which he
 
 **Where things live.** The hunter and each kin are chassis foes with intents. A hunt's case holds no step in its beats
 (core X4b): it is won when no foe stands, so `fall` makes the kin flee as the hunter falls. Followers, sources, mana,
-the fall, grown counts, Away and Bold are `fall`'s state. A follower's card is `standing` in the exhausted pile while
+the fall, grown counts and Away are `fall`'s state. A follower's card is `standing` in the exhausted pile while
 its figure is on the floor and goes to the spent pile when it dies. A laid source's card goes to the exhausted pile by
 core's `toExhausted` and stands there while the source is on the floor, so an empty deck, which takes back only the
 spent pile, never deals it again. The hand is kept by core's `pocket` keyword: every Pelagic card carries it on both
@@ -309,7 +329,7 @@ before it does anything else. `Tuning.playedStaysOut` is not used. A card's aim 
 helps one picks by a rule on its face ("your biggest follower").
 
 **The payload.** One string for the turn's end: each ready follower's order, then the flags. Its form:
-`<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink` and `;bite` when chosen, then `;spend:` and the hand cards
+`<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink` when chosen, then `;spend:` and the hand cards
 she picks in the spend step, joined by dots. Example: `3:s,5:g>h,6:e;ink;spend:12.17`. A follower not named waits. A
 hand above its limit spends the newest for any extra card the payload does not name.
 
@@ -318,33 +338,33 @@ hand above its limit spends the newest for any extra card the payload does not n
 | Member | What it does |
 |---|---|
 | `id`, `role` | `"fall"`, `"defining"` |
-| `secondWay` | `false`: the fight ends when the hunter falls and the kin flee, and no wave comes again (core `waves.ts`). The Bite ends a fight by the same way, the hunter's health |
-| `writes` | `["fall", "hand"]`, and the chassis through core's verbs only: `addEnemy` (a Call), `healEnemy` (a kin's damage wearing off), `dealHit`, `loseHp` (Maren's Bite), `defeatEnemies` (the kin flee), statuses, `toDiscard` (the hand's extra), `toExhausted` (a laid source) |
-| `tuning`, `rules` | the numbers of sections 3 and 4 (the floor's six, the Bite's price and its rise, Bold's steps, what a death leaves); the rule lines the wiki and the text game print |
+| `secondWay` | `false`: the fight ends when the hunter falls and the kin flee, and no wave comes again (core `waves.ts`) |
+| `writes` | `["fall", "hand"]`, and the chassis through core's verbs only: `addEnemy` (a Call), `healEnemy` (a kin's damage wearing off), `dealHit`, `defeatEnemies` (the kin flee), statuses, `toDiscard` (the hand's extra), `toExhausted` (a laid source) |
+| `tuning`, `rules` | the numbers of sections 3 and 4 (the floor's six, what a death leaves, the turn a fight runs long from); the rule lines the wiki and the text game print |
 | `check` | a pack's cards name only known orders and keywords; every card carries `pocket` on both faces; a hunt has one hunter |
 | `init` | the fall at 0, or the case's (the whale: 20); followers none, or the kit up to six; sources none; the six cards and the one free redeal, by returning the six to the draw pile with core's verbs and the fight's keyed shuffle |
 | `run` | none of its own; the deck's sources are the run's cards |
 | `hub` | the Gang page: add a basic source, remove one, press the button (6.3, `T3-settings`); `worth` in health a fight; `leave` |
-| `hooks.turnStart` | Away and Glowing end; followers ready and no longer new; kin's damage worn off (`healEnemy`); mana from sources; the hunt's intents drawn, an Eat over an empty fall skipped |
+| `hooks.turnStart` | Away and Glowing end; followers ready and no longer new; kin's damage worn off (`healEnemy`); mana from sources; from turn 20 the hunter's Grown rises 1 (3.4); the hunt's intents drawn, an Eat over an empty fall skipped |
 | `hooks.afterDraw` | nothing in the first pool |
-| `hooks.turnEnd(payload)` | first the hand: above eight cards, or seven when `run.act` is 3 or more, the extra go to the spent pile by `toDiscard`, the payload's `;spend:` cards and then the newest. Then steps 6a to 6e: eating, Maren's Bite, strikes and the kin's blocks, tending, end-of-turn cards, Bold. It emits each as an event with its `about` |
+| `hooks.turnEnd(payload)` | first the hand: above eight cards, or seven when `run.act` is 3 or more, the extra go to the spent pile by `toDiscard`, the payload's `;spend:` cards and then the newest. Then steps 6a to 6d: eating, strikes and the kin's blocks, tending, end-of-turn cards. It emits each as an event with its `about` |
 | `canPlay` | a second source in a turn; a cost the mana cannot pay, with the colour short; Gobble with an empty fall; a follower with six of hers on the floor |
 | `cardOp` | every card's play, which first pays its cost from the mana; sources laid (the card to the exhausted pile); followers joined; every trick of 8.1 that touches the floor, the fall or a follower; Black Water, Out of the Cloud and Long Jet, which read the Inked status; Jet Away (Away). Every hit a card deals to a foe goes through it, so a death sinks at once, and when the hunter falls the kin flee in the same call (`defeatEnemies` with `"fled"`); `text` for each |
 | `enemyOp` | Eat (`{ op: "mech", id: "fall", ev: "eat", n }`), Call, Grow (adds to the hunter's Grown), Guard |
-| `beforeBlock` | sends a foe's strike to the followers set to guard it, smallest first; Through and a Bold hunter pass the rest; Gape; Shell lowers what a follower takes; Away stops one hit. It lowers and routes; it never raises. No member of `ink` runs it (5) |
+| `beforeBlock` | sends a foe's strike to the followers set to guard it, smallest first; Through passes the rest; Gape; Shell lowers what a follower takes; Away stops one hit. It lowers and routes; it never raises. No member of `ink` runs it (5) |
 | `draw` | 1 a turn; 6 before the first |
 | `intentHidden` | a dark hunter's strike while the floor is not Glowing |
-| `endTurn` | `menu`: the proposed orders and their near kin, each naming the newest in `;spend:` while the hand is above its limit; `problem`: a new follower set to strike, a guard set against no strike, an Eat on a fall that will be empty when that eater eats at 6a, an ink whose bill the shown numbers leave her unable to pay, a bite at its price or less, a spend that names a card not in the hand or more cards than the extra, each in words; `name`; `cards`: the cards a payload spends, so the hand marks them in the spend step; `read` (a typed turn); `forecast`: the cards the payload fires (core's `PayloadFire`), no more; `search.seeds`: six order plans by four guard plans, each with ink off and on and the bite off and on, naming no spend, so the newest go; `search.grow`: one order changed at a time, in every place; `search.reorder`: none. The preview is core's `endTurnPlan`: the events `fall` emits for the turn's end, each with its `about` (each eater's bites, the blocks, what dies, the damage to the hunter, Bold's rise and its cause, Beckon's pull, the hunt's Eat take), what reaches Maren past Block, and the bill |
+| `endTurn` | `menu`: the proposed orders and their near kin, each naming the newest in `;spend:` while the hand is above its limit; `problem`: a new follower set to strike, a guard set against no strike, an Eat on a fall that will be empty when that eater eats at 6a, an ink whose bill the shown numbers leave her unable to pay, a spend that names a card not in the hand or more cards than the extra, each in words; `name`; `cards`: the cards a payload spends, so the hand marks them in the spend step; `read` (a typed turn); `forecast`: the cards the payload fires (core's `PayloadFire`), no more; `search.seeds`: six order plans by four guard plans, each with ink off and on, naming no spend, so the newest go; `search.grow`: one order changed at a time, in every place; `search.reorder`: none. The preview is core's `endTurnPlan`: the events `fall` emits for the turn's end, each with its `about` (each eater's bites, the blocks, what dies, the damage to the hunter, Beckon's pull, the hunt's Eat take), what reaches Maren past Block, and the bill |
 | `progress` | the hunter's health lost, as a share: it never falls, since nothing heals |
-| `value` | in health: the hunter's health left, kin power, each follower's power and toughness over the turns the hunt has left, the fall by who eats next, Bold; `runWorth` for a card by its colours against the deck's sources |
+| `value` | in health: the hunter's health left, kin power, each follower's power and toughness over the turns the hunt has left, the fall by who eats next; `runWorth` for a card by its colours against the deck's sources |
 | `cardText`, `tierWord` | every card's words from its pack data, so core's "Pocket." is never printed; a practised card's own words (11.6); the tier word "practised" |
 | `scales` | section 14.6 |
 | `standing` | each follower's card and each laid source's card |
 | `fellToWin` | the hunter |
 | `atZero` | not set: a kin or the hunter at 0 is removed by core's `settle`; a kin sinks at `fall`'s next member call; the hunter at 0 wins once the kin flee |
 | `coming`, `cleared` | `coming`: a Call's kin named before it joins; `cleared`: not set, since nothing holds a clear room open |
-| `counts` | section 14.4, each with `read`, `set`, `says` and claims: mana, the fall, grown, put down by you this turn, Bold |
-| `observe` | what the screen draws, in `mech.fall`: each follower with its printed and grown numbers, new, rested and its order; the floor's six places a side; sources by colour, spent and unspent; mana; the fall; put down this turn; Bold; Glowing; Away; the hand's limit |
+| `counts` | section 14.4, each with `read`, `set`, `says` and claims: mana, the fall, grown, put down by you this turn |
+| `observe` | what the screen draws, in `mech.fall`: each follower with its printed and grown numbers, new, rested and its order; the floor's six places a side; sources by colour, spent and unspent; mana; the fall; put down this turn; Glowing; Away; the hand's limit |
 | `narrate`, `tell` | the text game's lines for that view, and a line for each event of the round ("Lanternfish eats 2 and is 3/3") |
 | `amountNow`, `relicWorth`, `cardWorth`, `cause` | a card's number as it stands now (a Vent with 3 in the fall reads "12"); a keepsake's and a card's worth to the run policy; the cause of a loss in words ("three strikes reached you unguarded") |
 
@@ -404,7 +424,7 @@ the story's asks for the Unknowns and the map, kept apart from this pick.
 3. That a kin's death by a card or by Squirt reaches the fall before the next thing reads it: `fall` reconciles the
    dead at its next member call. No member of `ink` runs one of `fall`'s (5), so the reconciling never runs inside
    L62's comparison.
-4. That a status with behaviour `hitBonus` on the hunter carries its Grown and Bold, so a shown intent reads the real
+4. That a status with behaviour `hitBonus` on the hunter carries its Grown, so a shown intent reads the real
    number, and `beforeBlock` never raises a hit.
 5. That the routes reading and the contract check's hub walk pass with `measures` declared (LN2067) and the run's asks
    open, or name what stands in.
@@ -435,7 +455,7 @@ sections 15.3 and 15.6.
 
 | Line (colour) | Scaler | What it counts | What the player arranges | Read in 15.6 (round 2's rules) |
 |---|---|---|---|---|
-| **Shoal** (Glow) | Lantern Shark | Shoal followers striking together | many small Shoal bodies on the floor at once, alive through the kin's blocks; Spawning Run; Dazzle to get them past | a route: 3.55 and 3.71 with partners, 1.49 and 1.53 alone three times, 1.29 and 1.33 among random cards |
+| **Shoal** (Glow) | Lantern Shark | Shoal strikers | many small Shoal bodies on the floor at once, alive through the kin's blocks; Spawning Run; Dazzle to get them past | a route: 3.55 and 3.71 with partners, 1.49 and 1.53 alone three times, 1.29 and 1.33 among random cards |
 | **Gorge** (Drift) | Pelican Eel | bites its Gulp followers eat | Gulp strikers (Sea Cucumber, Brittle Star, Glass Shrimp) and food made for them (Settle, Sea Lily's Tend, Grenadier's Rich, bodies it means to lose) | weak: 1.57 and 1.58 with partners against 1.54 and 1.58 for the partners alone. It no longer pays for what every deck does (alone 1.16 and 1.07; round 1's Eel 1.36) and does not yet lift its partners |
 | **Vent** (Heat) | Vent Keeper | food put down by you this turn | tenders (Vent Shrimp, Tube Worms, Hairy Crab, Scale Worm), Settle, and followers lost on purpose | a route at a low height: 1.51 and 1.54 with partners, 1.34 and 1.31 with the partners and no Keeper, 0.99 and 0.97 alone |
 | **Ink** (Maren's own) | Black Water | inks this fight | turns worth inking, health to pay the bills, Old Shell | not a route: 0.92 and 0.87 with partners, 1.02 and 0.94 alone (section 17, item 2) |
@@ -454,7 +474,7 @@ played; the rest are the pool the simulation played.
 | Hatchetfish | {1}{G} | 1/2 | Shoal. | c |
 | Moray | {2}{G} | 3/2 | | c |
 | Firefly Squid | {1}{G} | 1/1 | Shoal. When it joins, the biggest kin is Dazzled. | u |
-| **Lantern Shark** | {1}{G}{G} | 2/3 | Your other Shoal strikers get +1 power. When three or more Shoal followers strike, a fry (1/1, Shoal) joins. | r |
+| **Lantern Shark** | {1}{G}{G} | 2/3 | Shoal. Your other Shoal strikers get +1 power. When you have three or more Shoal strikers, a fry (1/1, Shoal) joins. | r |
 | Spawning Run | {1}{G} | trick | Two fry (1/1, Shoal) join. | c |
 | Dazzle | {G} | trick | The two biggest kin are Dazzled. | u |
 | **Drift**: Sea Cucumber | {D} | 0/3 | Gulp 3. | c |
@@ -465,7 +485,7 @@ played; the rest are the pool the simulation played.
 | **Pelican Eel** | {2}{D}{D} | 2/4 | Through. Your Gulp followers get +2/+2 for each bite, not +1/+1. | r |
 | Settle | {1}{D} | trick | Put 3 into the fall. | c |
 | Sinking | {D} | trick | Your smallest follower dies. Draw a card. | c |
-| Gobble | {2}{D} | trick | Your biggest follower eats up to 3 now and does not rest. | u |
+| Gobble | {2}{D} | trick | Your biggest follower gulps up to 3 now. | u |
 | What Falls | {2}{D}{D} | trick | Double the fall. | r |
 | **Heat**: Scaly Snail | {1}{H} | 1/4 | Shell 1. | c |
 | Vent Shrimp | {H} | 1/2 | Tend 1. | c |
@@ -478,13 +498,13 @@ played; the rest are the pool the simulation played.
 | Glass Shrimp (*new*) | {G}{D} | 1/2 | Shoal. Gulp 1. | c |
 | Hairy Crab | {1}{D}{H} | 2/3 | Tend 2. | u |
 | Scale Worm (*new*) | {D}{H} | 1/3 | Shell 1. Tend 1. | c |
-| Pyrosome (*new*) | {1}{G}{H} | 1/3 | Shoal. When it strikes with two or more other Shoal followers, Vent 1. | u |
+| Pyrosome (*new*) | {1}{G}{H} | 1/3 | Shoal. When it strikes with two or more other Shoal strikers, Vent 1. | u |
 | Hot Light (*new*) | {G}{H} | trick | The floor glows this round. Vent 1 for each Shoal follower you have. | c |
 | **Maren's own**: Feel Around | {2} | trick | Draw two cards. | c |
 | Grab | {1} | trick | A kin neither acts nor blocks this round. | c |
 | Change Colour | {0} | trick | Add one mana of any colour. | c |
 | **Black Water** | {2} | trick | The hunter takes 3 for each ink this fight. | u |
-| Jet Away | {1} | trick | Stop the next hit on Maren this round. | c |
+| Jet Away | {1} | trick | Maren is Away this round. | c |
 | Out of the Cloud | {2} | trick | This round your followers get +1/+0 for each ink this fight. | u |
 | Long Jet | {1}{H} | trick | 2 damage to a kin, and 1 more for each ink this fight. | u |
 | Pick Through (*new*) | {1} | trick | Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card. | c |
@@ -517,13 +537,13 @@ That neither one colour nor an even mix is best is fork F8, measured at T5.
 
 | Keepsake | Rarity | What it does | Serves |
 |---|---|---|---|
-| Glass Bottle | c | The first follower of yours to die each fight leaves 3 more in the fall. | the fall |
+| Glass Bottle | c | Your first follower to die each fight has Rich 3. | the fall |
 | Mussel Shell | c | +6 most health. | |
 | Old Shell | u | An ink's bill takes half the health. | ink: softens |
 | Squirt | u | When you ink, each kin takes 1 for each ink this fight. | ink: pays more |
 | Comb of Light | u | Each fight starts with 1 in the fall for each colour among your sources. | a second colour |
 | Shark Tooth | u | Your first striker each turn has Through. | |
-| Hollow Stone | r | Eating does not rest a follower: strikers and guards eat up to 2 as they act. The hunt's Eats take twice as much. | the fall; its cost is the hunt's (LN139) |
+| Hollow Stone | r | All followers gain Gulp 2. The hunt's Eats take twice as much. | the fall; its cost is the hunt's (LN139) |
 | Warm Stone | r | Vent deals 1 more for each food. | Vent |
 | Lantern Shard | r | Shoal gives +2 for each other Shoal striker. | Shoal |
 | Blot | r | On an inked turn the hunt does not eat. | ink: pays more |
@@ -543,14 +563,13 @@ each naming one rule of the fall, Shoal, Vent, ink or a colour, as these do.
 | Status | On | Applied by | Read by |
 |---|---|---|---|
 | New | a follower | joining | orders: it may only guard or wait |
-| Rested | a follower | eating, tending | orders; Bold (a follower that ate is no wait; one that tended is) |
+| Rested | a follower | the eat order, tending | orders |
 | Grown N | a kin, the hunter (a follower's shows in its numbers, marked) | each bite; the hunter's Grow | power and toughness; the hunter's shown strikes; the kin's block rule |
 | Dazzled | a kin, this round | Firefly Squid, Dazzle | the block rule |
 | Grabbed | a kin, this round | Grab | the block rule; its act |
 | Glowing | the floor, this round | a Glow source laid, a Glow card played, Hot Light, Scrap of Glim's light | a dark hunter's hidden strike; At glow |
-| Bold N | the hunter | step 6e | its strikes; Through |
 | Inked N | Maren | each ink | Black Water, Out of the Cloud, Long Jet, Squirt; the next bill |
-| Away | Maren, this round | Jet Away | the next hit that reaches her in the hunt's turn; never the bill, which is no hit |
+| Away | Maren, this round | Jet Away, Out of the Cloud practised | the next hit that reaches her in the hunt's turn; never the bill, which is no hit |
 
 ## 9. The example fight, as decided
 
@@ -565,26 +584,26 @@ Glow and 4 Drift, by her own overrule, and the line then reads "You hold 8 sourc
 |---|---|---|---|---|
 | 1 | Strike 5 Through | draws six and one: a Glow source, three Drift sources, Lanternfish, Curl Up, Settle. Lays Glow; plays Lanternfish (new) | Lanternfish waits; **ink** (the first, given: it will cost the next draw) | the strike is halved to 2: Maren 58 |
 | 2 | Strike 7 Through (its Eat found an empty fall and was skipped) | no draw (the bill). Lays Drift; plays Settle: the fall 3 | Lanternfish eats; **ink** (the second, her choice: the draw and 2 health) | Lanternfish eats 2 and is 3/3; the fall 1. The strike is halved to 3: Maren 55 |
-| 3 | Strike 5 Through | the bill: no draw, Maren 53. Lays Drift; plays Curl Up: Lanternfish 3/6 this round | Lanternfish guards the strike; **Maren bites** (the first Bite: 2) | the Bite: Maren 51, the shark 23, so no Bold. The strike meets toughness 6 and stops |
-| 4 | Eat 3 | draws Bosun. Lays Drift; plays Bosun (new) | Lanternfish eats | Lanternfish eats the last 1 and is 4/4. The shark's Eat finds nothing. No Bold: the only follower that could strike ate |
-| 5 | Strike 7 Through | draws a Rockfish, plays it (new) | Lanternfish and Bosun strike; the Rockfish guards | 6 on the shark: 17. The strike kills the Rockfish and 5 goes Through: Maren 46. The Rockfish sinks: the fall 2 |
-| 6 | Strike 5 Through | draws Nip and holds it | Lanternfish strikes; Bosun guards | 4 on the shark: 13. The strike kills Bosun and 2 goes Through: Maren 44. Bosun sinks: the fall 5 |
-| 7 | Eat 3 | draws Brittle Star, plays it (new) | Lanternfish strikes | 4 on the shark: 9. The shark eats 3: its strikes are 3 bigger; the fall 2 |
-| 8 | Strike 10 Through | draws a Rockfish, plays it; plays Nip on the shark: 7 | Lanternfish and Brittle Star strike | Brittle Star gulps 2 as it strikes and is 3/5. 4 and 3 on the shark: 0. The hunt breaks |
-
-Won on turn 8 at 44 health: two inks (2 health and two draws), one Bite (2 health), 5 bites eaten by Maren's side, 3 by
-the shark. Round 2's rules change none of its turns: the searching player inked on turn 1 as the rules now do, the
-Bite was the fight's first, and no rule of size, the floor's six or the spend step comes into play. What the fight
-asked: a second ink while the floor was nearly empty and a draw cheap; the Bite on the one turn a guard was the right
-order and Bold would have fired; which bodies to lose so the fall holds food for the Brittle Star; and that the food
-left on turn 6 fed the shark on turn 7. T4 writes this fight as one test.
+| 3 | Strike 5 Through | the bill: no draw, Maren 53. Lays Drift; plays Curl Up: Lanternfish 3/6 this round | Lanternfish guards the strike | the strike meets toughness 6 and stops |
+| 4 | Eat 3 | draws Bosun. Lays Drift; plays Bosun (new) | Lanternfish eats | Lanternfish eats the last 1 and is 4/4. The shark's Eat finds nothing |
+| 5 | Strike 7 Through | draws a Rockfish, plays it (new) | Lanternfish and Bosun strike; the Rockfish guards | 6 on the shark: 18. The strike kills the Rockfish and 5 goes Through: Maren 48. The Rockfish sinks: the fall 2 |
+| 6 | Strike 5 Through | draws Nip and holds it | Lanternfish strikes; Bosun guards | 4 on the shark: 14. The strike kills Bosun and 2 goes Through: Maren 46. Bosun sinks: the fall 5 |
+| 7 | Eat 3 | draws Brittle Star, plays it (new) | Lanternfish strikes | 4 on the shark: 10. The shark eats 3: its strikes are 3 bigger; the fall 2 |
+| 8 | Strike 10 Through | draws a Rockfish, plays it (new); plays Nip on the shark: 8 | Lanternfish and Brittle Star strike; the Rockfish guards | Brittle Star gulps 2 as it strikes and is 3/5. 4 and 3 on the shark: 1. The strike kills the Rockfish and 8 goes Through: Maren 38. The Rockfish sinks |
+| 9 | Strike 5 Through | draws Nip | Lanternfish and Brittle Star strike | Brittle Star gulps 2 more. The shark falls: the hunt breaks |
+Won on turn 9 at 38 health: two inks (2 health and two draws), 7 bites eaten by Maren's side, 3 by the shark. Round
+2's rules change none of its turns: the searching player inked on turn 1 as the rules now do, and no rule of size,
+the floor's six or the spend step comes into play. The trace as first decided bit on turn 3 and was won on turn 8 at
+44; Maren's Bite is removed (3.4, 2026-12-21), and the fight takes a turn more. What the fight asked: a second ink
+while the floor was nearly empty and a draw cheap; which bodies to lose so the fall holds food for the Brittle Star;
+and that the food left on turn 6 fed the shark on turn 7. T4 writes this fight as one test.
 
 ## 10. The foe (LN2029): both kinds
 
 **Built first: the hunt with shown intents.** Kept from draft-2, section 9.1 and 9.2: eight families by their marks
 (flashes, threads, teeth, lure, jaws, eye, slime, legs), three bosses that act from turn 1 and ramp (LN74: Broadbill,
 Auntie Glim, Carmine), and the one hidden intent, a dark hunter's strike, which a glowing floor shows (B5.23). Three
-changes: a hunter's Eat (round 1's Feed) grows its strikes and heals nothing; Bold is section 3.4's; and **Carmine's
+changes: a hunter's Eat (round 1's Feed) grows its strikes and heals nothing; a fight that runs long is section 3.4's; and **Carmine's
 ring of four squid shows Eat 2, then Strike 3, then Guard**, round and round (draft-2's ring struck and guarded by
 turns). His fight opens on the whale's 20, and with a ring that did not eat, Maren's side ate it all: he was won in 199
 fights of 200 and by every run that reached him (LN74). With the ring eating first, the whale is a race, and runs that
@@ -593,8 +612,8 @@ simulation plays are the cases of 14.5.
 
 **Designed for T5's probe: the deck foe.** Kept from draft-2, section 9.3, with draft-codex's public hand: a rival hunt
 that plays followers from a deck of twelve with its own sources in it. It lays at most one source a turn as Maren does,
-so its mana rises only as it draws them. Its hunter grows by eating from the fall and by Bold, as a hunt's does;
-nothing of it grows with the turn's number (L75). Its hand stands face up in a row along the top of the floor, above
+so its mana rises only as it draws them. Its hunter grows by eating from the fall, as a hunt's does,
+and from turn 20 as any hunter does (3.4); nothing else of it grows with the turn's number. Its hand stands face up in a row along the top of the floor, above
 the hunt, so the search reads nothing hidden. The player's guards are named as a posture and sent to strikes as they
 come, the biggest guard to the first. Engine: core S to M, module L. The joined simulation did not play it under the
 decided rules (section 15.5).
@@ -715,16 +734,16 @@ turns a defence into a second offence while the defence still holds (LN141).
 |---|---|
 | Rockfish | It joins ready: it may strike or eat the turn it joins. |
 | Whisk | It looks again each time it eats. |
-| Curl Up | And if that follower lives through the hunt's turn, it eats 1. |
-| Nip | A foe it kills leaves 1 more in the fall. |
+| Curl Up | And if that follower lives through the hunt's turn, it gulps 1. |
+| Nip | A foe it kills has Rich 1. |
 | Lanternfish | When it dies, a fry joins. |
 | Sea Cucumber | When it dies, what it ate this fight goes back into the fall. |
-| Settle | And your biggest follower eats 1 now. |
+| Settle | And your biggest follower gulps 1 now. |
 | Lantern Shark | When it joins, a fry joins. |
 | Pelican Eel | Gulp 2: its own bites are doubled too. |
 | Vent Keeper | It may vent before your strikes. |
 | Black Water | It counts the ink you choose this turn. |
-| Jet Away | And when it stops a hit, Maren draws a card. |
+| Jet Away | And when Away stops a hit, Maren draws a card. |
 
 Round 1's Jet Away ("the next two hits"), Lantern Shark ("when two or more strike") and Whisk ("the top two") raised one
 number; round 1's Lanternfish (guards and still counts as a striker) and Sea Cucumber (gulps as it guards) paid a
@@ -747,7 +766,7 @@ Kept from draft-2, section 11, with these changes:
   an inked strike halved to 0 is no hit, and the ink's bill is no hit. **Win in a crowd**: three followers or more on
   her side at the win, read only in the Blue Shark's fight, where the story places it. Waiting earns nothing by it: a
   plain deck already stands three at the win in half its fights (the r1 referee's probe G), and a turn spent waiting
-  raises Bold or costs a Bite at a rising price (L76). The simulation paid no deed but Bring everyone through.
+  is a turn of the hunt's strikes, and a fight held to turn 20 grows them (L76). The simulation paid no deed but Bring everyone through.
 - **The kit** (11.4): as written, as followers on Maren's side when Carmine's fight opens, up to the floor's six; the
   rest join as places open, in the kit's order. The squid fed in Act 2 comes 3/3 where the one from Act 3 comes 1/1.
 - **The whale**: Carmine's fight opens with 20 in the fall, and his ring of squid shows Eat 2 first (section 10).
@@ -766,7 +785,7 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | strike (order) | term | This follower strikes the hunter as the round resolves; a kin may block it. |
 | guard (order) | term | This follower stands before one strike the hunt showed: it takes that strike's damage in the hunt's turn and deals its power back to a kin, never to the hunter. |
 | tend (order) | term | A follower with Tend rests and puts its Tend into the fall after the strikes. |
-| wait (order) | term | This follower does nothing this round; a wait while the hunter loses no health raises Bold. |
+| wait (order) | term | This follower does nothing this round. |
 | Strike N (intent) | symbol | The hunter or this kin strikes Maren for N in the hunt's turn; a guard may stand before it. |
 | Guard (intent) | symbol | This kin steps in front of your biggest striker this round, even one it cannot kill. |
 | Eat N (intent) | symbol | In the hunt's turn it eats up to N from the fall: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite. |
@@ -778,11 +797,11 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | At glow | symbol | It strikes only if the floor is Glowing this round. |
 | Dark | symbol | A dark hunter's strike shows no number until the floor glows. |
 | Grown | status | How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends. On a follower it shows in its numbers, marked. |
-| Gulp N | keyword | Eats up to N from the fall as it strikes, without resting. |
+| Gulp N | keyword | Eats up to N from the fall as it strikes, before its damage, and does not rest for it. A card that says a follower gulps has it eat that much now without resting. |
 | Rich N | keyword | Leaves N more in the fall when it dies. |
 | Tend N | keyword | It may take the tend order: it rests and puts N in the fall. |
 | Vent N | keyword | Take up to N from the fall; the hunter takes 4 for each. |
-| Shoal | keyword | When it strikes, +1 power for each other Shoal follower striking with it. |
+| Shoal | keyword | When it strikes, +1 power for each other Shoal striker. |
 | Through | keyword | What its blocker or guard does not stop goes on: to the hunter, or for a foe's strike, to Maren. |
 | Shell N | keyword | Takes N less from each strike. |
 | stings | keyword | When this kin blocks, it deals 1 more back. |
@@ -796,7 +815,6 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | Inked | status | How many times Maren has inked this fight: her own cards count it, and so does the next bill. |
 | The bill | term | At her next turn's start Maren draws no card and loses 2 health for each ink before this one; it is not a hit. |
 | Maren's Bite | term | At the end of her turn, 2 of Maren's health for 1 of the hunter's, past every kin; each Bite after the first this fight costs 1 more. |
-| Bold | status | A turn that costs the hunter no health, while a follower of yours that could strike did not eat, makes it bolder: its strikes grow by one more each time, and go Through. |
 | Put down this turn | term | What your side put into the fall this turn: your followers that died, Tend, and cards; the Vent Keeper vents that much. |
 | Size | term | Power plus toughness now. Biggest and smallest mean by size; a tie goes to the one that joined first, or for kin to the leftmost. |
 | Round | term | Maren's turn and the hunt's turn after it; a card that lasts this round lasts until her next turn starts. |
@@ -832,8 +850,7 @@ their marks are symbols; the orders are terms; a word that is both an intent and
 | kit | term | Those who come to the whale: they stand as followers on Maren's side when Carmine's fight opens. |
 
 **Kept unnamed for players to find (LN238).** That a chump block feeds next round's Gulp. That killing a kin that shows
-Eat starves the hunt. That the giant squid's fight is played dark. Round 1 also hid that the Bite holds Bold off; the
-preview now shows it (3.2, step 5), and a first ink is given, not found.
+Eat starves the hunt. That the giant squid's fight is played dark. A first ink is given, not found.
 
 **Words kept away from Magic's.** No term uses Food, Devour, Scavenge, Trample, Flash, Reach or Lure. Round 2's
 looker checked every title of the pool against Magic's card list (`docs/yard/pelagic/research/titles/magic-cards.json`,
@@ -852,7 +869,6 @@ Light) and the word Glowing were checked the same way: none matches.
 - `hub`: `["the Gang page"]`: basic sources added and removed, and the button. The Rest, the cleaners, the Treasure and
   the Unknowns are stops.
 - Core mechanics (`plan.core`): `mana`, `the fall`, `ink`. Each count of 14.4 names its own (`CountDef.mechanic`).
-- Bold is a rule of the hunt with a count and no core mechanic: no card makes, reads or pays it (LN177).
 - The risk resource: inks this fight, billed in draws and health.
 - The routes and their scalers are 8.1; the statuses, 8.4.
 - `leans`: reward 3, 2, 1; shop 2, 2, 1 (11.3). `kept`: the hand, to eight, then seven.
@@ -873,19 +889,19 @@ Light) and the word Glowing were checked the same way: none matches.
 | 10 | A guard takes the strike it was set against; several may meet one strike, smallest first by size; Through carries the rest to Maren; a guard deals its power back to a kin and never to the hunter. | two guards on one strike; a Through strike of 7 on a 2/2; a guard on the hunter's strike leaves its health as it was |
 | 11 | Damage on followers and kin wears off before your next turn; the hunter's wounds stay. | a kin hurt and not killed is whole next turn; the hunter is not |
 | 12 | The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses. | a hunter felled behind three kin by a strike, by Black Water, by Nip and by the Bite; a fight run past the deck's end with sources laid |
-| 13 | Bold: at the end of your turn, if the hunter lost no health this turn and a follower that could have struck did not eat, its strikes grow, by one more each time, and carry Through. It fires on no turn number, and never on a turn no follower of yours could strike. The preview shows its rise and its cause before End turn. | planted turns: all guard; all eat; one strikes a kin wall; the Bite alone; turn 1. The count, the shown strike and the preview's line after each |
-| 14 | Maren's Bite: at any turn's end, 2 of her health for 1 of the hunter's, past every kin, and 1 more each time after the first in a fight; refused at its price or less. | the example fight's turn 3; a hunter behind four ready kin; a second and a third Bite in one fight cost 3 and 4; refused with its reason |
+| 13 | A fight that runs long: from turn 20 the hunter's strikes go Through and grow 1 as each of Maren's turns starts, shown in every strike it shows; a fight played to win ends before then, and a fight held without striking ends. (Bold's place, 2026-12-21: 3.4.) | a guard that holds the hunter's strike from turn 1 and nothing striking: the hunter's Grown and shown strike each turn, and the turn the fight ends; a fresh guard on the tuning's turn, the rest of the strike Through; with no such rule, the same wall holds to turn 40 |
+| 14 | A keyword a keepsake or a card gives is that keyword, read wherever the keyword is read: Hollow Stone gives every follower Gulp 2, Picked Bones Rich 1, Glass Bottle the first to die Rich 3; a follower given a keyword it has keeps the larger number; a card that eats now without resting says it gulps. (The Bite's place, 2026-12-21.) | a Rockfish and a Brittle Star striking under the Stone; the Stone with Jawbone and with the Pelican Eel; a Slime Eel dying under Picked Bones |
 | 15 | Ink: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn is halved, rounded down, and the screen shows the halved numbers first. | the example fight's turns 1 and 2; turn 1 inked with no flag; `endTurnPlan` with and without the flag |
 | 16 | The nth ink of a fight costs the next turn's draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill. | three inks in a row; the third refused at 7 health under a shown strike of 6; the bill meets no guard and no Away, and keeps Don't get touched |
 | 17 | Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren. | an ink every turn for ten turns with Away held, `fall`'s state compared before and after each `ink` member; a planted `ink` that lands the bill as a hit while Away is held is stopped by the engine's L62 comparison, as `mechanic-contract.test.ts` plays on core |
-| 18 | The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length. | all four after a won fight; the reward of a fight won on turn 5 and on turn 25 |
+| 18 | The fall, every grown body and the inks are gone when the fight ends, and nothing pays for a fight's length. | all four after a won fight; the reward of a fight won on turn 5 and on turn 25 |
 | 19 | The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so. | planted decks for each case; a second bad six is kept |
 | 20 | The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes. | the starter's line ("5 sources: 3 Glow, 2 Drift, for a curve of 1.5"); the example deck's ("7 sources: 4 Glow, 3 Drift, for a curve of 1.5", and "Drift is 1 short of casting Bosun on turn 2 nine times in ten."), each held to `table.py answer`; the line after a hand edit; its presence on each screen of 11.2 |
 | 21 | Every offer of cards leans to the deck's colours by its stated weight and never to nothing; the shop always shows one card of a colour the deck lacks; an Unknown gives a card only for a card given up or at the cleaners' price. | the share of each weight over many keyed offers against 3, 2, 1 and 2, 2, 1; a card of weight 1 appears; the shop's missing colour; every Unknown way that gives a card takes one or catch |
 | 22 | Vent takes food from the fall and the hunter takes 4 for each; the Vent Keeper vents only what your side put down this turn. | Spout on a fall of 2 and of 6; a Keeper with food the hunt's dead left |
-| 23 | Shoal: +1 power for each other Shoal follower striking with it. | three Lanternfish striking; one of them guarding |
+| 23 | Shoal: +1 power for each other Shoal striker. | three Lanternfish striking; one of them guarding |
 | 24 | A dark hunter's strike shows its number once the floor glows this round; nothing else is hidden. | the dragonfish before and after a Glow source is laid |
-| 25 | Every state the hunt can drive the floor into has an answer the player always holds: a wall of kin, the Bite; a full fall under an Eat, eating first; an empty floor, ink; Bold, a strike or the Bite. | each planted, a searching player wins from it; no fight reaches the turn cap |
+| 25 | Every state the hunt can drive the floor into has an answer the player holds: a wall of kin, strikers that kill the kin and cards that wound past them; a full fall under an Eat, eating first; an empty floor, ink; and no fight lasts forever (promise 13). | each played out by the searching player: a wall of six kin against Morays and against Rockfish with Nip; a full fall; an empty floor |
 | 26 | No card of the first pool aims at one of Maren's followers: a card that helps one says on its face which it picks, by size. | a scan of the pack's aims; Curl Up with two followers of equal size picks the first to join |
 | 27 | A practised card does something its plain form does not. | each row of 11.6 as an example; a scan for a practised form that differs by one number only (`mechanic-words.test.ts` reads 11.6 so) |
 | 28 | Every Pelagic card carries `pocket`, and the hand is kept by it alone, with no keepsake. | `fall.check` on a card without it; a hand kept over a turn's end in a run holding no keepsake |
@@ -900,7 +916,7 @@ T4 builds each fork's first arm as the default and the other arm behind a tuning
 |---|---|---|---|
 | F1 `foe` (LN2029) | the hunt with shown intents | the deck foe with a public hand (section 10) | the searching player's lead over the greedy one in fights, and the share of turns that differ from the proposed orders: the deck foe is built if both are higher with it |
 | F2 `ink-bill` | the draw and 2 x (n - 1) health; the first ink of each fight given | the draw alone; or 3 health a step; or the first ink chosen | inks a fight by the searching player between one a fight and one a turn; a second ink in some fights and not most; forbidding ink costs runs |
-| F3 `bold` | by one more each time, with Through | a flat +1, no Through | the never-striking player's fights at the turn cap: none; the searching player's fights won: unchanged |
+| F3 `bold` | dropped with Bold (2026-12-21, 3.4) | | |
 | F4 `hunter-feed` | its strikes grow 1 a bite | it heals 3 a bite (draft-2) | turns a fight and fights at the turn cap: no higher with the built arm |
 | F5 `eel` | your Gulp followers get +2/+2 a bite | round 1's: every bite of its other followers doubled; or +1/+1 on the Eel for each food your side puts down | Gorge with partners over the same partners without the Eel: higher is the arm to keep; alone, the Eel reads no higher than Shoal's and Vent's scalers alone (LN297) |
 | F6 `vent-pay` | 4 a food | 2 a food | Vent with its partners over the same partners without the Keeper: above 1 |
@@ -910,7 +926,7 @@ T4 builds each fork's first arm as the default and the other arm behind a tuning
 | F10 `practice` (LN2062d) | the forms of 11.6 | each card's one number raised | where an upgrade and a new card are both offered, the share that takes the upgrade: higher with the built arm, and not near none |
 | F11 `opening` | six cards, limit eight, a draw on turn one | seven and seven; or no draw on turn one | turns with nothing to play in the first three, and fights lost with sources unlaid: lower with the built arm |
 | F12 `shop-lean` (LN2062b) | 2, 2, 1 and one card of a missing colour | the reward's 3, 2, 1 and no fixed card | the share of runs that end with a second colour's sources, and with Heat: higher with the built arm |
-| F13 `bite-price` (LN319) | 2, and 1 more each Bite in a fight | a flat 2 | the share of quiet turns the strong policy bites on: lower with the built arm and not near none; Bold met in some fights; the never-striking player's fights at the turn cap: none |
+| F13 `bite-price` (LN319) | dropped with Maren's Bite (2026-12-21, 3.4) | | |
 | F14 `keeps-place` (LN139, LN141) | Hollow Stone with its cost (the hunt's Eats take twice as much); Lantern Shard as written | Hollow Stone with no cost; Lantern Shard off | LN139: what Hollow Stone and Lantern Shard add to a run's wins, against a card offer's; LN141: the share of a fight's damage dealt by guards, no higher with them held |
 
 ### 14.4 Every count the screen keeps
@@ -925,12 +941,11 @@ follower's grown is no count: it shows in the follower's numbers, the grown part
 | **The fall** (`fall`) | `fall` | `fight` | `the fall` | "What died sinks here; whoever eats first grows." | `turn` (deaths in the strikes and the hunt's turn; Tend); `card` (Settle, What Falls, a card's kill) | `turn` (Eat, Gulp, the hunt's Eat); `card` (Vent, Gobble) | `hurts` at `turn-end` (eaters' strikes, the Keeper); `hurts` at `card` (Spout, Hot Plume); `count` at `foes` (the hunt's Eat feeds Grown) | none | eat it, burn it, or leave it to the hunt |
 | **Grown** (`fall`, on the kin and the hunter) | `grown` | `foe` | `the fall` | "What it ate, and the hunter's Grow, make it that much bigger till the fight ends." | `turn` (each bite in the hunt's turn; a Grow) | none | `costs` at `foes` (its strikes); `keeps` at `turn-end` (a kin's toughness against strikes) | none | which kin to kill before it eats, and what food to leave |
 | **Put down by you this turn** (`fall`) | `put-down` | `fight` | `the fall` | "What my side put into the fall this turn, my dead and my food: the Keeper vents that much." | `turn` (her followers that died in the strikes; Tend); `card` (Settle, What Falls, Sinking) | none | `hurts` at `turn-end` (the Vent Keeper); drawn on the Keeper, not as a standing gauge | `turn-end` | which of mine to lose or rest for the Keeper |
-| **Bold** (`fall`, on the hunter) | `bold` | `foe` | none | "A turn that costs it no health, while one of mine that could strike did not eat, makes it braver, and braver faster each time." | `turn` (a turn's end that cost the hunter nothing while a follower that could strike did not eat) | none | `costs` at `foes` (its strikes are bigger by the sum so far, and go Through) | none | strike now with what I have, bite, or set up |
 | **Inks this fight** (`ink`), its bill shown on it | `inks` | `fight` | `ink` | "Each ink halves this round's strikes; the next one costs a draw and more blood." | `turn` (the ink at her turn's end; the first given) | none | `costs` at `turn-start` (the bill, set from the count when it lands); `hurts` at `card` (Black Water, Long Jet, Out of the Cloud) | none | whether this round's strikes are worth my next draw |
 
 Two counts never do one job (LN174). The fall is shared and asks who gets it and in what form. Grown belongs to one body;
-on the hunter it holds what it ate and its Grow (F6), so the shown strike is printed plus Grown plus Bold. Bold is the
-price of the next quiet turn. Inks is a price Maren chooses; her health is the stake. Mana is shown once: the sources'
+on the hunter it holds what it ate and its Grow (F6), so the shown strike is printed plus Grown; from turn 20 it
+grows each turn as well (3.4). Inks is a price Maren chooses; her health is the stake. Mana is shown once: the sources'
 marks by colour are the count (S10). No count ticks by the turn (all three judges): each is raised by a deed. No count
 pays only at a far number: the first bite, the first ink and the first food vented each pay. The hand's limit is shown
 beside the hand and is not a count: nothing reads it.
@@ -957,10 +972,10 @@ The probe pack T4 writes is the slice whole (LN2063a). The target is `content.co
 | The count `scales` names | The words on a card |
 |---|---|
 | `the fall` | "Vent the whole fall", "double the fall" |
-| `food taken from the fall` | "Vent N", "Gulp N", "eats up to N" |
+| `food taken from the fall` | "Vent N", "Gulp N", "gulps up to N" |
 | `put down by you this turn` | "as much as you put down this turn" |
 | `bites your Gulp followers eat` | "your Gulp followers get +2/+2 for each bite" |
-| `Shoal followers striking` | "Shoal", "your other Shoal strikers", "when three or more Shoal followers strike", "with two or more other Shoal followers" |
+| `Shoal followers striking` | "Shoal", "Shoal strikers" (one wording for the Shoal followers striking this turn; the owner, 2026-12-21) |
 | `Shoal followers` | "for each Shoal follower you have" |
 | `inks this fight` | "for each ink this fight" |
 
@@ -974,8 +989,8 @@ the fall grows with nothing and states nothing.
    payload, the round's order, the kin's block rule, sinking, eating, the hunt's Eat.
 2. Section 9's fight as one test, turn by turn.
 3. `ink` (promises 15 to 17) with the L62 test, and 6.4's six checks.
-4. Bold and Maren's Bite (promises 13, 14, 25), with the never-striking player as a test that no fight reaches the turn
-   cap.
+4. A fight that runs long and the keywords a keepsake gives (promises 13, 14, 25), with the never-striking player as a
+   test that no fight reaches the turn cap.
 5. The three acts' hunts and bosses (promises 9, 10, 24), kin as chassis foes, Carmine's eating ring.
 6. The slice's pool whole: 56 cards (11.4; LN2063a) and 20 keepsakes (8.3); `scales`, `counts`, `cardText`,
    `observe`, `value`; the terms of section 13.
@@ -985,6 +1000,10 @@ the fall grows with nothing and states nothing.
    as LN2067 says.
 
 ## 15. The joined simulation
+
+**Read as history (2026-12-21).** Every reading in this section was taken under Bold and Maren's Bite, both since
+removed (3.4); the engine's own readings of the game without them are in the rules unit's report
+(`hd-scratch/pelagic-play/rules.md`).
 
 A throwaway simulation in the r1 synthesis seat's scratch folder: draft-2's fight and run (its map, rewards leaning 3,
 2, 1, Rest, cleaners, keepsakes), with the rules changed to this document's. It is not the engine and no harness check
@@ -1150,9 +1169,9 @@ What 15.6 does not play is 15.5's list but the mends named here.
 |---|---|---|---|---|
 | 1 | The definer is draft-2's fall. | draft-codex's falling card; draft-4's Light | 15.2: runs fall to about 1% without it; the rows judge's first; the most of Magic's table | section 2's table |
 | 2 | The risk is draft-4's ink, read by Maren's cards. | draft-2's arms; no second module | 15.1, 15.2: paid 1.5 times a fight; lower runs when forbidden | fork F2 |
-| 3 | Bold rises by one more each time and carries Through. | a flat +1 | 15.4 | fork F3 |
+| 3 | Bold rises by one more each time and carries Through. **Overruled 2026-12-21: Bold is removed; from turn 20 the hunter's strikes grow 1 a turn (3.4).** | a flat +1 | 15.4 | the owner after play |
 | 4 | The hunter's Eat grows its strikes; nothing heals in a fight. | it heals 3 a bite | LN154; no fight at the cap in 15.1 | fork F4 |
-| 5 | Maren's Bite is always held. | a card in the starter | LN154; 15.2 | drop the `;bite` flag and add the card |
+| 5 | Maren's Bite is always held. **Overruled 2026-12-21: the Bite is removed (3.4).** | a card in the starter | LN154; 15.2; the rules unit's paired runs | a measured wall with no answer |
 | 6 | The Pelican Eel gives its Gulp followers +2/+2 a bite. | round 1's: every bite of its other followers doubled; or the forms of 15.6 | 15.6: alone 1.16 against round 1's 1.36 (LN297); its line names who grows (F8) | fork F5 |
 | 7 | Vent pays 4 a food. | 2 | 15.3 | fork F6 |
 | 8 | Ink is not claimed as a route. | claim four routes | 15.3, 15.6 | fork F7 |
@@ -1167,7 +1186,7 @@ What 15.6 does not play is 15.5's list but the mends named here.
 | 17 | The hand is kept by core's `pocket` keyword on every card. Above eight, then seven, `fall`'s turn end spends the extra, Maren's pick in a spend step and then the newest; `handCap` stays the chassis's 10. | a starting relic carrying the chassis's `endOfTurnKeep` static (it would show as a keepsake and count in 14.5); a core flag; or `handCap` at eight | core reads a static only from a relic or a Habit in play (`engine/triggers.ts`); `pocket` keeps a card at the turn's end (`engine/zones.ts`; `mechanic-contract.test.ts`); the referee's G1; Magic spends down at the turn's end, the player's pick (LN2003) | write the relic and drop `pocket` from `fall.check` |
 | 18 | An ink is refused when the shown numbers leave her unable to pay its bill, and a bill never takes her below 1. | it can be chosen, and ends the run | a price shown should not be a trap (LN319) | promise 16 |
 | 19 | Carmine's ring of squid shows Eat 2, Strike 3, Guard. | draft-2's ring that strikes and guards; less food from the whale | 15.6: won by every run that reached him, now by 69.2% and 63.6% (LN74) | the ring's pattern in his hunt's data |
-| 20 | The Bite costs 1 more each time in a fight. | a flat 2; or the Bite taken by rule | 15.6: quiet turns bitten 87.9% and 87.3% against 98.8% and 96.1% (LN319) | fork F13 |
+| 20 | The Bite costs 1 more each time in a fight. **Moot 2026-12-21: the Bite is removed (3.4).** | a flat 2; or the Bite taken by rule | 15.6 | fork F13, dropped |
 | 21 | The first ink of each fight is given, with its bill. | a free first ink; or the first chosen | 15.6: free, runs 34.5% and 31.5%, a gift; given, 20.0% and 15.5%; LN319 | fork F2 |
 | 22 | The button is the research's rule, and its line names a colour left short. | round 1's: every colour its whole need | `mana.md` 7.1 and its tool; 15.6 | 11.2 |
 | 23 | Ink's bill lands by `loseHp` and is no hit. | a flagged hit, with `fall`'s `beforeBlock` writing nothing | a hit throws L62 while Away is held (`mechanic-contract.test.ts`); Away and Don't get touched then read plainly | section 5 |
@@ -1180,7 +1199,7 @@ What 15.6 does not play is 15.5's list but the mends named here.
 | 30 | The hunt's Feed is named Eat, and the Grow intent adds to Grown. | Feed; a count of its own for Grow | F6; LN174 | sections 13, 14.4 |
 | 31 | The floor's state for dark hunters is Glowing, drawn as Glow motes; a source with mana left is "unspent". | Lit | looker-screen 6: the kept floor is always lit | section 13 |
 | 32 | Cards to spend are picked in a step after End turn. | a mark gesture in the main phase | looker-screen 7; Magic's discard at the end of the turn | 3.2 |
-| 33 | Bold's trigger stays and its words say it. | stop counting turns she struck | F2: 152 of 330 and 137 of 341 Bold turns had a strike ordered | 3.4 |
+| 33 | Bold's trigger stays and its words say it. **Moot 2026-12-21: Bold is removed (3.4).** | stop counting turns she struck | F2 | the owner after play |
 | 34 | Maren's health is 80; she heals to nine tenths at each act's seam; a run starts with 60 catch. | 60 health; no heal at the seams | the simulation's runs | section 12 |
 | 35 | Feather Star and Pick Through are in the first pool. | Whisk's look alone | L26 | fork F9 |
 | 36 | Six bridges, two a pair of colours: four new, and Slime Eel at {G}{D}. | three, none for Glow and Heat | 11.4; LN2014 | 8.1 |
@@ -1198,8 +1217,8 @@ What 15.6 does not play is 15.5's list but the mends named here.
 3. **Heat is not ridden.** One win of 400 rides Vent, and Vent is 1% of the searching player's damage (15.6). LN2041's
    worry stands unanswered by play. Levers: F6, F12, the shop's missing-colour card, and the four new bridges, which
    were not played.
-4. **The Bite is still taken on most quiet turns** (87.9% and 87.3%; 15.6). Its rising price makes a strong player
-   decline it on one quiet turn in eight, where a flat 2 was nearly never declined. Fork F13 reads it at T5.
+4. **The turn-20 growth is a rule on an announced turn** (3.4; L75). It is the owner's spitball after play, built
+   because Bold was removed and fights could be waited out; it needs measuring again whenever fights grow longer.
 5. **Practice is unmeasured.** Round 2's forms of 11.6 were not played (15.5). Fork F10.
 6. **Round 2's rules not played**: the new cards, the floor's six, size, the spend step and Hollow Stone's cost (15.5).
 7. **Carmine in single fights.** With the starter and six pool cards he is won about one fight in three, against two in

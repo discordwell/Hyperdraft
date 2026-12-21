@@ -70,8 +70,6 @@ export const TERM = {
   ink: "ink",
   inked: STATUS.inked,
   bill: "the-bill",
-  bite: "marens-bite",
-  bold: STATUS.bold,
   putDown: "put-down",
   size: "size",
   round: "round",
@@ -119,9 +117,9 @@ const perRoles = (a: FallAmount): RoleOf[] => (typeof a === "number" ? [] : [rea
 function clauseRoles(c: Clause): RoleOf[] {
   switch (c.do) {
     case "damage":
-      return [...perRoles(c.n), ...(c.rich !== undefined && c.rich > 0 ? [makes(TERM.fall)] : [])];
+      return [...perRoles(c.n), ...(c.rich !== undefined && c.rich > 0 ? [makes(TERM.rich), makes(TERM.fall)] : [])];
     case "pump":
-      return [...perRoles(c.power), ...perRoles(c.toughness), ...(c.eatsIfLives !== undefined && c.eatsIfLives > 0 ? [reads(TERM.fall)] : [])];
+      return [...perRoles(c.power), ...perRoles(c.toughness), ...(c.eatsIfLives !== undefined && c.eatsIfLives > 0 ? [makes(TERM.gulp), reads(TERM.fall)] : [])];
     case "fry":
       return [makes(TERM.fry), makes(TERM.shoal)];
     case "daze":
@@ -130,7 +128,7 @@ function clauseRoles(c: Clause): RoleOf[] {
     case "sink":
       return [makes(TERM.fall), makes(TERM.putDown)];
     case "eat":
-      return [reads(TERM.fall)];
+      return [makes(TERM.gulp), reads(TERM.fall)];
     case "double":
       return [reads(TERM.fall), makes(TERM.fall), makes(TERM.putDown)];
     case "vent":
@@ -195,6 +193,7 @@ const faceRoles = (face: FallFace): RoleOf[] => [
 function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
   switch (rule.k) {
     case "firstDeathFeeds":
+      return [makes(TERM.rich), makes(TERM.fall)];
     case "combOfLight":
       return [makes(TERM.fall)];
     case "mostHealth":
@@ -207,7 +206,7 @@ function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
     case "firstStrikerFight":
       return [makes(TERM.through)];
     case "hollowStone":
-      return [reads(TERM.eat), reads(TERM.eatIntent)];
+      return [makes(TERM.gulp), reads(TERM.eatIntent)];
     case "ventMore":
       return [reads(TERM.vent)];
     case "shoalMore":
@@ -220,6 +219,7 @@ function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
     case "tendMore":
       return [makes(TERM.fall), reads(TERM.tend)];
     case "deathsFeed":
+      return [makes(TERM.rich), makes(TERM.fall), makes(TERM.putDown)];
     case "twoColours":
       return [makes(TERM.fall), makes(TERM.putDown)];
     case "fryAtStart":
@@ -322,25 +322,6 @@ export function termsOf(g: Game): GameTerms {
   const late = seven ? Math.min(t.hand.late, 7) : t.hand.late;
   const opening = seven ? 7 : t.hand.opening;
   const hunterBite = t.hunterFeed.form === "heals" ? `the hunter heals ${t.hunterFeed.heal} a bite` : "the hunter's strikes grow 1 a bite";
-  const bite: GameTerm =
-    t.bite.form === "byRule"
-      ? row(TERM.bite, "Maren's Bite", "term", ["Maren's Bite", "Bite"], `When Bold would rise, the game bites for Maren: ${t.bite.price} of her health for 1 of the hunter's, and Bold does not rise.`, [`Maren's Bite costs her ${t.bite.price} health and the hunter 1.`, "Maren's Bite is taken by the game when Bold would rise, while her health is above its price."], [f("bite"), f("bold")])
-      : row(
-          TERM.bite,
-          "Maren's Bite",
-          "term",
-          ["Maren's Bite", "Bites?"],
-          t.bite.form === "rising"
-            ? `At the end of her turn, ${t.bite.price} of Maren's health for 1 of the hunter's, past every kin; each Bite after the first this fight costs ${t.bite.step} more.`
-            : `At the end of her turn, ${t.bite.price} of Maren's health for 1 of the hunter's, past every kin.`,
-          [
-            `Maren's Bite costs her ${t.bite.price} health and the hunter 1, past every kin.`,
-            t.bite.form === "rising" ? `Each Bite after the first in a fight costs ${t.bite.step} more than the one before.` : "Each Bite in a fight costs the same.",
-            "Maren's Bite holds Bold off for that turn, since the hunter lost health.",
-            "Maren's Bite is refused while her health is at its price or below.",
-          ],
-          [f("bite"), f("bite-price"), f("bite-refused"), f("bold")],
-        );
   const bill =
     it.bill === "drawAndHealth"
       ? `At her next turn's start Maren draws no card and loses ${it.step} health for each earlier ink this fight; it is not a hit.`
@@ -381,8 +362,8 @@ export function termsOf(g: Game): GameTerms {
     ], [f("guard"), f("guard-back")]),
     // The keyword before the order of its word, as the intents before theirs.
     row(TERM.tend, "Tend N", "keyword", ["Tend"], "It may take the tend order: it rests and puts N in the fall.", ["A follower with Tend may tend.", "A follower that tends rests and puts its Tend into the fall."], [f("tend")]),
-    row(TERM.tendOrder, "tend", "term", ["tend", "tends", "tending", "tenders?"], "A follower with Tend rests and puts its Tend into the fall after the strikes.", ["A tender rests and puts its Tend into the fall.", "A tender counts as a wait for Bold."], [f("tend"), f("bold")]),
-    row(TERM.wait, "wait", "term", ["wait", "waits", "waiting"], "This follower does nothing this round; a wait while the hunter loses no health raises Bold.", ["A follower you give no order waits.", "A wait while the hunter loses no health raises Bold."], [f("wait"), f("bold")]),
+    row(TERM.tendOrder, "tend", "term", ["tend", "tends", "tending", "tenders?"], "A follower with Tend rests and puts its Tend into the fall after the strikes.", ["A tender rests and puts its Tend into the fall."], [f("tend")]),
+    row(TERM.wait, "wait", "term", ["wait", "waits", "waiting"], "This follower does nothing this round.", ["A follower you give no order waits."], [f("wait")]),
     // ---- the hunt's marks ----------------------------------------------------------------------------------------------------
     row(TERM.call, "Call", "symbol", ["Call", "Calls"], `The hunter brings another kin in the hunt's turn; at most ${numberWord(t.floor)} stand.`, ["A Call brings another kin in the hunt's turn.", `A Call brings none while ${numberWord(t.floor)} kin stand.`], [f("floor")]),
     row(TERM.grow, "Grow N", "symbol", ["Grow [0-9]+", "Grow"], "The hunter's strikes grow by N for the rest of the fight; its Grown shows it.", ["A Grow adds to the hunter's Grown.", "A Grow makes every later strike of the hunter's that much bigger."], [f("grow")]),
@@ -392,11 +373,12 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.atGlow, "At glow", "symbol", null, "It strikes only if the floor is Glowing this round.", ["An At glow strike lands only while the floor glows."], [f("at-glow")]),
     row(TERM.dark, "Dark", "symbol", ["dark"], "A dark hunter's strike shows no number until the floor glows.", ["A dark hunter's strike shows its number only while the floor glows."], [f("dark")]),
     // ---- statuses -------------------------------------------------------------------------------------------------------------
-    row(TERM.grown, "Grown", "status", null, "How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends.", [
+    row(TERM.grown, "Grown", "status", null, t.late === null ? "How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends." : `How much this one has eaten this fight, and for the hunter its Grow and ${t.late.grow} a turn from turn ${t.late.from}: that much bigger till the fight ends.`, [
       "Grown on a kin is +1/+1 for each bite it ate.",
       "Grown on the hunter makes each of its strikes that much bigger.",
+      ...(t.late === null ? [] : [`From turn ${t.late.from}, the hunter's Grown rises ${t.late.grow} as each of Maren's turns starts, and its strikes go Through.`]),
       "Grown is gone when the fight ends.",
-    ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), f("ends")]),
+    ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), ...(t.late === null ? [] : [f("late")]), f("ends")]),
     row(TERM.dazzled, "Dazzled", "status", null, "This kin cannot block this round.", ["A Dazzled kin does not block this round."], [f("no-block")]),
     row(TERM.grabbed, "Grabbed", "status", null, "This kin neither acts nor blocks this round.", ["A Grabbed kin does not block this round.", "A Grabbed kin does not act in the hunt's turn."], [f("no-block"), f("grabbed")]),
     row(TERM.glowing, "Glowing", "status", ["Glowing", "glows"], "The floor glows this round, made so by a Glow source laid, a Glow card played or Hot Light: dark hunters show their strikes, and an At glow strike lands.", [
@@ -408,18 +390,16 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.away, "Away", "status", null, "The next hit that reaches Maren this round is stopped.", ["Away stops the next hit that reaches Maren this round.", "Away never stops an ink's bill, which is no hit."], [f("away")]),
     row(TERM.new, "New", "status", ["new"], "Joined this turn: it may guard or wait, and cannot strike, eat or tend.", ["A new follower may guard or wait.", "A new follower cannot strike, eat or tend.", "A new follower is no longer new as your next turn starts."], [f("new")]),
     row(TERM.rested, "Rested", "status", ["Rested", "rests", "rested"], "It ate or tended this round and does nothing else.", ["A rested follower ate or tended this round.", "A rested follower takes no other order this round."], [f("eat"), f("tend")]),
-    row(TERM.bold, "Bold", "status", null, t.bold === "rising" ? "A turn that costs the hunter no health, while a follower of yours that could strike did not eat, makes it bolder: its strikes grow by one more each time, and go Through." : "A turn that costs the hunter no health, while a follower of yours that could strike did not eat, makes it bolder: its strikes grow 1 each time.", [
-      "Bold rises at the end of your turn if the hunter lost no health while a follower of yours that could have struck did not eat.",
-      t.bold === "rising" ? "Bold grows the hunter's strikes 1 the first time, 2 more the second time, and so on." : "Bold grows the hunter's strikes 1 each time it rises.",
-      ...(t.bold === "rising" ? ["A Bold hunter's strikes go Through."] : []),
-      "Bold never rises on a turn no follower of yours could strike.",
-      "Bold is gone when the fight ends.",
-    ], [f("bold"), f("bold-rise"), f("ends")]),
     // ---- keywords ------------------------------------------------------------------------------------------------------------
-    row(TERM.gulp, "Gulp N", "keyword", ["Gulp"], "Eats up to N from the fall as it strikes, without resting.", ["A Gulp follower eats from the fall as it strikes, up to its Gulp.", "A Gulp follower does not rest for it."], [f("gulp")]),
-    row(TERM.rich, "Rich N", "keyword", ["Rich"], "Leaves N more in the fall when it dies.", ["A Rich body puts that much more into the fall when it dies."], [f("rich")]),
+    row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Eats up to N from the fall as it strikes, before its damage, and does not rest for it.", [
+      "A Gulp follower eats from the fall as it strikes, up to its Gulp, before its damage.",
+      "A Gulp follower does not rest for it.",
+      "A follower that gulps eats that much now and does not rest.",
+      "A follower given Gulp by a keepsake keeps the larger Gulp.",
+    ], [f("gulp")]),
+    row(TERM.rich, "Rich N", "keyword", ["Rich"], "Leaves N more in the fall when it dies.", ["A Rich body puts that much more into the fall when it dies.", "A body given Rich by a keepsake or a card keeps the larger Rich."], [f("rich")]),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "vents"], `Take up to N from the fall; the hunter takes ${t.vent} for each.`, ["Vent takes food from the fall, up to its number.", `Vent deals the hunter ${t.vent} for each food it takes.`, "Vent spends the fall and does not read it."], [f("vent")]),
-    row(TERM.shoal, "Shoal", "keyword", null, "When it strikes, +1 power for each other Shoal follower striking with it.", ["A Shoal striker gets +1 power for each other Shoal follower striking with it."], [f("shoal")]),
+    row(TERM.shoal, "Shoal", "keyword", null, "When it strikes, +1 power for each other Shoal striker.", ["A Shoal striker gets +1 power for each other Shoal striker."], [f("shoal")]),
     row(TERM.through, "Through", "keyword", null, "What its blocker or guard does not stop goes on: to the hunter, or for a foe's strike, to Maren.", ["What a Through striker's blocker does not stop goes on to the hunter.", "What a Through strike's guards do not stop goes on to Maren."], [f("through")]),
     row(TERM.shell, "Shell N", "keyword", ["Shell"], "Takes N less from each strike.", ["A follower with Shell takes that much less from each strike."], [f("shell")]),
     row(TERM.stings, "stings", "keyword", ["stings", "sting"], "When this kin blocks a striker, it deals that much more back.", ["A kin that stings deals that much more back when it blocks."], [f("stings")]),
@@ -438,7 +418,6 @@ export function termsOf(g: Game): GameTerms {
       "The bill never takes Maren below 1 health.",
       "The bill is no hit: no guard and no Away meets it.",
     ], inkFirst("bill")),
-    bite,
     row(TERM.putDown, "Put down this turn", "term", ["put down", "puts down"], "What your side put into the fall this turn: your followers that died, Tend, and cards; the Vent Keeper vents that much.", [
       "Put down this turn counts what your side put into the fall this turn.",
       "Put down this turn counts your followers that died, your Tend and your cards.",

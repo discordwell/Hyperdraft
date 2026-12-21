@@ -1,5 +1,5 @@
-// The round at the turn's end (T4 unit fall-round, 2026-12-19): promises 7, 13, 14 and 23 of bible/plan.ts, Bold with
-// a player who never strikes, and F13's other arms. Each example is a function of the game it plays, so each break runs
+// The round at the turn's end (T4 unit fall-round, 2026-12-19): promises 7, 14 and 23 of bible/plan.ts, and F13's
+// other arm. Each example is a function of the game it plays, so each break runs
 // the same example on a planted copy of the game and sees it fail.
 
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,9 @@ import type { CardUid, CaseDef, EncSim, EventBlock, Game, GameState, LogEntry, M
 import { endTurnPlan, legalAction, legalActions } from "../../../packages/core/src/index.ts";
 import { BASIC, STARTER, STATUS } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { shownStrikes } from "../mechanics/fall/block.ts";
 import { join, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallRun, FallState, FallTuning, PelagicTuning } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
@@ -15,10 +17,7 @@ import { act, edit, endTurn, fightOf, flat, read } from "./helpers/fight.ts";
 import { HUNT, game as fixture } from "./helpers/fixture.ts";
 import { FOES, hunt, testKey, withTestFoes } from "./helpers/foes.ts";
 
-/** A hunter that strikes 2 behind four kin that show Guard (promise 14's wall). */
-const BEHIND_FOUR: CaseDef = hunt("behind-four", FOES.plain, [FOES.stone, FOES.stone, FOES.stone, FOES.stone]);
-const withFights = (g: Game, cases: readonly CaseDef[]): Game => ({ ...g, content: { ...g.content, cases: { ...g.content.cases, ...Object.fromEntries(cases.map((c) => [c.id, c])) } } });
-const game = withFights(withTestFoes(fixture), [BEHIND_FOUR]);
+const game = withTestFoes(fixture);
 const DECK = [...Array.from({ length: 4 }, () => idOf(BASIC.drift)), ...Array.from({ length: 6 }, () => "rockfish")];
 
 // ---- reading and planting a fight ------------------------------------------------------------------------------------
@@ -146,159 +145,64 @@ function shoalHolds(g: Game): string[] {
 }
 
 describe("Shoal", () => {
-  it("promise 23: Shoal is +1 power for each other Shoal follower striking with it", () => {
+  it("promise 23: Shoal is +1 power for each other Shoal striker", () => {
     expect(shoalHolds(game)).toEqual([]);
   });
 });
 
-// ---- promise 13: Bold ------------------------------------------------------------------------------------------------
+// ---- promise 13: a fight that runs long ------------------------------------------------------------------------------
 
-const rises = (g: Game, s: GameState, payload: string): number[] => fallEvents(endTurn(g, s, payload).events).filter((e) => e.ev === FALL_EV.bold).map((e) => e.n);
-
-/** Promise 13's example: turns that wait, guard, eat, strike, bite, strike into a wall, and turns nobody could strike. */
-function boldReads(g: Game): string[] {
-  const { faults, check } = faultsOf();
-  const alone = fightOf(g, HUNT.alone, DECK);
-  const ready = withFloor(g, alone, ["rockfish"]);
-  // Turn 1, the fight's first: it fires on no turn number.
-  check("a ready follower waits on turn 1", rises(g, ready, ""), [1]);
-  check("it guards", rises(g, ready, "1:g>h"), [1]);
-  check("it eats", rises(g, withFloor(g, alone, ["rockfish"], (f) => (f.fall = 2)), "1:e"), []);
-  check("one eats, one waits", rises(g, withFloor(g, alone, ["rockfish", "grouper"], (f) => (f.fall = 2)), "1:e"), [1]);
-  check("a tender is a wait", rises(g, withFloor(g, alone, ["sea-lily"]), "1:t"), [1]);
-  check("it strikes the hunter", rises(g, ready, "1:s"), []);
-  check("the Bite alone wounds the hunter", rises(g, ready, ";bite"), []);
-  check("it strikes into a wall", rises(g, withFloor(g, fightOf(g, testKey("wall"), DECK), ["rockfish"]), "1:s"), [1]);
-  check("only a follower joined this turn", rises(g, withFloor(g, alone, ["rockfish"], undefined, true), ""), []);
-  check("an empty floor", rises(g, alone, ""), []);
-
-  // By one more each time: 1, then 2; the hunter's Bold status holds the sum, and its strikes carry Through.
-  const second = endTurn(g, ready, "").state;
-  check("the second wait", rises(g, second, ""), [2]);
-  const after = endTurn(g, second, "").state;
-  const f = fallIn(g, after);
-  check("Bold: rises and their sum", [f.bold, f.boldSum], [2, 3]);
-  const es = read(g, after);
-  check("the hunter's Bold", (es.enc.enemies.find((e) => e.uid === theHunter(es))?.statuses as Record<string, number>)[STATUS.bold], 3);
-
-  // The preview shows the rise before End turn.
-  check("the plan's Bold", (endTurnPlan(g, ready, "")?.mech ?? []).filter((e) => e.ev === FALL_EV.bold).map((e) => e.n), [1]);
-  return faults;
-}
-
-/** Bold reading "could have struck" as "stands": a follower joined this turn counts. */
-const countsNewFollowers = (g: Game): Game =>
-  planted(g, (real) => ({
-    hooks: {
-      ...real.hooks,
-      turnEnd: (es: EncSim, s: FallState, end: TurnEnd) => {
-        for (const f of s.followers) f.isNew = false;
-        real.hooks.turnEnd?.(es, s, end);
-      },
-    },
-  }));
-
-const STARTER_DECK = STARTER.map(idOf);
-
-/** A player who lays a source and plays every follower it can, and never strikes: each turn, who could strike and whether Bold rose. */
-function neverStriking(g: Game, seed: number, turns: number): { readonly turn: number; readonly couldStrike: boolean; readonly rose: boolean }[] {
-  const out: { turn: number; couldStrike: boolean; rose: boolean }[] = [];
-  let s = fightOf(g, HUNT.alone, STARTER_DECK, { seed });
-  for (let turn = 1; turn <= turns; turn++) {
-    for (;;) {
-      const es = read(g, s);
-      const legal = legalActions(g, s);
-      // A choice a card left open (Whisk's look): its first answer.
-      if (!legal.some((l) => l.key.startsWith("endTurn:"))) {
-        if (legal[0] === undefined) break;
-        s = act(g, s, legal[0].key).state;
-        continue;
-      }
-      const play = legal.find((l) => {
-        const m = /^play:(\d+)$/.exec(l.key);
-        const inst = m === null ? undefined : es.run.deck[Number(m[1]) as CardUid];
-        const kind = inst === undefined ? undefined : cardOf(g, inst.card)?.kind;
-        return kind === "source" || kind === "follower";
-      });
-      if (play === undefined) break;
-      s = act(g, s, play.key).state;
-    }
-    const couldStrike = fallIn(g, s).followers.some((f) => !f.isNew && !f.rested);
-    const r = endTurn(g, s, "");
-    out.push({ turn, couldStrike, rose: fallEvents(r.events).some((e) => e.ev === FALL_EV.bold) });
-    s = r.state;
-    if (s.screen.screen !== "encounter" || s.screen.enc.outcome !== null) break;
+/**
+ * Promise 13's example: a Tube Worms (0/5) guards a hunter's Strike 2 every turn from the fight's first, and nothing
+ * strikes. Each turn's start: the hunter's Grown and the strike it shows; the turn the fight ended, and her health.
+ */
+function heldOut(g: Game): { readonly grown: readonly number[]; readonly shown: readonly number[]; readonly ended: number | null; readonly health: number } {
+  let s = withFloor(g, fightOf(g, testKey("plain"), DECK, { hp: 80 }), ["tube-worms"]);
+  const grown: number[] = [];
+  const shown: number[] = [];
+  for (let turn = 1; turn <= 40; turn++) {
+    if (s.screen.screen !== "encounter") return { grown, shown, ended: turn - 1, health: s.run.hp };
+    const es = read(g, s);
+    grown.push(fallOf(es)!.grown[String(theHunter(es))] ?? 0);
+    shown.push(shownStrikes(es).find((x) => x.ref === "h")?.amount ?? 0);
+    s = endTurn(g, s, legalAction(g, s, "endTurn:1:g>h") === null ? "" : "1:g>h").state;
   }
-  return out;
+  return { grown, shown, ended: s.screen.screen === "encounter" ? null : 40, health: s.run.hp };
 }
 
-describe("Bold", () => {
-  it("promise 13: Bold rises when the hunter lost no health and a follower that could have struck did not eat, by one more each time, on no turn number, and the preview shows it", () => {
-    expect(boldReads(game)).toEqual([]);
+describe("a fight that runs long", () => {
+  it("promise 13: from its turn the hunter's strikes grow as each of her turns starts, shown in the strike it shows, and a fight held without striking ends", () => {
+    const late = fallTuning(game).late!;
+    const r = heldOut(game);
+    const want = (turn: number): number => Math.max(0, turn - late.from + 1) * late.grow;
+    // Each turn's start, from the first, while the fight lasts: none before the tuning's turn, then one more a turn.
+    expect(r.grown).toEqual(r.grown.map((_, i) => want(i + 1)));
+    expect(r.shown).toEqual(r.grown.map((g) => 2 + g));
+    expect(r.ended).not.toBeNull();
+    expect(r.health).toBe(0);
   });
 
-  it("promise 13: a player who never strikes sees Bold rise on every turn a follower could have struck, and on no other", () => {
-    for (const seed of [1, 2, 3]) {
-      const turns = neverStriking(game, seed, 8);
-      expect(turns.map((t) => t.rose)).toEqual(turns.map((t) => t.couldStrike));
-      expect(turns[0]?.couldStrike).toBe(false);
-      expect(turns.some((t) => t.rose)).toBe(true);
-    }
+  it("promise 13: from its turn the hunter's strikes go Through: a guard it kills no longer stops the rest", () => {
+    const late = fallTuning(game).late!;
+    // A fresh Lanternfish (1/1) guards the hunter's Strike 2 on the turn before and on the tuning's turn.
+    const lost = (turn: number): number => {
+      const s = withFloor(game, edit(game, fightOf(game, testKey("plain"), DECK, { hp: 80 }), (es) => (es.enc.turn = turn)), ["lanternfish"], undefined, true);
+      return hp(game, s) - hp(game, endTurn(game, s, "1:g>h").state);
+    };
+    expect([lost(late.from - 1), lost(late.from)]).toEqual([0, 2 - 1]);
   });
 
-  it("break: Bold on a turn no follower could strike, caught by promise 13's example", () => {
-    expect(boldReads(countsNewFollowers(game))).toContain("only a follower joined this turn: [1], not []");
+  it("break: no growth (a game with no such rule), caught by promise 13's example: the wall holds to turn 40 untouched", () => {
+    const r = heldOut(withFallTuning(game, { late: null }));
+    expect([r.ended, r.health]).toEqual([null, 80]);
   });
 });
 
-// ---- promise 14: Maren's Bite ----------------------------------------------------------------------------------------
+// ---- the hunter felled ------------------------------------------------------------------------------------------------
 
-/** Promise 14's example: three Bites past four kin, what each costs her and the hunter, and the refusal at the price. */
-function bitePrices(g: Game, form: FallTuning["bite"]["form"] = "rising"): string[] {
-  const { faults, check } = faultsOf();
-  let s = fightOf(g, BEHIND_FOUR.id, DECK);
-  const costs: number[] = [];
-  const wounds: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const bit = endTurn(g, s, ";bite").state;
-    costs.push(hp(g, endTurn(g, s, "").state) - hp(g, bit));
-    wounds.push(hunterHp(g, s) - hunterHp(g, bit));
-    s = bit;
-  }
-  check("what each Bite costs her", costs, form === "rising" ? [2, 3, 4] : [2, 2, 2]);
-  check("what each takes of the hunter, past four kin", wounds, [1, 1, 1]);
-  const price = costs[2]! + (form === "rising" ? 1 : 0);
-  const at = (health: number) => edit(g, s, (es) => (es.run.hp = health));
-  check("refused at its price", legalAction(g, at(price), "endTurn:;bite") === null, true);
-  check("refused below its price", legalAction(g, at(price - 1), "endTurn:;bite") === null, true);
-  check("taken above its price", legalAction(g, at(price + 1), "endTurn:;bite") === null, false);
-  return faults;
-}
-
-/** The Bite accepted at its price. */
-const bitesAtItsPrice = (g: Game): Game =>
-  planted(g, (real) => ({
-    endTurn: { ...real.endTurn!, problem: (es: EncSim, payload: string) => {
-      const why = real.endTurn!.problem(es, payload);
-      return why !== null && why.startsWith("Your Bite costs") ? null : why;
-    } },
-  }));
-
-describe("Maren's Bite", () => {
-  it("promise 14: the Bite is 2 of her health for 1 of the hunter's, past every kin, 1 more each time, refused at its price or less", () => {
-    expect(bitePrices(game)).toEqual([]);
-  });
-
-  it("break: a Bite taken at its price, caught by promise 14's example", () => {
-    expect(bitePrices(bitesAtItsPrice(game))).toContain("refused at its price: false, not true");
-  });
-
-  it("F13's flat arm: every Bite costs the first price", () => {
-    expect(bitePrices(withFallTuning(game, { bite: { price: 2, step: 1, form: "flat" } }), "flat")).toEqual([]);
-  });
-
-  it("the hunter felled by a strike or by the Bite ends the fight in the round, its kin fled at once (LN2084)", () => {
-    for (const [payload, health] of [["1:s", 2], [";bite", 1]] as const) {
+describe("the hunter felled", () => {
+  it("the hunter felled by a strike ends the fight in the round, its kin fled at once (LN2084)", () => {
+    for (const [payload, health] of [["1:s", 2]] as const) {
       const s = withFloor(game, edit(game, fightOf(game, HUNT.pack, DECK), (es) => {
         const h = es.enc.enemies.find((e) => e.uid === theHunter(es));
         if (h !== undefined) h.hp = health;
@@ -307,16 +211,5 @@ describe("Maren's Bite", () => {
       expect(r.state.run.lastEncounter?.result).toBe("victory");
       expect(fallEvents(r.events).filter((e) => e.ev === FALL_EV.flee).map((e) => e.n)).toEqual([2]);
     }
-  });
-
-  it("F13's by-rule arm: the payload holds no Bite, and the game bites in Bold's place", () => {
-    const g = withFallTuning(game, { bite: { price: 2, step: 1, form: "byRule" } });
-    const ready = withFloor(g, fightOf(g, HUNT.alone, DECK), ["rockfish"]);
-    expect(legalAction(g, ready, "endTurn:;bite")).toBeNull();
-    const r = endTurn(g, ready, "");
-    const evs = fallEvents(r.events);
-    expect(evs.filter((e) => e.ev === FALL_EV.bite).map((e) => e.n)).toEqual([2]);
-    expect(evs.some((e) => e.ev === FALL_EV.bold)).toBe(false);
-    expect(hunterHp(g, ready) - hunterHp(g, r.state)).toBe(1);
   });
 });

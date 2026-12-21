@@ -85,7 +85,7 @@ const hunterHp = (g: Game, s: GameState): number => {
 
 type Ev = { readonly e: string; readonly by?: string | { readonly id?: string }; readonly ev?: string; readonly n?: number; readonly delta?: number; readonly cause?: string; readonly unit?: { readonly unit: string } };
 const eventsOf = (events: readonly EventBlock[]): Ev[] => flat(events as unknown as LogEntry[]) as unknown as Ev[];
-/** Her health lost in a turn's end by a cause: to strikes, or bled to a module (the ink's bill, the fall's Bite). */
+/** Her health lost in a turn's end by a cause: to strikes, or bled to a module (the ink's bill). */
 const lost = (evs: readonly Ev[], cause: string, module?: string): number =>
   -evs
     .filter((e) => e.e === "hp" && e.unit?.unit === "player" && e.cause === cause && (module === undefined || (typeof e.by === "object" && e.by.id === module)))
@@ -98,11 +98,9 @@ type Row = {
   readonly drew: readonly string[];
   readonly struck: number;
   readonly bill: number;
-  readonly bite: number;
   readonly health: number;
   readonly shark: number;
   readonly fall: number | null;
-  readonly bold: number;
 };
 
 const faultsOf = () => {
@@ -115,7 +113,7 @@ const faultsOf = () => {
 
 /**
  * Section 9's eight turns played in `g`, and what the page says of each: the shark's move, her draw, what reached her,
- * the bill and the Bite, her health and the shark's, the fall, Bold; the bodies the page names; the fight's tally.
+ * the bill, her health and the shark's, the fall; the bodies the page names; the fight's tally.
  * Returns the faults, none when the pack plays the page's fight.
  */
 export function sharkFight(g: Game): string[] {
@@ -142,11 +140,9 @@ export function sharkFight(g: Game): string[] {
       drew,
       struck: lost(evs, "damage"),
       bill: lost(evs, "bleeding", INK),
-      bite: lost(evs, "bleeding", FALL),
       health: r.state.run.hp,
       shark: over ? 0 : hunterHp(g, r.state),
       fall: over ? null : fallIn(g, r.state).fall,
-      bold: over ? 0 : fallIn(g, r.state).bold,
     });
     s = r.state;
   };
@@ -160,10 +156,10 @@ export function sharkFight(g: Game): string[] {
     return `${L(x)}:e;ink`;
   });
   bodies["Lanternfish after turn 2"] = bodyOf(g, s, "lanternfish");
-  // 3: the bill (no draw, 2 health); lays Drift, plays Curl Up; Lanternfish guards the strike, and she bites.
+  // 3: the bill (no draw, 2 health); lays Drift, plays Curl Up; Lanternfish guards the strike.
   turn([DRIFT, "curl-up"], (x) => {
     bodies["Lanternfish under Curl Up"] = bodyOf(g, x, "lanternfish");
-    return `${L(x)}:g>h;bite`;
+    return `${L(x)}:g>h`;
   });
   // 4: draws Bosun; lays Drift, plays Bosun (new); Lanternfish eats the last 1, and the shark's Eat finds nothing.
   turn([DRIFT, "grouper"], (x) => `${L(x)}:e`);
@@ -174,38 +170,43 @@ export function sharkFight(g: Game): string[] {
   turn([], (x) => `${L(x)}:s,${follower(g, x, "grouper")}:g>h`);
   // 7: draws Brittle Star, plays it (new); Lanternfish strikes; the shark eats 3.
   turn(["brittle-star"], (x) => `${L(x)}:s`);
-  // 8: draws a Rockfish, plays it, and Nip on the shark (9 to 7); Lanternfish and Brittle Star strike.
+  // 8: draws a Rockfish, plays it (new), and Nip on the shark (10 to 8); Lanternfish and Brittle Star strike, and the
+  // new Rockfish guards the shark's Strike 10 Through.
   turn(
     ["rockfish"],
     (x) => {
       bodies["Brittle Star as it strikes"] = bodyOf(g, x, "brittle-star");
-      return `${L(x)}:s,${follower(g, x, "brittle-star")}:s`;
+      return `${L(x)}:s,${follower(g, x, "brittle-star")}:s,${follower(g, x, "rockfish")}:g>h`;
     },
     (x) => {
       const y = play(g, x, uid(g, x, "nip"), theHunter(read(g, x)) as number).state;
-      check("turn 8: Nip on the shark", hunterHp(g, y), 7);
+      check("turn 8: Nip on the shark", hunterHp(g, y), 8);
       return y;
     },
   );
+  // 9: Lanternfish and Brittle Star strike, and the shark falls.
+  turn([], (x) => `${L(x)}:s,${follower(g, x, "brittle-star")}:s`);
 
   const page: readonly Row[] = [
-    { shows: "strike_5_through", drew: [], struck: 2, bill: 0, bite: 0, health: 58, shark: 24, fall: 0, bold: 0 },
+    { shows: "strike_5_through", drew: [], struck: 2, bill: 0, health: 58, shark: 24, fall: 0 },
     // Its Eat found an empty fall and was skipped. 55 after the strike; the second ink's bill (2) as turn 3 starts.
-    { shows: "strike_7_through", drew: [], struck: 3, bill: 2, bite: 0, health: 53, shark: 24, fall: 1, bold: 0 },
-    // The Bite: Maren 51, the shark 23, so no Bold; the strike meets toughness 6 and stops.
-    { shows: "strike_5_through", drew: [], struck: 0, bill: 0, bite: 2, health: 51, shark: 23, fall: 1, bold: 0 },
-    { shows: "eat_3", drew: [idOf("grouper")], struck: 0, bill: 0, bite: 0, health: 51, shark: 23, fall: 0, bold: 0 },
-    { shows: "strike_7_through", drew: [idOf("rockfish")], struck: 5, bill: 0, bite: 0, health: 46, shark: 17, fall: 2, bold: 0 },
-    { shows: "strike_5_through", drew: [idOf("nip")], struck: 2, bill: 0, bite: 0, health: 44, shark: 13, fall: 5, bold: 0 },
-    { shows: "eat_3", drew: [idOf("brittle-star")], struck: 0, bill: 0, bite: 0, health: 44, shark: 9, fall: 2, bold: 0 },
-    // Strike 10 Through (7 and the 3 it ate) never comes: the hunt breaks.
-    { shows: "strike_7_through", drew: [idOf("rockfish")], struck: 0, bill: 0, bite: 0, health: 44, shark: 0, fall: null, bold: 0 },
+    { shows: "strike_7_through", drew: [], struck: 3, bill: 2, health: 53, shark: 24, fall: 1 },
+    // The strike meets toughness 6 and stops.
+    { shows: "strike_5_through", drew: [], struck: 0, bill: 0, health: 53, shark: 24, fall: 1 },
+    { shows: "eat_3", drew: [idOf("grouper")], struck: 0, bill: 0, health: 53, shark: 24, fall: 0 },
+    { shows: "strike_7_through", drew: [idOf("rockfish")], struck: 5, bill: 0, health: 48, shark: 18, fall: 2 },
+    { shows: "strike_5_through", drew: [idOf("nip")], struck: 2, bill: 0, health: 46, shark: 14, fall: 5 },
+    { shows: "eat_3", drew: [idOf("brittle-star")], struck: 0, bill: 0, health: 46, shark: 10, fall: 2 },
+    // Strike 10 Through (7 and the 3 it ate): the new Rockfish takes 2 of it and sinks, and 8 reach her.
+    { shows: "strike_7_through", drew: [idOf("rockfish")], struck: 8, bill: 0, health: 38, shark: 1, fall: 2 },
+    // Strike 5 Through never comes: the hunt breaks.
+    { shows: "strike_5_through", drew: [idOf("nip")], struck: 0, bill: 0, health: 38, shark: 0, fall: null },
   ];
   page.forEach((want, i) => check(`turn ${i + 1}`, rows[i], want));
   // Brittle Star stands 1/3 as it strikes; its Gulp takes the fall's 2 in the strike, and it is 3/5.
   check("the bodies the page names", bodies, { "Lanternfish after turn 2": "3/3", "Lanternfish under Curl Up": "3/6", "Lanternfish after turn 4": "4/4", "Brittle Star as it strikes": "1/3" });
-  check("bites eaten: hers, the shark's", ate, { hers: 5, shark: 3 });
-  check("the fight's end", { screen: s.screen.screen, health: s.run.hp }, { screen: "reward", health: 44 });
+  check("bites eaten: hers, the shark's", ate, { hers: 7, shark: 3 });
+  check("the fight's end", { screen: s.screen.screen, health: s.run.hp }, { screen: "reward", health: 38 });
   return faults;
 }
 
@@ -216,7 +217,7 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
 }
 
 describe("section 9's example fight: the Blue Shark", () => {
-  it("plays turn by turn as the page traces it, and is won on turn 8 at 44 health", () => {
+  it("plays turn by turn as the page traces it, and is won on turn 9 at 38 health", () => {
     expect(sharkFight(game)).toEqual([]);
   });
 

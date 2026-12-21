@@ -40,7 +40,7 @@ describe("the hand", () => {
     expect(read(game, plain).enc.piles.discard).toContain(turn4[turn4.length - 1]);
     expect(hand(plain).slice(0, t.hand.limit)).toEqual(turn4.slice(0, t.hand.limit));
     // With her pick, the card she names goes, and the newest stays.
-    const picked = endTurn(game, s, { orders: [], ink: false, bite: false, spend: [turn4[0]!] }).state;
+    const picked = endTurn(game, s, { orders: [], ink: false, spend: [turn4[0]!] }).state;
     expect(read(game, picked).enc.piles.discard).toContain(turn4[0]);
     expect(hand(picked)).toContain(turn4[turn4.length - 1]);
   });

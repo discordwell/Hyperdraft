@@ -11,7 +11,7 @@
 //   order:<id>:s|e|t|w              press the order in the open ring               fight.tsx `Ring`
 //   order:<id>:g>h, order:<id>:g>N  press the strike's chip over its foe           fight.tsx `GuardChip` (or drag the
 //                                                                                  follower onto it)
-//   ink:on|off, bite:on|off         press the toggle                               fight.tsx `Toggle`
+//   ink:on|off                      press the toggle                               fight.tsx `Toggle`
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
 //   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
@@ -55,8 +55,6 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
       }
       case "ink":
         return { kind: "click", at: sel.control(CONTROL.ink) };
-      case "bite":
-        return { kind: "click", at: sel.control(CONTROL.bite) };
       case "spendOpen":
         return { kind: "click", at: sel.control(CONTROL.endTurn) };
       case "spendBack":

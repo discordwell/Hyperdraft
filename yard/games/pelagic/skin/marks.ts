@@ -53,8 +53,6 @@ export const marks = {
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
   fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),
   ink: cloud,
-  bite: fill('M2 3Q16 1 22 12L12 9L9 13L6 8ZM3 12L9 16L18 15Q14 24 2 21Z'),
-  bold: fill('M2 21V7L8 12L12 2L16 12L22 7V21Z'),
   // A kin's block is a bar, never a follower's guard shield (synthesis 3.1, LN2088; the slice's p1 fixer, 2026-12-20).
   block: line('M3 12H21', 5) + line('M4 5V19M20 5V19', 2.8),
   // A follower that dies if the turn ends now: it sinks to the floor (the preview, synthesis 3.2 step 5).

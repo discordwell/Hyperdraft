@@ -19,9 +19,9 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
 | Maren's health (12) | 80 at the run's start, and a run starts with 60 catch. At each act's seam she heals nine tenths of the health she has lost, so she starts the next act at nine tenths or more. The synthesis says she heals *to* nine tenths. | differs | pack | `content/index.ts` (`bossHealMissing` 9000) |
-| The refused ink (5, promise 16) | Refused when her health less the halved shown strikes of the coming hunt's turn, and less the price of a Bite in the same payload, would not stay above the bill. A dark strike's hidden number is not counted; an At glow strike counts only while the floor glows; guards and Away are not counted. | settled | ink, integrator | `mechanics/ink/bill.ts` (`halvedShown`, `inkRefused`), `mechanics/fall/payload.ts` |
+| The refused ink (5, promise 16) | Refused when her health less the halved shown strikes of the coming hunt's turn, would not stay above the bill (the Bite's price in the same payload counted too until the Bite was removed, 2026-12-21). A dark strike's hidden number is not counted; an At glow strike counts only while the floor glows; guards and Away are not counted. | settled | ink, integrator | `mechanics/ink/bill.ts` (`halvedShown`, `inkRefused`), `mechanics/fall/payload.ts` |
 | The kept hand's carrier (6) | Core's `pocket` keyword on both faces of every card. `fallCheck` refuses a card without it (`fall.pocket`). No keepsake keeps the hand. | settled | fall-play | `mechanics/fall/data.ts` |
-| Black Water fells the hunter (5, promise 12) | Any hit that fells the hunter, a card's included, sends the kin off in the same call. Tested with a strike, Nip, Spout, Black Water and the Bite. | settled | fall-play, fall-round | `mechanics/fall/floor.ts` (`fleeIfFallen`) |
+| Black Water fells the hunter (5, promise 12) | Any hit that fells the hunter, a card's included, sends the kin off in the same call. Tested with a strike, Nip, Spout and Black Water. | settled | fall-play, fall-round | `mechanics/fall/floor.ts` (`fleeIfFallen`) |
 | Term kinds (13) | Only the kit's four: status, keyword, symbol, term. | settled | fall-words | `content/terms.ts` |
 | "None hands over a card" beside "an Unknown's pick of three" (11.3) | A card comes only for a card given up or at the cleaners' price. The pick of three is what she takes for the card she gives up, and it leans like every offer. | settled | fall-run | `mechanics/fall/gang.ts` (`UNKNOWN_WAYS`, `pickThree`) |
 | Jet's aim (8.1) | Jet aims at any foe, the hunter included. | settled | architect, fall-play | `content/cards.ts`, `mechanics/fall/cardop.ts` |
@@ -37,7 +37,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | A Glow card glows the floor (3.2 step 4) | A card with a Glow pip in its cost glows the floor as it is played. | settled | fall-play | `mechanics/fall/cardop.ts` |
 | Seams (11.4) | A seam gives one mana of either colour and rests when spent. `pay` picks each seam's colour for the whole cost at once. A seam comes in rested, so it gives nothing the turn it is laid. | settled | fall-play, pool | `mechanics/fall/mana.ts`, `content/pool.ts` |
 | Looks (8.1) | Inside a card's play a look is core's scry, and the clauses after it wait for her answer. Outside a play (Whisk practised looks as it eats) the look waits until her next turn starts. The cards a look lets go go to the bottom of the deck. | settled | fall-play | `mechanics/fall/cardop.ts` |
-| Gulp under Hollow Stone (8.3) | A striker eats the larger of its Gulp and the Stone's eat as it strikes, never both. | settled | fall-round | `mechanics/fall/round.ts` |
+| Gulp under Hollow Stone (8.3) | The Stone gives every follower of hers Gulp 2 ("All followers gain Gulp 2.", the owner, 2026-12-21), read where Gulp is read (`gulpOf`): the strike, Jawbone, the Pelican Eel, the plans and the worth. A follower with a larger Gulp of its own keeps the larger. Eating rests again under it, and a guard eats nothing (it once spelled Gulp out: eating did not rest, and strikers and guards ate up to 2 as they acted). | settled | rules (2026-12-21) | `mechanics/fall/floor.ts` (`gulpOf`), `mechanics/fall/round.ts` |
 | Lantern Shard (8.3) | Shoal gives the Shard's 2, not 1, for each other Shoal striker. Warm Stone adds its 1 to Vent's 4 a food. | settled | fall-round | `mechanics/fall/round.ts` |
 | What lives through the hunt's turn | Curl Up practised's eat and every "when it lives through the hunt's turn" trigger fire as her next turn starts, from turn 2. The turn's-end forecast does not list them. | settled | fall-round | `mechanics/fall/turn.ts` |
 | The proposed orders (3.2 step 5) | A follower with no power and Tend tends; nothing is proposed to strike for 0. | settled | fall-round | `mechanics/fall/payload.ts` |
@@ -67,7 +67,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
 | A card's play (6.1 `cardOp`) | A card is `mech.fall` data at both tiers, and its face is one module operation (`PLAY`). Its clauses come from a closed list. | settled | architect | `mechanics/types.ts`, `mechanics/fall/data.ts` (`cardDefOf`) |
-| Grown and Bold on the screen (6.4 item 4) | Both are also core `hitBonus` statuses on the foe, so the strike an intent shows is the strike that lands. | settled | architect, pack | `content/statuses.ts` |
+| Grown on the screen (6.4 item 4) | Also a core `hitBonus` status on the foe, so the strike an intent shows is the strike that lands. Bold was the second, and is removed (2026-12-21, synthesis 3.4). | settled | architect, pack | `content/statuses.ts` |
 | New, Rested and Glowing (8.4) | The fall's view of its own state, never chassis statuses. | settled | pack | `content/statuses.ts`, `mechanics/fall/observe.ts` |
 | Kin-only aims (8.1) | Core's `aimable` is told the card being aimed, so Grab and Long Jet cannot aim at the hunter. Section 6.3 asked no core change for the fight. | differs | core-asks, fall-play | `yard/packages/core/src/mechanic.ts`, `mechanics/fall/cardop.ts` (`fallAimable`) |
 | `measures.strikesFrom` (LN2067) | 2: a follower joins new on turn 1 and can strike on turn 2. | settled | fall-play | `mechanics/fall/index.ts` |
@@ -96,7 +96,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | F10's numbers arm | A follower's power +1; a trick's first number +1. | settled | fall-play | `mechanics/fall/data.ts` |
 | F11's seven arm | An opening of seven, the turn-one draw beside it, and a hand limit of seven. | settled | fall-play | `mechanics/fall/hand.ts` |
 | F5's `grows` arm | The Eel says "it gets +1/+1 for each food, as much as you put down this turn" and states put down. `doubled` states no count. | settled | fall-words | `mechanics/fall/words.ts`, `mechanics/fall/scales.ts` |
-| Food in a card's words (14.6) | Every eat clause says "eats up to N", so Curl Up practised, Settle practised and Gobble state food. With the pool's Gulp, Vent and eat cards, `mechanic.scales` finds 41 cards on the pack that grow with a count, against 14.6's eleven; the plan's `scalers` stays 11. | differs | fall-words, pool | `mechanics/fall/words.ts`, `mechanics/fall/scales.ts`, `bible/plan.ts` |
+| Food in a card's words (14.6) | Every eat clause says "gulps up to N" (a card's eat never rests the eater, so it is said in Gulp's word; the owner, 2026-12-21), so Curl Up practised, Settle practised and Gobble state food. With the pool's Gulp, Vent and eat cards, `mechanic.scales` finds 41 cards on the pack that grow with a count, against 14.6's eleven; the plan's `scalers` stays 11. | differs | fall-words, pool | `mechanics/fall/words.ts`, `mechanics/fall/scales.ts`, `bible/plan.ts` |
 | The strongest card (LN2075, LN2060c) | Hot Plume: 80 on the whale's fall of 20, against 16 for the next best. A card's worth to the run prices it at a typical fall of 3. | settled | fall-value | `mechanics/fall/value.ts` |
 
 ## The foe (10)
@@ -107,7 +107,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Roles | Plain hunters and every kin are `regular`, hard hunters `elite`, bosses `boss`. Core's Hard health rule reads only the last two. | settled | hunts | `content/foes.ts` |
 | Carmine's ring (10) | One kind of squid stands in five fights: 2/2, showing Eat 2, Strike 2, Guard. The ring eats first, as 10 asks, but strikes 2, not 3. | differs | hunts | `content/foes.ts` |
 | The deck foe's deck (10, F1) | Its hunter's own plays, each twice, and four sources, not twelve followers. A hand of three face up, kept in `FallState.rival` and shown in the fall's view and the text game ("The hunter's hand: ..."); one draw a turn from turn 2. The deck's order is not saved: each draw is rolled from the run's seed as it is made. | differs | rival, integrator | `mechanics/fall/rival.ts`, `mechanics/fall/observe.ts` |
-| The deck foe's mana (10, LN2081) | One for each source it has laid; it lays at most one a turn from its hand, as it draws. Bold still adds to its strikes, as to the hunt's. The fall's view and the text game show its sources laid. | settled | rival, fixer | `mechanics/fall/rival.ts` (`rivalMana`), `mechanics/fall/observe.ts` |
+| The deck foe's mana (10, LN2081) | One for each source it has laid; it lays at most one a turn from its hand, as it draws. The fall's view and the text game show its sources laid. | settled | rival, fixer | `mechanics/fall/rival.ts` (`rivalMana`), `mechanics/fall/observe.ts` |
 | The deck foe's play | One play a turn. A strike costs one for each smaller strike in its deck, a Grow N costs N, the rest cost 0. It plays an Eat while the fall holds food, else the dearest card it can pay for; with nothing payable it strikes its smallest. | settled | rival | `mechanics/fall/rival.ts` |
 
 ## Between fights (11, 12)
@@ -149,21 +149,31 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
 | The promises (14.2) | 31: the thirty, and promise 31 from LN2017 (a lasting rule is read where it is used, never stamped as a body joins). Promise 21 names the offers that lean (a fight's, a hard fight's take, a prize's card, an Unknown's pick), not the shop, whose shelves are the trunk's (LN2068a). | differs | architect, fixer | `bible/plan.ts` |
-| Core mechanics (14.1, 14.4) | Mana and the fall. The inks count and Bold name none (LN2078); 14.1 named ink. | differs | architect, fall-value, ink | `mechanics/fall/counts.ts`, `mechanics/ink/observe.ts` |
+| Core mechanics (14.1, 14.4) | Mana and the fall. The inks count names none (LN2078); 14.1 named ink. | differs | architect, fall-value, ink | `mechanics/fall/counts.ts`, `mechanics/ink/observe.ts` |
 | Put down by you this turn (14.4) | Raised by a card only, not by the turn: the round puts down her dead and her Tend after any step could read it, then empties it. It claims `out` at the turn's end beside `hurts`. | differs | fall-value | `mechanics/fall/counts.ts` |
 | The fall's count (14.4) | It claims `play` and `objective` at the turn's end beside 14.4's `hurts` and `count`. | differs | fall-value | `mechanics/fall/counts.ts` |
 | The mana count (14.4) | The pool plus each ready seam, during her turn only. | settled | fall-value | `mechanics/fall/counts.ts` (`manaNow`) |
-| F3 and F13 (14.3, LN2073) | F3 gains the measure "share of quiet turns bitten". F13 gains a `byRule` arm: the payload holds no Bite, and on a turn Bold would rise the game bites at the first price while her health is above it, and Bold does not rise. | differs | architect, fall-round | `bible/forks.json`, `mechanics/fall/round.ts` |
+| F3 and F13 (14.3, LN2073) | Both are dropped: F3 with Bold, F13 with Maren's Bite (2026-12-21, synthesis 3.4); fork numbers are names and are not renumbered. | differs | architect, fall-round, rules | `bible/forks.json` |
 | F7's `lasting` arm (14.3) | Black Water's lasting form: "this fight, each turn you ink after a follower of yours strikes, the hunter takes 2 for each ink this fight"; practised, it draws one too. A clause of its own (`inkLine`), read at the fall's turn end. | settled | fixer | `content/cards.ts`, `mechanics/fall/round.ts` |
 | F9's `whisk` arm (14.3) | Feather Star and Pick Through take core's `special` rarity under the arm, so no offer deals them and Whisk is the pool's one look. | settled | fixer | `bible/forks.json` |
 | The fall's `value` (6.1) | The T3 leaf, with the hunt's printed strikes over the turns it has left added, so a sooner kill is worth more. A won fight is worth its deeds done, at their catch. | settled | fall-value | `mechanics/fall/value.ts` |
+
+## The owner's play, 2026-12-21 (the rules unit)
+
+| Rule | As built | Kind | Unit | File |
+|---|---|---|---|---|
+| Bold (3.4) | Removed whole: the rule, its status and count, its Through, its preview and words, F3. | differs | rules | `mechanics/fall/round.ts`, `content/terms.ts` |
+| A fight that runs long (3.4, promise 13) | From turn 20 the hunter's strikes grow 1 as each of her turns starts (`late` in the fall's tuning), as its Grown, so every strike it shows is the strike that comes; the text game says "The fight runs long". | differs | rules | `mechanics/fall/turn.ts`, `mechanics/fall/tuning.ts` |
+| Maren's Bite (3.4) | Removed: the payload's `;bite`, its toggle, its price, its rules and term, F13. The ink's refusal no longer counts a Bite's price. | differs | rules | `mechanics/types.ts`, `mechanics/fall/payload.ts`, `client/` |
+| Keywords a keepsake or a card gives (promise 14) | Hollow Stone gives every follower Gulp 2, Picked Bones Rich 1, Glass Bottle the fight's first dead Rich 3, Nip and Long Jet practised a foe they kill Rich 1, each read where the keyword is read (`gulpOf`, `followerDies`, `foeSinks`); a body given a keyword it has keeps the larger number. A card's eat that does not rest says "gulps"; Jet Away and Out of the Cloud practised say "Maren is Away". | differs | rules | `mechanics/fall/floor.ts`, `mechanics/fall/words.ts` |
+| Shoal on its payoffs (8.1, 11.4) | Lantern Shark and Barreleye have Shoal; one wording for the Shoal followers striking this turn: "Shoal strikers". | differs | rules | `content/cards.ts`, `content/pool.ts`, `mechanics/fall/words.ts` |
 
 ## Faults still open after the join
 
 | What | Unit that found it | File |
 |---|---|---|
 | The contract's keys hold hyphens, which core's ids refuse; `idOf` turns them into underscores wherever an id is made. | fall-play | `content/keys.ts`, `mechanics/fall/data.ts` |
-| Three words mean two things each (LN450): "bite" is food eaten and Maren's Bite; "rest" is Rested and the Rest stop; "Glow" is the colour and the floor that glows. | verifier | `content/terms.ts`, `mechanics/fall/words.ts` |
+| Two words mean two things each (LN450): "rest" is Rested and the Rest stop; "Glow" is the colour and the floor that glows. ("bite" was also Maren's Bite until it was removed, 2026-12-21.) | verifier | `content/terms.ts`, `mechanics/fall/words.ts` |
 | Not built: a way that starts a fight at once, a way that gives a tip (asks `T3-ways`, `T3-page`), and the den's keepsake choice. The two tipped hard fights (a1-biggest, a2-red) stand as plain hard stops. | fall-run, pack | `mechanics/fall/gang.ts`, `content/map.ts` |
 
 Fixed in the join: the ten keepsakes' wiring; the kin's bite with no health event; `offerWeight` and `settings` in the

@@ -96,7 +96,7 @@ function valueReadsOnly(g: Game): void {
   expect(leaves).toBeGreaterThan(20);
 }
 
-/** Progress is a share from 0 to 1 and never falls inside a fight: the greedy player's fights, and a Bite. */
+/** Progress is a share from 0 to 1 and never falls inside a fight: the greedy player's fights, and a strike. */
 function progressNeverFalls(g: Game): void {
   const progressOf = (s: GameState): number => g.rules.mechanics.defining.progress!(read(g, s), fallIn(g, s) as unknown as Json);
   for (const fight of greedyFights(g)) {
@@ -108,10 +108,10 @@ function progressNeverFalls(g: Game): void {
       was = p;
     }
   }
-  const s = deal(g, HUNT.alone, DECK, { hp: 60 });
+  const s = withFall(g, deal(g, HUNT.alone, DECK, { hp: 60 }), (f, es) => void ready(es, f, "rockfish"));
   expect(progressOf(s)).toBe(0);
-  const bitten = act(g, s, "endTurn:;bite").state;
-  expect(progressOf(bitten)).toBeGreaterThan(0);
+  const struck = act(g, s, "endTurn:1:s").state;
+  expect(progressOf(struck)).toBeGreaterThan(0);
 }
 
 /** The full fall of promise 25 (Eat 4, a fall of 10) with two fry: her followers eat it on her first turn. */
@@ -154,14 +154,13 @@ const ctx: Ctx = { gameId: "pelagic", plan, root: YARD, stamp, workers: 1, plant
 const codes = (v: Verdict): string[] => (v.faults ?? []).map((f) => f.code);
 
 describe("the fall's worth at a leaf, in health: what the chassis's leaf does not count", () => {
-  it("the hunter: its health at the fall's price beside the chassis's, its Grown and Bold as the hits to come, its strikes over the turns it has left", () => {
+  it("the hunter: its health at the fall's price beside the chassis's, its Grown as the hits to come, its strikes over the turns it has left", () => {
     const s = deal(game, HUNT.alone, DECK, { hp: 60 });
     const at = (change: (f: FallState, es: ReturnType<typeof read>) => void) => partsOf(game, withFall(game, s, change)).hunter;
     const base = at(() => {});
     // The fixture's hunter (20 health, strikes 3 in one move of three), no follower: four turns left.
     expect(base).toBeCloseTo(-(HUNTER_PRICE - FOE_HP) * 20 - 0.6 * 4 * (1 / 3) * 3, 9);
     expect(at((f, es) => void (f.grown[String(theHunter(es))] = 2)) - base).toBeCloseTo(-2 * HUNTER_GROWN, 9);
-    expect(at((f) => void (f.boldSum = 3)) - base).toBeCloseTo(-3 * HUNTER_GROWN, 9);
     // A floor that fells it sooner leaves it fewer strikes: four Rockfish (8 a turn) fell 20 in two and a half turns.
     const floor = at((f, es) => ["rockfish", "rockfish", "rockfish", "rockfish"].forEach((k) => ready(es, f, k)));
     expect(floor - base).toBeCloseTo(0.6 * (4 - 2.5) * (1 / 3) * 3, 9);
@@ -321,13 +320,5 @@ describe("a card's and a keepsake's worth to the run policy, in health", () => {
       if (["Old Shell", "Squirt", "Mussel Shell"].includes(name)) expect(w, name).toBe(0);
       else expect(w, name).toBeGreaterThan(0);
     }
-  });
-
-  it("the hunter's Bold status is the sum the fall keeps, so the leaf and the screen read one number", () => {
-    const s = deal(game, HUNT.alone, DECK, { hp: 60 });
-    const bold = act(game, withFall(game, s, (f, es) => void ready(es, f, "rockfish")), "endTurn:1:w").state;
-    const hunter = read(game, bold).enc.enemies[0]!;
-    expect((hunter.statuses as Readonly<Record<string, number>>)[STATUS.bold]).toBe(fallIn(game, bold).boldSum);
-    expect(fallIn(game, bold).boldSum).toBeGreaterThan(0);
   });
 });

@@ -31,12 +31,14 @@ export const PROMISES = [
   "A guard takes the strike it was set against; several may meet one strike, smallest first by size; Through carries the rest to Maren; a guard deals its power back to a kin and never to the hunter.",
   "Damage on followers and kin wears off before your next turn; the hunter's wounds stay.",
   "The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses.",
-  "Bold: at the end of your turn, if the hunter lost no health this turn and a follower that could have struck did not eat, its strikes grow, by one more each time, and carry Through. It fires on no turn number, and never on a turn no follower of yours could strike. The preview shows its rise and its cause before End turn.",
-  "Maren's Bite: at any turn's end, 2 of her health for 1 of the hunter's, past every kin, and 1 more each time after the first in a fight; refused at its price or less.",
+  // Bold's place (the owner, 2026-12-21: Bold removed; "Maybe after N turns fish start scaling?").
+  "A fight that runs long: from turn 20 the hunter's strikes go Through and grow 1 as each of Maren's turns starts, shown in every strike it shows; a fight played to win ends before then, and a fight held without striking ends.",
+  // The Bite's place (removed with Bold, 2026-12-21). The owner, 2026-12-21: "All followers gain Gulp 2."
+  "A keyword a keepsake or a card gives is that keyword, read wherever the keyword is read: Hollow Stone gives every follower Gulp 2, Picked Bones Rich 1, Glass Bottle the first to die Rich 3; a follower given a keyword it has keeps the larger number; a card that eats now without resting says it gulps.",
   "Ink: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn is halved, rounded down, and the screen shows the halved numbers first.",
   "The nth ink of a fight costs the next turn's draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill.",
   "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
-  "The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length.",
+  "The fall, every grown body and the inks are gone when the fight ends, and nothing pays for a fight's length.",
   "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",
   "The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes.",
   // The T4 fixer (2026-12-19), from 14.2's "every offer ... the shop always shows one card of a colour the deck lacks":
@@ -44,9 +46,9 @@ export const PROMISES = [
   // that lean now. The shop's half (its 2, 2, 1 and the card of a missing colour, F12) is the content to set then.
   "A fight's card offer, a hard fight's take, a prize's card and an Unknown's pick lean to the deck's colours by their stated weight and never to nothing; an Unknown gives a card only for a card given up or at the cleaners' price.",
   "Vent takes food from the fall and the hunter takes 4 for each; the Vent Keeper vents only what your side put down this turn.",
-  "Shoal: +1 power for each other Shoal follower striking with it.",
+  "Shoal: +1 power for each other Shoal striker.",
   "A dark hunter's strike shows its number once the floor glows this round; nothing else is hidden.",
-  "Every state the hunt can drive the floor into has an answer the player always holds: a wall of kin, the Bite; a full fall under an Eat, eating first; an empty floor, ink; Bold, a strike or the Bite.",
+  "Every state the hunt can drive the floor into has an answer the player holds: a wall of kin, strikers that kill the kin and cards that wound past them; a full fall under an Eat, eating first; an empty floor, ink; and no fight lasts forever (promise 13).",
   "No card of the first pool aims at one of Maren's followers: a card that helps one says on its face which it picks, by size.",
   "A practised card does something its plain form does not.",
   "Every Pelagic card carries `pocket`, and the hand is kept by it alone, with no keepsake.",
@@ -63,10 +65,10 @@ export const PROMISES = [
  */
 const SCALES_SAID: Readonly<Record<ScaleCount, string | RegExp>> = {
   [SCALE_COUNTS.fall]: /\bvent the whole fall\b|\bdouble the fall\b/i,
-  [SCALE_COUNTS.food]: /\bvent \d+\b|\bgulp \d+\b|\beats up to \d+\b/i,
+  [SCALE_COUNTS.food]: /\bvent \d+\b|\bgulp \d+\b|\bgulps? up to \d+\b/i,
   [SCALE_COUNTS.putDown]: "as much as you put down this turn",
   [SCALE_COUNTS.gulpBites]: /\byour Gulp followers get \+\d+\/\+\d+ for each bite\b/i,
-  [SCALE_COUNTS.shoalStriking]: /\bShoal\.|\byour other Shoal strikers\b|\bor more Shoal followers strike\b|\bor more other Shoal followers\b/i,
+  [SCALE_COUNTS.shoalStriking]: /\bShoal\.|\bShoal strikers\b/i,
   [SCALE_COUNTS.shoal]: "for each Shoal follower you have",
   [SCALE_COUNTS.inks]: "for each ink this fight",
 };
@@ -92,9 +94,10 @@ export const plan: Plan = {
     // 14.6: the eleven cards that state a count, beside every Shoal follower by its keyword.
     scalers: 11,
     promises: PROMISES.length,
-    forks: 14,
-    // 14.4: the counts on a fight's screen, beside the chassis's health and Block.
-    counts: 6,
+    // 14.3's fourteen less F3 `bold` and F13 `bite-price`, dropped with Bold and Maren's Bite (the owner, 2026-12-21).
+    forks: 12,
+    // 14.4: the counts on a fight's screen, beside the chassis's health and Block (Bold's dropped, 2026-12-21).
+    counts: 5,
   },
   mechanics: { defining: "fall", risk: "ink" },
   // Section 7: six systems, three inside a fight and three across the run.

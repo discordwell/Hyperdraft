@@ -4,7 +4,7 @@
       "id": "foe",
       "from": "synthesis 10, 14.3 F1; LN2029, LN2081",
       "measure": "The searching player's lead over the greedy one in fights, and the share of turns whose orders differ from the proposed orders.",
-      "direction": "The deck foe is built only if both are higher with it; the hunt with shown intents is kept otherwise. The deck foe's ramp rides Bold, never a turn count (LN2081).",
+      "direction": "The deck foe is built only if both are higher with it; the hunt with shown intents is kept otherwise. The deck foe's ramp rides its sources and what it eats (LN2081).",
       "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); beside it the greedy player (sim makeBot t1)",
       "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
       "arms": [
@@ -49,26 +49,6 @@
           "name": "chosen",
           "sets": {
             "tuning.mech.ink.first": "chosen"
-          }
-        }
-      ]
-    },
-    {
-      "id": "bold",
-      "from": "synthesis 3.4, 14.3 F3; LN2073",
-      "measure": "The never-striking player's fights at the turn cap; the searching player's fights won; the share of quiet turns bitten (LN2073).",
-      "direction": "The built Bold (one more each time, with Through) is kept while the never-striking player reaches the turn cap in no fight, the searching player's fights won are unchanged, and the share of quiet turns bitten is between none and all.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); beside it the never-striking player (every follower waits or guards)",
-      "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
-      "arms": [
-        {
-          "name": "rising",
-          "sets": {}
-        },
-        {
-          "name": "flat",
-          "sets": {
-            "tuning.mech.fall.bold": "flat"
           }
         }
       ]
@@ -283,32 +263,6 @@
       ]
     },
     {
-      "id": "bite-price",
-      "from": "synthesis 3.4, 14.3 F13; LN319, LN2073",
-      "measure": "The share of quiet turns the strong policy bites on; fights where Bold is met; the never-striking player's fights at the turn cap.",
-      "direction": "The rising price (2, and 1 more each Bite in a fight) is kept while the share bitten is lower with it and not near none, Bold is met in some fights, and the never-striking player reaches the turn cap in none. The by-rule arm takes the Bite by the game's rule (LN2073).",
-      "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); beside it the never-striking player (every follower waits or guards)",
-      "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
-      "arms": [
-        {
-          "name": "rising",
-          "sets": {}
-        },
-        {
-          "name": "flat",
-          "sets": {
-            "tuning.mech.fall.bite.form": "flat"
-          }
-        },
-        {
-          "name": "by-rule",
-          "sets": {
-            "tuning.mech.fall.bite.form": "byRule"
-          }
-        }
-      ]
-    },
-    {
       "id": "keeps-place",
       "from": "synthesis 8.3, 14.3 F14; LN139, LN141",
       "measure": "What Hollow Stone and Lantern Shard add to a run's wins against a card offer's (LN139); the share of a fight's damage dealt by guards with them held (LN141).",
@@ -330,8 +284,8 @@
     }
   ],
   "job": {
-    "what": "pelagic's fall and ink forks on the real modules, each arm on its population for its fork's players (players/forks.ts). Priced by the T4 forks unit (2026-12-19) from one chunk of each population on 16 dev seeds and two whole chunks: about 760 thread-seconds a chunk of whole runs alone, up to about 3300 for colours' three runs a seed, 1400 on average; the 34 chunks about 13 thread-hours, about 3.2 h on four workers; 32 since F12 waits for the trunk's shop shelves (its `lacks`, the T4 fixer). Timed before the census's lift table existed, with the reference player's run policy drafting",
-    "arms": 32,
+    "what": "pelagic's fall and ink forks on the real modules, each arm on its population for its fork's players (players/forks.ts). Priced by the T4 forks unit (2026-12-19) from one chunk of each population on 16 dev seeds and two whole chunks: about 760 thread-seconds a chunk of whole runs alone, up to about 3300 for colours' three runs a seed, 1400 on average; the 34 chunks about 13 thread-hours, about 3.2 h on four workers; 32 since F12 waits for the trunk's shop shelves (its `lacks`, the T4 fixer). 27 since Bold and Maren's Bite were removed with their forks F3 and F13 (the owner, 2026-12-21; the rules unit's measures). Timed before the census's lift table existed, with the reference player's run policy drafting",
+    "arms": 27,
     "seeds": 200,
     "interval": "whole runs of 200 dev seeds, paired by seed across arms: two arms within about eight runs won of each other are not told apart; a share of turns read over the thousands a population plays, about 0.03 either way; the routes measure's readings on the pool's first 48 seeds",
     "chunkThreadSeconds": 1400,
@@ -463,52 +417,6 @@
           "ink-bill",
           "--arm",
           "chosen",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 200
-      },
-      {
-        "id": "bold-rising",
-        "cmd": [
-          "node",
-          "games/pelagic/players/forks.ts",
-          "--fork",
-          "bold",
-          "--arm",
-          "rising",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 200
-      },
-      {
-        "id": "bold-flat",
-        "cmd": [
-          "node",
-          "games/pelagic/players/forks.ts",
-          "--fork",
-          "bold",
-          "--arm",
-          "flat",
           "--pool",
           "dev",
           "--from",
@@ -946,75 +854,6 @@
           "opening",
           "--arm",
           "no-draw",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 200
-      },
-      {
-        "id": "bite-price-rising",
-        "cmd": [
-          "node",
-          "games/pelagic/players/forks.ts",
-          "--fork",
-          "bite-price",
-          "--arm",
-          "rising",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 200
-      },
-      {
-        "id": "bite-price-flat",
-        "cmd": [
-          "node",
-          "games/pelagic/players/forks.ts",
-          "--fork",
-          "bite-price",
-          "--arm",
-          "flat",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 200
-      },
-      {
-        "id": "bite-price-by-rule",
-        "cmd": [
-          "node",
-          "games/pelagic/players/forks.ts",
-          "--fork",
-          "bite-price",
-          "--arm",
-          "by-rule",
           "--pool",
           "dev",
           "--from",

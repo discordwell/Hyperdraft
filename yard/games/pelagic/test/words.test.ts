@@ -50,8 +50,8 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   grouper: ["A 2/3 follower.", "Shell 1."],
   goatfish: ["When it joins, look at the top card of your deck; you may put it on the bottom.", "When it joins or eats, look at the top card of your deck; you may put it on the bottom."],
   rockfish: ["A 2/2 follower.", "It may strike or eat the turn it joins."],
-  "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it lives through the hunt's turn, it eats up to 1."],
-  nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills leaves 1 more in the fall."],
+  "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it lives through the hunt's turn, it gulps up to 1."],
+  nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills has Rich 1."],
   "source-glow": ["Gives Glow mana. When it is laid, the floor glows this round."],
   "source-drift": ["Gives Drift mana."],
   "source-heat": ["Gives Heat mana."],
@@ -59,7 +59,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   hatchetfish: ["Shoal.", "Shoal. Shell 1."],
   moray: ["A 3/2 follower.", "Through."],
   "firefly-squid": ["Shoal. When it joins, the biggest kin is Dazzled.", "Shoal. When it joins or dies, the biggest kin is Dazzled."],
-  "lantern-shark": ["Your other Shoal strikers get +1 power. When three or more Shoal followers strike, a fry (1/1, Shoal) joins.", "Your other Shoal strikers get +1 power. When three or more Shoal followers strike, a fry (1/1, Shoal) joins. When it joins, a fry joins."],
+  "lantern-shark": ["Shoal. Your other Shoal strikers get +1 power. When you have three or more Shoal strikers, a fry (1/1, Shoal) joins.", "Shoal. Your other Shoal strikers get +1 power. When you have three or more Shoal strikers, a fry (1/1, Shoal) joins. When it joins, a fry joins."],
   "spawning-run": ["Two fry (1/1, Shoal) join.", "Two fry (1/1, Shoal) join. The biggest kin is Dazzled."],
   dazzle: ["The two biggest kin are Dazzled.", "The two biggest kin are Dazzled. Draw a card."],
   "sea-cucumber": ["Gulp 3.", "Gulp 3. When it dies, what it ate this fight goes back into the fall."],
@@ -68,9 +68,9 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "sea-lily": ["Tend 2.", "Tend 2. Rich 2."],
   "feather-star": ["When it joins, look at the top two cards of your deck; put any of them on the bottom.", "Tend 1. When it joins, look at the top two cards of your deck; put any of them on the bottom."],
   "pelican-eel": ["Through. Your Gulp followers get +2/+2 for each bite, not +1/+1.", "Through. Gulp 2. Your Gulp followers get +2/+2 for each bite, not +1/+1, this one too."],
-  settle: ["Put 3 into the fall.", "Put 3 into the fall. Your biggest follower eats up to 1 now and does not rest."],
+  settle: ["Put 3 into the fall.", "Put 3 into the fall. Your biggest follower gulps up to 1 now."],
   sinking: ["Your smallest follower dies. Draw a card.", "Your smallest follower dies. Put 2 into the fall. Draw a card."],
-  gobble: ["Your biggest follower eats up to 3 now and does not rest.", "Your biggest follower eats up to 3 now and does not rest. Your smallest follower eats up to 1 now and does not rest."],
+  gobble: ["Your biggest follower gulps up to 3 now.", "Your biggest follower gulps up to 3 now. Your smallest follower gulps up to 1 now."],
   "what-falls": ["Double the fall.", "Double the fall. Draw a card."],
   "scaly-snail": ["Shell 1.", "Shell 1. Tend 1."],
   "vent-shrimp": ["Tend 1.", "Tend 1. When it dies, Vent 1."],
@@ -81,26 +81,26 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "hot-plume": ["Vent the whole fall.", "Put 1 into the fall. Vent the whole fall."],
   "slime-eel": ["Shoal. Rich 2.", "Shoal. Rich 2. Gulp 1."],
   "glass-shrimp": ["Shoal. Gulp 1.", "Shoal. Gulp 1. Rich 1."],
-  "hairy-crab": ["Tend 2.", "Tend 2. When it lives through the hunt's turn, it eats up to 1 now and does not rest."],
+  "hairy-crab": ["Tend 2.", "Tend 2. When it lives through the hunt's turn, it gulps up to 1."],
   "scale-worm": ["Shell 1. Tend 1.", "Shell 1. Tend 1. Rich 1."],
-  pyrosome: ["Shoal. When it strikes with two or more other Shoal followers, Vent 1.", "Shoal. When it joins, a fry (1/1, Shoal) joins. When it strikes with two or more other Shoal followers, Vent 1."],
+  pyrosome: ["Shoal. When it strikes with two or more other Shoal strikers, Vent 1.", "Shoal. When it joins, a fry (1/1, Shoal) joins. When it strikes with two or more other Shoal strikers, Vent 1."],
   "hot-light": ["The floor glows this round. Vent 1 for each Shoal follower you have.", "The floor glows this round. A fry (1/1, Shoal) joins. Vent 1 for each Shoal follower you have."],
   "feel-around": ["Draw two cards.", "Draw two cards. Add one mana of any colour."],
   grab: ["A kin is Grabbed.", "A kin is Grabbed. Draw a card."],
   "change-colour": ["Add one mana of any colour.", "Add one mana of any colour. Draw a card."],
   "black-water": ["The hunter takes 3 for each ink this fight.", "The hunter takes 3 for each ink this fight. If you ink this turn, it takes 3 more as your next turn starts."],
-  "jet-away": ["Stop the next hit on Maren this round.", "Stop the next hit on Maren this round. When it stops one, draw a card."],
-  "out-of-the-cloud": ["This round your followers get +1/+0 for each ink this fight.", "This round your followers get +1/+0 for each ink this fight. Stop the next hit on Maren this round."],
-  "long-jet": ["2 damage to a kin, and 1 more for each ink this fight.", "2 damage to a kin, and 1 more for each ink this fight. A foe it kills leaves 1 more in the fall."],
+  "jet-away": ["Maren is Away this round.", "Maren is Away this round. When Away stops a hit, draw a card."],
+  "out-of-the-cloud": ["This round your followers get +1/+0 for each ink this fight.", "This round your followers get +1/+0 for each ink this fight. Maren is Away this round."],
+  "long-jet": ["2 damage to a kin, and 1 more for each ink this fight.", "2 damage to a kin, and 1 more for each ink this fight. A foe it kills has Rich 1."],
   "pick-through": ["Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card.", "Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card. Add one mana of any colour."],
   krill: ["Shoal. Rich 1.", "Shoal. Rich 1. It may strike or eat the turn it joins."],
   "flashlight-fish": ["When it joins, two fry (1/1, Shoal) join.", "When it joins, two fry (1/1, Shoal) join. When it dies, a fry joins."],
-  barreleye: ["When three or more Shoal followers strike, draw a card.", "When it joins, the biggest kin is Dazzled. When three or more Shoal followers strike, draw a card."],
+  barreleye: ["Shoal. When you have three or more Shoal strikers, draw a card.", "Shoal. When it joins, the biggest kin is Dazzled. When you have three or more Shoal strikers, draw a card."],
   "light-up": ["Your followers get +1/+0 this round.", "Your followers get +1/+0 this round. Draw a card."],
   "little-fry": ["A fry (1/1, Shoal) joins. Draw a card.", "A fry (1/1, Shoal) joins. The biggest kin is Dazzled. Draw a card."],
   "reef-edge": ["Gives Glow mana. When it is laid, the floor glows next round."],
   "dim-water": ["Gives Glow or Drift mana. It gives nothing the turn it is laid."],
-  "tripod-fish": ["When it lives through the hunt's turn, it eats up to 1 now and does not rest.", "Gulp 1. When it lives through the hunt's turn, it eats up to 1 now and does not rest."],
+  "tripod-fish": ["When it lives through the hunt's turn, it gulps up to 1.", "Gulp 1. When it lives through the hunt's turn, it gulps up to 1."],
   "basket-star": ["Gulp 2. Rich 2.", "Gulp 2. Rich 2. Through."],
   "drop-off": ["Gives Drift mana. When it is laid, put 1 into the fall."],
   "warm-silt": ["Gives Drift or Heat mana. It gives nothing the turn it is laid."],
@@ -115,13 +115,13 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
 
 /** 8.3's keepsakes as the fall and the ink word them, by name. */
 const KEPT: Readonly<Record<string, string>> = {
-  "Glass Bottle": "The first follower of yours to die each fight leaves 3 more in the fall.",
+  "Glass Bottle": "Your first follower to die each fight has Rich 3.",
   "Mussel Shell": "+6 most health.",
   "Old Shell": "An ink's bill takes half the health, rounded down.",
   Squirt: "When you ink, each kin takes 1 for each ink this fight.",
   "Comb of Light": "Each fight starts with 1 in the fall for each colour among your sources.",
   "Shark Tooth": "Your first striker each turn has Through.",
-  "Hollow Stone": "Eating does not rest a follower: your strikers and guards eat up to 2 as they act. The hunt's Eats take twice as much.",
+  "Hollow Stone": "All followers gain Gulp 2. The hunt's Eats take twice as much.",
   "Warm Stone": "Vent deals 1 more for each food.",
   "Lantern Shard": "Shoal gives +2 for each other Shoal striker, not +1.",
   Blot: "On an inked turn the hunt does not eat.",
@@ -192,7 +192,7 @@ describe("the keepsakes' words (8.3)", () => {
   it("F14's free arm words Hollow Stone with no cost and Lantern Shard as it then plays", () => {
     const g = tuned(game, { keepsPlace: "free" });
     const said = (name: string): string => relicText({ game: g, combat: null }, KEEPSAKE_RELICS.find((r) => r.name === name)!);
-    expect(said("Hollow Stone")).toBe("Eating does not rest a follower: your strikers and guards eat up to 2 as they act.");
+    expect(said("Hollow Stone")).toBe("All followers gain Gulp 2.");
     expect(said("Lantern Shard")).toBe("It does nothing in this game.");
   });
 });
@@ -214,9 +214,7 @@ describe("the fall's rules (13)", () => {
     const text = (arm: Partial<FallTuning>, id: string): string | undefined => rulesIn(tuned(game, arm)).find((r) => r.id === `fall.${id}`)?.text;
     const ids = (arm: Partial<FallTuning>): string[] => rulesIn(tuned(game, arm)).map((r) => r.id);
     expect(ids({ foe: "rival" })).toEqual([...ids({}), ...RIVAL_RULES.map((r) => r.id)]);
-    expect(ids({ bite: { ...FALL_TUNING.bite, form: "byRule" } })).not.toContain("fall.bite-price");
     expect(text({ hunterFeed: { form: "heals", heal: FALL_TUNING.hunterFeed.heal } }, "hunter-feeds")).toContain(`heals ${FALL_TUNING.hunterFeed.heal}`);
-    expect(text({ bold: "flat" }, "bold-rise")).not.toContain("Through");
     expect(text({ opening: "seven" }, "opening")).toContain("7 cards");
     expect(text({ opening: "seven" }, "hand-limit")).toBe("The hand's limit is 7 cards; above it, the extra are spent at the end of your turn: the ones you pick, then the newest.");
     expect(text({ opening: "noDraw" }, "opening")).toContain("you draw none");

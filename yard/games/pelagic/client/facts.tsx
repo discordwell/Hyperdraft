@@ -78,8 +78,8 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
 /**
  * The outcome strip's numbers (shape.tsx `VALUE.hunterLoses`, `VALUE.marenTakes`): what END TURN will do with the draft,
  * a forecast and not the state, so not in `truth`. Each is drawn under END TURN's own claim (fight.tsx `outcomeSays`,
- * `data-says`), which the sweep holds to END TURN's step. In `truth`, every change of the draft (the Bite, the ink, an
- * order) changed a number no claim on its control named, and `page.says-true` failed 45 of them on 33 frames.
+ * `data-says`), which the sweep holds to END TURN's step. In `truth`, every change of the draft (the ink, an order)
+ * changed a number no claim on its control named, and `page.says-true` failed 45 of them on 33 frames.
  */
 export const FORECAST: readonly string[] = [VALUE.hunterLoses, VALUE.marenTakes];
 
@@ -119,7 +119,7 @@ export const facts: FactsTable<Shape> = {
     const mech = mechOf(o);
     if (mech !== null) {
       const f = mech.fall;
-      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.bold]: f.bold, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.bitePrice]: f.bitePrice, [VALUE.inks]: mech.ink.inks });
+      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.inks]: mech.ink.inks });
       // Each colour's mana in the pool, and how many laid sources give it.
       for (const c of COLOURS) Object.assign(t, { [VALUE.mana(c)]: f.mana[c], [VALUE.sources(c)]: f.sources.filter((s) => s.colours.includes(c)).length });
       for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.now.power, [VALUE.toughness(x.id)]: x.now.toughness });
@@ -234,7 +234,7 @@ function withStatuses(s: GameState): GameState {
   if (out.screen.screen !== "encounter") return out;
   const enc = out.screen.enc;
   enc.player.statuses = { ...enc.player.statuses, inked: 1, away: 1 } as typeof enc.player.statuses;
-  enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, grown: 2 + k, dazzled: k === 0 ? 1 : 0, grabbed: k === 1 ? 1 : 0, bold: k === 0 ? 2 : 0 } as typeof e.statuses));
+  enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, grown: 2 + k, dazzled: k === 0 ? 1 : 0, grabbed: k === 1 ? 1 : 0 } as typeof e.statuses));
   return out;
 }
 
@@ -410,8 +410,7 @@ const made = new Map<string | null, readonly FrameRecord[]>();
  * screens; a seeded run walked by the fixed policy, Maren tough and drawn at her own health, with the first page of
  * each kind it meets (the board of each act, the Gang and the keepsakes over it, each stop's page, the shop and its
  * clean-out opened, the reward, a keepsake offered and taken, a boss's keepsake, Study; in a fight, its first turn,
- * the map and the Gang over it, a card played, followers on the floor, a follower's orders open, the ink and the Bite
- * set, a card picked up with its foes ringed, a scry, the turn's strikes held where they land at each motion level),
+ * the map and the Gang over it, a card played, followers on the floor, a follower's orders open, the ink set, a card picked up with its foes ringed, a scry, the turn's strikes held where they land at each motion level),
  * the run won, and the same policy at her own health to its loss; every case's first turn, a blow staged on
  * the first case of each act and each boss's; the composed screens; and fights changed (statuses, fifteen in hand,
  * the spend step). Under a variant (the graphics loop's `--variant`), every state is that variant's.
@@ -476,7 +475,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           push("fight-ring", go(at, ring));
         }
         if (t.ink.key !== null && !t.ink.on) push("fight-ink", go(at, t.ink.key));
-        if (t.bite.key !== null && !t.bite.on) push("fight-bite", go(at, t.bite.key));
         // A card with more than one foe to go to, picked up (`aim:<uid>`): its foes ringed for a press.
         const aimed = legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && a.target !== null ? [a.card as number] : []; });
         const many = aimed.find((c) => aimed.filter((x) => x === c).length > 1);
