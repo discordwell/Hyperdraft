@@ -87,8 +87,8 @@ export function Cover(props: ViewProps<Shape>) {
         <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
       </div>
       <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06), width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
-        {/* On one line: the display face's capitals run about 0.6 of their size wide. */}
-        <h1 className="display" style={{ margin: 0, fontSize: `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.6))}px)`, lineHeight: 1, whiteSpace: "nowrap" }}>
+        {/* Allow for the wider Arial fallback and the display face's letter spacing on this one line. */}
+        <h1 className="display" style={{ margin: 0, fontSize: `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.66))}px)`, lineHeight: 1, whiteSpace: "nowrap" }}>
           {words.title}
         </h1>
         <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, fontSize: "var(--fs-lg)" }}>
