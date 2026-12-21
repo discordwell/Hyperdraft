@@ -461,9 +461,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // own, a tall formal hotel doorman in livery with keys and a door of his own, and copies no model, texture or mark of
   // another game (LN709).
   beast_a3_scp_079: actThing({
-    name: "SCP-079", act: 3, height: 0.7, noun: "computer",
+    name: "SCP-079", act: 3, height: 0.91, noun: "computer",
     kind: "SCP-079, an old computer that thinks, and wants out",
-    look: "A boxy old beige computer from long ago on a steel trolley: a deep, heavy monitor with a curved glass screen, a keyboard hanging off the trolley by its coiled cable, and a tangle of grey cables and a dial-up modem behind. On the screen, in blocky green letters on black, one word, OUT, and a crude face of a few green lines. It is read by its silhouette: an old deep monitor on a trolley with a word on its screen",
+    look: "A yellowed microcomputer on a steel trolley, a bank of switches, a turning cassette and a clattering keyboard slung over the front. Coils and fat black cables hoist an old television above it. A scowling face made of green blocks fills the curved glass. Its plugs lash out when it screams. A blow breaks the picture into static and a large green X",
+    idle: `watching from side to side and blinking, the coils flexing as it types, ${LEFT}`,
     caged: "wheeled into the cage on its trolley, its screen showing a sulky green frown and the word NO, sulking",
   }),
   beast_a3_scp_035: actThing({
@@ -473,10 +474,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "the empty lab coat crumpled on the cage's floor with the mask lying face up on it, black goo pooling round it, sulking",
   }),
   beast_a3_scp_682: actThing({
-    name: "SCP-682", act: 3, height: 1.05, noun: "beast",
+    name: "SCP-682", act: 3, height: 1.25, noun: "beast",
     kind: "SCP-682, a huge, hateful, reptile-like thing that cannot be destroyed and keeps coming back",
-    look: "A huge, low, heavy, reptile-like beast with a long thick tail, a wide flat head full of uneven teeth, small hateful eyes, and a hide of thick, patchy, scarred plates over raw-looking skin, with old wounds already closing on it. It stands on four short, thick, clawed legs. It is read by its silhouette: a huge low armoured reptile shape with a wide toothed head",
-    idle: `crouched low and backed up toward screen-right, its wide head lowered and turned away, its small eyes on screen-left, for once afraid of him; ${LEFT}`,
+    look: "A vast moss-green crocodile with the front of its long skull stripped to the bone, a burning pinprick in each black socket and too many hooked teeth. A dark mane hangs from its humped shoulders. White spines and plates run down its back to the heavy tail curled round its feet. Orange heat shines between the ribs where the hide is knitting shut. It rears and opens its jaws impossibly wide. A blow tears a plate free and another grows in its place",
+    idle: `crouched low on splayed claws with its skull thrust forward, working its jaws as its sides heave, ${LEFT}`,
     caged: "crammed into the cage, its tail wrapped round the outside of the bars and its wide head resting on its claws, sulking",
     fits: "squeezed into a square cage far too small for it",
     wide: true,
