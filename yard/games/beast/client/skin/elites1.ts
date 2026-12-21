@@ -24,7 +24,7 @@ function sculpt(rows: Section[], count = 20) {
 
 // Fit a sculpted limb modelled along +Y to two sibling joints, after they move.
 function link(kit: Kit, from: Piece, to: Piece, length: number) {
-  const part = kit.joint(from.parent!);
+  const part = kit.joint(from.parent as THREE.Group);
   const axis = new THREE.Vector3(0, 1, 0), delta = new THREE.Vector3();
   kit.move(() => {
     part.position.copy(from.position);
