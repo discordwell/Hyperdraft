@@ -14,6 +14,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -23,6 +24,9 @@ import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
 import { KIT_RING } from "./skin.tsx";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { PHONE_BAR_CSS, PhoneKeepsakes, PhoneKit, PhoneOre } from "./phone/bar.tsx";
+import { phoneBar } from "./phone/pages.tsx";
 
 /** A metal's name by its tier ("2" bluesilver). */
 export const metalName = (metal: number): string => TIER_NAMES[metal] ?? "ore";
@@ -91,7 +95,7 @@ export function oreWords(metal: number, n: number, dug: number): { readonly titl
 /** One metal's ore on the bar, and the ore of it dug in this fight, dashed until the fight is won. */
 function Ore(props: { readonly metal: number; readonly n: number; readonly dug: number }) {
   const name = metalName(props.metal);
-  const tip = useTip(oreWords(props.metal, props.n, props.dug));
+  const tip = useTip(oreWords(props.metal, props.n, props.dug), { page: "t:ore" });
   return (
     <span {...tip} role="img" aria-label={`${props.n} ${name} ore${props.dug === 0 ? "" : `, and ${props.dug} dug in this fight`}`} data-ore={props.metal} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
       <OreCount metal={props.metal} n={props.n} field={VALUE.ore(props.metal)} />
@@ -149,7 +153,8 @@ const KEEPSAKE_PX = 24;
 
 /** A keepsake on the bar: its picture (`relic/<id>`), its name and what it does a tooltip. Never a control. */
 function Keepsake(props: { readonly relic: string; readonly name: string; readonly text: string }) {
-  const tip = useTip({ title: props.name, line: props.text });
+  // Its page in the wiki (`r:<id>`): a click on it opens it (kit/shell-things' `data-thing`).
+  const tip = useTip({ title: props.name, line: props.text }, { page: keepsakePage(props.relic) });
   return (
     <span {...tip} role="img" aria-label={props.name} data-relic={props.relic} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden" }}>
       <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />
@@ -231,6 +236,7 @@ export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): bool
 
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
+  const phone = useForm() === "phone";
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
@@ -246,19 +252,24 @@ export function TopBar(props: TopBarProps): ReactNode {
           {health}
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
           <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
-          <Keepsakes relics={run.relics} />
+          {phone ? <PhoneKeepsakes relics={run.relics} /> : <Keepsakes relics={run.relics} />}
           {/* A4 r3 (2026-12-19; LN470, LN481): each keeper's thing as it is taken, its name and what it does; no count. */}
-          {kit.map((f) => (
-            <KitThing key={f.id} flag={f.id} name={f.name ?? f.id} does={kitDoes(f.id)} />
-          ))}
+          {phone ? (
+            <PhoneKit kit={kit.map((f) => ({ flag: f.id, name: f.name ?? f.id, does: kitDoes(f.id) }))} />
+          ) : (
+            kit.map((f) => <KitThing key={f.id} flag={f.id} name={f.name ?? f.id} does={kitDoes(f.id)} />)
+          )}
         </>
       }
       right={
         <>
           <Depth o={o} />
-          {oreItems(o).map((x) => (
-            <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />
-          ))}
+          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: oreItems(o).length }).oreFolded ? (
+            <PhoneOre items={oreItems(o)} words={oreWords} />
+          ) : (
+            oreItems(o).map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
+          )}
+          {phone && <style>{PHONE_BAR_CSS}</style>}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
           {/* `valueOf` named: left out, the props' type reads Object's own valueOf and fails. */}
           <BarItem glyph="stats" valueOf={undefined} label="This run" control={CONTROL.stats} onClick={() => send({ kind: "drawer", open: DRAWER.stats })} tip={{ title: "This run", line: "How far this run has come." }} />

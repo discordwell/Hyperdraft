@@ -8,7 +8,7 @@
 //     longest beat), a height that never changes, so the figures never move when a line is said;
 //   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the big noise, the chalk,
 //     the powers) in a row over his head; the open cage beside him; every thing's home across the rest, each with its
-//     intent over its head; in the right corner, over the ends, his channel's mark, his dares and notes, and the joke;
+//     intent over its head; in the right corner, over the ends, his channel's mark, his dares and notes;
 //   the plates under the feet, one row a tap tall: his (health, Block, statuses), the cage's (bars, push, short), and a
 //     line for each thing at its home (its Fright against its nerve, its class, its push; the rest one tap away);
 //   the hand at the foot, a row of tabs, each card's name whole, and in the right corner, the right thumb's, the ends of
@@ -69,9 +69,8 @@ export const LINE = { least: TAP, full: 96, most: 150 } as const;
 export const LINE_GAP = 4;
 /** The least share of the room a home takes before the room is a crowd: a line a tap wide and its gap. */
 export const CROWD_SHARE = LINE.least + LINE_GAP;
-/** His channel's mark in the stage's top right corner, and the joke's two lines by END TURN (LN27). */
+/** His channel's mark in the stage's top right corner. */
 export const MARK = 28;
-export const JOKE_H = 2 * lineH(13) + 2;
 /** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle. */
 const BOX_HALF = 0.3;
 export const HUDDLE = 0.35;
@@ -108,7 +107,7 @@ export type PhoneFightParts = {
   readonly thingsGround: number;
   /** The ends' column split for HOLD DOOR over END TURN. */
   readonly split: { readonly top: Rect; readonly bottom: Rect };
-  /** The right corner over the ends: his channel's mark, his dares and notes, the joke (`beside`). */
+  /** The right corner over the ends: his channel's mark, his dares and notes. */
   readonly mark: Rect;
   /** The video's timeline: a strip under the feet, no words, no pointer. */
   readonly timeline: Rect;
@@ -123,7 +122,7 @@ export type PhoneFightParts = {
  * `exhausted` the discard pile's item too (the cards out and used up stand in the bar where its row has room for them,
  * bar.tsx, else in the discard pile's drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
  * captions' room and `done` the ends' column while a choice is pending; `dares` and `notes` the right corner's room over the ends; `counts`
- * the row over his head; `beside` the joke.
+ * the row over his head.
  */
 export type PhoneFightLayout = FightLayout & { readonly form: "phone"; readonly phone: PhoneFightParts };
 
@@ -322,15 +321,13 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });
 
-  // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it, the
-  // joke just over END TURN.
+  // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
   const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
-  const beside: Rect = { x: endsX, y: plateTop - UNDER_FEET - JOKE_H, w: endsW, h: JOKE_H };
-  const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, beside.y - 4 - (capBottom + 4)) };
+  const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
   const timeline: Rect = { x: SIDE, y: plateTop - UNDER_FEET + 1, w: W - 2 * SIDE, h: TIMELINE_H };
 
   // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
-  // (the dares, the joke) over the ends.
+  // (the dares) over the ends.
   const corner: Rect = { x: endsX, y: capBottom, w: endsW, h: ground - capBottom };
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes, corner], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
   const fallen = lay(floor);
@@ -358,7 +355,6 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     notes: dares,
     hand,
     ends,
-    beside,
     undo: slots.undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE is the whole ends' column, where END TURN was.

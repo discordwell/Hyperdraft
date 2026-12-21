@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { behindCount } from "../behind.ts";
 import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
-import { GATE_ACT, bossOf, gateNumber, layerOf, mapGlyphs, planOf, queueOf, titleLines } from "../grid.tsx";
+import { GATE_ACT, bossOf, layerOf, mapGlyphs, planOf, queueOf, titleLines } from "../grid.tsx";
 import { PastPlan } from "../history.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 
@@ -176,13 +176,13 @@ describe("the plan on each of the three acts", () => {
     }
   });
 
-  it("draws Act 3's last stop as the front gate, with the page pinned beside it that has a number where its name should be", () => {
+  // A4 r3 (2026-12-21, LN696): the page by the gate named SCP-3125 by its number; the Doorman is Act 3's boss now.
+  it("draws Act 3's last stop as the front gate, with the Doorman's page pinned beside it", () => {
     const [, , three] = boards.map((b) => ({ b, map: layerAt(b).map!, markup: renderPage(b, 1024, 768) }));
     const gate = three!.map.stops.find((s) => s.kind === LAST_STOP)!;
     expect(glyphOf(three!.markup, gate.id)).toBe("gate");
-    expect(gateNumber(gameOf(three!.b), GATE_ACT)).toBe("SCP-3125");
-    expect(attrOf(sheetIn(three!.markup).tag, "data-boss-page")).toBe("SCP-3125");
-    expect(sheetIn(three!.markup).svg).toContain(">SCP-3125</text>");
+    expect(attrOf(sheetIn(three!.markup).tag, "data-boss-page")).toBe("The Doorman");
+    expect(sheetIn(three!.markup).svg).toContain(">DOORMAN</text>");
     expect(mapGlyphs(gameOf(three!.b), GATE_ACT)[LAST_STOP]).toBe("gate");
   });
 
@@ -190,7 +190,7 @@ describe("the plan on each of the three acts", () => {
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
   it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Counting Man", "The Director", "SCP-3125"];
+    const want = ["The Grey Man", "O-5", "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const act = board.run.act;
       const map = layerAt(board).map!;
@@ -211,14 +211,14 @@ describe("the plan on each of the three acts", () => {
       const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, w: 360, h: 300, game: gameOf(board) })));
       expect(/data-boss-page="([^"]*)"/.exec(past)?.[1], `past act ${act}`).toBe(want[i]);
     }
-    expect(titleLines("The Counting Man")).toEqual(["The", "Counting Man"]);
+    expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Counting Man", "The Director", "SCP-3125"];
+    const want = ["The Grey Man", "O-5", "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;

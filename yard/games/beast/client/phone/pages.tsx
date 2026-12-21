@@ -80,7 +80,6 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   }
   parts.push(part("mark", "picture", l.phone.mark));
   if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
-  parts.push(part("joke", "words", l.beside, { px: 13 }));
   if (need.choice) parts.push(part("done", "control", l.done, { px: 16 }));
   else if (need.hold) parts.push(part("hold door", "control", l.phone.split.top, { px: 13 }), part("end turn", "control", l.phone.split.bottom, { px: 13 }));
   else parts.push(part("end turn", "control", l.ends, { px: 13 }));

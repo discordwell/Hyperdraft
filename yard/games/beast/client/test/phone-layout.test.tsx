@@ -219,7 +219,7 @@ describe("the fight on a phone", () => {
               expect(holds(t.box, l.cage), `${where}: ${t.figure} in the cage`).toBe(true);
               continue;
             }
-            for (const r of [hero, l.cage, l.dares, l.beside, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
+            for (const r of [hero, l.cage, l.dares, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
           }
           // A home's figure stands clear of every other home's but those of its own cell, which huddle; in a crowd, over
           // a neighbour by HUDDLE of its width at the most (and the two boxes' rounding).

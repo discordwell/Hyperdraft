@@ -55,6 +55,8 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
+    ...(d.still === true ? { still: true as const } : {}),
+    ...(d.shy === undefined ? {} : { shy: d.shy }),
     hit,
     times,
     star: stacksOf(e, STARSTRUCK) > 0,
@@ -205,7 +207,9 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
   return {
     things: () => {
       const hiders = hidersIn(es.game, es.enc.caseId);
-      return es.enc.enemies.map((e) => viewOf(es, e, hiders));
+      // A4 r3 (the act-three author): a figure that stands aside (the front gate's door, terminal and portal) is no
+      // thing of the cage's: the rules never see it (types.ts `ThingData.aside`).
+      return es.enc.enemies.filter((e) => thingDataOf(es.game, e.enemy)?.aside !== true).map((e) => viewOf(es, e, hiders));
     },
     loseNerve: (uid, n) => lose(uid, n, by),
     restoreNerve: (uid, left) => {

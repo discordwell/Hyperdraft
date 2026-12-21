@@ -58,3 +58,12 @@
   safe-wait pass. Checkpoint 1ace8ba4f (unit fixer-cell-rule).
 - content.boss-threatens (no limit) and fights.every-fight-ends still running; the machine's sim slots are shared with
   another game's tuning.
+
+## 2026-12-21, after the session's restart (20:50)
+
+- The lane is clean at 1ace8ba4f. The rerun of fights.every-fight-ends at 1ace8ba4f (started 20:10) is still running;
+  by the owner's rule of today (BRIEF 5.89) the gate advises, so this seat does not wait for it. Its log is
+  check-every-fight-ends-2.txt in the seat's scratch; the report says so.
+- content.boss-threatens passed (band). The report is written: run/results/A4/r3/p0/fixer.md.
+- Late notes reread: 216 rows. LN6001 and LN6002 (19:49) are placed A5, not this seat's.
+- I know of nothing that crashes or leaves a player with no way on.

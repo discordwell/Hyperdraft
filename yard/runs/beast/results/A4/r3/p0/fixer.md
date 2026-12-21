@@ -1,7 +1,9 @@
 # A4 r3 p0, the fixer
 
 The gameplay lane of beast, from the integrator's last checkpoint (ab2223f42). Late notes read at the start, at each
-append to the notes and at the end: 214 rows, LN6 to LN747 and S1-Q1, S1-Q2. None came after LN747.
+append to the notes and at the end: 216 rows, LN6 to LN747, S1-Q1, S1-Q2, and LN6001 and LN6002, which came at 19:49.
+Both of those are placed A5 (the like-and-subscribe joke on the title page; the end-turn control drawn as a
+next-video symbol), so neither is this seat's.
 
 ## What this seat did
 
@@ -107,8 +109,23 @@ either face. No card's upgrade changed (LN739). The upgrade census and the repla
   - the Act 3 elites test fails on the old numbers;
   - the hover test fails with the traits left out of the line.
 - The four tests of A Hundred Days's play pass on the base too. They hold the new words true.
-- Gate checks run alone at this head: `engine.player-text-words`, `story.no-text-says-no-effect` and
-  `content.owner-numbers` pass. GATE_RESULTS
+- Gate and band checks run alone (`pnpm yard check --check <id> --game beast`) on this change:
+  - gates that pass: `engine.player-text-words` and `story.no-text-says-no-effect` (run again after the last rule
+    change), `content.owner-numbers`, `fights.boss-acts` and `fights.harder-pays`;
+  - bands that pass: `fights.safe-wait` and `content.boss-threatens`. The boss harvest on Hard: the reference player
+    won 17 of 57 fights with O-5 and 7 of 15 at the front gate, and no deck felled O-5 on its first turn;
+  - `fights.every-fight-ends` was not read at this seat's head. The integrator's run at 19a44f3e1 failed it on one
+    position: the Grey Man, the first-time player's run, seed 1000059, turn 2. It is a lost race with less than a
+    turn to spare, which the check's third rule reads as a soft lock (ask `A4-trap-race`, beside `A3-trap-race`). The
+    lab's last finished reading, written before this seat's changes, lists the same class on three seeds, 1000059,
+    1000087 and 1000101, all the Grey Man in Act 1. This seat changed nothing for it. The Grey Man and Act 1 are as
+    they were (LN716, LN432), and no change here touches an Act 1 fight. A first run, on this seat's uncommitted
+    change, was stopped by this seat's own time limit of 2.5 hours. A rerun at 1ace8ba4f started at 20:10 and was
+    still running when this seat finished. Its log is `check-every-fight-ends-2.txt` in the seat's scratch folder
+    (`pnpm yard stage scratch A4 --game beast --round r3 --part p0 --seat fixer`), and its verdict goes to the game's
+    scratch verdicts as `check.fights.every-fight-ends.json`.
+- The wiki check (`node packages/wiki/bin/check.ts --game beast`) fails one line, the spider's Derealizing, as at the
+  integrator's head (ask `A4-wiki-besides`).
 - Whole runs, `pnpm sim:runs --game beast --bot <bot> [--hard] --workers 2`, 100 dev seeds each. Every run ended, and
   none was capped.
 
@@ -127,12 +144,16 @@ No card, trophy, foe or place was added, renamed or dropped, so the art handoff 
 
 ## Open, worst first
 
-1. **The gate's `fights.every-fight-ends`.** EFE_LINE Asks `A4-trap-race` and `A3-trap-race`, both to the harness.
+1. **The gate's `fights.every-fight-ends`.** The integrator's run failed it on one position, a lost race of the Grey
+   Man that the check reads as a soft lock (seed 1000059). This seat changed nothing for it, and the rerun at
+   1ace8ba4f was still running when this seat finished (see Verification). Asks `A4-trap-race` and `A3-trap-race`,
+   both to the harness. By the owner's rule of today (BRIEF 5.89), the gate advises and does not hold the build.
 2. **O-5 and the new Hard rooms are past what a deck without a drawing engine wins.** Greedy loses every fight with
-   O-5. The frames' player lost her room on all 8 seeds. LN746 asks for rough numbers here and sizing in the Hard
-   tuning stage, and LN747 asks A6 to tune each new fight on Hard against the stronger of the drawing player and the
-   refit measuring player. Her count of 2 grows each hit over a fight that is now about three times as long. That is
-   the first lever for A6.
+   O-5. The frames' player lost her room on all 8 seeds. Her count of 2 grows each hit over a fight that is now about
+   three times as long. That is the first lever. The fights end and can be won: in `content.boss-threatens`'s boss
+   harvest on Hard, the reference player won 17 of its 57 fights with O-5, in 3 to 11 turns, and no deck felled her on
+   the first turn, as the paper asked. How hard they should be
+   is read on Hard against the measuring player and a drawing player, which this seat does not have. A6 holds it.
 3. **The wiki.** Four asks to words are open: `A4-wiki-besides` (the spider's Derealizing; `pnpm game`'s wiki check
    is red), `A4-wiki-tests` (6 tests in `packages/wiki/test/map-game.test.ts`), `A4-wiki-breakout` and
    `A4-act1-wiki`. This seat changed `cage.win` and kept its first two sentences, which the wiki's terms quote. The
@@ -144,11 +165,22 @@ No card, trophy, foe or place was added, renamed or dropped, so the art handoff 
    (LN706 to LN708, G1).
 6. **The Doorman's forms are now smaller than Act 3's Hard rooms' SCPs.** His forms have 105 and 150 nerve. Each
    Hard room's SCP has 255 to 270. The gate's chain as a whole is bigger. Act 3's order of size is A6's.
-7. **The spiders' sizes** (LN724, LN747) wait for the question of the paper's proposal 1. They are A6's.
+7. **The spiders' sizes** (LN724) depend on whether drawing gets a price in bars (the paper's proposal 1), since
+   both spend the same bars. A5 settles that question, and A6 sizes the spiders after it.
 8. **How often a partial contain is the best play on Hard** is A6's reading (LN718).
+
+## Crashes and dead ends
+
+I know of nothing that crashes or leaves a player with no way on. All 400 whole runs ended, and none was capped. The
+soft locks the gate check names are lost races that end in a loss. The longest new fights, greedy play in Act 2's
+Hard rooms (13 to 23 turns), end. No run reached an Act 2 or Act 3 Hard room in the boss harvest, so its lab fought
+each from the starter at ten times its health; every one of those 144 fights ended, the longest, SCP-682's, in 44
+turns.
 
 ## Left
 
+- The rerun of `fights.every-fight-ends` at 1ace8ba4f was still running when this seat finished. The coordinator
+  reads it when it ends.
 - The full gate (`pnpm yard check --stage A4 --game beast`, about 2.5 hours at the integrator's run) was not run
   whole. The checks this change could move were run alone (see Verification).
 - `pnpm game --game beast` was not run whole. Its suites that read this change were run: the game's, the client's
@@ -189,5 +221,6 @@ every cell. Every
 trait of the game is now on the fight's page: the field, the portal's words and the door's cost included. The
 frames' walks reach every frame again. The LN731 check holds, and no upgrade changed.
 
-Open: EFE_OPEN The new sizes are past what greedy play wins (A6). The wiki asks, the Doorman's name, the cast's
+Open: the gate's `fights.every-fight-ends` on the Grey Man's lost races (asks to the harness), its rerun at this head
+unread when this seat finished. The new sizes are past what greedy play wins (A6). The wiki asks, the Doorman's name, the cast's
 figures, and A6's sizing of the Doorman, the spiders and the partial contain.

@@ -254,16 +254,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && (
-          <>
-            {dress?.byEndTurn !== undefined && (
-              <div data-region="by-end-turn" style={{ ...box(l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none", fontSize: 13 }}>
-                {dress.byEndTurn}
-              </div>
-            )}
-            <PhoneEnds ends={ends} l={l} />
-          </>
-        )
+        b.shownTurn !== null && <PhoneEnds ends={ends} l={l} />
       )}
       {picked !== null && b.choice === null && <ReadBand bits={b} card={picked} open={() => setSheet(picked.uid)} close={drop} play={aim === picked.uid ? b.freeAim : null} />}
       {sheetCard !== null && <PhoneSheet room={{ x: 0, y: 0, w: l.size.w, h: l.size.h }} card={sheetCard} uid={sheetCard.uid} o={o} close={() => setSheet(null)} />}
@@ -789,7 +780,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly r: Re
   const marks = <EndMarks o={o} />;
   return (
     <ActionButton actionKey={o.key} moveOn={isPress ? "end-turn" : "hold-door"} control={isPress ? CONTROL.endTurn : CONTROL.holdDoor} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
-      {isPress ? <DiscFace size={disc} /> : <Glyph name="hold" size={Math.min(26, disc)} />}
+      {isPress ? <DiscFace size={disc} mark="next" /> : <Glyph name="hold" size={Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
         <span className="display" style={{ fontSize: isPress ? 15 : 13, lineHeight: 1, whiteSpace: "nowrap" }}>
           {isPress ? END_TURN_WORDS : HOLD_WORDS}

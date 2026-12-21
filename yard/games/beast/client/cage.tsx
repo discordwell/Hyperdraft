@@ -8,7 +8,7 @@
 //   nerve bar that Fright fills and that runs past its end for panic, its push by its class mark, its Cornered chip
 //   with the times it got out, its marks (Spooked, a prize, Hiding) and statuses as chips, and the pick mark of Last One
 //   In or A Hundred Days while such a card is held;
-// - `Ends`, the ends of the turn the pack offers: the play disc that presses, and while the cage is short a second
+// - `Ends`, the ends of the turn the pack offers: the next-video disc that presses, and while the cage is short a second
 //   control that holds the door, each with its price and what follows it under it;
 // - `CageCounts`, the counts a card brings: Hype, the big noise, the Stick of Chalk's Fright, the cards still at work;
 // - `DareChips`, the open dares and the forfeits due.
@@ -85,15 +85,33 @@ const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : b
 const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} ${one ? "its" : "their"} nerve`;
 
 /**
- * What a burst does to the `n` things in the cage, as a clause: "the cage bursts: every bar is gone, and both get out at
- * half their nerve, Cornered: each hits half again as hard until you cage it". `padded`: The Padded Cage is held, so they
- * get out at its share of their nerve, still Cornered (A3 r1, the fixer's F10: every burst, no first).
+ * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half their nerve,
+ * Cornered: each hits half again as hard until you cage it". `padded`: The Padded Cage is held, so they get out at its
+ * share of their nerve, still Cornered (A3 r1, the fixer's F10: every burst, no first). A4 r3 (LN704, LN717): a burst
+ * no longer takes every bar; what the bars take of the hits after it is `breaksLine`'s.
  */
 export function burstClause(n: number, padded: boolean): string {
   const one = n === 1;
   const who = one ? "it gets" : n === 2 ? "both get" : `all ${numberWord(n)} get`;
   const at = padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (${TROPHIES.padded.name})` : burstShare(CAGE_TUNING.burstBps, one);
-  return `the cage bursts: every bar is gone, and ${who} out at ${at}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
+  return `the cage bursts, and ${who} out at ${at}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
+}
+
+const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars stay"} up`;
+
+/**
+ * What a burst's things break getting out, before the things' turn, as the press would play it (A4 r3; LN704, LN717,
+ * LN719: the preview shows the bars that will break and equals the fight): each hit of a thing that got out breaks a
+ * bar for each point first, and the bars past its hits stay up. "Getting out, its hits break 6 bars, and 2 bars stay
+ * up." Empty for an end that is not a burst, or a burst with no bars standing.
+ */
+export function breaksLine(o: Pick<EndOffer, "does" | "out" | "hits" | "barsLeft">): string {
+  if (o.does !== "burst") return "";
+  const n = o.hits.bars;
+  const one = o.out.length === 1;
+  if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
+  const stay = o.barsLeft > 0 ? `, and ${barsStay(o.barsLeft)}` : ", every bar the cage had";
+  return `Getting out, ${one ? "its" : "their"} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${stay}.`;
 }
 
 /** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`). */
@@ -109,6 +127,8 @@ export const LOCK_ONE = kindNamed("lockOne");
 /** The keys that press and hold (fight.tsx `fightKeys` reads them), named in each control's tooltip. */
 export const PRESS_KEY = "E";
 export const HOLD_KEY = "H";
+/** A4 r3: going into SCP-3125's room, at its open door. */
+export const GO_IN_KEY = "G";
 
 // ---- the inks --------------------------------------------------------------------------------------------------------------
 
@@ -433,6 +453,12 @@ export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = fals
   const hidden = h.unknown ? " One of them hides its move, so it may be more." : "";
   const end = endsRun ? ` ${RUN_ENDS}` : "";
   if (h.total === 0) return `${lead} make their moves.${hidden}${end}`;
+  // A4 r3 (LN704, LN719): the bars take their share first, and Block what is left of it.
+  if (h.bars > 0) {
+    const rest = h.total - h.bars;
+    const then = h.afterBlock === 0 ? (rest === 0 ? "" : ", and your Block stops the rest") : h.afterBlock === rest ? `, and ${h.afterBlock} reaches you` : `, and ${h.afterBlock} gets past your Block`;
+    return `${lead} hit you for ${h.total}: the bars take ${rest === 0 ? "all of it" : h.bars}${then}.${hidden}${end}`;
+  }
   if (h.afterBlock === h.total) return `${lead} hit you for ${h.total}.${hidden}${end}`;
   if (h.afterBlock === 0) return `${lead} hit you for ${h.total}, and your Block stops all of it.${hidden}${end}`;
   return `${lead} hit you for ${h.total}, and ${h.afterBlock} gets past your Block.${hidden}${end}`;
@@ -493,7 +519,11 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
   else if (o.does === "shut") {
     const n = numberWord(o.caught.length);
     out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
-  } else out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
+  } else {
+    out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
+    const breaks = breaksLine(o);
+    if (breaks !== "") out.push(breaks);
+  }
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
@@ -501,8 +531,8 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
 }
 
 /**
- * Why HOLD DOOR is not beside the play disc while the bars are short: holding would cost the last of his health (the
- * door's `holdOff`, T5 r7 F5), said in the play disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
+ * Why HOLD DOOR is not beside the next-video disc while the bars are short: holding would cost the last of his health (the
+ * door's `holdOff`, T5 r7 F5), said in the next-video disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
  * with 4 health and a hold that costs 4, HOLD DOOR was gone and nothing on the page said why.
  */
 export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
@@ -556,7 +586,9 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded)}.` }} />
+        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded)}. ${breaksLine(o)}`.trim() }} />
+        {/* A4 r3 (LN719): the bars that will break, beside who gets out, so the cut is on the screen before the press. */}
+        {o.hits.bars > 0 && <Count glyph="bars" tone="warn" size={15} prefix="−" n={o.hits.bars} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(o.hits.bars) }} tip={{ title: `${o.hits.bars} ${o.hits.bars === 1 ? "bar breaks" : "bars break"}`, line: breaksLine(o) }} />}
       </Claimed>
     );
   return (
@@ -590,10 +622,12 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
   );
 }
 
-/** The play disc's label: the shell's capitals for a control's words (LN24: it keeps its plain words; gfx/input/dress.spec.ts reads exactly these). */
+/** The next-video disc's label: the shell's capitals for a control's words (LN24: it keeps its plain words; gfx/input/dress.spec.ts reads exactly these). */
 export const END_TURN_WORDS = "END TURN";
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
+/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in; END TURN beside it walks away. */
+export const GO_IN_WORDS = "GO IN";
 
 const LABEL_H = 28;
 const UNDER_H = 26;
@@ -656,7 +690,7 @@ export const endKeyStale = (timeStamp: number): boolean => timeStamp < endTaken;
 export const endKeyTaken = (now: () => number = () => performance.now()): void => void (endTaken = now());
 
 /**
- * The ends of the turn (2.5, 2.6): the play disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
+ * The ends of the turn (2.5, 2.6): the next-video disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
  * TURN", its tooltip and accessible name its offer's name ("End turn: shut the door on two"); while the pack offers
  * `hold`, the held door beside it (`CONTROL.holdDoor`), its own name and price. Under each, what it does to the cage and
  * the hits after it. `disabled`: drawn, and taking nothing.
@@ -664,34 +698,52 @@ export const endKeyTaken = (now: () => number = () => performance.now()): void =
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
+  // A4 r3: going in stands where the held door does; the cage is empty at the open door, so the two never stand together.
+  const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const gate = useEndGate();
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true };
-  // A short cage's hold not offered because it would end the run: the play disc says why (`heldOffLine`).
+  // A short cage's hold not offered because it would end the run: the next-video disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;
-  if (press === null && hold === null) return null;
-  const discW = hold === null ? b.w : Math.round((b.w - GAP) * 0.52);
+  if (press === null && hold === null && enter === null) return null;
+  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.52);
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <PlayDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
   );
 }
 
-// 2026-12-10, beast LN17 (the owner's example, loose, built first as given): "You could make the next turn button look
-// like a [video site's] play, with references to like and subscribe." The control that ends the turn is the play disc
-// (dress.tsx `DiscFace`) and keeps its plain words (LN24); the joke stands by it, outside it (dress.tsx `byEndTurn`, LN27).
-function PlayDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
+/** A4 r3 (LN697, LN698): going into SCP-3125's room; its name says the cost, and its hover says it again. */
+function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly disabled: boolean }) {
+  const o = props.o;
+  const tip = useTip({ title: o.name, line: "", key: GO_IN_KEY });
+  const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+  return (
+    <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="go-in" control={CONTROL.goIn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+        <Glyph name="gate" size={icon} />
+        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 6px" }}>
+          {GO_IN_WORDS}
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+// The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
+function EndTurnDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <DiscFace size={props.disc} />
+        <DiscFace size={props.disc} mark="next" />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>

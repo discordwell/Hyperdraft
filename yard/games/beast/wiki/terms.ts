@@ -17,6 +17,7 @@ import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
@@ -35,6 +36,7 @@ export const T = {
   cell: "cell",
   hold: "hold-the-door",
   burst: "burst",
+  field: "antimemetic-field",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -522,7 +524,9 @@ export const terms: GameTerms = {
         "Cards put bars up.",
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it, and the cell takes every bar.",
         "An empty cage keeps its bars.",
-        `If the bars are short, you hold the door for ${doorPrice} health for each bar short, or the cage bursts and every bar is gone.`,
+        `If the bars are short, you hold the door for ${doorPrice} health for each bar short, or the cage bursts.`,
+        // A4 r3 (LN704, LN717): a burst takes no bar itself.
+        "A burst takes no bar itself. What gets out breaks them with its hits.",
       ],
       rules: ["cage.door", "cage.short"],
     }),
@@ -578,9 +582,27 @@ export const terms: GameTerms = {
       name: "burst",
       kind: "term",
       forms: ["bursts?"],
-      short: "If the bars are short and you let the cage burst, every bar is gone and everything in it gets out, Cornered.",
-      page: ["Every bar is gone.", "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered."],
+      // A4 r3 (LN704, LN717, LN719): what breaks out breaks a bar for each point it hits for, and no more.
+      short: "If the bars are short and you let the cage burst, everything in it gets out, Cornered. Its hits break the bars first, a bar for each point.",
+      page: [
+        "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered.",
+        "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
+        "Bars it does not break stay up.",
+      ],
       rules: ["cage.short", "cage.cornered"],
+    }),
+    row({
+      id: T.field,
+      name: FIELD_NAME,
+      kind: "term",
+      forms: ["antimemetic fields?"],
+      short: "While the thing that has it is on the board, cards you play discard a random card from your hand. It ends when that thing is shut in.",
+      page: [
+        "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does.",
+        "While that thing is on the board, each such card discards a random card from your hand once it is done.",
+        "A field ends when its thing is shut in.",
+      ],
+      rules: ["cage.field"],
     }),
     row({
       id: T.calm,

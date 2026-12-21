@@ -4,7 +4,7 @@
 //
 //   play            a drag of the hand card onto its loose thing (`data-drop="e<uid>"`), or onto the stage for a card
 //                   with no target; a thing in the cage is no target (2.4)
-//   endTurn:press   a click on the play disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
+//   endTurn:press   a click on the next-video disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
 //   endTurn:hold    a click on the held door (`data-control="hold-door"`), drawn only while the pack offers it; H too
 //   removeCard      a click on Nan's take-out offer, which opens his deck over her hatch (A5, LN539), on the card to
 //                   pick it, then on the take-out control, which carries the key once a card is picked (views.tsx
@@ -24,7 +24,7 @@ export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zon
 export const gestures: Gestures<Shape> = (l) => {
   const a = l.action;
   if (a.t === "play") return { kind: "drag", from: handCard(a.card as unknown as number), to: sel.drop(a.target === null ? DROP.stage : DROP.thing(a.target as unknown as number)) };
-  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : CONTROL.endTurn) };
+  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : a.payload === "enter" ? CONTROL.goIn : CONTROL.endTurn) };
   if (a.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.takeOutOpen), sel.control(`pick-out:${a.card as unknown as number}`)] };
   return { kind: "click", at: sel.action(l.key) };
 };
