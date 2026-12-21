@@ -13,10 +13,11 @@
 import type { Browser, Page } from "@playwright/test";
 import { webkit } from "@playwright/test";
 import type { ExplainFault, ExplainSpot, Kind, Point, Spot } from "./explain.ts";
-import { GFX_ACTING, chain, emptyPoint, label, pointOf, spotKey, spotsOf, wikiOpen } from "./explain.ts";
+import { GFX_ACTING, chain, emptyPoint, label, pointOf, spotKey, spotOf, spotsOf, wikiOpen } from "./explain.ts";
 import type { Finger } from "./input/finger.ts";
 import { finger } from "./input/finger.ts";
-import type { FaceDrawn, UpgradesDrawn } from "./marks.ts";
+import type { FaceDrawn, MarksRead, Sentence, UpgradesDrawn } from "./marks.ts";
+import { collectMarks } from "./marks.ts";
 
 /** A fault with the code a check files it under, where the walk names one (the mouse's walks name none: the check files them by rule). */
 export type WalkFault = ExplainFault & { readonly code?: string };
@@ -24,16 +25,27 @@ export type WalkFault = ExplainFault & { readonly code?: string };
 /** How the walk reaches a page: by the mouse, or by a finger (`by` names the browser the finger is made for). */
 export type Hand = { readonly kind: "mouse" } | { readonly kind: "finger"; readonly browser: string };
 
-/** A spot a walk took and what it found; `inner`, the words inside its held explanation where it read them. */
-export type Took = { readonly spot: ExplainSpot; readonly faults: readonly WalkFault[]; readonly inner?: number; readonly upgrades?: UpgradesDrawn };
+/**
+ * A spot a walk took and what it found; `inner`, the words inside its held explanation where it read them; `words`, the
+ * sentences inside what it opened (its explanation at each level, its wiki page), for the keywords to be read in them.
+ */
+export type Took = { readonly spot: ExplainSpot; readonly faults: readonly WalkFault[]; readonly inner?: number; readonly upgrades?: UpgradesDrawn; readonly words?: readonly Sentence[] };
 
 /** How long a finger holds what acts: past the shell's press (ui/Tip.tsx TIP_PRESS_MS, 400 ms), as the phone pass does. */
 const HOLD_MS = 600;
 /** After a tap or a click, how long the page is given to answer (the touch specs' wait). */
 const AFTER_MS = 250;
 
-const toSpot = (s: Spot): ExplainSpot => ({ kind: s.kind, name: s.name, page: s.page, alone: s.alone });
-
+/**
+ * The sentences inside what is open over the page now (each explanation, the wiki), as marks.ts reads a page's; added to
+ * `into`. Regression (harness-words, 2026-12-21): the words were read on the pages at rest alone, so a term drawn plain
+ * inside every explanation, and marked everywhere at rest, passed.
+ */
+export async function openWords(page: Page, into: Sentence[] = []): Promise<Sentence[]> {
+  const m = (await page.evaluate(collectMarks, "open")) as MarksRead;
+  into.push(...m.sentences);
+  return into;
+}
 /** The page as a walk holds it to itself: what the player sees (`here`), the run's revision, the kind of page and what is over it, and whether the app is drawn. */
 export const placeOf = (page: Page) =>
   page.evaluate(() => {
@@ -141,6 +153,7 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
   for (const s of spots) {
     const shows: WalkFault[] = [];
     const closes: WalkFault[] = [];
+    const words: Sentence[] = [];
     await shut(page);
     const p = await pointOf(page, s);
     if (p === null) continue;
@@ -150,6 +163,7 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
     const root = (await chain(page)).find((x) => x.depth === 1);
     if (root === undefined) shows.push({ rule: 1, at: label(s), what: `a ${how} showed no explanation`, code: how === "tap" ? "screen.tip-untapped" : "screen.tip-unheld" });
     else {
+      await openWords(page, words);
       if (!root.held) closes.push({ rule: 2, at: label(s), what: `the explanation a ${how} showed is not held (a finger's always is)`, code: "screen.hold-finger-unheld" });
       if (!samePlace(before, await placeOf(page))) shows.push({ rule: 6, at: label(s), what: how === "tap" ? "a tap on a thing that does nothing else acted" : "a hold to read its explanation played it", code: "screen.tip-acted" });
       // Where nothing is with the explanation open (on a phone its sheet may cover the place found before it opened).
@@ -161,8 +175,8 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
         if (!samePlace(at, await placeOf(page)) || (await wikiOpen(page)) !== null) closes.push({ rule: 5, at: label(s), what: "a tap where nothing is did more than close the chain", code: "screen.close-acted" });
       }
     }
-    took({ spot: toSpot(s), faults: shows }, "show");
-    took({ spot: toSpot(s), faults: closes }, "hold");
+    took({ spot: spotOf(s), faults: shows, words }, "show");
+    took({ spot: spotOf(s), faults: closes }, "hold");
   }
   await shut(page);
 }
@@ -194,9 +208,10 @@ export async function fingerNested(page: Page, browser: string, spots: readonly 
     if (p === null) continue;
     const before = await placeOf(page);
     await press(page, f, p, fingerHow(s));
+    const words = (await chain(page)).length === 0 ? [] : await openWords(page);
     const first = await wordIn(page, 1);
     if ((await chain(page)).length === 0 || first === null) {
-      took({ spot: toSpot(s), faults, inner: 0 });
+      took({ spot: spotOf(s), faults, inner: 0, words });
       continue;
     }
     let depth = 1;
@@ -205,6 +220,7 @@ export async function fingerNested(page: Page, browser: string, spots: readonly 
       if (w === null) break;
       await press(page, f, w, "tap");
       const now = await deepest(page);
+      if (now > d) await openWords(page, words);
       if (d === 3) {
         if (now > 3) faults.push({ rule: 3, at: label(s), what: "a tap on a word on the third level opened a fourth", code: "screen.nested-fourth" });
         const wiki = await wikiOpen(page);
@@ -242,7 +258,7 @@ export async function fingerNested(page: Page, browser: string, spots: readonly 
     }
     await shut(page);
     if (!samePlace(before, await placeOf(page))) faults.push({ rule: 4, at: label(s), what: "going in and to the wiki and back left the game elsewhere", code: "screen.nested-acted" });
-    took({ spot: toSpot(s), faults, inner: first.n });
+    took({ spot: spotOf(s), faults, inner: first.n, words });
   }
   await shut(page);
 }
@@ -310,7 +326,7 @@ export async function fingerUpgrades(page: Page, browser: string, spots: readonl
     else if (got.drawn === null) faults.push({ rule: 7, at: label(s), what: "its held explanation is not the card's", code: "screen.upgrades-unshown" });
     else if (upgrades && got.drawn.faces.length === 0 && !got.drawn.none) faults.push({ rule: 7, at: label(s), what: "its held explanation shows no upgrade and does not say it has none", code: "screen.upgrades-unshown" });
     if (got.moved) faults.push({ rule: 7, at: label(s), what: "a hold to read its upgrades picked the card", code: "screen.upgrades-hold-picks" });
-    took({ spot: toSpot(s), faults, ...(got.drawn === null ? {} : { upgrades: got.drawn }) });
+    took({ spot: spotOf(s), faults, ...(got.drawn === null ? {} : { upgrades: got.drawn }) });
   }
   await shut(page);
 }
@@ -412,6 +428,7 @@ export async function wikiAndBack(page: Page, hand: Hand, spots: readonly Spot[]
       }
     }
     const open = await wikiOpen(page);
+    const words = open === null ? [] : await openWords(page);
     if (want !== null) {
       if (open === null) faults.push({ rule: 6, at: label(s), what: `${step} opened no wiki page (its page ${want} is in the wiki file)`, code: "screen.wiki-unreached" });
       else {
@@ -429,7 +446,7 @@ export async function wikiAndBack(page: Page, hand: Hand, spots: readonly Spot[]
     } else if (open !== null) faults.push({ rule: 6, at: label(s), what: `${step} opened the wiki (${open || "a page"}) for a thing whose page the wiki file does not hold`, code: "screen.wiki-unasked" });
     await shut(page);
     if (!samePlace(before, await placeOf(page))) faults.push({ rule: 6, at: label(s), what: `to its page and back did not return to the same moment (${step})`, code: "screen.wiki-moment-lost" });
-    took({ spot: toSpot(s), faults });
+    took({ spot: spotOf(s), faults, words });
   }
   await shut(page);
 }

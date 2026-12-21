@@ -11,17 +11,28 @@
 import type { ExplainFault, ExplainSpot } from "./explain.ts";
 
 /** Bumped when what `collectMarks` reads changes: a record read by another reads again. */
-export const MARKS_VERSION = 1;
+export const MARKS_VERSION = 2;
 
-/** A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, or `[data-thing="t:<id>"]`. */
+/**
+ * A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, `[data-thing="t:<id>"]`,
+ * or in the wiki a link to the term's page (`[data-wiki-link="t:<id>"]`, which takes a press to it).
+ */
 export type MarkedRun = { readonly from: number; readonly to: number; readonly term: string };
 
 /**
  * One sentence as drawn: the words of a block (the nearest element laid out as a block, flex or grid, not inline), its
  * runs under a term's mark, and the page it stands in, where it stands in one: the wiki's page open (`[data-wiki-page]`)
- * or an explanation's (`[data-explain-page]`), which excuse their own term.
+ * or an explanation's (`[data-explain-page]`), which excuse their own term. Words read inside what is open (`open`: an
+ * explanation, or the wiki over the game) say what that explains (`explains`: its title), whose own words they are.
  */
-export type Sentence = { readonly text: string; readonly marks: readonly MarkedRun[]; readonly within: string | null; readonly region: string | null };
+export type Sentence = {
+  readonly text: string;
+  readonly marks: readonly MarkedRun[];
+  readonly within: string | null;
+  readonly region: string | null;
+  readonly open?: "explanation" | "wiki";
+  readonly explains?: string | null;
+};
 
 /**
  * A thing that looks like it means something and carries no mark (no `[data-term]`, `[data-thing]` or `[data-term-of]`
@@ -53,7 +64,10 @@ export type SymbolRead = { readonly drawing: string; readonly how: "svg" | "img"
 /** The cards a page shows outside the hand: faces in sight, and how many of them are marked as a pick (`[data-pick]`). */
 export type CardsShown = { readonly faces: number; readonly picks: number };
 
-/** A spot the walks may take, by `spotKey` (explain.ts): what is in sight to explain on the page. */
+/**
+ * A spot the walks may take, by `spotKey` (explain.ts): what is in sight to explain on the page. A `tip` is an anchor of
+ * words with no mark (the census's `explained`): it has no page, and a hover or a tap must still show its words.
+ */
 export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string };
 
 export type MarksRead = {
@@ -67,8 +81,11 @@ export type MarksRead = {
   readonly canvases: number;
 };
 
-/** The marks a page draws (runs in the page). */
-export function collectMarks(): MarksRead {
+/**
+ * The marks a page draws (runs in the page). `scope` "open": only the words inside what is open over the page (each
+ * explanation, and the wiki), with what each explains, and nothing else read; a walk reads them while it holds one open.
+ */
+export function collectMarks(scope: "page" | "open" | void = "page"): MarksRead {
   const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
   const MARK = "[data-term], [data-thing], [data-term-of]";
   const OFF = "[data-region=wiki], [data-explain]";
@@ -92,9 +109,9 @@ export function collectMarks(): MarksRead {
   };
   const regionOf = (el: Element): string | null => el.closest("[data-region]:not([data-region=app])")?.getAttribute("data-region") ?? null;
   const termOf = (el: Element): string | null => {
-    const m = el.closest("[data-term], [data-term-of], [data-thing^='t:']");
+    const m = el.closest("[data-term], [data-term-of], [data-thing^='t:'], [data-wiki-link^='t:']");
     if (m === null) return null;
-    return m.getAttribute("data-term") ?? m.getAttribute("data-term-of") ?? (m.getAttribute("data-thing") ?? "").slice(2);
+    return m.getAttribute("data-term") ?? m.getAttribute("data-term-of") ?? (m.getAttribute("data-thing") ?? m.getAttribute("data-wiki-link") ?? "").slice(2);
   };
   const blockOf = (el: Element): Element => {
     for (let at: Element | null = el; at !== null; at = at.parentElement) {
@@ -119,6 +136,7 @@ export function collectMarks(): MarksRead {
     const data = n.nodeValue ?? "";
     if (parent === null || data.trim() === "") continue;
     if (SKIP_TAGS.has(parent.tagName) || parent.closest("svg") !== null) continue;
+    if (scope === "open" && parent.closest(OFF) === null) continue;
     let vis = seenShown.get(parent);
     if (vis === undefined) {
       vis = shown(parent);
@@ -149,11 +167,17 @@ export function collectMarks(): MarksRead {
     const trimmed = text.trim();
     if (!/[\p{L}]/u.test(trimmed)) continue;
     const within = b.closest("[data-wiki-page]")?.getAttribute("data-wiki-page") ?? b.closest("[data-explain-page]")?.getAttribute("data-explain-page") ?? null;
-    const key = `${within ?? ""}\u0000${trimmed}`;
+    const explanation = b.closest("[data-explain]");
+    const wiki = explanation === null ? b.closest("[data-region=wiki]") : null;
+    const open = explanation !== null ? ("explanation" as const) : wiki !== null ? ("wiki" as const) : null;
+    // What the open thing explains: the explanation's title, or the wiki page's heading (its first line of display words).
+    const explains = explanation !== null ? explanation.getAttribute("data-tip-open") : wiki !== null ? (b.closest("[data-wiki-page]")?.querySelector("h1, h2, h3, .display")?.textContent?.trim() ?? null) : null;
+    const key = `${within ?? ""}\u0000${explains ?? ""}\u0000${trimmed}`;
     if (said.has(key)) continue;
     said.add(key);
-    sentences.push({ text: trimmed, marks: marks.map((m) => ({ from: Math.max(0, m.from - lead), to: Math.min(trimmed.length, m.to - lead), term: m.term })).filter((m) => m.to > m.from), within, region: regionOf(b) });
+    sentences.push({ text: trimmed, marks: marks.map((m) => ({ from: Math.max(0, m.from - lead), to: Math.min(trimmed.length, m.to - lead), term: m.term })).filter((m) => m.to > m.from), within, region: regionOf(b), ...(open === null ? {} : { open, explains }) });
   }
+  if (scope === "open") return { version: 2, sentences, unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: [], canvases: 0 };
 
   // The census: what looks like it means something and carries no mark.
   const unmarked: Unmarked[] = [];
@@ -275,22 +299,26 @@ export function collectMarks(): MarksRead {
     if (el.hasAttribute("data-pick")) picks++;
   }
 
-  // The spots in sight, as the walks key them (explain.ts `spotKey`, run here as `spotsOf` runs it).
+  // The spots in sight, as the walks key them (explain.ts `spotKey`, run here as `spotsOf` runs it): a card offered
+  // drawn upgraded is its own (its held explanation may say it has no further upgrade), and an anchor of words with no
+  // mark is a `tip`, as the census counts it (`explained`).
   const spots: SpotSeen[] = [];
   const keys = new Set<string>();
-  for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"]] as const)
+  for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"], ["tip", "[data-tip]"]] as const)
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       if (el.closest(OFF) !== null || !shown(el)) continue;
+      if (kind === "tip" && (el.closest(MARK) !== null || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.closest("[data-card]") !== null || el.querySelector("[data-card]") !== null)) continue;
       const term = el.getAttribute("data-term") ?? el.getAttribute("data-term-of");
-      const page = el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`);
+      const page = kind === "tip" ? null : (el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`));
       const name = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "";
-      const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}`;
+      const up = kind === "pick" && el.getAttribute("data-upgraded") === "true" ? "+" : "";
+      const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}${up}`;
       if (keys.has(key)) continue;
       keys.add(key);
       spots.push({ key, kind, page, name });
     }
 
-  return { version: 1, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
+  return { version: 2, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
 }
 
 // ---------------------------------------------------------------------------
@@ -302,10 +330,11 @@ export type Way = (typeof WAYS)[number];
 
 /**
  * The walks, each by the rules it holds (GRAMMAR.md): `show` rules 1 and 6 (a hover or a tap shows; a click on a thing
- * that does nothing else opens its page), `wiki` the way to the page and back to the same moment, `hold` rules 2 and 5,
+ * that does nothing else opens its page), `tip` the same on an anchor of words with no mark (LN496: "hovering over
+ * something should bring up a tooltip"), `wiki` the way to the page and back to the same moment, `hold` rules 2 and 5,
  * `keys` the same by the keys, `nested` rules 3 and 4, `upgrades` rule 7.
  */
-export type Walk = "show" | "wiki" | "hold" | "keys" | "nested" | "upgrades";
+export type Walk = "show" | "tip" | "wiki" | "hold" | "keys" | "nested" | "upgrades";
 
 /** An upgrade face drawn in a held explanation, as the pack is held to it. */
 export type FaceDrawn = { readonly title: string; readonly cost: string | null; readonly text: string; readonly page: string | null };
@@ -313,7 +342,11 @@ export type FaceDrawn = { readonly title: string; readonly cost: string | null; 
 /** What a held card's explanation drew: the card (its page, title, whether drawn upgraded) and its upgrade faces, or none said. */
 export type UpgradesDrawn = { readonly card: FaceDrawn & { readonly upgraded: boolean }; readonly faces: readonly FaceDrawn[]; readonly none: boolean };
 
-/** A spot one walk took, and what it found against its rules; `inner`: words inside its held explanation, where the walk read them. */
+/**
+ * A spot one walk took, and what it found against its rules; `inner`: words inside its held explanation, where the walk
+ * read them; `words`: the sentences read inside what it opened (its explanation at each level, its wiki page), each
+ * once a way (a sentence another spot's walk read first is not repeated).
+ */
 export type WalkedSpot = {
   readonly frame: string;
   readonly walk: Walk;
@@ -321,6 +354,7 @@ export type WalkedSpot = {
   readonly faults: readonly ExplainFault[];
   readonly inner?: number;
   readonly upgrades?: UpgradesDrawn;
+  readonly words?: readonly Sentence[];
 };
 
 /** A plain click or tap on a card offered, once a page: whether it picked (the game moved, or the page did). */

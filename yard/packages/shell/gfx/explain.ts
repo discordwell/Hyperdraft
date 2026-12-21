@@ -31,13 +31,29 @@ export type ExplainOpts = {
   readonly seen?: Set<string>;
   /** Told of each spot the walk took, with the faults it found there (none where the spot kept the rules). */
   readonly walked?: (spot: ExplainSpot, faults: readonly ExplainFault[]) => void;
+  /**
+   * Called while a walk has a spot's explanation open (`hoverShows` once it shows, `nestedToWiki` at each level it holds
+   * or opens), before it goes on: a reader of what is open (the harness reads the words inside it) looks then.
+   */
+  readonly opened?: (spot: ExplainSpot) => Promise<void>;
+  /** The kinds `hoverShows` walks: words and things by default; `tip`, the anchors of words that carry no mark. */
+  readonly kinds?: readonly Kind[];
 };
 
-/** A spot a walk took: its kind, its name (its explanation's title, or its words), its page, and whether a click on it does nothing else. */
-export type ExplainSpot = { readonly kind: "word" | "thing" | "pick"; readonly name: string; readonly page: string | null; readonly alone: boolean };
+/**
+ * A spot a walk took: its kind, its name (its explanation's title, or its words), its page, whether a click on it does
+ * nothing else, and for a card offered whether it is drawn upgraded. A `tip` is an anchor of words that carries no mark
+ * (no data-term, data-thing or data-term-of on it, round it or in it), is no control and holds no card: it has no page.
+ */
+export type ExplainSpot = { readonly kind: Kind; readonly name: string; readonly page: string | null; readonly alone: boolean; readonly upgraded?: boolean };
 
-/** What one meaning is, across pages: a spot's kind and its page, or its name with its numbers folded where it has none ("Health 30" and "Health 12" are one). */
-export const spotKey = (s: Pick<ExplainSpot, "kind" | "name" | "page">): string => `${s.kind}:${s.page ?? s.name.replace(/\d+/g, "#")}`;
+/**
+ * What one meaning is, across pages: a spot's kind and its page, or its name with its numbers folded where it has none
+ * ("Health 30" and "Health 12" are one). A card offered drawn upgraded is its own: its explanation may say it has no
+ * further upgrade. Regression (harness-words, 2026-12-21): the study's top-tier Strike+ and Guard+ were keyed as the
+ * reward's Strike and Guard, so the mouse never held them for their upgrades.
+ */
+export const spotKey = (s: Pick<ExplainSpot, "kind" | "name" | "page" | "upgraded">): string => `${s.kind}:${s.page ?? s.name.replace(/\d+/g, "#")}${s.upgraded === true ? "+" : ""}`;
 
 /** The key that holds the focused thing's explanation (ui/explain.ts `HOLD_KEY`, held equal to it by test/explain.test.ts). */
 export const GFX_HOLD_KEY = "Shift+F10";
@@ -50,11 +66,16 @@ const HOVER_WAIT = 450;
 /** Past the grace an explanation inside another stays while the pointer crosses (ui/explain.ts `IN_GRACE_MS`, 400). */
 const PAST_GRACE = 700;
 
-export type Kind = "word" | "thing" | "pick";
-export const SELECTOR: Readonly<Record<Kind, string>> = { word: "[data-term]", thing: "[data-thing]", pick: "[data-pick]" };
+export type Kind = "word" | "thing" | "pick" | "tip";
+export const SELECTOR: Readonly<Record<Kind, string>> = { word: "[data-term]", thing: "[data-thing]", pick: "[data-pick]", tip: "[data-tip]" };
 
-/** One spot to walk: the `i`th of its kind's selector, its name, its page, and whether a click on it does anything else. */
-export type Spot = { readonly kind: Kind; readonly i: number; readonly name: string; readonly page: string | null; readonly alone: boolean };
+/** The marks a `tip` carries none of, on it, round it or in it. */
+const MARKS = "[data-term], [data-thing], [data-term-of]";
+
+/** One spot to walk: the `i`th of its kind's selector, its name, its page, whether a click on it does anything else, and whether a card offered is drawn upgraded. */
+export type Spot = { readonly kind: Kind; readonly i: number; readonly name: string; readonly page: string | null; readonly alone: boolean; readonly upgraded?: boolean };
+/** A spot as a walk tells it. */
+export const spotOf = (s: Spot): ExplainSpot => ({ kind: s.kind, name: s.name, page: s.page, alone: s.alone, ...(s.upgraded === true ? { upgraded: true } : {}) });
 export type Point = { readonly x: number; readonly y: number };
 type Win = { __yard?: { revision(): number; settled(): Promise<void> }; __lastMenu?: boolean | null };
 
@@ -64,13 +85,15 @@ type Win = { __yard?: { revision(): number; settled(): Promise<void> }; __lastMe
  */
 export async function spotsOf(page: Page, kind: Kind, limit: number, seen?: ReadonlySet<string>): Promise<Spot[]> {
   return page.evaluate(
-    ({ kind, sel, acting, limit, seen }) => {
-      const out: { kind: typeof kind; i: number; name: string; page: string | null; alone: boolean }[] = [];
+    ({ kind, sel, acting, marks, limit, seen }) => {
+      const out: { kind: typeof kind; i: number; name: string; page: string | null; alone: boolean; upgraded?: boolean }[] = [];
       const all = [...document.querySelectorAll<HTMLElement>(sel)];
       const keys = new Set<string>(seen);
       for (let i = 0; i < all.length && out.length < limit; i++) {
         const el = all[i]!;
         if (el.closest("[data-explain], [data-region=wiki]") !== null) continue;
+        // An anchor of words with no mark, no control and no card (marks.ts's census counts it as `explained`).
+        if (kind === "tip" && (el.closest(marks) !== null || el.querySelector(marks) !== null || el.matches(acting) || el.closest(acting) !== null || el.closest("[data-card]") !== null || el.querySelector("[data-card]") !== null)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
         const x = r.left + r.width / 2;
@@ -80,18 +103,19 @@ export async function spotsOf(page: Page, kind: Kind, limit: number, seen?: Read
         // A card offered is under the pointer where any part of it is; a word or a thing only where it is the one there.
         if (under === null || (kind === "pick" ? under.closest("[data-card]") !== el.closest("[data-card]") : under.closest(sel) !== el)) continue;
         const term = el.getAttribute("data-term") ?? el.getAttribute("data-term-of");
-        const page = el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`);
+        const page = kind === "tip" ? null : (el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`));
         const alone = kind !== "pick" && !el.matches(acting) && !el.matches("[data-card]") && el.parentElement?.closest(`[data-card], ${acting}`) == null;
         const name = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "";
+        const upgraded = kind === "pick" && el.getAttribute("data-upgraded") === "true";
         // As spotKey keys it (this runs in the page, which cannot call it).
-        const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}`;
+        const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}${upgraded ? "+" : ""}`;
         if (keys.has(key)) continue;
         keys.add(key);
-        out.push({ kind, i, name, page, alone });
+        out.push({ kind, i, name, page, alone, ...(upgraded ? { upgraded } : {}) });
       }
       return out;
     },
-    { kind, sel: SELECTOR[kind], acting: GFX_ACTING, limit, seen: [...(seen ?? [])] },
+    { kind, sel: SELECTOR[kind], acting: GFX_ACTING, marks: MARKS, limit, seen: [...(seen ?? [])] },
   );
 }
 
@@ -100,7 +124,7 @@ export async function eachSpot(spots: readonly Spot[], faults: ExplainFault[], o
   for (const s of spots) {
     const from = faults.length;
     await walk(s);
-    const spot: ExplainSpot = { kind: s.kind, name: s.name, page: s.page, alone: s.alone };
+    const spot = spotOf(s);
     opts.seen?.add(spotKey(spot));
     opts.walked?.(spot, faults.slice(from));
   }
@@ -230,20 +254,23 @@ async function hover(page: Page, p: Point): Promise<void> {
 }
 
 /**
- * Rules 1 and 6: resting the mouse on each word and thing shows its explanation; a click on one that does nothing else
- * opens its page where the build holds one, and else does nothing at all.
+ * Rules 1 and 6: resting the mouse on each word and thing (`opts.kinds`) shows its explanation; a click on one that does
+ * nothing else opens its page where the build holds one, and else does nothing at all.
  */
 export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
   const faults: ExplainFault[] = [];
   const empty = await emptyPoint(page);
   const pages = await wikiPages(page);
   const limit = opts.limit ?? 6;
-  await eachSpot([...(await spotsOf(page, "word", limit, opts.seen)), ...(await spotsOf(page, "thing", limit, opts.seen))], faults, opts, async (s) => {
+  const spots: Spot[] = [];
+  for (const k of opts.kinds ?? (["word", "thing"] as const)) spots.push(...(await spotsOf(page, k, limit, opts.seen)));
+  await eachSpot(spots, faults, opts, async (s) => {
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
     await hover(page, p);
     if ((await chain(page)).length === 0) faults.push({ rule: 1, at: label(s), what: "resting the mouse on it showed no explanation" });
+    else await opts.opened?.(spotOf(s));
     if (!s.alone) return;
     const before = await revision(page);
     await page.mouse.click(p.x, p.y);
@@ -392,6 +419,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
     if (p === null) return;
     await page.mouse.click(p.x, p.y, { button: "right" });
     await page.waitForTimeout(150);
+    if ((await chain(page)).length > 0) await opts.opened?.(spotOf(s));
     if ((await wordIn(1)) === null) return;
     // In, a level at a time, to the deepest.
     let deepest = 1;
@@ -410,6 +438,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
         break;
       }
       deepest = d + 1;
+      await opts.opened?.(spotOf(s));
       const prev = c.find((x) => x.depth === d)!;
       // Beside: on a phone's form the next takes the place of the one before (and has a way back), on a desk neither covers the other.
       const phone = await page.evaluate(() => document.querySelector("[data-form]")?.getAttribute("data-form") === "phone");
@@ -505,7 +534,7 @@ async function upgradesShown(page: Page, p: Point, at: string, view: { readonly 
 /** How many of each kind the walks find in sight on the page as it stands (up to `limit`): what a check says it walked. */
 export async function explainSpots(page: Page, opts: ExplainOpts = {}): Promise<Readonly<Record<Kind, number>>> {
   const limit = opts.limit ?? 6;
-  return { word: (await spotsOf(page, "word", limit)).length, thing: (await spotsOf(page, "thing", limit)).length, pick: (await spotsOf(page, "pick", limit)).length };
+  return { word: (await spotsOf(page, "word", limit)).length, thing: (await spotsOf(page, "thing", limit)).length, pick: (await spotsOf(page, "pick", limit)).length, tip: (await spotsOf(page, "tip", limit)).length };
 }
 
 /** The four walks, in order: every fault on the page as it stands. */

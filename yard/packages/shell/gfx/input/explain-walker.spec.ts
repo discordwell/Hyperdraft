@@ -7,9 +7,9 @@
 // reward, by the mouse and by a finger).
 
 import { expect, test } from "@playwright/test";
-import { emptyPoint, faultLines, pointOf, rightClickHolds } from "../explain.ts";
+import { emptyPoint, faultLines, hoverShows, pointOf, rightClickHolds, spotsOf } from "../explain.ts";
 import { clearPoint } from "../explain-finger.ts";
-import { collectMarks } from "../marks.ts";
+import { type MarksRead, collectMarks } from "../marks.ts";
 
 test.use({ viewport: { width: 1000, height: 700 } });
 
@@ -136,4 +136,66 @@ test("the census reads a glyph beside words in its own row as their icon, and co
     { what: "glyph", name: "watching", region: "run-bar" },
     { what: "glyph", name: "gold", region: "run-bar" },
   ]);
+});
+
+// The words inside what is open over the page (marks.ts `collectMarks` "open", which explain-finger.ts `openWords` reads
+// while a walk holds an explanation or the wiki open): each sentence there, with what it explains, and none at rest.
+// Regression (harness-words, 2026-12-21): the words were read on the pages at rest alone, so a term drawn plain inside an
+// explanation, and marked at rest, passed keyword-marked.
+test("the words inside an open explanation and wiki page are read with what each explains, and none at rest", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <p>Play to gain <span data-term="block" data-tip="Block">Block</span>.</p>
+    <div data-explain="1" data-tip-open="Bell" style="position:fixed;left:300px;top:100px;width:300px">Ring it: gain 3 Block.</div>
+    <div data-region="wiki" style="position:fixed;left:300px;top:300px;width:300px"><div data-wiki-page="r:bell"><h2>Bell</h2><p>Gain <button data-wiki-link="t:block">Block</button> each turn.</p></div></div>
+  </body>`);
+  const m = (await page.evaluate(collectMarks, "open")) as MarksRead;
+  expect(m.sentences).toEqual([
+    { text: "Ring it: gain 3 Block.", marks: [], within: null, region: null, open: "explanation", explains: "Bell" },
+    { text: "Bell", marks: [], within: "r:bell", region: "wiki", open: "wiki", explains: "Bell" },
+    { text: "Gain Block each turn.", marks: [{ from: 5, to: 10, term: "block" }], within: "r:bell", region: "wiki", open: "wiki", explains: "Bell" },
+  ]);
+});
+
+// An anchor of words that carries no mark (a status chip's `data-tip` alone) is a spot of its own kind, `tip`, which the
+// census keys and a hover walks: resting the mouse on it must show its words. Regression (harness-words, 2026-12-21): the
+// census counted such a chip and no walk rested on it, so a chip whose tooltip showed nothing passed.
+test("a status chip of words with no mark is a tip the census keys and a hover walks, and one that shows nothing is a fault", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <div data-region="plate" style="position:absolute;left:40px;top:40px;display:flex;gap:40px">
+      <span data-tip="Shaken" style="display:inline-block;width:90px;height:28px">Shaken 2</span>
+      <span data-tip="Calm" data-live style="display:inline-block;width:90px;height:28px">Calm</span>
+      <span data-term-of="block" data-tip="Block 3" style="display:inline-block;width:90px;height:28px">3</span>
+      <button data-tip="End the turn" style="width:90px;height:28px">End</button>
+    </div>
+    <script>
+      window.__yard = { revision: () => 0, settled: async () => {} };
+      const live = document.querySelector("[data-live]");
+      const close = () => document.querySelector("[data-explain]")?.remove();
+      live.addEventListener("pointerenter", () => {
+        close();
+        document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-tip-open="Calm" style="position:fixed;left:400px;top:300px;width:200px">Calm: nothing frightens you.</div>');
+      });
+      live.addEventListener("pointerleave", close);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    </script>
+  </body>`);
+  const census = await page.evaluate(collectMarks);
+  expect(census.spots.filter((s) => s.kind === "tip").map((s) => s.key)).toEqual(["tip:Shaken", "tip:Calm"]);
+  const walked: string[] = [];
+  const faults = await hoverShows(page, { kinds: ["tip"], walked: (s) => walked.push(`${s.kind} ${s.name}`) });
+  expect(walked).toEqual(["tip Shaken", "tip Calm"]);
+  expect(faultLines(faults)).toEqual(['rule 1: tip "Shaken": resting the mouse on it showed no explanation']);
+});
+
+// A card offered drawn upgraded is its own spot (explain.ts `spotKey`, run in the page by `spotsOf` and the census): its
+// held explanation may say it has no further upgrade. Regression (harness-words, 2026-12-21): the study's top-tier Strike+
+// and Guard+ were keyed as the reward's Strike and Guard, so the mouse never held them for their upgrades.
+test("a card offered drawn upgraded is a spot apart from the same card drawn plain", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0;display:flex;gap:40px;padding:40px">
+    <div data-card="Strike" data-pick="" data-thing="c:strike" style="width:150px;height:210px;background:#ddd">Strike</div>
+    <div data-card="Strike+" data-pick="" data-thing="c:strike" data-upgraded="true" style="width:150px;height:210px;background:#ddd">Strike+</div>
+  </body>`);
+  expect((await page.evaluate(collectMarks)).spots.filter((s) => s.kind === "pick").map((s) => s.key)).toEqual(["pick:c:strike", "pick:c:strike+"]);
+  const left = await spotsOf(page, "pick", 6, new Set(["pick:c:strike"]));
+  expect(left.map((s) => [s.name, s.upgraded === true])).toEqual([["Strike+", true]]);
 });
