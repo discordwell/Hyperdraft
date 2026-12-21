@@ -17,7 +17,7 @@ export const FALL_TUNING: FallTuning = {
   vent: 4,
   hunterFeed: { form: "grows", heal: 3 },
   // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from turn 20 the hunter
-  // Grows 1 as each of her turns starts. One of the expert's 1,107 fights in whole Hard runs went past turn 20, 99 in 100
+  // Grows 1 as each of her turns starts. None of the expert's 2,787 fights in whole Hard runs came to turn 20, 99 in 100
   // were over by turn 13, and the owner's own longest of 35 was 10 (synthesis 3.4).
   late: { from: 20, grow: 1 },
   eel: "gulp",

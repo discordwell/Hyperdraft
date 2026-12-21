@@ -198,9 +198,9 @@ So the owner's own spitball is built ("Maybe after N turns fish start scaling?")
 - **From turn 20, the hunter Grows 1 as each of Maren's turns starts** (`late` in the fall's tuning). It is the Grow a
   hunter's own move gives, held in its Grown, so every strike it shows is the strike that comes. It lasts only the
   fight, reads nothing she did, and needs no other rule to soften it.
-- **Turn 20 is past a fight played to win.** Over whole Hard runs one of the expert's 1,107 fights went past it (23
-  turns against the One That Hasn't Eaten, and won); 99 in 100 were over by turn 13. The greedy player's longest of 928
-  was 18, and the owner's own longest of 35 was 10.
+- **Turn 20 is past a fight played to win.** Over 150 whole Hard runs each, none of the expert's 2,787 fights came to
+  it and one of the drafting player's 2,935 did (it was won that turn); 99 in 100 were over by turn 13. The owner's own
+  longest of 35 was 10.
 - **What it leaves standing.** Of the same 240 fights, 6 still stood at turn 100: against a hunter none of whose strikes
   goes Through (the One That Hasn't Eaten, Auntie Glim, the Giant Isopod, Carmine's Biggest), one fresh guard a turn
   stops the whole strike, however big. For half a day the hunter's strikes also went Through from turn 20, which ended

@@ -114,7 +114,7 @@ type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: 
  * same 60 before, so the hunters strike harder: Act 1's three hard fights and its boss 1 more on each strike, its
  * first three fights 1 more on their bigger strike, Act 2's hunters 1 more and Act 3's 2 more on each strike (the
  * losses had moved out of Act 3 and back into Act 1 when every hunter struck 1 more). That leaves Hard a little easier
- * than it was (100 of 150 won, 80 of the same 150 before): they are set again once ink and the draw have changed.
+ * than it was (101 of 150 won, 80 of the same 150 before): they are set again once ink and the draw have changed.
  * Section 9's Blue Shark keeps its numbers as the example fight plays them.
  *
  * Each fight's hunter: its name, its health, whether it is dark (a lure's or the eye's: its strike shows its number only
