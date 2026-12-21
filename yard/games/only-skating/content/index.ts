@@ -61,8 +61,18 @@ const ACTS = [act1(), act2(), act3()] as const;
  */
 const PARK = park();
 
-/** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
-const withSeams = (a: (typeof ACTS)[number]["act"]) => ({ ...a, ...SEAM_SCENES[a.act] });
+/**
+ * An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). Core's
+ * last act plays its `ending`, never a closing (rule 186), so until core holds a fourth act (ask T2-fourth-act) Act 3's
+ * closing is the run's ending (LN634; ask T7-act3-ending, T5 r7 finding 16: a won run ended on "The run is won.").
+ */
+const LAST_ACT = 3;
+const withSeams = (a: (typeof ACTS)[number]["act"]) => {
+  const seams = SEAM_SCENES[a.act] ?? {};
+  if (a.act !== LAST_ACT || seams.closing === undefined) return { ...a, ...seams };
+  const { closing, ...rest } = seams;
+  return { ...a, ...rest, ending: closing };
+};
 
 /** The board parts the run's first selection draws three of (LN545): every part but a boss's. */
 export const FIRST_PARTS = RELICS.filter((r) => r.rarity !== "boss").map((r) => r.id);
@@ -210,6 +220,8 @@ const words: Partial<Words> = {
   toldBy: "hero",
   // T5 r2 (looker-screen S8): a seam's pictures are said by their lines, never by their art's key.
   pictureKeys: "unsaid",
+  // T5 r7 finding 14: the forecast is a ride's (it counts the closing-in hit); "Incoming: 10, 8 after Block if you ride on".
+  plainEnd: "if you ride on",
 };
 
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */

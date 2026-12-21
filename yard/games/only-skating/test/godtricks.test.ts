@@ -20,7 +20,10 @@ import { lineOf } from "../mechanics/state.ts";
 import type { Bar, CaseLine, FoeLine, LineState } from "../mechanics/types.ts";
 import { LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
-import { failsAsExample, fixture, foesOn, handUid, plantHand, withLine } from "./helpers/fixture.ts";
+import { NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 
 // ---- the game: this file's foes and fights on the fixture ------------------------------------------------------------
 

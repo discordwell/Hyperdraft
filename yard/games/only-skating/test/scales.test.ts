@@ -129,12 +129,9 @@ describe("scales: what each card the line fires grows with", () => {
     }
   });
 
-  it("promise 18: the scales half: the starter prints no symbol at either tier it is dealt, so no symbol count a reader states is fed by it", () => {
+  it("promise 18: the scales half: the starter's tricks (LN661) feed a symbol count by one of each kind at most, so a reader pays for what a deck goes out of its way to take (LN297)", () => {
     const symbolCounts: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds"];
-    for (const k of new Set(STARTER)) {
-      const d = lineDataOf(k);
-      expect([k, KINDS.filter((kind) => (d?.symbols[0][kind] ?? 0) > 0)]).toEqual([k, []]);
-    }
+    for (const kind of KINDS) expect([kind, STARTER.filter((k) => (lineDataOf(k)?.symbols[0][kind] ?? 0) > 0).length]).toEqual([kind, 1]);
     // Each symbol count's words say a symbol of another card, never the reader's own ("other"), but the kinds' count,
     // whose reading leaves the card's own print out (types.ts `ReaderCount`).
     for (const c of symbolCounts) expect([c, /\bother\b/.test(SAID[c]) || c === "kinds"]).toEqual([c, true]);

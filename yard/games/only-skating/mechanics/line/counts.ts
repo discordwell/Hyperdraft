@@ -115,13 +115,14 @@ export function lineCounts(): readonly CountDef<LineState>[] {
     kindCount(
       "grind",
       "grind",
-      "Grinds are my Block. Lead with four and it stays up.",
+      "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
       // A Block reader pays for the grinds on the bar as it is played (Dig In); Last Rail keeps her Block through her next
-      // turn's start.
+      // turn's start. Each grind on the bar adds to the landing (LN665), and a landing that fells a foe saves her its hit
+      // (T5 r7: content.counts-explained found it guarding at the turn's end).
       {
         raisedBy: ["card"],
         loweredBy: ["turn"],
-        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, SIGNATURE],
+        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, { move: "guards", when: "turn-end" }, SIGNATURE],
       },
       "grind",
     ),

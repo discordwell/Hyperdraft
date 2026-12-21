@@ -20,7 +20,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
-import { applyDecay, decayOf, rideTrickOf } from "./bar.ts";
+import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { foesAtRide, foesAtTurnStart, foesBeforeBlock } from "./foes.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
@@ -67,7 +67,9 @@ export function payHeld(es: EncSim, s: LineState): void {
 export function rideOn(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.rode = true;
-  const trick = s.cards.length > 0 ? rideTrickOf(t, s.bar) : null;
+  // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
+  if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
+  const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
   const hit = closingHit(es, s);

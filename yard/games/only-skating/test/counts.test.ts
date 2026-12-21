@@ -17,11 +17,13 @@ import { lineNarrate } from "../mechanics/line/observe.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { act, edit, fightOf, inHand, play, read } from "./helpers/fight.ts";
-import { FX, fixture, foesOn, lineState, plantHand } from "./helpers/fixture.ts";
+import { FX, NO_ADDS, fixture, foesOn, lineState, plantHand, withTuning } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 type Id = (typeof LINE_COUNT_IDS)[number];
-const game: Game = withTestFoes(fixture);
+// The positions read each count with the line's additions off (LN665, T5 r7): with them a landing at the fixture's hard
+// fight fells its foes with or without the count taken away, and the step shows nothing of it.
+const game: Game = withTestFoes(withTuning(NO_ADDS, fixture));
 
 const ref = (id: Id): CountRef => countRefs(game).find((c) => c.key === `${LINE}.${id}`)!;
 const def = (id: Id) => lineCounts().find((c) => c.id === id)!;
@@ -166,7 +168,7 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     expect(says).toEqual({
       line: "Everything I've done is in the air until I land it.",
       spin: "Every spin makes it land harder. Four is a 720.",
-      grind: "Grinds are my Block. Lead with four and it stays up.",
+      grind: "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
       hands: "Lead with four Hands and I can hang.",
       flip: "A flip saves my other tricks.",
       grip: "Grip keeps me on the board when I get hit.",

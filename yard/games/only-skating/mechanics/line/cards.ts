@@ -50,10 +50,17 @@ const sym = (s: Symbols, fixed: Symbols = s): ByTier<Symbols> => [s, fixed];
 const reads = (count: Reader["count"], pays: Reader["pays"], per: number): Reader => ({ count, pays, per: same(per) });
 
 export const POOL: Readonly<Record<CardKey, PoolCard>> = {
-  // ---- the starter (LN77) and the plain cards: no kind, no symbol (promise 18) ----
+  // ---- the starter (LN77, LN661) and the plain cards ----
   ollie: { name: "Ollie", rarity: "starter", kind: null, cost: less(1), points: same(6), symbols: sym({}) },
   brace: { name: "Brace", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
   boneless: { name: "Boneless", rarity: "starter", kind: null, cost: same(1), points: same(4), symbols: sym({}, { hands: 1 }), block: same(4) },
+  // 2026-12-20, LN661 (LN669): the starter's one trick of each kind, built as given: an Ollie that spins and an Ollie that
+  // flips in place of two Ollies, the grind one and the Hands one in place of two Braces, each the weakest of its kind so
+  // a card taken is better (LN77). A fix changes a cost, a print or a clause (promise 36).
+  ollie_180: { name: "Ollie 180", rarity: "starter", kind: "spin", cost: less(1), points: same(4), symbols: sym({ spin: 1 }) },
+  ollie_flip: { name: "Ollie Flip", rarity: "starter", kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1 }), draw: adds(1) },
+  five_o: { name: "Five-O", rarity: "starter", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(4) },
+  nose_grab: { name: "Nose Grab", rarity: "starter", kind: "hands", cost: same(1), points: same(2), symbols: sym({ hands: 1 }, { hands: 2 }), block: same(3) },
   // 2026-12-20, LN650: 6.3's fix drew 3 for 2, a number alone; fixed, it looks at two cards before it draws (L26).
   scout: { name: "Scout", rarity: "common", kind: null, cost: same(0), scry: adds(2), draw: same(2) },
   bail_out: { name: "Bail Out", rarity: "common", kind: null, cost: less(1), block: same(11) },
@@ -66,7 +73,8 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   three_sixty: { name: "360", rarity: "common", kind: "spin", cost: less(1), points: same(5), symbols: sym({ spin: 2 }) },
   revert: { name: "Revert", rarity: "common", kind: "spin", cost: same(1), points: same(8), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }) },
   pivot: { name: "Pivot", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1 }), block: same(5), draw: adds(1) },
-  body_varial: { name: "Body Varial", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1, flip: 1 }, { spin: 2, flip: 1 }) },
+  // T5 r7 finding 11 (LN546): Body Varial played as Varial does, as dealt; it gives up a point for a card.
+  body_varial: { name: "Body Varial", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1, flip: 1 }, { spin: 2, flip: 1 }), draw: same(1) },
   // 2026-12-20, LN650: 6.3's fix gave the next spin trick two more spins, a number alone; fixed, it costs nothing.
   wind_up: { name: "Wind Up", rarity: "common", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
   five_forty: { name: "540", rarity: "uncommon", kind: "spin", cost: less(2), points: same(6), symbols: sym({ spin: 3 }) },
@@ -103,7 +111,8 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   stalefish: { name: "Stalefish", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), draw: same(1) },
   hang_on: { name: "Hang On", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 2 }, { hands: 3 }) },
   one_foot: { name: "One Foot", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), draw: adds(1) },
-  nosebone: { name: "Nosebone", rarity: "common", kind: "hands", cost: same(1), points: same(5), symbols: sym({ flip: 1, hands: 1 }, { flip: 1, hands: 2 }) },
+  // T5 r7 finding 11 (LN546): Nosebone played as Casper does, as dealt; it gives up a point for Block, as Hands keeps her on.
+  nosebone: { name: "Nosebone", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ flip: 1, hands: 1 }, { flip: 1, hands: 2 }), block: same(3) },
   indy: { name: "Indy", rarity: "uncommon", kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
   // 2026-12-20, LN650: 6.3's fix read 6 more a Hands, a number alone; fixed, it prints two Hands, so two Grip.
   hold_tight: { name: "Hold Tight", rarity: "uncommon", kind: "hands", cost: same(1), points: same(2), symbols: sym({ hands: 1 }, { hands: 2 }), reader: reads("handsWithGrip", "points", 4) },

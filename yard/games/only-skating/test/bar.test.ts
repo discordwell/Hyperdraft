@@ -84,17 +84,12 @@ describe("the signature line", () => {
 
 describe("the riding god trick", () => {
   it("is the lead kind's at four or more and more than any other (promise 16): Last Rail, Dead Hang, Four Under; never the 720's", () => {
-    expect(rideTrickOf(T, bar({ grind: 4, spin: 3 }))).toBe("lastRail");
-    expect(rideTrickOf(T, bar({ hands: 5, flip: 4 }))).toBe("deadHang");
-    expect(rideTrickOf(T, bar({ flip: 4 }))).toBe("fourUnder");
-    expect(rideTrickOf(T, bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 3 }))).toBeNull();
-  });
-
-  it("fork god-tricks: `off` and `oneshot` give a ride none by lead", () => {
-    expect(rideTrickOf({ ...T, godTricks: "off" }, bar({ grind: 4 }))).toBeNull();
-    expect(rideTrickOf({ ...T, godTricks: "oneshot" }, bar({ grind: 4 }))).toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, spin: 3 }))).toBe("lastRail");
+    expect(rideTrickOf(bar({ hands: 5, flip: 4 }))).toBe("deadHang");
+    expect(rideTrickOf(bar({ flip: 4 }))).toBe("fourUnder");
+    expect(rideTrickOf(bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
+    expect(rideTrickOf(bar({ grind: 3 }))).toBeNull();
   });
 });
 
@@ -138,11 +133,11 @@ describe("what a play puts on the bar", () => {
     expect(line.windUps).toBe(0);
   });
 
-  it("Bell-Metal Bearings: the first spin trick each turn has one more spin; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
+  it("Bell-Metal Bearings (LN663): the second trick of a kind each turn puts one more of it; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
     const s = handed(FX.ramp, ["three_sixty", "smith"], { parts: ["bell_metal_bearings", "organ_trucks", "brass_kicktail"] });
     playAll(fixture, s, ["three_sixty", "smith"]);
     const line = lineState(fixture, s);
-    expect(line.bar, "the 360 puts three; Smith's spin is the turn's second spin trick").toEqual(bar({ spin: 4, grind: 1 }));
+    expect(line.bar, "the 360 puts two; Smith is the turn's second spin trick, so its spin brings a third").toEqual(bar({ spin: 4, grind: 1 }));
     expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks 2 a grind; Brass Kicktail 2 a spin").toBe(3 + 2 * 1 + 2 * 4);
   });
 

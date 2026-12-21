@@ -10,7 +10,7 @@ import { plan } from "../bible/plan.ts";
 import { caseLineOf, cardLineOf, foeLineOf, isPlain, lineCheck, symbolsAt } from "../mechanics/line/data.ts";
 import { freshLine } from "../mechanics/line/state.ts";
 import type { CardLine, CaseLine } from "../mechanics/types.ts";
-import { LINE, barOf, emptyBar } from "../mechanics/types.ts";
+import { KINDS, LINE, barOf, barSize, emptyBar } from "../mechanics/types.ts";
 import { STARTER } from "../content/keys.ts";
 import { read } from "./helpers/fight.ts";
 import { FOE, FX, failsAsExample, fixture, lineState, plantFight, withContent, withTuning } from "./helpers/fixture.ts";
@@ -35,13 +35,18 @@ function withCaseLine(key: string, change: (d: CaseLine) => unknown, game: Game 
 
 const codes = (game: Game): string[] => lineCheck(game).map((f) => f.code);
 
-/** Promise 18, the starter's half: the starter prints no symbol, and the check finds none that does. */
+/** Promise 18, the starter's half (LN661): the starter holds one weak trick of each kind, one symbol each, and the check finds nothing more. */
 function promise18Starter(game: Game): void {
   expect(codes(game)).not.toContain("line.starter-prints");
-  for (const id of new Set(game.content.starterDeck)) {
+  const ofKind = barOf({});
+  for (const id of game.content.starterDeck) {
     const d = cardLineOf(game, game.content.cards[id]!);
-    if (d !== null) expect(isPlain(d, 0), `${game.content.cards[id]!.name} prints a symbol`).toBe(true);
+    if (d === null || isPlain(d, 0)) continue;
+    const print = symbolsAt(d, 0);
+    expect(barSize(print), `${game.content.cards[id]!.name} prints one symbol`).toBe(1);
+    for (const k of KINDS) ofKind[k] += print[k];
   }
+  expect(ofKind).toEqual(barOf({ spin: 1, grind: 1, hands: 1, flip: 1 }));
 }
 
 describe("the line's data", () => {
@@ -82,11 +87,11 @@ describe("the line's data", () => {
     expect(codes(withCaseLine(FX.ramp, (d) => ({ ...d, kinds: ["flip", "flip"] }))), "a kind twice").toContain("line.case-data");
   });
 
-  it("promise 18: the starter prints no symbol", () => {
+  it("promise 18 (LN661): the starter holds one weak trick of each kind", () => {
     promise18Starter(fixture);
   });
 
-  it("break: an Ollie that prints a spin, caught by promise 18", () => {
+  it("break: an Ollie that prints a spin (a second spin in the starter), caught by promise 18", () => {
     const planted = withCard("ollie", (d) => ({ ...d, type: "attack", mech: { [LINE]: { ...(d.mech![LINE] as unknown as CardLine), kind: "spin", symbols: [{ spin: 1 }, { spin: 1 }] } as unknown as Json } }));
     failsAsExample(() => promise18Starter(planted));
   });

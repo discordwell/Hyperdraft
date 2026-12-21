@@ -317,6 +317,21 @@ const base = (seeds: readonly Seed[]): Unit[] => [
   ...runsOf(first(seeds, SEEDS_OF.level), "starter-alone", { census: "starter" }),
 ];
 
+/** A grind waiter and a Hands waiter in each act's plain fights (LN644), on the pool's first `SEEDS_OF.wait` seeds. */
+const waits = (seeds: readonly Seed[]): Unit[] =>
+  first(seeds, SEEDS_OF.wait).flatMap((s) =>
+    WAITERS.flatMap((w) =>
+      ([1, 2, 3] as const).flatMap((a) => {
+        const fights = PLAIN_OF(a);
+        return fights.length === 0 ? [] : [{ kind: "wait", tag: "wait", seed: s.seed, waiter: w, act: a, fight: fights[s.at % fights.length]! } satisfies Unit];
+      }),
+    ),
+  );
+
+/** The 540 census's decks (LN512, LN646), Long Rail's only in the codex arm. */
+const census540 = (c: PopCtx, seeds: readonly Seed[]): Unit[] =>
+  CENSUS.filter((d) => d !== "long-rail" || c.bargain === "codex").flatMap((d) => runsOf(first(seeds, SEEDS_OF.census), `census:${d}`, { census: d }));
+
 /** Each deck plan's whole runs on the pool's first `SEEDS_OF.plan` seeds. */
 const plans = (seeds: readonly Seed[]): Unit[] => PLANS.flatMap((p) => runsOf(first(seeds, SEEDS_OF.plan), `plan:${p}`, { plan: p }));
 
@@ -349,28 +364,12 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).filter((a) => has(c, BOSS_OF[a])).map((a): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: BOSS_OF[a] })))),
     ],
   },
-  "god-tricks": {
-    about: "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644); the arm's runs read by fight length (LN655)",
-    units: (_c, seeds) => [
-      ...base(seeds),
-      ...plans(seeds),
-      ...first(seeds, SEEDS_OF.wait).flatMap((s) =>
-        WAITERS.flatMap((w) =>
-          ([1, 2, 3] as const).flatMap((a) => {
-            const fights = PLAIN_OF(a);
-            return fights.length === 0 ? [] : [{ kind: "wait", tag: "wait", seed: s.seed, waiter: w, act: a, fight: fights[s.at % fights.length]! } satisfies Unit];
-          }),
-        ),
-      ),
-    ],
-  },
+  // T5 r7: god-tricks closed on `lead` and spin-on on `tricks` (run/results/T5/r7/p1/triage.md). Their waiters and their
+  // 540 census are still read, beside signature's deck plans.
   signature: {
-    about: "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix)",
-    units: (_c, seeds) => [...base(seeds), ...plans(seeds)],
-  },
-  "spin-on": {
-    about: "the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place, two 540s, and in the codex arm Long Rail in its place, each taking no card after (LN512, LN646); the arm's drafted runs",
-    units: (c, seeds) => [...base(seeds), ...CENSUS.filter((d) => d !== "long-rail" || c.bargain === "codex").flatMap((d) => runsOf(first(seeds, SEEDS_OF.census), `census:${d}`, { census: d }))],
+    about:
+      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, kept from the forks T5 r7 closed, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place, two 540s, and in the codex arm Long Rail in its place, each taking no card after (LN512, LN646)",
+    units: (c, seeds) => [...base(seeds), ...plans(seeds), ...waits(seeds), ...census540(c, seeds)],
   },
 };
 

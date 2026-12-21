@@ -203,6 +203,11 @@ export const A_FIGHT = {
   tricks: 2,
   line: 20,
   spins: 1.5,
+  /** Symbols a landing's bar holds, and its kinds (LN665's additions read both). */
+  symbols: 3,
+  kinds: 2,
+  /** The share of a symbol's plays that put a new kind on the bar. */
+  newKind: 0.4,
   spinsPlayed: 3,
   grindsPlayed: 2,
   ultimates: 0.3,
@@ -216,8 +221,13 @@ export const A_FIGHT = {
   wipeOuts: 0.5,
 } as const;
 
-/** Spin's multiplier at a fight's usual spins, as a landing reads trick points. */
-const usualTimes = (t: LineTuning): number => spinTimes(t, t.bargain, A_FIGHT.spins, false);
+/** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
+const usualTimes = (t: LineTuning): number =>
+  spinTimes(t, t.bargain, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
+
+/** What one symbol adds through the additions (LN665), in foe health: its quarter, and its share of a new kind's step. */
+const mixWorth = (t: LineTuning): number =>
+  A_FIGHT.line * (t.adds.perTrick + A_FIGHT.newKind * ((t.adds.kinds[A_FIGHT.kinds + 1] ?? 0) - (t.adds.kinds[A_FIGHT.kinds] ?? 0)));
 
 /** One spin symbol on a landing, in foe health: spin's step on the line, and its share of the 720's jump. */
 function spinWorth(t: LineTuning): number {
@@ -232,10 +242,11 @@ const gripHp = (t: LineTuning): number => RIDE_SHARE * (t.wipeOut.hp + t.wipeOut
 /** One symbol of a kind on a landing, in foe health: its job (spin's step, grind's kept Block, a Grip, a save) and the signature line's fifth beside a lead. */
 function symbolWorth(t: LineTuning, k: Kind): number {
   const signature = t.signature.arm === "off" ? 0 : A_FIGHT.beside * t.signature.step * A_FIGHT.line * usualTimes(t);
-  if (k === "spin") return spinWorth(t);
-  if (k === "grind") return signature + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
-  if (k === "hands") return signature + gripHp(t) / FOE_HP;
-  return signature + (RIDE_SHARE * spinWorth(t)) / 2;
+  const mix = mixWorth(t);
+  if (k === "spin") return mix + spinWorth(t);
+  if (k === "grind") return mix + signature + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
+  if (k === "hands") return mix + signature + gripHp(t) / FOE_HP;
+  return mix + signature + (RIDE_SHARE * spinWorth(t)) / 2;
 }
 
 /** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block of the grind tricks in the line, a blessing, a debt let go. */
@@ -279,8 +290,9 @@ function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
   const times = usualTimes(t);
   const symbol = (k: Kind): number => symbolWorth(t, k) * FOE_HP;
   return {
-    // The first spin trick each turn puts more spin: on about half her turns, landed in a landing's share of them.
-    bell_metal_bearings: f.turns * 0.5 * p.bellMetal * spinWorth(t) * FOE_HP * (f.landings / f.turns),
+    // The second trick of a kind each turn puts one more of it (LN663): on about two turns in five, a symbol of the
+    // kinds' mean worth, landed in a landing's share of them.
+    bell_metal_bearings: f.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + symbol(k), 0) / KINDS.length) * (f.landings / f.turns),
     folded_deck: f.rides * p.foldedDeck * symbol("spin"),
     slate_tape: p.slateTape * gripHp(t),
     organ_trucks: f.grindsPlayed * p.organTrucks * BLOCK_HP,

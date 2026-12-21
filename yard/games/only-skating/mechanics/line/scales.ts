@@ -21,7 +21,8 @@ export const SAID: Readonly<Record<ReaderCount, string>> = {
   otherFlips: "for each other flip on the bar",
   handsWithGrip: "for each other Hands on the bar you hold a Grip for",
   kinds: "for each kind on the bar",
-  paidRides: "for each ride you paid for on this line",
+  // T5 r7 finding 14: "already" says a reader counts the rides behind it as it is played (model-d 9 read a count at the landing).
+  paidRides: "for each ride you already paid for on this line",
   grindBlock: "the Block of your grind tricks",
   blessings: "for each blessing you hold",
   debtsLetGo: "for each debt let go this run",

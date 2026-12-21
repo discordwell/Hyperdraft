@@ -19,14 +19,13 @@ export const LINE_TUNING: LineTuning = {
     // 2026-12-19, LN618: a spin spot's step is a third, two thirds past the 720; the codex arm's a sixth, then a third.
     codex: { plain: { step: 0.125, at720: 2, past: 0.25 }, spot: { step: 1 / 6, at720: 7 / 3, past: 1 / 3 } },
   },
-  // Fork spin-on, built arm `tricks` (2.3; LN297, LN512): a plain card's points add after the multiplier.
-  spinOn: "tricks",
+  // 2026-12-20, LN665 and LN666 (LN669): the owner's additions, built as given in both arms. Each trick on the bar adds
+  // 0.25 to the multiplier, and a bar of two kinds 0.5 more, of three 1, of all four 2, on top of spin's own figure.
+  adds: { perTrick: 0.25, kinds: [0, 0, 0.5, 1, 2] },
   // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
-  // Fork god-tricks, built arm `lead` (2.5).
-  godTricks: "lead",
   // 2.3 (LN510): a fifth for each other kind, at four or more of one kind with no other above two; fork signature's arm
   // `three` (built) lets up to three kinds count, `two` caps it at two (draft-2's), `off` turns it off.
   signature: { arm: "three", step: 0.2, at: 4, bound: 2 },
@@ -53,6 +52,8 @@ export const LINE_TUNING: LineTuning = {
     marbleBearings: 7,
     patchworkDeck: 10,
     trenchWheels: 3,
+    // The codex arm's Dark God's Wheels (attempts/codex/rules.json `parts`): 2 more energy on each fight's first turn.
+    codexWheels: 2,
   },
 };
 

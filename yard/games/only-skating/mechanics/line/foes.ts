@@ -234,7 +234,8 @@ export function lineHitWords(game: Game, flag: string, at?: { readonly es: EncSi
       return "doubled if you ride";
     case "loot":
       // T7-cold-words (1): the readers' own sentence for it.
-      return "whatever your Block doesn't stop, you lose in coin";
+      // T5 r7 finding 12: the hit takes her health as any hit does, and that much coin too.
+      return "whatever your Block doesn't stop, you also lose in coin";
     case "lantern":
       return `${LANTERN_PER} more for each blessing you hold`;
     case "oath":

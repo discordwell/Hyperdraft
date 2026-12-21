@@ -77,7 +77,7 @@ const sentences = (text: string): string[] => text.match(/[^.]+\./g)?.map((s) =>
  * that explains a rule): its points, with a reader's count in the plan's words; its symbols; a reader's Block; a card
  * act. Every other sentence is core's own words for an operation or a keyword of its face (`coreSaid`).
  */
-const COUNT = String.raw`(?:for each other (?:spin|grind|flip) on the bar|for each other Hands on the bar you hold a Grip for|for each kind on the bar|for each ride you paid for on this line|for each blessing (?:awake|you hold)|for each debt let go this run)`;
+const COUNT = String.raw`(?:for each other (?:spin|grind|flip) on the bar|for each other Hands on the bar you hold a Grip for|for each kind on the bar|for each ride you already paid for on this line|for each blessing (?:awake|you hold)|for each debt let go this run)`;
 const SYMBOL = String.raw`(?:a|two|three|four|five) (?:spins?|grinds?|Hands|flips?)`;
 const LINE_SENTENCE: readonly RegExp[] = [
   /^\+\d+ to the line\.$/,
@@ -156,7 +156,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A Hands and a grind. Gain 2 Block for each other Hands on the bar you hold a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
-  ride_reader: ["+2 to the line, plus 8 for each ride you paid for on this line.", "Pocket. +2 to the line, plus 8 for each ride you paid for on this line. A Hands."],
+  ride_reader: ["+2 to the line, plus 8 for each ride you already paid for on this line.", "Pocket. +2 to the line, plus 8 for each ride you already paid for on this line. A Hands."],
   block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
   god_reader: ["+3 to the line, plus 3 for each blessing awake.", "+3 to the line, plus 3 for each blessing awake. Draw 1 card."],
   debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
@@ -333,7 +333,7 @@ describe("the parts' words", () => {
   it("each of the fourteen says what it does at the line's numbers, in a player's words, in each arm", () => {
     const at = (arm: LineTuning["bargain"]) => PART_KEYS.map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
     expect(at("session")).toEqual([
-      "Your first spin trick each turn puts one more spin on the bar.",
+      "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
       "Each flip saves one more symbol from decay.",
       "Start each fight with 1 Grip.",
       "Gain 2 Block for each grind you put on the bar.",
@@ -346,7 +346,7 @@ describe("the parts' words", () => {
       "After you ride on, draw 1 more card next turn.",
       "Gain 7 Block for each Ultimate you land.",
       "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride you paid for on this line.",
+      "Every landing deals 3 more for each ride you already paid for on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
@@ -364,11 +364,11 @@ describe("the parts' words", () => {
     const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, foldedDeck: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
     const at = (k: PartKey) => partWords(k, t);
     expect([at("bell_metal_bearings"), at("folded_deck"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
-      "Your first spin trick each turn puts two more spins on the bar.",
+      "The second trick of a kind you play in a turn puts two more symbols of that kind on the bar.",
       "Each flip saves two more symbols from decay.",
       "Every landing deals a fifth more for each blessing awake.",
       "Gain 3 Block for each grind you put on the bar.",
-      "Every landing deals 5 more for each ride you paid for on this line.",
+      "Every landing deals 5 more for each ride you already paid for on this line.",
     ]);
   });
 
@@ -427,11 +427,11 @@ describe("the line's rules", () => {
     expect(text(codex, "line.grip")).toContain("Grip lasts until you land.");
     expect(text(codex, "line.decay")).toContain("flips too");
     expect(text(codex, "line.length")).toBe("Your longest kind adds to a landing. Each of its symbols adds 4 times its length. Each adds 6 more if another kind is on the bar, and 28 more for each turn the line rode.");
-    expect(ids({ ...LINE_TUNING, godTricks: "off" })).not.toEqual(expect.arrayContaining(["line.last-rail"]));
-    expect(text({ ...LINE_TUNING, godTricks: "oneshot" }, "line.dead-hang")).toBe("Dead Hang: land four Hands or more. Your next ride takes no closing-in hit.");
     expect(ids({ ...LINE_TUNING, signature: { ...LINE_TUNING.signature, arm: "off" } })).not.toContain("line.signature");
     expect(text({ ...LINE_TUNING, signature: { ...LINE_TUNING.signature, arm: "two" } }, "line.signature")).toContain(", two fifths at most.");
-    expect(text({ ...LINE_TUNING, spinOn: "all" }, "line.landing")).toContain("Spin multiplies all of its points.");
+    expect(text(LINE_TUNING, "line.landing")).toContain("The multiplier works on the points of tricks.");
+    // LN665, LN666: the additions, said at the tuning's numbers.
+    expect(text(LINE_TUNING, "line.mix")).toBe("Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2.");
     expect(text({ ...LINE_TUNING, closing: { first: 3, times: 2 } }, "line.closing")).toContain("3, then 6, 12, 24");
   });
 
