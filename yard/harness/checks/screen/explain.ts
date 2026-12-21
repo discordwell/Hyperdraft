@@ -204,6 +204,6 @@ const MID_TAG = (t: string): boolean => t === STAGING_TAG || t.startsWith(`${MOM
 /** The marks no way walked, in a plain finding for a check that walks them (`said`: what the check would have done). */
 export function unreachedNote(list: readonly Unreached[], dir: string, said: string, row: RowId): Fault[] {
   if (list.length === 0) return [];
-  const named = list.slice(0, 8).map((u) => `${u.kind} "${u.name}"${u.page === null ? "" : ` (${u.page})`}, under ${u.under} on ${u.frames.length} frames`);
-  return [note("screen.mark-unwalked", dir, `${list.length} marks are drawn on frames at rest only out of reach (under something drawn over them or past the window's edge), so no way ${said} them: ${named.join("; ")}${list.length > 8 ? ` and ${list.length - 8} more` : ""}`, row, "give the run a frame at rest with each in reach (the layer over it gone), or draw nothing over it")];
+  const named = list.slice(0, 8).map((u) => `${u.kind} "${u.name}"${u.page === null ? "" : ` (${u.page})`}, under ${u.under} on ${u.frames.length} frames${u.clear.length === 0 ? "" : ` (in sight there under what draws nothing: screen.hover-tooltip-click-wiki fails it)`}`);
+  return [note("screen.mark-unwalked", dir, `${list.length} marks are drawn on frames at rest only out of reach (under something over them, or past the window's edge), so no way ${said} them: ${named.join("; ")}${list.length > 8 ? ` and ${list.length - 8} more` : ""}`, row, "give the run a frame at rest with each in reach (the layer over it gone), or draw nothing over it")];
 }
