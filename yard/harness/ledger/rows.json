@@ -9017,5 +9017,84 @@
       "told": "A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking."
     },
     "proposed": []
+  },
+  {
+    "id": "LN720",
+    "date": "2026-12-21",
+    "quote": "oh and while you're doing all that go ahead and start a workflow to look at my gameplay traces and think about balance.",
+    "rule": "Start a workflow that reads his played runs of the game and thinks about its balance.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is about his own runs of this game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN721",
+    "date": "2026-12-21",
+    "quote": "card draw is stronger than usual because there's no energy; when I finally started winning I got a lot more aggressive about drawing",
+    "rule": "In a game with no energy, where every drawn card can be played, card draw is worth more than usual and is priced for that.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A3's fixer, A5's seat and A6's mid-check read their stage's result against it, row by row",
+      "told": "In a game with no energy, where every drawn card can be played, card draw is worth more than usual and is priced for that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN722",
+    "date": "2026-12-21",
+    "quote": "the \"calm creatures in cage\" as part of the initial defends may be a bit strong; maybe it should be a weaker calming. Trying to get enemies to the point where they break but aren't terrified seems like an okay mechanic to make players use. As of now, since they can play in order you usually want to save a calming card, probably a defend, until the end of the turn. / so if you want to do the \"big damage and calm\" you have to actually find the calming cards",
+    "rule": "The calm on the starting Defends may be too strong and is to be tried weaker, so that big Fright followed by a calm is a build a player has to find calming cards for, and bringing a thing to the point where it breaks without terrifying it is a state worth steering for, not solved by keeping a Defend for the end of every turn.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the Beast's own cards and mechanic (the cage, Fright and calm)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and A6's mid-check read their stage's result against it, row by row",
+      "told": "The calm on the starting Defends may be too strong and is to be tried weaker, so that big Fright followed by a calm is a build a player has to find calming cards for, and bringing a thing to the point where it breaks without terrifying it is a state worth steering for, not solved by keeping a Defend for the end of every turn."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN723",
+    "date": "2026-12-21",
+    "quote": "a spider appears on T7, so 5 spiders in total (scp 3125 has a '5' theme going so we should try to continue that!)",
+    "rule": "A spider entity arrives at the start of T7 too, so five arrive in all, one at the start of each of T3 to T7, and SCP-3125 keeps a theme of five wherever its fight needs a count; this corrects LN711 where it said none arrives at T7, and what stops at T7 is the portal alone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own story, cast and world (the SCP wiki's setting): no other game has these people or this ending",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, A4's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "A spider entity arrives at the start of T7 too, so five arrive in all, one at the start of each of T3 to T7, and SCP-3125 keeps a theme of five wherever its fight needs a count; this corrects LN711 where it said none arrives at T7, and what stops at T7 is the portal alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN724",
+    "date": "2026-12-21",
+    "quote": "maybe each spider has 125 health, does 25 damage (increasing by 5 each tick), and has 55 anomaly cage strength?",
+    "rule": "Each spider entity of the SCP-3125 fight starts from his example numbers (125 health, an attack of 25 that grows by 5 each turn, 55 to cage), every number a five where the fight allows, and its sizes are changed on evidence so that five of them over five turns are survivable by a deck built for it and not by any deck.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the Beast's own last fight and its numbers",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
   }
 ]
