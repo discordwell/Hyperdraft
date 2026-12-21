@@ -481,7 +481,10 @@ const act2: Scene[] = [
   // cure, SCP-106's rot. They replace The Copier, Every Warning and The Burn Team (A4 r1). SCP-914 stands before the
   // middle room and the other two after it: LN730, "maybe like 1-2 steps before", so its own row is the bible's 4, which
   // lets its stop stand one or two rows before the middle room's 6. The copies keep LN17's like joke.
-  elite("a2-clockworks", 2, 4, "The Clockworks",
+  // A4 r3 (the integrator, 2026-12-21): the room titles "The Clockworks" and "The Old Man" were the two entries' own wiki
+  // titles, which the research's titles list keeps out of the game's names (research/titles/scp-entries.json); the
+  // credits below still quote them.
+  elite("a2-clockworks", 2, 4, "One to One",
     host("Somebody's left SCP-914 running. It's a machine the size of a room, with a dial that goes from Rough to Very Fine, and wrong copies of me are walking out of it."),
     host("It's stuck on Rough, in a cage. The last wrong me is in a cell, sulking."),
     { meets: meet(["double", "player"]),
@@ -491,7 +494,7 @@ const act2: Scene[] = [
     host("He's in a cell, washing his hands. His patients are in the one next door, lying very still."),
     { meets: meet(["dread-4", "player"]),
       lines: [say("dread-4", "Stay back. I sense the Pestilence in you."), host("Doctor! Do you want to be in my video?"), say("dread-4", "No. You are the Pestilence.")] }),
-  elite("a2-rot", 2, 7, "The Old Man",
+  elite("a2-rot", 2, 7, "Through the Walls",
     host("There's black rot spreading across the wall of the records office, and SCP-106 is stepping out of it. Everything he touches rots, cage bars too."),
     host("He's in a cell lined with steel, still trying to sink through the floor to get away from me."),
     { lines: [host("Sir, you're dripping on my cage.")] }),
