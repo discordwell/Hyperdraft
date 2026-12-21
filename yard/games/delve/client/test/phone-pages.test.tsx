@@ -71,10 +71,12 @@ const fenceOf = (s: DelveState): FenceView => {
   return v;
 };
 
+// The script plays every act to reach its frames, seconds a call: made once here, and each test takes its own copy of a save.
+let staged: ReturnType<typeof script>["frames"] | undefined;
 const frame = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (staged ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 };
 
 /** A store on `state`, and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
@@ -996,7 +998,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   // into the foot of the run bar's act and deck.
   it("stands every press of a foe's intent, the unread stamp's too, under the run bar, at its highest", () => {
     let stamps = 0;
-    for (const f of script(null).frames)
+    for (const f of (staged ??= script(null).frames))
       for (const s of PHONES) {
         if (f.save === null) continue;
         const { markup } = onPhone(f.save as DelveState, s);
