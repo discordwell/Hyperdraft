@@ -8,7 +8,7 @@ import type { CardFaceView, Observation } from "../../../../packages/core/src/in
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import type { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { TipProps, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { Peekable } from "../peek.tsx";
@@ -20,13 +20,30 @@ import { isPhone } from "./fight.tsx";
 import type { Listed } from "./hand.tsx";
 import { listsAttrs } from "./hand.tsx";
 
+/**
+ * An anchor's handlers that keep only the clicks landing inside it on the page. A laid card's sheet (peek.tsx) is drawn
+ * in a portal but stands inside the card's anchor in React's tree, so a tap on the sheet reaches the anchor's click guard
+ * first (Tip.tsx `useTip`: a press that opened its words is no tap), and the guard a hold sets is spent only by a click
+ * through the anchor: the shell's window now takes the hold's release (Tip.tsx `Tips.released`). Regression (delve-merge
+ * verify-r2, with the trunk's Tip.tsx from the lane's a7de2b180): after a hold on a laid card, the first tap on its
+ * sheet's close shut only the words beside it, and the sheet stayed for a second tap, in both browsers.
+ */
+function ownClicks(tip: TipProps): TipProps {
+  return {
+    ...tip,
+    onClickCapture: (e) => {
+      if (e.currentTarget.contains(e.target as Node)) tip.onClickCapture(e);
+    },
+  };
+}
+
 /** A card laid on the course on a phone: its glyph in its metal's frame, the whole of its cells. */
 export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[] }) {
   const { r } = props;
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(r.h, r.w) * 0.62);
   return (
-    <ActionButton actionKey={KEY.lift(props.uid)} tip={props.tip} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2 }}>
+    <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2 }}>
       <Peekable card={props.card} uid={props.uid} o={props.o} w={r.w} h={r.h} frame={false}>
         <span data-laid-tile={props.uid} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ display: "grid", placeItems: "center", width: r.w, height: r.h, boxSizing: "border-box", borderRadius: 6, background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
           <Glyph name={glyph} size={g} />
