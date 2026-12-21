@@ -12,6 +12,7 @@ import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts
 import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -197,7 +198,8 @@ function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: Acti
   const h = props.held;
   // A refusal says why on hover as well as on a press: over a laid card it lies over the card's own tooltip (T7 r4
   // fixer, 2026-12-09, looker-screen 4: with a card held, a laid card's block said why only when pressed).
-  const tip = useTip({ title: `Block ${props.at + 1}`, line: "why" in h ? h.why : "It can be laid here." }, { focusable: false });
+  // A refusal's Why asks the wiki about the engine's own reason (the YARD kit's design 2.4; shell wiki/store.ts `openWhy`).
+  const tip = useTip({ title: `Block ${props.at + 1}`, line: "why" in h ? h.why : "It can be laid here.", ...("why" in h ? { more: { label: "Why?", go: () => openWhy(h.why, `Lay a card on block ${props.at + 1}`) } } : {}) }, { focusable: false });
   if ("key" in h)
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
