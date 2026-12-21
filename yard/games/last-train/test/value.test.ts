@@ -128,6 +128,17 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(ctx, leafWith({ hand: STARTER_HAND }))).toBeLessThan(runsWorth({ ...ctx, s: { ...ctx.s, boarders: {} } }, leafWith({ hand: STARTER_HAND })));
   });
 
+  it("the hand's damage carries past a foe it fells to the next foe the train aims at, the Heat it spends and its own plays alike", () => {
+    // No car, the front foe at 3 and the next at `next` (A1 r3 verifier, finding 1).
+    const twoFoes = (next: number): TrainCtx => fakeCtx(fakeFight([{ key: "front", hp: 3, at: "ahead" }, { key: "next", hp: next, at: "alongside" }]), { flatcars: 4 });
+    // Spending 10 banked Heat at 1 a Heat: 3 fells the front foe and 7 lands on the next.
+    const banked = twoFoes(75);
+    banked.s.heat = 10;
+    expect(playRuns(banked, leafWith({ hand: { ...NO_HAND, spend: 10, perHeat: 1 } })).dealt).toBe(10);
+    // A play of 10 a turn fells the front foe and the next one at 7 in the first turn, so the copy plays one run.
+    expect(playRuns(twoFoes(7), leafWith({ hand: { ...NO_HAND, plays: 1, dmg: 10 } })).runs).toHaveLength(1);
+  });
+
   it("Block at the share of the foes' hits the train's Block meets, the next turn's and a later one's alike, of the price of what the runs leave of their health", () => {
     // Cowcatcher's 3 a run against a foe of 50 the train deals nothing to: half of 6, all of 3, a quarter of 12.
     const cow = trainOn(["cowcatcher"], { hp: 50 }).ctx;
