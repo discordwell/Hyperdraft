@@ -2232,3 +2232,4 @@
 {"at":"2026-12-21T14:47:17.682Z","key":"note-taken|LN748","event":"note","row":"LN748","state":"taken","by":["A5 r2 p1"]}
 {"at":"2026-12-21T14:47:17.682Z","key":"ready|A6|r1|p0","event":"ready","stage":"A6","round":1,"part":0,"work":"tune-round","role":"first"}
 {"at":"2026-12-21T15:21:33.323Z","key":"note|LN749","event":"note","row":"LN749","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-21T15:21:58.503Z","key":"started|A6|r1|p0|wf_d7a475c8-1cd","event":"started","stage":"A6","round":1,"part":0,"work":"tune-round","run":"wf_d7a475c8-1cd"}
