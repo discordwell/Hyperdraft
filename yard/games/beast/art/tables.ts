@@ -455,9 +455,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // own, a tall formal hotel doorman in livery with keys and a door of his own, and copies no model, texture or mark of
   // another game (LN709).
   beast_a3_scp_079: actThing({
-    name: "SCP-079", act: 3, height: 0.7, noun: "computer",
+    name: "SCP-079", act: 3, height: 0.91, noun: "computer",
     kind: "SCP-079, an old computer that thinks, and wants out",
-    look: "A boxy old beige computer from long ago on a steel trolley: a deep, heavy monitor with a curved glass screen, a keyboard hanging off the trolley by its coiled cable, and a tangle of grey cables and a dial-up modem behind. On the screen, in blocky green letters on black, one word, OUT, and a crude face of a few green lines. It is read by its silhouette: an old deep monitor on a trolley with a word on its screen",
+    look: "A yellowed microcomputer on a steel trolley, a bank of switches, a turning cassette and a clattering keyboard slung over the front. Coils and fat black cables hoist an old television above it. A scowling face made of green blocks fills the curved glass. Its plugs lash out when it screams. A blow breaks the picture into static and a large green X",
+    idle: `watching from side to side and blinking, the coils flexing as it types, ${LEFT}`,
     caged: "wheeled into the cage on its trolley, its screen showing a sulky green frown and the word NO, sulking",
   }),
   beast_a3_scp_035: actThing({

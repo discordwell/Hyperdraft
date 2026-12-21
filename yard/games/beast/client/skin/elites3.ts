@@ -239,7 +239,225 @@ const reptile: Build = kit => {
   });
 };
 
+const casework = 0xe7c78a, cable = 0x233047, bakelite = 0x49313a;
+const green = coat(0x49ff8f, .04, .82);
+
+// Bow the glass out from the corners. The phosphor grid follows the bulge.
+function pictureTube(kit: Kit, tv: Piece) {
+  const glass = new THREE.PlaneGeometry(2, 2, 32, 24);
+  const p = glass.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = p.getY(i);
+    p.setXYZ(i, 28 * u * (1 - .116 * v ** 6), 20 * v * (1 - .144 * u ** 6), 6.5 - 3.3 * u * u - 3 * v * v);
+  }
+  glass.computeVertexNormals();
+  const material = new THREE.MeshBasicMaterial({ color: 0x092827 });
+  const screen = new THREE.Mesh(glass, material);
+  screen.position.set(-7, 0, 27);
+  tv.add(screen);
+  if (typeof document === 'undefined') return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  material.map = map;
+  material.color.setHex(0xffffff);
+  const glare = ctx.createLinearGradient(0, 0, 100, 220);
+  glare.addColorStop(0, '#d0ffff70');
+  glare.addColorStop(.39, '#83fff914');
+  glare.addColorStop(.4, '#83fff900');
+  const lit = '#a1ffab', dark = '#082321';
+  const block = (x: number, y: number, w: number, h: number, color = lit) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x * 8, y * 8, w * 8, h * 8);
+  };
+  let last = -1;
+  kit.move((time, attack, hit) => {
+    const tick = Math.floor(time * 12), scream = Math.round(attack * 6);
+    const frame = tick * 32 + scream + (hit > .06 ? 16 : 0);
+    if (frame === last) return;
+    last = frame;
+    block(0, 0, 48, 32, dark);
+    if (hit > .06) {
+      for (let i = 0; i < 260; i++) {
+        block((i * 37 + tick * 3) % 48, (i * 13 + tick * 17 + Math.floor(i / 9)) % 32, 1 + i % 5, .5, i % 2 ? '#166958' : '#259370');
+      }
+      for (let i = 0; i < 24; i++) {
+        block(10 + i, 4 + i, 5, 1);
+        block(33 - i, 4 + i, 5, 1);
+      }
+    } else {
+      const glance = scream ? 0 : Math.round(2 * Math.tanh(5 * sin(tick * .17 - .9)));
+      const blink = !scream && tick % 37 > 34;
+      for (const s of sides) {
+        const x = 24 + glance + s * (10 + Math.floor(scream / 2));
+        for (let i = -6; i <= 6; i++) {
+          const y = 8 - Math.floor(i * s / 2.6) - Math.floor(scream / 2);
+          block(x + i, y, 1, 3);
+          if (!blink && Math.abs(i) < 6) block(x + i, y + 3, 1, 5 - Math.floor(i * i / 6));
+        }
+        if (!blink) block(x - 2 + Math.sign(glance), 10 - Math.floor(scream / 2), 3, 4, dark);
+      }
+      if (scream) {
+        block(0, 14 - Math.floor(scream / 2), 48, 2, dark);
+        const w = 9 + scream, h = 5 + Math.floor(scream * .65);
+        block(24 - w, 21 - h, 2 * w, h * 2);
+        block(22 - w, 23 - h, 2 * w + 4, h * 2 - 4);
+        block(27 - w, 25 - h, 2 * w - 6, h * 2 - 8, dark);
+        block(25 - w, 27 - h, 2 * w - 2, Math.max(h * 2 - 12, 0), dark);
+        for (let i = -w + 4; i < w - 3; i += 4) {
+          block(24 + i, 23 - h, 2, 2, dark);
+          block(24 + i, 17 + h, 2, 2, dark);
+        }
+      } else {
+        for (let i = -11; i <= 11; i++) {
+          const y = 20 + Math.floor(i * i / 26);
+          block(24 + glance + i, y, 1, 5);
+          if (i % 3) block(24 + glance + i, y + 1, 1, 2, dark);
+        }
+      }
+    }
+    for (let i = 0; i < 64; i++) block(0, i / 2, 48, .14, '#00281888');
+    block(0, tick % 32, 48, 1, '#aeffea25');
+    ctx.fillStyle = glare;
+    ctx.fillRect(0, 0, 384, 256);
+    map.needsUpdate = true;
+  });
+}
+
+// SCP-079, the Old AI. The television on a computer trolley watches and types. When it shrieks, its cables strike.
+// A blow knocks the picture into static and a great green X.
+const computer: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.36);
+  body.box(navy, 0, 13, 0, 74, 5, 46);
+  body.box(steel, 0, 28, 0, 78, 4, 50);
+  body.box(navy, 0, 30, 0, 77, 2, 49);
+  body.box(casework, 0, 40, 0, 70, 19, 46);
+  body.box(bakelite, 0, 40, 23, 65, 14, 3);
+  // The cassette sits beside the switch bank, its two hubs turning at different speeds.
+  body.box(ink, 15, 40, 25, 28, 13, 3);
+  body.box(0xc5864e, 15, 41, 26.5, 24, 9, 1.6);
+  body.box(cable, 15, 41, 27, 20, 7, 1.5);
+  for (let i = 0; i < 6; i++) {
+    body.box(i ? steel : ember, 5 + i * 4, 34.9, 27, 3, 2, 3);
+    body.box(i % 2 ? cream : 0xf06c32, -26 + i * 4.4, 39, 25, 2.3, 4, 2);
+  }
+  for (const s of sides) {
+    const reel = joint(body, 15 + s * 6, 41, 28);
+    reel.ring(cream, 0, 0, 0, 2.2, .86);
+    reel.box(white, 0, 0, 0, 1, 5, .8);
+    move((time, attack) => { reel.rotation.z = -time * (4 + s) - 3 * attack; });
+    for (const z of [-17, 17]) {
+      body.cord(steel, 2.1, [s * 32, 8, z], [s * 32, 28, z]);
+      body.box(navy, s * 32, 11, z, 8, 6, 6);
+      body.shape(cable, new THREE.CylinderGeometry(6, 6, 6, 20).rotateX(PI / 2), s * 32, 6, z);
+      body.ball(steel, s * 32, 6, z + 3, 3.8, 3.8, 1.5);
+      body.ball(ink, s * 32, 6, z + 4, 1.7);
+    }
+    const lead = joint(body, s * 28, 43, -10);
+    const elbow = joint(lead, s * 29, 13, 7);
+    lead.cord(cable, 3.55, [0, 0, 0], [s * 17, -4, 0], [s * 26, 2, 4], [s * 29, 13, 7]);
+    elbow.ball(cable, 0, 0, 0, 4);
+    elbow.cord(cable, 3.55, [0, 0, 0], [s * 2, 14, 1], [s * 11, 24, 4], [s * 22, 26, 9]);
+    const plug = joint(elbow, s * 22, 26, 9);
+    plug.ball(cable, 0, -3, 0, 5, 4, 5);
+    plug.box(ink, 0, 4, 0, 11, 15, 11);
+    plug.box(s < 0 ? 0xe16e29 : casework, 0, 6, 0, 12, 4, 12);
+    for (const pin of sides) plug.box(steel, pin * 3, 15, 1, 2.5, 9, 3);
+    move((time, attack, hit) => {
+      const lash = s < 0 ? attack : -attack * .72;
+      lead.rotation.z = s * ((s < 0 ? .17 : -.33) + .1 * sin(time * 2 + s) - (s < 0 ? .12 : .31) * lash - .38 * hit);
+      lead.scale.x = 1 + .57 * Math.max(0, lash);
+      elbow.scale.y = 1 + .31 * attack;
+      elbow.rotation.z = s * ((s < 0 ? .36 : .39) + .17 * cos(time * 3) - .4 * lash - .56 * hit);
+      elbow.rotation.y = -s * (.14 + .23 * attack);
+      plug.rotation.z = s * (-1.38 - .24 * attack + .15 * sin(time * 3 + s));
+    });
+  }
+  body.cord(cable, 2.6, [21, 41, -17], [38, 39, -2], [48, 27, 10], [46, 14, 26], [32, 13, 31], [25, 32, 20]);
+  body.cord(0xb8562a, 1.7, [34, 38, -6], [44, 27, 11], [39, 17, 29], [22, 19, 30], [16, 35, 21]);
+  const keys = joint(body, -20, 25, 34);
+  const coil: Point[] = [];
+  for (let i = 0; i <= 80; i++) {
+    const a = i * PI / 8;
+    coil.push([-32 - .14 * i + 2.7 * cos(a), 42 - .26 * i + 2.7 * sin(a), 5 + .28 * i + 2.7 * cos(a)]);
+  }
+  body.cord(ink, 1.45, ...coil);
+  body.cord(cable, 2.3, [-29, 37, 19], [-42, 37, 13], [-53, 24, 28], [-50, 16, 33], [-42, 20, 34]);
+  move((time, attack, hit) => {
+    keys.rotation.set(.92 - .35 * attack, .14, .12 + .04 * sin(time * 3) - .25 * hit);
+  });
+  keys.box(casework, 0, 0, 0, 54, 5, 22);
+  keys.box(bakelite, 0, 2, 0, 50, 2, 18);
+  const banks = Array.from({ length: 7 }, (_, i) => {
+    const bank = joint(keys);
+    move((time, attack, hit) => {
+      bank.position.y = 1.25 * hit - 1.95 * (.5 + .5 * cos(time * 10 + i * 4)) ** 6;
+    });
+    return bank;
+  });
+  for (let r = 0; r < 4; r++) {
+    for (let i = 0; i < 11; i++) {
+      if (r === 3 && i > 2 && i < 8 && i !== 5) continue;
+      const color = i === 10 && r === 2 ? 0xf76533 : i === 0 || r === 3 ? cream : 0xbd9871;
+      banks[(i * 3 + r * 2) % banks.length]!.box(color, (i - 5) * 4.3, 4, r * 4.2 - 6.3,
+        r === 3 && i === 5 ? 21 : 3.85, 3.6, 3.7);
+    }
+  }
+  const tv = joint(body);
+  tv.box(bakelite, 0, 0, -4, 77, 49, 42);
+  tv.box(casework, 0, 0, 13, 81, 54, 24);
+  tv.box(ink, 0, 0, 1, 79, 52, 4);
+  tv.box(bakelite, -7, 0, 24, 63, 47, 6);
+  tv.box(ink, -7, 0, 25, 60, 44, 5);
+  pictureTube(kit, tv);
+  for (const s of sides) {
+    const knob = joint(tv, 31, 6 + s * 6.5, 26);
+    knob.ball(bakelite, 0, 0, 0, 6, 6, 2.2);
+    knob.ring(steel, 0, 0, 1, 5, .76);
+    knob.shape(ink, new THREE.CylinderGeometry(3.8, 4.7, 3, 16).rotateX(PI / 2), 0, 0, 3);
+    knob.box(cream, 0, 1.9, 4.5, 1, 3, .6);
+    move((time, attack) => { knob.rotation.z = s * (1 + .09 * sin(time * 3) + 2 * attack); });
+  }
+  for (let i = 0; i < 5; i++) tv.box(bakelite, 31, -9 - 2 * i, 25, 10, 1, 1);
+  tv.ball(ember, 31, -21, 25, 1.5);
+  body.ball(green, 31, 40, 24, 1.45);
+  for (let i = 0; i < 6; i++) tv.box(ink, 38.35, 8, -4 - i * 3.1, 1.5, 19, 1.7);
+  const spring = joint(body, 28, 44, 12);
+  const wind: Point[] = [];
+  for (let i = 0; i <= 60; i++) {
+    const a = i * PI / 6;
+    wind.push([5 * cos(a), i / 3, 5 * sin(a)]);
+  }
+  spring.cord(0xa54127, 1.7, ...wind);
+  const endpoint = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const stem = joint(body, 0, 44, 0);
+  for (let i = -2; i <= 2; i++) {
+    stem.cord(i === 1 ? 0xae5533 : cable, 3.6, [i * 6, 0, 0], [i * 7, 8, i % 2 * 6], [i * 5, 20, 0]);
+  }
+  for (const s of sides) {
+    tv.cord(ink, 2.4, [s * 26, -16, -17], [s * 35, -29, -9], [s * 28, -35, 2], [s * 17, -19, 9]);
+  }
+  move((time, attack, hit) => {
+    tv.rotation.set(.21 * attack, .12 * sin(time * 2), -.04 + .035 * sin(time * 2.8) + .12 * attack - .16 * hit);
+    tv.position.set(-13 * attack, 83 + 1.3 * sin(time * 2.1) + attack * 16, attack * 21);
+    tv.scale.setScalar(1 + .14 * attack);
+    body.rotation.z *= .45;
+    stem.rotation.z = .38 * attack;
+    stem.rotation.x = .48 * attack;
+    stem.scale.y = 1 + attack * 1.5;
+    endpoint.set(25, -21, 13).multiply(tv.scale).applyQuaternion(tv.quaternion).add(tv.position).sub(spring.position);
+    spring.scale.y = endpoint.length() / 20;
+    spring.quaternion.setFromUnitVectors(up, endpoint.normalize());
+  });
+};
+
 /** By kind, the key behind `enemy/` and `beast_`. */
 export const ACT_THREE_ELITES: Readonly<Record<string, Build>> = {
   a3_scp_682: reptile,
+  a3_scp_079: computer,
 };
