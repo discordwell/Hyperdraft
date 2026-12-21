@@ -244,6 +244,26 @@ describe("the words inside, and the pages", () => {
     expect(codes(v.faults)).toEqual(["screen.thing-page-absent"]);
   });
 
+  // Regression (harness-words verify r2, its plant H8): the wiki file lost c:scaffold_look; the reward's desk drew the
+  // card with no mark (a pick, page null) and only the fingers' spots at the phone's size carried the page, so no check
+  // read it, neither as a fault nor as a note.
+  it("fails a mark of the game's own card whose page the wiki file lacks, read on the spots the ways walked", async () => {
+    const lost = { kind: "pick" as const, name: "Scaffold Look", page: "c:scaffold_look", alone: false };
+    const plant = (x: Parameters<Parameters<typeof plantExplainRoot>[2] & object>[0]) => {
+      x.frames[1]!.marks.spots.push({ key: "pick:Scaffold Look", kind: "pick", page: null, name: "Scaffold Look" });
+      x.ways[1]!.spots.push({ frame: x.frames[1]!.frame, walk: "show", spot: lost, faults: [] });
+    };
+    const v = await hoverWiki.run(PACK_GAME, plantExplainRoot(t.ctx, "lost-page", plant));
+    expect(v.state).toBe("fail");
+    expect(codes(v.faults)).toEqual(["screen.wiki-page-missing"]);
+    expect(v.faults![0]!.message).toMatch(/^pick "Scaffold Look" is marked with the page c:scaffold_look, the page of the game's own card scaffold_look, and the wiki file does not hold it: its click/);
+    expect(v.faults![0]!.path).toMatch(/finger-chromium at 844x390/);
+    // A thing of the client alone (the bench's Bell, no trophy of the pack) stays a plain finding.
+    const bell = await hoverWiki.run(PACK_GAME, plantExplainRoot(t.ctx, "client-thing", (x) => void x.ways[2]!.spots.push({ frame: x.frames[0]!.frame, walk: "show", spot: { kind: "thing", name: "Bench Bell", page: "r:bench_bell", alone: true }, faults: [] })));
+    expect(bell.state).toBe("pass");
+    expect(codes(bell.faults)).toEqual(["screen.thing-page-absent"]);
+  });
+
   it("says how many anchors with no page the walks showed", async () => {
     const v = await hoverWiki.run(NO_GAME, plantExplainRoot(t.ctx, "no-page", (x) => void x.frames[0]!.marks.unmarked.push({ what: "explained", name: "Shaken", region: "fight" })));
     expect(v.state).toBe("pass");
