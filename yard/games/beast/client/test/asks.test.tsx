@@ -43,8 +43,9 @@ function storeOn(state: BeastState | null): Store<GameShape> {
   return store as unknown as Store<GameShape>;
 }
 
+/** The app's markup in a phone's window: one a finger can touch, which is what the shell asks to turn. */
 function appAt(store: Store<GameShape>, w: number, h: number): string {
-  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3 };
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: (q: string) => ({ matches: q === "(any-pointer: coarse)" }) };
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(PartsContext.Provider, { value: { Stage: StandIn } }, createElement(App))));
 }
 
