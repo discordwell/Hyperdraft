@@ -14,9 +14,11 @@ import { game } from "../../content/index.ts";
 import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
 import { costOf } from "../../mechanics/fall/mana.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
-import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, upgradesOf } from "../cards.tsx";
+import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
 import { marks } from "../../skin/marks.ts";
 import { GLYPHS } from "../shape.tsx";
+import client from "../index.tsx";
+import { terms } from "../../wiki/terms.ts";
 import { skins } from "../skin.tsx";
 
 const TOP = game.content.tuning.topTier ?? 1;
@@ -102,11 +104,11 @@ describe("every card of the pool, at both tiers", () => {
 
   it("shows its practised face as its upgrade while plain, and none once practised", () => {
     for (const def of POOL) {
-      const up = upgradesOf(def.id, false);
+      const up = upgradesOf(printedFaceOf(def.id, 0)!)!;
       expect(up.length, def.id).toBe(TOP);
       expect(up.every((f) => f.upgraded), def.id).toBe(true);
       expect(headOfFace(up[0]!)?.cost ?? null, def.id).toEqual(headOf(def.id, 1)!.cost);
-      expect(upgradesOf(def.id, true), def.id).toEqual([]);
+      expect(upgradesOf(printedFaceOf(def.id, TOP)!), def.id).toEqual([]);
     }
   });
 });
@@ -118,5 +120,24 @@ describe("the skin's marks", () => {
     const by = new Map<string, string[]>();
     for (const [name, svg] of Object.entries(marks)) by.set(svg, [...(by.get(svg) ?? []), name]);
     expect([...by.values()].filter((names) => names.length > 1)).toEqual([]);
+  });
+});
+
+describe("what the client gives the shell's explanations and wiki", () => {
+  // T7 r2's lookers (LN2092, LN2094): the client gave the shell no terms, no card face for the wiki and no upgrades, so
+  // no rule word was marked, the title and the run bar drew no way into the wiki, and a right click on a card offered
+  // never showed what it becomes.
+  it("gives its terms with its things' names, each card's face by its id, and each card's practised face", () => {
+    const given = client.words.terms;
+    expect(given?.terms.map((t) => t.id)).toEqual(terms.terms.map((t) => t.id));
+    for (const def of POOL) expect(given?.names, def.name).toContain(def.name);
+    for (const def of POOL) {
+      const face = client.wiki!.cardFace!(def.id)!;
+      expect([face.id, face.tier], def.id).toEqual([def.id, 0]);
+      const up = client.upgradesOf!(face, null as never)!;
+      expect(up.map((f) => [f.id, f.tier, f.upgraded]), def.id).toEqual(Array.from({ length: TOP }, (_, i) => [def.id, i + 1, true]));
+      expect(client.upgradesOf!(up[up.length - 1]!, null as never), `${def.id} at the top`).toEqual([]);
+    }
+    expect(client.upgradesOf!({ ...client.wiki!.cardFace!(POOL[0]!.id)!, id: "no-such-card" }, null as never)).toBeNull();
   });
 });

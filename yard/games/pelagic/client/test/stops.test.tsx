@@ -280,3 +280,12 @@ describe("a stop page's parts", () => {
     });
   }
 });
+
+describe("an Unknown's way, in words (T7 r2's fixer, 2026-12-20)", () => {
+  it("says what a way gives as a sentence after its price, never run into it", () => {
+    // Regression (T7 r2's first-timer 14): The Ghost Net's way said "Costs 4 health; gives they will come to the whale."
+    expect(STOP_WORDS.wayTip("Follow it", "4 health", "they will come to the whale").line).toBe("Costs 4 health. They will come to the whale.");
+    expect(STOP_WORDS.wayTip("Take it", "free", "a card.").line).toBe("Free. A card.");
+    expect(STOP_WORDS.wayTip("Leave", "free", undefined).line).toBe("Free.");
+  });
+});

@@ -88,8 +88,10 @@ const HERO_NAME = game.words?.hero ?? "Maren";
 
 export const facts: FactsTable<Shape> = {
   // The client template's budgets for the pages between fights; the fight's is the owner's, from the targets, never
-  // the game's.
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  // the game's. The title's is one over the template's for the shell's RULES, which the shell draws on the title of a
+  // game that gives its terms (LN2092): the owner's hook (LN2064d, twelve words), the name, NEW RUN and SETTINGS were
+  // the template's sixteen (T7 r2's fixer, 2026-12-20; ask T7-title-budget for the template's).
+  budgets: { title: 17, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
   // Heat is a colour of mana here and no clock (LN2055; ask T6-heat-word): no word of Pelagic's names a turn clock.
   clockWords: [],
   truth: (o) => {

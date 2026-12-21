@@ -10,7 +10,7 @@
 // Every legal action has its control on the page: the page's own, the strip's, and any other the page has no place
 // for, named by the engine in the foot (`othersOf`, `Foot`), so a key a module adds later is never left without one.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
@@ -18,7 +18,7 @@ import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from ".
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -28,13 +28,13 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { TERM } from "../content/terms.ts";
+import { TERM, terms } from "../content/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { GangStrip, stripOn } from "./gang.tsx";
-import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
+import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, DEPTH_OF_ACT, THING, VALUE, pageObs } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
@@ -73,7 +73,10 @@ export const STOP_WORDS = {
   backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
   /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
   step: { give: "Pick one to give up.", practise: "Pick a card to practise.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
-  wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}${gives === undefined || gives === "" ? "." : `; gives ${gives}.`}` }),
+  // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
+  // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
+  // to the whale.").
+  wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
 
 // ---- the frame ------------------------------------------------------------------------------------------------------------
@@ -157,18 +160,53 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   );
 }
 
-/** A page's title: the mark of its stop where the map has one, its word, and the wiki's page for it. */
+/**
+ * A page's title: the mark of its stop where the map has one, and its word. A title that names a thing of the game's
+ * words (`thing`, a term's page) carries the term's own line as its explanation and its way to the wiki (LN496, LN2094;
+ * T7 r2's looker-screen: the shop's heading showed nothing on a hover or a right click).
+ */
 export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; readonly box: DesignBox; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
+  const look: CSSProperties = { margin: 0, display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", minHeight: phone ? 28 - 4 : 36 - 4 };
+  const face = (
+    <>
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={phone ? 22 : 28} />}
+      {props.word}
+    </>
+  );
   return (
     <div data-region="title" className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-      <h2 {...(props.thing === undefined ? {} : { "data-thing": props.thing })} className="display" style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", minHeight: phone ? 28 - 4 : 36 - 4 }}>
-        {props.glyph !== undefined && <Glyph name={props.glyph} size={phone ? 22 : 28} />}
-        {props.word}
-      </h2>
+      {props.thing === undefined ? (
+        <h2 className="display" style={look}>
+          {face}
+        </h2>
+      ) : (
+        // On a phone the heading is an anchor a finger opens, so its box is a tap's high (LN4011), standing where it stood,
+        // over the line under it, which stood over 8 px of its room (the gate's screen.phone-press-size, T7 r2: the shop's
+        // heading gave a finger 39 px).
+        <TitleOf page={props.thing} word={props.word} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
+          {face}
+        </TitleOf>
+      )}
       {props.children}
     </div>
   );
+}
+
+/** A title that is a thing with a page: the heading carries the term's line and its page. */
+function TitleOf(props: { readonly page: string; readonly word: string; readonly style: CSSProperties; readonly children: ReactNode }) {
+  const term = props.page.startsWith("t:") ? termShortOr(props.page.slice(2)) : null;
+  const tip = useTip({ title: props.word, line: term ?? "" }, { page: props.page });
+  return (
+    <h2 {...tip} className="display" style={props.style}>
+      {props.children}
+    </h2>
+  );
+}
+
+/** A term's line by its id, or null where the game's terms have none. */
+function termShortOr(id: string): string | null {
+  return terms.terms.find((t) => t.id === id)?.short ?? null;
 }
 
 // ---- the legal actions --------------------------------------------------------------------------------------------------
@@ -239,7 +277,7 @@ export type Offer = { readonly face: CardFaceView; readonly uid: number; readonl
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
- * the card (`data-thing`) and what it does when pointed at or held.
+ * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
  */
 export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
@@ -253,12 +291,12 @@ export function Offered(props: { readonly cards: readonly Offer[]; readonly zone
 
 function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
   const c = props.c;
-  const tip = useTip(c.tip ?? { title: c.face.name, line: "" });
+  const tip = useTip(c.tip ?? { title: c.face.name, line: "" }, { page: THING.card(c.face.card) });
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" data-thing={THING.card(c.face.card)} style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
@@ -293,7 +331,7 @@ export function Keepsakes(props: { readonly offers: readonly KeepsakeOffer[]; re
   return (
     <div data-region="options" className="row" style={{ width: "100%", gap: props.gap, alignItems: "stretch", justifyContent: "center", flexWrap: phone ? "nowrap" : "wrap" }}>
       {props.offers.map((r) => (
-        <span key={r.relic} data-thing={THING.relic(r.relic)} style={{ display: "flex", flex: `0 1 ${w}px`, minWidth: 0 }}>
+        <span key={r.relic} style={{ display: "flex", flex: `0 1 ${w}px`, minWidth: 0 }}>
           <ThingOffer thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} actionKey={r.key} width={w} take={STOP_WORDS.takeKeepsake(r.name)} moveOn="relic" style={{ flex: "1 1 auto" }} />
         </span>
       ))}
@@ -464,10 +502,10 @@ function Practise(props: Props) {
 
 /** A card beside what practice makes it, the pair the button that improves it. */
 function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
-  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text });
+  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
   const tips = useForm() !== "phone";
   return (
-    <span data-thing={THING.card(props.was.card)} style={{ display: "inline-flex" }}>
+    <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">
@@ -618,7 +656,7 @@ function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: 
   return (
     <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
       {props.cards.map((c) => {
-        const up = upgradesOf(c.face.card, c.face.upgraded)[0];
+        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
         const was = c.face as CardView;
         return up === undefined ? (
           <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
@@ -630,11 +668,11 @@ function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: 
   );
 }
 
-function PracticePair(props: { readonly was: CardView; readonly up: ReturnType<typeof upgradesOf>[number]; readonly k: ActionKey; readonly name: string; readonly size: Size }) {
-  const tip = useTip({ title: props.name, line: props.up.text });
+function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size }) {
+  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
   const tips = useForm() !== "phone";
   return (
-    <span data-thing={THING.card(props.was.card)} style={{ display: "inline-flex" }}>
+    <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">

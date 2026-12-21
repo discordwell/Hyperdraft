@@ -17,7 +17,7 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
 import { COLOURS } from "../../mechanics/types.ts";
-import { GANG_DRAWER, basicsOf, countOf, otherSettings, settingKey } from "../gang.tsx";
+import { GANG_DRAWER, GANG_WORDS, basicsOf, countOf, matchesAnswer, otherSettings, settingKey } from "../gang.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { CONTROL, THING } from "../shape.tsx";
@@ -148,6 +148,18 @@ describe("the gang strip between fights", () => {
     expect(unescape(after), "after the press, behind the tip").toMatch(sentence);
     expect(after, "the button stands, with why it takes no press").toMatch(/BALANCE/);
     expect(unescape(after)).toContain("Your sources already match the button's answer.");
+  });
+
+  it("says the sources match only where they do: at an Unknown, where the button waits, it says the stop comes first", () => {
+    // Regression (T7 r2's first-timer, finding 4): at an Unknown the module offers no button, and the strip said "Your
+    // sources already match the button's answer." beside counts that did not match it.
+    const store = storeAt(atStop(STOP.unknown));
+    const gang = obsOf(store).gang!;
+    expect(gang.button, "no button while the Unknown waits on a way").toBeNull();
+    expect(matchesAnswer(gang), "this deck's basics differ from the answer").toBe(false);
+    const markup = unescape(draw(store, [1440, 900]));
+    expect(markup).not.toContain(GANG_WORDS.balanced);
+    expect(markup).toContain(GANG_WORDS.notNow);
   });
 
   it("draws no strip of a page's own while the gang's drawer is open over it, so each setting has one control", () => {

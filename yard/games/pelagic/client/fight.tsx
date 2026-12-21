@@ -14,6 +14,8 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
+import { modulesOf, rulesOf } from "../../../packages/core/src/index.ts";
+import { numberWord } from "../mechanics/fall/words.ts";
 import type { ActionKey, Input, Legal, PlateModel, Point, Rect, StatusChip, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -37,11 +39,11 @@ import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
-import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, StrikeRef, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FightLayout, FollowerView, GlyphName, InkView, Msg, OrderChoice, OrderKind, PgObs, ScryView, Shape, Standing, StrikeRef, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { costRoom } from "./skin.tsx";
-import { encounterOf, figureRect, foeIntent, foePlace, foePlate, followerChips, followerPlace, heroPlate, intentAt, isHunter, layoutFor, nameInSight, presentedHand, sizesOf, slotsOf, strikeOf, termShort } from "./table.tsx";
+import { encounterOf, figureRect, foeIntent, foePlace, foePlate, followerChips, followerPlace, heroPlate, intentAt, isHunter, layoutFor, nameInSight, presentedHand, sizesOf, slotsOf, strikeOf, termShort, wordWidth } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 type Play = { readonly key: ActionKey; readonly target: number | null };
@@ -195,11 +197,12 @@ function draggedFromHand(): number | null {
  * On a phone an anchor is never smaller than a tap (`PHONE.tap`, LN4011): its box grows round what it draws.
  */
 function Count(props: { readonly glyph?: GlyphName; readonly n: number | null; readonly title: string; readonly line: string; readonly said?: string; readonly field?: string; readonly zone?: string; readonly thing?: string; readonly size: number; readonly quiet?: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
-  const tip = useTip({ title: props.title, line: props.line });
+  // Its page rides on its tooltip (LN2094); a quiet part of a larger anchor carries none, its anchor's is the one.
+  const tip = useTip({ title: props.title, line: props.line }, props.thing === undefined ? {} : { page: props.thing });
   const phone = useForm() === "phone";
   const room: CSSProperties = phone && props.quiet !== true ? { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", boxSizing: "border-box" } : {};
   return (
-    <span {...(props.quiet === true ? {} : tip)} data-zone={props.zone} data-thing={props.thing} role="img" aria-label={props.said ?? (props.n === null ? props.title : `${props.title} ${props.n}`)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size, lineHeight: 1, ...room, ...props.style }}>
+    <span {...(props.quiet === true ? {} : tip)} data-zone={props.zone} role="img" aria-label={props.said ?? (props.n === null ? props.title : `${props.title} ${props.n}`)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size, lineHeight: 1, ...room, ...props.style }}>
       {props.glyph !== undefined && <Glyph name={props.glyph} size={Math.round(props.size * 1.15)} />}
       {props.children}
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.field}>{props.n}</span>}
@@ -277,11 +280,39 @@ export const TERM = {
   dealtAgain: "dealt-again",
   spent: "spent-pile",
   handLimit: "hand-limit",
+  round: "round",
+  floor: "floor",
+  hunter: "hunter",
+  kin: "kin",
 } as const;
 
 const CHIP: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 8 };
 
 // ---- the floor -----------------------------------------------------------------------------------------------------------
+
+/** A follower's page: its card's, or the follower's term for one that is no card of the pack (a kit piece). */
+const followerPage = (f: FollowerView): string => (game.content.cards[f.kind as keyof typeof game.content.cards] === undefined ? THING.term(TERM.follower) : THING.card(f.kind));
+
+/**
+ * Names said as a list, each once with its count ("Flashlight Fish and two Fry", never "Flashlight Fish and Fry and Fry",
+ * T7 r2's first-timer 14): a fish's name is its own plural, any other takes an s.
+ */
+export function namesSaid(names: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  const plural = (n: string): string => (/(fish|fry|shrimp|s)$/i.test(n) ? n : `${n}s`);
+  const parts = [...counts].map(([n, k]) => (k === 1 ? n : `${numberWord(k)} ${plural(n)}`));
+  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+}
+
+/**
+ * Who blocks, in the fall's own rules, both halves (the module's words, as the wiki's rule pages say them): a plate's
+ * blocked line said half of it in words of its own, and a kin's Guard intent the other half (T7 r2's first-timer 3).
+ */
+export const BLOCK_RULE: string = ["fall.block", "fall.block-guard"]
+  .map((id) => modulesOf(game).flatMap((m) => rulesOf(game, m)).find((r) => r.id === id)?.text ?? "")
+  .filter((x) => x !== "")
+  .join(" ");
 
 /** A follower's plate under it: its power and its toughness (each part grown past the printed marked), its order, its marks. */
 function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderChoice | null; readonly rect: Rect; readonly u: number; readonly blockedBy: string | null; readonly dies: boolean }) {
@@ -293,14 +324,14 @@ function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderC
     `Power ${f.now.power}${grownP ? ` (printed ${f.printed.power})` : ""}, toughness ${f.now.toughness}${grownT ? ` (printed ${f.printed.toughness})` : ""}.`,
     f.damage > 0 ? `${f.damage} damage on it this round.` : "",
     props.order === null ? "" : `${ORDER[props.order.kind].word}.`,
-    props.blockedBy === null ? "" : `${props.blockedBy} blocks its strike: a kin blocks a striker it can kill.`,
+    props.blockedBy === null ? "" : `${props.blockedBy} blocks its strike. ${BLOCK_RULE}`,
     // The preview's word on it (synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20).
     props.dies ? "It dies if you end the turn now." : "",
     // On a phone its marks are drawn with no tooltip of their own (a mark's tap inside the plate's is under a finger's
     // size), so the plate's says them.
     ...(phone ? followerChips(f).map(statusWords) : []),
   ].filter((s) => s !== "").join(" ");
-  const tip = useTip({ title: f.name, line });
+  const tip = useTip({ title: f.name, line }, { page: followerPage(f) });
   const n = (grown: boolean): CSSProperties => ({ minWidth: 22 * u, height: 22 * u, padding: `0 ${3 * u}px`, borderRadius: 11 * u, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: Math.max(PHONE.text, 16 * u), background: "var(--paper)", color: "var(--on-paper)", ...(grown ? { boxShadow: "0 0 0 2px var(--focus)" } : {}) });
   return (
     <div {...tip} data-plate-of={FIG.follower(f.id)} data-dies={props.dies ? "" : undefined} style={{ ...at(props.rect), display: "flex", flexWrap: "wrap", alignContent: "center", alignItems: "center", gap: 3 * u, padding: 3 * u, boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: 8 * u, fontSize: Math.max(PHONE.text, 14 * u), ...(props.dies ? { outline: "3px solid var(--hot)", outlineOffset: 1 } : {}) }}>
@@ -326,19 +357,28 @@ function FollowerAnchor(props: { readonly f: FollowerView; readonly rect: Rect; 
   const { f } = props;
   // Its order stands as the game proposes it each turn until it is changed (the first-timer: "a follower's order
   // changes by itself"), so the tip says so.
-  const tip = useTip({ title: f.name, line: props.ringKey === null ? "A follower of the gang." : "Each turn the game sets its order for you. Press it to change the order, or drag it onto the fall to eat or onto a strike to guard." });
-  const thing = { "data-thing": game.content.cards[f.kind as keyof typeof game.content.cards] === undefined ? THING.term(TERM.follower) : THING.card(f.kind) };
+  const tip = useTip({ title: f.name, line: props.ringKey === null ? "A follower of the gang." : "Each turn the game sets its order for you. Press it to change the order, or drag it onto the fall to eat or onto a strike to guard." }, { page: followerPage(f) });
   // Its card stands on the floor (facts.tsx `where`): the anchor is where the page draws it (screen.installed-card-seen).
   const card: Record<string, string> = f.card === null ? {} : { "data-card-uid": String(f.card), "data-card-zone": ZONE.floor };
-  if (props.ringKey === null) return <div {...tip} {...thing} {...card} role="img" aria-label={f.name} data-figure-of={FIG.follower(f.id)} style={at(props.rect)} />;
+  if (props.ringKey === null) return <div {...tip} {...card} role="img" aria-label={f.name} data-figure-of={FIG.follower(f.id)} style={at(props.rect)} />;
   // The drag starts on the box round the button; a press that never moves is the button's click (shell drag.ts).
   return (
     <div onPointerDown={props.onPointerDown ?? undefined} style={{ ...at(props.rect), touchAction: "none" }}>
-      <ActionButton actionKey={props.ringKey} control={CONTROL.follower(f.id)} tip={tip} attrs={{ ...thing, ...card, "data-figure-of": FIG.follower(f.id) }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
+      <ActionButton actionKey={props.ringKey} control={CONTROL.follower(f.id)} tip={tip} attrs={{ ...card, "data-figure-of": FIG.follower(f.id) }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
         {null}
       </ActionButton>
     </div>
   );
+}
+
+/**
+ * A foe's drawing as the anchor of its words: its name, what it is (the hunter or a kin) and its wiki page (T7 r2's
+ * first-timer 11: a figure's body showed nothing, only its plate did). `through`: a held card with no foe, or an open
+ * ring, takes the press there (the stage plays the card, the floor shuts the ring).
+ */
+function FoeAnchor(props: { readonly e: EnemyView; readonly rect: Rect; readonly through: boolean }) {
+  const tip = useTip({ title: props.e.name, line: termShort(isHunter(props.e) ? TERM.hunter : TERM.kin) }, { page: THING.foe(props.e.enemy as string) });
+  return <div {...tip} role="img" aria-label={props.e.name} data-figure-of={FIG.foe(props.e.uid as number)} style={{ ...at(props.rect), ...(props.through ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /** The open ring: each order the follower may take but a guard (a strike's chip takes those), over its head. */
@@ -360,9 +400,9 @@ function Ring(props: { readonly t: TurnView; readonly f: FollowerView; readonly 
 
 function OrderButton(props: { readonly kind: OrderKind; readonly actionKey: ActionKey; readonly size: number; readonly selected: boolean }) {
   const o = ORDER[props.kind];
-  const tip = useTip({ title: o.word, line: o.line });
+  const tip = useTip({ title: o.word, line: o.line }, { page: THING.term(o.term) });
   return (
-    <ActionButton actionKey={props.actionKey} control={CONTROL.order(props.kind)} tip={tip} attrs={{ "data-thing": THING.term(o.term), ...(props.selected ? { "data-selected": "true" } : {}) }} style={{ ...CHIP, width: props.size, height: props.size, minWidth: props.size, minHeight: props.size, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", ...(props.selected ? { boxShadow: "0 0 0 3px var(--focus)" } : {}) }}>
+    <ActionButton actionKey={props.actionKey} control={CONTROL.order(props.kind)} tip={tip} attrs={props.selected ? { "data-selected": "true" } : {}} style={{ ...CHIP, width: props.size, height: props.size, minWidth: props.size, minHeight: props.size, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", ...(props.selected ? { boxShadow: "0 0 0 3px var(--focus)" } : {}) }}>
       <Glyph name={o.glyph} size={Math.round(props.size * 0.6)} />
     </ActionButton>
   );
@@ -373,7 +413,7 @@ function OrderButton(props: { readonly kind: OrderKind; readonly actionKey: Acti
  * with every ring shut, a follower dragged onto it does. Its count is the followers guarding it in the draft.
  */
 function GuardChip(props: { readonly s: StrikeRef; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly guards: number; readonly foe: string; readonly lit: boolean }) {
-  const tip = useTip({ title: `Guard ${props.foe}`, line: props.actionKey === null ? `${props.guards} ${props.guards === 1 ? "follower stands" : "followers stand"} against this strike. Drag a follower here to guard it.` : "Press to set the open follower to guard this strike." });
+  const tip = useTip({ title: `Guard ${props.foe}`, line: props.actionKey === null ? `${props.guards} ${props.guards === 1 ? "follower stands" : "followers stand"} against this strike. Drag a follower here to guard it.` : "Press to set the open follower to guard this strike." }, { page: THING.term(TERM.guard) });
   const face = (
     <>
       <Glyph name="guard" size={Math.round(props.rect.h * 0.55)} />
@@ -383,12 +423,12 @@ function GuardChip(props: { readonly s: StrikeRef; readonly rect: Rect; readonly
   const style: CSSProperties = { ...at(props.rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, fontSize: Math.max(PHONE.text, props.rect.h * 0.4), opacity: props.lit || props.guards > 0 ? 1 : 0.75, zIndex: 11, ...(props.lit ? { boxShadow: "0 0 0 3px var(--focus)" } : {}) };
   if (props.actionKey === null)
     return (
-      <span {...tip} data-drop={DROP.guard(props.s)} data-thing={THING.term(TERM.guard)} role="img" aria-label={`Guard ${props.foe}`} style={style}>
+      <span {...tip} data-drop={DROP.guard(props.s)} role="img" aria-label={`Guard ${props.foe}`} style={style}>
         {face}
       </span>
     );
   return (
-    <ActionButton actionKey={props.actionKey} control={CONTROL.guard(props.s)} tip={tip} attrs={{ "data-drop": DROP.guard(props.s), "data-thing": THING.term(TERM.guard) }} style={style}>
+    <ActionButton actionKey={props.actionKey} control={CONTROL.guard(props.s)} tip={tip} attrs={{ "data-drop": DROP.guard(props.s) }} style={style}>
       {face}
     </ActionButton>
   );
@@ -490,12 +530,12 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
   const { fall } = props;
   const phone = useForm() === "phone";
   const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
-  const tip = useTip({ title: "Sources and mana", line: `${laid} ${manaLine(fall)}` });
+  const tip = useTip({ title: "Sources and mana", line: `${laid} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
   const perRow = Math.max(1, Math.floor((props.rect.w + 3) / (props.size + 3)));
   const rows = Math.ceil(fall.sources.length / perRow);
   const cupH = Math.max(36, Math.min(Math.round(props.rect.w * 0.6), props.rect.h - rows * (props.size + 3) - 4));
   return (
-    <div {...(phone ? tip : {})} data-zone={ZONE.sources} data-thing={THING.term(TERM.source)} className="col" style={{ ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
+    <div {...(phone ? tip : {})} data-zone={ZONE.sources} className="col" style={{ ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
       <div className="row" style={{ gap: 3, flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
         {fall.sources.map((s) => (
           <SourceToken key={s.card} card={s.card} colours={s.colours} rested={s.rested} size={props.size} quiet={phone} />
@@ -510,7 +550,7 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
 function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly size: number; readonly quiet: boolean }) {
   // Named by its colour, as a player says it (the cold read read "Source drift"); it gives one mana of its colour a turn.
   const name = `${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} source`;
-  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.rested ? "; spent this turn" : ""}.` });
+  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.rested ? "; spent this turn" : ""}.` }, { page: THING.term(TERM.source) });
   const card = props.quiet ? {} : { "data-card-uid": props.card, "data-card-zone": ZONE.sources };
   return (
     <span {...(props.quiet ? {} : tip)} {...card} role="img" aria-label={name} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "inline-flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1, boxSizing: "border-box" }}>
@@ -523,7 +563,7 @@ function SourceToken(props: { readonly card: number; readonly colours: readonly 
 
 /** The ink's or the Bite's toggle: a control when the module takes the change, else its state alone with why in its tooltip. */
 function Toggle(props: { readonly control: string; readonly glyph: GlyphName; readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly title: string; readonly line: string; readonly n: number | null; readonly field: string; readonly thing: string }) {
-  const tip = useTip({ title: props.title, line: props.actionKey === null && props.why !== null ? `${props.line} ${props.why}` : props.line });
+  const tip = useTip({ title: props.title, line: props.actionKey === null && props.why !== null ? `${props.line} ${props.why}` : props.line }, { page: props.thing });
   const style: CSSProperties = { ...at(props.rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: Math.max(PHONE.text, props.rect.h * 0.28), ...(props.on ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   const face = (
     <>
@@ -533,12 +573,12 @@ function Toggle(props: { readonly control: string; readonly glyph: GlyphName; re
   );
   if (props.actionKey === null)
     return (
-      <span {...tip} role="img" aria-label={props.title} data-thing={props.thing} data-on={props.on ? "" : undefined} style={{ ...style, opacity: 0.6 }}>
+      <span {...tip} role="img" aria-label={props.title} data-on={props.on ? "" : undefined} style={{ ...style, opacity: 0.6 }}>
         {face}
       </span>
     );
   return (
-    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} attrs={{ "data-thing": props.thing, ...(props.on ? { "data-on": "" } : {}) }} style={style}>
+    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} attrs={props.on ? { "data-on": "" } : {}} style={style}>
       {face}
     </ActionButton>
   );
@@ -577,7 +617,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
         return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? ", and you draw no card" : ""}.`;
       case "dies": {
         const who = o.dies.followers.map(names);
-        return `${who.join(" and ")} ${who.length === 1 ? "dies" : "die"}.`;
+        return `${namesSaid(who)} ${who.length === 1 ? "dies" : "die"}.`;
       }
       case "bold":
         return `The hunter grows bolder: Bold rises by ${n}.`;
@@ -589,11 +629,15 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   // "your guards" on an inked turn with no guard (looker-first-timer 5, 2026-12-20).
   const guards = t.draft.orders.some((x) => x.kind === "g");
   const stop = t.ink.on ? (guards ? "your guards and the ink's cloud stop the rest" : "the ink's cloud halves it") : "your guards stop the rest";
-  const reach = o.maren.afterBlock === o.maren.total ? `${o.maren.total} of the hunt's strikes reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
+  // The hunt's strikes as one sum: all of it reaches her, or a part (T7 r2's first-timer 14: "6 of the hunt's strikes
+  // reaches you").
+  const reach = o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
   const marks = outcomeMarks(t, ink);
   // A bill of no health still costs the next turn's card: said, with no mark.
   const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? ["The ink's bill comes as your next turn starts: you draw no card."] : [];
-  return [`The hunter loses ${o.hunter}.`, reach, ...marks.map((m) => said(m.part, m.n)), ...card, ...(o.maren.unknown ? ["Some of the hunt's turn cannot be known yet."] : [])].join(" ");
+  // A Beckon strike nobody guards pulls a follower in front of it: said by name (T7 r2's looker-rules 12).
+  const pulled = o.pulled.length === 0 ? [] : [`A Beckon strike pulls ${namesSaid(o.pulled.map(names))} in front of it.`];
+  return [`The hunter loses ${o.hunter}.`, reach, ...pulled, ...marks.map((m) => said(m.part, m.n)), ...card, ...(o.maren.unknown ? ["Some of the hunt's turn cannot be known yet."] : [])].join(" ");
 }
 
 /**
@@ -784,16 +828,18 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
  * peek opened). Its press picks nothing up (`pick` reads its plays).
  */
 function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (props.card.why ?? "It can't be played now.") : props.aimed ? "Now pick its foe, or press it again to put it back." : "Drag it onto its foe, or pick it up and then pick its foe." });
+  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (props.card.why ?? "It can't be played now.") : props.aimed ? "Now pick its foe, or press it again to put it back." : "Drag it onto its foe, or pick it up and then pick its foe." }, { page: THING.card(props.card.card) });
   if (props.one !== null)
     return (
       <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
         {props.children}
       </ActionButton>
     );
+  // A card no play takes is no aim: its press picks nothing up, so it names no gesture (T7 r2's fixer: the shell's
+  // explain.spec took a Rockfish the fall could not pay for as a card to pick up by a word, and nothing was picked).
   return (
     <UiButton
-      control="aim"
+      {...(props.plays === 0 ? {} : { control: "aim" })}
       label={props.card.name}
       selected={props.aimed}
       onClick={props.onPick}
@@ -865,7 +911,7 @@ export function promptPlace(l: Pick<FightLayout, "stage">, phone: boolean): CSSP
 export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You hold more cards than your hand's limit: pick the ones to spend first." } as const;
 
 function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly reason: string | undefined; readonly spend: boolean; readonly words: string; readonly phone: boolean }) {
-  const tip = useTip({ title: "End turn", line: props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end });
+  const tip = useTip({ title: "End turn", line: props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.reason} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
       <EndTurnFace words={props.words} phone={props.phone} />
@@ -873,8 +919,15 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly r
   );
 }
 
-/** A figure's body on the stage as the intents keep off it: its feet to its head, a little over half its height wide. */
-export const bodyOf = (p: { readonly feet: Point; readonly height: number }): Rect => ({ x: Math.round(p.feet.x - p.height * 0.3), y: p.feet.y - p.height, w: Math.round(p.height * 0.6), h: p.height });
+/** A figure's body on the stage as the stage draws it (table.tsx `layoutFor` fits it): its feet to its head, its drawing's width. */
+export const bodyOf = (p: Standing): Rect => ({ x: Math.round(p.feet.x - p.w / 2), y: p.feet.y - p.height, w: p.w, h: p.height });
+
+/** A rect cut to another's bounds. */
+const within = (r: Rect, b: Rect): Rect => {
+  const x = Math.max(r.x, b.x);
+  const y = Math.max(r.y, b.y);
+  return { x, y, w: Math.max(0, Math.min(r.x + r.w, b.x + b.w) - x), h: Math.max(0, Math.min(r.y + r.h, b.y + b.h) - y) };
+};
 
 /** A rect's overlap with another, or none. */
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -884,7 +937,7 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
  * near kin's chips stood over a far one's), with its strike's guard chip at its left. Placed left to right, inside the
  * stage. `chipW` is a chip's room along the row, `h` the row's height, `guard` the guard chip's side or 0.
  */
-export function intentRows(stage: Rect, rows: readonly { readonly uid: number; readonly head: Point; readonly chips: number; readonly guard: number; readonly body?: Rect }[], chipW: number, h: number): ReadonlyMap<number, { readonly cx: number; readonly bottom: number; readonly guard: Rect | null }> {
+export function intentRows(stage: Rect, rows: readonly { readonly uid: number; readonly head: Point; readonly chips: number; readonly guard: number; readonly body?: Rect }[], chipW: number, h: number, keepOff: readonly Rect[] = []): ReadonlyMap<number, { readonly cx: number; readonly bottom: number; readonly guard: Rect | null }> {
   const placed: Rect[] = [];
   const out = new Map<number, { readonly cx: number; readonly bottom: number; readonly guard: Rect | null }>();
   for (const r of [...rows].sort((a, b) => a.head.x - b.head.x)) {
@@ -895,7 +948,8 @@ export function intentRows(stage: Rect, rows: readonly { readonly uid: number; r
     const at0: Rect = { x, y: Math.max(stage.y + 2, r.head.y - h), w, h };
     // Every other foe's figure is in the way too: moved off a row, a row stood on another foe's body (the slice's p1
     // fixer, 2026-12-20: the near squid's intent over the far one, a near row's over a far figure).
-    const bodies = rows.flatMap((q) => (q.uid === r.uid || q.body === undefined ? [] : [q.body]));
+    // So is each thing `keepOff` names (a phone's fall box and followers).
+    const bodies = [...rows.flatMap((q) => (q.uid === r.uid || q.body === undefined ? [] : [q.body])), ...keepOff];
     const inWay = (b: Rect): Rect | undefined => placed.find((q) => overlaps(b, q)) ?? bodies.find((q) => overlaps(b, q));
     const free = (b: Rect) => inWay(b) === undefined;
     const clearOfRows = (b: Rect) => placed.every((q) => !overlaps(b, q));
@@ -904,25 +958,54 @@ export function intentRows(stage: Rect, rows: readonly { readonly uid: number; r
     if (!free(box)) {
       // Up over each row and figure it meets; where the stage's top stops that (a phone's low stage), beside one,
       // nearest first; where neither is clear of the figures, the first clear of the other rows, as before.
-      const upFrom = (start: Rect, rowsOnly: boolean): Rect => {
+      const upFrom = (start: Rect, blocks: (b: Rect) => Rect | undefined): Rect => {
         let up = start;
         for (let n = 0; n < 16; n++) {
-          const q = rowsOnly ? placed.find((p) => overlaps(up, p)) : inWay(up);
+          const q = blocks(up);
           if (q === undefined) break;
           up = { ...up, y: q.y - h - 4 };
         }
         return up;
       };
-      const up = upFrom(at0, false);
-      const upRows = upFrom(at0, true);
-      const beside = [...placed, ...bodies].flatMap((q) => [{ ...at0, x: q.x + q.w + 4 }, { ...at0, x: q.x - w - 4 }]).sort((a, b) => Math.abs(a.x - at0.x) - Math.abs(b.x - at0.x));
-      box = [up, ...beside].find((b) => inside(b) && free(b)) ?? [upRows, ...beside].find((b) => inside(b) && clearOfRows(b)) ?? { ...upRows, y: Math.max(stage.y + 2, upRows.y) };
+      const rowIn = (b: Rect): Rect | undefined => placed.find((p) => overlaps(b, p));
+      // Clear of the other rows and of what `keepOff` names, where no place is clear of the figures too (a phone's low
+      // stage, T7 r2's gate: the hunter's row stood over the fall's box and over a follower's anchor).
+      const keptIn = (b: Rect): Rect | undefined => rowIn(b) ?? keepOff.find((q) => overlaps(b, q));
+      // Of the places clear of both, the nearest its own head: up first only where it is as near as beside (T7 r2's
+      // looker-screen: lifted over a far squid's tail, the hunter's row stood over that squid's head).
+      const up = upFrom(at0, inWay);
+      const upKept = upFrom(at0, keptIn);
+      const upRows = upFrom(at0, rowIn);
+      const away = (b: Rect): number => Math.abs(b.x - at0.x) + Math.abs(b.y - at0.y);
+      const beside = [...placed, ...bodies].flatMap((q) => [{ ...at0, x: q.x + q.w + 4 }, { ...at0, x: q.x - w - 4 }]);
+      const nearest = (bs: readonly Rect[], ok: (b: Rect) => boolean): Rect | undefined => bs.filter((b) => inside(b) && ok(b)).sort((a, b) => away(a) - away(b))[0];
+      // Those places are sought over each row and each kept thing too, and beside each (the gate's compose-fight-blue at
+      // 800x360: above the follower's anchor stood another row, and the hunter's row came down on the anchor again).
+      const ys = [at0.y, ...[...placed, ...keepOff].map((q) => q.y - h - 4)];
+      const xs = [at0.x, ...[...placed, ...bodies].flatMap((q) => [q.x + q.w + 4, q.x - w - 4])];
+      const around = keepOff.length === 0 ? [] : ys.flatMap((y) => xs.map((x) => ({ ...at0, x, y })));
+      box = nearest([up, ...beside], free) ?? nearest([upKept, ...around], (b) => keptIn(b) === undefined) ?? nearest([upRows, ...beside], clearOfRows) ?? { ...upRows, y: Math.max(stage.y + 2, upRows.y) };
     }
     placed.push(box);
     const bottom = box.y + h;
     out.set(r.uid, { cx: box.x + gw + rowW / 2, bottom, guard: r.guard > 0 ? { x: box.x, y: Math.round(bottom - h / 2 - r.guard / 2), w: r.guard, h: r.guard } : null });
   }
   return out;
+}
+
+/**
+ * A spine's name at its foot, under the cost, word by word, where the name does not fit beside the cost (table.tsx
+ * `nameInSight`) and its widest word fits the spine's width at the title's least size; else none, the peek showing it.
+ */
+function spineName(title: string, inSight: number, w: number): ReactNode {
+  const pad = w < 136 ? 5 : 7;
+  const room = inSight - 2 * pad;
+  if (Math.max(...title.split(/\s+/).map(wordWidth)) > room) return null;
+  return (
+    <span className="display" data-spine-name="" aria-hidden="true" style={{ position: "absolute", left: pad, bottom: pad + 4, width: room, fontSize: 11, lineHeight: 1.15, color: "var(--on-card)", pointerEvents: "none", zIndex: 1, overflowWrap: "normal" }}>
+      {title}
+    </span>
+  );
 }
 
 export function Fight(props: Props) {
@@ -999,12 +1082,22 @@ export function Fight(props: Props) {
 
   // ---- the floor and the hunt
   const followerAt = (f: FollowerView) => followerPlace(l, f);
+  const followerPlateRect = (f: FollowerView, p: { readonly feet: Point }): Rect => l.plates.floor[f.id] ?? { x: p.feet.x - z.plate.follower / 2, y: l.plates.hero.y, w: z.plate.follower, h: z.plateH };
+  // A follower's anchor is its drawing, a finger's size at the least (a small follower is drawn 36 px tall at 1024x768).
+  const followerRect = (f: FollowerView): Rect => {
+    const p = followerAt(f);
+    return figureRect(p.feet, Math.max(tap, p.height), Math.max(tap, Math.round(p.height * 0.55)), { ...followerPlateRect(f, p), h: 0, y: p.feet.y });
+  };
   const foeAt = (uid: number) => foePlace(l, placed, uid);
   // Each plate in its slot on the plate line (table.tsx `layoutOf`): the hunter's, each kin's by its place among the foes.
   const foePlateRect = (uid: number): Rect => {
     const i = placed.findIndex((e) => (e.uid as number) === uid);
     return i <= 0 ? l.plates.hunter : (l.plates.kin[i - 1] ?? l.plates.hunter);
   };
+  // On a phone the top of a foe's press column: its drawn head, or a tap and a gap over its plate where the drawing is
+  // lower. Its intent row stands over that, not over the head: at the head a row lay over the column's top and left a
+  // finger 37 px of it (the gate's screen.phone-press-size, fight-aim, T7 r2).
+  const reachTop = (uid: number, p: Standing): number => Math.min(p.feet.y - p.height, foePlateRect(uid).y - tap - 8);
   const blocks = t?.outcome?.blocks ?? fall.blocks;
   const blockOf = (id: number) => {
     const b = blocks.find((x) => x.striker === id);
@@ -1022,12 +1115,18 @@ export function Fight(props: Props) {
     foes.map((e) => {
       const p = foeAt(e.uid as number);
       const i = foeIntent(e);
-      // On a desk a row keeps off the other foes' figures too. A phone's stage is too low for that: a row moved off a
-      // figure went far from its foe, onto the fall's box and the order ring (the gate's screen.phone-press-size).
-      return { uid: e.uid as number, head: intentAt(p.feet, p.height), chips: i === null ? 0 : i.unread ? 1 : i.chips.length, guard: strikes.includes(strikeOf(e)) ? tap : 0, ...(phone ? {} : { body: bodyOf(p) }) };
+      // On a desk a row keeps off the other foes' heads too (the upper half of each drawing: a near row may stand over a
+      // far figure's tentacles, behind it, and stays over its own head; kept off the whole of each far drawing, a near
+      // row was lifted over the far row's heads, T7 r2's looker-screen). A phone's stage is too low for that: a row moved
+      // off a figure went far from its foe, onto the fall's box and the order ring (the gate's screen.phone-press-size).
+      const b = bodyOf(p);
+      return { uid: e.uid as number, head: phone ? { x: p.feet.x, y: reachTop(e.uid as number, p) - 6 } : intentAt(p.feet, p.height), chips: i === null ? 0 : i.unread ? 1 : i.chips.length, guard: strikes.includes(strikeOf(e)) ? tap : 0, ...(phone ? {} : { body: { ...b, h: Math.round(b.h / 2) } }) };
     }),
     phone ? 56 : 54,
     phone ? PHONE.tap : 34,
+    // On a phone a row standing at its foe's drawn head met the fall's box and a follower's anchor on the low stage (the
+    // gate's screen.phone-press-size, compose-fight-blue, T7 r2): it keeps off both.
+    phone ? [l.fall, ...fall.followers.map(followerRect)] : [],
   );
   const guardRect = (s: StrikeRef): Rect | null => {
     const e = foeOfStrike(s);
@@ -1086,7 +1185,7 @@ export function Fight(props: Props) {
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(phone ? {} : at({ x: 12, y: l.bandTop + 16, w: z.left - 24, h: z.band - 32 })), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
       <Pile kind="unseen" zone={ZONE.draw} n={held.draw} title="Still to draw" line="The cards you have not drawn yet, face down." size={pileSize} />
       <Pile kind="spent" zone={ZONE.discard} n={held.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} />
-      {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} />}
+      {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
         <span aria-hidden="true">≤</span>
       </Count>
@@ -1120,31 +1219,58 @@ export function Fight(props: Props) {
           <Count glyph="glowing" thing={THING.term(TERM.glowing)} n={null} title="The floor glows" line="A dark hunter's strike can be read while your floor glows." size={big * 0.7} style={phone ? { position: "absolute", left: l.stage.x + 2 * tap + 12, top: l.stage.y + 4 } : { position: "absolute", left: heroRect.x, top: heroRect.y - tap - 4 }} />
         </span>
       )}
-      {foes.map((e) => {
+      {/* The far row first and the near row after, as the stage stands them: where a near figure stands over a far one's
+          tail, a drop and a press there go to the near one, the one drawn in front (T7 r2's looker-screen: a press on a
+          far squid's tail played Nip on the hunter in front of it). */}
+      {[...foes].sort((a, b) => foeAt(a.uid as number).feet.y - foeAt(b.uid as number).feet.y).map((e) => {
         const uid = e.uid as number;
         const p = foeAt(uid);
         const plate = foePlate(e, v);
         const plateRect = foePlateRect(uid);
-        const dropRect = figureRect(p.feet, p.height, Math.round(p.height * 0.6), plateRect);
+        // A card dropped on this foe lands on its drawing (its body as the stage fits it) or on its plate, never on the
+        // room between, where another foe's plate may stand in a crowd; while a card that can go to it is held, its
+        // drawing is ringed and its plate lit, and a press on either plays it there.
+        // Inside the stage: a boss is fitted to a little past the stage's edge (skin/theatre.ts `fitRow`), and its anchor
+        // stood off the window (the drawing loop's frames, encounter-boss_1 at 1440x900).
+        // On a phone a finger presses a foe where its column stands, its plate's width, from its head (and a finger's
+        // height over its plate at the least) down to its plate, and reads it on its plate: a squid fitted 47 px high,
+        // under its intent, gave a finger 41, and columns as wide as the squids lay over each other (the gate's
+        // screen.phone-press-size, T7 r2).
+        const column = (): Rect => {
+          const c = figureRect(p.feet, p.height, Math.round(p.height * 0.6), plateRect);
+          const top = reachTop(uid, p);
+          return { ...c, y: top, h: c.y + c.h - top };
+        };
+        const body = within(phone ? column() : bodyOf(p), l.stage);
         const key = aimPlays.find((k) => k.target === uid)?.key ?? null;
         const ringed = heldFor.some((k) => k.target === uid);
         const row = rows.get(uid);
         const head = row === undefined ? intentAt(p.feet, p.height) : { x: row.cx, y: row.bottom };
         return (
-          <div key={uid} data-thing={THING.foe(e.enemy as string)} style={{ display: "contents" }}>
-            {/* Where a card is dropped on this foe: its figure down to its plate. */}
-            <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none", ...(ringed ? { outline: "2px dashed var(--focus)", outlineOffset: 2, borderRadius: 12 } : {}) }} />
-            {key !== null && <AimAt title={e.name} line={`Press to play ${aimName} on ${e.name}.`} control="aim-at" actionKey={key} rect={dropRect} />}
-            <IntentRow figure={plate.figure} intent={plate.intent} u={u} style={{ position: "absolute", left: head.x, top: head.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(phone ? { gap: 18 } : {}) }} />
+          <div key={uid} style={{ display: "contents" }}>
+            {/* Where a card is dropped on this foe: its drawing and its plate. */}
+            <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(body), pointerEvents: "none" }} />
+            <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(plateRect), pointerEvents: "none" }} />
+            {ringed && <div data-ring-of={FIG.foe(uid)} aria-hidden="true" style={{ ...at(body), pointerEvents: "none", outline: "2px dashed var(--focus)", outlineOffset: 2, borderRadius: 12 }} />}
+            {/* The drawing's words on a desk, where no press to play a card stands over it (that press has words of its
+                own); on a phone a foe's words are its plate's, a finger's size. */}
+            {!phone && key === null && <FoeAnchor e={e} rect={body} through={aimFree !== null || ringOpen !== null} />}
+            {key !== null && <AimAt title={e.name} line={`Press to play ${aimName} on ${e.name}.`} control="aim-at" actionKey={key} rect={body} />}
+            {/* Its own layer: a row standing at its foe's head lies over the stage where the last turn's numbers and
+                drawings changed, and Chromium rasterised its corners there by what that shared layer held before, so the
+                same moment loaded twice drew two pictures (T7 r2's fixer: stage-contract.spec, a replay drawn twice). */}
+            {/* On a phone its chips are drawn 21 px high in a tap's press room each, so the row stands centred in the tap
+                high place `intentRows` kept for it: its bottom at that place's foot, its chips' rooms ran 12 px under it,
+                over a follower's anchor (the gate's screen.phone-press-size, T7 r2). */}
+            <IntentRow figure={plate.figure} intent={plate.intent} u={u} style={{ position: "absolute", left: head.x, top: phone ? head.y - PHONE.tap / 2 : head.y, transform: phone ? "translate(-50%, -50%)" : "translate(-50%, -100%)", willChange: "transform", zIndex: "var(--z-live)", ...(phone ? { gap: 18 } : {}) }} />
             <Plate plate={phone ? phonePlate(plate) : plate} name={e.name} rect={plateRect} u={u} actionKey={key} style={ringed ? AIMED_LOOK : undefined} />
             {phone && <PhoneStatuses figure={plate.figure} chips={plate.statuses} rect={plateRect} boxH={box.size.h} />}
           </div>
         );
       })}
       {fall.followers.map((f) => {
-        const p = followerAt(f);
-        const plateRect = l.plates.floor[f.id] ?? { x: p.feet.x - z.plate.follower / 2, y: l.plates.hero.y, w: z.plate.follower, h: z.plateH };
-        const rect = figureRect(p.feet, p.height, Math.max(tap, Math.round(p.height * 0.55)), { ...plateRect, h: 0, y: p.feet.y });
+        const plateRect = followerPlateRect(f, followerAt(f));
+        const rect = followerRect(f);
         const ringKey = spending ? null : legalKey(KEY.ring(f.id));
         return (
           <div key={f.id} style={{ display: "contents" }}>
@@ -1167,12 +1293,14 @@ export function Fight(props: Props) {
         const f = fall.followers.find((x) => x.id === ringOpen);
         if (f === undefined) return null;
         const p = followerAt(f);
-        return <Ring t={t} f={f} feet={p.feet} height={p.height} stage={l.stage} size={tap} />;
+        // Over its anchor, a finger's height at the least: a follower fitted 25 px high left its ring over 11 px of the
+        // anchor and the card under it (the gate's screen.phone-press-size, fight-ring at 750x340, T7 r2).
+        return <Ring t={t} f={f} feet={p.feet} height={Math.max(tap, p.height)} stage={l.stage} size={tap} />;
       })()}
       {/* The fall: what the hunt leaves on the floor, eaten by a follower dragged onto it. Its box is the anchor of its words. */}
       <FallBox fall={fall} rect={l.fall} size={big} through={aimFree !== null} />
       {fall.rivalSources !== null && <Count glyph="source" n={fall.rivalSources} title="The rival's sources" line={`What it can pay each turn.${fall.rivalHand === null ? "" : ` Its hand: ${fall.rivalHand.join(", ")}.`}`} size={big * 0.7} style={{ position: "absolute", left: l.stage.x + l.stage.w - 70, top: l.stage.y + 6, ...CHIP, padding: "2px 6px" }} />}
-      {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen", attrs: { "data-thing": THING.term(TERM.dealtAgain) } }} lines={[{ by: null, text: "Dealt again" }]} style={phone ? { position: "absolute", left: undoRect(l, phone).x, top: undoRect(l, phone).y + undoRect(l, phone).h + 4 } : { position: "absolute", left: undoRect(l, phone).x + undoRect(l, phone).w + 12, top: l.stage.y + 8 }} />}
+      {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen" }} lines={[{ by: null, text: "Dealt again" }]} style={phone ? { position: "absolute", left: undoRect(l, phone).x, top: undoRect(l, phone).y + undoRect(l, phone).h + 4 } : { position: "absolute", left: undoRect(l, phone).x + undoRect(l, phone).w + 12, top: l.stage.y + 8 }} />}
       <UndoButton style={{ position: "absolute", ...at(undoRect(l, phone), { width: undefined, height: undefined }), minWidth: tap, minHeight: tap }} />
       </div>
       {scry !== null && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? scryCard(scryRect(l.stage, phone)) : scryDeskCard(scryRect(l.stage, phone))} rect={scryRect(l.stage, phone)} />}
@@ -1235,6 +1363,10 @@ export function Fight(props: Props) {
           const cf = faceOf(h, h.uid);
           // A spine keeps its name in sight only where the name fits there whole (`nameInSight`); else the peek shows it.
           const sight = spine ? nameInSight(cf.title, costRoom(cf), r.spine ? r.inSight : r.w, r.w) : r.inSight;
+          // Where the name does not fit beside the cost, it stands under it, at the spine's foot, word by word, where its
+          // widest word fits the spine's width (T7 r2's looker-screen: at 1024x768 a hand of seven showed only costs, and
+          // two Rockfish could not be told from a Bosun without lifting each).
+          const underName = spine && sight === 0 ? spineName(cf.title, r.spine ? r.inSight : r.w, r.w) : null;
           const face = <Card face={cf} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!spine} selected={aim === h.uid || marked} spine={spine} inSight={sight} onPointerDown={plays.length > 0 ? dragCard(h.uid) : undefined} />;
           const one = soleTargetPlay(plays);
           const free = plays.length > 0 && !aims(plays) ? freePlay(plays) : null;
@@ -1261,7 +1393,6 @@ export function Fight(props: Props) {
             <div
               key={h.uid}
               style={place}
-              data-thing={THING.card(h.card)}
               {...(says === null ? {} : saysAttrs(says))}
               onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
               onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((q) => (q === h.uid ? null : q))}
@@ -1283,6 +1414,7 @@ export function Fight(props: Props) {
               }}
             >
               {control}
+              {underName}
             </div>
           );
         })}
@@ -1332,12 +1464,12 @@ function PhoneStatuses(props: { readonly figure: string; readonly chips: readonl
  */
 function FallBox(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; readonly through: boolean }) {
   const { fall } = props;
-  const tip = useTip({ title: "The fall", line: `${fall.fall} food on the floor. A follower dragged here eats from it.${fall.putDown > 0 ? ` ${fall.putDown} put down this turn.` : ""}` });
+  const tip = useTip({ title: "The fall", line: `${fall.fall} food on the floor. A follower dragged here eats from it.${fall.putDown > 0 ? ` ${fall.putDown} put down this turn.` : ""}` }, { page: THING.term(TERM.fall) });
   return (
-    <div {...tip} data-zone={ZONE.fall} data-drop={DROP.fall} data-thing={THING.term(TERM.fall)} role="img" aria-label={`The fall: ${fall.fall} food`} className="display" style={{ ...at(props.rect), ...CHIP, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", fontSize: props.size, lineHeight: 1, ...(props.through ? { pointerEvents: "none" } : {}) }}>
+    <div {...tip} data-zone={ZONE.fall} data-drop={DROP.fall} role="img" aria-label={`The fall: ${fall.fall} food`} className="display" style={{ ...at(props.rect), ...CHIP, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", fontSize: props.size, lineHeight: 1, ...(props.through ? { pointerEvents: "none" } : {}) }}>
       <Glyph name="fall" size={Math.round(props.size * 1.15)} />
       <span data-value-of={VALUE.fall}>{fall.fall}</span>
-      {fall.putDown > 0 && <span data-thing={THING.term(TERM.putDown)} style={{ fontSize: Math.max(PHONE.text, props.size * 0.6) }}>+<span data-value-of={VALUE.putDown}>{fall.putDown}</span></span>}
+      {fall.putDown > 0 && <span style={{ fontSize: Math.max(PHONE.text, props.size * 0.6) }}>+<span data-value-of={VALUE.putDown}>{fall.putDown}</span></span>}
     </div>
   );
 }

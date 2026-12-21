@@ -21,6 +21,7 @@ import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
+import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { ENDING_PICTURE, ENDING_SAID, SERVICE, route, viewsOf } from "../views.tsx";
 
 const box = (w: number, h: number): DesignBox => {
@@ -69,7 +70,19 @@ const routeName = (m: Model): string => {
   return r.view === "service" ? `service:${r.service}` : r.view;
 };
 
-const WON = walk(7);
+/**
+ * A won run: the first dev seed whose greedy walk wins. A fixed seed lost once the rules moved under it (seed 7 lost in
+ * act 3 after the trunk's merge, T7 r2's fixer, 2026-12-20), and the pages a won run meets were read off a lost one.
+ */
+function wonWalk(): GameState[] {
+  for (let n = 1; n <= 40; n++) {
+    const states = walk(n);
+    const last = states[states.length - 1]!;
+    if (last.screen.screen === "over" && observe(game, last).screen.view === "over" && (observe(game, last).screen as { readonly result: string }).result === "won") return states;
+  }
+  throw new Error("no dev seed's greedy walk wins a run");
+}
+const WON = wonWalk();
 const pagesOf = (states: readonly GameState[]) => states.filter((s) => s.screen.screen !== "encounter" || s === states.find((x) => x.screen.screen === "encounter")).map(modelOf);
 const PAGES = pagesOf(WON);
 const offers = (m: Model, t: string): boolean => m.legal.some((l) => l.action.t === "pack" && l.action.action.t === t);
@@ -115,6 +128,35 @@ describe("where each place of a run is drawn", () => {
     }
     expect(met).toContain("run");
     expect(met).toContain("reward");
+  });
+});
+
+describe("the things of the pages between fights", () => {
+  // T7 r2's lookers: the shop's heading, its keepsakes, BALANCE, the catch and the kit carried their pages on a box round
+  // the anchor or under a bare id the wiki does not know, so their explanations had no way to the wiki (LN2094).
+  it("name a page the wiki holds, on the anchor of their explanation, on every page and drawer at both forms", () => {
+    let named = 0;
+    const pages = PAGES.filter((m) => m.obs!.screen.view !== "encounter");
+    for (const b of [DESK, PHONE_BOX])
+      for (const m of pages) {
+        const r = route(m);
+        const View = r.view === "service" ? views.services![r.service] : r.view === "fight" ? null : views[r.view];
+        if (View === null || View === undefined) continue;
+        const drawers = Object.values(views.drawers ?? {});
+        for (const html of [drawn(b, createElement(View, { model: m, box: b, send })), ...drawers.map((D) => drawn(b, createElement(D, { model: m, box: b, send })))])
+          for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
+            const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
+            named++;
+            expect(tag, `${routeName(m)} at ${b.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
+            expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${routeName(m)} at ${b.form}: ${page}`).toBe(true);
+          }
+      }
+    expect(named).toBeGreaterThan(0);
+    // The shop's heading and its clean-out, the catch and the Gang page's item each have one.
+    const shop = pages.find((m) => routeName(m) === `service:${SERVICE.fence}`);
+    expect(shop, "a run that met the cleaners").toBeDefined();
+    const html = drawn(DESK, createElement(views.services![SERVICE.fence]!, { model: shop!, box: DESK, send }));
+    for (const id of ["t:the-cleaners", "t:clean-out"]) expect(html).toContain(`data-thing="${id}"`);
   });
 });
 
@@ -173,16 +215,19 @@ describe("the keepsakes held", () => {
 describe("the kit", () => {
   // LN2016: who comes to the whale is said by name, as the pack's own line says it, never as a count out of the set.
   it("is on the bar once the run carries one, its words naming each piece, opening the kit's page", () => {
-    const m = PAGES.find((x) => (x.obs!.run.carried ?? []).length > 0);
+    // The first state of the won run that carries a piece, on whatever page (it may first be carried in a fight).
+    const carrying = WON.find((x) => (observe(game, x).run.carried ?? []).length > 0);
+    const m = carrying === undefined ? undefined : modelOf(carrying);
     expect(m, "a run that carries a kit").toBeDefined();
     const line = m!.obs!.run.carried!.join(" ");
     for (const b of [DESK, PHONE_BOX]) {
       const html = drawn(b, createElement(RunBar, { m: m!, box: b, send }));
-      const [kit] = tagsWith(inside(html, 'data-thing="kit"'), { "data-tip-line": line.replace(/&/g, "&amp;").replace(/"/g, "&quot;") });
+      // The kit's page on the anchor of its words (LN2094).
+      const [kit] = tagsWith(html, { "data-thing": "t:kit", "data-tip-line": line.replace(/&/g, "&amp;").replace(/"/g, "&quot;") });
       expect(kit).toBeDefined();
     }
     const none = PAGES.find((x) => (x.obs!.run.carried ?? []).length === 0)!;
-    expect(drawn(DESK, createElement(RunBar, { m: none, box: DESK, send }))).not.toContain('data-thing="kit"');
+    expect(drawn(DESK, createElement(RunBar, { m: none, box: DESK, send }))).not.toContain('data-thing="t:kit"');
   });
 });
 

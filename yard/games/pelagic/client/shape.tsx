@@ -133,6 +133,12 @@ export type Outcome = {
   readonly bold: number;
   /** What the hunt eats from the fall in its turn (`hunt-eats`), in bites, or 0: each bite a kin's +1/+1. */
   readonly huntEats: number;
+  /**
+   * Each follower a Beckon strike nobody guards pulls in front of it in the hunt's turn, by id (a `guard` on a follower
+   * with no guard order; mechanics/fall/block.ts). The preview named its death and never the pull (T7 r2's
+   * looker-rules 12).
+   */
+  readonly pulled: readonly number[];
   /** What reaches Maren in the hunt's turn (the plan's `total`, `afterBlock`, `unknown`): halved when inked. */
   readonly maren: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
 };
@@ -323,16 +329,18 @@ export const DEPTH_OF_ACT: Readonly<Record<number, Depth>> = { 1: "blue", 2: "sp
 
 /**
  * `data-thing` on each thing with a meaning the client draws (LN496, LN2064a): a card, a keepsake, a foe, an intent, a
- * status chip, a stop, a bar item, a rule word. The value is the in-game wiki's page key (packages/wiki/src/model.ts:
- * `c:` a card, `r:` a keepsake, `e:` a foe, `k:` a fight, a term by its id in wiki/terms.ts). The kit's own form is to
- * follow (docs/yard/coordinators.md, 16:25 and 16:50 UTC): this function is the one place that changes then.
+ * status chip, a stop, a bar item, a rule word. The value is the in-game wiki's page id (packages/wiki/src/registry.ts
+ * `AskKind`: `c:` a card, `r:` a keepsake, `e:` a foe, `t:` a term by its id in wiki/terms.ts, `u:` a rule). A term's
+ * page was its bare id, which the wiki does not know, so no term's explanation had a way to its page (T7 r2's lookers).
+ * It stands on the element that carries the tooltip (`useTip`'s `page`), never on a box round it: an explanation reads
+ * its page from its own anchor (packages/shell/src/ui/Tip.tsx `pageOfOpen`).
  */
 export const THING = {
   card: (card: string) => `c:${card}`,
   relic: (relic: string) => `r:${relic}`,
   foe: (enemy: string) => `e:${enemy}`,
-  fight: (caseId: string) => `k:${caseId}`,
-  term: (termId: string) => termId,
+  term: (termId: string) => `t:${termId}`,
+  rule: (ruleId: string) => `u:${ruleId}`,
 } as const;
 
 // ---- the page's hooks (page.ts attributes) ---------------------------------------------------------------------------
@@ -435,14 +443,21 @@ export const composeTag = (c: Composed): string => `compose:${c}`;
  * rect is the figure band the composed screens are read by (`screen.figure-size`: the tallest figure at least half of
  * it). Six places a side in two rows of three (`FallView.floor`, 3.1); the fall between the sides.
  */
+/**
+ * A figure where it stands: its feet, its height and its drawing's width at that height. Laid (table.tsx `layoutOf`), the
+ * height is the one it wants and the width an upright figure's; fitted (`layoutFor`), both are the stage's as it draws
+ * the figure, so what the page stands on a figure (its intent, its target) stands on the drawing (T7 r2's fixer).
+ */
+export type Standing = { readonly feet: Point; readonly height: number; readonly w: number };
+
 export type FightLayout = {
   readonly stage: Rect;
-  readonly hero: { readonly feet: Point; readonly height: number };
+  readonly hero: Standing;
   /** Maren's floor: each place by row (0 near, 1 far) and place in the row; a follower stands at its `row`, `place`. */
   readonly floor: readonly (readonly Rect[])[];
   /** The hunt's side: the hunter, then each kin by its order. */
-  readonly hunter: { readonly feet: Point; readonly height: number };
-  readonly kin: readonly { readonly feet: Point; readonly height: number }[];
+  readonly hunter: Standing;
+  readonly kin: readonly Standing[];
   /**
    * Each figure's plate, on one line along the foot of the stage, each under its figure and none over another, however
    * crowded the floor (the slice's fixer, 2026-12-20, L74: with six kin a kin's plate covered the hunter's health, and the

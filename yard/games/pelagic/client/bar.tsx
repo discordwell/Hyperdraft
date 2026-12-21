@@ -1,7 +1,7 @@
 // The run bar on every page of a run (packages/shell/src/ui/RunBar.tsx; T6's composed header, skin/ui.ts `header`):
 // Maren's health, the catch, each keepsake held as itself, then the depth she is at, the Gang page and the map. Each
 // item is a mark and at most a number or a name, its words a tooltip (a tap's on a phone, LN4012), with its wiki page
-// on `data-thing` where the game has a term for it (LN2064a). The catch is drawn on every page of a run, marked
+// on its own anchor where the game has a term for it (LN2064a, LN2094). The catch is drawn on every page of a run, marked
 // `data-value-of="gold"` (`screen.money-always-shown`, LN294). Keepsakes are shown as the things held, never as a count
 // out of a set (LN2016). The fight page draws this bar too (fight.tsx), so the bar is the same on every page.
 
@@ -64,9 +64,12 @@ export function barHeight(box: DesignBox, o: Observation | null, dress: Dress | 
  */
 export const SAY = {
   health: (hp: number, max: number) => ({ label: `Health ${hp} of ${max}`, tip: { title: `Health ${hp} of ${max}`, line: "At 0 the run is over." } }),
-  catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `${n} catch`, line: "Fights pay it, and the cleaners take it." } }),
+  // A bar item's page is the term its tip's title names (the shell's BarItem takes no page; Tip.tsx `pageOfOpen`), so
+  // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
+  // a way to the wiki).
+  catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
-  gang: { label: "The Gang", tip: { title: "The Gang", line: "Every card you have, and your sources." } },
+  gang: { label: "The Gang", tip: { title: "Gang page", line: "Every card you have, and your sources." } },
   map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
   keepsakes: { label: "Every keepsake", tip: { title: "Keepsakes", line: "Every keepsake you hold, and what each does." } },
   kit: { word: "Kit", title: "The kit" },
@@ -83,15 +86,6 @@ export function depthName(act: number): string {
   return game.content.acts.find((a) => a.act === act)?.name ?? `Act ${act}`;
 }
 
-/** A thing with a meaning on the bar: its wiki page on the element round it, which draws no box of its own (LN2064a). */
-function Thing(props: { readonly page: string; readonly children: ReactNode }) {
-  return (
-    <span data-thing={props.page} style={{ display: "contents" }}>
-      {props.children}
-    </span>
-  );
-}
-
 /**
  * Each keepsake the run holds, as itself: its picture, saying its name and what it does when pointed at or tapped. The
  * first `upTo` of them where room is short (the rest are in the keepsakes' drawer).
@@ -104,9 +98,7 @@ export function Keepsakes(props: { readonly o: Observation; readonly size?: numb
   return (
     <span data-region="relics" className="row" style={{ gap: phone ? Math.max(4, PHONE.tap - (props.size ?? 24)) : 4, alignItems: "center", flexWrap: "nowrap" }}>
       {props.o.run.relics.slice(0, props.upTo).map((r) => (
-        <Thing key={r.relic} page={THING.relic(r.relic)}>
-          <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
-        </Thing>
+        <ThingHeld key={r.relic} thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
       ))}
     </span>
   );
@@ -126,15 +118,13 @@ export function kitLine(o: Observation): string | null {
  * mark: GLYPHS has none of its own, and another thing's mark would be one mark for two things (LN2088).
  */
 export function Kit(props: { readonly line: string }) {
-  const tip = useTip({ title: SAY.kit.title, line: props.line });
+  const tip = useTip({ title: SAY.kit.title, line: props.line }, { page: THING.term("kit") });
   const phone = useForm() === "phone";
   const look: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap } : {}) };
   return (
-    <Thing page={THING.term("kit")}>
-      <span {...tip} role="img" aria-label={props.line} style={look}>
-        {SAY.kit.word}
-      </span>
-    </Thing>
+    <span {...tip} role="img" aria-label={props.line} style={look}>
+      {SAY.kit.word}
+    </span>
   );
 }
 
@@ -149,9 +139,7 @@ export function Health(props: { readonly hp: number; readonly max: number }) {
 export function Catch(props: { readonly n: number }) {
   const say = SAY.catch(props.n);
   return (
-    <Thing page={THING.term("catch")}>
-      <BarItem glyph={MARK.catch} n={props.n} valueOf={VALUE.gold} label={say.label} tip={say.tip} />
-    </Thing>
+    <BarItem glyph={MARK.catch} n={props.n} valueOf={VALUE.gold} label={say.label} tip={say.tip} />
   );
 }
 
@@ -170,9 +158,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
     <div data-region="keepsakes" className="col" style={{ gap: 12, padding: 6 }}>
       {o.run.relics.map((r) => (
         <div key={r.relic} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-          <Thing page={THING.relic(r.relic)}>
-            <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
-          </Thing>
+          <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
           <div className="col" style={{ gap: 2, minWidth: 0 }}>
             <span className="display">{r.name}</span>
             <span data-words="rules" className="small">
@@ -214,9 +200,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       right={
         <>
           <DepthItem act={o.run.act} named={props.box.form !== "phone"} />
-          <Thing page={THING.term("gang-page")}>
-            <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
-          </Thing>
+          <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
           {o.run.map !== undefined && <BarItem glyph={MARK.map} valueOf={undefined} label={SAY.map.label} control="map" onClick={() => props.send({ kind: "drawer", open: MAP_DRAWER })} tip={SAY.map.tip} />}
         </>
       }

@@ -34,6 +34,9 @@ export const GANG_WORDS = {
   balance: "BALANCE",
   balanceTitle: "Balance the sources",
   balanced: "Your sources already match the button's answer.",
+  // The module offers the button only where no Unknown waits on a way (mechanics/fall/gang.ts `menu`): there the strip
+  // said the sources matched while they did not (T7 r2's first-timer, finding 4).
+  notNow: "Not while this stop waits on your choice: choose first.",
   add: "+",
   remove: "−",
   none: (colour: string) => `No ${colour} source to take out.`,
@@ -63,6 +66,16 @@ export function basicsOf(g: GangView): readonly Basics[] {
     const now = add?.now ?? remove?.now ?? null;
     return { colour: c, now, n: now === null ? null : countOf(now), add, remove };
   });
+}
+
+/**
+ * Whether the deck's basics are the button's answer now: each colour's count as the strip draws it against the answer's
+ * (a colour the answer leaves out is 0). Null where a count is not known.
+ */
+export function matchesAnswer(g: GangView): boolean | null {
+  const counts = basicsOf(g);
+  if (counts.some((b) => b.n === null)) return null;
+  return counts.every((b) => (g.answerSources.find((x) => x.colour === b.colour)?.n ?? 0) === b.n);
 }
 
 /** The settings listed that are no colour's basics (another module's): each drawn as a button of its own name. */
@@ -100,7 +113,7 @@ export function GangStrip(props: { readonly gang: GangView; readonly send: Send<
           {s.name}
         </ActionButton>
       ))}
-      <Balance key="button" answer={props.gang.answer} sources={props.gang.answerSources} line={props.gang.button?.gives ?? null} k={props.gang.button?.key ?? null} side={side} phone={phone} />
+      <Balance key="button" answer={props.gang.answer} sources={props.gang.answerSources} line={props.gang.button?.gives ?? null} k={props.gang.button?.key ?? null} matches={matchesAnswer(props.gang)} side={side} phone={phone} />
     </div>
   );
 }
@@ -110,13 +123,13 @@ function BasicsOf(props: { readonly b: Basics; readonly side: number }) {
   const { b, side } = props;
   const word = COLOUR_WORD[b.colour];
   // What the count is, past its name (the first-timer read "Glow sources: the gang holds 3 Glow Sources" as circular).
-  const tip = useTip({ title: `${word} sources`, line: `Basic sources in your deck, each laid gives one ${word} mana a turn. Add or take out as many as you like between fights.${b.now === null ? "" : ` Now ${b.now}.`}` });
+  const tip = useTip({ title: `${word} sources`, line: `Basic sources in your deck, each laid gives one ${word} mana a turn. Add or take out as many as you like between fights.${b.now === null ? "" : ` Now ${b.now}.`}` }, { page: THING.term(TERM[b.colour]) });
   return (
     <span data-basics={b.colour} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
       <SettingButton s={b.remove} glyph={GANG_WORDS.remove} side={side} reason={GANG_WORDS.none(word)} />
       {/* A group, not a picture: it stands in a page that scrolls, and a picture below the fold read as cut (the slice's
           fixer, 2026-12-20: screen.phone-fits on the reward, the shop and the rest). */}
-      <span {...tip} role="group" aria-label={b.now ?? word} data-thing={THING.term(TERM[b.colour])} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: side, minHeight: side, justifyContent: "center", fontSize: "var(--fs-lg)" }}>
+      <span {...tip} role="group" aria-label={b.now ?? word} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: side, minHeight: side, justifyContent: "center", fontSize: "var(--fs-lg)" }}>
         <Glyph name={b.colour} size={20} />
         <span>{b.n ?? b.now ?? ""}</span>
       </span>
@@ -142,12 +155,14 @@ function SettingButton(props: { readonly s: SettingView | null; readonly glyph: 
  * stands with why in its words, so the strip neither loses its line nor moves under the pointer (the slice's p1
  * lookers, 2026-12-20: pressed, the button and its line went, the strip re-centred and Drift's + came under the pointer).
  */
-function Balance(props: { readonly k: string | null; readonly answer: string; readonly sources: GangView["answerSources"]; readonly line: string | null; readonly side: number; readonly phone: boolean }) {
-  // The answer in words is the button's tip, pressed or not; at rest it is each colour's mark and count (LN2030).
-  const said = props.line === null ? `${GANG_WORDS.balanced} ${props.answer}` : `${props.line} ${props.answer}`;
-  const tip = useTip({ title: GANG_WORDS.balanceTitle, line: said });
+function Balance(props: { readonly k: string | null; readonly answer: string; readonly sources: GangView["answerSources"]; readonly line: string | null; readonly matches: boolean | null; readonly side: number; readonly phone: boolean }) {
+  // The answer in words is the button's tip, pressed or not; at rest it is each colour's mark and count (LN2030). Not
+  // offered, it says the sources match only where they do; else that the stop's choice comes first.
+  const why = props.matches === false ? GANG_WORDS.notNow : GANG_WORDS.balanced;
+  const said = props.line === null ? `${why} ${props.answer}` : `${props.line} ${props.answer}`;
+  const tip = useTip({ title: GANG_WORDS.balanceTitle, line: said }, { page: THING.term(TERM.button) });
   return (
-    <span className="row" data-thing={THING.term(TERM.button)} style={{ gap: 8, alignItems: "center", flexWrap: props.phone ? "wrap" : "nowrap", justifyContent: "center" }}>
+    <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: props.phone ? "wrap" : "nowrap", justifyContent: "center" }}>
       <ActionButton actionKey={props.k} control={props.k === null ? undefined : CONTROL.button} tip={tip} reason={props.k === null ? said : undefined} style={{ minHeight: props.side }}>
         <Glyph name="source" size={18} /> {GANG_WORDS.balance}
       </ActionButton>
@@ -196,13 +211,13 @@ export function GangDrawer(props: ViewProps<Shape>) {
   const gang = o.gang;
   return (
     <div data-region="gang-drawer" className="col" style={{ gap: 12, paddingBottom: 12 }}>
-      <span data-thing={THING.term(TERM.gang)} style={{ fontSize: "var(--fs-md)" }}>
+      <span style={{ fontSize: "var(--fs-md)" }}>
         <span data-value-of="deck">{o.run.deck.length}</span> {GANG_WORDS.cards}
       </span>
       {gang !== null && <GangStrip gang={gang} send={props.send} box={props.box} />}
       <div className="row" data-zone="deck" style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-start" }}>
         {cards.map((c) => (
-          <span key={c.uid} className="col" data-thing={THING.card(c.face.card)} style={{ alignItems: "center", gap: 2 }}>
+          <span key={c.uid} className="col" style={{ alignItems: "center", gap: 2 }}>
             <Card face={faceOf(c.face, c.uid)} w={DRAWER_CARD.w} h={DRAWER_CARD.h} zone="deck" kindWord={false} tips />
             {c.n > 1 && <span className="display">×{c.n}</span>}
           </span>

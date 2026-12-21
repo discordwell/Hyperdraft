@@ -106,9 +106,11 @@ describe("HARD", () => {
     const added = [...new Set(deck(hard))].filter((c) => count(deck(hard), c) > count(deck(regular), c));
     expect(added).toEqual([String(game.content.hardJunk)]);
     const junk = game.content.cards[game.content.hardJunk]!;
-    expect(words.hard).toContain(`You start with a ${junk.name} card in your deck.`);
+    // In words a player has before a run (T7 r2's first-timer 14: "Silt" and "cleaned out" before either is met).
+    expect(words.hard).toContain(`You start with a useless card in your deck, ${junk.name}.`);
     expect(junk.type === "junk" && junk.leaves).toBe("never");
-    expect(words.hard).toContain("it can never be cleaned out");
+    expect(words.hard).toContain("it can never leave your deck");
+    expect(words.hard).not.toMatch(/clean/i);
     const fightsSame = Object.values(game.content.enemies).every((e) => enemyMaxHp(game, hard, e) === enemyMaxHp(game, regular, e)) && Object.values(game.content.cases).every((c) => JSON.stringify(effectiveCase(game, hard, c.id, false)) === JSON.stringify(effectiveCase(game, regular, c.id, false)));
     const e = game.content.economy;
     const healSame = e.healAfterCase.hard === e.healAfterCase.regular && e.bossHealMissing.hard === e.bossHealMissing.regular;

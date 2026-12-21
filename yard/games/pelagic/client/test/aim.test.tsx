@@ -22,7 +22,7 @@ import { Fight, playAt, playsOf, soleTargetPlay } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { DROP } from "../shape.tsx";
+import { DROP, FIG } from "../shape.tsx";
 import { isHunter } from "../table.tsx";
 
 type State = Shape["state"];
@@ -75,7 +75,8 @@ function drawnHeld(s: State, uid: number): string {
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Whether the page rings a foe's drop (its figure down to its plate) as one the card held can go to. */
-const ringed = (html: string, uid: number): boolean => new RegExp(`data-drop="${DROP.foe(uid)}"[^>]*style="[^"]*dashed`).test(html);
+// The ring stands on the foe's drawing (T7 r2's fixer: on the drop target's column it ringed the hunter over a kin's tail).
+const ringed = (html: string, uid: number): boolean => new RegExp(`data-ring-of="${FIG.foe(uid)}"[^>]*style="[^"]*dashed`).test(html);
 
 describe("a card played at a foe", () => {
   const start = firstFight();

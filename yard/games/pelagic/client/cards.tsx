@@ -70,6 +70,9 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
     glyph: glyphOfCard(c.card),
     cost: null,
     upgraded: c.tier > 0,
+    // Its pack id and tier, for the wiki's card page (`c:<id>`) and the upgrades a held card shows (LN2094).
+    id: c.card,
+    tier: c.tier,
     head: head === null ? null : { ...head, words: words ?? head.words },
     card: c.card,
   };
@@ -101,13 +104,16 @@ export function printedFaceOf(cardId: string, tier: number): PgFace | null {
 }
 
 /**
- * The faces a card becomes when it is practised (LN2064a, LN528: a right click or a hold on a card offered or chosen
- * shows its upgrades; the kit's working name): the practised face for a plain card, none for one practised already
- * (Pelagic's top tier is 1, `topTier`) and none for a card the fall does not play.
+ * The faces a card becomes when it is practised (LN528, LN2094: a right click or a hold on a card offered or chosen shows
+ * its upgrades; the shell's `GameClient.upgradesOf`): each tier above the face's up to the pack's top (Pelagic's is 1),
+ * as printed; [] for a card at its top or one the fall does not play; null for a face that names no card of the pack.
  */
-export function upgradesOf(cardId: string, upgraded: boolean): readonly PgFace[] {
-  const def = game.content.cards[cardId as CardId] as CardDef | undefined;
-  if (def === undefined || upgraded || cardOf(game, def.id) === null) return [];
+export function upgradesOf(face: CardFace): readonly PgFace[] | null {
+  const id = face.id ?? cardOfFace(face);
+  const def = id === null ? undefined : (game.content.cards[id as CardId] as CardDef | undefined);
+  if (def === undefined) return null;
+  if (cardOf(game, def.id) === null) return [];
   const top = game.content.tuning.topTier ?? 1;
-  return Array.from({ length: top }, (_, i) => printedFace(def, i + 1));
+  const from = face.tier ?? (face.upgraded ? 1 : 0);
+  return Array.from({ length: Math.max(0, top - from) }, (_, i) => printedFace(def, from + i + 1));
 }

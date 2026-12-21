@@ -215,6 +215,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     },
     bold: both(FALL_EV.bold).reduce((n, e) => n + e.n, 0),
     huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
+    pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: planOf(es, fc).unknown.length > 0 },
   };
 }

@@ -181,11 +181,12 @@ const TILE = { desk: 280, phone: 232 } as const;
  * (LN2009); the whole of it the button that buys it.
  */
 function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly box: DesignBox }) {
-  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text));
+  // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
+  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
   const pic = phone ? 40 : 48;
   return (
-    <span data-thing={THING.relic(props.relic)} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : TILE.desk}px`, minWidth: 0 }}>
+    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : TILE.desk}px`, minWidth: 0 }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none" }}>
@@ -216,11 +217,11 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
   const f = props.f;
   const can = props.removes.length > 0;
   const ends = can && props.ends;
-  const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends));
+  const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends), { page: THING.term(TERM.cleanOut) });
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
   if (f.removalUsed) return null;
   return (
-    <div data-region="removal" data-thing={THING.term(TERM.cleanOut)} className="col" style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={SHOP_WORDS.cleanOutTitle} disabled={!can} onClick={() => props.send(CLEAN_OUT.open)} style={{ minHeight: tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{SHOP_WORDS.cleanOut}</span>
         <Price n={f.removalPrice} on={props.removes} />

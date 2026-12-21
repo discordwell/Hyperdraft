@@ -1,6 +1,7 @@
-import { createElement } from 'react'
+import { createElement, useEffect, useLayoutEffect } from 'react'
 import type { StageProps, StageScene, Theatre as Stage } from '../../../packages/shell/src/game.ts'
 import { makeStage } from '../../../packages/shell/src/cinema/stage.tsx'
+import { StageFallback } from '../../../packages/shell/src/stage/fallback.tsx'
 import { makeTitle, type Cinema } from '../../../packages/shell/src/cinema/scene.tsx'
 import type { Act } from './palette.ts'
 import { depthOf } from './places.ts'
@@ -22,7 +23,10 @@ export const sparks = style('sparks')
 export const bottom = style('bottom')
 const stages = { blue: makeStage(limeMat), sparks: makeStage(sparks), bottom: makeStage(bottom) }
 const shelfBoss = makeStage(style('blue', true))
-// Cinema normalises by height alone. A bill or a whip tail still has to fit its row.
+// Cinema normalises by height alone. A bill or a whip tail still has to fit its row. The client fits its scene with
+// this as it lays the fight out (client/table.tsx `layoutFor`), so the page's plates, intents and drop targets stand on
+// the figures as drawn; the stage draws the scene it is given (T7 r2's fixer, 2026-12-20: fitted here again, the page
+// placed every intent over a head 120 px above the drawn one and every target in a column a squid's tail ran out of).
 export function fitRow(scene: StageScene) {
   const act = depthOf(scene.backdrop)
   const figures = scene.figures.map(f => {
@@ -47,6 +51,14 @@ export function fitRow(scene: StageScene) {
   return { ...scene, figures }
 }
 
+/** A figure's drawing's width at a height, by the drawing's own proportions (a squid's tail and all); upright, 0.6 of it. */
+export function widthAt(art: string, backdrop: string, height: number): number {
+  const subject = subjectOf(art)
+  if (!subject) return height * 0.6
+  const size = profile(subject.id, depthOf(backdrop), true)
+  return height * size.w / size.h
+}
+
 /**
  * Whether this browser makes a WebGL2 context, asked once a page by making one and letting it go. The shell asks only
  * whether `WebGL2RenderingContext` exists (cinema/available.ts), which it does where WebGL is switched off or the GPU is
@@ -68,11 +80,27 @@ export function makesWebgl2(): boolean {
 /** Forget the answer (a test's). */
 export const forgetWebgl2 = (): void => { webgl2 = null }
 
+/**
+ * The stage where this browser makes no WebGL2 context (LN2038, LN2049): the same figures and places drawn flat in code,
+ * the game's own drawings (client/flat.tsx, the art table's stand-ins) laid as the shell's stage without WebGL lays them
+ * (stage/fallback.tsx), every figure in its place at once and still, as that stage stands them. It threw in render
+ * before, for the shell's 2D stage to take over; that stage asks for WebGL too, and threw on every frame with nothing on
+ * the stage (T7 r2's looker-rules, finding 1; ask T7-webgl-context to the harness).
+ */
+export function FlatStage(props: StageProps) {
+  const scene = props.scene
+  const { rect } = scene
+  const { onApi, onPresent } = props
+  useEffect(() => onApi(null), [onApi])
+  useLayoutEffect(() => onPresent(scene.figures.map(f => f.id)), [onPresent, props.scene])
+  return createElement('div', { 'data-region': 'stage', 'data-flat': '', 'aria-hidden': 'true', style: { position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: 'hidden' } },
+    createElement(StageFallback, { scene, table: props.table, art: props.art, tokens: props.tokens }))
+}
+
 export const Theatre: Stage = (props: StageProps) => {
-  // Thrown in render, so the shell's own fallback (stage/Stage.tsx TheatreFallback) draws the flat stage (LN2038).
-  if (!makesWebgl2()) throw new Error('This browser makes no WebGL2 context: the flat stage stands in.')
+  if (!makesWebgl2()) return createElement(FlatStage, props)
   const backdrop = props.scene.backdrop
   const stage = backdrop.includes('broadbill') ? shelfBoss : stages[depthOf(backdrop)]
-  return createElement(stage, { ...props, scene: fitRow(props.scene) })
+  return createElement(stage, props)
 }
 export const Title = makeTitle(limeMat)

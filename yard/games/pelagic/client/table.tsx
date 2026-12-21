@@ -17,10 +17,11 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { TERM, terms } from "../content/terms.ts";
 import { foeOf } from "../mechanics/fall/data.ts";
+import { fitRow, widthAt } from "../skin/theatre.ts";
 import { figureOf } from "./art.tsx";
 import { BAR_H, barHeight } from "./bar.tsx";
-import type { Depth, FallView, FightLayout, FollowerView, Model, StrikeRef } from "./shape.tsx";
-import { ART, DEPTH_OF_ACT, FIG, mechOf, pageObs } from "./shape.tsx";
+import type { Depth, FallView, FightLayout, FollowerView, Model, Standing, StrikeRef } from "./shape.tsx";
+import { ART, DEPTH_OF_ACT, FIG, THING, mechOf, pageObs } from "./shape.tsx";
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
@@ -168,15 +169,17 @@ export const KIN_PLATE_NEED = 90;
 
 /**
  * The kin's plates in a crowd on a desk, or null where every kin's slot holds its plate's need on the one line: the far
- * kin (every other one, standing on the far ground) take a line of their own under their feet, so each plate on a line
- * has the room of two slots and holds its health row whole. Each plate stays centred under its figure, keeps clear of
- * its neighbours on its line, of the stage's edge and of the fall, and the far line stands above the near one. A phone's
+ * kin (every other one, standing on the far ground) take a line of their own just over the plate line, so each plate on
+ * a line has the room of two slots and holds its health row whole. Each plate stays centred under its figure, keeps
+ * clear of its neighbours on its line, of the stage's edge and of the fall. The hunt stands over both lines (`layoutOf`
+ * lifts its grounds), so no plate covers a figure: on a line under the far kin's feet, the far plates stood over the
+ * near squids, which showed only their tails (T7 r2's looker-screen, the first fight's crowd at 1024x768). A phone's
  * stage is too low for a second line, and its plates are a finger's size already.
  */
-function crowdedKin(form: "desk" | "phone", stage: Rect, rights: readonly { readonly cx: number; readonly w: number }[], at: { readonly far: number; readonly plateY: number; readonly plateH: number; readonly gap: number; readonly edge: number; readonly from: number; readonly want: number }): Rect[] | null {
+function crowdedKin(form: "desk" | "phone", stage: Rect, rights: readonly { readonly cx: number; readonly w: number }[], at: { readonly upper: number; readonly plateY: number; readonly plateH: number; readonly gap: number; readonly edge: number; readonly from: number; readonly want: number }): Rect[] | null {
   const kin = rights.slice(1);
-  const upper = at.far + 4;
-  if (form !== "desk" || kin.every((r) => r.w >= KIN_PLATE_NEED) || upper + at.plateH + at.gap > at.plateY) return null;
+  const upper = at.upper;
+  if (form !== "desk" || kin.every((r) => r.w >= KIN_PLATE_NEED) || upper < stage.y + stage.h / 2) return null;
   const to = stage.x + stage.w - at.edge;
   // The lines: the hunter and the near kin (odd places) below; the far kin (even places) above.
   const lineOf = (i: number): number => (i === 0 ? 0 : (i - 1) % 2 === 0 ? 1 : 0);
@@ -244,7 +247,11 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
   const lefts = placesAlong(stage.x + edge, fallX - half, left, gap, 1);
   const rights = placesAlong(fallX + half, stage.x + stage.w - edge, right, gap, -1);
   const plateAt = (p: { readonly cx: number; readonly w: number }, y = plateY): Rect => ({ x: Math.round(p.cx - p.w / 2), y, w: p.w, h: z.plateH });
-  const kinPlates = crowdedKin(form, stage, rights, { far, plateY, plateH: z.plateH, gap, edge, from: fallX + z.fall.w / 2 + gap, want: z.plate.kin }) ?? kinUids.map((_, i) => plateAt(rights[i + 1]!));
+  const crowded = crowdedKin(form, stage, rights, { upper: plateY - z.plateH - gap, plateY, plateH: z.plateH, gap, edge, from: fallX + z.fall.w / 2 + gap, want: z.plate.kin });
+  const kinPlates = crowded ?? kinUids.map((_, i) => plateAt(rights[i + 1]!));
+  // The hunt's grounds: Maren's, or, in a crowd, lifted over the far kin's line of plates.
+  const huntNear = crowded === null ? near : plateY - z.plateH - gap - 6;
+  const huntFar = huntNear - (near - far);
   // Each follower's figure over its plate, at its row's ground; every place the floor has, a place to stand (an empty
   // one beside Maren, where no follower stands to be drawn).
   const perRow = Math.max(1, Math.ceil(fall.floor / 2));
@@ -261,7 +268,8 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
     }),
   );
   followers.forEach((f, i) => (floorPlates[f.id] = plateAt(lefts[i + 1]!)));
-  const kin = kinUids.map((_, i) => ({ feet: { x: rights[i + 1]!.cx, y: i % 2 === 0 ? far : near }, height: tall(TALL.kin) }));
+  const standing = (feet: Point, height: number): Standing => ({ feet, height, w: Math.round(height * 0.6) });
+  const kin = kinUids.map((_, i) => standing({ x: rights[i + 1]!.cx, y: i % 2 === 0 ? huntFar : huntNear }, tall(TALL.kin)));
   const right0 = form === "phone" ? { x: win.x + win.w - z.right, y: win.y, w: z.right, h: win.h } : { x: win.x + win.w - z.right, y: bandTop, w: z.right, h: win.y + win.h - bandTop };
   const pad = form === "phone" ? 6 : 12;
   const outcome: Rect = { x: right0.x + pad, y: right0.y + pad, w: right0.w - 2 * pad, h: z.strip };
@@ -281,9 +289,9 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
   const handW = (form === "phone" ? stage.w : win.w - z.right) - z.left - (form === "phone" ? 8 : 0);
   return {
     stage,
-    hero: { feet: { x: lefts[0]!.cx, y: near }, height: tall(TALL.hero) },
+    hero: standing({ x: lefts[0]!.cx, y: near }, tall(TALL.hero)),
     floor,
-    hunter: { feet: { x: rights[0]!.cx, y: near }, height: tall(opts.boss === true ? TALL.boss : TALL.hunter) },
+    hunter: standing({ x: rights[0]!.cx, y: huntNear }, tall(opts.boss === true ? TALL.boss : TALL.hunter)),
     kin,
     plates: { hero: plateAt(lefts[0]!), hunter: plateAt(rights[0]!), kin: kinPlates, floor: floorPlates },
     fall: { x: fallX - z.fall.w / 2, y: Math.round((far + near) / 2) - z.fall.h - 6, w: z.fall.w, h: z.fall.h },
@@ -306,10 +314,22 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
  */
 const ROW_RULE = { wholeMost: 0 } as const;
 
-/** The hand's slots for `n` cards inside the layout's hand (the shell's `handRow`: side by side while they fit, else fanned). */
+/**
+ * The hand's slots for `n` cards inside the layout's hand (the shell's `handRow`: side by side while they fit, else
+ * fanned). The row keeps `least` slots, so the cards keep their places as they are played and as the window is
+ * resized; a card no card of the hand lies over, or only over its frame and its edge (two `facePad`s), rests whole: a
+ * hand of three at 1024x768 rested as three spines 113 px apart, no picture and no rule on any, though nothing hid them
+ * (T7 r2's looker-screen). Fewer slots where fewer fit moved every card 64 px as the window crossed that width (the
+ * resize sweep).
+ */
 export function slotsOf(box: DesignBox, l: FightLayout, n: number): readonly HandSlot[] {
   const z = sizesOf(box);
-  const row = handRow(n, l.hand.w, z.card, z.gap, z.least, ROW_RULE);
+  const laid = handRow(n, l.hand.w, z.card, z.gap, z.least, ROW_RULE);
+  const row = laid.map((s, i) => {
+    const next = i + 1 < n ? laid[i + 1] : undefined;
+    const under = next === undefined ? 0 : s.x + s.w - next.x;
+    return s.spine && under <= 2 * facePad(s.w) ? { ...s, spine: false, inSight: s.w } : s;
+  });
   // On a phone a fan never shows a finger less than a tap of a card (LN4011): past that the cards keep a tap's step and
   // the hand scrolls along (fight.tsx).
   const step = PHONE.tap + 2;
@@ -362,7 +382,7 @@ export function standingFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly
  * laid for the foes shown, the hunter moved 9 px as its kin came in at a fight's start, and its plate stood ahead of it,
  * start.spec "nothing pops in").
  */
-export function layoutFor(m: Pick<Model, "obs" | "shown" | "view">, box: DesignBox, window?: Rect): { readonly l: FightLayout; readonly fall: FallView; readonly foes: readonly EnemyView[]; readonly placed: readonly EnemyView[] } | null {
+export function layoutFor(m: Pick<Model, "obs" | "shown" | "view">, box: DesignBox, window?: Rect): { readonly l: FightLayout; readonly fall: FallView; readonly foes: readonly EnemyView[]; readonly placed: readonly EnemyView[]; readonly figures: readonly StageFigure[] } | null {
   const o = pageObs(m);
   const mech = mechOf(o);
   const enc = encounterOf(o);
@@ -370,11 +390,74 @@ export function layoutFor(m: Pick<Model, "obs" | "shown" | "view">, box: DesignB
   const foes = standingFoes(m);
   const placed = foesInOrder(enc.enemies);
   const boss = placed.some((e) => isHunter(e) && isBoss(e));
-  return { l: layoutOf(box, mech.fall, placed.map((e) => e.uid as number), { ...(window === undefined ? {} : { window }), top: barHeight(box, o), boss }), fall: mech.fall, foes, placed };
+  const laid = layoutOf(box, mech.fall, placed.map((e) => e.uid as number), { ...(window === undefined ? {} : { window }), top: barHeight(box, o), boss });
+  return { ...fitted(laid, mech.fall, placed, backdropOf(o, placed)), fall: mech.fall, foes, placed };
+}
+
+/**
+ * The most of its hunter's height a kin is drawn, so the hunter that must fall reads as the hunt's leader (T7 r2's
+ * looker-screen: fitted to the room the stage's edge leaves it, Pack Squid stood 80 px beside a far kin of 113, and a
+ * player aimed at the big one).
+ */
+export const KIN_UNDER = 0.8;
+
+/** Every figure of a fight at its place, in the stage's own box, as wanted (the layout's heights). */
+function figuresOf(l: FightLayout, fall: FallView, placed: readonly EnemyView[]): StageFigure[] {
+  const local = (p: Point): Point => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
+  return [
+    { id: FIG.hero, art: ART.hero, faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "medium", kind: "fighter", dark: false },
+    ...fall.followers.map((f): StageFigure => {
+      const p = followerPlace(l, f);
+      return { id: FIG.follower(f.id), art: figureOf("follower", f.kind), faces: "right", feet: local(p.feet), height: p.height, weight: "small", kind: "fighter", dark: false };
+    }),
+    ...placed.map((e): StageFigure => {
+      const p = foePlace(l, placed, e.uid as number);
+      return { id: FIG.foe(e.uid as number), art: figureOf("foe", e.enemy as string), faces: "left", feet: local(p.feet), height: p.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: e.intentHidden === true };
+    }),
+  ];
+}
+
+/**
+ * The layout with each figure as the stage draws it: fitted into the room the stage's edge and its neighbours on its
+ * ground leave it (skin/theatre.ts `fitRow`), each kin no taller than its hunter's `KIN_UNDER`, and as wide as its
+ * drawing at that height; and the stage's figures at those sizes. One fit for the stage and the page: the stage fitted
+ * the scene again on its own, and the page stood every intent, target and line on the wanted height, a head 120 px
+ * over the drawn one (T7 r2's looker-screen: an intent over another foe's head, a squid's tail in its neighbour's
+ * target, at 1024x768).
+ */
+function fitted(l: FightLayout, fall: FallView, placed: readonly EnemyView[], backdrop: string): { readonly l: FightLayout; readonly figures: readonly StageFigure[] } {
+  const fit = fitRow({ rect: l.stage, backdrop, figures: figuresOf(l, fall, placed), acting: null, bandTop: l.bandTop }).figures;
+  const hunter = placed.find(isHunter);
+  const lead = hunter === undefined ? undefined : fit.find((f) => f.id === FIG.foe(hunter.uid as number))?.height;
+  const kin = new Set(placed.filter((e) => e !== hunter).map((e) => FIG.foe(e.uid as number) as string));
+  const followers = new Set(fall.followers.map((f) => FIG.follower(f.id) as string));
+  // Every follower at one height, and every kin at one: the least the fit leaves any of them. A figure alone on the far
+  // ground had no neighbour to fit by and stood at its whole height, a 2/2 Rockfish behind the floor 2.5 times a 4/4
+  // one in front and over its plate (T7 r2's first-timer 8); so did a far kin beside the near ones.
+  const least = (ids: ReadonlySet<string>): number => Math.min(...fit.filter((f) => ids.has(f.id)).map((f) => f.height));
+  const kinH = Math.min(least(kin), lead === undefined ? Infinity : lead * KIN_UNDER);
+  const followerH = least(followers);
+  const figures = fit.map((f) => ({ ...f, height: Math.round(kin.has(f.id) ? kinH : followers.has(f.id) ? followerH : f.height) }));
+  const by = new Map(figures.map((f) => [f.id as string, f]));
+  const stand = (id: string, s: Standing): Standing => {
+    const f = by.get(id);
+    return f === undefined ? s : { feet: s.feet, height: f.height, w: Math.round(widthAt(f.art, backdrop, f.height)) };
+  };
+  const floor = l.floor.map((row, r) =>
+    row.map((rect, place) => {
+      const f = fall.followers.find((x) => x.row === r && x.place === place);
+      const h = f === undefined ? undefined : by.get(FIG.follower(f.id))?.height;
+      return h === undefined ? rect : { ...rect, y: rect.y + rect.h - h, h };
+    }),
+  );
+  return {
+    l: { ...l, hero: stand(FIG.hero, l.hero), floor, hunter: placed.length === 0 ? l.hunter : stand(FIG.foe(placed[0]!.uid as number), l.hunter), kin: l.kin.map((k, i) => (placed[i + 1] === undefined ? k : stand(FIG.foe(placed[i + 1]!.uid as number), k))) },
+    figures,
+  };
 }
 
 /** Where a foe stands in a layout, by its place among the foes in order. */
-export function foePlace(l: FightLayout, foes: readonly EnemyView[], uid: number): { readonly feet: Point; readonly height: number } {
+export function foePlace(l: FightLayout, foes: readonly EnemyView[], uid: number): Standing {
   const i = foes.findIndex((e) => (e.uid as number) === uid);
   return i <= 0 ? l.hunter : (l.kin[i - 1] ?? l.hunter);
 }
@@ -470,7 +553,8 @@ export function foePlate(e: EnemyView, v: Model["view"]): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intentHidden === true ? " Its next move is hidden." : e.intent === null ? "" : ` Next: ${e.intent.text}.`;
-  return { figure: FIG.foe(e.uid as number), hp, maxHp: e.maxHp, block: 0, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: foeIntent(e), tip: `${isHunter(e) ? "The hunter" : "A kin"}. Health ${hp} of ${e.maxHp}.${next}` };
+  // Its page is the foe's (LN2094: the plate is the foe's anchor; a box round it carried the page, which no explanation read).
+  return { figure: FIG.foe(e.uid as number), hp, maxHp: e.maxHp, block: 0, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: foeIntent(e), tip: `${isHunter(e) ? "The hunter" : "A kin"}. Health ${hp} of ${e.maxHp}.${next}`, page: THING.foe(e.enemy as string) };
 }
 
 /** Maren's plate: her health and her statuses (Inked, Away); Pelagic gives her no Block. */
@@ -554,18 +638,9 @@ export function sceneOf(m: Model, box: DesignBox, window?: Rect): StageScene | n
   const at = layoutFor(m, box, window);
   const o = pageObs(m);
   if (at === null || o === null) return null;
-  const { l, fall, foes, placed } = at;
-  const local = (p: Point): Point => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
-  const figures: StageFigure[] = [
-    { id: FIG.hero, art: ART.hero, faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "medium", kind: "fighter", dark: false },
-    ...fall.followers.map((f): StageFigure => {
-      const p = followerPlace(l, f);
-      return { id: FIG.follower(f.id), art: figureOf("follower", f.kind), faces: "right", feet: local(p.feet), height: p.height, weight: "small", kind: "fighter", dark: false };
-    }),
-    ...foes.map((e): StageFigure => {
-      const p = foePlace(l, placed, e.uid as number);
-      return { id: FIG.foe(e.uid as number), art: figureOf("foe", e.enemy as string), faces: "left", feet: local(p.feet), height: p.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: e.intentHidden === true };
-    }),
-  ];
+  const { l, foes, placed } = at;
+  // The figures as the layout fitted them; of the foes, those the replay shows yet.
+  const unshown = new Set(placed.filter((e) => !foes.some((x) => x.uid === e.uid)).map((e) => FIG.foe(e.uid as number) as string));
+  const figures = at.figures.filter((f) => !unshown.has(f.id));
   return { rect: l.stage, backdrop: backdropOf(o, foes), figures, acting: null, bandTop: l.bandTop };
 }

@@ -12,8 +12,9 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, modulesOf, rulesOf } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -24,11 +25,16 @@ import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../content/terms.ts";
-import { fitRow } from "../../skin/theatre.ts";
+import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
+import { FlatStage, widthAt } from "../../skin/theatre.ts";
+import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import type { StageProps } from "../../../../packages/shell/src/game.ts";
+import { art, stage } from "../art.tsx";
+import { skins } from "../skin.tsx";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { frames } from "../facts.tsx";
-import { Fight, SCRY, aims, bodyOf, dropCard, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect } from "../fight.tsx";
+import { BLOCK_RULE, Fight, SCRY, aims, bodyOf, dropCard, namesSaid, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { FallView, Model, PgObs, Shape } from "../shape.tsx";
@@ -172,10 +178,12 @@ function boxOf(w: number, h: number, form: "desk" | "phone"): DesignBox {
 }
 
 /** The fight page's markup for a state, at a box, and the model it was drawn from. */
-export function drawn(s: State, box: DesignBox): { readonly html: string; readonly m: Model; readonly obs: PgObs } {
+export function drawn(s: State, box: DesignBox, inBox = false): { readonly html: string; readonly m: Model; readonly obs: PgObs } {
   const store = storeOf(s);
   const m = store.getSnapshot().model;
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box })));
+  // `inBox`: drawn in its box, as the shell draws it, so a part that asks its form (`useForm`) is told it.
+  const page = createElement(Fight, { model: m, send: () => null, box });
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, inBox ? createElement(BoxContext.Provider, { value: box }, page) : page));
   return { html, m, obs: engine.observe(s) };
 }
 
@@ -342,19 +350,24 @@ describe("the fight page", () => {
     expect(compared).toBeGreaterThan(0);
   });
 
-  it("names a page of the wiki on every thing with a meaning (LN2064a): a term, a card or a foe of the pack", () => {
-    const ids = new Set(terms.terms.map((x) => (x as { readonly id: string }).id));
+  // T7 r2's three lookers: a term's page was its bare id ("the-fall"), which the wiki does not know, and a foe's and a
+  // hand card's stood on a box round the anchor, which no explanation reads; so no fight thing but a card had a way to
+  // its page (LN2094).
+  it("names a page the wiki holds on every thing with a meaning, on the anchor of its explanation (LN2064a, LN2094)", () => {
     let named = 0;
-    for (const { name, s } of states) {
-      const { html } = drawn(s, boxOf(1440, 900, "desk"));
-      for (const x of html.matchAll(/data-thing="([^"]+)"/g)) {
-        const page = x[1]!;
-        named++;
-        if (page.startsWith("c:")) expect(game.content.cards[page.slice(2) as keyof typeof game.content.cards], `${name}: ${page}`).toBeDefined();
-        else if (page.startsWith("e:")) expect(game.content.enemies[page.slice(2) as keyof typeof game.content.enemies], `${name}: ${page}`).toBeDefined();
-        else if (!page.startsWith("r:")) expect(ids.has(page), `${name}: ${page}`).toBe(true);
+    for (const { name, s } of [...states, ...spendStates])
+      for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+        const { html } = drawn(s, box, true);
+        for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
+          const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
+          named++;
+          // An anchor of words, or the shell's card, which is the thing its explanation reads (Tip.tsx `cardFaceOf`).
+          expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
+          expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
+        }
+        // Outside the spend step (which draws no Bite and no ink), each of the fight's own things has its page.
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:marens-bite", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
-    }
     expect(named).toBeGreaterThan(0);
   });
 
@@ -427,12 +440,14 @@ describe("the fight page", () => {
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     const none = hand.filter((h) => playsOf(m.legal, h.uid as number).length === 0);
     expect(none.length, "a hand card no play takes").toBeGreaterThan(0);
-    const aims = tagsAt(html, '[data-control="aim"]');
+    const cards = tagsAt(html, '[data-fan="hand"]');
     for (const h of none) {
-      const tag = aims.find((t) => t.includes(`aria-label="${esc(h.name)}"`));
+      const tag = cards.find((t) => t.includes(`aria-label="${esc(h.name)}"`));
       expect(tag, h.name).toBeDefined();
       expect(tag, h.name).not.toMatch(/\sdisabled=/);
       expect(tag, h.name).toContain('aria-disabled="true"');
+      // No aim: its press picks nothing up (T7 r2's fixer, the shell's explain.spec).
+      expect(tag, h.name).not.toContain('data-control="aim"');
     }
   });
 
@@ -508,7 +523,8 @@ describe("the fight's plates, its intents and its presses (the slice's fixer, 20
 
   it("stands the tallest figure past half the figure band as the stage fits it, in every scripted fight at every size of both forms (screen.figure-size)", () => {
     // Regression: the stage draws a figure no taller than the room the stage's edge and its neighbours on its ground leave
-    // it (the skin's fitRow), and cinema draws it a little under that again (the gate read 133 px drawn of 154 fitted,
+    // it (the skin's fitRow, which the layout runs: table.tsx `layoutFor`), and cinema draws it a little under that
+    // again (the gate read 133 px drawn of 154 fitted,
     // 0.864, the least of its pages). Laid with Maren's slot shrunk to make room for her followers, she fitted 152 px at
     // 1024x768 and drew 140, 18.2% of the screen, in seven fights and composed screens (the slice's fixer, 2026-12-20).
     const DRAWN = 0.86;
@@ -522,7 +538,7 @@ describe("the fight's plates, its intents and its presses (the slice's fixer, 20
           const box = boxOf(w, h, form);
           const scene = sceneOf(m, box);
           if (scene === null) throw new Error(`${f.id} ${form} ${w}x${h}: no scene`);
-          const top = fitRow(scene).figures.reduce((a, x) => (x.height > a.height ? x : a));
+          const top = scene.figures.reduce((a, x) => (x.height > a.height ? x : a));
           expect((top.height * DRAWN) / box.size.h, `${f.id} ${form} ${w}x${h}: the tallest figure, ${top.id}`).toBeGreaterThanOrEqual(FIGURE_LEAST);
           read++;
         }
@@ -988,5 +1004,218 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
       expect(line.length, `${box.form}: the guard's line`).toBe(1);
       expect(line[0], box.form).not.toMatch(/stroke-dasharray/);
     }
+  });
+});
+
+describe("the figures as the stage draws them (T7 r2's fixer, 2026-12-20)", () => {
+  type R = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  const num = (tag: string, k: string): number => Number.parseFloat(new RegExp(`(?:^|[;"])${k}:(-?[0-9.]+)px`).exec(/style="([^"]*)"/.exec(tag)?.[1] ?? "")?.[1] ?? "NaN");
+  const rectOf = (tag: string): R => ({ x: num(tag, "left"), y: num(tag, "top"), w: num(tag, "width"), h: num(tag, "height") });
+  const within = (a: R, b: R): boolean => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.w <= b.x + b.w + 1 && a.y + a.h <= b.y + b.h + 1;
+  const overlap = (a: R, b: R): boolean => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+
+  /** Each foe's drawing as the stage draws the page's scene (its flat stage): its box in the page, its feet's ground. */
+  const drawingsOf = (m: Model, box: DesignBox): { readonly id: string; readonly feetY: number; readonly body: R }[] => {
+    const scene = sceneOf(m, box)!;
+    const props = { scene, table: stage, art, tokens: skins.skins[0]!.tokens.stage, onApi: () => undefined, onPresent: () => undefined } as unknown as StageProps;
+    const flat = renderToStaticMarkup(createElement(FlatStage, props));
+    return scene.figures.flatMap((x) => {
+      if (!x.id.startsWith("e")) return [];
+      const tag = [...flat.matchAll(/<[a-z]+\s[^>]*data-figure="([^"]+)"[^>]*>/g)].find((t) => t[1] === x.id)?.[0];
+      if (tag === undefined) throw new Error(`${x.id} not drawn`);
+      const height = num(tag, "height");
+      const width = widthAt(x.art, scene.backdrop, height);
+      return [{ id: x.id, feetY: x.feet.y, body: { x: scene.rect.x + num(tag, "left") - width / 2, y: scene.rect.y + num(tag, "top"), w: width, h: height } }];
+    });
+  };
+  /** The first fight's crowd of the scripted frames (four kin), with copies of its kin to `kin` in all. */
+  const crowdOf = (kin: number): State => {
+    const s = frames.scripted().find((x) => x.id === "fight-ink")!.save as State;
+    const inner = structuredClone(s.inner) as unknown as { screen: { enc: { enemies: { uid: number; origin: string }[] } } };
+    const all = inner.screen.enc.enemies;
+    const first = all.find((e) => e.uid !== all[0]!.uid)!;
+    let uid = Math.max(...all.map((e) => e.uid)) + 1;
+    while (all.length < kin + 1) all.push({ ...structuredClone(first), uid, origin: `crowd${uid++}` });
+    return { ...s, inner: inner as unknown as State["inner"] };
+  };
+  const dist = (p: { readonly x: number; readonly y: number }, r: R): number => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
+
+  it("stands no plate on a foe's drawing, and each foe's intent nearest its own drawing, in a crowd of up to six kin at every desk size", () => {
+    // Regression (T7 r2's looker-screen, the first fight from turn 8 at 1024x768 and 1280x720): the far kin's plates, on
+    // a line under their feet, stood over the near squids, which showed only their tails; the intents stood over the
+    // heads the layout wanted, a head 120 px over the drawn one, and lifted off each other, over another foe's head.
+    let read = 0;
+    for (const kin of [4, 5, 6]) {
+      const s = crowdOf(kin);
+      const m = storeOf(s).getSnapshot().model;
+      for (const [w, h] of SIZE_GRID) {
+        const box = boxOf(w, h, "desk");
+        const at = `${kin} kin at ${w}x${h}`;
+        const drawings = drawingsOf(m, box);
+        expect(drawings, at).toHaveLength(kin + 1);
+        const laid = layoutFor(m, box)!;
+        const plates = [laid.l.plates.hunter, ...laid.l.plates.kin];
+        for (const p of plates) for (const d of drawings) expect(overlap(p, d.body), `${at}: a plate on ${d.id}`).toBe(false);
+        const html = drawn(s, box).html;
+        for (const d of drawings) {
+          const tag = [...html.matchAll(/<div[^>]*data-intent-of="([^"]+)"[^>]*>/g)].find((t) => t[1] === d.id)?.[0];
+          if (tag === undefined) continue;
+          const row = { x: num(tag, "left"), y: num(tag, "top") };
+          const own = dist(row, d.body);
+          for (const o of drawings) if (o.id !== d.id) expect(own, `${at}: ${d.id}'s intent at ${Math.round(row.x)},${Math.round(row.y)}, nearer ${o.id}`).toBeLessThanOrEqual(dist(row, o.body));
+          read++;
+        }
+      }
+    }
+    expect(read).toBeGreaterThan(0);
+  });
+
+  it("draws every follower at one height and every kin at one height, a far one as tall as a near one, at every size of both forms", () => {
+    // Regression (T7 r2's first-timer 8): a follower alone on the far ground had no neighbour to fit by and stood at its
+    // whole height, a 2/2 Rockfish behind the floor 2.5 times a 4/4 one in front, over the other's plate.
+    const s = frames.scripted().find((x) => x.id === "fight-followers")!.save as State;
+    const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { followers: { id: number; joined: number }[] } } } } };
+    const fol = inner.screen.enc.mech.fall.followers;
+    let id = 50;
+    while (fol.length < 5) fol.push({ ...structuredClone(fol[fol.length % 2]!), id: id, joined: id++ });
+    const many: State = { ...s, inner: inner as unknown as State["inner"] };
+    const m = storeOf(crowdOf(4)).getSnapshot().model;
+    const mf = storeOf(many).getSnapshot().model;
+    expect(new Set(mechOf(engine.observe(many))!.fall.followers.map((f) => f.row)), "followers on both rows").toEqual(new Set([0, 1]));
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const heights = (model: Model, prefix: string): number[] => sceneOf(model, box)!.figures.filter((f) => f.id.startsWith(prefix)).map((f) => f.height);
+        expect(new Set(heights(mf, "f")).size, `${form} ${w}x${h}: the followers' heights ${heights(mf, "f").join(", ")}`).toBe(1);
+        const hunter = layoutFor(m, box)!.foes.find(isHunter)!;
+        const kinH = sceneOf(m, box)!.figures.filter((f) => f.id.startsWith("e") && f.id !== FIG.foe(hunter.uid as number)).map((f) => f.height);
+        expect(new Set(kinH).size, `${form} ${w}x${h}: the kin's heights ${kinH.join(", ")}`).toBe(1);
+      }
+  });
+
+  it("stands each foe's target on its drawing, a press on its drawing playing on it, and the hunter no shorter than a kin, in every scripted fight at every desk size", () => {
+    // Regression (T7 r2's looker-screen, at 1024x768): the stage fitted each figure to its room on its own, and the page
+    // laid its targets on the height the layout wanted. A target was a column round the middle of that height, a
+    // squid's tail ran into the next column, and a press on a far squid's tail played Nip on the hunter in front of it.
+    // Fitted to the room the stage's edge left it, the hunter stood 80 px beside a far kin of 113.
+    let read = 0;
+    for (const f of frames.scripted()) {
+      const s = f.save as State;
+      if (f.save === null || engine.observe(s).screen.view !== "encounter") continue;
+      const store = storeOf(s);
+      const m = store.getSnapshot().model;
+      for (const [w, h] of SIZE_GRID) {
+        const box = boxOf(w, h, "desk");
+        const at = `${f.id} ${w}x${h}`;
+        const drawings = drawingsOf(m, box);
+        const laid = layoutFor(m, box)!;
+        const hunter = laid.foes.find(isHunter);
+        if (hunter !== undefined) {
+          const lead = drawings.find((d) => d.id === FIG.foe(hunter.uid as number))!;
+          for (const d of drawings) expect(d.body.h, `${at}: ${d.id} beside the hunter's ${lead.body.h}`).toBeLessThanOrEqual(lead.body.h);
+        }
+        const html = drawn(s, box).html;
+        const targets = [...html.matchAll(/<div[^>]*data-drop="([^"]+)"[^>]*>/g)].filter((t) => t[1] === DROP.stage || /^e\d+$/.test(t[1]!)).map((t) => ({ name: t[1]!, rect: rectOf(t[0]) }));
+        for (const d of drawings) {
+          // Its drawing inside its target, as far as the stage holds it.
+          const st = laid.l.stage;
+          const inStage = { x: Math.max(d.body.x, st.x), y: Math.max(d.body.y, st.y), w: Math.min(d.body.x + d.body.w, st.x + st.w) - Math.max(d.body.x, st.x), h: Math.min(d.body.y + d.body.h, st.y + st.h) - Math.max(d.body.y, st.y) };
+          expect(targets.some((t) => t.name === d.id && within(inStage, t.rect)), `${at}: ${d.id}'s drawing inside its target`).toBe(true);
+          // A press on its drawing where no nearer foe's drawing stands over it plays on it.
+          const nearer = drawings.filter((x) => x.feetY > d.feetY).map((x) => x.body);
+          for (const kx of [0.1, 0.3, 0.5, 0.7, 0.9])
+            for (const ky of [0.3, 0.6, 0.9]) {
+              const p = { x: inStage.x + inStage.w * kx, y: inStage.y + inStage.h * ky };
+              if (nearer.some((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h)) continue;
+              expect(dropUnder(targets, p.x, p.y), `${at}: a press at ${Math.round(p.x)},${Math.round(p.y)} on ${d.id}`).toBe(d.id);
+            }
+        }
+        read++;
+      }
+    }
+    expect(read).toBeGreaterThan(0);
+  });
+
+  it("rests a card whole where nothing lies over it, and names every card of a resting hand at 1024x768 and 1280x720", () => {
+    // Regression (T7 r2's looker-screen and first-timer 9): the row keeps five slots, so a hand of three at 1024x768
+    // rested as three spines 113 px apart with no picture and no rule, though nothing hid them; and a hand of seven
+    // showed only its costs, its names not fitting beside them.
+    const start = firstFight();
+    const store = storeOf(start);
+    const m = store.getSnapshot().model;
+    for (const [w, h] of [[1024, 768], [1280, 720]] as const) {
+      const box = boxOf(w, h, "desk");
+      const l = layoutFor(m, box)!.l;
+      for (const n of [1, 2, 3]) expect(slotsOf(box, l, n).slice(0, n).every((x) => !x.spine), `${w}x${h}: ${n} cards rest whole`).toBe(true);
+      const html = drawn(start, box).html;
+      const hand = engine.observe(start).screen;
+      if (hand.view !== "encounter") throw new Error("no fight");
+      expect(hand.hand.length, "a hand that fans").toBeGreaterThan(5);
+      for (const c of hand.hand) {
+        const from = html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) >= 0 ? html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) : html.indexOf(`data-card-uid="${c.uid}"`);
+        expect(from, `${w}x${h}: ${c.name} drawn`).toBeGreaterThanOrEqual(0);
+        const next = html.indexOf("data-card-uid=", from + 20);
+        const part = html.slice(from, next < 0 ? undefined : next);
+        const hidden = /visibility:hidden"><span[^>]*data-card-name/.test(part);
+        if (hidden) expect(part, `${w}x${h}: ${c.name} named at its spine's foot`).toMatch(new RegExp(`data-spine-name=""[^>]*>${esc(c.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
+      }
+    }
+  });
+
+  it("says the turn's words as a player reads them: each name once with its count, the hunt's strikes as a sum, and who blocks whole (first-timer 3 and 14)", () => {
+    // Regression (T7 r2's first-timer): "Flashlight Fish and Fry and Fry die", "6 of the hunt's strikes reaches you", and
+    // a blocked plate that said half the block rule in words of its own ("a kin blocks a striker it can kill").
+    expect(namesSaid(["Flashlight Fish", "Fry", "Fry"])).toBe("Flashlight Fish and two Fry");
+    expect(namesSaid(["Bosun", "Whisk", "Bosun"])).toBe("two Bosuns and Whisk");
+    expect(namesSaid(["Whisk"])).toBe("Whisk");
+    const { joined } = withFollower(firstFight());
+    const t = engine.observe(joined).turn!;
+    const reach = (total: number, afterBlock: number) => outcomeLine({ ...t, ink: { ...t.ink, on: false }, outcome: { ...t.outcome!, maren: { total, afterBlock, unknown: false } } }, null, () => "?");
+    expect(reach(6, 6)).toContain("All of the hunt's 6 reaches you.");
+    expect(reach(0, 0)).toContain("No strike of the hunt's reaches you.");
+    expect(reach(6, 6)).not.toContain("strikes reaches");
+    // A Beckon strike nobody guards pulls a follower in front of it: said by name (looker-rules 12).
+    const f = mechOf(engine.observe(joined))!.fall.followers[0]!;
+    const pulled = outcomeLine({ ...t, outcome: { ...t.outcome!, pulled: [f.id] } }, null, (id) => (id === f.id ? f.name : "?"));
+    expect(pulled).toContain(`A Beckon strike pulls ${f.name} in front of it.`);
+    expect(t.outcome!.pulled, "no pull where no Beckon strikes").toEqual([]);
+    const rules = modulesOf(game).flatMap((m) => rulesOf(game, m));
+    for (const id of ["fall.block", "fall.block-guard"]) expect(BLOCK_RULE, id).toContain(rules.find((r) => r.id === id)!.text);
+  });
+
+  it("gives each foe's drawing its words and its wiki page, and lets a press through it where the stage takes it (first-timer 11)", () => {
+    // Regression (T7 r2's first-timer 11): a hover or a hold on a figure's body showed nothing; only its plate did.
+    const start = firstFight();
+    const m = storeOf(start).getSnapshot().model;
+    // On a phone a foe's words are its plate's, a finger's size; its drawing, a squid 47 px high there, is not an anchor
+    // (the gate's screen.phone-press-size, T7 r2's fixer).
+    const phoneHtml = drawn(start, boxOf(844, 390, "phone")).html;
+    expect(phoneHtml).not.toMatch(/data-figure-of="e\d+"/);
+    for (const e of layoutFor(m, boxOf(844, 390, "phone"))!.foes) expect(phoneHtml, `phone: ${e.name}'s plate names its page`).toContain(`data-thing="${THING.foe(e.enemy as string)}"`);
+    for (const box of [boxOf(1440, 900, "desk"), boxOf(1024, 768, "desk")]) {
+      const laid = layoutFor(m, box)!;
+      const html = drawn(start, box).html;
+      for (const e of laid.foes) {
+        const tag = [...html.matchAll(/<div[^>]*data-figure-of="([^"]+)"[^>]*>/g)].find((t) => t[1] === FIG.foe(e.uid as number))?.[0];
+        expect(tag, `${box.form}: ${e.name}'s drawing`).toBeDefined();
+        expect(tag, `${box.form}: ${e.name}'s page`).toContain(`data-thing="${THING.foe(e.enemy as string)}"`);
+        expect(tag, `${box.form}: ${e.name}'s words`).toMatch(/data-tip="/);
+        const r = rectOf(tag!);
+        const b = bodyOf(foePlace(laid.l, laid.placed, e.uid as number));
+        const st = laid.l.stage;
+        const body = { x: Math.max(b.x, st.x), y: Math.max(b.y, st.y), w: Math.min(b.x + b.w, st.x + st.w) - Math.max(b.x, st.x), h: Math.min(b.y + b.h, st.y + st.h) - Math.max(b.y, st.y) };
+        expect([r.x, r.y, r.w, r.h], `${box.form}: ${e.name}'s anchor on its drawing, inside the stage`).toEqual([body.x, body.y, body.w, body.h]);
+        expect(tag).not.toContain("pointer-events:none");
+      }
+    }
+    // A card with no foe, picked up: a press on a foe's drawing goes through to the stage, which plays it.
+    const obs = engine.observe(start);
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    const free = hand.find((c) => { const p = playsOf(engine.legal(obs), c.uid as number); return p.length > 0 && freePlay(p) !== null && !aims(p); })!;
+    const store = storeOf(start);
+    store.send({ kind: "local", msg: { t: "aim", card: free.uid as number } });
+    store.settleNow();
+    const held = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box: boxOf(1440, 900, "desk") })));
+    for (const t of [...held.matchAll(/<div[^>]*data-figure-of="e\d+"[^>]*>/g)]) expect(t[0]).toContain("pointer-events:none");
   });
 });
