@@ -2001,3 +2001,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: content.counts-explained still failed at A4's gate after its fix round (round 4, a band): noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: "Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and someth. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN687
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: content.boss-threatens still failed at A4's gate after its fix round (round 4, a band): the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 61 of 1631 turns (3.7%, over the line of 2.0%), by 34.03 HP on average; runs/delve/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the pla. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN688
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: story.seams still failed at A4's gate after its fix round (round 4, a advisory): story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place. bible: examined 2, found 0 seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case seam 2-3: boss-clo. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN689
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: words.cold-read-list still failed at A4's gate after its fix round (round 4, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6

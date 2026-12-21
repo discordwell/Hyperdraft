@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Committed, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
@@ -547,11 +547,11 @@ export class Store<G extends GameShape> {
     if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
     const o = readSlot<G>(this.deps.storage, expectOf(this.game));
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
-    if (o.kind === "stale") return { view: { kind: "stale", why: o.why }, profile: o.profile, env: null };
+    if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
     if (this.pageVariant !== null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
       const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
-      return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
+      return { view: { kind: "stale", why: `the save plays ${title}`, said: SAVE_REFUSED.plays(title) }, profile: env.profile, env: null };
     }
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is

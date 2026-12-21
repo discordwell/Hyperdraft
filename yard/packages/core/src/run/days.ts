@@ -31,7 +31,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, settingOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, settleEvent, stopAt, travel, travelActions } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, nextStops, onMap, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -85,8 +85,9 @@ export function startDay(sim: Sim): void {
     const next = nextStops(map);
     sim.log.close();
     state.screen = { screen: "board" };
-    // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.
-    if (next.length === 1 && !holdsMore(game, run)) travel(sim, next[0]!.id);
+    // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
+    // on, unless it is one the game has wait for the player's press (content `MapRules.waits`).
+    if (next.length === 1 && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
   if (run.day >= 3) leadsGoCold(sim);
@@ -127,8 +128,9 @@ function goStraightOn(sim: Sim): void {
 /**
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
- * such a stop. The step's log says what the act did, for the page it comes to. The lead board keeps its page after a
- * module's act (X4b: the act ends no day). At an event stop, a way taken that leaves none ends its day (map.ts `settleEvent`).
+ * such a stop, and waits where it would (content `MapRules.waits`). The step's log says what the act did, for the page
+ * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
+ * taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
@@ -136,7 +138,9 @@ function goOnFromBoard(sim: Sim): void {
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
-  if (way !== null && way.t === "travel") travel(sim, way.stop);
+  if (way === null || way.t !== "travel") return;
+  const stop = state.run.map === undefined ? undefined : nextStops(state.run.map).find((s) => s.id === way.stop);
+  if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
 }
 
 /**

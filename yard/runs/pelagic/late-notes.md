@@ -691,3 +691,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN2092 corrected: this lane does not hold the merged trunk while round 1's workflow runs (the harness merges the trunk into a lane at launch and at the stage's end, never under a running workflow). Round 1's integrator, verifier and fixer work on the shell the lane has. LN2092 is for whoever works in this lane after the stage's end has merged the trunk: a fix round's fixer gives the terms and the card face to the shell there.
 - placed: T7
+
+## LN2094
+
+- at: 2026-12-20T20:35:43.489Z
+- by: maintainer
+- rule: For a fix round's fixer, after this stage's end has merged the trunk into the lane (4d3a45eff): the shell now holds explanations on demand. A client gives GameClient.upgradesOf(face, model) (one CardFace for each upgrade still open, [] at the top, null where the game cannot say), sets CardFace.id (the pack's card id; its page is c:<id>) and CardFace.tier, and marks each thing it draws itself with data-thing through useThing(page, words, opts) or useTip(words, { page }) in packages/shell/src/ui/Tip.tsx (page ids t:<term>, c:<card>, r:<trophy>, e:<foe>, u:<rule>); a foe's plate takes PlateModel.page; a word drawn inside a card or a control spreads wordOnPage(useTip(words)) from src/ui/Words.tsx so it takes no press of its own. A right click or a finger's hold holds the explanation, so no handler of Pelagic's own may take a right click. games/bench-aim/client/index.tsx shows the wiring; the walker is packages/shell/gfx/explain.ts explainFaults. Give these with the terms and the wiki card face of LN2092, in one place, and build no popout of the game's own. The shell's Tip.tsx was rewritten: read it again before changing a tip, and check the phone tap that closes a held tip (ask T7-tip-tap) against it before asking again.
+- placed: T7

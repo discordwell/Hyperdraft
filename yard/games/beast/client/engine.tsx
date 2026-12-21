@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, goldMid, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -144,7 +144,9 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540).
   const g = played(state);
   const of = g.content.cases[state.run.lastEncounter!.case]?.tier;
-  const tier = (of === "elite" || of === "boss") && g.content.economy.gold[of] > 0 ? { n: g.content.economy.gold[of], of } : undefined;
+  // The tier's gold as one number (core `goldMid`): the pack states it flat; were it a range, this is its middle.
+  const own = of === "elite" || of === "boss" ? goldMid(g.content.economy.gold[of]) : 0;
+  const tier = (of === "elite" || of === "boss") && own > 0 ? { n: own, of } : undefined;
   return pay === 0 && tier === undefined ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }) };
 }
 

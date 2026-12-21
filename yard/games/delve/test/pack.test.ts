@@ -10,9 +10,10 @@ import { actionNames, narrate, parseCommand, renderObservation } from "../../../
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
+import { MOUNTAIN } from "../bible/story.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { FIGHTS, fightId } from "../content/fights.ts";
+import { fightId } from "../content/fights.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
@@ -81,13 +82,22 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 
 // The simulation's tables as the pack ports them (docs/yard/delve/mechanic/synthesis/sim.ts `FIGHTS`, `FOES`, `PLACES`
 // and `CFG`; synthesis 2.11, 6.2 and section 3), written out here so a pack that drifts from them fails.
+//
+// A4 (2026-12-18, the acts rough): every act's foes and fights are now its own (content/act1/, act2/, act3/). The
+// simulation's seventeen kinds keep their keys, names and health; the twenty fights keep their ids, places and tiers;
+// five fights changed their foes (10 and 11 come in two waves, 19 is the Mender and the Shield-bearer, 20 the King
+// behind his rank; 17 brings its second Lamp-eater in order, the A4 fixer's), and each act's noise wakes its own kinds.
+// Each change is said in its file. The table holds each fight's first wave.
 const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
   ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
-  ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler crawler"], ["salt", "watch watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
-  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry hungry"], ["hall", "tender household household"], ["hall", "tender2 tender2"], ["hall", "stowe"],
+  ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
+  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry"], ["hall", "tender household household"], ["hall", "tender2 bearer"], ["hall", "hallminer hallminer stowe"],
 ];
 const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
-const SIM_HP: Readonly<Record<FoeKey, number>> = {
+/** The simulation's seventeen kinds. */
+const SIM_KEYS = ["wolf", "stone", "noonman", "bear", "thaw", "tor", "eel", "shell", "crawler", "watch", "serpent", "maren", "household", "tender", "tender2", "hungry", "stowe"] as const;
+type SimKey = (typeof SIM_KEYS)[number];
+const SIM_HP: Readonly<Record<SimKey, number>> = {
   wolf: 12, stone: 28, noonman: 18, bear: 36, thaw: 60, tor: 100, eel: 40, shell: 80, crawler: 30, watch: 52, serpent: 180, maren: 300,
   household: 75, tender: 200, tender2: 230, hungry: 110, stowe: 600,
 };
@@ -108,10 +118,10 @@ const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw"
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
   wolf: ["Bite", 6], stone: ["Crush", 11], noonman: ["Strike", 7], bear: ["Maul", 12], thaw: ["Crush", 16], tor: ["Slam", 14],
 };
-/** 2.11: what the dark woke. The King, his miners, his menders and the lamp-eaters are not. */
-const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "eel", "shell", "crawler", "serpent"];
-/** 6.2: what each place's noise sends. */
-const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
+/** 2.11: what the dark woke, every act's: the King, his folk and the Mason's crew are not. */
+const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
+/** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
+const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -126,16 +136,19 @@ describe("the probe pack ports the simulation", () => {
     });
   });
 
-  it("each place's noise sends its kind, and the night things are what the dark woke", () => {
-    SIM_FIGHTS.forEach(([place], i) => expect([i + 1, mech<NoiseCaseData>(i + 1, "noise").sends]).toEqual([i + 1, foeId(SENDS[place])]));
+  it("each act's noise wakes its own kinds, and the night things are what the dark woke", () => {
+    for (const c of Object.values(game.content.cases)) {
+      const place = (c.mech!["course"] as unknown as CourseCaseData).place;
+      expect(WAKES[place].map((k) => foeId(k)), c.id).toContain((c.mech!["noise"] as unknown as NoiseCaseData).sends);
+    }
     expect(FOE_KEYS.filter((k) => isNight(game, foeId(k)))).toEqual(NIGHT);
   });
 
-  it("each foe at the simulation's health, sized for its place's course as decided, and the meadow's as T3 round 4 sized them", () => {
-    for (const k of FOE_KEYS) {
+  it("each of the simulation's foes at its health, sized for its place's course as decided, and the meadow's as T3 round 4 sized them", () => {
+    for (const k of SIM_KEYS) {
       const place = SIM_FIGHTS.find(([, foes]) => foes.split(" ").includes(k))?.[0];
       if (place === undefined) throw new Error(`${k} is in no fight`);
-      const own = (T3_R4_SIZE as Partial<Record<FoeKey, { readonly hp: number }>>)[k]?.hp ?? 1;
+      const own = (T3_R4_SIZE as Partial<Record<SimKey, { readonly hp: number }>>)[k]?.hp ?? 1;
       // The place's size and the foe's own multiply first, as foes.ts and round 4's probe did: the Tor is 123, not 124.
       expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * (SIM_SIZE[place] * own))]);
     }
@@ -166,19 +179,25 @@ describe("the probe pack ports the simulation", () => {
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
-    expect([...given].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
+    // A4: the horn is given on the King's Stair too, where the Horn-blower comes up it (content/act2/fights.ts).
+    expect([...new Set(given)].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
   });
 });
 
 // T4 round 3 (synthesis 16.1 item 1; story section 12, "The foes, kind for kind"; LN48, LN50): the pack's names are
 // this world's, and its keys keep the last story's words (LN12). Written out here, so a name that drifts fails.
+// A4 (2026-12-18): each act's new kinds, and the probe pack's fights 2 and 3 named for the story's pieces they now are.
+// ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
+  pebble: "Fieldstone", ringstone: "Standing Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
+  hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
+  hound: "Stone Hound", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
 };
 const STORY_FIGHTS: readonly string[] = [
-  "Wolves at the Door", "Walking Rocks", "Under the Floor", "Bear in the Hill", "Three Wolves", "The Ice Cave", "The Great Tor",
+  "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
   "The Miners", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
 ];
@@ -206,12 +225,12 @@ function packWords(): readonly (readonly [string, string])[] {
 describe("the pack's names (T4 round 3: the new world's)", () => {
   it("each foe and each fight has the story's name", () => {
     expect(Object.fromEntries(FOE_KEYS.map((k) => [k, game.content.enemies[foeId(k)]!.name]))).toEqual(STORY_FOES);
-    expect(FIGHTS.map((f) => game.content.cases[fightId(f.n)]!.name)).toEqual(STORY_FIGHTS);
+    expect(STORY_FIGHTS.map((_, i) => game.content.cases[fightId(i + 1)]!.name)).toEqual(STORY_FIGHTS);
   });
 
   it("the fight that names a keeper's thing gives it: the Menders' Yard the menders' bucket, the Shield-bearer the shield", () => {
-    const gives = (name: string) => FIGHTS.find((f) => f.name === name)?.gives;
-    expect([gives("The Menders' Yard"), gives("The Shield-bearer")]).toEqual(["dew", "warmth"]);
+    const gives = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)?.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : []));
+    expect([gives("The Menders' Yard"), gives("The Shield-bearer")]).toEqual([[KIT.dew], [KIT.warmth]]);
   });
 
   /** The strings that carry a dropped word. */
@@ -240,14 +259,16 @@ describe("the probe pack", () => {
     for (const table of [c.cards, c.enemies, c.cases, c.leads, c.flags]) for (const key of Object.keys(table)) expect(key.startsWith(PREFIX)).toBe(true);
   });
 
-  it("holds the twenty kinds of section 3 and one junk card, the simulation's seventeen foes and twenty fights, and the starter", () => {
+  it("holds the twenty kinds of section 3 and one junk card, every act's foes and fights, the probe pack's twenty among them, and the starter", () => {
     const cards = Object.values(game.content.cards);
     expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(Object.keys(KINDS).map((k) => kindId(k as keyof typeof KINDS)).sort());
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
-    expect(FOE_KEYS).toHaveLength(17);
-    expect(Object.keys(game.content.cases)).toHaveLength(FIGHTS.length);
-    expect(FIGHTS.map((f) => f.n)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    // A4 (2026-12-18): the simulation's seventeen and thirteen new; twenty fights an act in the meadow, fifteen in the
+    // caves, twelve in the Old Country.
+    expect(FOE_KEYS).toHaveLength(30);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);
+    for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
   });
@@ -302,8 +323,8 @@ describe("the probe pack", () => {
 // T4 round 4 (T3 rounds 5 and 6 with LN92; synthesis 16.0 items 9 and 14, 16.2 promises 31, 33 and 34): the first
 // morning's seeds as data, the two growing spikes offered again, and the whole-run reading that waits on T5.
 
-/** What each road's scaler counts (types.ts `FeedKind` and `WORKED`): the Cairns, the drystone walls, the worked edges. */
-const ROAD_COUNT: Readonly<Record<Road, string>> = { cairn: "cairn", mason: "wall", edge: "worked" };
+/** What each road's scaler counts (types.ts `FeedKind` and `EDGES`): the Cairns, the drystone walls, the edges. */
+const ROAD_COUNT: Readonly<Record<Road, string>> = { cairn: "cairn", mason: "wall", edge: "edges" };
 
 /**
  * The rolls promise 33 reads on each difficulty: over a thousand, the count 16.0 item 14 names (LN92 (1) turned its

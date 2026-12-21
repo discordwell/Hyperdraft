@@ -3559,3 +3559,107 @@ sends refused).
   engine waits on a choice a game's screen cannot answer.
 - **Scry is common code for every game**: show the next X cards and let
   the player sort them, in core and in the shared client.
+
+### 5.69 The Beast's bosses become the Grey Man, O-5 and the Doorman; SCP-3125 is an optional story boss; elites are famous SCPs (2026-12-21)
+
+> Okay so I'd like some updates to the ending of Everybody Back In; we're
+> also going to need a codex graphics pass--too many of the enemies are
+> the generic monster guy (maybe that's being worked on).
+>
+> First, story and some endgame gameplay. The Act 3 boss should be the
+> Doorman (instead of the Porter, make him look like the Doorman from
+> Deadlock); he will unlock himself from his cage the turn after you lock
+> him in (initial fight is only the Doorman so there are no adds); his
+> second form becomes more shoggoth-like. has more health & is more
+> dangerous and summons enemies but once you lock him in a second time
+> that's it. When he first escapes he says "I am the key and guardian of
+> the gate. Past, present, future, all are one in me." and changes form.
+>
+> The final boss is SCP 3125; he's optional (you can choose whether or not
+> to enter the containment area). He's significantly harder than the
+> original Act 3 final boss.
+>
+> He also has an antimemetic field that makes you discard a card from your
+> hand at random when you play one (he's supposed to be tricky I don't
+> want him to be unbeatable especially if you've planned for it).
+>
+> And I'd like it to be a bit of a story boss; you'll have to change the
+> story around it. one thought was that the girl (name her Jean, BTW)
+> enters with you. Once you beat 3125 the first time, the antimemetic
+> field drops and there's a cutscene where Jean enters. Because 3125 is a
+> vast spider-like extradimensional being, one you put part of it in a
+> cage that's not the whole thing. Turn 1 (cutscene right after you end
+> turn and lock phase 1 of 3125 away): she gets to a computer and you see
+> "claude --dangerously-skip-permissions <the commands to start in
+> ultracode & fast mode>"
+> T2 "Big floofy Claude! My friend is fighting an extradimensional entity
+> whose essence is somehow antithetical..." You say "It doesn't like."
+> "And it sure doesn't subscribe."
+> your state is reset so you get a turn to prepare yourself. It shows a
+> portal; the tooltip says that "something will rip through the fabric of
+> reality next turn"
+> T3-7 are combat turns; you have to survive 5 turns with a spider entity
+> appearing at the beginning of each turn.
+> T3: on the terminal you see the claude code logo. Use one of the claude
+> action verbs. From the computer "Doing a workspace survey. Wow. I'm sure
+> glad I'm a next-token predictor and not you right now."
+> T4: "<another claude action verb onscreen> Investigating the formal
+> properties of 3125. Approximately 20% complete.
+> T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't
+> be alive right now. 40% complete
+> (end T5 cutscene Beast: "this thing is more scripted than a Dream
+> manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN
+> THE EVALS!"
+> T6: "<again, new action> "Running adversarial evals in parallel. 60%
+> complete"
+> T7: "<new action> "Completing Lean formalization. 80% complete."
+> On the same theme, I would like the Act 1 boss to be the Grey Man (also
+> from there is no anti-memetics division). The Grey Man also has the
+> anti-memetic field property, but weaker (you discard a card randomly for
+> every other card you play). He can behave similarly to the current boss;
+> the current Act 1 doesn't really have an identity IMO. The Act 2 boss is
+> still the site director but is renamed O-5
+>
+> The elites really should be famous/popular SCPs! Why am I fighting some
+> rando when I could be fighting SCP-173 or 682! Obviously these should
+> scale in power; you're probably not taking on 682 in Act 1!
+>
+>
+>
+> I want to make it so that, when SCPs break out of the cage, their attack
+> is attenuated by the # of bars (so they're breaking bars rather than
+> directly attacking you). When SCP 3125 is contained he doesn't attack
+> and he doesn't gain aggro.
+
+Said about 02:35 UTC, of Everybody Back In. His words whole are in
+`hd-scratch/owner/2026-12-21-beast-endgame-bosses-scps.md` on the Mac.
+Lines he gives in quotes are exact wording: they are kept as written,
+each marked in the code with a dated comment.
+
+- **Act 1's boss is the Grey Man** (There Is No Antimemetics Division).
+  He acts much as the Counting Man does now, with a weaker antimemetic
+  field: every second card played discards a card from the hand at
+  random.
+- **Act 2's boss stays the site director, renamed O-5.**
+- **Act 3's boss is the Doorman**, who takes the Porter's place and
+  looks like the Doorman of Deadlock. He fights alone. The turn after
+  he is locked in he unlocks himself, says his line and changes to a
+  shoggoth-like second form with more health, more danger and summoned
+  things. The second lock ends the fight.
+- **SCP-3125 is the final boss and is optional**: the player chooses
+  whether to enter the containment area. It is much harder than the
+  old last fight. Its antimemetic field discards a card at random each
+  time a card is played: tricky, and beatable by a deck built for it.
+  Contained, it does not attack and gains no aggro.
+- **3125 is a story boss.** The girl is named Jean and enters with him.
+  Locking its first part away drops the field; Jean reaches a computer
+  and starts Claude; his state is reset for one turn to prepare beside
+  a portal; then he survives five turns, a spider entity arriving at
+  the start of each, while the terminal counts 20, 40, 60, 80 percent
+  in the lines he wrote.
+- **Elites are famous SCPs**, scaled by act (173 early, 682 late).
+- **A thing breaking out of the cage breaks bars**: its attack is cut
+  by the number of bars, so it does not strike him directly.
+- **A Codex graphics pass**: too many enemies are the generic monster.
+  Part answered already: the build hosted this hour gives every enemy
+  a 3D figure of its own. The new bosses and elites need theirs.

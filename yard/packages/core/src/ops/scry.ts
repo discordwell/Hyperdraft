@@ -11,6 +11,9 @@ import { staticTotal } from "../engine/triggers.ts";
 import { evalAmount } from "../engine/interpreter.ts";
 import { quantity, words } from "../text/grammar.ts";
 
+// The owner, 2026-12-20: scry is shared by many deckbuilders; common code shows the next X cards and lets you sort them.
+// This op and its one pending choice (`scryPlace`, engine/scry.ts) are that code for every game on the chassis; the
+// shell draws its screen (packages/shell/src/ui/Sort.tsx), and the text game and the sim's players answer it.
 export const scry: OpModule<"scry"> = {
   execute(op, ctx, es) {
     beginScry(es, evalAmount(es, op.n, ctx));

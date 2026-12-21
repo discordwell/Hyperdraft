@@ -111,3 +111,30 @@ describe("the wiki's simulated fights", () => {
     expect(() => simulateFights(game, 5)).not.toThrow();
   });
 });
+
+// beast W1: the manual's first line gave the Beast "70 nerve left" and "20 gold", a thing's health word and the first
+// game's money, where its words name the hero's health "health" and its money "prize money".
+describe("the manual's start, in the game's words", () => {
+  it("gives the hero's health and the money by the game's words for them", () => {
+    const words = { ...keep.words, heroHealth: "health", health: "nerve left", money: "prize money" };
+    const built = buildWiki(packWiki({ title: "The Cairn", game: { ...keep, words } }, { differ: DIFFER }), { seeds: 4 });
+    const start = built.files.get("manual.md")!.split("\n").find((l) => l.includes("You start with"))!;
+    const eco = keep.content.economy;
+    expect(start).toContain(`${eco.maxHp} health (also your maximum), ${eco.startGold} prize money and`);
+    // A foe's tile gives its health by the foe's word; a fight's pay gives the money and the hero's heal by theirs.
+    const pages = [...built.files].filter(([p]) => p.endsWith(".html")).map(([, html]) => visibleText(html)).join("\n");
+    expect(pages).not.toMatch(/\d HP\b|\d gold\b|heal \d+ nerve left/);
+    expect(pages).toMatch(/· \d+ nerve left/);
+    expect(pages).toMatch(/\d+ prize money; heal \d+ health/);
+  }, 120_000);
+});
+
+// beast W1: a game whose modules mark no rule as one of the order of play got an "Order of play" page with nothing on
+// it, linked from the rules page.
+describe("the order of play", () => {
+  it("is neither built nor linked for a game with no rule of the order of play", () => {
+    const built = buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 });
+    expect(built.files.has("order.html")).toBe(false);
+    for (const [p, html] of built.files) if (p.endsWith(".html")) expect(html, p).not.toContain("order.html");
+  }, 120_000);
+});
