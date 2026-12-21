@@ -255,26 +255,25 @@
       "follow": null
     },
     "T5": {
-      "status": "gating",
-      "round": 7,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "status": "ready",
+      "round": 8,
+      "part": 0,
+      "role": "fix",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Walking Cathedral (act 1, elite) in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns. No play wins it from there: Hands, which the player raised every turn (to 1), was back where it started by the next turn, 3 times: every turn undoes his work. The board where it was left: Act 1, day 8 (hard). Health 24/70, coin 87, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 101/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Bail Out #12 (1): Gain 11 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Brace+ #6\n  3. play Ollie 180 #4\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 14.)",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_9a1a5be6-370",
-      "started": "2026-12-20T17:25:47.076Z",
-      "progress": "2026-12-21T03:27:33.264Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T10:02:27.328Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -283,9 +282,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T17:25:47.076Z",
         "cost": null,
-        "read": null
+        "read": 7
       },
       "listed": {
         "bands": [],
@@ -410,6 +409,68 @@
                 "made": 9,
                 "stood": 0,
                 "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 7,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 190,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
               },
               {
                 "lab": "fight-ends",
