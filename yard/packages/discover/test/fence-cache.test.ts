@@ -124,13 +124,14 @@ describe("a tool's pool on a warm cache", () => {
     work.catch(() => {});
     let p: Progress | null = null;
     const t0 = Date.now();
-    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start.
-    while (Date.now() - t0 < 60_000) {
+    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start. The plant starts
+    // once the machine has a worker slot free: with all four held elsewhere, 60 s ended before it did (2026-12-21).
+    while (Date.now() - t0 < 540_000) {
       await sleep(250);
       if (!existsSync(file)) continue;
       p = read(file);
       const running = p.running.find((r) => r.arm === "planted");
-      if (running !== undefined && running.seconds > 3) break;
+      if (p.state !== "running" || (running !== undefined && running.seconds > 3)) break;
     }
     await pool.close();
     expect(p).not.toBeNull();
