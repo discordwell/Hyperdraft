@@ -327,7 +327,8 @@ describe("P-neutral: the neutral cards", () => {
       // block to its right empty; what is used up says so first.
       "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
       "If the block to its right is empty, the first card past the empty blocks fires twice, a tier higher for each of them. Width 2.",
-      "After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Width 1.",
+      // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
+      `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
       "After this Work, the first 2 cards left in your hand stay there for next turn. Width 1.",
       "Draw 2 cards more next turn. Width 1.",
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
