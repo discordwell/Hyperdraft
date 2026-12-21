@@ -1546,17 +1546,17 @@
       }
     },
     "W1": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "open items name what is not there: Frames with no final stay empty (120 of 123 cards, every trophy, 37 of 42 things), and wiki.pages still passes a frame with no source. Also, in a checkout without the LFS art pulled, even the 25 filled finals drop to the drawn ground. (names band wiki.pages, which is not a band check at this stage); The credits page shows the client's CC BY-SA 3.0 setting line beside the wiki's 4.0 Licence part. (names band page.credits-shown, which is not a band check at this stage)",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (23.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (47.6 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (112.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL art check tests (293.4 s): Test Files 1 failed | 6 passed (7); Tests 79 passed | 20 skipped (99) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/W1.pnpm-game.log))",
       "work": [
         "look-fix"
       ],
-      "run": "wf_f17abdbb-590",
-      "started": "2026-12-20T22:01:18.183Z",
-      "progress": "2026-12-20T22:01:18.183Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T23:55:49.365Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1564,7 +1564,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1583,7 +1583,8 @@
         "pictures": [],
         "advisories": []
       },
-      "follow": null
+      "follow": null,
+      "carried": []
     },
     "J1": {
       "status": "pending",
