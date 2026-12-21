@@ -917,18 +917,18 @@
       ]
     },
     "A5": {
-      "status": "running",
+      "status": "ready",
       "round": 2,
-      "part": 0,
+      "part": 1,
       "role": "get-good",
       "why": "the certificate fails: content.fire-census fail",
       "work": [
         "job",
         "solo"
       ],
-      "run": "job",
+      "run": null,
       "started": "2026-12-21T05:40:19.346Z",
-      "progress": "2026-12-21T05:40:19.346Z",
+      "progress": "2026-12-21T07:20:31.233Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1241,16 +1241,16 @@
     "W1": {
       "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "solo",
         "look-fix"
       ],
-      "run": "wf_0c77f442-a92",
+      "run": "wf_eb7ad7cc-d06",
       "started": "2026-12-21T05:41:02.044Z",
-      "progress": "2026-12-21T05:41:02.044Z",
+      "progress": "2026-12-21T06:56:53.273Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
