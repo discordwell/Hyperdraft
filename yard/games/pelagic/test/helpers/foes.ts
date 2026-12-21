@@ -1,4 +1,4 @@
-// Test foes for the hunt (T4 unit fall-hunt, 2026-12-19): one foe for each of the hunt's events (Eat, Grow, Guard, a
+// Test foes for the hunt (T4 unit fall-hunt, 2026-12-19): one foe for each of the hunt's events (Eat, Grow, Wait, a
 // Call) and for each hit word (Through, Beckon, Gape, At glow), a dark hunter, and a wall of six kin, each in a fight of
 // its own, joined to a game the tests already play (the fall-play unit's fixture until the pack lands). The foes are
 // data in the fall's shapes (`FallFoe` on `mech.fall`), built as the pack's are, so `foesCheck` reads them as it reads
@@ -25,7 +25,7 @@ export const strike = (n: number, ...flags: HitFlag[]): ActionDef => ({
 const fallOp = (ev: FoeEv, n: number): Op => ({ op: "mech", id: FALL, ev, n });
 export const eat = (n: number): ActionDef => ({ id: actionId(contentKey("eat", n)), name: "Eat", effect: [fallOp("eat", n)] });
 export const grow = (n: number): ActionDef => ({ id: actionId(contentKey("grow", n)), name: "Grow", effect: [fallOp("grow", n)] });
-export const guard: ActionDef = { id: actionId("guard"), name: "Guard", effect: [fallOp("guard", 0)] };
+export const wait: ActionDef = { id: actionId("wait"), name: "Wait", effect: [fallOp("wait", 0)] };
 export const call = (kin: string): ActionDef => ({ id: actionId("call"), name: "Call", effect: [{ op: "summon", enemy: enemyId(testKey(kin)), count: 1, upTo: 6 }] });
 
 /** A foe whose moves come round in the order given. */
@@ -63,10 +63,10 @@ export const FOES = {
   caller: foe("caller", "Test Caller", 20, hunter(2), [call("small"), strike(2)]),
   /** A small kin that strikes 1 and eats 2 by turns: a kin's bites grow it +1/+1. */
   small: foe("small", "Test Small", 2, kin(1), [eat(2), strike(1)]),
-  /** A kin that shows Guard, then strikes 1. */
-  guarder: foe("guarder", "Test Guarder", 3, kin(1), [guard, strike(1)]),
-  /** A kin that shows Guard every turn: a wall stone. */
-  stone: foe("stone", "Test Stone", 3, kin(1), [guard]),
+  /** A 1/3 kin that waits, then strikes: untapped in her second turn, tapped in her third. */
+  waiter: foe("waiter", "Test Waiter", 3, kin(1), [wait, strike(1)]),
+  /** A 1/3 kin that waits every turn, so it is never tapped: a wall stone. */
+  stone: foe("stone", "Test Stone", 3, kin(1), [wait]),
   through: foe("through", "Test Through", 20, hunter(4), [strike(4, "through")]),
   beckon: foe("beckon", "Test Beckon", 20, hunter(3), [strike(3, "beckon")]),
   gape: foe("gape", "Test Gape", 20, hunter(4), [strike(4, "gape")]),
@@ -107,14 +107,14 @@ export const HUNTS: readonly CaseDef[] = [
   hunt("eats", FOES.eater, [FOES.small], 6),
   hunt("grows", FOES.grower),
   hunt("calls", FOES.caller),
-  hunt("guards", FOES.through, [FOES.guarder]),
+  hunt("waits", FOES.through, [FOES.waiter]),
   hunt("through", FOES.through),
   hunt("beckon", FOES.beckon),
   hunt("gape", FOES.gape),
   hunt("at-glow", FOES.atGlow),
   hunt("dark", FOES.dark),
   // Promise 25's states, each as the hunt drives the floor into it: a wall of six kin that block every striker (each
-  // shows Guard) before a hunter that strikes 2; a full fall under a hunter's Eat; a hunter alone.
+  // waits, so none is ever tapped) before a hunter that strikes 2; a full fall under a hunter's Eat; a hunter alone.
   hunt("wall", FOES.plain, Array.from({ length: 6 }, () => FOES.stone)),
   hunt("full-fall", FOES.bigEater, [], 10),
   hunt("alone", FOES.heavy),

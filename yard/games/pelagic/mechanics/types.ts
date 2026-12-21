@@ -193,21 +193,22 @@ export type KeepsakeData = { readonly [FALL]: KeepsakeRule } | { readonly [INK]:
 export type { Family };
 
 /**
- * A foe's own: the hunter (its health is the hunt's life; `fellToWin` names it) or a kin. A kin's printed `power` is
- * what it deals a striker it blocks and a guard it strikes; its toughness is its health. `stings`: it deals that much
- * more back when it blocks. `dark`: its strike shows no number until the floor glows (promise 24). `rich`: it leaves
- * that much more when it dies.
+ * A foe's own: the hunter (the other player: its health is the hunt's life; `fellToWin` names it) or a kin, a creature.
+ * A kin's printed `power` is what it deals on the attack and on the block alike, and its toughness is its health
+ * (2026-12-21, the owner: "let's just do everything with power & toughness, full MTG!"). `stings`: any damage it deals
+ * a follower kills it, on the attack and on the block. `dark`: its strike shows no number until the floor glows
+ * (promise 24). `rich`: it leaves that much more when it dies.
  */
-export type FallFoe = { readonly role: "hunter" | "kin"; readonly family: Family; readonly power: number; readonly stings?: number; readonly dark?: true; readonly rich?: number };
+export type FallFoe = { readonly role: "hunter" | "kin"; readonly family: Family; readonly power: number; readonly stings?: true; readonly dark?: true; readonly rich?: number };
 
 /**
  * A foe's word to the fall, in its intent: `{ op: "mech", id: "fall", ev, n }` (core MechOp; the fall's `enemyOp`).
- * `eat`: takes up to `n` from the fall in the hunt's turn; `grow`: the hunter's Grown rises by `n`; `guard`: this kin
- * steps in front of the biggest striker this round. A Call is core's `summon` (at most six stand); a strike is core's
+ * `eat`: takes up to `n` from the fall in the hunt's turn; `grow`: the hunter's Grown rises by `n`; `wait`: this kin does
+ * nothing in the hunt's turn, so it stands untapped in her next one and may block there. A Call is core's `summon` (at most six stand); a strike is core's
  * `attack` with its hit words (`HitFlag`).
  */
-export type FoeEv = "eat" | "grow" | "guard";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "guard"];
+export type FoeEv = "eat" | "grow" | "wait";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait"];
 
 /** The words on a foe's strike (core AttackOp `flags`), which the fall's `beforeBlock` reads; Twice is core's `times: 2`. */
 export type HitFlag = "through" | "beckon" | "gape" | "atGlow";
@@ -233,7 +234,8 @@ export type Follower = {
   /** The order it joined in this fight: eaters eat in it, and a tie of size goes to the first. */
   readonly joined: number;
   isNew: boolean;
-  rested: boolean;
+  /** It struck, ate or tended this turn, so it cannot guard in the hunt's turn; untapped as her next turn starts. */
+  tapped: boolean;
   /** Bites eaten this fight: each +1/+1 till the fight ends (+2/+2 for a Gulp follower under the Pelican Eel). */
   bites: number;
   /** Damage on it this round; worn off as her next turn starts (promise 11). */
@@ -269,6 +271,11 @@ export type FallState = {
   inkLine: number;
   /** Grown on each foe, by uid: what it ate this fight, and for the hunter its Grow too (14.4 `grown`). */
   grown: Record<string, number>;
+  /**
+   * The kin that struck or ate in the hunt's last turn, by uid: tapped, so they cannot block in her turn. They untap as
+   * the hunt's next turn begins (2026-12-21, the owner: "just do it the Magic way!").
+   */
+  tapped: number[];
   glowing: boolean;
   glowNext: boolean;
   /** Away: the next hit that reaches her this round is stopped (Jet Away). */
@@ -360,8 +367,13 @@ export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "t", "w"];
 export type StrikeRef = "h" | number;
 export type Order = { readonly follower: number; readonly kind: OrderKind; readonly guards?: StrikeRef };
 
-/** A kin's block (promise 9): the kin, by its uid, stands before the striker, by its follower id. */
-export type KinBlock = { readonly kin: number; readonly striker: number };
+/**
+ * Why a kin blocks a striker, in the order it looks for a block (round.ts `blocksNow`): it `kills` the striker and lives;
+ * it `lives` through the strike; it `trades`, both dying; or it `saves` the hunter from strikes that would fell it.
+ */
+export type BlockWhy = "kills" | "lives" | "trades" | "saves";
+/** A kin's block (promise 9): the kin, by its uid, stands before the striker, by its follower id, and why. */
+export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
 
 /** `<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink` and `;spend:<uid>.<uid>`, in that order. */
 export type FallPayload = { readonly orders: readonly Order[]; readonly ink: boolean; readonly spend: readonly number[] };

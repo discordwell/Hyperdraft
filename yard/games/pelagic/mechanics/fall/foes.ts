@@ -1,6 +1,6 @@
 // The hunt (T4 unit fall-hunt; the architect's headers, 2026-12-19; 3.3, 10, promises 8, 10, 24, 25). A hunter and its
 // kin are chassis foes whose intents are core ops: a strike is `attack` with its hit words (`HitFlag` in `flags`), a
-// Call is `summon` (six stand at most), and Eat, Grow and Guard are `{ op: "mech", id: "fall", ev, n }` (`FoeEv`). The
+// Call is `summon` (six stand at most), and Eat, Grow and Wait are `{ op: "mech", id: "fall", ev, n }` (`FoeEv`). The
 // hunt eats after her (promise 8): a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite (F4 `hunter-feed`'s
 // other arm heals it); nothing else heals. Grown is also a chassis `hitBonus` status on the foe (the pack's
 // statuses.ts), so the strike an intent shows is the strike that comes. An Eat over an empty fall is skipped as the
@@ -12,11 +12,11 @@
 import type { ActionDef, ActionId, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import { actionDef, caseSlots, changeStacks, emitMech, enemyByUid, enemyDef, healEnemy, opsIn, patternOf, showEnemyIntent } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
-import { inkedNow } from "../state.ts";
+import { fallOf, inkedNow } from "../state.ts";
 import type { FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
-import { sinkTheDead, takeOut, theHunter } from "./floor.ts";
+import { foePowerOf, sinkTheDead, takeOut, tapKin, theHunter } from "./floor.ts";
 import { rivalIntents } from "./rival.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -39,7 +39,7 @@ const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.
 /** A foe's name as the narration says it. */
 const nameOf = (es: EncSim, e: EnemyState): string => e.cast ?? enemyDef(es.game.content, e.enemy).name;
 
-// ---- the hunt's ops: Eat, Grow, Guard ----------------------------------------------------------------------------------
+// ---- the hunt's ops: Eat, Grow, Wait -----------------------------------------------------------------------------------
 
 /** How many times over the hunt's Eats take: Hollow Stone's cost under F14's built arm (8.3), else once. */
 function eatTimes(es: EncSim): number {
@@ -88,26 +88,29 @@ export function huntGrows(es: EncSim, s: FallState, n: number): void {
 
 const isFoeEv = (ev: string): ev is FoeEv => (FOE_EVS as readonly string[]).includes(ev);
 
-/** The module's `enemyOp`: Eat, Grow and Guard, and their words in an intent ("eats up to 2"). */
+/** The module's `enemyOp`: Eat, Grow and Wait, and their words in an intent ("eats up to 2"). */
 export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
   apply: (es, s, ev, n, by) => {
     if (!isFoeEv(ev)) throw new Error(`the fall takes no foe's ${ev}: ${FOE_EVS.join(", ")}`);
     sinkTheDead(es, s);
     if (es.enc.outcome !== null) return;
     if (ev === "eat") {
-      if (by !== null) huntEats(es, s, n, by);
+      if (by === null) return;
+      // Going to eat is its act of the turn, whatever is left to eat: a kin is tapped for it, as an eater of hers is.
+      tapKin(es, s, by);
+      huntEats(es, s, n, by);
       return;
     }
     if (ev === "grow") {
       huntGrows(es, s, n);
       return;
     }
-    // A Guard was the kin's block in her turn (3.3, read by `kinBlocks` from the shown intent); its own turn does nothing.
+    // A Wait does nothing, so the kin stays untapped and may block in her next turn (round.ts `blocksNow`).
   },
   text: (ev, n) => {
     if (ev === "eat") return `eats up to ${n} from the fall`;
     if (ev === "grow") return `its strikes grow by ${n}`;
-    if (ev === "guard") return "steps in front of your biggest striker";
+    if (ev === "wait") return "stays back, so it can block in your next turn";
     throw new Error(`the fall words no foe's ${ev}`);
   },
 };
@@ -128,6 +131,15 @@ export function fallHitWords(game: Game, flag: string, at?: { readonly es: EncSi
     if (s !== undefined && !s.glowing) return `${HIT_WORD.atGlow}: misses unless the floor glows`;
   }
   return HIT_WORD[flag];
+}
+
+/** The module's `foeBody`: a kin's power and toughness, printed or as they stand (its damage off its toughness); null for the hunter, which has a life total. */
+export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }): string | null {
+  const foe = foeOf(game, enemy);
+  if (foe === null || foe.role !== "kin") return null;
+  const e = now === undefined ? null : enemyByUid(now.es, now.uid);
+  const s = now === undefined ? null : fallOf(now.es);
+  return e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${foePowerOf(now!.es, s, e)}/${e.hp}`;
 }
 
 /** The module's `intentHidden`: a dark foe's strike while the floor is not Glowing (promise 24); nothing else. */
@@ -235,10 +247,10 @@ export function foesCheck(game: Game): readonly MechFault[] {
         if (op.op === "attack") {
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
         } else if (op.op === "mech" && op.id === FALL) {
-          if (!isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} asks the fall to ${op.ev}: a foe Eats, Grows or Guards`));
-          else if (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < (op.ev === "guard" ? 0 : 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number${op.ev === "guard" ? "" : " from 1"}`));
+          if (!isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} asks the fall to ${op.ev}: a foe Eats, Grows or Waits`));
+          else if (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < (op.ev === "wait" ? 0 : 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number${op.ev === "wait" ? "" : " from 1"}`));
           else if (op.ev === "grow" && foe.role !== "hunter") out.push(fault("fall.foe-op", path, `${e.name} is a kin and Grows: only a hunter Grows`));
-          else if (op.ev === "guard" && foe.role !== "kin") out.push(fault("fall.foe-op", path, `${e.name} is a hunter and Guards: only a kin Guards`));
+          else if (op.ev === "wait" && foe.role !== "kin") out.push(fault("fall.foe-op", path, `${e.name} is a hunter and Waits: only a kin Waits`));
         } else if (op.op === "summon") {
           if (foes.get(op.enemy)?.role !== "kin") out.push(fault("fall.call", path, `${e.name}'s ${a.name} calls ${op.enemy}, which is no kin: a Call brings one kin`));
           if (op.upTo === null || op.upTo > floor) out.push(fault("fall.call", path, `${e.name}'s ${a.name} calls with no limit of ${floor} standing`));

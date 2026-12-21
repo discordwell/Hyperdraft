@@ -22,7 +22,7 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardHead, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardHead, mechCardText, mechComing, mechFellToWin, mechFoeBody, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -185,6 +185,8 @@ export type EnemyView = {
   readonly hp: number;
   readonly maxHp: number;
   readonly block: number;
+  /** Its body in the game's words, where health does not say it ("1/5": mechanic.ts `foeBody`). Absent: health says it. */
+  readonly body?: string;
   readonly statuses: Statuses;
   /**
    * Its move (rule 47). For one `justIn`, its move in the enemy turn after the coming one, with the numbers that turn
@@ -1127,7 +1129,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
+    const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

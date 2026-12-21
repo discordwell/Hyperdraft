@@ -13,7 +13,7 @@ import { fallAimable, fallCanPlay, fallCardOp } from "./cardop.ts";
 import { fallCounts } from "./counts.ts";
 import { fallCheck } from "./data.ts";
 import { fallStanding } from "./floor.ts";
-import { fallComing, fallEnemyOp, fallFellToWin, fallHitWords, fallIntentHidden, foesCheck } from "./foes.ts";
+import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallHitWords, fallIntentHidden, foesCheck } from "./foes.ts";
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw } from "./hand.ts";
 import { FALL_CAUSE, fallAmountNow, fallNarrate, fallObserve, fallTell } from "./observe.ts";
@@ -60,6 +60,8 @@ export const fall: Mechanic<FallState, FallRun> = {
   // A follower joins new on turn 1 and strikes from turn 2 (LN2067); the stress is named, the window late.
   measures: { stress: "named", baseWindow: "late", strikesFrom: 2 },
   hitWords: fallHitWords,
+  // A kin is its power and toughness; the hunter is the other player, a life total.
+  foeBody: fallFoeBody,
   endTurn: fallEndTurn,
   beforeBlock: fallBeforeBlock,
   afterHit: fallAfterHit,

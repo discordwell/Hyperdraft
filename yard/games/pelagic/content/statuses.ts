@@ -1,6 +1,6 @@
 // Pelagic's statuses (T4 unit pack, round 1, 2026-12-19; docs/yard/pelagic/mechanic/synthesis.md 8.4): the eight a
 // fight's screen shows, each applied and read. Five stand on a chassis unit (Maren, a foe) and are the pack's status
-// table (`Game.statuses`); New, Rested and Glowing stand on what the fall keeps itself (a follower, the floor) and are
+// table (`Game.statuses`); New, Tapped and Glowing stand on what the fall keeps itself (a follower, a kin, the floor) and are
 // the fall's own view of its state (mechanics/fall/observe.ts), never a chassis status.
 //
 // Each of the five takes a behaviour from core's list only so the chassis can carry its stacks. Grown is
@@ -40,7 +40,7 @@ export const STATUSES: StatusTable = [
 /** The eight of 8.4 (content/keys.ts `STATUSES_SHOWN`), each with where it stands. */
 export const SHOWN: Readonly<Record<(typeof STATUSES_SHOWN)[number], ShownOn>> = {
   new: "fall",
-  rested: "fall",
+  tapped: "fall",
   grown: "chassis",
   dazzled: "chassis",
   grabbed: "chassis",

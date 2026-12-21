@@ -114,9 +114,9 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       const s = scene(HUNT.alone, DECK);
       return { s: withFall(game, s, (f, es) => setCount(es, f, "grown", 2, hunterOf(s))), key: "endTurn:", shows: "costs at foes" };
     },
-    // A stone kin Grown 2 blocks a fry that ate 2 (3/3) and lives; taken away, the stone it was dies to the fry.
+    // A stone kin Grown 2 blocks a fry that ate 2 and is hurt (3/1) and lives; taken away, the stone it was trades with it.
     () => {
-      const s = scene(testKey("wall"), DECK, (f, es) => void ready(es, f, "fry", 2));
+      const s = scene(testKey("wall"), DECK, (f, es) => void (ready(es, f, "fry", 2).damage = 2));
       const stone = read(game, s).enc.enemies[1]!.uid as number;
       return { s: withFall(game, s, (f, es) => setCount(es, f, "grown", 2, stone)), key: "endTurn:1:s", shows: "keeps at turn-end" };
     },

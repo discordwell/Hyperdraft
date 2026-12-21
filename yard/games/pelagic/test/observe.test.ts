@@ -27,8 +27,8 @@ const DECK = ["source-drift", "rockfish"];
 const MAKERS = ["source-heat", "source-heat", "source-drift", "source-drift", "settle", "spout", "vent-shrimp", "glass-shrimp", "vent-keeper", "grouper", "rockfish", "hot-plume"];
 
 /** The view's fields and a follower's: what the graphics lane draws, no more and no fewer. */
-const VIEW_KEYS = ["away", "blocks", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "rivalSources", "sources"];
-const FOLLOWER_KEYS = ["bites", "card", "damage", "guards", "id", "isNew", "kind", "name", "now", "order", "place", "printed", "pump", "rested", "row", "tier"];
+const VIEW_KEYS = ["away", "blocks", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kin", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "rivalSources", "sources"];
+const FOLLOWER_KEYS = ["bites", "card", "damage", "guards", "id", "isNew", "kind", "name", "now", "order", "place", "plate", "printed", "pump", "row", "tapped", "tier"];
 
 const fallIn = (s: GameState): FallState => fallOf(read(game, s))!;
 const viewIn = (s: GameState): FallView => (observe(game, s).screen as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[FALL] as FallView;
@@ -43,7 +43,7 @@ function ready(es: EncSim, f: FallState, kind: string, bites = 0): Follower {
 
 /**
  * The hunter and two kin; her floor a Rockfish that ate 2, a Glass Shrimp with 1 damage, a fry and a new Moray; a Drift/Heat
- * seam ready and a Glow/Heat seam rested; the pool 1 Glow, 2 Heat and 1 of any colour; a fall of 3 with 1 put down this
+ * seam ready and a Glow/Heat seam spent; the pool 1 Glow, 2 Heat and 1 of any colour; a fall of 3 with 1 put down this
  * turn; the first kin Grown 1.
  */
 const TABLE = withFall(game, deal(game, HUNT.pack, DECK, { hp: 60 }), (f, es) => {
@@ -107,7 +107,9 @@ describe("FallView: the screen's contract with the graphics lane", () => {
       expect([x.order, x.guards], x.name).toEqual([o?.kind ?? null, o?.guards ?? null]);
     }
     const blocks = kinBlocks(es, f, p.orders);
-    expect(v.blocks.map((b) => ({ kin: b.kin, striker: b.striker }))).toEqual(blocks);
+    expect(v.blocks.map((b) => ({ kin: b.kin, striker: b.striker, why: b.why }))).toEqual(blocks);
+    // Each kin says the same block on itself, and whether it can block at all.
+    for (const k of v.kin) expect(k.blocks, k.name).toEqual(blocks.filter((b) => b.kin === k.uid).map(({ striker, why }) => ({ striker, why }))[0] ?? null);
     for (const b of v.blocks) expect([b.kinName, b.strikerName]).toEqual(["Fixture Kin", followerName(game, f.followers.find((x) => x.id === b.striker)!)]);
     // Every order of every listed end shows its blocks the same way.
     for (const payload of fallEndTurn.menu(es)) {
@@ -150,10 +152,10 @@ describe("FallView: the screen's contract with the graphics lane", () => {
 describe("the text game's lines", () => {
   const view: FallView = {
     followers: [
-      { id: 1, kind: "rockfish", name: "Rockfish", card: 7, tier: 0, printed: { power: 2, toughness: 2 }, now: { power: 4, toughness: 4 }, bites: 2, pump: { power: 0, toughness: 0 }, damage: 1, isNew: false, rested: false, order: "s", guards: null, row: 0, place: 0 },
-      { id: 2, kind: "fry", name: "Fry", card: null, tier: 0, printed: { power: 1, toughness: 1 }, now: { power: 1, toughness: 1 }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: false, rested: false, order: "g", guards: "h", row: 0, place: 1 },
-      { id: 3, kind: "moray", name: "Moray", card: 8, tier: 0, printed: { power: 3, toughness: 2 }, now: { power: 3, toughness: 2 }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: true, rested: false, order: null, guards: null, row: 0, place: 2 },
-      { id: 4, kind: "vent_shrimp", name: "Vent Shrimp", card: 9, tier: 0, printed: { power: 1, toughness: 2 }, now: { power: 1, toughness: 2 }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: false, rested: true, order: "w", guards: null, row: 1, place: 0 },
+      { id: 1, kind: "rockfish", name: "Rockfish", card: 7, tier: 0, printed: { power: 2, toughness: 2 }, now: { power: 4, toughness: 4 }, plate: { power: 4, toughness: 3, powerIs: "more", toughnessIs: "less" }, bites: 2, pump: { power: 0, toughness: 0 }, damage: 1, isNew: false, tapped: false, order: "s", guards: null, row: 0, place: 0 },
+      { id: 2, kind: "fry", name: "Fry", card: null, tier: 0, printed: { power: 1, toughness: 1 }, now: { power: 1, toughness: 1 }, plate: { power: 1, toughness: 1, powerIs: "printed", toughnessIs: "printed" }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: false, tapped: false, order: "g", guards: "h", row: 0, place: 1 },
+      { id: 3, kind: "moray", name: "Moray", card: 8, tier: 0, printed: { power: 3, toughness: 2 }, now: { power: 3, toughness: 2 }, plate: { power: 3, toughness: 2, powerIs: "printed", toughnessIs: "printed" }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: true, tapped: false, order: null, guards: null, row: 0, place: 2 },
+      { id: 4, kind: "vent_shrimp", name: "Vent Shrimp", card: 9, tier: 0, printed: { power: 1, toughness: 2 }, now: { power: 1, toughness: 2 }, plate: { power: 1, toughness: 2, powerIs: "printed", toughnessIs: "printed" }, bites: 0, pump: { power: 0, toughness: 0 }, damage: 0, isNew: false, tapped: true, order: "w", guards: null, row: 1, place: 0 },
     ],
     floor: 6,
     sources: [
@@ -168,7 +170,12 @@ describe("the text game's lines", () => {
     glowNext: true,
     away: true,
     handLimit: 7,
-    blocks: [{ kin: 5, striker: 1, kinName: "Squid", strikerName: "Rockfish" }],
+    blocks: [{ kin: 5, striker: 1, why: "trades", kinName: "Squid", strikerName: "Rockfish" }],
+    kin: [
+      { uid: 5, name: "Squid", printed: { power: 2, toughness: 2 }, now: { power: 4, toughness: 4 }, plate: { power: 4, toughness: 3, powerIs: "more", toughnessIs: "less" }, bites: 2, damage: 1, tapped: false, canBlock: true, stings: false, blocks: { striker: 1, why: "trades" } },
+      { uid: 6, name: "Thread", printed: { power: 1, toughness: 3 }, now: { power: 1, toughness: 3 }, plate: { power: 1, toughness: 3, powerIs: "printed", toughnessIs: "printed" }, bites: 0, damage: 0, tapped: true, canBlock: false, stings: true, blocks: null },
+      { uid: 7, name: "Isopod", printed: { power: 1, toughness: 5 }, now: { power: 1, toughness: 5 }, plate: { power: 1, toughness: 5, powerIs: "printed", toughnessIs: "printed" }, bites: 0, damage: 0, tapped: false, canBlock: true, stings: false, blocks: null },
+    ],
     grown: {},
     proposed: "1:s,2:g>h",
     kitWaiting: ["Bosun"],
@@ -181,13 +188,15 @@ describe("the text game's lines", () => {
     expect(fallNarrate(view as never, wordsOf(game))).toEqual([
       "The fall: 3 (1 put down by you this turn).",
       "Mana: 2 Glow, 1 Heat, 1 of any colour, 1 from a seam.",
-      "Sources: Drift/Heat, Glow (rested).",
+      "Sources: Drift/Heat, Glow (spent).",
       "Your floor, 4 of 6:",
-      "  1. Rockfish 4/4 (ate 2, 1 damage, strikes)",
+      "  1. Rockfish 4/3 (ate 2, 1 damage, strikes)",
       "  2. Fry 1/1 (guards the hunter's strike)",
       "  3. Moray 3/2 (new)",
-      "  4. Vent Shrimp 1/2 (rested)",
-      "Squid will block Rockfish (1).",
+      "  4. Vent Shrimp 1/2 (tapped)",
+      "Squid #5 4/3: will block Rockfish 1: both die, 1 damage.",
+      "Thread #6 1/3: tapped, cannot block.",
+      "Isopod #7 1/5: untapped, can block.",
       "Your floor glows next round.",
       "Away: the next hit on you this round is stopped.",
       "Hand limit: 7.",
@@ -196,7 +205,7 @@ describe("the text game's lines", () => {
       "The hunter's hand: Strike 5, Eat 3.",
       "The hunter's sources: 2.",
     ]);
-    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null, rivalSources: null };
+    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], kin: [], glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null, rivalSources: null };
     expect(fallNarrate(empty as never, wordsOf(game))).toEqual(["The fall: 3.", "Mana: none.", "Your floor, 0 of 6: empty.", "Hand limit: 7."]);
   });
 

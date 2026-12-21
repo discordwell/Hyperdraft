@@ -131,6 +131,18 @@ export function kinBySize(es: EncSim, s: FallState): readonly EnemyState[] {
     .map(({ e }) => e);
 }
 
+/** A kin struck or went to eat in the hunt's turn: it is tapped until the hunt's next turn begins. The hunter never taps. */
+export function tapKin(es: EncSim, s: FallState, uid: EnemyUid): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e !== undefined && foeOf(es.game, e.enemy)?.role === "kin" && !s.tapped.includes(uid as number)) s.tapped.push(uid as number);
+}
+
+/** Whether a kin may block in her turn now: it is untapped, and neither Dazzled nor Grabbed. */
+export function canBlock(s: FallState, e: EnemyState): boolean {
+  const has = (status: string): boolean => ((e.statuses as Readonly<Record<string, number>>)[status] ?? 0) > 0;
+  return e.hp > 0 && !s.tapped.includes(e.uid as number) && !has(STATUS.dazzled) && !has(STATUS.grabbed);
+}
+
 /** The hunter standing, or null once it has fallen. */
 export function theHunter(es: EncSim): EnemyUid | null {
   return es.enc.enemies.find((e) => e.hp > 0 && foeOf(es.game, e.enemy)?.role === "hunter")?.uid ?? null;
@@ -149,7 +161,7 @@ export function join(es: EncSim, s: FallState, kind: string, card: CardUid | nul
     return null;
   }
   s.joins += 1;
-  const f: Follower = { id: s.nextId, card: card === null ? null : (card as number), kind, tier, joined: s.joins, isNew: true, rested: false, bites: 0, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
+  const f: Follower = { id: s.nextId, card: card === null ? null : (card as number), kind, tier, joined: s.joins, isNew: true, tapped: false, bites: 0, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
   s.nextId += 1;
   if (staticsOfFollower(es.game, f).some((st) => st.st === "ready")) f.isNew = false;
   s.followers.push(f);

@@ -113,7 +113,9 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
     case "daze": {
       const status = c.status === "dazzled" ? "Dazzled" : "Grabbed";
       if (c.to === "aimed") return [`a ${said.aim} is ${status}`];
-      return [c.n === 1 ? `the biggest kin is ${status}` : `the ${numberWord(c.n)} biggest kin are ${status}`];
+      // Dazzled goes to kin that could block (cardop.ts): a tapped one cannot, and is passed over.
+      const kin = c.status === "dazzled" ? "biggest untapped kin" : "biggest kin";
+      return [c.n === 1 ? `the ${kin} is ${status}` : `the ${numberWord(c.n)} ${kin} are ${status}`];
     }
     case "feed":
       return [`put ${c.n} into the fall`];
@@ -411,37 +413,43 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("floor", `A follower stays on the floor until it dies, and each side holds ${t.floor} followers at most.`),
     rule("new", "A follower that joins is new: that turn it may guard or wait, and it cannot strike, eat or tend."),
     rule("orders", "Each ready follower takes one order a turn: strike, guard, eat, tend or wait."),
+    // Magic's tapping, for both sides alike (the owner, 2026-12-21: "just do it the Magic way!").
+    rule("tapped", "A creature that strikes, eats or tends is tapped, and a tapped creature cannot block or guard."),
+    rule("untap", "Your followers untap as your turn starts, and the kin untap as the hunt's turn starts."),
     rule("wait", "A follower you give no order waits."),
+    rule("body", "A follower or a kin is a power and a toughness, written 1/5: it deals its power on the attack and on the block alike, and it dies when the damage on it reaches its toughness."),
     rule("size", "Biggest and smallest are by size, which is power plus toughness now; a tie goes to the one that joined first, or between kin to the leftmost."),
     rule("round", "A round is your turn and the hunt's turn after it; what lasts this round lasts until your next turn starts."),
     // The fall (4; promises 6, 7, 22, 23).
     rule("sink", `Whatever dies in a fight, on either side, puts its printed toughness into the fall, at most ${t.deathMost}.`),
     rule("rich", "A body with Rich puts that much more into the fall when it dies; given Rich by a keepsake or a card, it keeps the larger Rich."),
-    rule("eat", `An eater rests and takes up to ${t.eat} from the fall.`),
+    rule("eat", `An eater taps and takes up to ${t.eat} from the fall.`),
     rule("eat-order", "Eaters eat in the order they joined, before anything dies that round."),
     rule("grown", "Each bite a follower eats is +1/+1 until the fight ends."),
-    rule("gulp", "To gulp is to eat from the fall without resting. A follower with Gulp gulps up to its Gulp as it strikes, before its damage; given Gulp by a keepsake, it keeps the larger Gulp."),
-    rule("tend", "A follower with Tend may tend: it rests and puts its Tend into the fall."),
+    rule("gulp", "To gulp is to eat from the fall without tapping. A follower with Gulp gulps up to its Gulp as it strikes, before any kin blocks; given Gulp by a keepsake, it keeps the larger Gulp."),
+    rule("tend", "A follower with Tend may tend: it taps and puts its Tend into the fall."),
     rule("put-down", "What your side puts into the fall in a turn is put down this turn, and it is gone at the end of that turn."),
     rule("vent", `Vent takes food from the fall, up to its number, and the hunter takes ${t.vent} for each.`),
     rule("fry", "A fry is a 1/1 Shoal follower with no card of its own."),
     rule("shoal", "A Shoal striker gets +1 power for each other Shoal striker."),
     rule("through", "What a Through striker's blocker does not stop goes on to the hunter, and what a Through strike's guards do not stop goes on to Maren."),
-    rule("shell", "A follower with Shell takes that much less from each strike."),
+    rule("shell", "A follower with Shell takes that much less each time a foe hurts it."),
     // Strikes and blocks (3.2 step 6c, 3.3; promises 9, 10).
     rule("strike", "A striker wounds the hunter unless a kin blocks it."),
     rule("blocked", "A blocked striker and its kin deal their power to each other."),
-    rule("block", "Each ready kin, biggest first, steps in front of a striker it can kill and live through, or failing that one it can kill."),
-    rule("block-guard", "A kin that shows Guard, or that stings, steps in front of your biggest striker when it blocks no other."),
-    rule("no-block", "A Dazzled or Grabbed kin does not block."),
-    rule("stings", "A kin that stings deals that much more back when it blocks."),
+    // As a sensible Magic defender blocks (the owner, 2026-12-21), in one line; round.ts `blocksNow`.
+    rule("block", "Each untapped kin, biggest first, blocks one striker: the biggest it kills and lives, or else the biggest it lives through, or else the biggest it trades with."),
+    rule("block-saves", "When the strikes that get by would fell the hunter, a kin throws itself in front of the hardest of them."),
+    rule("no-block", "A tapped, Dazzled or Grabbed kin does not block."),
+    rule("stings", "Any damage a kin that stings deals a follower kills it."),
+    rule("called", "A kin the hunter Calls comes untapped, so it may block in your next turn, and it acts from the hunt's turn after that."),
     // The hunt's turn (3.2 steps 3 and 6f; promises 8, 10, 11, 24).
     rule("grabbed", "A Grabbed kin does not act in the hunt's turn."),
     rule("guard", "A guard takes the strike it was set against, and several guards on one strike take it smallest first."),
-    rule("guard-back", "A guard deals its power back to a kin that struck it, and never to the hunter."),
+    rule("guard-back", "A guard deals its power back to a kin that struck it, and nothing to the hunter, which is no creature."),
     rule("unguarded", "A strike nobody guards hits Maren."),
     rule("away", "Away stops the next hit that reaches Maren this round, and never an ink's bill, which is no hit."),
-    rule("beckon", "A Beckon strike nobody guards pulls your smallest free follower in front of it."),
+    rule("beckon", "A Beckon strike nobody guards pulls your smallest free follower, untapped and guarding nothing, in front of it."),
     rule("gape", "A Gape strike swallows whole a guard it can kill, and that guard leaves nothing in the fall."),
     rule("twice", "A Twice strike strikes two times."),
     rule("at-glow", "An At glow strike lands only while the floor glows."),

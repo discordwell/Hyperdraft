@@ -1,9 +1,11 @@
 // The hunt's strikes meeting the floor (T4 unit fall-round; 6.1 `beforeBlock`, promises 10 and 11). A foe's strike goes
-// to the guards set against it (`orders`), smallest first by size; with nobody set, Beckon pulls the smallest free
-// follower in front of it. It deals its damage to them, killing what it can: Shell lowers what each takes, and Gape
+// to the guards set against it (`orders`), smallest first by size; with nobody set, Beckon pulls the smallest untapped
+// follower with no strike to guard in front of it (one that struck, ate or tended is tapped and cannot guard). It deals
+// its damage to them, killing what it can: Shell lowers what each takes, a kin's sting kills with any damage, and Gape
 // swallows a guard it kills, which leaves nothing in the fall (promise 6). Through carries what the guards do not stop
 // to Maren; without it a strike that met a guard stops there. Each
-// guard deals its power back to a kin that struck it, and never to the hunter. Away then stops the first hit that
+// guard deals its power back to a kin that struck it, and never to the hunter, which is no creature. A kin that strikes
+// is tapped until the hunt's next turn begins (floor.ts `tapKin`), so it cannot block in her next turn. Away then stops the first hit that
 // still reaches her this round and draws its `awayDraws`. An At glow strike does nothing while the floor is not
 // Glowing. It lowers and routes, never raises; the ink's halving is the ink's own `beforeBlock`, after this one.
 
@@ -13,8 +15,8 @@ import type { FallState, Follower, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { fireTriggers, sinkNow } from "./cardop.ts";
 import { foeOf } from "./data.ts";
-import { followerDies, powerOf, setAway, sizeOf } from "./floor.ts";
-import { FALL_SOURCE, emitFall, followerById, keywordN, smallest, toughLeft } from "./round.ts";
+import { followerDies, powerOf, setAway, sizeOf, tapKin } from "./floor.ts";
+import { FALL_SOURCE, emitFall, followerById, keywordN, smallest, stings, takesBlow, toughLeft } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** Whether the fight has run long (the tuning's `late`): from its turn, the hunter's strikes grow and go Through. */
@@ -59,12 +61,13 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   s.hpAtHit = es.run.hp;
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const foe = hit.source.enemy;
+  tapKin(es, s, foe);
   if (hit.flags.includes("atGlow") && !s.glowing) return { pass: 0, block: true };
   const ref = strikeRefOf(es, foe);
   let guards = guardsOn(es, s, ref);
   if (guards.length === 0 && hit.flags.includes("beckon")) {
     const guarding = new Set(s.orders.filter((o) => o.kind === "g").map((o) => o.follower));
-    const free = smallest(es, s, s.followers.filter((f) => !guarding.has(f.id)));
+    const free = smallest(es, s, s.followers.filter((f) => !f.tapped && !guarding.has(f.id)));
     if (free !== undefined) guards = [free];
   }
   // A fight that runs long: from the tuning's turn the hunter's strikes go Through as well as growing, so a guard set
@@ -72,22 +75,23 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   const through = hit.flags.includes("through") || (ref === "h" && lateNow(es));
   // Every guard's power is read before the strike lands on any of them: they meet it together.
   const back = guards.map((g) => powerOf(es, s, g));
+  const striker = es.enc.enemies.find((e) => e.uid === foe);
+  const sting = striker !== undefined && stings(es, striker);
   let left = hit.amount;
   for (const g of guards) {
     if (left <= 0) break;
     const shell = keywordN(es.game, g, "shell");
     const room = toughLeft(es, s, g);
     const takes = Math.max(0, left - shell);
+    // What of the strike this guard uses up as it dies: its toughness left, or with a sting a single point.
+    const kills = sting ? 1 : room;
     emitFall(es, FALL_EV.guard, Math.min(takes, room), g.card === null ? { block: g.id, foe } : { block: g.id, card: g.card as CardUid, foe });
-    if (takes >= room) {
-      g.damage += takes;
-      left -= room + shell;
+    takesBlow(es, s, g, takes, sting);
+    if (takes >= kills) {
+      left -= kills + shell;
       // Gape swallows a guard it kills whole: it dies and leaves nothing in the fall (promise 6).
       if (hit.flags.includes("gape")) followerDies(es, s, g, "swallowed", (f) => fireTriggers(es, s, f, "dies"));
-    } else {
-      g.damage += takes;
-      left = 0;
-    }
+    } else left = 0;
   }
   // A guard deals its power back to a kin that struck it, never to the hunter (promise 10; LN141).
   if (ref !== "h") guards.forEach((_, i) => dealHit(es, FALL_SOURCE, null, { unit: "enemy", uid: foe }, back[i]!, false));

@@ -324,7 +324,8 @@ function foeFaults(j: Json, path: string): MechFault[] {
   if (j["role"] !== "hunter" && j["role"] !== "kin") out.push(fault(`${path}.role`, "a foe is the hunter or a kin"));
   if (typeof j["family"] !== "string") out.push(fault(`${path}.family`, "a foe names its family"));
   if (!isWhole(j["power"])) out.push(fault(`${path}.power`, "a foe's power is a whole number"));
-  for (const k of ["stings", "rich"]) if (j[k] !== undefined && !isWhole(j[k])) out.push(fault(`${path}.${k}`, `${k} is a whole number`));
+  if (j["rich"] !== undefined && !isWhole(j["rich"])) out.push(fault(`${path}.rich`, "rich is a whole number"));
+  if (j["stings"] !== undefined && j["stings"] !== true) out.push(fault(`${path}.stings`, "stings is true or absent"));
   if (j["dark"] !== undefined && j["dark"] !== true) out.push(fault(`${path}.dark`, "dark is true or absent"));
   return out;
 }

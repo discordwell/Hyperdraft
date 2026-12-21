@@ -10,7 +10,7 @@
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
-import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
+import type { CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, GameState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
@@ -381,6 +381,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * on the hero); a module that reads none of it words the flag as before.
    */
   readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
+  /**
+   * A foe's body in the game's words, for a foe its health alone does not say (Pelagic's kin are creatures, with power
+   * and toughness: "1/5"; its hunter is a player with a life total, and gives null). `now`: as it stands in a fight;
+   * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
+   */
+  readonly foeBody?: (game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }) => string | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -985,6 +991,15 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
     }
   }
   return out;
+}
+
+/** A foe's body from the first module that says it (Mechanic.foeBody), or null: its health says it. */
+export function mechFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }): string | null {
+  for (const m of modulesOf(game)) {
+    const body = m.foeBody?.(game, enemy, now) ?? null;
+    if (body !== null) return body;
+  }
+  return null;
 }
 
 /**

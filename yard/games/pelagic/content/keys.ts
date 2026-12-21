@@ -101,7 +101,7 @@ export const FOES: readonly string[] = [...FIGHTS.map((f) => hunterOf(f.key)), .
 /** Who comes to the whale (story 7.6; draft-2 11.4): followers with no card, on Maren's side as Carmine's fight opens. */
 export const KIT = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-deserter-late", "kit-unfed", "kit-pigs"] as const;
 
-// ---- statuses (8.4): the chassis's table; New, Rested and Glowing are the fall's view of its own -----------------------
+// ---- statuses (8.4): the chassis's table; New, Tapped and Glowing are the fall's view of its own -----------------------
 
 /** The statuses that stand on a chassis unit (Maren, a foe), as the pack's status table states them. */
 export const STATUS = {
@@ -112,7 +112,7 @@ export const STATUS = {
   grabbed: "grabbed", // a kin, this round: it neither acts nor blocks
 } as const;
 /** The eight of 8.4, the three that are the fall's view and the five above. */
-export const STATUSES_SHOWN = ["new", "rested", "grown", "dazzled", "grabbed", "glowing", "inked", "away"] as const;
+export const STATUSES_SHOWN = ["new", "tapped", "grown", "dazzled", "grabbed", "glowing", "inked", "away"] as const;
 
 // ---- the map (draft-2 11.1, kept by 12) ------------------------------------------------------------------------------
 

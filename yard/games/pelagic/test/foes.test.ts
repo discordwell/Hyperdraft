@@ -16,7 +16,7 @@ import type { FallState, FallTuning, Follower } from "../mechanics/types.ts";
 import { FALL, FALL_EV, HIT_FLAGS } from "../mechanics/types.ts";
 import { act, edit, endTurn, fallIn, fightOf, flat, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { failsItsCheck, game as fixture, ids, withFallModule } from "./helpers/fixture.ts";
-import { FOES, call, eat, foe, grow, guard, hunt, strike, testKey, withTestFoes } from "./helpers/foes.ts";
+import { FOES, call, eat, foe, grow, hunt, strike, wait, testKey, withTestFoes } from "./helpers/foes.ts";
 
 // F1's deck foe is the rival unit's; here its hand always plays a Strike 5, so the hunt's draw can be read alone.
 vi.mock("../mechanics/fall/rival.ts", async (actual) => ({
@@ -61,7 +61,7 @@ function tuned(g: Game, fall: Partial<FallTuning>): Game {
 /** Plants ready followers of no card (fry, 1/1 Shoal) on her side. */
 function plantFry(s: FallState, n: number): void {
   for (let i = 0; i < n; i++) {
-    const f: Follower = { id: s.nextId, card: null, kind: "fry", tier: 0, joined: s.joins, isNew: false, rested: false, bites: 0, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
+    const f: Follower = { id: s.nextId, card: null, kind: "fry", tier: 0, joined: s.joins, isNew: false, tapped: false, bites: 0, damage: 0, pump: { power: 0, toughness: 0 }, eatsIfLives: 0 };
     s.followers.push(f);
     s.nextId += 1;
     s.joins += 1;
@@ -269,8 +269,8 @@ describe("the hunt's words, what it tells, and who must fall", () => {
     expect(v.enemies[0]?.intent?.text).toContain("(Through)");
   });
 
-  it("Eat, Grow and Guard each say what they do", () => {
-    expect(["eat", "grow", "guard"].map((ev) => fallEnemyOp.text(ev, 2))).toEqual(["eats up to 2 from the fall", "its strikes grow by 2", "steps in front of your biggest striker"]);
+  it("Eat, Grow and Wait each say what they do", () => {
+    expect(["eat", "grow", "wait"].map((ev) => fallEnemyOp.text(ev, 2))).toEqual(["eats up to 2 from the fall", "its strikes grow by 2", "stays back, so it can block in your next turn"]);
     expect(() => fallEnemyOp.text("heal", 2)).toThrow();
   });
 
@@ -348,7 +348,7 @@ describe("foesCheck", () => {
 
   it("refuses each foe's fault in its own words", () => {
     expect(codes([foe("kin-grows", "Kin Grows", 3, kin, [grow(1)])])).toEqual(["fall.foe-op"]);
-    expect(codes([foe("hunter-guards", "Hunter Guards", 20, hunter, [guard])])).toEqual(["fall.foe-op"]);
+    expect(codes([foe("hunter-waits", "Hunter Waits", 20, hunter, [wait])])).toEqual(["fall.foe-op"]);
     expect(codes([foe("eats-none", "Eats None", 20, hunter, [eat(0)])])).toEqual(["fall.foe-op"]);
     expect(codes([foe("calls-hunter", "Calls Hunter", 20, hunter, [call("plain")])])).toEqual(["fall.call"]);
     const unbounded = foe("calls-ever", "Calls Ever", 20, hunter, [{ ...call("small"), effect: [{ op: "summon", enemy: enemyId(testKey("small")), count: 1, upTo: null }] }]);

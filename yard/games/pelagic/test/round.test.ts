@@ -85,7 +85,7 @@ const faultsOf = () => {
 
 // ---- promise 7: eating -----------------------------------------------------------------------------------------------
 
-/** Promise 7's example: who eats, how much, in what order, what it rests and grows, and Gulp. */
+/** Promise 7's example: who eats, how much, in what order, what it taps and grows, and Gulp. */
 function eatingHolds(g: Game): string[] {
   const { faults, check } = faultsOf();
   const start = fightOf(g, HUNT.alone, DECK);
@@ -94,7 +94,7 @@ function eatingHolds(g: Game): string[] {
   const three = withFloor(g, start, ["rockfish", "grouper", "brittle-star"], (f) => (f.fall = 3));
   const ate = fallIn(g, roundOn(g, three, "1:e,2:e,3:s"));
   check("eaters: bites", ate.followers.map((f) => f.bites), [2, 1, 0]);
-  check("eaters: rested", ate.followers.map((f) => f.rested), [true, true, false]);
+  check("eaters and the striker: tapped", ate.followers.map((f) => f.tapped), [true, true, true]);
   check("eaters: the fall", ate.fall, 0);
   const es = read(g, roundOn(g, three, "1:e,2:e,3:s"));
   const fs = fallOf(es)!;
@@ -107,12 +107,12 @@ function eatingHolds(g: Game): string[] {
   // Each bite lasts the fight: the next turn the eaters stand grown and ready.
   const next = fallIn(g, endTurn(g, three, "1:e,2:e,3:s").state);
   check("the next turn: bites", next.followers.map((f) => f.bites), [2, 1, 0]);
-  check("the next turn: rested", next.followers.map((f) => f.rested), [false, false, false]);
+  check("the next turn: untapped", next.followers.map((f) => f.tapped), [false, false, false]);
 
-  // Gulp 3 eats as it strikes, before its damage, and does not rest: a 1/3 Brittle Star over a fall of 5 strikes for 4.
+  // Gulp 3 eats as it strikes, before its damage: a 1/3 Brittle Star over a fall of 5 strikes for 4.
   const gulp = withFloor(g, start, ["brittle-star"], (f) => (f.fall = 5));
   const gulped = fallIn(g, roundOn(g, gulp, "1:s"));
-  check("Gulp: bites, rested, the fall", [gulped.followers[0]?.bites, gulped.followers[0]?.rested, gulped.fall], [3, false, 2]);
+  check("Gulp: bites, the fall", [gulped.followers[0]?.bites, gulped.fall], [3, 2]);
   const struck = endTurn(g, gulp, "1:s");
   check("Gulp: the hunter's wound", hunterHp(g, gulp) - hunterHp(g, struck.state), 4);
   check("Gulp: its event before its strike", fallEvents(struck.events).filter((e) => e.ev === FALL_EV.gulp || e.ev === FALL_EV.strike).map((e) => [e.ev, e.n]), [[FALL_EV.gulp, 3], [FALL_EV.strike, 4]]);
@@ -120,7 +120,7 @@ function eatingHolds(g: Game): string[] {
 }
 
 describe("eating", () => {
-  it("promise 7: eating rests a follower and takes up to 2, eaters eat in the order they joined, a bite is +1/+1 for the fight, Gulp eats as it strikes", () => {
+  it("promise 7: eating taps a follower and takes up to 2, eaters eat in the order they joined, a bite is +1/+1 for the fight, Gulp eats as it strikes", () => {
     expect(eatingHolds(game)).toEqual([]);
   });
 });
@@ -206,6 +206,8 @@ describe("the hunter felled", () => {
       const s = withFloor(game, edit(game, fightOf(game, HUNT.pack, DECK), (es) => {
         const h = es.enc.enemies.find((e) => e.uid === theHunter(es));
         if (h !== undefined) h.hp = health;
+        // The kin struck last turn: tapped, they cannot throw themselves in front.
+        fallOf(es)!.tapped = es.enc.enemies.filter((e) => e !== h).map((e) => e.uid as number);
       }), ["moray"]);
       const r = endTurn(game, s, payload);
       expect(r.state.run.lastEncounter?.result).toBe("victory");

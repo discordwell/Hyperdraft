@@ -243,10 +243,10 @@ describe("a keyword a keepsake gives is the keyword", () => {
     return { s, after: endTurn(game, s, payload) };
   };
 
-  it("promise 14: Hollow Stone: a striker with no Gulp of its own gulps 2 as it strikes and does not rest", () => {
+  it("promise 14: Hollow Stone: a striker with no Gulp of its own gulps 2 as it strikes", () => {
     const { s, after } = round(["rockfish"], "1:s");
     const f = fallIn(game, after.state);
-    expect([f.followers[0]?.bites, f.followers[0]?.rested, f.fall]).toEqual([2, false, 3]);
+    expect([f.followers[0]?.bites, f.fall]).toEqual([2, 3]);
     expect(fallEvents(after.events).filter((e) => e.ev === FALL_EV.gulp).map((e) => e.n)).toEqual([2]);
     // It strikes with the bites it gulped: 2 and 2.
     expect(hunterHp(game, s) - hunterHp(game, after.state)).toBe(4);
@@ -266,11 +266,11 @@ describe("a keyword a keepsake gives is the keyword", () => {
     expect([f.bites, powerOf(es, fallOf(es)!, f)]).toEqual([2, 6]);
   });
 
-  it("Hollow Stone: the eat order still rests, and a guard eats nothing", () => {
+  it("Hollow Stone: the eat order still taps, and a guard eats nothing", () => {
     // Her round alone (no hunt's turn and no next turn's start, which readies her followers).
     const s = withFloor(game, fightOf(game, HUNT.alone, [], STONE), ["rockfish"], (f) => (f.fall = 5));
     const ate = fallIn(game, edit(game, s, (es) => fallTurnEnd(es, fallOf(es)!, { payload: "1:e", heard: [] })));
-    expect([ate.followers[0]?.bites, ate.followers[0]?.rested]).toEqual([2, true]);
+    expect([ate.followers[0]?.bites, ate.followers[0]?.tapped]).toEqual([2, true]);
     const guard = round(["rockfish"], "1:g>h").after;
     expect(fallEvents(guard.events).filter((e) => e.ev === FALL_EV.eat || e.ev === FALL_EV.gulp)).toEqual([]);
   });

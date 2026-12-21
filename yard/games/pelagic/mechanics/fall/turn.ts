@@ -36,7 +36,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
 
   for (const f of s.followers) {
     f.isNew = false;
-    f.rested = false;
+    f.tapped = false;
     f.pump = { power: 0, toughness: 0 };
     f.damage = 0;
   }
