@@ -138,7 +138,7 @@ export function useGame() {
     if (gameState.priority_player !== playerId) return;
 
     // Check if we should auto-pass
-    const { shouldPass, reason } = checkAutoPassConditions();
+    const { shouldPass } = checkAutoPassConditions();
 
     if (shouldPass) {
       autoPassingRef.current = true;
@@ -156,11 +156,15 @@ export function useGame() {
         clearTimeout(timer);
         autoPassingRef.current = false;
       };
-    } else if (reason && ui.autoPassMode !== 'off' && ui.autoPassMode !== 'no_actions') {
-      // Update the UI with why auto-pass stopped (only for explicit auto-pass modes)
-      store.setError(null); // Clear any previous error
     }
-  }, [gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, store]);
+
+    // "Pass until end of turn" is over once a later turn has begun. Any other
+    // stop leaves the store alone: this effect runs on every store change, so a
+    // write here that does not end the mode would run it again without end.
+    if (ui.autoPassMode === 'end_of_turn' && ui.autoPassUntilTurn !== null && gameState.turn_number > ui.autoPassUntilTurn) {
+      cancelAutoPass();
+    }
+  }, [gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, ui.autoPassUntilTurn, cancelAutoPass, store]);
 
   // Cast a spell from hand
   const castSpell = useCallback(
