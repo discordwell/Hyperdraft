@@ -2175,3 +2175,4 @@
 {"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN671","event":"note","row":"LN671","state":"taken","by":["A5 r1 p1"]}
 {"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN672","event":"note","row":"LN672","state":"taken","by":["A5 r1 p1"]}
 {"at":"2026-12-21T05:38:53.935Z","key":"ready|A5|r2|p0","event":"ready","stage":"A5","round":2,"part":0,"work":"job","role":"get-good"}
+{"at":"2026-12-21T05:40:19.346Z","key":"started|A5|r2|p0|job","event":"started","stage":"A5","round":2,"part":0,"work":"job","run":"job"}
