@@ -158,7 +158,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
     ["Morning Edition", "Draw 1 card. Spent: Fill 1.", "Draw 1 card. Spent: Fill 1 and next turn, draw 1 card."],
-    ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and gain 6 Block."],
+    ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
     ["Knock Down, Drag Out", "Deal 4 damage twice, plus once for each filled step.", "Deal 4 damage twice, plus once for each filled step. If this defeats the target, Fill 1."],
     ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
     [

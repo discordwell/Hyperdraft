@@ -132,7 +132,7 @@ const table: Row[] = [
   { id: "spill_it", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Draw 1 card, plus 1 for each different status on the target.", upgraded: "Apply 1 Shaken. Draw 1 card, plus 1 for each different status on the target." },
   { id: "a_little_pressure", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Apply 2 Bleeding. Spent: apply 1 Shaken to all enemies.", upgraded: "Apply 4 Bleeding. Spent: apply 1 Shaken and 1 Exposed to all enemies." },
   { id: "word_gets_around", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Whenever you apply Exposed to an enemy, apply 4 Bleeding to it.", upgraded: "Apply 2 Exposed to all enemies. Whenever you apply Exposed to an enemy, apply 4 Bleeding to it." },
-  { id: "lose_his_nerve", rarity: "uncommon", cost: 1, type: "skill", symbols: ["wild"], text: "Apply 2 Shaken. If the target has 3 or more Shaken, change an enemy's intent to Hesitate. Exhaust.", upgraded: "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, change an enemy's intent to Hesitate. Exhaust." },
+  { id: "lose_his_nerve", rarity: "uncommon", cost: 1, type: "skill", symbols: ["wild"], text: "Apply 2 Shaken. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust.", upgraded: "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust." },
   { id: "bleed_him_dry", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "book"], text: "Apply 2 Bleeding, plus 2 for each different status on the target.", upgraded: "Apply 2 Bleeding, plus 2 for each different status on the target. Spent: apply 2 Bleeding to all enemies." },
   { id: "buy_him_a_drink", rarity: "uncommon", cost: 0, type: "skill", symbols: ["lips", "wild"], text: "Apply 2 Shaken and 2 Exposed. Drink.", upgraded: "Apply 2 Shaken and 2 Exposed to all enemies. Drink." },
   { id: "lean_on_him", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply 1 Shaken and Exposed equal to the target's Shaken.", upgraded: "Apply 1 Shaken and Exposed equal to the target's Shaken. Spent: apply 1 Exposed to all enemies." },
@@ -411,9 +411,11 @@ describe("Bruiser, the doubled pool", () => {
     expect([sober.run.hp, chin.run.hp]).toEqual([70 - 3 - 3 - 1, 70 - 4 - 4 - 1]);
   });
 
+  // At 0 Block and no Grit it comes to no damage, and lands no hit (the doubled pool's review, 2026-12-20: a counted
+  // damage of 0 told "takes 0").
   it.each([[false, 0, 0], [false, 7, 7], [true, 0, 4], [true, 7, 11]])("Stiff-Arm (upgraded %s) with %i Block hits for %i, an Attack that Grit adds to, and the Block stands", (u, b, n) => {
     const s = withBlock(begin("bg_arena", [at("stiff_arm", u)]), b);
-    expect(hits(s, 1, 1)).toEqual([n]);
+    expect(hits(s, 1, 1)).toEqual(n === 0 ? [] : [n]);
     expect(hits(withGrit(s, 2), 1, 1)).toEqual([n + 2]);
     const after = play(G, s, 1, 1);
     expect([hp(after, 1), me(after).block]).toEqual([200 - n, b + (u ? 4 : 0)]);

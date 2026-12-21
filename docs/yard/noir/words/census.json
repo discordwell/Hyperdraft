@@ -28203,8 +28203,8 @@
   },
   {
    "key": "content.cards[lose_his_nerve]#text",
-   "text": "Apply 2 Shaken. If the target has 3 or more Shaken, change an enemy's intent to Hesitate. Exhaust.",
-   "words": 18,
+   "text": "Apply 2 Shaken. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust.",
+   "words": 17,
    "kind": "rules",
    "screen": "a card, its text",
    "who": null,
@@ -28215,8 +28215,8 @@
   },
   {
    "key": "content.cards[lose_his_nerve]#upgraded",
-   "text": "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, change an enemy's intent to Hesitate. Exhaust.",
-   "words": 21,
+   "text": "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust.",
+   "words": 20,
    "kind": "rules",
    "screen": "a card, upgraded",
    "who": null,
@@ -32607,8 +32607,8 @@
   },
   {
    "key": "content.cards[forty_winks]#upgraded",
-   "text": "Gain 6 Block. Spent: your Drunk drops by 2 and gain 6 Block.",
-   "words": 13,
+   "text": "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block.",
+   "words": 14,
    "kind": "rules",
    "screen": "a card, upgraded",
    "who": null,

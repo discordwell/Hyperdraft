@@ -133,6 +133,13 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   const held = heldNow(tc, effect);
   if (held !== null) return held;
   const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
+  if (voiceOf(tc) === "you") {
+    // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
+    // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i - 1]!.startsWith(YOUR) && !parts[i]!.startsWith(YOUR)) parts[i] = `you ${parts[i]!}`;
+    }
+  }
   if (voiceOf(tc) === "you" && opts.orders === true && parts.length > 1) return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
   if (voiceOf(tc) === "you") return andList(parts);
   // "gains 10 Block" and "gains 1 Grit" read "gains 10 Block and 1 Grit".
@@ -143,6 +150,7 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
 }
 
 const GAINS = "gains ";
+const YOUR = "your ";
 
 /**
  * An actor's effect whose `if` on a run condition (a flag, a kit piece) stops a part now, read off the fight's state, as
@@ -291,9 +299,16 @@ function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null)
     }
     return `${effectText(tc, op.else, null)} Paired: ${then} instead.`;
   }
-  const lead = `${capitalize(conditionText(tc, op.cond))}, ${then}.`;
+  const cond = conditionText(tc, op.cond);
+  // After a condition on the target, the clause names it once more as "its" (the doubled pool's review, 2026-12-20: "If
+  // the target has 3 or more Shaken, change an enemy's intent to Hesitate" named one enemy two ways).
+  const lead = `${capitalize(cond)}, ${cond.includes(THE_TARGET) ? then.replace(AN_ENEMYS_INTENT, "its intent") : then}.`;
   return op.else.length === 0 ? lead : `${lead} Otherwise, ${clauses(tc, op.else)}.`;
 }
+
+const THE_TARGET = "the target";
+/** changeIntent's clause on the chosen enemy (ops/changeIntent.ts). */
+const AN_ENEMYS_INTENT = "an enemy's intent";
 
 /** Operations named by a bolded keyword of the rules; their clause keeps its capital. */
 const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance", "exhaustFromHand"];
