@@ -129,7 +129,11 @@ function leads(s: Skin): readonly string[] {
 // ---- a 3D rig's extent ---------------------------------------------------------------------------------------------------
 
 /** A rig's box as the stage scales it, one unit a standing figure's height. */
-const extentOf = (root: THREE.Object3D): THREE.Box3 => new THREE.Box3().setFromObject(root, true);
+// A skinned mesh is read through the world matrix of its last whole update (three 0.180), so the figure is given one first.
+const extentOf = (root: THREE.Object3D): THREE.Box3 => {
+  root.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(root, true);
+};
 
 // ---- the tests ----------------------------------------------------------------------------------------------------------
 

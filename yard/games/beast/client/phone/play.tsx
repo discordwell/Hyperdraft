@@ -46,7 +46,7 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { cardNumbers, enemyShown, faceOf, fallenOf, intentOf, loudNumber, movesLine, thingNow, caughtByEvery } from "../table.tsx";
+import { cardNumbers, enemyShown, faceOf, fallenOf, intentOf, loudNumber, movesLine, traitsLine, thingNow, caughtByEvery } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { BAND_RULES_PX, BAND_TITLE_PX, bandHolds, captionHolds, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -80,6 +80,8 @@ export type PhoneFightBits = {
   readonly freeAim: FreePlay | null;
   readonly preview: PlayPreview | null;
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
+  /** The card held calms something in the cage: each thing in there then shows the panic it keeps. */
+  readonly calming: boolean;
   readonly pick: "runNow" | "lockOne" | null;
   readonly pickOn: number | null;
   readonly things: readonly { readonly uid: unknown; readonly name: string; readonly enemy: unknown }[];
@@ -374,18 +376,20 @@ function chipsFor(b: PhoneFightBits, uid: number, block: Parameters<typeof lineC
   const e = b.things.find((t) => (t.uid as unknown as number) === uid);
   const shown = e === undefined ? null : enemyShown(e as never, b.m.view?.encounter ?? null);
   const now = thingNow(x, shown);
-  const pv = b.aimedAt(uid);
-  return lineChips(now, shown, block, b.pickOn === uid ? b.pick : null, pv !== null && pv.inCage && !now.inCage);
+  return lineChips(now, shown, block, b.pickOn === uid ? b.pick : null, b.aimedAt(uid), b.calming);
 }
 
 /** The least a line is wide to draw its push in its own row; narrower, the push is one of its chips over its top edge. */
 const PUSH_IN_LINE = 96;
+/** The least a line is wide to draw the Fright left to an exact break too, as the desk's line does (cage.tsx `BreakTarget`). */
+const LEFT_IN_LINE = 116;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright against its nerve over the nerve's
- * strip, and from `LINE.full` its class's mark and its push; a card picked shows what it would make them, dashed. Its
- * other chips (phone/marks.tsx: its Block, Cornered, its marks, its statuses, the card held's forecast; its push on a
- * narrow line) stand over its top edge, each with its words, which its column lists, a tap away.
+ * strip, from `LINE.full` its class's mark and its push, and from `LEFT_IN_LINE` the Fright left to an exact break; a
+ * card picked shows what it would make them, dashed. Its other chips (phone/marks.tsx: its Block, Cornered, its marks,
+ * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge, each with its words,
+ * which its column lists, a tap away.
  */
 function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; readonly preview: LinePreview; readonly chips: readonly LineChip[] }) {
   const x = props.thing;
@@ -414,6 +418,12 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
             </span>
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
+          {props.box.w >= LEFT_IN_LINE && !x.inCage && ghost === null && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", alignSelf: "center", fontSize: 13 }}>
+              <Glyph name="target" size={13} />
+              <span data-value-of={VALUE.frightLeft(fig)}>{x.nerve - x.fright}</span>
+            </span>
+          )}
         </span>
         <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
@@ -429,7 +439,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
       {chips.length > 0 && (
         <span data-line-chips={fig} style={{ position: "absolute", right: 2, bottom: "100%", marginBottom: -9, maxWidth: props.box.w - 4, display: "flex", flexWrap: "wrap-reverse", justifyContent: "flex-end", alignItems: "center", gap: 2 }}>
           {chips.map((c) => (
-            <Count key={c.key} glyph={c.glyph} n={c.n} tip={c.tip} chip size={11} attrs={c.attrs} {...(c.field === undefined ? {} : { field: c.field })} {...(c.tone === undefined ? {} : { tone: c.tone })} />
+            <Count key={c.key} glyph={c.glyph} n={c.n} tip={c.tip} chip size={c.key === "forecast" ? 14 : 11} attrs={c.attrs} {...(c.field === undefined ? {} : { field: c.field })} {...(c.tone === undefined ? {} : { tone: c.tone })} />
           ))}
         </span>
       )}
@@ -468,12 +478,14 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const name = e?.name ?? c?.name ?? "";
     const x = b.lineOf(t.uid);
     const moves = e === undefined ? null : movesLine(e.enemy as string, b.played);
+    // A prop has no Fright line. Its trait carries the warning at the door and the promise of the next spider.
+    const aside = e !== undefined && x === null ? traitsLine(e.enemy as string, b.played) : null;
     const line = c !== undefined || e === undefined ? figureLine("shut", null) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
     const key = t.stand === "loose" ? (aims.find((k) => k.target === t.uid)?.key ?? null) : null;
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
-    cols.push({ id: t.figure, r: col, words: { title: name, line: moves === null ? line : `${line} ${moves}` }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)), page: enemy === undefined ? null : foePage(enemy) });
+    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? (moves === null ? line : `${line} ${moves}`) }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)), page: enemy === undefined ? null : foePage(enemy) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.

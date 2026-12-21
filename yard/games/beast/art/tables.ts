@@ -254,20 +254,20 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). LN709: SCP-173 is a figure of our
   // own and not the sculpture of the old photograph; the Grey Man is There Is No Antimemetics Division's, credited.
   beast_grey: actThing({
-    name: "The Grey Man", act: 1, height: 1.0, noun: "man",
+    name: "The Grey Man", act: 1, height: 1, noun: "man",
     kind: "the Grey Man, a man nobody can keep in mind, who walks where he likes while everyone forgets he was there",
-    look: "A tall lean man in a beautifully cut mid-grey suit with dark grey lapels, a pale grey shirt, grey tie and pocket square. Grey hands, short neatly waved grey hair. Across the eyes the whole face is dragged out sideways into streaks of silvery light, like a wet photograph rubbed with a thumb. Just the bottom of a polite smile survives. A faint copy of him lags a step behind",
-    idle: `strolling at ease, his weight on one hip, one hand in his pocket, his smile still while the face slides sideways above it. His pale double is out of step with him. A blink and he is standing a little to one side; ${LEFT}`,
-    caged: "standing at ease in the cage with one hand in his pocket, his blurred face turned to the wall, his double looking out between the bars, sulking",
+    look: "A tall, lean man in a beautifully cut mid-grey suit with a fine pale stripe, broad peaked lapels and one button, a pale grey shirt, a dark grey tie and a white pocket square, grey hands and short dark grey hair, standing at ease with his weight on one hip and one hand in his trouser pocket. He is a long-exposure photograph: the suit held still for it and is perfectly sharp, and the face did not, so it is dragged sideways past the edge of his head into long, pale, faintly glowing streaks, two dark eyes and a polite smile drawn out along them. Behind him stand two see-through copies of him in mid-stroll, a step and two steps back, each fainter than the last and its smiling face clearer. It is read by its silhouette: a man in a sharp suit, one elbow out, whose head streams away to one side",
+    idle: `at ease, one hand in his pocket, one toe tapping, his face sliding away to screen-right while his copies stroll up behind him; every few seconds it almost comes clear, and at that moment he is simply a step to the side; ${LEFT}`,
+    caged: "standing at ease in the cage with his hands in his pockets, his dragged face turned to the wall, sulking",
     fits: TALL_CAGE,
-    contact: `one grey hand slipped out of its pocket and laid flat on whoever is there, unhurried and certain, the pale copy of his hand only just catching up; ${LEFT}`,
+    contact: `the instant his blow lands: one long arm out of its pocket and the hand laid flat, palm out, on whoever is there, the other hand gone into its own pocket, his face streaming back from it, his copies behind him still reaching; ${LEFT}`,
   }),
   beast_scp_173: actThing({
     name: "SCP-173", act: 1, height: 0.72, noun: "statue",
     kind: "SCP-173, a statue that moves only while nobody is looking at it",
     look: "A squat concrete statue with a heavy, crooked head. Bent rusty rebar breaks through its chipped crown, elbows and knees. The formwork left seams and pits. Two rough green rings and a rust-red slash drip down its flat face. Its fingers curl into hooks and reddish brown grime cakes its feet.",
-    idle: `stock still, facing us, a puff of dust at its feet the only sign that it has taken a step, ${LEFT}`,
-    contact: `suddenly right up close with one hand above the other at neck height, its painted face still staring straight at us, ${LEFT}`,
+    idle: `stock still, facing us, a puff of dust at its feet the only sign that it has taken a step, body turned toward screen-left`,
+    contact: `suddenly right up close with one hand above the other at neck height, its painted face still staring straight at us, body turned toward screen-left`,
     caged: "standing stiff and still in the cage, its daubed face turned to the bars, a little concrete dust on the cage's floor, sulking",
   }),
   beast_scp_096: actThing({
@@ -288,9 +288,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "sitting in the cage with its legs stuck out and its arms folded, its needle laid across its lap, sulking",
   }),
   beast_bear: actThing({
-    name: "Little Bear", act: 1, height: 0.24, noun: "bear",
+    name: "Little Bear", act: 1, height: 0.34, noun: "bear",
     kind: "a little bear SCP-1048 built, small, soft and not quite right",
-    look: "A very small, lumpy bear stitched together from odd scraps, mismatched buttons for eyes, one arm longer than the other, a stitched smile, stuffing poking out at one seam. It is read by its silhouette: a small lumpy stitched bear",
+    look: "A tiny lopsided cub with a wide head pieced from mint and pink scraps, a crooked stitched smile, mismatched button eyes and stuffing bursting through the top seam. One paw is yellow. Its other arm ends in a striped tin can with a pull tab.",
+    idle: `hopping from foot to foot in a hurry to join in, one ear flopping and the lid rattling, ${LEFT}`,
+    contact: `leaping into a punch with the tin can, its lid flying open, ${LEFT}`,
     caged: "flopped on its back in the cage with its arms out, a button eye hanging by a thread, sulking",
   }),
   // Act 2 (story 7.2).
@@ -364,7 +366,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     kind: "SCP-914, a huge clockwork machine with a dial of five settings that refines whatever is put in it",
     look: "A huge clockwork machine with exposed brass gears, pulleys, a black belt, a copper spring and two puffs of steam. Two tall green booth doors with barred portholes stand under signs reading INTAKE and OUTPUT. Between them a copper panel holds a winding key and a great brass knob with a red arrow and five settings, Rough, Coarse, 1:1, Fine and Very Fine",
     idle: `ticking, its gears turning in step as the arrow moves across the dial, ${LEFT}`,
-    contact: `lurching toward screen-left as the arrow snaps to Rough, the gears spin and the intake door flies open, ${LEFT}`,
+    contact: `lurching toward screen-left as the arrow snaps to Rough, the gears spin and the output door flies open, ${LEFT}`,
     caged: "jammed in the cage with its gears stopped, the arrow of its dial stuck on Rough and a little steam rising from its booths, sulking",
     fits: "squeezed into a square cage far too small for it",
   }),
@@ -473,9 +475,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "wheeled into the cage on its trolley, its screen showing a sulky green frown and the word NO, sulking",
   }),
   beast_a3_scp_035: actThing({
-    name: "SCP-035", act: 3, height: 0.74, noun: "mask",
+    name: "SCP-035", act: 3, height: 0.95, noun: "mask",
     kind: "SCP-035, a white porcelain comedy mask that talks, and puts itself on whoever is near",
-    look: "A white porcelain comedy mask with a wide smile and hollow dark eyes, a thick black goo weeping from its eyes and mouth, worn on the face of an empty grey lab coat that stands up on its own with nobody in it, its sleeves hanging. It is read by its silhouette: a smiling white mask on an empty standing lab coat",
+    look: "An oversized white porcelain comedy mask with arching brows, black eye holes and a brilliant, empty grin. Black corrosion runs from its eyes and mouth. It wears an empty lab coat with a crooked staff pass, held up by the same black stuff spilling from the collar and cuffs. It flies off on a thick rope of ooze and turns to tragedy when struck",
+    idle: `tilting its face and beckoning with one sleeve as black tears drip into a puddle, ${LEFT}`,
     caged: "the empty lab coat crumpled on the cage's floor with the mask lying face up on it, black goo pooling round it, sulking",
   }),
   beast_a3_scp_682: actThing({

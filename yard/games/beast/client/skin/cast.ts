@@ -473,6 +473,8 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     for (const motion of motions) motion(time, attack, hit);
   };
   animate(0, 0, 0);
+  // `setFromObject` reads a skinned mesh through the world matrix of its last whole update, so give it one first.
+  root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(body, true);
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Build, Kit, Piece } from './kit.ts';
 import { coat, cream, ink, sides, steel, white } from './kit.ts';
 
 // Act 1's Hard rooms' famous SCPs (BRIEF 5.69; LN703, LN709). The owner, 2026-12-21:
@@ -23,8 +23,8 @@ function sculpt(rows: Section[], count = 20) {
 }
 
 // Fit a sculpted limb modelled along +Y to two sibling joints, after they move.
-function link(kit: Kit, from: Piece, to: Piece, length: number) {
-  const part = kit.joint(from.parent!);
+function link(kit: Kit, parent: Piece, from: Piece, to: Piece, length: number) {
+  const part = kit.joint(parent);
   const axis = new THREE.Vector3(0, 1, 0), delta = new THREE.Vector3();
   kit.move(() => {
     part.position.copy(from.position);
@@ -158,7 +158,7 @@ function statue(kit: Kit) {
       if (grab) palm.rotation.set(-s * .47, .46, 1.29 + s * .16);
       else palm.rotation.set(high ? .62 : -.52, s * .24, high ? .28 * s : PI + s * .44);
     });
-    const upper = link(kit, shoulder, elbow, 17), lower = link(kit, elbow, palm, 16);
+    const upper = link(kit, trunk, shoulder, elbow, 17), lower = link(kit, trunk, elbow, palm, 16);
     lower.ring(0x8b8174, 0, 7, 0, 6.64, .42, PI / 2);
     upper.shape(stone, sculpt([[-5, 0], [-3, 6], [2, 7], [16, 6], [20, 0]], 12), 0, 0, 0);
     lower.shape(stone, sculpt([[-4, 0], [0, 6], [6, 7], [16, 4], [18, 0]], 12), 0, 0, 0);
@@ -230,7 +230,7 @@ function shyGuy(kit: Kit) {
     chin.position.y = -3 - 14 * jaw.scale.y;
     chin.rotation.z = .04 * sin(time * 27) * (1 - scream);
   });
-  const neck = link(kit, nape, skull, 15);
+  const neck = link(kit, back, nape, skull, 15);
   neck.shape(alabaster, sculpt([[0, 7], [7, 5.3], [15, 6]]), 0, 0, 0);
 
   for (const s of sides) {
@@ -294,8 +294,8 @@ function shyGuy(kit: Kit) {
       brow.position.y = 7.3 - scream;
       eye.scale.y = .72 + .48 * scream + .17 * peek;
     });
-    const upper = link(kit, shoulder, elbow, 34);
-    const fore = link(kit, elbow, hand, 29);
+    const upper = link(kit, back, shoulder, elbow, 34);
+    const fore = link(kit, back, elbow, hand, 29);
     upper.shape(alabaster, sculpt([[0, 4.9], [7, 4], [15, 3.6], [26, 2.6], [32, 3], [34, 3]]), 0, 0, 0);
     fore.shape(alabaster, sculpt([[0, 3.1], [6, 3.9], [10, 3.8], [19, 2.85], [26, 2.24], [29, 2.8]]), 0, 0, 0);
   }
@@ -325,7 +325,7 @@ function stuffing(kit: Kit, parent: Piece, height: number) {
       puff.visible = hit > 0;
       puff.scale.setScalar(hit ? (1 - flight ** 4) * (.68 + .3 * sin(i)) : 0);
       puff.position.set(hit ? (i % 2 ? 1 : -1) * (20 + flight * (42 + 11 * sin(i))) : 0,
-        height + (i - 4) * 5 + 23 * sin(PI * flight) - flight ** 2 * 25, 8);
+        hit ? height + (i - 4) * 5 + 23 * sin(PI * flight) - flight ** 2 * 25 : 0, 8);
       puff.rotation.z = i + 7 * flight;
     });
   }
@@ -442,7 +442,7 @@ function builderBear(kit: Kit) {
   });
   for (const s of sides) {
     const shoulder = joint(belly, 17 * s, 9);
-    const arm = link(kit, shoulder, s < 0 ? needle : other, 17);
+    const arm = link(kit, belly, shoulder, s < 0 ? needle : other, 17);
     arm.shape(fur, sculpt([[-7, 0], [-4, 6], [4, 8], [17, 8], [20, 0]]), 0, 0, 0);
   }
   const split = joint(belly, 0, -8, 17);
@@ -453,9 +453,110 @@ function builderBear(kit: Kit) {
   stuffing(kit, belly, 10);
 }
 
+const mustard = 0xffbf36, tin = coat(0xe5f2ef, .35, .15);
+
+// Little Bear, the Builder's crooked patchwork cub with a tin can for a fist. It dances from foot to
+// foot, throws a rattling punch with the lid flying open and crumples in a puff of stuffing.
+function littleBear(kit: Kit) {
+  const { body, joint, move } = kit;
+  kit.turn(.2);
+  const chest = joint(body, 0, -12);
+  chest.shape(rag, sculpt([[-18, 0], [-16, 14, 10], [-11, 19, 14], [-3, 20, 15],
+    [7, 17, 13], [12, 11, 10], [14, 0]]), 0, 0, 0);
+  chest.ball(0x305389, 0, -5, 8, 14, 12, 8);
+  for (const s of sides) chest.cord(wool, .91, [s * 6, -10, 14.5], [0, -5, 16], [-s * 6, -1, 14.8]);
+  const head = joint(chest, 0, 25, 4);
+  const ear = joint(head, -23, 12);
+  ear.ball(rose, -1, 7, 0, 11, 12, 6);
+  ear.ball(cocoa, -1, 7, 4, 7.4, 7.4, 4);
+  ear.ball(0xff8d85, -1, 7, 5, 6, 6, 4);
+  head.ball(mustard, 25, 14, 0, 12, 12, 7);
+  head.ball(cocoa, 25, 14, 4, 8, 8, 4);
+  head.ball(rose, 25, 14, 5, 6.4, 6.4, 4);
+  for (const s of sides) {
+    // Matching edges on the two halves leave a wandering seam down the middle.
+    const half = sculpt([[-21, 0], [-18, 15, 11, 2], [-13, 27, 16, 1], [-7, 32, 18],
+      [2, 32, 18, 1], [11, 28, 16, 3], [17, 20, 12, 4], [21, 11, 7, 2], [22, 0]], 28);
+    const indices = half.index!.array;
+    half.setIndex(Array.from(s < 0 ? indices.slice(0, indices.length / 2) : indices.slice(indices.length / 2)));
+    head.shape(s < 0 ? rag : rose, half, 0, 0, 0);
+    const eye = joint(head, s * 14, s < 0 ? 3 : 0, 16.8);
+    button(eye, s < 0 ? ink : mustard, s < 0 ? cream : cocoa, s < 0 ? 5.3 : 8.1);
+    eye.rotation.y = s * .36;
+    move((time, attack, hit) => { eye.rotation.z = s * (.6 + .22 * sin(time * 6) + attack * 2 + hit * 3); });
+    const leg = joint(chest, s * 11, -10);
+    leg.ball(s < 0 ? mustard : rose, s * 2, -8, 4, 11, 10, 13);
+    leg.ball(s < 0 ? cream : cocoa, s * 2, -8, 13, 7.7, 7, 5);
+    for (const i of [-1, 0, 1]) leg.ball(s < 0 ? cocoa : rose, s * 2 + i * 3.6, -4, 16.8, .72, 1.94, .7, i * .2);
+    move((time, attack) => {
+      const kick = Math.max(0, sin(time * 7) * s);
+      leg.rotation.set(s * .85 * attack, s * .24, s * (.17 + kick * .38 + attack * .15));
+    });
+  }
+  head.cord(cocoa, .69, [0, -6, 18], [1, 2, 18], [3, 11, 16], [4, 17, 12], [2, 21, 7]);
+  for (let i = 0; i < 5; i++) {
+    const y = i * 4.1 + 1;
+    head.ball(cocoa, 1 + .2 * y, y, 18.3 - .02 * y * y, 3.1, .67, .82, i % 2 ? -.18 : .39);
+  }
+  head.ball(wool, 9, 19, 4, 5.7, 5.9, 5);
+  head.ball(wool, 15, 19, 4, 4.2, 4.3, 4);
+  head.ball(white, 11, 23, 4, 3.2);
+  const muzzle = joint(head, -3, -8, 15);
+  muzzle.rotation.z = -.13;
+  muzzle.ball(cream, 0, 0, 0, 14, 9, 7);
+  muzzle.ball(cocoa, 0, 3, 6, 4.7, 3, 3);
+  muzzle.ball(rose, -1, 4, 8.5, 1.3, .74, .46);
+  muzzle.cord(cocoa, 1.1, [-9, 0, 5], [-6, -4, 6], [1, -5, 6], [8, -1, 5], [10, 2, 4]);
+  for (const x of [-6, 0, 6]) muzzle.ball(cocoa, x, -5 + x * x * .04, 6, .78, 2.4, .73, x * .1);
+
+  const paw = joint(chest, 14, 4);
+  paw.shape(mustard, sculpt([[-5, 0], [-3, 5], [5, 7], [14, 8.3], [20, 7], [24, 4], [25, 0]]), 0, 0, 0);
+  paw.ball(cream, 0, 16, 5, 6.4, 6, 4);
+  paw.ball(mustard, -6, 13, 3, 4.5, 6, 4, .76);
+
+  const arm = joint(chest, -14, 3, 4);
+  arm.ball(rose, 0, 11, 0, 8, 18, 8);
+  for (const y of [10, 14, 18]) arm.ring(cocoa, 0, y, 0, 7.67, .72, PI / 2);
+  const can = joint(arm, 0, 13);
+  can.shape(steel, new THREE.CylinderGeometry(12, 12, 24, 26, 1, true), 0, 12, 0);
+  for (const y of [0, 24]) can.ring(tin, 0, y, 0, 12, 1.65, PI / 2);
+  for (const y of [4, 8, 12, 16, 20]) can.ring(steel, 0, y, 0, 12, .87, PI / 2);
+  const lining = new THREE.CylinderGeometry(10.86, 10.86, 24, 26, 1, true).scale(-1, 1, 1);
+  lining.computeVertexNormals();
+  can.shape(0x25384b, lining, 0, 12, 0);
+  can.shape(ink, new THREE.CylinderGeometry(12, 12, .9, 26), 0, 0, 0);
+  can.shape(raspberry, new THREE.CylinderGeometry(13, 13, 9, 24, 1, true, -1.36, 3.6), 0, 12, 0);
+  can.shape(cream, new THREE.CylinderGeometry(13.1, 13.1, 1.8, 24, 1, true, -1.36, 3.6), 0, 9.2, 0);
+  const lid = joint(can, 11, 24);
+  can.box(steel, 11, 24, 0, 4, 3, 6);
+  lid.shape(tin, new THREE.CylinderGeometry(11, 11, 1.3, 26), -11, 0, 0);
+  for (const s of sides) lid.ring(steel, -11, s * .57, 0, 9, .85, PI / 2);
+  lid.ball(steel, -8, -.64, 0, 1.9, 1.2, 1.9);
+  lid.ring(ink, -13, 1.1, 0, 3.8, 1.5, PI / 2);
+  lid.box(steel, -7, 1, 0, 6.5, 2, 5);
+  move((time, attack, hit) => {
+    const beat = sin(time * 7), bounce = Math.abs(beat);
+    chest.position.y = -12 + 3 * bounce + 6 * attack - 5 * hit;
+    chest.position.x = -attack;
+    chest.rotation.z = .08 * beat + .29 * attack - .21 * hit;
+    chest.scale.y = 1 - .24 * hit;
+    head.rotation.z = .24 - .12 * beat - .74 * attack + .3 * hit;
+    head.rotation.y = .07 * cos(time * 7) + .05 * attack;
+    head.position.x = 5 * attack;
+    head.position.y = 25 + 2 * attack;
+    ear.rotation.z = .5 + .25 * cos(time * 7) - .31 * attack;
+    paw.rotation.z = -1.54 + .39 * cos(time * 7) - .32 * attack;
+    arm.rotation.set(.69 + .07 * beat + .39 * attack, 0, 1.81 + .08 * beat - .94 * attack + .38 * hit, 'ZXY');
+    can.position.y = 14 + 11 * attack;
+    lid.rotation.z = -.06 - .21 * bounce - 2.39 * attack - 1.34 * hit;
+  });
+  stuffing(kit, chest, 8);
+}
+
 /** By kind, the key behind `enemy/` and `beast_`. */
 export const ACT_ONE_ELITES: Readonly<Record<string, Build>> = {
   scp_173: statue,
   scp_096: shyGuy,
   scp_1048: builderBear,
+  bear: littleBear,
 };

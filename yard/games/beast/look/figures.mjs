@@ -36,6 +36,9 @@ const GATE = {
   beast_a3_spider: { stage: "script", turn: 4 },
 };
 
+/** Its figures that neither strike nor are struck. */
+const PROPS = new Set(["beast_a3_door", "beast_a3_terminal", "beast_a3_portal"]);
+
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { url: { type: "string" }, out: { type: "string" }, case: { type: "string" }, title: { type: "string" }, row: { type: "string", multiple: true }, saves: { type: "string" }, dark: { type: "boolean" } },
@@ -195,6 +198,7 @@ async function shoot(browser, enemy, url, dir, name) {
   const at = await load();
   await page.screenshot({ path: file("idle") });
   const shots = [{ pose: "at rest", file: file("idle"), x: at.x }];
+  if (PROPS.has(enemy)) { await page.close(); return { at, shots }; }
   /** Where it stands on the page now. */
   const nowAt = () => page.evaluate((id) => {
     const canvas = document.querySelector("canvas[data-cinema]");
@@ -203,7 +207,7 @@ async function shoot(browser, enemy, url, dir, name) {
   }, at.id);
 
   // Its attack: end turns until it strikes, and stop once it has lunged far enough to stand in its whole attack (the
-  // stage's `attack` is 1 from about a third of its height out), or as its lunge falls back.
+  // stage's `attack` is 1 from about a third of its height out), or where a shorter lunge is at its longest.
   const struck = await page.evaluate(async (id) => {
     const y = window.__yard;
     const rest = () => y.stage().figures.find((g) => g.id === id);
@@ -215,11 +219,12 @@ async function shoot(browser, enemy, url, dir, name) {
       if (!r.ok) return null;
       let far = 0;
       for (let i = 0; i < 500; i++) {
-        await y.clock.advance(20);
+        // Each step draws a picture, slow in software: long steps until it strikes, short ones through the strike.
+        await y.clock.advance(rest()?.pose === "attack" ? 20 : 70);
         const now = rest();
         if (now === undefined) break;
         const out = now.pose === "attack" ? Math.abs(now.x - home) : 0;
-        if (out > now.box.h * 0.36 || (far > 20 && out < far)) return Math.round(out);
+        if (out > now.box.h * 0.36 || (out > 20 && out - far < 3)) return Math.round(out);
         far = Math.max(far, out);
         if (y.idle()) break;
       }
@@ -229,20 +234,27 @@ async function shoot(browser, enemy, url, dir, name) {
   }, at.id);
   if (struck !== null) { await page.screenshot({ path: file("attack") }); shots.push({ pose: "attacking", file: file("attack"), x: await nowAt() }); }
 
-  // A card of his landing on it: once the white flash has gone, while it still flinches.
+  // A card of his landing on it: once the white flash has gone, while it still flinches (short steps: the stage takes no
+  // more than a frame or two of time from one long step).
   await load();
   const hit = await page.evaluate(async (id) => {
     const y = window.__yard;
-    const key = y.legal().map((l) => l.key).find((k) => k.startsWith("play:") && k.endsWith(`:${id}`));
-    if (key === undefined || !(await y.press(key)).ok) return false;
-    let struck = false;
-    for (let i = 0; i < 300; i++) {
-      await y.clock.advance(16);
-      const now = y.stage().figures.find((g) => g.id === id);
-      struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
-      if (struck && now?.flash !== true) { await y.clock.advance(130); return true; }
+    // A card aimed at it, or in a hand without one, a card that strikes the whole room.
+    const plays = y.legal().map((l) => l.key).filter((k) => k.startsWith("play:"));
+    const aimed = plays.filter((k) => k.endsWith(`:${id}`)), open = plays.filter((k) => !/:e\d+$/.test(k));
+    for (const key of aimed.length > 0 ? aimed.slice(0, 1) : open) {
+      if (!(await y.press(key)).ok) continue;
+      let struck = false;
+      for (let i = 0; i < 300; i++) {
+        await y.clock.advance(struck ? 16 : 32);
+        const now = y.stage().figures.find((g) => g.id === id);
+        struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
+        if (struck && now?.flash !== true) { for (let k = 0; k < 4; k++) await y.clock.advance(32); return true; }
+        if (!struck && y.idle()) break;
+      }
+      if (struck) return true;
     }
-    return struck;
+    return false;
   }, at.id);
   if (hit) { await page.screenshot({ path: file("hit") }); shots.push({ pose: "struck", file: file("hit"), x: await nowAt() }); }
   await page.close();
