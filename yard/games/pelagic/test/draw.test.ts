@@ -4,7 +4,7 @@
 // is held by hand.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
@@ -13,6 +13,10 @@ import { fallDraw, openingSize, spread } from "../mechanics/fall/hand.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { DrawForm, FallTuning, PelagicTuning } from "../mechanics/types.ts";
 import { act, edit, endTurn, fallIn, read } from "./helpers/fight.ts";
+import { ink } from "../mechanics/ink/index.ts";
+import { inkNarrate } from "../mechanics/ink/observe.ts";
+import { termsOf } from "../content/terms.ts";
+import { wordsOf } from "../../../packages/core/src/index.ts";
 import { HUNT, deal, game as fixture } from "./helpers/fixture.ts";
 
 /** The fixture's game with the draw's form and numbers set. */
@@ -174,6 +178,22 @@ describe("F15 perTurn: the cards a turn's draw brings", () => {
     expect(fallDraw(read(g, s), fallIn(g, s), g.content.tuning.draw)).toBe(openingSize(g) + 2);
     const t3 = endTurn(g, endTurn(g, s).state).state;
     expect(fallDraw(read(g, t3), fallIn(g, t3), g.content.tuning.draw)).toBe(2);
+  });
+
+  it("the ink's bill takes one card of the two, and every line that says the bill says so", () => {
+    const g = drawing("redeal", { perTurn: 2 });
+    const s = deal(g, HUNT.alone, BIG, { seed: 2 });
+    const t1 = hand(g, s).length;
+    // The first ink is given as turn 1 ends: turn 2 draws one card of its two.
+    const t2 = endTurn(g, s).state;
+    expect(hand(g, t2).length).toBe(t1 + 1);
+    expect(ink.rulesAt?.(g).find((r) => r.id === "bill")?.text).toContain("she draws one card fewer");
+    expect(ink.rulesAt?.(fixture).find((r) => r.id === "bill")?.text).toContain("she draws no card");
+    const screen = observe(g, s).screen as unknown as { readonly mech: Readonly<Record<string, Json>> };
+    expect(inkNarrate(screen.mech["ink"]!, wordsOf(g))).toContain("As this turn ends the first ink is given. Its bill: one card fewer.");
+    const bill = termsOf(g).terms.find((x) => x.id === "the-bill")!;
+    expect(bill.short).toContain("draws one card fewer");
+    expect(bill.page.join(" ")).toContain("one card of Maren's draw");
     void idOf;
   });
 });

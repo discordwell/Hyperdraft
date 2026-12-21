@@ -614,7 +614,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
       case "bite":
         return `The Bite costs you ${n} health.`;
       case "bill":
-        return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? ", and you draw no card" : ""}.`;
+        return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? (ink.one ? ", and you draw one card fewer" : ", and you draw no card") : ""}.`;
       case "dies": {
         const who = o.dies.followers.map(names);
         return `${namesSaid(who)} ${who.length === 1 ? "dies" : "die"}.`;
@@ -634,7 +634,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   const reach = o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
   const marks = outcomeMarks(t, ink);
   // A bill of no health still costs the next turn's card: said, with no mark.
-  const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? ["The ink's bill comes as your next turn starts: you draw no card."] : [];
+  const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? [`The ink's bill comes as your next turn starts: you draw ${ink.one ? "one card fewer" : "no card"}.`] : [];
   // A Beckon strike nobody guards pulls a follower in front of it: said by name (T7 r2's looker-rules 12).
   const pulled = o.pulled.length === 0 ? [] : [`A Beckon strike pulls ${namesSaid(o.pulled.map(names))} in front of it.`];
   return [`The hunter loses ${o.hunter}.`, reach, ...pulled, ...marks.map((m) => said(m.part, m.n)), ...card, ...(o.maren.unknown ? ["Some of the hunt's turn cannot be known yet."] : [])].join(" ");

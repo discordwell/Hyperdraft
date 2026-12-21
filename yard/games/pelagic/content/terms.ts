@@ -23,6 +23,7 @@ import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
+import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import type { Clause, FallAmount, FallCount, FallFace, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
@@ -341,11 +342,13 @@ export function termsOf(g: Game): GameTerms {
           ],
           [f("bite"), f("bite-price"), f("bite-refused"), f("bold")],
         );
+  // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
+  const draws = billTakesOne(g) ? "draws one card fewer" : "draws no card";
   const bill =
     it.bill === "drawAndHealth"
-      ? `At her next turn's start Maren draws no card and loses ${it.step} health for each earlier ink this fight; it is not a hit.`
+      ? `At her next turn's start Maren ${draws} and loses ${it.step} health for each earlier ink this fight; it is not a hit.`
       : it.bill === "draw"
-        ? "At her next turn's start Maren draws no card; it is not a hit."
+        ? `At her next turn's start Maren ${draws}; it is not a hit.`
         : "At her next turn's start Maren loses health for the ink and draws as before; it is not a hit.";
   const terms: GameTerm[] = [
     // ---- the fall and the orders -------------------------------------------------------------------------------------------
@@ -433,7 +436,7 @@ export function termsOf(g: Game): GameTerms {
       "An ink is refused when the shown strikes would leave Maren unable to pay its bill.",
     ], inkFirst(TERM.ink)),
     row(TERM.bill, "The bill", "term", ["bill", "bills"], bill, [
-      it.bill === "health" ? "The bill takes health from Maren as her next turn starts." : "The bill takes Maren's draw as her next turn starts.",
+      it.bill === "health" ? "The bill takes health from Maren as her next turn starts." : billTakesOne(g) ? "The bill takes one card of Maren's draw as her next turn starts." : "The bill takes Maren's draw as her next turn starts.",
       ...(it.bill === "drawAndHealth" ? [`The bill takes ${it.step} health for each earlier ink this fight.`] : []),
       "The bill never takes Maren below 1 health.",
       "The bill is no hit: no guard and no Away meets it.",

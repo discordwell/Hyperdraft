@@ -9,7 +9,7 @@ import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../.
 import type { Bill, InkState, InkTuning } from "../types.ts";
 import { INK_EV } from "../types.ts";
 import { billFor, holdsOldShell, inkGiven, inkRefused, nextBill } from "./bill.ts";
-import { billWords, markInked } from "./fight.ts";
+import { billTakesOne, billWords, markInked } from "./fight.ts";
 import { inkTuning } from "./tuning.ts";
 
 export type InkView = {
@@ -20,15 +20,19 @@ export type InkView = {
   /** The next ink is the one the game gives as the fight's first turn ends. */
   readonly given: boolean;
   readonly refused: string | null;
+  /** A bill's draw is one card of the turn's several (F15 `perTurn`; ink/fight.ts `billTakesOne`). */
+  readonly one: boolean;
 };
 
 /** The ink's rules, one a sentence, as the tuning plays them (F2's arms say their own bill). */
-export function inkRules(t: InkTuning): readonly MechRule[] {
+export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
+  // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
+  const draws = one ? "she draws one card fewer" : "she draws no card";
   const bill =
     t.bill === "drawAndHealth"
-      ? `An ink's bill comes as Maren's next turn starts: she draws no card, and she loses ${t.step} health for each ink before it this fight.`
+      ? `An ink's bill comes as Maren's next turn starts: ${draws}, and she loses ${t.step} health for each ink before it this fight.`
       : t.bill === "draw"
-        ? "An ink's bill comes as Maren's next turn starts: she draws no card."
+        ? `An ink's bill comes as Maren's next turn starts: ${draws}.`
         : `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink this fight, that ink included, and she draws as before.`;
   return [
     { id: "ink", text: "Once a turn, as she ends it, Maren may ink, and every strike that reaches her in the hunt's turn after it is halved, rounded down." },
@@ -71,7 +75,7 @@ export function inkCounts(): readonly CountDef<InkState>[] {
 }
 
 export function inkObserve(es: EncSim, s: InkState): Json {
-  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), refused: inkRefused(es.game, es) };
+  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), refused: inkRefused(es.game, es), one: billTakesOne(es.game) };
   return view;
 }
 
@@ -89,6 +93,7 @@ function viewOf(view: Json): InkView | null {
     next: v.next,
     given: v.given === true,
     refused: typeof v.refused === "string" ? v.refused : null,
+    one: v.one === true,
   };
 }
 
@@ -96,10 +101,10 @@ export function inkNarrate(view: Json, _words: Words): readonly string[] {
   const v = viewOf(view);
   if (v === null) return [];
   const lines = [`Inks this fight: ${v.inks}.${v.inked ? " This round is inked: strikes that reach you are halved." : ""}`];
-  if (v.owed !== null) lines.push(`The ink's bill as your next turn starts: ${billWords(v.owed)}.`);
-  if (v.given) lines.push(`As this turn ends the first ink is given. Its bill: ${billWords(v.next)}.`);
+  if (v.owed !== null) lines.push(`The ink's bill as your next turn starts: ${billWords(v.owed, v.one)}.`);
+  if (v.given) lines.push(`As this turn ends the first ink is given. Its bill: ${billWords(v.next, v.one)}.`);
   else if (v.refused !== null) lines.push(v.refused);
-  else lines.push(`Ink: halve the hunt's strikes this round. Its bill: ${billWords(v.next)}.`);
+  else lines.push(`Ink: halve the hunt's strikes this round. Its bill: ${billWords(v.next, v.one)}.`);
   return lines;
 }
 
