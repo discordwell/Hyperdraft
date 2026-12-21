@@ -24,7 +24,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, withoutGame } from "@yard/core";
-import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
+import type { Broken, Counters, Coverage, Policy, Task } from "../src/index.ts";
 import type { BotSpec } from "../src/task.ts";
 import { censusT2 } from "../src/census-bot.ts";
 import {
@@ -74,7 +74,12 @@ const ENCOUNTERS = Number(args[0] ?? 3000);
 const RUNS = Number(args[1] ?? 300);
 const T2_RUNS = Number(args[2] ?? 500);
 
-type Problem = { readonly what: string; readonly seed: number; readonly message: string };
+/**
+ * `kind`: what a problem is, for the check that reads this file (harness/checks/content/fire-census.check.ts): a throw, a
+ * refused action, a screen with no action, a run that went round outside a fight to the cap; `broken` for any other
+ * invariant; `long` for a run cut inside a fight, which a weak player may have dawdled in.
+ */
+type Problem = { readonly what: string; readonly seed: number; readonly message: string; readonly kind: "crash" | Broken | "no-end" | "long" };
 const problems: Problem[] = [];
 /** Random-deck encounters that never end: the deck can neither close the case nor lose (no rule ends such a fight). */
 const stalemates: Problem[] = [];
@@ -87,7 +92,7 @@ const policies: readonly [string, Policy][] = [
   ["random", (r, legal) => randomPolicy(r, legal)],
   ["greedy", greedyPolicy],
 ];
-const why = (err: unknown) => (err instanceof InvariantError ? `invariant: ${err.message}` : String((err as Error).stack ?? err));
+const met = (err: unknown): Pick<Problem, "message" | "kind"> => (err instanceof InvariantError ? { message: `invariant: ${err.message}`, kind: err.kind } : { message: String((err as Error).stack ?? err), kind: "crash" });
 
 const t0 = performance.now();
 for (const [name, policy] of policies) {
@@ -101,9 +106,9 @@ for (const [name, policy] of policies) {
       recordStart(sampledCov, start, log.take());
       const played = playEncounter(game, start, r, { cap: 3000, deep: true, policy, cov: sampledCov });
       addCounters(sampledCounters, played.counters);
-      if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions" });
+      if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions", kind: "long" });
     } catch (err) {
-      problems.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: why(err) });
+      problems.push({ what: `${name} encounter ${setup.caseId}`, seed: s, ...met(err) });
     }
   }
   for (let i = 0; i < RUNS; i++) {
@@ -111,9 +116,9 @@ for (const [name, policy] of policies) {
     try {
       const run = playRun(game, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov: runCov });
       addCounters(runCounters, run.counters);
-      if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day})` });
+      if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day}${run.inFight ? ", inside a fight" : ""})`, kind: run.inFight ? "long" : "no-end" });
     } catch (err) {
-      problems.push({ what: `${name} run`, seed: s, message: why(err) });
+      problems.push({ what: `${name} run`, seed: s, ...met(err) });
     }
   }
   process.stderr.write(`${name}: ${ENCOUNTERS} encounters and ${RUNS} runs done\n`);
@@ -131,9 +136,9 @@ try {
   const results = await runPool(tasks, workers);
   for (const r of results) if (r !== undefined) mergeStats(t2, r.stats);
 } catch (err) {
-  problems.push({ what: "t2 run", seed: -1, message: why(err) });
+  problems.push({ what: "t2 run", seed: -1, ...met(err) });
 }
-if (t2.capped > 0) problems.push({ what: "t2 runs", seed: -1, message: `${t2.capped} runs never ended` });
+if (t2.capped > 0) problems.push({ what: "t2 runs", seed: -1, message: `${t2.capped} runs never ended`, kind: "long" });
 mergeCoverage(runCov, t2.coverage);
 addCounters(runCounters, t2.counters);
 const wall = (performance.now() - t0) / 1000;

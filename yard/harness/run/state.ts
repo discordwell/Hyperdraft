@@ -694,7 +694,8 @@ export type Reading = {
  * (`registry`, for a file written before the record existed), else a gate holds and nothing else does, as before.
  */
 export function holdsIn(file: VerdictFile | null, v: Verdict, cls: Cls, registry?: (check: string, v: Verdict) => boolean | undefined): boolean {
-  return file?.holds?.[v.check] ?? registry?.(v.check, v) ?? cls === "gate";
+  const side = file?.sides?.[v.check];
+  return side !== undefined ? side === "unplayable" || side === "private" : registry?.(v.check, v) ?? cls === "gate";
 }
 
 /**

@@ -22,7 +22,7 @@ type Spec = { readonly id: string; readonly cls: "gate" | "band" | "advisory"; r
 
 function source(s: Spec): string {
   const holds = s.holds ?? s.cls === "gate";
-  const fields = { id: s.id, rows: ["D1"], level: "data", cls: s.cls, stages: s.stages, plants: [s.id], holds: holds ? { stage: true, for: "loop", why: "a scripted gate that holds" } : { stage: false, why: "a scripted check that leaves the game playable" }, ...(s.cls === "band" ? { target: "dry.line" } : {}) };
+  const fields = { id: s.id, rows: ["D1"], level: "data", cls: s.cls, stages: s.stages, plants: [s.id], side: holds ? { is: "unplayable", codes: { "dry.scripted": "crash" }, why: "a scripted gate that holds" } : { is: "advice", why: "a scripted check that leaves the game playable" }, ...(s.cls === "band" ? { target: "dry.line" } : {}) };
   return `import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const STAGE = ${JSON.stringify(s.stage)};
 export default { ...${JSON.stringify(fields)}, async run(game, ctx) {

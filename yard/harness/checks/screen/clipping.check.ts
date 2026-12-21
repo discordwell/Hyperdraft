@@ -152,7 +152,7 @@ const check: Check = {
   rows: ["L140"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a control cut at an edge; the browser run holds one never reached" },
+  side: { is: "advice", why: "a control cut at an edge; the browser run holds one never reached" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on", "screen.v2-label-cut", "screen.v2-ink-cut", "screen.v2-name-broken", "screen.v2-card-words-past"],
   reads: ["facts"],

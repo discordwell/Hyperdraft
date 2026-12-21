@@ -29,7 +29,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
-import type { BotSpec, FightEnds, LongFight, RecordedRun, StallWhy } from "../../../packages/sim/src/index.ts";
+import type { BotSpec, FightEnds, LongFight, RecordedRun, StallWhy, Trap } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import { madeRuns } from "../players/job-result.ts";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
@@ -246,7 +246,11 @@ export function judgeEnds(r: FightEnds): { readonly faults: Fault[]; readonly en
   }
   // A state a play drove a fight into that no player wins from: where a recorded run stops (a person who met a soft lock
   // stopped playing), and from the second turn of every fight the first-time player did not win.
-  const traps = [...(r.recorded?.left ?? []), ...(r.first?.traps ?? [])];
+  // One neither player ends there is a fight that never ends, read first; one they lose is a soft lock he can lose and start
+  // again from (LN154).
+  const unended = (t: Trap): boolean => t.fault === "soft-lock" && [t.player, t.wider].every((p) => p.end === "capped" || p.end === "stalled");
+  const all = [...(r.recorded?.left ?? []), ...(r.first?.traps ?? [])];
+  const traps = [...all.filter(unended), ...all.filter((t) => !unended(t))];
   for (const t of traps) {
     const why = t.why.length === 0 ? "nothing in its log says why" : t.why.map(whySaid).join("; ");
     if (t.fault === "soft-lock") {
@@ -255,7 +259,7 @@ export function judgeEnds(r: FightEnds): { readonly faults: Fault[]; readonly en
       told.add(`soft ${t.case}`);
       const more = traps.filter((x) => x.fault === "soft-lock" && x.case === t.case).length - 1;
       faults.push({
-        code: "fights.soft-lock",
+        code: unended(t) ? "fights.never-ends" : "fights.soft-lock",
         path: t.case,
         message: `${t.says}${more > 0 ? ` (nor in ${more} more fights like it)` : ""}: ${why}. The board where it was left: ${t.board}`,
         row: SOFT,
@@ -274,7 +278,8 @@ const check: Check = {
   rows: [ROW, SOFT],
   level: "lab",
   cls: "gate",
-  holds: { stage: true, for: "fight-ends", why: "a fight that cannot end", only: ["fights.never-ends", "fights.soft-lock"] },
+  side: { is: "unplayable", codes: { "fights.never-ends": "no-end" }, why: "a fight neither player can end" },
+  measures: ["fight-ends"],
   stages: ["T5", "A1", "A3", "A4", "A6", "A7", "F1", "F3", "F4", "F6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["fights.both-block", "fights.only-wide-ends", "fights.taunt-lock"],

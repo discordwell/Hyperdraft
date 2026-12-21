@@ -68,7 +68,7 @@ const a = (s: Scratch, stage: string) => ({ repo: s.repo, game: s.game, stage })
 function gateFile(runs: string, stage: string): string {
   const file = join(verdictDir(runs, "demo"), `${stage}.json`);
   const machine = { commit: "0", host: "test", load: 0, workers: 1, at: "2026-12-12T00:00:00.000Z" };
-  const v: VerdictFile = { game: "demo", ran: { stage }, at: machine.at, machine: machine as never, plan: { source: "test", counts: {} } as never, classes: { "dry.gate": "gate" }, verdicts: [{ check: "dry.gate", state: "pass", examined: 1, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...machine } as never, faults: [], evidence: "passed" }], refused: [], blocking: [] };
+  const v: VerdictFile = { game: "demo", ran: { stage }, at: machine.at, machine: machine as never, plan: { source: "test", counts: {} } as never, classes: { "dry.gate": "gate" }, verdicts: [{ check: "dry.gate", state: "pass", examined: 1, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...machine } as never, faults: [], evidence: "passed" }], sides: {}, refused: [] };
   write(join(file, ".."), `${stage}.json`, JSON.stringify(v));
   return file;
 }
@@ -93,7 +93,7 @@ describe("a stage the client follows", () => {
       const lines = await clientAtGate({ ...a(s, "A1"), runs }, lane, git(s.repo, ["rev-parse", "main"]).trim());
       expect(lines[0]).toBe(`${CLIENT_CHECK}: fail`);
       const red = JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile;
-      expect(red.blocking).toEqual([CLIENT_CHECK]);
+      expect(red.sides).toEqual({ [CLIENT_CHECK]: "unplayable" });
       expect(red.verdicts.find((v) => v.check === CLIENT_CHECK)!.faults![0]!.message).toMatch(/"hitStanding"/);
       expect(readVerdicts(red, null, [], () => ({ kind: "none" }) as never).blocking.map((b) => b.check)).toEqual([CLIENT_CHECK]);
       // A unit brings the client along, in the stage's own lane: the checkpoint takes it, and the gate passes.
@@ -102,7 +102,7 @@ describe("a stage the client follows", () => {
       gateFile(runs, "A1");
       expect(await clientAtGate({ ...a(s, "A1"), runs }, lane, git(s.repo, ["rev-parse", "main"]).trim())).toContain(`${CLIENT_CHECK}: pass`);
       const green = JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile;
-      expect([green.blocking, green.verdicts.find((v) => v.check === CLIENT_CHECK)!.state]).toEqual([[], "pass"]);
+      expect([green.sides, green.verdicts.find((v) => v.check === CLIENT_CHECK)!.state]).toEqual([{}, "pass"]);
       expect((await endStage({ ...a(s, "A1"), runs: null })).state).toBe("merged");
     } finally {
       rmSync(runs, { recursive: true, force: true });

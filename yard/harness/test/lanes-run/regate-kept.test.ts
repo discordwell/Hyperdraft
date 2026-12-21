@@ -116,7 +116,7 @@ describe("a regate of a round whose checks let it end and whose end alone said n
     expect(file.verdicts.map((v) => v.check)).toContain("balance.growth-pays");
     expect(file.verdicts.map((v) => v.check)).not.toContain("run.stage-end");
     expect(file.verdicts.every((v) => v.state === "pass")).toBe(true);
-    expect(file.blocking).toEqual([]);
+    expect(file.sides).toEqual({});
     expect(ofKind(j, "gate").filter((r) => r.stage === "T1" && String(r.key).startsWith("gate|T1|r1")).map((r) => r["blocking"])).toEqual([["run.stage-end"], []]);
     // The end took the trunk and merged the round's work.
     expect(git(run.lanes.repo, ["show", "main:yard/games/probe/wiki/T1-r1-p0.md"])).toBe("T1 round 1 part 0\n");

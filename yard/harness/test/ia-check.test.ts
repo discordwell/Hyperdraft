@@ -33,10 +33,9 @@ function verdicts(stage: string, checks: readonly Spec[]): VerdictFile {
     ran: { stage },
     at: AT,
     classes: Object.fromEntries(checks.map((c) => [c.id, c.cls])),
-    holds: Object.fromEntries(checks.map((c) => [c.id, c.holds ?? false])),
+    sides: Object.fromEntries(checks.filter((c) => c.state !== "pass").map((c) => [c.id, c.holds ? "unplayable" : "advice"])),
     verdicts: checks.map((c) => ({ check: c.id, state: c.state, examined: 3, evidence: `${c.id}: ${c.state}`, ...(c.state === "fail" ? { faults: [{ code: c.id, path: "-", message: `${c.id} is planted to fail`, row: null, fix: null }] } : {}) })),
     refused: [],
-    blocking: checks.filter((c) => c.cls === "gate" && c.state === "fail").map((c) => c.id),
   } as unknown as VerdictFile;
 }
 

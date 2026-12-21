@@ -56,7 +56,7 @@ const check: Check = {
   rows: [ROW],
   level: "reference",
   cls: "gate",
-  holds: { stage: false, why: "the harness's players, not the game" },
+  side: { is: "advice", why: "the harness's players, not the game" },
   stages: ["A5", "F2"],
   on: { player: "ladder", difficulty: "hard", acts: [1, 3] },
   plants: ["players.ladder-inverted", "players.ladder-refused"],

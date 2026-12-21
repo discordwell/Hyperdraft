@@ -483,7 +483,7 @@ export function withClientSuite(file: VerdictFile, cl: { readonly fault: Fault |
     faults: cl.fault === null ? [] : [{ code: cl.fault.code, path: cl.fault.path, message: cl.fault.message, row: null, fix: null }],
     evidence: cl.fault === null ? cl.lines.join("; ") : cl.fault.message,
   };
-  return { ...file, verdicts: [...file.verdicts.filter((x) => x.check !== CLIENT_CHECK), v], classes: { ...file.classes, [CLIENT_CHECK]: "gate" }, holds: { ...file.holds, [CLIENT_CHECK]: true }, blocking: [...file.blocking.filter((x) => x !== CLIENT_CHECK), ...(cl.fault === null ? [] : [CLIENT_CHECK])] };
+  return { ...file, verdicts: [...file.verdicts.filter((x) => x.check !== CLIENT_CHECK), v], classes: { ...file.classes, [CLIENT_CHECK]: "gate" }, sides: { ...file.sides, ...(cl.fault === null ? {} : { [CLIENT_CHECK]: "unplayable" as const }) } };
 }
 
 // ---- what a killed `advance` leaves in a lane ----------------------------------------------------------------------
@@ -1436,7 +1436,7 @@ export function withStageEnd(file: VerdictFile | null, e: EndOut): VerdictFile |
     faults: e.faults.map((f) => ({ code: f.code, path: f.path, message: f.message, row: ROW_OF.find(([re]) => re.test(f.code))?.[1] ?? null, fix: null })),
     evidence: `stage end ${e.state}: ${e.faults.map((f) => f.code).join(", ")}`,
   };
-  return { ...file, verdicts: [...file.verdicts, v], classes: { ...file.classes, [STAGE_END_CHECK]: "gate" }, holds: { ...file.holds, [STAGE_END_CHECK]: true }, blocking: [...file.blocking, STAGE_END_CHECK] };
+  return { ...file, verdicts: [...file.verdicts, v], classes: { ...file.classes, [STAGE_END_CHECK]: "gate" }, sides: { ...file.sides, [STAGE_END_CHECK]: "unplayable" } };
 }
 
 /**
@@ -1449,6 +1449,6 @@ export const endRefusedIn = (file: VerdictFile): boolean => file.verdicts.some((
 /** The gate's verdict file as its checks left it, `withStageEnd` taken back, so its end can be read again on it. */
 export function withoutStageEnd(file: VerdictFile): VerdictFile {
   const { [STAGE_END_CHECK]: _class, ...classes } = file.classes;
-  const { [STAGE_END_CHECK]: _holds, ...holds } = file.holds ?? {};
-  return { ...file, verdicts: file.verdicts.filter((v) => v.check !== STAGE_END_CHECK), classes, ...(file.holds === undefined ? {} : { holds }), blocking: file.blocking.filter((b) => b !== STAGE_END_CHECK) };
+  const { [STAGE_END_CHECK]: _side, ...sides } = file.sides ?? {};
+  return { ...file, verdicts: file.verdicts.filter((v) => v.check !== STAGE_END_CHECK), classes, sides };
 }

@@ -1135,11 +1135,11 @@ describe("the runner", () => {
       classes: { "t.pass": "gate" },
       verdicts: [{ check: "t.pass", state: "pass", examined: 1, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "m", contentHash: "c", commit: "abc", load: 1 }, evidence: "ok" }],
       refused: [],
-      blocking: [],
+      sides: {},
     };
     const base = { stage: "A3", game: "demo", merged: null, pushed: null, lines: [], checkFiles: [] };
     const refused = withStageEnd(file, { ...base, state: "refused", faults: [{ code: "process.left", path: "pid 1", message: "a log tail works in the lane" }] })!;
-    expect(refused.blocking).toEqual(["run.stage-end"]);
+    expect(refused.sides).toEqual({ "run.stage-end": "unplayable" });
     expect(refused.verdicts.at(-1)!.faults![0]!.row).toBe("L83");
     expect(readVerdicts(refused, null, [], () => null).blocking.map((b) => b.check)).toEqual(["run.stage-end"]);
     expect(withStageEnd(file, { ...base, state: "merged", merged: "abc", pushed: false, faults: [{ code: "push.hung", path: "origin", message: "x" }] })).toBe(file);

@@ -58,8 +58,8 @@ import { homedir, loadavg, uptime } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import type { Verdict } from "../checks/types.ts";
-import { holdsStage, openHarness } from "../checks/registry.ts";
+import type { MeasureId, Verdict } from "../checks/types.ts";
+import { openHarness, sideOf } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobHaltOf, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
@@ -429,7 +429,7 @@ function withJudgment(file: VerdictFile, j: Judged, evidence: string): VerdictFi
   const fault = { code: JUDGED_CHECK, path: evidence, message: `the session judged the gate failed: ${j.why}`, row: null, fix: null };
   const v: Verdict = { check: JUDGED_CHECK, state: j.verdict, examined: 1, stamp, evidence: `judged by the session, by hand: ${j.why}`, ...(j.verdict === "fail" ? { faults: [fault] } : {}) };
   // The session's judgment names gate words, never a check whose failure holds the game (LN385): one fix round, then carried.
-  return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, holds: { ...file.holds, [JUDGED_CHECK]: false }, verdicts: [v], blocking: j.verdict === "fail" ? [JUDGED_CHECK] : [] };
+  return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, sides: j.verdict === "fail" ? { [JUDGED_CHECK]: "advice" } : {}, verdicts: [v] };
 }
 
 /**
@@ -1595,9 +1595,9 @@ async function gateOwners(o: AdvanceOptions, s: RunState, id: StageId): Promise<
   const registry = (await openHarness(o.harness)).registry;
   const holdsOf = (check: string, v?: Verdict): boolean | undefined => {
     const c = registry.checks.get(check);
-    return c === undefined ? undefined : v === undefined ? c.holds.stage : holdsStage(c, v);
+    return c === undefined ? undefined : v === undefined ? c.side.is !== "advice" : ["unplayable", "private"].includes(sideOf(c, v) ?? "");
   };
-  const measured = measuresFor(checksAt(id)).length > 0 ? { measured: { ownerOf: (check: string) => tuningOwner(id, check, checksAt, done) } } : {};
+  const measured = checksAt(id).some((c) => registry.checks.get(c)?.measures !== undefined) ? { measured: { ownerOf: (check: string) => tuningOwner(id, check, checksAt, done) } } : {};
   return { ...measured, ownerOf: (check: string) => checkOwner(id, check, checksAt, done), holdsOf };
 }
 
@@ -1735,18 +1735,20 @@ function seedChunks(dir: string, id: StageId, round: number, key: string): void 
  * The gate job's spec and stamp as the stage's lane gives them now (`harness/jobs/gate.ts --stamp`, run there), and,
  * where the lane has that file and it failed, what it printed: no job can be made, and none is made in line instead.
  */
-function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[], full: boolean): { readonly spec: unknown; readonly stamp: string | null; readonly error: string | null } {
+function gateSpecIn(o: AdvanceOptions, id: StageId, measures: readonly MeasureId[], full: boolean): { readonly spec: unknown; readonly stamp: string | null; readonly error: string | null } {
   const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
   // `--full` on the stage's first full measure only (LN377): every later gate job is asked as changed only.
-  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", ...(full ? ["--full"] : []), "--", ...checks], { cwd: lane, encoding: "utf8" });
+  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", ...(full ? ["--full"] : []), "--", ...measures], { cwd: lane, encoding: "utf8" });
   const failed = made.status !== 0 && existsSync(join(lane, "harness", "jobs", "gate.ts"));
   return { ...gateSpecOf(made.status === 0 ? made.stdout : ""), error: failed ? `${made.stderr ?? ""}${made.stdout ?? ""}`.trim() || `exit ${String(made.status)}` : null };
 }
 
+/** The long measures the checks of a stage read (`Check.measures`), in the order they run. */
+const stageMeasures = async (o: AdvanceOptions, id: StageId): Promise<readonly MeasureId[]> => measuresFor([...(await openHarness(o.harness)).registry.checks.values()].filter((c) => c.stages.includes(id)));
+
 /** Whether the finished measures at `out` were made for the lane as it stands: its stamp now is the one they are named by. */
 async function measuresStand(o: AdvanceOptions, dir: string, s: RunState, id: StageId, round: number, out: string): Promise<boolean> {
-  const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
-  const { stamp } = gateSpecIn(o, id, checks, asking(dir, id, s.stages[id]!).flag);
+  const { stamp } = gateSpecIn(o, id, await stageMeasures(o, id), asking(dir, id, s.stages[id]!).flag);
   return stamp !== null && out === join(gateJobFolder(dir, id, round), `${stamp}.json`);
 }
 
@@ -1754,10 +1756,10 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   const st = s.stages[id]!;
   if (head === null) return "go";
   // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
-  const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
-  if (measuresFor(checks).length === 0) return "go";
+  const measures = await stageMeasures(o, id);
+  if (measures.length === 0) return "go";
   const { flag: full, asked } = asking(dir, id, st);
-  const { spec, stamp, error } = gateSpecIn(o, id, checks, full);
+  const { spec, stamp, error } = gateSpecIn(o, id, measures, full);
   const folder = gateJobFolder(dir, id, st.round);
   // The lane's gate job threw: no job can be made, so the gate holds with what it printed (never the checks in line).
   if (spec === null && error !== null) {
@@ -1840,7 +1842,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   const started = startJob(planFile, o.now);
   if (started === null || started.pid === undefined) return measuresFailed(o, s, t, id, key, join(folder, `${key}.log`), starts, false);
   const n = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length + 1;
-  t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), asked: full ? "full" : "changed", then: "its checks run once the job's process is gone" });
+  t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures, asked: full ? "full" : "changed", then: "its checks run once the job's process is gone" });
   st.hold = MEASURES_HOLD;
   return "started";
 }
@@ -2110,7 +2112,7 @@ function failedOnGateWords(dir: string, id: StageId, round: number, blocking: re
  * fix ladder's rung that starts fresh drafts waits for 2 (run/state.ts `fixLoop`).
  */
 function gateWordsRun(dir: string, id: StageId, round: number, file: VerdictFile | null): number {
-  if (file === null || !failedOnGateWords(dir, id, round, file.blocking)) return 0;
+  if (file === null || !failedOnGateWords(dir, id, round, Object.keys(file.sides ?? {}).filter((c) => file.classes[c] === "gate"))) return 0;
   if (round <= 1) return 1;
   const key = `gate|${id}|r${round - 1}`;
   const before = readJournal(dir).filter((x) => x.event === "gate" && (x.key === key || x.key.startsWith(`${key}|`))).at(-1);

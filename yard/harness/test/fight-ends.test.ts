@@ -3,7 +3,7 @@
 // never caps the fight; a fight only the strongest player stalls in is the player's, listed by this gate and by
 // `content.player-cause`, never failed.
 
-import { holdsStage } from "../checks/registry.ts";
+import { sideOf } from "../checks/registry.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -30,8 +30,7 @@ describe("fights.every-fight-ends", () => {
     const v = await endsCheck.run(game, plantEnds(game, ctx, "game-fight", [longFight(game, "game")]));
     expect(v.state).toBe("fail");
     expect(codes(v)).toEqual(["fights.never-ends"]);
-    // A fight that cannot end holds its stage (LN385).
-    expect(holdsStage(endsCheck, v)).toBe(true);
+    expect(sideOf(endsCheck, v)).toBe("unplayable");
     const f = v.faults![0]!;
     expect(f.message).toMatch(/run seed 1000003, its fight 1: the strongest player played 100 turns, and it was still going; a player 5 times as wide played 100 turns, and it was still going\. Neither side can finish it: nobody's health moved over its last 20 turns: nobody hurts anybody\. The board where it stopped: turn 100/);
     expect(f.fix).toBe(FIX);

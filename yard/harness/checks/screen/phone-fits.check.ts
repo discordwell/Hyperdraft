@@ -75,7 +75,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
+  side: { is: "advice", why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut"],
   reads: ["facts"],

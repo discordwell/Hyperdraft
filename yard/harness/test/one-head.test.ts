@@ -2,7 +2,6 @@
 // although its job's `yard check --all` never ran). `jobs.one-head` reads the join's, the variants' and the integration's
 // job results: it passes a sound one, fails one that is missing, and catches each of its plants.
 
-import { holdsStage } from "../checks/registry.ts";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -200,7 +199,5 @@ describe("jobs.one-head", () => {
       const v = await oneHead.run(made.game, made.ctx);
       expect(v.state).toBe("fail");
       expect(codes(v)).toEqual([...want]);
-      // A loop red at one head holds the stage (LN385); a job not run, stale or refused gets one fix round and is carried.
-      expect(holdsStage(oneHead, v)).toBe((want as readonly string[]).includes("jobs.red"));
     });
 });
