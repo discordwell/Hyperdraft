@@ -195,8 +195,15 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `gain ${num} Hype`;
     case "draw":
       return `draw ${draws}`;
+    // The one calm, by the share of its panic each thing keeps: none on a found calm's face, half on Duck's (LN743). Not
+    // "keeps": that word is the game's for what stays (page.look-alike).
     case "calm":
-      return "calm the cage: everything in it falls back to its nerve";
+      if (k === 0) return "calm the cage: everything in it falls back to its nerve";
+      return k === 50 ? "calm the cage halfway: each thing's panic is halved, rounded down" : `calm the cage part of the way: each thing's panic falls to ${shareOf(k, "what it was")}, rounded down`;
+    case "barsByCalm":
+      return `put up as many bars as ${shareOf(k, "the panic calmed")}`;
+    case "drawByCalm":
+      return `draw a card for every ${num} panic calmed`;
     case "prizeAll":
       return "give every loose thing a prize: each loses its next move";
     case "scaffold":
@@ -414,6 +421,17 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       last.ev = op.ev;
       continue;
     }
+    // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
+    if (op.ev === "barsByCalm" && last !== undefined && last.ev === "bars") {
+      last.text = `${last.text}, and as many more as ${shareOf(k, "the panic calmed")}`;
+      last.ev = op.ev;
+      continue;
+    }
+    if (op.ev === "drawByCalm" && last !== undefined && last.ev === "draw") {
+      last.text = `${last.text}, and 1 more for every ${q(() => "")} panic calmed`;
+      last.ev = op.ev;
+      continue;
+    }
     body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said) });
   }
   const sentences = [...lead, ...body.map((b) => b.text)].map(sentence);
@@ -445,7 +463,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest." },
-  { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off." },
+  { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none." },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -491,7 +509,8 @@ export const CAGE_RULES: readonly MechRule[] = [
  * The words for one of the cage's events, naming the things it is about where `names` gives them, else "a thing". What
  * `n` is, by event, as the rules emit it (rules.ts): `shut` the head count; `held` the health paid; `burst` the things let
  * out; `locked` the heads (1), or the days on the cell's door where they are more; `cut`, `barsUp`, `barsDown` the bars;
- * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve. Every other event's `n` is not said.
+ * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve; `calmed` the panic a calm took off.
+ * Every other event's `n` is not said.
  * Null for an event the cage does not have.
  */
 export function cageLine(ev: string, n: number, names: readonly string[] = []): string | null {
@@ -512,7 +531,8 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "locked":
       return `${it} ${verb("is", "are")} shut in a cell of ${verb("its", "their")} own${n > 1 ? ` for ${numberWord(n)} days` : ""}.`;
     case "calmed":
-      return who === null ? "The cage calms: everything in it falls back to its nerve." : `${who} ${verb("calms", "calm")} back down to ${verb("its", "their")} nerve.`;
+      // What came off, for Duck leaves half; `cageSay` adds what stays (LN743). A calm with nothing to take says so.
+      return n === 0 ? "The cage calms, but nothing in it is past its nerve." : `The cage calms: ${n} panic comes off.`;
     case "cut":
       return `${it} ${verb("cuts", "cut")} ${n} ${barsNoun(n)} off the cage.`;
     case "arrived":
@@ -664,6 +684,9 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // Panic said with its total, so a second card's panic on one thing is not the first line again (T5 r8,
   // looker-first-timer F7: "takes 1 Fright past its nerve: 1 panic." twice for one card).
   if (ev === "panicked" && foe !== undefined) return line.replace(/: \d+ panic\.$/, `: panic ${s.panic[key(foe)] ?? n}.`);
+  // A calm that leaves some (Duck's) says how much still pushes (LN743).
+  const stays = ev === "calmed" ? s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), 0) : 0;
+  if (stays > 0) return `${line.slice(0, -1)}, and ${stays} stays.`;
   const hype = HYPE_GAINS.has(ev);
   // Hype is on the screen only while a card in the deck reads it (`cageView`): with none, the line says so and tells no
   // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3). It is said at the fight's first Hype,

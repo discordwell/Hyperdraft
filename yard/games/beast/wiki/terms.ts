@@ -71,7 +71,7 @@ type TermId = (typeof T)[keyof typeof T];
 /**
  * What a word a card says to the cage makes and reads, by the word (mechanics/types.ts says what each does): `makes` in
  * the card's own play, `later` what a power makes later in the fight (at a turn's start, a door, a run-in), `clears`
- * what the word takes off again before the card is done (Mic Drop calms the cage after its noise), and for a status,
+ * what the word takes off again before the card is done (Mic Drop and Bump in the Night calm the cage after what they frighten runs in), and for a status,
  * whom it is given to and how.
  */
 type Says = {
@@ -109,6 +109,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hype: HYPE,
   draw: NONE,
   calm: { reads: [T.panic] },
+  // What a calm pays, by the panic it took off.
+  barsByCalm: { makes: [T.bars], reads: [T.panic] },
+  drawByCalm: { reads: [T.panic] },
   prizeAll: NONE,
   scaffold: { later: [T.bars], reads: [T.bars] },
   echo: { later: [T.fright] },
@@ -494,7 +497,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["panic"],
       short: "Fright past a thing's nerve. In the cage every point of it pushes the bars one harder.",
-      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off."],
+      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off: all of it, or half with Duck."],
       rules: ["cage.panic"],
     }),
     row({
@@ -607,8 +610,12 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming the cage takes off the panic of everything in it.",
-      page: ["Calming the cage takes the panic off everything in it: each falls back to its nerve."],
+      short: "Calming the cage takes panic off everything in it. Duck takes half, and any other calm takes it all.",
+      page: [
+        "Calming the cage takes panic off everything in it.",
+        "Duck leaves each thing half its panic, rounded down.",
+        "Any other calm leaves none: each thing falls back to its nerve. It also pays you for the panic it takes off, in bars, cards or Hype.",
+      ],
       rules: ["cage.panic"],
     }),
     row({
