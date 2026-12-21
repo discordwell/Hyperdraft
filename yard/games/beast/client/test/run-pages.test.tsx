@@ -1291,7 +1291,7 @@ describe("the pages between fights", () => {
     expect(kept.length).toBeGreaterThan(0);
     // Each one Nan keeps is one the engine offers no removal for, and each one with a removal is never marked kept.
     for (const r of parts.remove) expect(keptWhy(r.card, r.k, anyOut) !== null, r.card.name).toBe(r.k === null);
-    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps your last one in: every deck needs a way to calm a thing that's too scared.");
+    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps your last one in: every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.");
     expect(keptWhy({ card: kindId("put_up_bars") }, null, true)).toMatch(/bars for the cage\.$/);
     expect(keptWhy({ card: kindId("hello") }, null, true)).toMatch(/frighten the whole room\.$/);
     // While she takes nothing (the take-out not affordable), nothing is greyed as kept.

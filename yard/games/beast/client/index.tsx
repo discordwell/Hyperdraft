@@ -109,7 +109,7 @@ export const words: GameWords = {
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
     Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
     nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
-    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder, and calming the cage takes it off.",
+    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: half of it with Duck, all of it with any other card.",
     push: "How hard what is in the cage pushes on the bars: each thing's own push, which its class sets, and its panic.",
     bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
     cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",

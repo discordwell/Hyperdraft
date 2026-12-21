@@ -103,6 +103,31 @@ describe("a card's preview (LN675)", () => {
     expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
   });
 
+  // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
+  // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
+  it("shows what each calm takes off, what it leaves and what it pays, at no panic, at a little and at a lot", () => {
+    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop", "reaction_shot"];
+    for (const k of calms)
+      for (const upgraded of [false, true])
+        for (const panic of [0, 1, 3, 40]) {
+          const s = cloneState(fightOf(k, upgraded) as GameState) as BeastState;
+          if (s.screen.screen !== "encounter") throw new Error("no fight");
+          const enc = s.screen.enc;
+          const c = enc.mech![CAGE] as unknown as CageState;
+          const [caged, loose] = enc.enemies;
+          caged!.hp = 0;
+          c.inCage.push(caged!.uid as unknown as number);
+          if (panic > 0) c.panic[String(caged!.uid)] = panic;
+          loose!.hp = 1;
+          const name = `${k}${upgraded ? "+" : ""} at ${panic} panic`;
+          const held = holdPreviews(s, name);
+          if (panic > 0) expect(held, name).toBeGreaterThan(0);
+          // The panic it leaves, on the thing's line before the play: half with Duck, none with any other.
+          const pv = engine.observe(s).turn!.previews[playsOf(s)[0] as string]!;
+          expect([name, pv.things[String(caged!.uid)]!.panic]).toEqual([name, k === "duck" ? Math.floor(panic / 2) : 0]);
+        }
+  });
+
   it("shows the Stick of Chalk's Fright the card takes, and the Fright it gives every loose thing", () => {
     const s = cloneState(fightOf("put_up_bars", false, ["chalk"]) as GameState) as BeastState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");

@@ -1203,7 +1203,7 @@ export const ENDS_VISIT = "Ends your visit";
  */
 const KEPT_WHY: Readonly<Record<string, string>> = {
   [kindId("put_up_bars")]: "Nan keeps your last one in: every deck needs bars for the cage.",
-  [kindId("duck")]: "Nan keeps your last one in: every deck needs a way to calm a thing that's too scared.",
+  [kindId("duck")]: "Nan keeps your last one in: every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.",
   [kindId("hello")]: "Nan keeps your last one in: every deck needs a way to frighten the whole room.",
 };
 
