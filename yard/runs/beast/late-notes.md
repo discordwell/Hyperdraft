@@ -1503,3 +1503,19 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN721 and LN722 are readings from play to be tested, and the Mac is reading the played runs now (LN720) and sends a paper for this stage: do not change the worth of card draw or the starting Defends' calm in this stage before that paper arrives, and when it does, test each reading and report what the numbers say, a weak card being data.
 - placed: A5
+
+## LN727
+
+- at: 2026-12-21T03:14:10.651Z
+- by: owner
+- rule: Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written.
+- quote: actually let's keep Ruth as Ruth. I don't need her to be Jean
+- mark: instruction, kept
+- placed: A4
+
+## LN728
+
+- at: 2026-12-21T03:14:18.640Z
+- by: maintainer
+- rule: LN727 corrects LN700 and the name in LN699 and LN711: nobody is renamed, the girl of the last fight's script is Ruth, and where a quoted line of the script names Jean the acts stage writes Ruth in that one word and keeps every other word as written, with the dated comment naming LN727
+- placed: A4
