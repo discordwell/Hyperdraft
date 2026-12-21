@@ -91,6 +91,11 @@ export const rngKeys = {
   miss: (enc: EncounterKey, turn: number, place: number) => key(`miss/${enc}/${turn}/${place}`),
   /** Rules 166, 168: whether the card at `place` (from 0) in rule 13's draw of `turn` has dead symbols. */
   dead: (enc: EncounterKey, turn: number, place: number) => key(`dead/${enc}/${turn}/${place}`),
+  /**
+   * A module's random pick of a hand card as a card is played (beast A4 r3, LN698, LN701: the antimemetic field discards
+   * one at random): the encounter, its turn, and the card's place among the cards played that turn, from 1.
+   */
+  handPick: (enc: EncounterKey, turn: number, place: number) => key(`handPick/${enc}/${turn}/${place}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
   /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */

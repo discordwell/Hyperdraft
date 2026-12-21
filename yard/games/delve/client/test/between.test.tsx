@@ -54,6 +54,8 @@ const frame = (id: string): DelveState => {
 const tagsOf = (id: string): readonly string[] => frames.find((x) => x.id === id)?.tags ?? [];
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /** The opening tags in markup that carry an attribute, with any value. */
 const tagsWithAttr = (markup: string, attr: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(` ${attr}="`));
@@ -295,8 +297,12 @@ describe("the run's first choice", () => {
   it("teaches the rule before the first choice, the story and the rule read as such, the page inside its words at rest", () => {
     const store = storeOf(frame(FRAME.opening));
     const page = viewOf(store, client.views.reward!, store.getSnapshot().model);
-    expect(page).toContain(`<span data-words="story">${html(OPENING_STORY)}</span>`);
-    expect(page).toContain(`<span data-words="rules">${html(OPENING_RULE)}</span>`);
+    // Each drawn through Words, its terms marked inside it.
+    for (const [kind, line] of [["story", OPENING_STORY], ["rules", OPENING_RULE]] as const) {
+      const at = page.indexOf(`<span data-words="${kind}">`);
+      expect(at, kind).toBeGreaterThanOrEqual(0);
+      expect(textOf(page.slice(at)).startsWith(html(line)), kind).toBe(true);
+    }
     const atRest = wordsAtRest(pageOf(store));
     expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
   });
@@ -339,13 +345,13 @@ describe("a keepsake offered", () => {
     expect(page).toContain(html(ev.name));
     for (const c of ev.choices) {
       expect(page, c.label).toContain(html(c.label));
-      if (!c.walk) expect(page, c.label).toContain(html(choiceLine(c)));
+      if (!c.walk) expect(textOf(page), c.label).toContain(html(choiceLine(c)));
     }
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
     if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
-    expect(said).toContain(html(done.said));
+    expect(textOf(said)).toContain(html(done.said));
     expect(drawn(said)).toContain("Go on");
   });
 

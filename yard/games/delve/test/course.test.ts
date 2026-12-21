@@ -1270,7 +1270,8 @@ describe("the course's words: a card's text from its course data, and the course
       topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health. They go to the discard pile.",
       dazzle: "Hit every lit foe for 6.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
-      muffle: "Digs to the right make no noise this Work.",
+      // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
+      muffle: "The next card gains a tier. Digs to the right make no noise this Work.",
       temper: "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.",
       fold: "Wall 10, +5 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 5 more with two other walls, 15 with three, 30 with four, and more after. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.

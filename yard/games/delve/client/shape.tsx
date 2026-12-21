@@ -541,7 +541,7 @@ export const CONTROL = {
   // ADDENDUM-12 (2026-12-19; LN539): the trader's removal's offer, which opens her deck over her page, and that deck's
   // way back, which shuts it with nothing taken out.
   remove: "remove",
-  removeBack: "remove-back",
+  removeBack: "back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
@@ -812,7 +812,7 @@ export type Look = {
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
-// hints.tsx     `HINTS`, `hintNow`, `hintsAfter`, `HintMark` (G2: the first-time hints)
+// hints.tsx     `HINTS`, `hintNow`, `hintsAfter` (G2: the first-time hints, which the shell's guide draws)
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 

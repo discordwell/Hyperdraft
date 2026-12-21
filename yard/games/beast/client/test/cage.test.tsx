@@ -252,7 +252,7 @@ describe("the cage's parts on a fight", () => {
     expect(controls.map((a) => a["data-control"])).toEqual([CONTROL.endTurn, CONTROL.holdDoor]);
     for (const [i, o] of short.t.ends.entries()) expect(controls[i]!["data-tip"]).toBe(o.name);
     expect(short.t.ends[1]!.name).toMatch(/hold the door \(take \d+\)/);
-    // The play disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
+    // The next-video disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
     expect(short.markup).toContain(`>${END_TURN_WORDS}<`);
   });
 
@@ -462,6 +462,31 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(endLine(press)).toContain(`${said} its nerve`);
   });
 
+  // Regression (A4 r3, the integrator, 2026-12-21; LN704, LN717, LN719): a burst said "every bar is gone", and the moth's
+  // hit went at him whole. Now what gets out breaks the bars first, a bar a point, and the end's offer says how many
+  // break, how many stay up and what reaches him before the press, as the press plays it.
+  it("say before the press the bars a burst's thing breaks, the bars left and what reaches him, as the press plays it", () => {
+    const s0 = fightWithHand([["surprise", 5], ["put_up_bars", 5]], { surprise: 2, put_up_bars: 1 });
+    const moth = enemies(s0)[0]!.uid;
+    const s = play(play(play(s0, "surprise", moth), "surprise", moth), "put_up_bars");
+    const t = turn(s);
+    const press = t.ends.find((o) => o.payload === "press")!;
+    expect(press.does).toBe("burst");
+    expect(cageOf(s).bars).toBe(6);
+    // Its Batter, Cornered, 6: the 6 bars take all of it.
+    expect(press.hits.bars).toBe(6);
+    expect(press.barsLeft).toBe(0);
+    const line = endLine(press);
+    expect(line).not.toContain("every bar is gone");
+    expect(line).toContain("its hits break 6 bars first");
+    expect(line).toContain("the bars take 6");
+    expect(render(createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
+    const hp = s.run.hp;
+    const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
+    expect(cageOf(after).bars).toBe(press.barsLeft);
+    expect(hp - after.run.hp).toBe(press.hits.afterBlock);
+  });
+
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
   // things out at three quarters of their nerve, still Cornered; the burst's words said it left them uncornered.
   it("say what a burst leaves under The Padded Cage as it leaves it, still Cornered", () => {
@@ -529,9 +554,9 @@ function redOrOrange(hex: string): boolean {
 
 
 // Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
-// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The play disc's tooltip says.
+// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The next-video disc's tooltip says.
 describe("a hold not offered", () => {
-  it("is said in the play disc's tooltip, and only while it is not offered", () => {
+  it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
     const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);

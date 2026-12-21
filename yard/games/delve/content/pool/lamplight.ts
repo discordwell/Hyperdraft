@@ -54,7 +54,10 @@ export const LAMPLIGHT_KINDS = {
   // persistent light (instead of staying)"; LN467, LN479: a card made to join two roads, the lights and the walls): it
   // keeps no block and is no light itself; the walls beside it hold a light for as long as they stand (ops/lights.ts
   // `lampWalls`), and it still lifts the card after it a tier. It was a light that kept its block and lifted the next card.
-  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls" }, { op: "tier", at: "next", n: 1 }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): the card after it gains two tiers, not one; LN468's lit walls stand
+  // as the owner gave them. Taking no card, the reference with it added fought 1.78 more fights a run than with it as it
+  // was [+1.22, +2.35] (dev[0..120)); as it was it read at a never-played card's level, and a draw added read no better.
+  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls" }, { op: "tier", at: "next", n: 2 }] } },
   // Every light counts twice while it stands; it is not a light. A second Mirror Stone doubles again (R3: copies add;
   // the referee's finding 9): family `counts` builds the doubling.
   mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }] } },
