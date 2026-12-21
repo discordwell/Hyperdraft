@@ -33,7 +33,7 @@ import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Lay
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { lastRoom, sharesOf } from "./shares.ts";
+import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
@@ -338,12 +338,16 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const bandTop = win.y + win.h - BAND_H;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM };
+  // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
+  // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
+  const homeWidth = ((w * (1 - ACROSS.things) - EDGE) * rowRoom(i).share + GAP) / Math.max(1, rowRoom(i).most) - GAP;
+  const extra = Math.round(Math.min(48, Math.max(0, PLATE_LEAST - homeWidth)));
+  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM - extra };
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
-  const stand = (id: FigureId, x: number, height: number, lift = 0): Stand => ({ id, feet: { x, y: ground - lift }, height, intent: { x, y: ground - lift - height - 12 } });
+  const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
@@ -392,12 +396,9 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     const x = starts[k]! + share / 2;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
-    // Leave a second row for status chips when the crowd has to wrap them below the push.
-    const narrow = spots.size > 0 && share < PLATE_LEAST;
-    const lift = narrow && share < 118 ? 16 : 0;
-    const lineW = Math.min(PLATE_W, share - (narrow ? 3 : GAP));
-    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET - lift, w: Math.round(lineW), h: PLATE_H });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - lift - ceiling - INTENT_H - 12), lift);
+    const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
+    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
+    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12));
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     stands.set(s.id, s);

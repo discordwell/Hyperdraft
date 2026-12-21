@@ -37,6 +37,20 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   return xs.map((x) => x + extra);
 }
 
+/** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
+const placed = (i: LayoutInput, place: "front" | "back"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
+
+/**
+ * How much of the room's side the row of the things he fights has, and how many stand in it at the most, so the floor
+ * under them never moves while the fight goes on: five spiders come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
+ * its terminal; its part and the open door stand alone; every other room's row is its whole roster.
+ */
+export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "alone" | null } {
+  if (placed(i, "front") !== undefined || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
+  const alone = i.roster.some((uid) => i.sizes.get(uid)?.place === "alone" && i.roster.every((u) => u === uid || i.stands.get(u) === "shut"));
+  return alone ? { share: 1, most: 1, last: "alone" } : { share: 1, most: i.roster.length, last: null };
+}
+
 // After the Doorman, each earlier cell is still on stage. Give them one bank, with members of a cell adjacent,
 // so the row can belong to the current fight. The desk and phone pass the space between the cage and the far
 // edge, below the captions. The portal sits upstage and the computer keeps a clear corner at the apron.
@@ -45,13 +59,9 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const place = (uid: number, x: number, y: number, height: number) => {
     spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
   };
-  const here = (uid: number) => i.sizes.get(uid)?.place;
-  const portal = i.roster.find(uid => here(uid) === "back");
-  const terminal = i.roster.find(uid => here(uid) === "front");
-  const script = terminal !== undefined || portal !== undefined;
-  if (!script && !i.roster.some(uid => here(uid) === "alone" && i.roster.every(u => u === uid || i.stands.get(u) === "shut"))) {
-    return { row: i.roster, from: left, to: right, spots, ceiling: top };
-  }
+  const { last } = rowRoom(i);
+  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top };
+  const portal = placed(i, "back"), terminal = placed(i, "front"), script = last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
   const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
