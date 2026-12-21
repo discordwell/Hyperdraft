@@ -133,7 +133,7 @@ describe("the button", () => {
 
   it("promise 20: under Pelagic's own draws, the free redeal stands as the mulligan", () => {
     const own = drawsOf(game);
-    expect(own).toEqual({ hand: 6, firstTurnDraw: true, redeal: true });
+    expect(own).toEqual({ hand: 6, firstTurnDraw: true, redeal: true, perTurn: 1 });
     const at: readonly (readonly [number, number])[] = [
       [1, 1],
       [2, 1],
