@@ -499,11 +499,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_gate_two: actThing({
     name: "The Doorman Unlocked", act: 3, height: 1.34, noun: "doorman", wide: true,
     kind: "the Doorman out of his own cell, a shoggoth spilling through the buttons of a bellhop’s coat",
-    look: "A broad tide of glistening blue-black tar with a heap of glowing violet and blue spheres, amber eyes and one huge turquoise eye with a bright keyhole pupil. Two little brass-framed doors grow from the coils. Three long tentacles end in white gloves, another curls round a handbell and one holds a key. High between scraps of red coat and gold braid sits the same smiling porcelain face under the tilted red cap, framed by a great halo of keys",
-    idle: `his little doors opening and shutting as the spheres bubble up, each eye blinking in its own time, ${LEFT}`,
-    caged: "a puddle spread across the cage floor with three white gloves folded neatly on top, the doors shut and the ring of keys wedged against the bars",
+    look: "A heavy tide of tar with a violet, green and blue sheen. Heaps of glowing spheres well up between wet folds studded with sunken amber eyes and one huge turquoise eye with a bright keyhole pupil. A half-formed black glove, a brass doorknob and a little door push through the surface. Three long tentacles end in white gloves, another curls round a handbell and one holds a key. Between scraps of red coat and gold braid he wears the same calm smile. A great halo of keys frames his freckled face, copper curl and tilted red cap",
+    idle: `his little door opening on cold light and shutting as the folds roll down and the spheres bubble up, each eye blinking in its own time, ${LEFT}`,
+    caged: "a puddle spread across the cage floor with three white gloves folded neatly on top, the door shut and the ring of keys wedged against the bars",
     fits: "inside a broad square cage",
-    contact: `rearing up and pouring toward screen-left behind three outstretched white gloves, both little doors wide open, the halo turning and the bell swinging, ${LEFT}`,
+    contact: `rearing up and pouring toward screen-left behind three outstretched white gloves, his little door wide open, the halo turning and the bell swinging, ${LEFT}`,
   }),
   beast_a3_spider: actThing({
     name: "Spider Entity", act: 3, height: 0.9, noun: "spider", wide: true,
