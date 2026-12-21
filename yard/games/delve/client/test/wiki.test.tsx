@@ -120,7 +120,7 @@ describe("the wiki's pages of delve's things", () => {
     const gold = ask.pages.find((p) => p.id === "t:gold");
     const how = gold?.text.split("\n").find((l) => l.startsWith("To gain more gold, "));
     expect(how, gold?.text).toBeDefined();
-    const makers = Object.values(game.content.relics).filter((r) => gold!.makes.includes(`r:${r.id}`));
+    const makers = Object.values(game.content.relics).filter((r) => (gold?.makes ?? []).includes(`r:${r.id}`));
     expect(makers.length).toBeGreaterThan(0);
     for (const r of makers) expect(how).toContain(r.name);
   });
