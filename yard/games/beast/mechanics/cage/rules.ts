@@ -451,12 +451,46 @@ function spendHype(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return spent;
 }
 
+// PROBE (calm lens, probe/beast-balance; not for merge): Duck's calm under CALM_PROBE. base: as written. half: each thing
+// keeps half its panic, rounded down. none: Duck calms nothing. order1: Duck calms half as half does, and the next card
+// played after it this turn takes the other half off (before that card's own noise lands), so a Duck played last is a
+// half calm and a Duck with a card after it a whole one. order2: the same, but only a Loud card after it completes it.
+const CALM_PROBE: string = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["CALM_PROBE"] ?? "base";
+type DuckPend = { card: number; back: Record<string, number> };
+const pendOf = (s: CageState): DuckPend | undefined => (s as unknown as { duckPend?: DuckPend }).duckPend;
+const setPend = (s: CageState, v: DuckPend | undefined): void => {
+  if (v === undefined) delete (s as unknown as { duckPend?: DuckPend }).duckPend;
+  else (s as unknown as { duckPend?: DuckPend }).duckPend = v;
+};
+/** PROBE: a card after a Duck (order arms) takes off the half Duck left, from what is still in the cage. */
+function duckPendCompletes(s: CageState): void {
+  const dp = pendOf(s);
+  if (dp === undefined) return;
+  for (const [k, v] of Object.entries(dp.back)) {
+    if (v <= 0 || !s.inCage.some((u) => key(u) === k)) continue;
+    const left = Math.max(0, (s.panic[k] ?? 0) - v);
+    if (left > 0) s.panic[k] = left;
+    else delete s.panic[k];
+  }
+  setPend(s, undefined);
+}
+
 function calm(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const info = port.card();
+  const isDuck = info?.kind === "beast_duck";
+  if (isDuck && CALM_PROBE === "none") return 0;
+  const order = isDuck && (CALM_PROBE === "order1" || CALM_PROBE === "order2");
+  const back: Record<string, number> = {};
   let taken = 0;
   for (const uid of s.inCage) {
-    taken += s.panic[key(uid)] ?? 0;
-    delete s.panic[key(uid)];
+    const p = s.panic[key(uid)] ?? 0;
+    const keep = isDuck && (CALM_PROBE === "half" || order) ? Math.floor(p / 2) : 0;
+    taken += p - keep;
+    if (keep > 0) s.panic[key(uid)] = keep;
+    else delete s.panic[key(uid)];
+    if (order && keep > 0) back[key(uid)] = keep;
   }
+  if (order && info !== null) setPend(s, { card: info.uid as unknown as number, back });
   if (s.inCage.length > 0) port.emit("calmed", taken);
   if (s.inCage.length > 0 && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
@@ -555,6 +589,12 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       frighten(s, port, ctx, aim.uid, frightOf(s, aim));
       return;
     case "loud": {
+      // PROBE: a card after Duck (order1), or a Loud card after it (order2), keeps Duck's calm whole.
+      {
+        const dp = pendOf(s);
+        const uid = port.card()?.uid as unknown as number | undefined;
+        if (dp !== undefined && uid !== undefined && uid !== dp.card && (CALM_PROBE === "order1" || n > 0)) duckPendCompletes(s);
+      }
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = acts("beforeLoud") || acts("played") ? port.card() : null;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });
@@ -755,6 +795,7 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
  * run) is `press`: the module's `problem` refuses it first, and the rules never take the run for it.
  */
 export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ctx: RuleCtx): EndResult {
+  setPend(s, undefined);
   if (acts("turnEnd")) at.turnEnd({ ...pointCtx(s, port, ctx), payload });
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
@@ -802,6 +843,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.popperCount = 0;
   s.marks = [];
   s.prized = [];
+  setPend(s, undefined);
   if (turn > 1) {
     for (const th of port.things()) {
       if (th.counts <= 0) continue;
