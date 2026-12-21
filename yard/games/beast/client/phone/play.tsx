@@ -382,7 +382,7 @@ function chipsFor(b: PhoneFightBits, uid: number, block: Parameters<typeof lineC
 /** The least a line is wide to draw its push in its own row; narrower, the push is one of its chips over its top edge. */
 const PUSH_IN_LINE = 96;
 /** The least a line is wide to draw the Fright left to an exact break too, as the desk's line does (cage.tsx `BreakTarget`). */
-const LEFT_IN_LINE = 128;
+const LEFT_IN_LINE = 116;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright against its nerve over the nerve's
