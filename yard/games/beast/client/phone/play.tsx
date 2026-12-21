@@ -36,7 +36,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
-import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME, WARN } from "../cage.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
@@ -409,15 +409,15 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
             /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
           </span>
           {x.panic > 0 && ghost === null && (
-            <span style={{ fontSize: 11, color: "var(--warn, #c33)" }}>
+            <span style={{ ...WARN, fontSize: 11 }}>
               +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
             </span>
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
         </span>
-        <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--frame-trough, rgba(0,0,0,.25))", overflow: "hidden" }}>
+        <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
-          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--chalk, #e88)" }} />
+          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
         </span>
       </span>
       {wide && (

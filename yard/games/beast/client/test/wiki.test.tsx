@@ -163,7 +163,7 @@ describe("a thing's wiki page", () => {
 });
 
 describe("the first fight's guide", () => {
-  const seen =(input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input });
+  const seen =(input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input, again: false });
 
   it("is done by the player's own acts, a card played and then the turn ended, never by a Next", () => {
     const [frighten, door] = tutorial;

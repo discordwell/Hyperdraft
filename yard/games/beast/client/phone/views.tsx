@@ -55,7 +55,7 @@ export type Dressed = Props & { readonly dress: Dress | null };
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
 
 /** The column's slab: the words and pictures of the right-hand column stand on it. */
-const SLAB: CSSProperties = { boxSizing: "border-box", borderRadius: "var(--radius)", background: "color-mix(in srgb, var(--ground) 88%, black)", color: "var(--paper)" };
+const SLAB: CSSProperties = { boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" };
 
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
