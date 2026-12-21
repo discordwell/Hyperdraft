@@ -5,9 +5,7 @@
 // - a starter card far stronger than the rest is listed by `bold.far-stronger` for tuning and fails nothing, and the
 //   check is an advisory, so no gate opens a round for it.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
@@ -17,12 +15,13 @@ import { costedCensus } from "../plants/balance/pick-carries-run.plant.ts";
 import starter from "../plants/bold/far-stronger-starter.plant.ts";
 import { plantLab } from "../plants/content/census-base.ts";
 import { centre } from "../../packages/discover/test/fixtures/strength.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 
 describe("one card that wins a run by itself, one far stronger card (LN380)", () => {
   it("fails no-cruise on the card that cruises, named, and not on an as strong card whose fights keep costing", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-hzck-"));
+    const root = testDir("yard-hzck-");
     try {
       const ctx: Ctx = { gameId: "stub-map", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null };
       const game = await loadGame("stub-map");
@@ -44,7 +43,7 @@ describe("one card that wins a run by itself, one far stronger card (LN380)", ()
   });
 
   it("lists a starter card far stronger than the rest for tuning, failing nothing, as an advisory", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-hzck-"));
+    const root = testDir("yard-hzck-");
     try {
       const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null };
       const made = await starter.make(centre as unknown as Game, ctx);

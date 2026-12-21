@@ -3,14 +3,14 @@
 // in use" and then "Cannot read properties of undefined". Port 0 takes a free port, its address the one bound; a port
 // another program holds is named.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { serve } from "../serve.ts";
+import { testDir } from "../../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-serve-"));
+const dir = testDir("yard-serve-");
 writeFileSync(join(dir, "index.html"), "<!doctype html><title>x</title>");
 writeFileSync(join(dir, "manifest.webmanifest"), '{"name":"x"}');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

@@ -2,9 +2,7 @@
 // measuring player wins no run, and the census and growth bands read such a census as untrusted, saying why; a sound
 // census, whose starter wins about half its runs, passes.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import wins from "../checks/players/wins-through.check.ts";
@@ -15,7 +13,7 @@ import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-wins-"));
+const root = testDir("yard-wins-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: "test" };
@@ -46,6 +44,7 @@ describe("a measure read where nobody wins", () => {
 
 import growthUse from "../checks/players/growth-use.check.ts";
 import unused from "../plants/players/growth-unused.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 describe("players.growth-use (sim:growth as a check)", () => {
   it("lists a player a person out-grows on a reading of this build, and says the runs of other builds left out", async () => {

@@ -3,8 +3,7 @@
 // Temper, which the owner found the strongest thing in the game), so a route found only at the run's tier counts, said
 // as found there; a reading at that tier of other content counts nothing and says why.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
@@ -12,9 +11,10 @@ import routes from "../checks/bold/routes.check.ts";
 import { plantRoutes, scalerRead, soundRoutes } from "../plants/bold/routes-base.ts";
 import { TARGETS } from "../targets.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-routes-tier-"));
+const root = testDir("yard-routes-tier-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null };

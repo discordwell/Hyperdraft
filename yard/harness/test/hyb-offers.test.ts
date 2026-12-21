@@ -2,9 +2,7 @@
 // LN324; harness unit HY-b). Before, no check held either row: only-skating's fork job read weighed 163, never 170,
 // always 6 in its own fork, and no check of the harness read it for every game.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import weigh from "../checks/content/players-weigh-an-offer-census.check.ts";
@@ -14,9 +12,10 @@ import everythingWins from "../plants/balance/taking-everything-wins.plant.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { offersCensus } from "../plants/content/offers-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-offers-"));
+const root = testDir("yard-offers-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };

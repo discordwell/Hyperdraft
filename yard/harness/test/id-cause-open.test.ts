@@ -2,9 +2,8 @@
 // ID, item 3; discover's cause.ts, verdict "open") is said and faulted nowhere: the dud census reading beside it stays
 // trusted, and the player-cause census lists nothing.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import census from "../checks/content/dud-census.check.ts";
@@ -12,9 +11,10 @@ import cause from "../checks/content/player-cause.check.ts";
 import { playerCausePath } from "../checks/content/lab-result.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-id-cause-open-"));
+const root = testDir("yard-id-cause-open-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: "test" };

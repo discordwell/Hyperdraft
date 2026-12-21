@@ -8,12 +8,12 @@
 // scaffold that compiles and never ends a run fails here, not at the next game's start.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { gameFiles, writeFiles } from "../scaffold/scaffold.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe("the scaffold's pack in a game's folder", () => {
   it("compiles as yard new writes it, at yard/games/<id>/", () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-scaffold-test-")));
+    const root = realpathSync(testDir("yard-scaffold-test-"));
     roots.push(root);
     const yard = join(root, "yard");
     mkdirSync(yard);

@@ -3,8 +3,7 @@
 // that event. The first game's own table is the audio report's (tools/audio/report.test.ts).
 
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openHarness } from "../checks/registry.ts";
@@ -12,12 +11,13 @@ import type { Ctx } from "../checks/types.ts";
 import { engineEvents } from "../../tools/audio/events.ts";
 import type { AudioCtx, AudioTable } from "../../tools/audio/report.ts";
 import { probe1 } from "../../packages/content-probe/src/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
 
 /** A made-up game's audio: every engine event plays one patch, one bed with its source and built files at hand. */
 function madeUp(): AudioTable {
-  const dir = mkdtempSync(join(tmpdir(), "yard-audio-check-"));
+  const dir = testDir("yard-audio-check-");
   for (const d of ["beds", "sources"]) mkdirSync(join(dir, d));
   writeFileSync(join(dir, "sources", "river--river.ogg"), "the river's bytes");
   for (const x of ["webm", "m4a"]) writeFileSync(join(dir, "beds", `river.${x}`), "built");

@@ -28,6 +28,7 @@ const NAMED = [
   "tsconfig.test.json",
   "harness",
   "packages/lock",
+  "packages/tmp",
   "packages/lint",
   "tools/audio",
   "tools/words",

@@ -7,8 +7,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
@@ -22,6 +21,7 @@ import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import { actsIn, parsePacket } from "./packets.ts";
 import { BUST_REFERENCE, BYSTANDER, IDLE_REFERENCE } from "./people.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 
@@ -138,7 +138,7 @@ const FIRST_GAME = /\b(noir|four[- ]dollars|augie|harrow|detective|1931|content-
 
 /** A scratch repository root holding the made-up game's art folder: its briefs. */
 function scratchRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "yard-art-game-"));
+  const root = testDir("yard-art-game-");
   const art = join(root, "yard", "games", "lantern-river", "art");
   mkdirSync(join(art, "subjects"), { recursive: true });
   writeFileSync(join(art, "subjects", "cards.json"), JSON.stringify({ row: "An oar dipping into black water. The ground behind it is a clear teal.", toll: "A coin on a palm." }));
@@ -314,7 +314,7 @@ describe("the disk plan at the art plan's figure", () => {
 
   it("sizes the plan's pictures at the figure, and fails a volume that does not hold it with the floor", () => {
     const figure = { pictures: 400, why: "a test" };
-    const room = mkdtempSync(join(tmpdir(), "yard-disk-"));
+    const room = testDir("yard-disk-");
     const big = diskAt(m, figure, testVolume(room, 200 * GiB));
     expect(big.ok).toBe(true);
     expect(big.lines.join("\n")).toMatch(/the pictures, 400 of them, held twice/);

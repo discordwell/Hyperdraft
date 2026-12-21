@@ -6,8 +6,7 @@
 // parse, the arms' sets, the threads, the lift table's place, a step's log, the neutral foe; round 1's routes, hands
 // and decks of half turns are gone with their rules.
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
@@ -26,6 +25,7 @@ import type { PopCtx, Unit } from "../players/forks.ts";
 import { BOSS_OF, FORKS_FILE, PLAIN_OF, POPULATIONS, SEEDS_OF, Seats, applySets, armGame, dealt, fightSeed, forcedStart, gather, liftTableFor, loadPack, offerGame, playUnit, popCtx, readForks, seedsAt, twoSpinGame } from "../players/forks.ts";
 import type { RunRecord, WaitRecord } from "../players/record.ts";
 import { debtOf, debtRunOf, fightStart, lineOf, neutralFoe, neutralState, playFight, readStep } from "../players/record.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
@@ -241,7 +241,7 @@ describe("the threads", () => {
 
 describe("the selective drafter's table", () => {
   it("is found beside the job's chunks in the run folder, or not at all", () => {
-    const runsDir = mkdtempSync(join(tmpdir(), "forks-"));
+    const runsDir = testDir("forks-");
     const out = join(runsDir, "only-skating", "jobs", "T5", "r1", "p0", "x.json.out.1.tmp");
     expect(liftTableFor(out, undefined)).toBeNull();
     mkdirSync(join(runsDir, "only-skating", "lab"), { recursive: true });

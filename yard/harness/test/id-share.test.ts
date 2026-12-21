@@ -3,9 +3,7 @@
 // where its full sample reads 7 of 200: before, players.wins-through faulted "nobody wins" on it and the dud census and
 // growth measure read as untrusted. The full sample keeps the count `measure.least-wins` sets.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import wins from "../checks/players/wins-through.check.ts";
@@ -15,9 +13,10 @@ import { nobodyWins } from "../checks/content/lab-result.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { soundGrowth } from "../plants/balance/growth-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-id-share-"));
+const root = testDir("yard-id-share-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: "test" };

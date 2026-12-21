@@ -2,8 +2,7 @@
 // plant; the fixture's page passes; a page that keeps its own rule for a cost, a page that throws on a card it has no line
 // for, and two cards that look alike and differ in what stays or leaves are each found, by name.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Registry } from "../checks/registry.ts";
@@ -13,6 +12,7 @@ import { pageAlike, turnEnd, wordsAlike, wordsOf } from "../checks/page/look-ali
 import { STAMP } from "../checks/screen/test/ctx.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { game as alike } from "../plants/page/alike-pack.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 const PAGE = ["page.credits-shown", "page.every-card-renders", "page.look-alike", "page.says-true"];
@@ -22,7 +22,7 @@ let root: string;
 const ctx = (): Ctx => ({ gameId: "stub-frame", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null });
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-page-"));
+  root = testDir("yard-page-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

@@ -167,7 +167,7 @@ describe("the temp sweep", () => {
   it("removes only this suite's folders: a known prefix, its exact suffix, older than the age; a shared prefix only with its own files", () => {
     const src = s.dir("src");
     writeFileSync(join(src, "a.test.ts"), 'const d = mkdtempSync(join(tmpdir(), "yard-toy-"));\nconst c = mkdtempSync(join(tmpdir(), "census-")); // writes cov.json\n');
-    writeFileSync(join(src, "b.test.ts"), 'freshDir("yard-cli-");\nmkdtempSync(join(tmpdir(), `yard-${tag}-`));\n');
+    writeFileSync(join(src, "b.test.ts"), 'testDir("yard-cli-");\nmkdtempSync(join(tmpdir(), `yard-${tag}-`));\n');
     expect(suitePrefixes(src).map((p) => p.prefix).sort()).toEqual(["census-", "yard-cli-", "yard-toy-"]);
 
     const tmp = s.dir("tmp");

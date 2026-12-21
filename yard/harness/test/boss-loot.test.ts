@@ -2,9 +2,7 @@
 // turn a threat when it took health, Block the player laid or a card of his out of play, so a party whose want is the
 // skater's loot, its every turn taking gold through a module's enemy operation, read as a boss that does nothing.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
 import type { EnemyDef, Mechanic, Op } from "../../packages/core/src/index.ts";
@@ -16,9 +14,10 @@ import { bossReading, fightOf } from "../plants/content/boss-base.ts";
 import { plantLab } from "../plants/content/census-base.ts";
 import { withWatch } from "../plants/content/counts-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-boss-loot-"));
+const root = testDir("yard-boss-loot-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };

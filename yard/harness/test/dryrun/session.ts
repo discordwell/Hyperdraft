@@ -12,8 +12,7 @@
 // the run folder is byte for byte the same and the output the same.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type AdvanceOptions, type AdvanceOut, type Launch, advance } from "../../cmd/advance.ts";
 import { STAGES, type StageId } from "../../graph.ts";
@@ -26,6 +25,7 @@ import { snapshot } from "../stage/scratch.ts";
 import { Worker } from "node:worker_threads";
 import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
 import { type ExtraCheck, scriptedHarness } from "./registry.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 /**
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
@@ -78,7 +78,7 @@ const START = Date.parse("2026-12-07T00:00:00.000Z");
 
 /** One scenario's folders: the runs, the harness, the workflow records, the script file. */
 export class DryRun {
-  readonly root = mkdtempSync(join(tmpdir(), "yard-dryrun-"));
+  readonly root = testDir("yard-dryrun-");
   readonly runs = join(this.root, "runs");
   readonly claude = join(this.root, "claude");
   readonly harness: ReturnType<typeof scriptedHarness>;

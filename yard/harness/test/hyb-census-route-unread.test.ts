@@ -1,17 +1,16 @@
 // A card meant for a route that no route deck holds is not read where it is meant to pay, so `content.dud-census` asks
 // the game to state its routes rather than calling the card a dud (harness unit HY-b, gap 4; asks T5-census-partners).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import census from "../checks/content/dud-census.check.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-route-unread-"));
+const root = testDir("yard-route-unread-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };

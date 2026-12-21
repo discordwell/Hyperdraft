@@ -4,8 +4,7 @@
 // (fights.both-block), a looker's walk and a person's run log each meet it, the gate's own reading meets nothing, and
 // the gate fails it naming the run.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { FightEnds, TurnFence } from "../../packages/sim/src/index.ts";
@@ -14,8 +13,9 @@ import type { Ctx, Game } from "../checks/types.ts";
 import { judgeEnds, recordedArgs, recordedRuns, runNames } from "../checks/fights/every-fight-ends.check.ts";
 import { bothBlock } from "../plants/fights/both-block.plant.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ends-recorded-"));
+const root = testDir("yard-ends-recorded-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null, runs: join(root, "runs") };

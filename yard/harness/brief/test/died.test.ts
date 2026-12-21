@@ -4,8 +4,7 @@
 // Now a run with no record whose folder was last written before the machine started is read as dead: `advance` prints
 // its revive line once, and takes the rerun's launch.
 
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -17,8 +16,9 @@ import { laneRepo } from "../../test/lanes-run/repo.ts";
 import { CONFIG_DIR } from "../../test/stage/scratch.ts";
 import { mirrorHarness } from "../integrate.ts";
 import { StubClaude } from "./runtime.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-died-"));
+const scratch = testDir("yard-died-");
 const runs = join(scratch, "runs");
 const game = "probe";
 const dir = join(runs, game);

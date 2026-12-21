@@ -1,12 +1,12 @@
 // The `yard` command end to end, run as `pnpm yard` runs it: node on harness/bin/yard.ts.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { VerdictFile } from "../run/verdict.ts";
 import { checkFiles, row, toyHarness, YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const BIN = join(YARD, "harness/bin/yard.ts");
 const yard = (args: readonly string[], bin = BIN) => {
@@ -19,8 +19,8 @@ const toy = toyHarness([row("T1"), row("T9", { holder: { kind: "stop", part: "Ch
   ...checkFiles({ id: "t.census", cls: "advisory", stages: ["A3"] }),
   ...checkFiles({ id: "t.thin", cls: "gate", stages: ["B1"], least: 3, run: 'return { check: "t.thin", state: "pass", examined: 0, stamp: ctx.stamp, evidence: "looked at nothing" };' }),
 });
-const runs = mkdtempSync(join(tmpdir(), "yard-runs-"));
-const scratch = mkdtempSync(join(tmpdir(), "yard-bin-"));
+const runs = testDir("yard-runs-");
+const scratch = testDir("yard-bin-");
 afterAll(() => {
   toy.remove();
   rmSync(runs, { recursive: true, force: true });

@@ -1,15 +1,15 @@
 // `yard ledger check` fails a row told while it waits that carry.json carries to no stage: such a row is told to nobody
 // (DESIGN 1.5, "Told while it waits"). On a copy of the harness's ledger, targets, registry and graph.
 
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { afterAll, describe, expect, it } from "vitest";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..", "..");
 const YARD = join(HARNESS, "..");
-const root = mkdtempSync(join(tmpdir(), "yard-ho-ledger-told-"));
+const root = testDir("yard-ho-ledger-told-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function harness(name: string, carry: (c: Record<string, unknown>) => Record<string, unknown>): string {

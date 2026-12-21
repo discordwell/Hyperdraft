@@ -3,15 +3,15 @@
 // marked the slice's build "its result will not be read". Withdrawn, the run is where that gate stood: the mechanic at
 // the round it had passed, the slice's build its own again, the probes at their gate to be read again.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { withdraw } from "../cmd/withdraw.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
 import { type RunState, Tx, initRun, readState, stepBack, writeState } from "../run/state.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ia-withdraw-"));
+const root = testDir("yard-ia-withdraw-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const AT = "2026-12-15T04:32:46.024Z";
 const NOW = "2026-12-15T06:00:00.000Z";

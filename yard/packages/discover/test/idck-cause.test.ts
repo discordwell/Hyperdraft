@@ -5,17 +5,17 @@
 // start's --estimate being the budget less what the earlier ones spent; and the harness's readers fault nothing on it.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../../../harness/checks/types.ts";
 import cause from "../../../harness/checks/content/player-cause.check.ts";
 import { playerCausePath, playerTrust } from "../../../harness/checks/content/lab-result.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
-const root = mkdtempSync(join(tmpdir(), "yard-idck-cause-"));
+const root = testDir("yard-idck-cause-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const BUDGET_H = 0.012;
 // The full sample must cost more than the budget, or a start's estimate is the chunks it lacks, not the budget left:

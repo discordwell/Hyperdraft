@@ -2,8 +2,7 @@
 // the manifest and the build, and a game with no client is refused before anything is built. Two games the shell draws
 // build side by side into one site folder, each keeping every key under its own id.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
@@ -11,6 +10,7 @@ import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { clientScreen, shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
 import * as clientScreens from "../../packages/client/src/shared/layout/screens.ts";
 import { FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 describe("shelf-build", () => {
   // Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the first game's own client's entry said the
@@ -51,7 +51,7 @@ describe("shelf-build", () => {
   // game kept its player id under one key for the whole site. Each game's entry now names the prefix of every key it
   // keeps, the player id's too, and the site's build compares them.
   it("builds the stub and the bench side by side into one site folder, each keeping every key under its own id", { timeout: 300_000 }, async () => {
-    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    const out = testDir("yard-shelf-");
     try {
       const entries = [await shelfBuild("stub", join(out, "stub")), await shelfBuild("bench", join(out, "bench"))];
       for (const e of entries) {
@@ -78,7 +78,7 @@ describe("shelf-build", () => {
   // put it in the client's build, so the shelf build threw "the client's build has no wiki/index.html". Its wiki, built
   // for it alone, is hosted beside its page under wiki/, and the words the shell's build writes there stay.
   it("builds a game the shell draws that names its wiki with that wiki beside the page, its words kept", { timeout: 300_000 }, async () => {
-    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    const out = testDir("yard-shelf-");
     try {
       expect(readManifest("bench-wiki").wiki).toBe("yard/games/bench-wiki/wiki/index.ts");
       await shelfBuild("bench-wiki", join(out, "bench-wiki"));
@@ -94,7 +94,7 @@ describe("shelf-build", () => {
   });
 
   it("refuses a game with no client before it builds anything", async () => {
-    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    const out = testDir("yard-shelf-");
     try {
       await expect(shelfBuild("probe", join(out, "probe"))).rejects.toThrow("probe has no client");
     } finally {

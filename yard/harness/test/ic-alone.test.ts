@@ -4,17 +4,17 @@
 // Here: which halts stop the whole run, what is ready under one that does not, what each command says, and a state
 // written before the field existed.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { planLines } from "../cmd/back.ts";
 import { go } from "../cmd/go.ts";
 import { type RunState, MACHINE_HOLD, RECORDS_HOLD, STUCK_HOLD, Tx, backPlan, haltRun, haltsRun, initRun, readState, readyStages, standingOf, writeState } from "../run/state.ts";
 import { decide } from "../stop/restart.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const AT = "2026-12-15T08:00:00.000Z";
-const scratch = mkdtempSync(join(tmpdir(), "yard-ic-alone-"));
+const scratch = testDir("yard-ic-alone-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 let n = 0;
 let dir = "";

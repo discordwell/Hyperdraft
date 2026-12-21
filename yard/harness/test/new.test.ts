@@ -3,8 +3,8 @@
 // repository: yard/notes/harness-Y1.notes.md). Nothing here touches the repository the tests run from.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { newGame, type NewOptions } from "../cmd/new.ts";
@@ -18,6 +18,7 @@ import { castOf, seatsOf } from "../brief/cast.ts";
 import { briefIndex, briefText, numbersIn } from "../brief/generate.ts";
 import type { Reading } from "../intake/types.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const LFS = spawnSync("git", ["lfs", "version"]).status === 0;
 const THEME = "A lighthouse keeper's last winter, told as a deckbuilder of storms and lamps.";
@@ -38,7 +39,7 @@ const git = (cwd: string, ...args: string[]): string => execFileSync("git", args
 
 /** A toy repository on `main`: the root ignore and LFS lines of the real one, and a harness with the real ledger. */
 function toyRepo(o: { readonly lfs?: boolean } = {}): { readonly root: string; readonly repo: string; readonly harness: string; readonly inbox: string; readonly lanes: string } {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-new-test-")));
+  const root = realpathSync(testDir("yard-new-test-"));
   roots.push(root);
   const repo = join(root, "repo");
   mkdirSync(repo);

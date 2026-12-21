@@ -4,8 +4,7 @@
 
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -16,6 +15,7 @@ import { NO_OVERRIDES } from "../../sim/src/overrides.ts";
 import { runTask } from "../../sim/src/task.ts";
 import type { Task } from "../../sim/src/task.ts";
 import { holders, lease, withSlots } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
 let dir = "";
@@ -24,7 +24,7 @@ const started: ChildProcessWithoutNullStreams[] = [];
 const saved = { ...process.env };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "yard-lock-pools-"));
+  dir = testDir("yard-lock-pools-");
   process.env["YARD_LOCK_DIR"] = dir;
   process.env["YARD_LOCK_SLOTS"] = "2";
   delete process.env["YARD_LOCK_COVER"];

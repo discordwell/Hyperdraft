@@ -3,8 +3,7 @@
 // each kept stage's end holds a change to its result until a checkpoint names the finding that made it false
 // (run/guard.ts `keptFaults`, held in harness/test/stage/stage.test.ts).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { appendLateNote } from "../brief/late-notes.ts";
@@ -12,8 +11,9 @@ import { keepParts } from "../cmd/back.ts";
 import { keptBy } from "../run/guard.ts";
 import { readJournal } from "../run/journal.ts";
 import { initRun } from "../run/state.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-kept-"));
+const root = testDir("yard-kept-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("the owner's words keep a stage's result", () => {

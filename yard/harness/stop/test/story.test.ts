@@ -5,8 +5,7 @@
 // one of them says so in its place.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Manifest } from "../../../packages/core/src/manifest.ts";
@@ -14,6 +13,7 @@ import { sectionOf, storyHeadOf } from "../story.ts";
 import { writeStopPage } from "../write.ts";
 import { fixtureCopy, fixtureManifest } from "../../test/fixtures/games.ts";
 import { type FixtureRun, HARNESS, PNG, hoursLater, runAtStop } from "./fixture.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const made: FixtureRun[] = [];
 const dirs: string[] = [];
@@ -96,7 +96,7 @@ describe("a game that has not settled its story", () => {
 
 describe("the picked style's composed screens", () => {
   it("are read from the art run's kept style and embedded within the page's budget, before the look", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-ha-story-"));
+    const root = testDir("yard-ha-story-");
     dirs.push(root);
     const screens = join(root, "art-runs/yard-x/style/print/screens");
     mkdirSync(screens, { recursive: true });
@@ -122,7 +122,7 @@ describe("the picked style's composed screens", () => {
   // Regression (the third game's theme page, 2026-12-11): the trunk's checkout keeps no art run, so the page said "no
   // composed screens" beside 41 of them in the head's tree. A folder the checkout leaves out is read from the tree.
   it("are read from the head's tree where the checkout does not hold the art run", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-ha-story-tree-"));
+    const root = testDir("yard-ha-story-tree-");
     dirs.push(root);
     const shown = "art-runs/yard-x/style/print/screens";
     mkdirSync(join(root, shown), { recursive: true });

@@ -6,8 +6,7 @@
 // beside a stage's end, a worker killed by a signal, a loop at its hard stop once, and one at it twice on a free
 // machine, which is still the stage's (L86); and a loop that ends green past its budget, which is carried.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSpec, runJob } from "../../cmd/job.ts";
@@ -21,6 +20,7 @@ import { holders } from "../../../packages/lock/src/index.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR } from "../stage/scratch.ts";
 import { YARD } from "../toy.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const made: DryRun[] = [];
 const saved = { ...process.env };
@@ -30,7 +30,7 @@ afterAll(() => {
   rmSync(CONFIG_DIR, { recursive: true, force: true });
 });
 beforeEach(() => {
-  lock = mkdtempSync(join(tmpdir(), "yard-hx-lock-"));
+  lock = testDir("yard-hx-lock-");
   Object.assign(process.env, { YARD_LOCK_DIR: lock, YARD_LOCK_SLOTS: "8", N2_LOCK_MODULE: join(YARD, "packages", "lock", "src", "index.ts") });
   delete process.env["YARD_LOCK_COVER"];
   delete process.env["YARD_LOCK_KIND"];
@@ -60,7 +60,7 @@ describe("a stage's end beside the machine's other work", () => {
   it("gets every slot it asks for from another game's measuring job that holds them, and merges with no round", async () => {
     // Another game's gate measures: a job whose chunk is a measuring tool on seven of the eight slots, as the three
     // games' census and growth jobs held seven on 2026-12-13.
-    const other = mkdtempSync(join(tmpdir(), "yard-hx-busy-"));
+    const other = testDir("yard-hx-busy-");
     Object.assign(process.env, { YARD_READER_KEY_FILE: join(other, "key"), YARD_TEST_VOLUME_BYTES: String(1024 ** 4), YARD_TEST_VOLUME_ROOT: other });
     const out = join(other, "runs", "other", "results", "T5", "r1", "p0.json");
     const spec = parseSpec({ what: "another game's census", fixed: 1, of: "the measures its gate reads", arms: 1, chunks: [{ id: "census", cmd: [process.execPath, join(YARD, "harness", "test", "fixtures", "machine", "busy-tool.ts"), "--workers", "{workers}", "--seconds", "240", "--out", "{out}"], slots: "tool" }], chunkThreadSeconds: 1, workers: 7, wallBudget: 600 }, "busy");

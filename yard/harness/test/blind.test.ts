@@ -5,8 +5,7 @@
 // unblinds them after, against the hash the run folder held from the start. For the first game and for a shell game.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { applyOverrides } from "../../packages/core/src/variant.ts";
@@ -14,9 +13,10 @@ import type { Game } from "../../packages/core/src/index.ts";
 import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { plantBlindPair } from "../cmd/advance.ts";
 import { flattened, inflated, plant, unblind } from "../run/blind.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
-const tmp = mkdtempSync(join(tmpdir(), "yard-blind-"));
+const tmp = testDir("yard-blind-");
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 const gameOf = async (id: string): Promise<Game> => {

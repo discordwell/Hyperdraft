@@ -10,9 +10,10 @@
 //   - Pruning by rule, never by hand: a job's chunks keep the last two rounds of each stage; the play copy keeps three
 //     kinds of build (the last stop's, the latest, any a run in progress started on); a cache keeps what was written
 //     within its age.
-//   - The temp sweep. The suite's own tests leave folders in the OS temp folder. The sweep finds the prefixes the
-//     repository's code gives `mkdtemp`, and removes the folders of those prefixes older than a stated age, and only
-//     those, and only directly inside the OS temp folder.
+//   - The temp sweep. A temp folder of ours goes with its test file or its process (packages/tmp); one a process
+//     killed outside any test run left stays. The sweep finds the prefixes the repository's code gives `mkdtemp` and
+//     packages/tmp, and removes the folders of those prefixes older than a stated age, and only those, and only
+//     directly inside the OS temp folder.
 //
 // A volume is read through `Volume`, so a test can give a small made-up one: `testVolume(root, bytes)` is a volume
 // of that size whose used space is what lies under `root`.
@@ -355,13 +356,13 @@ const PY_SUFFIX = /^[a-z0-9_]{8}$/; // Python's tempfile.mkdtemp
 const SKIP_DIRS = new Set(["node_modules", "dist", ".cache", "out", "notes", ".git", "public", "play-build", "test-results", "playwright-report"]);
 
 /**
- * Every prefix the code under `root` gives a temp folder: `mkdtemp(join(tmpdir(), "<p>"))`, a helper's
- * `freshDir("<p>")` (packages/players/test), and Python's `mkdtemp(prefix="<p>")`.
+ * Every prefix the code under `root` gives a temp folder: `mkdtemp(join(tmpdir(), "<p>"))`, packages/tmp's
+ * `testDir("<p>")`, `tempDir("<p>")` and `makeDir("<p>")`, and Python's `mkdtemp(prefix="<p>")`.
  */
 export function suitePrefixes(root: string): readonly Prefix[] {
   const found = new Map<string, { files: Set<string>; suffix: RegExp }>();
   const node = /mkdtemp(?:Sync)?\(\s*(?:path\.)?join\(\s*(?:os\.)?tmpdir\(\)\s*,\s*(["'`])([A-Za-z0-9._-]+)\1\s*\)/g;
-  const helper = /freshDir\(\s*(["'`])([A-Za-z0-9._-]+)\1\s*\)/g;
+  const helper = /\b(?:testDir|tempDir|makeDir)\(\s*(["'`])([A-Za-z0-9._-]+)\1\s*[),]/g;
   const py = /mkdtemp\(\s*prefix\s*=\s*(["'])([A-Za-z0-9._-]+)\1/g;
   const walk = (d: string): void => {
     for (const e of readdirSync(d, { withFileTypes: true })) {

@@ -4,8 +4,7 @@
 
 import { holdsStage } from "../checks/registry.ts";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Plant, Verdict } from "../checks/types.ts";
@@ -23,10 +22,11 @@ import { plantResult } from "../plants/players/job-base.ts";
 import { openHarness } from "../checks/registry.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
 // The gate's root: a git checkout laid out as a yard folder, with three commits: code, a code change, a note.
-const root = mkdtempSync(join(tmpdir(), "yard-one-head-"));
+const root = testDir("yard-one-head-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const git = (...args: string[]): string => {
   const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });

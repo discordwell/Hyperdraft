@@ -15,9 +15,9 @@ import card from "../plants/bold/far-stronger-card.plant.ts";
 import dudCensus from "../checks/content/dud-census.check.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { centre } from "../../packages/discover/test/fixtures/strength.ts";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 
@@ -38,7 +38,7 @@ describe("the rows brief 5.46 narrowed", () => {
 
   // LN378: a reading kept from an earlier content after a fix round is never shown as fresh.
   it("names the content a kept census reading was read on in the fault it raises", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-hzb-"));
+    const root = testDir("yard-hzb-");
     try {
       const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null };
       const stub = await loadGame("stub");
@@ -58,7 +58,7 @@ describe("the rows brief 5.46 narrowed", () => {
   });
 
   it("fails a card that wins the run by itself and lists a card far stronger than the rest, failing nothing", async () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-hzb-"));
+    const root = testDir("yard-hzb-");
     try {
       const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null };
       const stub = await loadGame("stub");

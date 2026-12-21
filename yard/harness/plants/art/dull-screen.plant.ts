@@ -5,15 +5,14 @@
 // picked style's floor of strong colour for its screens.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Plant } from "../../checks/types.ts";
 import { plantSource, screensSource } from "../../checks/art/run.ts";
+import { tempDir } from "../../../packages/tmp/src/index.ts";
 
 /** A copy of the composed screens in `dir` (and their masks) with their colour drawn down to `k`, in a new folder. */
 export function dulled(dir: string, k = 0.25): string {
-  const out = mkdtempSync(join(tmpdir(), "yard-dull-screens-"));
+  const out = tempDir("yard-dull-screens-");
   const py = [
     "import sys, shutil",
     "from pathlib import Path",

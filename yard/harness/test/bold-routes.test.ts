@@ -3,8 +3,7 @@
 // rides every win). Each passes a sound result, fails one that is missing, stale, measured at another line or that left
 // module cards unread, and catches its plant.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Check, Ctx, Game, Plant, Verdict } from "../checks/types.ts";
@@ -21,9 +20,10 @@ import { ROUTE_SHAPE } from "../../packages/discover/src/routes.ts";
 import { LIMITS } from "../targets.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-bold-"));
+const root = testDir("yard-bold-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null };

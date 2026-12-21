@@ -1,22 +1,22 @@
 // The hosted run log service (hosted.ts; docs/yard/site/DESIGN.md 4.2): every guard on its own, in-process, with a
 // fake clock and a stubbed free-space reading, and the whole service through node:http once.
 
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Deps, Limits, Request } from "../hosted.ts";
 import { Hosted, LIMITS, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
 import { MAX_BODY } from "../handler.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 const scratch = (): string => {
-  const d = mkdtempSync(join(tmpdir(), "yard-hosted-"));
+  const d = testDir("yard-hosted-");
   dirs.push(d);
   return d;
 };

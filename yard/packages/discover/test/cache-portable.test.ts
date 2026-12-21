@@ -3,14 +3,14 @@
 // its game by the pack's absolute file URL. Two checkouts of one commit now make the same keys, and a cache brought
 // back from the other is merged by key, a result that differs listed and never written.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { DiskCache, mergeCache, portable, sameCache } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-cache-portable-"));
+const dir = testDir("yard-cache-portable-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const YARD = fileURLToPath(new URL("../../..", import.meta.url));
 

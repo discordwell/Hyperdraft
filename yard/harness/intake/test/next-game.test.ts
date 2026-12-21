@@ -7,8 +7,7 @@
 // Two scratch games, alpha and beta, on copies of the ledger and carry.json: a remark filed for alpha, through intake
 // and through `yard note`, and beta's first-round briefs generated after, with no step by hand between.
 
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type BriefIndex, briefIndex, briefText } from "../../brief/generate.ts";
@@ -19,10 +18,11 @@ import { type LedgerRow, parseRows } from "../../ledger/schema.ts";
 import { initRun } from "../../run/state.ts";
 import { readCarry } from "../carry.ts";
 import { main as applyMain } from "../cli.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..", "..");
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
-const scratch = mkdtempSync(join(tmpdir(), "yard-ho-next-game-"));
+const scratch = testDir("yard-ho-next-game-");
 const runs = join(scratch, "runs");
 const worker = join(scratch, "poteto-mode");
 let base: BriefIndex;

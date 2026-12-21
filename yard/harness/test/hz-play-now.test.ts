@@ -2,14 +2,14 @@
 // now and how, whatever stage holds the run: the copy a stage's end last built, the trunk's client built by the play
 // command, or the text game before the game has a client.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { copyRecordPath, playNowLine } from "../run/play-copy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const NOW = "2026-12-14T14:00:00.000Z";
-const root = mkdtempSync(join(tmpdir(), "yard-play-now-"));
+const root = testDir("yard-play-now-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const put = (file: string, text: string): void => {

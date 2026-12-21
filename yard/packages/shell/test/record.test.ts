@@ -4,8 +4,7 @@
 // and the reader reads them whole, unchanged. A run is replayed from its setup and keys through the game's own engine
 // (node/replay.ts), the client template's (the stub's) and the fixture game's alike.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ID_PATTERN, RUNLOG_FORMAT, parseChunk, readRunLog, refusalText } from "@yard/protocol";
@@ -22,6 +21,7 @@ import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { engine as tinyEngine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { choose, rand } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const template = ((await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/index.tsx"))) as { readonly default: GameClient<Shape> }).default;
@@ -61,7 +61,7 @@ describe("the shell's record of any game", () => {
     s.abandon();
     await b.flush();
     expect(k.posted.length).toBeGreaterThan(1);
-    const dir = mkdtempSync(join(tmpdir(), "yard-record-"));
+    const dir = testDir("yard-record-");
     try {
       const store = makeRunlogStore(dir);
       for (const c of k.posted) {

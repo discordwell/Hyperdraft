@@ -3,13 +3,13 @@
 // as scenes) against its references with every reading for scenes taken out. `art.screens` must fail them, never pass
 // them unread.
 
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plant } from "../../checks/types.ts";
 import type { ArtCtx } from "../../checks/art/run.ts";
 import { plantSource, screensSource } from "../../checks/art/run.ts";
 import { scenesOf } from "./busy-scene.plant.ts";
+import { tempDir } from "../../../packages/tmp/src/index.ts";
 
 const plant: Plant = {
   id: "art.scene-no-line",
@@ -21,7 +21,7 @@ const plant: Plant = {
     const raw = JSON.parse(readFileSync(at.file, "utf8")) as { picked?: Record<string, unknown> | null; accepted?: Record<string, unknown> | null };
     if (raw.picked) delete raw.picked["scenes"];
     if (raw.accepted) delete raw.accepted["scenes"];
-    const file = join(mkdtempSync(join(tmpdir(), "yard-no-scene-line-")), "references.json");
+    const file = join(tempDir("yard-no-scene-line-"), "references.json");
     writeFileSync(file, JSON.stringify(raw));
     const planted = await plantSource(
       ctx,

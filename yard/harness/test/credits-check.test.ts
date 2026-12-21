@@ -3,8 +3,7 @@
 // the same line credited nowhere fails on both; a graphics stage reads the page alone and a words stage the wiki alone;
 // a game that names no source passes, having nothing to credit.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Registry } from "../checks/registry.ts";
@@ -15,6 +14,7 @@ import { game as scaffold } from "../scaffold/content/index.ts";
 import { FIXTURE, plantedRoot } from "../plants/page/base.ts";
 import { plantBible } from "../plants/page/credit-missing.plant.ts";
 import { LINE } from "../../games/stub-frame/client/planted/credit.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 let registry: Registry;
@@ -22,7 +22,7 @@ let root: string;
 const ctx = (stage: string | null = null): Ctx => ({ gameId: FIXTURE, plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null, stage });
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-credits-"));
+  root = testDir("yard-credits-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

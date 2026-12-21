@@ -8,14 +8,14 @@
 // game-arg.test.ts's lint catches a game constant or a content import; a fallback through the manifest needs a run.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { testDir } from "../../tmp/src/test.ts";
 
 const SIM = join(import.meta.dirname, "..");
 const TRAP = join(import.meta.dirname, "fixtures", "game-trap.ts");
-const tmp = mkdtempSync(join(tmpdir(), "yard-game-arg-soak-"));
+const tmp = testDir("yard-game-arg-soak-");
 // forks.ts --cached plays and writes nothing but makes its output folder; one this test made is removed while empty.
 const FORKS_OUT = join(SIM, "out", "forks-probe");
 const forksOutBefore = existsSync(FORKS_OUT);

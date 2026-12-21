@@ -4,8 +4,7 @@
 // follows (T4, T5, A1, A4): such a stage holds the client's folder beside its lane's paths, its gate runs the client's
 // suite as a gate of its own, and its brief says so from its first round. On a scratch repository with a bare remote.
 
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { stageOf } from "../../graph.ts";
@@ -16,6 +15,7 @@ import { readVerdicts } from "../../run/state.ts";
 import { type VerdictFile, verdictDir } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, run as git, scratch, write } from "./scratch.ts";
 import { readFileSync } from "node:fs";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../..", "..");
 const made: Scratch[] = [];
@@ -82,7 +82,7 @@ describe("a stage the client follows", () => {
 
   it("holds the client's folder, and its gate fails on the client its rules turned red until the client follows", async () => {
     const s = withClient();
-    const runs = mkdtempSync(join(tmpdir(), "yard-client-follows-runs-"));
+    const runs = testDir("yard-client-follows-runs-");
     try {
       const lane = started(s, "A1");
       expect(stagePaths(a(s, "A1"))).toContain("yard/games/demo/client");
@@ -127,7 +127,7 @@ describe("a stage's end with a slow loop or a slow client suite", () => {
   it("merges a client suite that ends green past its limit, says so, and asks the harness once, at the end's time", async () => {
     const s = withClient();
     s.config({ clientBudget: 2 });
-    const runs = mkdtempSync(join(tmpdir(), "yard-client-slow-runs-"));
+    const runs = testDir("yard-client-slow-runs-");
     try {
       const lane = started(s, "A1");
       write(lane, "yard/games/demo/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
@@ -149,7 +149,7 @@ describe("a stage's end with a slow loop or a slow client suite", () => {
     const s = withClient();
     s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
     s.loop("wait 2500");
-    const runs = mkdtempSync(join(tmpdir(), "yard-client-slow-runs-"));
+    const runs = testDir("yard-client-slow-runs-");
     try {
       const lane = started(s, "A1");
       // The stage's rules gain an operation its client has no line for.

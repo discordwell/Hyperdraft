@@ -6,8 +6,7 @@
 // and the first game's accepted scenes as recorded. No test reads a game the harness is carrying.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx } from "../../../harness/checks/types.ts";
@@ -21,6 +20,7 @@ import { firstGameScenes, recordScreens, recordStyleScenes, withAccepted, withSt
 import { ReferencesError, parseReferences, referencesText } from "./references.ts";
 import type { References, ScreenAnchors, StyleScenes } from "./rules.ts";
 import { NO_SCENE_LINE, scenes } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const FIRST = referencesFor("four-dollars")!;
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -86,7 +86,7 @@ describe("the batch and the checks on painted scenes", () => {
   const ctx = (art: ArtCtx["art"]): ArtCtx => ({ gameId: "toy", plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 1, plant: null, refs: refsAt, ...(art === undefined ? {} : { art }) });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-scenes-"));
+    dir = testDir("yard-art-scenes-");
     const py = `
 import sys
 from pathlib import Path

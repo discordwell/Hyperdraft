@@ -2,14 +2,14 @@
 // record kept nothing until it finished, so a stage's end stopped it at the loop's budget every time and the next end
 // began again from nothing. Each round is now kept as it ends, and a record resumes after the last one kept.
 
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dropRounds, keepRound, keptRounds } from "./frames-rounds.ts";
+import { testDir } from "../packages/tmp/src/test.ts";
 
 let dir: string;
-beforeEach(() => void (dir = join(mkdtempSync(join(tmpdir(), "yard-rounds-")), "frames-abc.rounds")));
+beforeEach(() => void (dir = join(testDir("yard-rounds-"), "frames-abc.rounds")));
 afterEach(() => rmSync(join(dir, ".."), { recursive: true, force: true }));
 
 type S = { readonly where: { readonly seed: number }; readonly tags: readonly string[]; readonly first: boolean };

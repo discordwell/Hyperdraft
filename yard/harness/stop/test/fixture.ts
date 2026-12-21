@@ -1,13 +1,13 @@
 // A run folder for N5's tests, in the OS temp folder: a run at a stop, with what each part of a stop page reads. The
 // rows it names are real rows of the ledger, so the page is drawn with the real harness.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { STAGES } from "../../graph.ts";
 import { appendDecisions } from "../../run/decisions.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { type RunState, type StopNo, initRun, readState, writeState } from "../../run/state.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 export const HARNESS = join(import.meta.dirname, "..", "..");
 export const T0 = "2026-12-07T00:00:00.000Z";
@@ -23,7 +23,7 @@ const phaseOf = (n: StopNo) => (n === 1 ? "theme" : n === 2 ? "act1" : "finish")
 
 /** A run whose stop `n` has been reached (and every stop before it left). With `stops: []` it passes them. */
 export function runAtStop(n: StopNo, o: { readonly stops?: (1 | 2 | 3)[]; readonly game?: string } = {}): FixtureRun {
-  const root = mkdtempSync(join(tmpdir(), "yard-n5-"));
+  const root = testDir("yard-n5-");
   const runs = join(root, "runs");
   const game = o.game ?? "probe";
   const dir = join(runs, game);

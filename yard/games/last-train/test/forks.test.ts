@@ -4,8 +4,7 @@
 // mechanics/train/cards.ts and both tunings over the scaffold's chassis), and a path that does not exist is refused.
 // The last block plays the pack through the recorder with the forks' own players.
 
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
@@ -27,6 +26,7 @@ import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, PLAIN_FIGHTS, POPULATIONS, ROUT
 import { fightStart, idleWins, readStep, trainOf } from "../players/record.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
@@ -207,7 +207,7 @@ describe("the decks", () => {
 
 describe("the selective drafter's table", () => {
   it("is found beside the job's chunks in the run folder, or not at all", () => {
-    const runs = mkdtempSync(join(tmpdir(), "forks-"));
+    const runs = testDir("forks-");
     const out = join(runs, "last-train", "jobs", "T5", "r1", "p0", "x.json.out.1.tmp");
     expect(liftTableFor(out, undefined)).toBeNull();
     mkdirSync(join(runs, "last-train", "lab"), { recursive: true });

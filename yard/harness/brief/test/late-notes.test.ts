@@ -1,16 +1,16 @@
 // The late-notes file and `yard note` (DESIGN 1.4): append, place, list; where each row stands from the journal and
 // the results alone; and what a result leaves unlisted.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as note } from "../../cmd/note.ts";
 import { appendJournal, type JournalRow, readJournal } from "../../run/journal.ts";
 import { initRun, readState, Tx, writeState } from "../../run/state.ts";
 import { lateNotesStep, noteStates, notesStatusLine, readLateNotes, redLines } from "../late-notes.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-n3-notes-"));
+const scratch = testDir("yard-n3-notes-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 // Each game a runs folder of its own: one counter numbers every game's notes in a folder (late-notes.ts `nextId`), and
 // these tests read one game's numbering.

@@ -5,8 +5,7 @@
 // the content's data says a thing does, and the refit (src/fit.ts) that sets
 // its weights from lookahead labels.
 
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { actionKey, legalAction, newRun, observe, seed, step } from "@yard/core";
@@ -18,6 +17,7 @@ import {
   deckShares, dot, eliteRisk, fitPicks, fitWeights,
   makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
 } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** Plays greedy (G1) from a dev seed and returns every state on which `want` holds. */
 function statesWhere(s: number, want: (obs: Observation) => boolean, game: Game = noir): GameState[] {
@@ -414,7 +414,7 @@ describe("sim:fit", () => {
   }, 30_000);
 
   it("plays by a table given with --policy", () => {
-    const dir = mkdtempSync(join(tmpdir(), "policy-"));
+    const dir = testDir("policy-");
     const path = join(dir, "never-takes.json");
     // A card that costs nothing and draws pays no `take` (policy.ts takeFeatures), so the table that never takes a card
     // also prices drawing far below nothing.

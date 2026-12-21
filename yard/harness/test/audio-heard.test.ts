@@ -3,8 +3,7 @@
 // as it is, the page is heard; drawn by a shell that ignores the table, the gate fails and names the cue; with no bed
 // under a fight, the census lists each fight in each act; a game with no sound is not read.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Registry } from "../checks/registry.ts";
@@ -13,6 +12,7 @@ import type { Ctx, Verdict } from "../checks/types.ts";
 import { STAMP } from "../checks/screen/test/ctx.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { plantedRoot } from "../plants/page/base.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 
@@ -21,7 +21,7 @@ let root: string;
 const ctx = (gameId = "stub-frame"): Ctx => ({ gameId, plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null });
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-audio-"));
+  root = testDir("yard-audio-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

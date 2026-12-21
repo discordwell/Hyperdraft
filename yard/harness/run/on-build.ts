@@ -9,11 +9,12 @@
 // not leave room for. A build too old to have the reader says so.
 
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { type Volume, fits, floorBytes, realVolume } from "./disk.ts";
 import { GIT_ENV, gitTry } from "./lanes.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 /** The commit a run's build names: "096dab53-dirty" was built from 096dab53 with changes not committed. */
 export function commitOf(build: string | null): { readonly commit: string; readonly dirty: boolean } | null {
@@ -159,8 +160,8 @@ export function copyBuild(o: Pick<OnBuildOptions, "repo" | "commit" | "yard" | "
   mkdirSync(base, { recursive: true });
   const fit = fits(o.volume ?? realVolume(base), bytes, `a scratch copy of ${o.commit}`, o.floor ?? floorBytes());
   if (!fit.ok) return { why: `not read on its build: ${fit.lines.join("; ")}` };
-  const root = mkdtempSync(join(base, `yard-build-${o.commit.slice(0, 12)}-`));
-  const remove = () => rmSync(root, { recursive: true, force: true });
+  const root = tempDir(`yard-build-${o.commit.slice(0, 12)}-`, { under: base });
+  const remove = () => removeDir(root);
   const tar = join(root, "build.tar");
   const pathspecs = ["yard", ...LEFT_OUT.map((p) => `:(exclude)${p}`)];
   // The art store's filters are turned off: a picture stays the small pointer git holds, and nothing is fetched.

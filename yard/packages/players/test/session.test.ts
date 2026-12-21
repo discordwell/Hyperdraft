@@ -12,7 +12,8 @@ import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
 import { rand } from "@yard/sim";
 import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, turnRecord, where } from "../src/index.ts";
-import { freshDir, greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+import { greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** What `act` does for one call: load, apply, record. */
 function act(dir: string, commands: readonly string[]) {
@@ -24,7 +25,7 @@ function act(dir: string, commands: readonly string[]) {
 }
 
 function start(seedN: number): { dir: string; state: GameState } {
-  const dir = freshDir("yard-session-");
+  const dir = testDir("yard-session-");
   const { meta, state } = newSession(noir, "noir", seedN, "regular");
   createStore(dir, meta, state);
   return { dir, state };
@@ -173,7 +174,7 @@ describe("session driver", () => {
   it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
     const step: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
     const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, step] } };
-    const dir = freshDir("yard-session-");
+    const dir = testDir("yard-session-");
     const { meta, state } = newSession(tuned, "noir", 11, "hard", "step");
     expect(meta.tuning).toBe("step");
     expect(state.run.tuning).toBe("step");

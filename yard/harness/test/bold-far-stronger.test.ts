@@ -6,8 +6,7 @@
 // of its effort. Since 2026-12-14 (LN380) each is an entry, never a fault: the check passes, and each reading names the
 // number, the card, the next strongest and a fix that is never a cap.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
@@ -28,10 +27,11 @@ import { SOUND, plantStrength, soundStrength } from "../plants/bold/strength-bas
 import { openHarness } from "../checks/registry.ts";
 import { CRESCENDO, centre } from "../../packages/discover/test/fixtures/strength.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 // The scaffold with an ordinary pool and a centrepiece with its partners: fourteen cards a player can hold.
 const game = centre as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-strength-"));
+const root = testDir("yard-strength-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 // A planted context: the check reads the result where the plant wrote it and never makes one.

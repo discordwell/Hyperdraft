@@ -3,15 +3,14 @@
 // one as strong whose later fights cost what rising foes cost, and reads again a census made before it kept fights' cost.
 // A run is read by its fights' order (its first three against the rest), so a game of one act is read too.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import noCruise from "../checks/balance/no-cruise.check.ts";
 import carries, { costedCensus } from "../plants/balance/pick-carries-run.plant.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -19,7 +18,7 @@ let stub: Game;
 const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-no-cruise-"));
+  root = testDir("yard-no-cruise-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

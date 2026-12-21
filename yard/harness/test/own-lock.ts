@@ -10,12 +10,9 @@
 // The configs that drive `advance` or a stage's end load this file as a setup file. A test that plants holders sets its
 // own folder after this, as before.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-test-lock-"));
+const dir = testDir("yard-test-lock-");
 process.env["YARD_LOCK_DIR"] = dir;
 delete process.env["YARD_LOCK_COVER"];
 delete process.env["YARD_LOCK_KIND"];
-process.on("exit", () => rmSync(dir, { recursive: true, force: true }));

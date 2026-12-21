@@ -2,8 +2,7 @@
 // shell, a game the shell draws by the shell's parts, each game's records in its own folder.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,6 +11,7 @@ import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
 import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
+import { testDir } from "../packages/tmp/src/test.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -129,7 +129,7 @@ describe("pnpm gfx", () => {
   // forms are kept beside the game's caches with the size and time of every file the client was loaded from, and read
   // again only when one of those changed.
   it("keeps a client's forms between loops, and reads them again when a file the client was loaded from changes", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-forms-"));
+    const dir = testDir("yard-forms-");
     try {
       const view = join(dir, "view.tsx");
       writeFileSync(view, "export const forms = ['desk', 'phone'];\n");
@@ -170,7 +170,7 @@ describe("what a graphics loop leaves", () => {
   });
 
   it("puts each kept file back as it found it, whether its steps pass or fail", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-keeps-"));
+    const dir = testDir("yard-keeps-");
     try {
       const kept = join(dir, "CREDITS.md");
       writeFileSync(kept, "as committed\n");
@@ -201,7 +201,7 @@ describe("the frames record's own budget", () => {
   });
 
   it("notes the record's time as the loop's waiting, stops it past its own budget, and runs all but what reads the frames", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-own-"));
+    const dir = testDir("yard-own-");
     try {
       const file = join(dir, "waits");
       process.env[WAITS_ENV] = file;

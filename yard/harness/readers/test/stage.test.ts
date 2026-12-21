@@ -4,7 +4,6 @@
 // at most four at once, a tool that does not answer, the cache, and the check reading what the stage wrote.
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import firstLook from "../../checks/screen/first-look.check.ts";
@@ -22,12 +21,13 @@ import { FIRST_LOOK } from "../questions.ts";
 import { readerStage } from "../stage.ts";
 import type { Answer, ModelReader, Picture } from "../types.ts";
 import { ToolFault } from "../types.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 let t: TestRoot;
 let pics: string;
 beforeEach(() => {
   t = testRoot();
-  pics = mkdtempSync(join(tmpdir(), "yard-readers-pics-"));
+  pics = testDir("yard-readers-pics-");
 });
 afterEach(() => {
   t.remove();

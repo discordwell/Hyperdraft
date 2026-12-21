@@ -2,10 +2,10 @@
 // `cleanup()`, and every process started here is killed there too, whatever a test did.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 export const YARD = realpathSync(join(import.meta.dirname, "..", "..", ".."));
 
@@ -23,7 +23,7 @@ export type Scratch = {
 
 /** `tag` names the test file's folder inside; the prefix is literal so that `yard reap tmp` finds a leaked one. */
 export function scratch(tag: string): Scratch {
-  const root = join(realpathSync(mkdtempSync(join(tmpdir(), "yard-n4a-"))), tag);
+  const root = join(realpathSync(testDir("yard-n4a-")), tag);
   mkdirSync(root);
   const procs: ChildProcess[] = [];
   const pids = new Set<number>();

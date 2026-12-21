@@ -5,8 +5,7 @@
 // The stop page draws it under "Your play", and its ids in the maintainer's part.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
@@ -20,6 +19,7 @@ import { renderStopPage } from "../page.ts";
 import { writeStopPage } from "../write.ts";
 import { main as balanceMain } from "../../cmd/balance.ts";
 import { HARNESS, runAtStop } from "./fixture.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 /** The stub (the scaffold's pack, drawn by the template), or the same with a Blindfold in its starter. */
 const manifestOf = (pack: "plain" | "blind"): Manifest => (pack === "plain" ? readManifest("stub") : { ...readManifest("stub"), pack: { module: "yard/harness/stop/test/balance-pack.ts", export: "game" } });
@@ -63,8 +63,8 @@ async function record(m: Manifest, o: { readonly seed: number; readonly startedA
 const shown = (f: string): string => f.split("/").slice(-1)[0]!;
 
 describe("the balance read of a scratch game", () => {
-  const dir = mkdtempSync(join(tmpdir(), "yard-balance-"));
-  const blindDir = mkdtempSync(join(tmpdir(), "yard-balance-blind-"));
+  const dir = testDir("yard-balance-");
+  const blindDir = testDir("yard-balance-blind-");
   let read: BalanceRead;
   afterAll(() => [dir, blindDir].forEach((d) => rmSync(d, { recursive: true, force: true })));
   beforeAll(async () => {
@@ -193,7 +193,7 @@ describe("the strongest test player (BRIEF 5.78)", () => {
   // The owner's Pelagic runs were set beside the ladder's search, which won 1 of his 11 starts, where the shipped expert
   // won 8: the reading compared him with a weak player and did not say which. Here the players tried are given (the
   // command never gives them): random play first, the search after it, and the search again with its flags reordered.
-  const dir = mkdtempSync(join(tmpdir(), "yard-balance-strongest-"));
+  const dir = testDir("yard-balance-strongest-");
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const players = [
     { name: "random play", flags: ["--bot", "random"] },
@@ -249,8 +249,8 @@ describe("the strongest test player (BRIEF 5.78)", () => {
 describe("a run this build cannot replay", () => {
   // A run recorded on the committed head's stub, read by a tree whose stub is another pack (the Blindfold's): this build
   // refuses it, and it is read on the build that wrote it, a scratch copy of that commit, removed after.
-  const dir = mkdtempSync(join(tmpdir(), "yard-balance-onbuild-"));
-  const scratch = mkdtempSync(join(tmpdir(), "yard-balance-copies-"));
+  const dir = testDir("yard-balance-onbuild-");
+  const scratch = testDir("yard-balance-copies-");
   afterAll(() => [dir, scratch].forEach((d) => rmSync(d, { recursive: true, force: true })));
   it("is read on the build that wrote it, and said so to the maintainer", async () => {
     const head = spawnSync("git", ["rev-parse", "--short=8", "HEAD"], { cwd: import.meta.dirname, encoding: "utf8" }).stdout.trim();

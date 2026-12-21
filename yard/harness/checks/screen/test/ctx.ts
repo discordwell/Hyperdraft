@@ -1,13 +1,12 @@
 // A context for running a screen check in a test: a fresh temporary root (a plant writes its pages under it), and the
 // base's frames written there as a facts folder when a test wants an unplanted page.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import type { Check, Ctx, Game, Plant, Verdict } from "../../types.ts";
 import type { BaseFrame } from "../../../plants/screen/base.ts";
 import type { FrameFacts } from "../facts.ts";
 import { plantRoot } from "../../../plants/screen/base.ts";
+import { testDir } from "../../../../packages/tmp/src/test.ts";
 
 export const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
@@ -17,7 +16,7 @@ export const NO_GAME = {} as Game;
 export type TestRoot = { readonly ctx: Ctx; remove(): void };
 
 export function testRoot(gameId = "four-dollars"): TestRoot {
-  const root = mkdtempSync(join(tmpdir(), "yard-s2-"));
+  const root = testDir("yard-s2-");
   return { ctx: { gameId, plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null }, remove: () => rmSync(root, { recursive: true, force: true }) };
 }
 

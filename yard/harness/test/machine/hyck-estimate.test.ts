@@ -4,16 +4,16 @@
 // with no machines file the job runs here, as before HY.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { jobPlace, parseSpec } from "../../cmd/job.ts";
 import { BUDGET_FLOOR_S, BUDGET_MARGIN } from "../../jobs/estimate.ts";
 import { labChunks } from "../../jobs/T5.job.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
-const top = mkdtempSync(join(tmpdir(), "yard-hyck-estimate-"));
+const top = testDir("yard-hyck-estimate-");
 const saved = { ...process.env };
 afterAll(() => {
   process.env = { ...saved };
