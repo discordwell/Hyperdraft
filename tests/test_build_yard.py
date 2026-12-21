@@ -29,6 +29,7 @@ const m = JSON.parse(readFileSync(join("games", values.game, "game.json"), "utf8
 if (m.client === undefined) { console.error(`${values.game} has no client`); process.exit(1); }
 mkdirSync(values.out, { recursive: true });
 if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
+writeFileSync(join(values.out, "made.txt"), crypto.randomUUID());
 if (m.toyWiki) { mkdirSync(join(values.out, "wiki"), { recursive: true }); writeFileSync(join(values.out, "wiki", "index.html"), "wiki"); }
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
@@ -90,8 +91,8 @@ def repo(tmp_path: Path) -> Path:
     return repo
 
 
-def build(repo: Path, out: Path) -> subprocess.CompletedProcess:
-    env = {"PATH": subprocess.os.environ["PATH"], "HOME": subprocess.os.environ.get("HOME", "/tmp"), "YARD_AUDIO_CACHE": str(out.parent / "audio-cache")}
+def build(repo: Path, out: Path, **more: str) -> subprocess.CompletedProcess:
+    env = {**more, "PATH": subprocess.os.environ["PATH"], "HOME": subprocess.os.environ.get("HOME", "/tmp"), "YARD_AUDIO_CACHE": str(out.parent / "audio-cache")}
     return subprocess.run(["bash", str(repo / "scripts" / "roguelike" / "build-yard.sh"), "HEAD", str(out)], cwd=repo, env=env, capture_output=True, text=True, timeout=300)
 
 
@@ -119,6 +120,27 @@ def test_every_pinned_game_is_built_from_its_commit_in_the_order_pinned(repo, tm
     assert f"Alpha {built} runlog" in (out / "alpha" / "index.html").read_text()
     assert not (out / "gamma").exists()
     assert (out / "_runlog" / "server.mjs").is_file()
+
+
+def test_a_deploy_builds_only_the_games_whose_pins_moved(repo, tmp_path):
+    first = git(repo, "rev-parse", "HEAD")
+    pin(repo, "alpha", first)
+    pin(repo, "beta", first)
+    made = lambda out, gid: (out / gid / "made.txt").read_text()
+    a, b, c, d = (tmp_path / x for x in "abcd")
+    assert build(repo, a).returncode == 0
+    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", title="Beta Two")
+    git(repo, "commit", "-qam", "beta moves on")
+    pin(repo, "beta", git(repo, "rev-parse", "HEAD"))
+    r = build(repo, b)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert made(b, "alpha") == made(a, "alpha") and made(b, "beta") != made(a, "beta")
+    assert "Beta Two" in (b / "beta" / "index.html").read_text()
+    games = json.loads((b / "games.json").read_text())["games"]
+    assert [(g["id"], g["title"]) for g in games] == [("alpha", "Alpha"), ("beta", "Beta Two")]
+    # The kept build is the settings' too, and can be set aside.
+    assert build(repo, c, YARD_MUSIC="optional").returncode == 0 and made(c, "alpha") != made(a, "alpha")
+    assert build(repo, d, YARD_SHELF_CACHE="off").returncode == 0 and made(d, "alpha") != made(a, "alpha")
 
 
 def test_no_pin_no_game(repo, tmp_path):
