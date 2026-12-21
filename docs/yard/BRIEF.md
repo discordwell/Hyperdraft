@@ -4130,3 +4130,28 @@ Read as:
   stays as it is or the family is refactored into one vocabulary
   (a keyword for each time of eating, or one keyword with its time
   named). Mine to design, with 5.83's rule: one job, one word.
+
+### 5.87 An undo the player can find, and exact combat numbers before he commits (2026-12-21)
+
+Said about 18:25 UTC, in the Pelagic design session:
+
+> also, undo button! IMO these sorts of games are bretter when they
+> give precise combat calculations and let you undo, since a lot of
+> people will be playing it as a beginner
+
+Read as:
+
+- **A finding about Pelagic**: it has an undo (a small unlabelled
+  arrow at the stage's top left, and Ctrl+Z) and he asked for one, so
+  he did not see it. A control a player has to be told about is not
+  there.
+- **A rule for every game**, sharpening 5.21 (a laid card that can be
+  lifted needed no button there): a game where a turn is planned
+  before it is committed shows an undo where the player is looking,
+  named as what it is, that takes back every step that showed nothing
+  hidden; when it cannot, it says why.
+- **Exact combat numbers before the commit** (5.50's preview equal to
+  the fight, said again for beginners): everything the end of the
+  turn will do that the game already knows is on the screen before
+  the player ends it: who hits whom for how much, who dies, what
+  reaches him, what each side will be left with.
