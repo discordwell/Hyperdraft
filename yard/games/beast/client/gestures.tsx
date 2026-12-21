@@ -4,7 +4,7 @@
 //
 //   play            a drag of the hand card onto its loose thing (`data-drop="e<uid>"`), or onto the stage for a card
 //                   with no target; a thing in the cage is no target (2.4)
-//   endTurn:press   a click on the play disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
+//   endTurn:press   a click on the next-video disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
 //   endTurn:hold    a click on the held door (`data-control="hold-door"`), drawn only while the pack offers it; H too
 //   removeCard      a click on Nan's take-out offer, which opens his deck over her hatch (A5, LN539), on the card to
 //                   pick it, then on the take-out control, which carries the key once a card is picked (views.tsx

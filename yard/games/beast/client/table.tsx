@@ -266,8 +266,7 @@ export type FightLayout = Layout & {
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
-  /** The dress's joke over the play disc (LN27), UNDO at the band's right, the pending choice's prompt and DONE. */
-  readonly beside: Rect;
+  /** UNDO at the band's right, the pending choice's prompt and DONE. */
   readonly undo: Rect;
   readonly choice: Rect;
   readonly done: Rect;
@@ -515,7 +514,6 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
     ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
-    beside: { x: endsX + 8, y: bandTop + 6, w: END_COLUMN - 16 - UNDO_W, h: 26 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },

@@ -368,7 +368,7 @@ export type ThingWhere = "loose" | "cage" | "shut";
 export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" } as const;
 
 /**
- * Named controls (`data-control`). Every control carrying an action also carries its key (`data-action-key`). The play
+ * Named controls (`data-control`). Every control carrying an action also carries its key (`data-action-key`). The next-video
  * disc is `end-turn` (the shell's name, read by `screen.dress` and the frames runner) and carries `endTurn:press`; the
  * held door is `hold-door` and carries `endTurn:hold`, drawn only while the pack offers it.
  */
@@ -604,7 +604,7 @@ export type Layout = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<Place>`, `mapGlyphs`, `MARKS`
 // behind.ts     the template's, unchanged: what a route left behind
 // views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`, `removalEnds` (the template's, kept)
-// dress.tsx     `DRESS: Dress`, `DiscFace` (the play disc's face: the fight's ends and the cover draw it)
+// dress.tsx     `DRESS: Dress`, `DiscFace` (play on the cover, next video in the fight)
 // cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, on the 3D `Broadcast`)
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // intro.ts      `INTRO: Intro` (the pack's `content.intro` when it has one)
@@ -656,7 +656,7 @@ export type ThingLineProps = {
 };
 
 /**
- * The ends of the turn (T3-cage-screen (4); LN17, LN24, L61): the play disc (`CONTROL.endTurn`, `endTurn:press`) named by
+ * The ends of the turn (T3-cage-screen (4); LN17, LN24, L61): the next-video disc (`CONTROL.endTurn`, `endTurn:press`) named by
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */

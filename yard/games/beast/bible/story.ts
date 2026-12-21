@@ -28,9 +28,8 @@
 // your protagonist is the beast of [the video site]." The screen is his video as it is watched, and he is its host
 // (5.4). The camera is his own, by the rule on his page; `frame.camera` and `frame.watched` hold it on every run.
 //
-// 2026-12-10, beast LN17, the owner's example, loose, built first as given: "You could make the next turn button look
-// like a [video site's] play, with references to like and subscribe." The control is T6's. The story's share is three
-// jokes in his mouth: the sign-off after Act 2's first fight, the yard's speakers, and SCP-914's wrong copies.
+// The client draws the next-video mark. The story keeps his three jokes about likes and subscriptions (LN17)
+// at the sign-off after Act 2's first fight, on the yard's speakers and in SCP-914's wrong copies.
 //
 // 2026-12-12, beast LN196, the owner's direction, kept: "for Act 2 and 3, I want the final boss to be the enemy from
 // 'There is no Antimemetics Division.'" The last boss is SCP-3125 as the SCP Wiki's own page writes it (by qntm, CC
@@ -724,7 +723,7 @@ export const story: Bible = {
     { path: "plan/key/rest", text: "Rest", story: false },
     { path: "plan/key/shop", text: "Shop", story: false },
     { path: "plan/key/boss", text: "Boss", story: false },
-    // 5.4: the play triangle ends the turn and says so (LN17, LN24).
+    // 5.4: the next-video disc ends the turn and says so (LN6002, LN24).
     { path: "fight/end-turn", text: "End turn", story: false },
     // 10: the credit the licence asks for the one entry the game takes (LN12 (2), LN198; research/licence.md 5). The
     // Credits drawer and the wiki's credits page show it beside the line for the SCP Wiki and its authors.

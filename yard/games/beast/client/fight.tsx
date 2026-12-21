@@ -3,7 +3,7 @@
 // the room, drawn over what stands in it, with its plate under it (bars over push); under each thing's home its line (its
 // nerve bar that Fright fills and panic runs past, its class and push, Cornered and the cage's marks); its intent over
 // its head; each shut thing down in its cell; his plate, the counts a card brings, his dares; the fallen's hovers; the
-// hand along the bottom with each card's Loud number; the piles; and the ends of the turn by the play disc (cage.tsx).
+// hand along the bottom with each card's Loud number; the piles; and the ends of the turn by the next-video disc (cage.tsx).
 // Synthesis 2.4 to 2.9 and the asks T3-cage-screen and T3-noise-count say what is read at a glance; every sentence is
 // behind a hover (L74), and no timer is drawn.
 //
@@ -12,7 +12,7 @@
 // it can go to, its figure or its plate, each outlined while the card is held or dragged; a card is dragged onto a
 // loose thing, or anywhere into the room when it takes no thing or has one thing to go to; and Enter plays a focused card
 // with one play at once, LN503), then one of the pack's ends of the turn, each its
-// own control: the play disc presses (`endTurn:press`), and while the cage is short a second control holds the door
+// own control: the next-video disc presses (`endTurn:press`), and while the cage is short a second control holds the door
 // (`endTurn:hold`). While a card is held, dragged or pointed at, the lines, the cage's plate and his Block show what it
 // would make their numbers (`CageTurn.previews`: the push a thing will have is on the screen before the play that pushes
 // it past its nerve, 2.4).
@@ -82,7 +82,7 @@ export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === payload)?.key ?? null;
 }
 
-/** The play disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
+/** The next-video disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
 export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "press");
 
 /**
@@ -1806,19 +1806,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt &&
-        shownTurn !== null && (
-          <>
-            {/* The dress by the play disc, outside it (LN27; dress.tsx `byEndTurn`): over the disc's own column, which
-                is the ends' right half while the held door stands beside it (cage.tsx `Ends`). */}
-            {dress?.byEndTurn !== undefined && (
-              <div data-region="by-end-turn" style={{ ...at(endsNow(shownTurn, m.legal).some((x) => x.payload === "hold") ? { ...l.beside, x: l.beside.x + Math.round(l.beside.w * 0.48), w: Math.round(l.beside.w * 0.52) } : l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
-                {dress.byEndTurn}
-              </div>
-            )}
-            <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
-          </>
-        )
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer
@@ -1832,7 +1820,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
 }
 
 /**
- * The fight's keys: E presses the play disc, H holds the door while the pack offers it; each key is named in its
+ * The fight's keys: E presses the next-video disc, H holds the door while the pack offers it; each key is named in its
  * control's tooltip (cage.tsx `Ends`). Never while the run's introduction stands over the fight.
  */
 export const fightKeys: Keys = (e, m, send) => {

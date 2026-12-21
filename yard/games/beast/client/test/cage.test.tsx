@@ -252,7 +252,7 @@ describe("the cage's parts on a fight", () => {
     expect(controls.map((a) => a["data-control"])).toEqual([CONTROL.endTurn, CONTROL.holdDoor]);
     for (const [i, o] of short.t.ends.entries()) expect(controls[i]!["data-tip"]).toBe(o.name);
     expect(short.t.ends[1]!.name).toMatch(/hold the door \(take \d+\)/);
-    // The play disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
+    // The next-video disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
     expect(short.markup).toContain(`>${END_TURN_WORDS}<`);
   });
 
@@ -554,9 +554,9 @@ function redOrOrange(hex: string): boolean {
 
 
 // Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
-// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The play disc's tooltip says.
+// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The next-video disc's tooltip says.
 describe("a hold not offered", () => {
-  it("is said in the play disc's tooltip, and only while it is not offered", () => {
+  it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
     const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);

@@ -8,7 +8,7 @@
 //   nerve bar that Fright fills and that runs past its end for panic, its push by its class mark, its Cornered chip
 //   with the times it got out, its marks (Spooked, a prize, Hiding) and statuses as chips, and the pick mark of Last One
 //   In or A Hundred Days while such a card is held;
-// - `Ends`, the ends of the turn the pack offers: the play disc that presses, and while the cage is short a second
+// - `Ends`, the ends of the turn the pack offers: the next-video disc that presses, and while the cage is short a second
 //   control that holds the door, each with its price and what follows it under it;
 // - `CageCounts`, the counts a card brings: Hype, the big noise, the Stick of Chalk's Fright, the cards still at work;
 // - `DareChips`, the open dares and the forfeits due.
@@ -524,8 +524,8 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
 }
 
 /**
- * Why HOLD DOOR is not beside the play disc while the bars are short: holding would cost the last of his health (the
- * door's `holdOff`, T5 r7 F5), said in the play disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
+ * Why HOLD DOOR is not beside the next-video disc while the bars are short: holding would cost the last of his health (the
+ * door's `holdOff`, T5 r7 F5), said in the next-video disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
  * with 4 health and a hold that costs 4, HOLD DOOR was gone and nothing on the page said why.
  */
 export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
@@ -615,7 +615,7 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
   );
 }
 
-/** The play disc's label: the shell's capitals for a control's words (LN24: it keeps its plain words; gfx/input/dress.spec.ts reads exactly these). */
+/** The next-video disc's label: the shell's capitals for a control's words (LN24: it keeps its plain words; gfx/input/dress.spec.ts reads exactly these). */
 export const END_TURN_WORDS = "END TURN";
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
@@ -629,7 +629,7 @@ const GAP = 6;
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
 
 /**
- * The ends of the turn (2.5, 2.6): the play disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
+ * The ends of the turn (2.5, 2.6): the next-video disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
  * TURN", its tooltip and accessible name its offer's name ("End turn: shut the door on two"); while the pack offers
  * `hold`, the held door beside it (`CONTROL.holdDoor`), its own name and price. Under each, what it does to the cage and
  * the hits after it. `disabled`: drawn, and taking nothing.
@@ -641,7 +641,7 @@ export function Ends(props: EndsProps) {
   const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true };
-  // A short cage's hold not offered because it would end the run: the play disc says why (`heldOffLine`).
+  // A short cage's hold not offered because it would end the run: the next-video disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;
   if (press === null && hold === null && enter === null) return null;
@@ -650,7 +650,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <PlayDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -674,16 +674,14 @@ function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: num
   );
 }
 
-// 2026-12-10, beast LN17 (the owner's example, loose, built first as given): "You could make the next turn button look
-// like a [video site's] play, with references to like and subscribe." The control that ends the turn is the play disc
-// (dress.tsx `DiscFace`) and keeps its plain words (LN24); the joke stands by it, outside it (dress.tsx `byEndTurn`, LN27).
-function PlayDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
+// The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
+function EndTurnDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <DiscFace size={props.disc} />
+        <DiscFace size={props.disc} mark="next" />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>
