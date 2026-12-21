@@ -228,7 +228,11 @@ export class SearchBot implements Bot {
       const actions = planActions(chosen);
       this.rest = [{ key: planKey(this.game, t.state), action: actions[0]! }, ...planRest(this.game, t.state, actions, counter)];
     }
-    return { key: legalFor(obs, t.action).key, steps: counter.steps, search: null };
+    // The pick's search, read as a decision's (not a turn start's): the best card, the next best, and the top card (a
+    // blind draw's) as the greedy line, so a measure reads what the choice was worth.
+    const sorted = [...t.values].sort((a, b) => b - a);
+    const search: SearchInfo = { plans: t.values.length, best: sorted[0]!, second: sorted[1] ?? null, greedy: t.values[0]!, capHit: false, turnStart: false };
+    return { key: legalFor(obs, t.action).key, steps: counter.steps, search };
   }
 }
 

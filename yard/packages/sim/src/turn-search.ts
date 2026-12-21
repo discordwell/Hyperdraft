@@ -222,10 +222,11 @@ const TAKE_QUICK: T2Params = { ...T2_DEFAULTS, maxNodes: 1, beam: 1, chanceSampl
  * it searched with `params`; the card whose best plan is worth most is taken, the first shown of equals. The window
  * objective of the other scries prices a card by its face, which says nothing of a game whose faces are its module's
  * (Pelagic's are one operation each), so a card is priced by the turn it makes. Returns the answer, and the copy and
- * the search of the card taken, so a bot can play the plan it found.
+ * the search of the card taken, so a bot can play the plan it found, and each card's value in the order shown.
  */
-export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter): { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null } {
+export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter): { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly values: readonly number[] } {
   let best: { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly value: number } | null = null;
+  const values: number[] = [];
   for (const card of scryShown(es.enc)) {
     const action: Action = { t: "scryPlace", window: [card] };
     const child = simOf(es.game, es.state);
@@ -234,10 +235,11 @@ export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter)
     resolvePending(child, counter);
     const result = child.enc.outcome === null && child.enc.pending === null ? searchTurn(es.game, child.state, params, counter) : null;
     const value = result === null ? evaluate(child, params.weights, NO_CONTEXT) : result.plans[0]!.value;
+    values.push(value);
     if (best === null || value > best.value + 1e-9) best = { action, state: child.state, result, value };
   }
   if (best === null) throw new Error("takeChoice: no scry is pending");
-  return best;
+  return { ...best, values };
 }
 
 /** Answers every pending choice with the policies above. */
