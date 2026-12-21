@@ -247,9 +247,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_old_wing: actThing({
     name: "The Thing in the Old Wing", act: 1, height: 0.95, noun: "thing",
     kind: "the thing in the old wing, older than the site, kept in a cell with no count of its days",
-    look: "A tall, narrow, very old thing bent like an old tree, with a small round head and no face but two small dark eyes, and far too many long thin grey arms hanging from its shoulders to the floor, each ending in long grey fingers. Its grey hide is cracked like old paint. It is read by its silhouette: a tall bent thing with a small head and many long hanging arms",
-    idle: `squeezed back into itself as far from screen-left as it can get, every long grey arm raised to hide its small head, its two small eyes peeking out between the fingers, plainly terrified of him; ${LEFT}`,
-    caged: "squeezed into the back of the cage with every long arm wrapped round itself, its small eyes shut, sulking",
+    look: "Bent over like a weeping tree, its grey bark cracked like old paint. A small round head hangs under the crook of its back with two dark eyes and no other face. Seven long grey arms trail to the floor, the fingers branching like roots. Fresh leaves and red mushrooms grow out of the cracks",
+    idle: `blinking slowly as the long hands stir one after another, close to the floor, ${LEFT}`,
+    contact: `raising its head and reaching out with three hands at once, the others hanging down like the branches of a willow, ${LEFT}`,
+    caged: "curled into the back of the cage with all seven arms wrapped round itself, its eyes shut, sulking",
     fits: TALL_CAGE,
   }),
   // A4 r3 (the integrator, 2026-12-21; LN710): Act 1's new foes, an id and their shape in words, each stood in by the

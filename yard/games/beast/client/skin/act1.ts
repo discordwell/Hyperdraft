@@ -24,9 +24,6 @@ const gilt = coat(0xd8d9a2, .2, .13);
 const giltShade = coat(0xaebc9d, .15, .06);
 const oldSkin = coat(0xb4c2bb, .07, .03);
 const goldVerdigris = coat(0x1d6266, .16, .05);
-const ash = coat(0xb8c1c4, .05, .04);
-const ashDark = coat(0x82969c, .08, .03);
-const wingIndigo = coat(0x4b3d7c, .14, .05);
 
 const { sin, cos, PI } = Math;
 
@@ -329,78 +326,9 @@ const gold: Build = kit => {
   });
 };
 
-/** The Thing in the Old Wing — a bent ash-grey tree-shape with a small-eyed head and seven root-fingered arms.
- * Idle arms sway like branches; attack pitches forward into a chest-high indigo grab; hit draws them round the trunk. */
-const oldWing: Build = kit => {
-  kit.turn(.18);
-  const trunk = kit.joint(kit.body, 0, -2, 0);
-  // A narrow curved trunk carries its weight at the shoulders, with no round belly or bottom lump.
-  trunk.cord(ashDark, 7.4, [1, -42, 0], [4, -15, 0], [1, 19, 1], [-12, 49, 3]);
-  trunk.cord(ash, 5.8, [1, -39, 5], [3, -14, 5], [0, 18, 6], [-11, 46, 7]);
-  trunk.ball(ash, -4, 20, 2, 19, 17, 10);
-  trunk.ball(ashDark, -12, 30, 3, 10, 17, 9);
-  trunk.cord(ink, .62, [-7, -22, 9], [-2, -7, 9], [-5, 8, 9], [-11, 19, 9]);
-  trunk.cord(ink, .56, [4, -10, 8], [1, 2, 9], [5, 14, 9], [1, 28, 9]);
-  trunk.cord(ink, .52, [-1, 25, 9], [-9, 31, 9], [-13, 39, 8.5]);
-
-  const head = kit.joint(trunk, -13, 50, 5);
-  head.ball(ash, 0, 0, 0, 10, 12, 9);
-  kit.eyes(head, 1, 10, 3, .8);
-  for (const side of [-1, 1]) head.ball(ink, side * 2.5, 1, 14, 1.5, 1.7, .7);
-  const hardEyes = kit.joint(head, 0, 0, 0);
-  for (const side of [-1, 1]) {
-    hardEyes.box(ink, side * 2.5, 2.4, 15, 3.8, 1.35, .9, side * .18);
-    hardEyes.box(ink, side * 2.5, 3.7, 15, 3.6, .75, .9, side * .24);
-    hardEyes.ball(ink, side * 2.5, .9, 16, .42, .52, .3);
-  }
-
-  for (const side of [-1, 1]) {
-    kit.body.cord(ashDark, 2.7, [side * 3, -38, -1], [side * 5, -45, 0]);
-    kit.body.ball(ash, side * 5, -46, 1, 4.2, 3.2, 4);
-  }
-
-  const shoulderData: readonly [number, number, number, number][] = [
-    [-12, 22, -4, -18], [-8, 24, 2, -13], [-4, 25, 8, -8], [0, 26, 14, -3],
-    [4, 25, 8, 6], [8, 24, 2, 12], [12, 22, -4, 18],
-  ];
-  const arms = shoulderData.map(([shoulderX, shoulderY, depth, reach], index) => {
-    const arm = kit.joint(trunk, shoulderX, shoulderY, depth);
-    const bend = index % 2 ? -2 : 2;
-    arm.cord(ashDark, 2.35, [0, 0, 0], [bend, -18, 0]);
-    arm.cord(wingIndigo, 2.35, [bend, -18, 0], [reach * .55, -34, 1], [reach, -45, 2]);
-    arm.ball(wingIndigo, reach, -45, 3, 3.4, 4.2, 3);
-    for (const finger of [-1, 0, 1]) {
-      const start = reach + finger * 1.4;
-      arm.cord(wingIndigo, .62, [start, -45, 4], [start + finger * 1.3, -49, 4], [start + finger * 1.8, -52, 4]);
-    }
-    return { arm, shoulderX, shoulderY, index };
-  });
-
-  kit.move((time, attack, hit) => {
-    trunk.position.x = -5.5 * attack + 2 * hit;
-    trunk.rotation.z = .035 * sin(time * 1.2) + .3 * attack - .12 * hit;
-    trunk.rotation.y = .06 * sin(time * 1.1);
-    trunk.scale.y = 1 + .05 * attack - .08 * hit;
-    head.position.x = -13 - attack * 5;
-    head.position.y = 50 - hit * 5;
-    head.rotation.z = .08 * sin(time * 1.4) + .18 * attack + .22 * hit;
-    head.rotation.y = .16 * sin(time * 1.25);
-    hardEyes.scale.setScalar(attack);
-    for (const { arm, shoulderX, shoulderY, index } of arms) {
-      const sway = .06 * sin(time * 1.25 + index * .9);
-      arm.position.x = shoulderX * (1 - .45 * hit) - attack * (2 + index * .9);
-      arm.position.y = shoulderY + attack * (index % 2 ? 3 : 5) + hit * 3;
-      arm.rotation.z = sway - attack * (1.04 + index * .025) - Math.sign(shoulderX || 1) * .34 * hit;
-      arm.rotation.x = .04 * cos(time * 1.7 + index) + attack * .18;
-      arm.scale.y = 1 - .24 * hit;
-    }
-  });
-};
-
 export const ACT_ONE_FIGURES: Readonly<Record<string, Build>> = {
   third_chair: thirdChair,
   shoes,
   tapper,
   gold,
-  old_wing: oldWing,
 };

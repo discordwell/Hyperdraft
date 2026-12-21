@@ -300,7 +300,156 @@ function sameThing(kit: Kit) {
   reach(kit, frame, rear, far, 3.7, 6);
 }
 
+const bark = 0x566478, ash = 0xb5c5c7, sapwood = 0xe5e2cf, hollow = 0x2d3044;
+
+// A hand grows out of each bough, with one more fork in the longest root.
+function roots(palm: Piece, color: number, side: number) {
+  palm.ball(color, 0, -3, 0, 4.6, 6.5, 3.5);
+  for (let i = -1; i <= 1; i++) {
+    const x = i * 3.2, h = -19 + 2 * i * i + i;
+    sweep(palm, color, [[x * .62, -5, 0, 1.84], [x, -9, 1, 1.6], [x * 1.43, h + 3, 0, 1.24], [x * 1.73 + 1, h, 2, .85], [x * 1.92 + 2, h, 3, 0]], 8);
+  }
+  sweep(palm, color, [[side * 3, -2, 0, 2], [side * 6, -5, 1, 1.7], [side * 7, -9, 2, 1.22], [side * 6, -10, 3, 0]], 8);
+  sweep(palm, color, [[0, -14, .4, 1.1], [-1.8, -16, .5, .76], [-3, -19, 2, 0]], 7);
+}
+
+// The Thing in the Old Wing is a weeping tree whose branches end in hands.
+// Three lift to reach for the Beast while the others take its weight.
+function oldWing(kit: Kit) {
+  kit.turn(.12);
+  const { body, joint, move } = kit;
+  const trunk = joint(body);
+  sweep(trunk, bark, [[6, 1, 0, 0], [7, 4, 0, 11], [7, 18, 0, 8], [16, 46, 0, 11], [13, 71, 0, 15], [3, 85, 1, 15], [-12, 88, 2, 10], [-24, 77, 4, 8]], 20, 40);
+  for (let i = -2; i <= 2; i++) {
+    const x = 8 * i;
+    sweep(trunk, i % 2 ? bark : ash, [[16 + x * .32, 48, -1, 3], [10 + x * .35, 22, 3, 4], [6 + x * .63, 7, 7, 6],
+      [7 + x, 2, 9, 3], [6 + x * 1.1, 1, 14, 1.5], [4 + x * 1.35, 1, 16, 0]]);
+  }
+  sweep(trunk, ash, [[13, 53, 3, 7], [9, 68, 9, 8], [-1, 80, 9, 8], [-16, 83, 6, 7], [-22, 77, 7, 5]], 14, 25);
+  // The snapped crown still grows.
+  sweep(trunk, bark, [[3, 82, 0, 12], [14, 91, -1, 7], [18, 103, -1, 5], [16, 110, 0, 4], [16.2, 111, 0, 0]], 14);
+  sweep(trunk, ash, [[8, 86, 3, 6], [15, 96, 3, 3], [29, 100, 2, 2], [34, 109, 1, 0]]);
+  sweep(trunk, bark, [[16, 94, -1, 3], [4, 103, 0, 2.2], [1, 114, 1, 0]]);
+  sweep(trunk, bark, [[8, 101, 0, 1.7], [-3, 104, 1, 1.4], [-10, 111, 2, 0]]);
+  sweep(trunk, bark, [[23, 98, 2, 1.8], [26, 108, 2, 0]]);
+  for (const [x, y, a] of [[30, 107, .24], [36, 107, -1.1], [-7, 109, -.32], [3, 113, -.6]] as const) {
+    trunk.tuft(0x52cb8e, x, y, 2, 3.2, 11, a);
+  }
+  // Old bark peels off in long ribbons. The pale ribs twist into the roots.
+  for (let i = -1; i <= 1; i++) {
+    const w = i * 4;
+    sweep(trunk, i ? 0x91a4a7 : ash, [[6 + w, 6, 8, 1.5], [8 + w, 18, 8, 2.6], [14 + w, 35 + i * 3, 8, 2.1],
+      [16 + w, 49, 10, 3.1], [16 + w, 63, 12, 2.45], [11 + w, 77, 14, 2.9], [w, 85, 15, 1.8], [-11 + w, 89, 10, 0]], 9, 32);
+    sweep(trunk, hollow, [[12 + w, 30 + 6 * i, 10, 0], [17 + w, 43, 12, .66], [15 + w, 49 + 3 * i, 12.6, .54], [18 + w, 55 + i * 2, 12, .56], [16 + w, 60, 13, 0]], 6);
+  }
+  sweep(trunk, hollow, [[-7, 93, 13, 0], [-4, 89, 15, .8], [-6, 85, 15, .7], [-2, 83, 16, .5], [1, 76, 16, 0]], 7);
+  sweep(trunk, hollow, [[10, 89, 14, 0], [8, 82, 16, .76], [12, 78, 16, .62], [10, 69, 15, 0]], 7);
+  sweep(trunk, hollow, [[12, 75, 16, 0], [6, 81, 17, .85], [4, 78, 17, 0]], 7);
+  const fern = 0x25977c;
+  for (const [x, y, z, size] of [[-7, 93, 6, 6], [20, 86, 4, 8], [26, 78, 6, 5], [21, 50, 4, 4], [1, 16, 4, 4]] as const) {
+    trunk.ball(fern, x, y, z, size, 3, 5);
+    trunk.tuft(0x68c779, x + 1, y + 2, z + 1, 2.3, 9, -.4);
+    trunk.tuft(fern, x + 4, y + 1, z, 2, 8, -.97);
+  }
+  const cap = coat(0xf64c36, .07, .12);
+  function fungus(x: number, y: number, z: number, r: number, tilt: number) {
+    const shelf = joint(trunk, x, y, z);
+    move((time, attack, hit) => { shelf.rotation.z = tilt + .045 * sin(time * 2 + x) + .17 * attack - .29 * hit; });
+    sweep(shelf, cream, [[0, -r * 1.26, -4, r * .31], [0, -r * .76, -1, r * .24], [0, -r * .05, 0, r * .29]]);
+    shelf.ball(fern, 0, -r * 1.18, -4, r * .78, r * .52, r * .7);
+    shelf.ball(cream, 0, 0, 0, r * .94, r * .18, r * .83);
+    shelf.ball(cap, 0, r * .27, 0, r, r * .58, r * .85);
+    for (const k of [-1, 0, 1]) shelf.ball(0xffe2ad, r * k * .45, r * (.69 - .16 * k * k), r * .55, r * .165, r * .145, r * .15);
+  }
+  fungus(-11, 104, 10, 6, .31);
+  fungus(-2, 99, 13, 4.4, -.09);
+  fungus(26, 96, 9, 8.3, -.43);
+  fungus(30, 84, 9, 5.5, -.65);
+  fungus(11, 12, 14, 4.5, -.37);
+  sweep(trunk, 0x9faeae, [[-17, 93, 5, 0], [-9, 94, 7, 2.4], [1, 93, 9, 2.9], [9, 88, 13, 2], [17, 78, 12, 2.4], [23, 68, 7, 0]], 10);
+  sweep(trunk, fern, [[-11, 96, 7, 0], [-7, 96, 7, 2.7], [-1, 94, 9, 2.2], [6, 91, 12, 0]]);
+  for (const i of [-1, 0, 1]) trunk.tuft(0x6db66f, 5 + 3 * i, 93, 12, 1.9, 6 + i * 2, -.28 - i * .6);
+  const head = joint(trunk, -23, 72, 12);
+  head.ball(hollow, 0, 2, -5, 13.9, 14.3, 11);
+  head.ball(sapwood, 0, 0, 0, 12.5, 13, 11.7);
+  const face: Surface = (x, y) => [x, y, 11.7 * Math.sqrt(1 - (x / 12.5) ** 2 - (y / 13) ** 2)];
+  score(head, face, .35, [-2, 12], [.6, 8], [-1, 7], [1, 5], [.5, 3]);
+  score(head, face, .29, [-1, 7], [-4, 6], [-5.2, 3]);
+  score(head, face, .27, [8, -8], [7.5, -6], [9, -4], [8.7, -3], [11, 1]);
+  score(head, face, .32, [-9, -7], [-7, -6], [-6, -3]);
+  head.ball(fern, -4, 11, 3, 5, 2.6, 4, .23);
+  head.tuft(0x59ccb0, -2, 14, 5, 2.2, 8, -.34);
+  head.tuft(fern, -6, 13, 4, 2.6, 8, .9);
+  for (const s of sides) {
+    const eye = joint(head, 4.7 * s, -2, 10.7);
+    eye.ball(0x160f26, 0, 0, 0, 2.64, 3.36, 1.56, s * .16);
+    eye.ball(white, -.66, .9, 1.4, .55);
+    move((time, attack, hit) => { eye.scale.y = (1 - .92 * hit) * (1 - .92 * Math.max(0, sin(time * 1.29)) ** 260); });
+  }
+  move((time, attack, hit) => {
+    trunk.rotation.z = .017 * sin(time * 1.41) + .005 * attack - .1 * hit;
+    trunk.position.x = 5 * attack;
+    trunk.scale.y = 1 - .1 * hit;
+    head.rotation.z = .22 + .11 * sin(1.25 * time) - .51 * attack + .46 * hit;
+    head.rotation.y = -.18 + .14 * sin(time * 1.36) + attack * .29;
+    head.position.y = 72 + sin(time * 1.83) + 7 * attack - 4 * hit;
+  });
+
+  // Shoulder, elbow and wrist at rest. The front rank has a second pair of angles for the grab.
+  type Branch = [x: number, y: number, z: number, elbow: number, elbowY: number, wrist: number, wristY: number, swing?: number, grab?: number];
+  const boughs: Branch[] = [
+    [-9, 86, -3, -43, 61, -44, 21],
+    [-2, 72, 7, -30, 47, -30, 22, -.93, -2.03],
+    [1, 78, -6, -14, 43, -18, 20],
+    [4, 76, 10, -5, 53, -4, 29, -.36, -1.16],
+    [18, 70, -4, 31, 45, 31, 20],
+    [18, 66, 8, 21, 41, 21, 27, -.4, -.79],
+    [12, 82, 0, 45, 58, 46, 23],
+  ];
+  boughs.forEach(([x, y, z, ex, ey, wx, wy, swing, grab], i) => {
+    const side = i < 4 ? -1 : 1, color = swing ? ash : 0x81939b;
+    const length = Math.hypot(ex - x, ey - y), fore = Math.hypot(wx - ex, wy - ey);
+    const upper = joint(trunk, x, y, z), lower = joint(upper, 0, -length, 0);
+    const palm = joint(lower, 0, -fore, 0);
+    const curve = side * (i === 0 || i === 6 ? 8 : 3.7);
+    sweep(upper, color, [[0, 0, 0, 6], [curve * .65, -length * .26, 0, 4.2], [curve, -length * .51, 0, 3.6], [0, -length, 0, 3.4]], 12);
+    upper.ball(color, 0, 0, 0, 6.4);
+    sweep(upper, swing ? 0x8596a3 : 0x545875, [[curve * .56, -length * .16, 4, .2], [curve + .3, -length * .45, 3.6, .8],
+      [curve - side * 1.8, -length * .64, 3.4, .54], [curve * .29, -length * .85, 3.12, .08]], 7);
+    sweep(lower, ash, [[side, -1, 1, 2.7], [side * 1.3, 3, 1, 1.46], [side * 4, 6, 0, 0]], 9);
+    for (const k of [-1, 1]) {
+      sweep(lower, hollow, [[k * 2, -fore * .23, 1.9, 0], [-side * 1.8, -fore * .31, 2.86, .42],
+        [-side * 1.65 - k, -fore * .48, 2.52, .31], [-side * 1.36, -fore * .61, 2.59, 0]], 7);
+    }
+    lower.ball(color, 0, 0, 0, 3.9, 4, 4);
+    sweep(lower, color, [[0, 0, 0, 3.6], [-side * 1.8, -fore * .41, 0, 2.8], [-side * 1.4, -fore * .73, 0, 2.34], [0, -fore, 0, 2.7]], 12);
+    roots(palm, swing ? 0xd7d8cd : 0x99adb2, -side);
+    for (const k of [-1, 1]) sweep(palm, color, [[k * 1.6, 1, 1, 1], [k * 2, -2, 2.6, 1.34], [k * 2.6, -6, 2, .25]], 7);
+    if (swing) {
+      lower.tuft(0x78da84, side * 4, 4, 2, 1.9, 7, -side * .9);
+      lower.tuft(0x2eaf8e, side * 3, 3, 4, 1.5, 5, side * .12);
+      lower.ball(fern, side * 2, 1, 2, 2.35, 1.67, 2);
+    }
+    const from = Math.atan2(ex - x, y - ey), to = Math.atan2(wx - ex, ey - wy);
+    const pose = new THREE.Euler(), turn = new THREE.Quaternion();
+    move((time, attack, hit) => {
+      const grabNow = swing ? Math.min(1, attack * (1.62 - .072 * i)) : 0;
+      const rustle = sin(1.84 * time + i * 1.32);
+      const theta = from + ((swing ?? from) - from) * grabNow;
+      const phi = to + ((grab ?? to) - to) * grabNow + (swing ? -side * 1.55 * hit : 0);
+      upper.rotation.set(-(i === 1 ? 1.05 : .68) * grabNow, 0, theta + .038 * rustle + side * hit * .17, 'ZXY');
+      lower.quaternion.setFromEuler(pose.set(-(i === 1 ? 1.1 : .67) * grabNow, 0, phi + .045 * rustle - side * .65 * hit, 'ZXY'));
+      // Set each angle in trunk space, then undo its parent so the fingers can still hang vertically.
+      palm.quaternion.copy(lower.quaternion).invert();
+      lower.quaternion.premultiply(turn.copy(upper.quaternion).invert());
+      palm.quaternion.multiply(turn.setFromEuler(pose.set(.15 * rustle, 0, -.25 * rustle - (2.08 - i * .26) * grabNow - (swing ? side * 2.4 : side) * hit)));
+      palm.scale.setScalar(1 + .24 * grabNow);
+    });
+  });
+}
+
 export const OLD_THINGS: Readonly<Record<string, Build>> = {
   a2_white: whiteRoom,
+  old_wing: oldWing,
   twin: sameThing,
 };
