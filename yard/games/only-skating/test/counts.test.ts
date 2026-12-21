@@ -190,10 +190,10 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     // LN600: Grip is a count of its own, beside the bar's Hands.
     expect(counts.find((c) => c.id === "grip")!.name).toBe("Grip");
     expect(counts.find((c) => c.id === "hands")!.name).toBe("Hands");
-    // The line is emptied by every landing at the turn's end, and the tricks this turn are none as each turn starts; what
-    // Dead Hang holds lands turns later.
+    // The line and its bar are emptied by every landing at the turn's end (T5 r8: the four kinds too), and the tricks this
+    // turn are none as each turn starts; what Dead Hang holds lands turns later.
     expect(def("line").empties).toBe("turn-end");
-    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line", "tricks"]);
+    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line", "spin", "grind", "hands", "flip", "tricks"]);
     expect(def("held").lands).toBe(HELD_LANDS);
     expect(Number.isInteger(HELD_LANDS) && HELD_LANDS >= 1).toBe(true);
   });
