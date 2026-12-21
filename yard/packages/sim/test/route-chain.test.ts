@@ -253,6 +253,41 @@ describe("rest flips to study where their W gains cross", () => {
   });
 });
 
+describe("the lead board's rules hold on its later days", () => {
+  const mild = (f: FightAt, lethal: CaseId | null): LossDist =>
+    f.tier !== "boss" && f.case !== undefined && f.case === lethal ? lossDist(["lost"]) : lossDist(f.tier === "boss" ? [20, 28, 36] : [4, 6, 8]);
+
+  it("a lead that must be followed is followed by its last day, so a lethal one leaves no way to live", () => {
+    const act = noir.content.acts[0];
+    const caseOf = (lead: LeadId): CaseId => {
+      const t = leadDef(noir.content, lead).target;
+      return t.kind === "case" ? t.case : t.routes[0]!.case;
+    };
+    const other = act.pool.find((l) => caseOf(l) !== caseOf(leadOfTier("normal")) && caseDef(noir.content, caseOf(l)).tier === "normal")!;
+    const w = (lethalLead: LeadId) => {
+      const obs = observe(noir, boardState(60, [lethalLead, other], 0, 3, 11));
+      const must = obs.screen.view === "board" && obs.screen.leads.find((l) => l.lead === lethalLead)!.goesCold.cold === "never";
+      expect(must).toBe(lethalLead === act.midpoint);
+      const chain = routeChain(inputsFor(noir, obs, (f) => mild(f, caseOf(lethalLead)), () => 1));
+      return chain.value(boardWalk(noir, obs, { hardShare: 0 })!, startAt(60));
+    };
+    expect(w(act.midpoint)).toBe(0);
+    expect(w(leadOfTier("normal"))).toBeGreaterThan(0.5);
+  });
+
+  it("no day off two days running where the rules say so", () => {
+    // Day 10 of 12 at 10 HP: two days off would rest twice, but a day off after a day off is barred.
+    const w = (game: Game, off: number) => {
+      const obs = observe(game, boardState(10, [leadOfTier("normal")], off, 10));
+      return routeChain(inputsFor(game, obs, (f) => mild(f, null), () => 1)).value(boardWalk(game, obs, { hardShare: 0 })!, startAt(10));
+    };
+    const any: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, offDutyWhen: "any" } } };
+    expect(noir.content.economy.offDutyWhen).toBe("afterLead");
+    expect(w(noir, 2)).toBe(w(noir, 1));
+    expect(w(any, 2)).toBeGreaterThan(w(any, 1));
+  });
+});
+
 describe("the map is read from the observation and the content alone", () => {
   // A hidden stop, a named hard fight whose case sets a flag when walked past, and a fight dealt as it is entered, which
   // holds no case when walked past and so sets none.
