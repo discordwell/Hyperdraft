@@ -10,6 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
+import { SUBPATH } from "../serve.ts";
 import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
@@ -133,6 +134,43 @@ test("the ask box answers from the wiki with no model, in plain words, with the 
   await expect(answer).toHaveAttribute("data-from", "wiki");
   await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
   expect((await answer.textContent())!.length).toBeGreaterThan(10);
+});
+
+// The page at an address like the site's (`/roguelike/<id>/`), where the ask endpoint stands beside it (wiki/ask.ts).
+// Regression (2026-12-21): the model's answer to "What is Loud?" took the place of the wiki's own, its meaning lost.
+test.describe("on the site's page", () => {
+  const HOSTED = "/roguelike/x/";
+  test.use({ baseURL: async ({ baseURL }, use) => use(baseURL!.replace(SUBPATH, HOSTED)) });
+
+  test("what a term is goes to no model, its name over its page's words; any other question does", async ({ page }) => {
+    const asked: string[] = [];
+    await page.route(`**${HOSTED}**`, async (r) => {
+      const url = r.request().url();
+      if (new URL(url).pathname === `${HOSTED}ask`) {
+        asked.push((r.request().postDataJSON() as { q: string }).q);
+        await r.fulfill({ json: { ok: true, answer: "Words of the model.", pages: [], held: true, from: "model" } });
+      } else await r.fulfill({ response: await r.fetch({ url: url.replace(HOSTED, SUBPATH) }) });
+    });
+    const t = await termFight(page);
+    await page.focus('[data-region=run-bar] [data-control="rules"]');
+    await page.keyboard.press("Enter");
+    const box = page.locator("[data-region=wiki] [data-wiki-question]");
+    const answer = page.locator("[data-region=wiki] [data-wiki-answer]");
+    await box.fill(`how do I get ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer).toHaveAttribute("data-from", "model");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveCount(0);
+    expect(asked).toEqual([`how do I get ${t.name}?`]);
+    await box.fill(`What is ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveText(t.name);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
+    // A call would have gone out with the answer; its reply would have taken the answer's place by now.
+    await page.waitForTimeout(300);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    expect(asked).toHaveLength(1);
+  });
 });
 
 test("opened during a drag, the card springs back and nothing is dropped", async ({ page }) => {
