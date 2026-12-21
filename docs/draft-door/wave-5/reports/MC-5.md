@@ -287,7 +287,7 @@ SUITE_TOOLS=<scratch>/hd/base5 <scratch>/hd/remote_suite.sh <worktree> <scratch>
 python3 <scratch>/hd/base5/suite_diff.py base5/base.xml w5/MC-5/after.xml --deleted --direct base5/base_direct.txt w5/MC-5/after_direct.txt
 ```
 
-The first try ended after three minutes with exit 255 and no output (`remote_suite.after.try1.out`); `ssh -o BatchMode=yes hetzner-gpu true` then answered 0, and the second try, run alone with `bash -x`, completed (`remote_suite.after.out`). pytest's last line on the box: base `249 failed, 16693 passed, 216 skipped, 158 xfailed`; head `250 failed, 16700 passed, 216 skipped, 158 xfailed`. suite_diff (`suite_diff.txt`), exit 1, `17316 base ids, 17324 after, 35 differences`, every one meant:
+The first try ended after three minutes with exit 255 and no output (`remote_suite.after.try1.out`); `ssh -o BatchMode=yes <box> true` then answered 0, and the second try, run alone with `bash -x`, completed (`remote_suite.after.out`). pytest's last line on the box: base `249 failed, 16693 passed, 216 skipped, 158 xfailed`; head `250 failed, 16700 passed, 216 skipped, 158 xfailed`. suite_diff (`suite_diff.txt`), exit 1, `17316 base ids, 17324 after, 35 differences`, every one meant:
 
 - `CHANGED tests.server.test_client_state_snapshots::test_client_state_matches_recording[minecraft]: passed -> failure`: the recording, changed on purpose (step 5).
 - 13 `MISSING`, each one of the 13 deleted ids (table below), all `was passed`.

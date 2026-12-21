@@ -158,7 +158,7 @@ def test_the_corpus_holds_no_raw_id_and_keeps_zone_names(walked):
     assert not re.findall(r"(?<![0-9a-z])[0-9a-f]{8}(?![0-9a-z])", text), "an id the walk did not collect"
     # Zone names are not ids: every state keeps GameStateResponse's own keys (battlefield, graveyard, hand,
     # stack), and the words stay as they are wherever they appear.
-    fields = set(GameStateResponse.model_fields)
+    fields = set(GameStateResponse.model_fields) - {"state_seq"}  # the corpus leaves out when a state was sent
     assert all(set(entry["state"]) == fields for entry in result.corpus["states"])
     for zone in ("battlefield", "graveyard", "hand", "library", "stack"):
         assert zone in text, zone

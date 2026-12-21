@@ -264,7 +264,7 @@ Each unit is one agent, a few hours, and ends green on `scripts/ci_quick.sh mtg`
 
 ## Doubts
 
-- Whether ovh2 has `~/.hyperdraft/llm_cache`. If it does not, Hard there runs on heuristics; on this Mac it uses 4,039 gpt-4o-mini card strategies.
+- Whether the live host has `~/.hyperdraft/llm_cache`. If it does not, Hard there runs on heuristics; on this Mac it uses 4,039 gpt-4o-mini card strategies.
 - I did not trace the planeswalker loyalty path end to end. The text resolver at `priority.py:2405-2448` handles only surveil, scry and draw, so Ugin's "+2: gain 3 life and draw" probably draws without gaining life.
 - I did not render the client, so the ~450 on-screen words is a component-level estimate. Nor did I check whether the client shows anything during the auto-declared attack.
 - Whether the "ultra" external-agent seat (Claude or Codex CLI, default Opus) should stay as a premium tier or go with the LLM-brain loop is the owner's call.
