@@ -1,11 +1,11 @@
 # last-train: waiting
 
-Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 11 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 14 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; bands open at G1: art.outline: 3 out, carried to G3; art.screens: 1 out, carried to G3; art.vibrancy-and-busyness: 1 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-23T01:27:12.133Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 53.3 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, A1 6.8 of 8.9, G1 3 of 8.9, T1 2.9 of 8.9
+Bill: 56.2 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, A1 9.7 of 8.9, G1 3 of 8.9, T1 2.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 67 rows; 61 taken, 6 placed, 0 open, 0 red.
@@ -22,7 +22,7 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | running | 2 | fix |  |  |  | - Late notes re-read before finishing: 67 rows, last LN686. No browser or server started; no backgro |
+| A1 | gating | 2 | fix | 3.2 h | its gate's measures: a job makes them before its checks read them |  | - Report written to run/results/A1/r2/p0/verifier.md. Late notes re-read at finish: 67 rows, unchang |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
@@ -46,6 +46,11 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A1's gate's measures (round 2) (process 3363, since 2026-12-21T13:19:11.167Z; its log jobs/A1/r2/gate/fe982e67b0fb.log)
+  no progress file yet
+
 ## Measured gates
 
 - T5 measured round 2 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 109 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood), round 3 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 112 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -61,7 +66,7 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 - G1 carried art.screens (band, round 2) to G3 as late note LN685: figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide: 6.0 points where the figures stand (rows 430 to 699), 6.7 under their feet (rows 699 to 
 - G1 carried art.vibrancy-and-busyness (band, round 2) to G3 as late note LN686: mean chroma 20.0 is outside the references' 6.0 to 19.1
 
-## Open asks: 36 to the harness, 0 a stage must close, 4 with no stage named, 0 to the owner
+## Open asks: 36 to the harness, 0 a stage must close, 5 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
@@ -106,3 +111,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-voice-names (to words, about docs/yard/last-train/words/VOICE.md): The voice page's examples name two words the slice's story unit changed in bible/story.ts (LN276, T2 referee findings 4 and 7): th
 - T7-expert-loses (to gameplay, about yard/games/last-train/content/index.ts): Tuning data for T5 (T7 r1 verifier finding 8): on the trunk's T4 rules the sim's expert on Regular, seeds 1 to 20 (play.spe
 - T7-closing-lines (to gameplay, about yard/games/last-train/bible/story.ts): Two fight closing lines the reward now draws (said.ts closingOf) read cold as nothing (B5.21-words): the Hangman Express's '
+- A1-bright-bust (to graphics, about yard/games/last-train/art/tables.ts): Bright (the story's cast id yokemate, Buck's yoke-mate who walks a wheel of the Company Town: bible/story.ts cast and boss-2.ha
