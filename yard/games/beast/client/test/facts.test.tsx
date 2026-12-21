@@ -396,7 +396,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|nerve|panic|push|out):e\d+|(takes|lets):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 
@@ -468,7 +468,11 @@ describe("the facts", () => {
     const w = facts.where!(obsOf("example-1-laid"));
     const e = fightOf("example-1-laid");
     for (const c of e.hand) expect(w[WHERE.card(c.uid as number)]).toBe("hand");
-    expect(Object.values(w).filter((x) => x === "played")).toHaveLength(5);
+    // A4 r3 (LN701): the Grey Man's field throws a card of the first hand to the discard pile at every second card, so
+    // its five are each played or discarded, and the played are the turn's.
+    const played = Object.values(w).filter((x) => x === "played");
+    expect(played).toHaveLength(obsOf("example-1-laid").turn!.played.length);
+    expect(played.length + Object.values(w).filter((x) => x === "discard").length + e.hand.length).toBe(5);
     const c = obsOf("example-1-laid").turn!.cage;
     for (const x of c.things) expect(w[WHERE.thing(x.uid)]).toBe(x.inCage ? "cage" : "loose");
     const caged = facts.where!(obsOf("caged"));

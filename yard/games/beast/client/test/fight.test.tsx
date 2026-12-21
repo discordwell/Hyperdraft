@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, rngKeys } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
@@ -83,6 +83,21 @@ function press(s: BeastState, key: string): BeastState {
 /** Plays the hand card of that kind, on the thing given. */
 const play = (s: BeastState, k: KindKey, on: number | null = null): BeastState => press(s, on === null ? `play:${cardIn(s, k)}` : `play:${cardIn(s, k)}:e${on}`);
 
+/**
+ * States the Grey Man's antimemetic field (mechanics/cage/field.ts; A4 r3, LN701): as the next card of the turn, `next`,
+ * is done, the field throws the hand card of kind `k`. Its pick is a place in the hand that card leaves, by uid, as an
+ * example states it (core `rngKeys.handPick`). A fixture of his room that is about the moths says what it throws.
+ */
+function fieldThrows(s: BeastState, next: KindKey, k: KindKey): BeastState {
+  const enc = encOf(s);
+  const playing = cardIn(s, next);
+  const left = enc.piles.hand.map((h) => h.uid as unknown as number).filter((u) => u !== playing).sort((a, b) => a - b);
+  const index = left.findIndex((u) => s.run.deck[u as never]!.card === kindId(k));
+  if (index < 0) throw new Error(`no ${k} left in hand for the field to throw`);
+  s.run.forced[rngKeys.handPick(enc.key, enc.turn, enc.turnState.played + 1)] = { forced: "index", index };
+  return s;
+}
+
 /** The worked example's room (synthesis 11): the Grey Man and two hall moths, the starter and four finds. */
 const EXAMPLE_DECK: readonly KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
 /** Its first hand, as the example deals it. */
@@ -90,13 +105,13 @@ const example = (): BeastState => fightOf("boss", EXAMPLE_DECK, ["hello", "surpr
 
 /**
  * Both moths of the boss's room frightened past their nerve with no bars up (two Surprise! and Hello, Everybody!): both
- * run into the cage, the cage is short, and both ends of the turn are offered. A third Surprise! is left in hand, which
- * can be aimed at the Grey Man alone.
+ * run into the cage, the cage is short, and both ends of the turn are offered. The Grey Man's field throws the Duck at
+ * the second card (A4 r3), so a third Surprise! is left in hand, which can be aimed at the Grey Man alone.
  */
 function bothIn(): BeastState {
   let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
   s = play(s, "surprise", thing(s, "moth", 0));
-  s = play(s, "surprise", thing(s, "moth", 1));
+  s = play(fieldThrows(s, "surprise", "duck"), "surprise", thing(s, "moth", 1));
   return play(s, "hello");
 }
 
@@ -228,7 +243,7 @@ describe("the fight's layout", () => {
     expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
     const before = render(s);
     s = play(s, "surprise", thing(s, "moth", 0));
-    s = play(s, "surprise", thing(s, "moth", 1));
+    s = play(fieldThrows(s, "surprise", "duck"), "surprise", thing(s, "moth", 1));
     s = play(s, "hello");
     const after = render(s);
     expect(after.layout.things.filter((t) => t.stand === "cage")).toHaveLength(2);
@@ -357,7 +372,7 @@ describe("a thing that runs into the cage", () => {
   it("is laid in the cage at its run-in cue, while the page still draws the step's first observation", () => {
     let s0 = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
     s0 = play(s0, "surprise", thing(s0, "moth", 0));
-    s0 = play(s0, "surprise", thing(s0, "moth", 1));
+    s0 = play(fieldThrows(s0, "surprise", "duck"), "surprise", thing(s0, "moth", 1));
     const r = render(s0);
     const step = engine.step(s0, `play:${cardIn(s0, "hello")}` as ActionKey);
     if (!step.ok) throw new Error(step.reason);
