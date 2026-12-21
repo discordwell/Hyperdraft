@@ -1,14 +1,13 @@
 // The HX check: the pool band fails a run shown the same cards again and again (LN332), which the count-on line cannot
 // see when the offers pick different ones each run (plant balance.pool-same-again).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import band from "../checks/balance/pool-seen.check.ts";
 import sameAgain from "../plants/balance/pool-same-again.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -16,7 +15,7 @@ let stub: Game;
 const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-hxck-pool-"));
+  root = testDir("yard-hxck-pool-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

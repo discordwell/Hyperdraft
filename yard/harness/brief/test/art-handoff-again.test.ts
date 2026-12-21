@@ -3,18 +3,18 @@
 // writes it again, so the model painting the game reads a short list of what changed. Before the HY check no brief of
 // A1 to A4 said so, and the change reached the other model only when the session compared ids by hand.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Shape, STAGES } from "../../graph.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const GAME = "handoff-probe";
 const LINE = `pnpm art:handoff --game ${GAME}`;
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
-const scratch = mkdtempSync(join(tmpdir(), "yard-hy-handoff-"));
+const scratch = testDir("yard-hy-handoff-");
 const worker = join(scratch, "poteto-mode");
 const dir = join(scratch, "runs", GAME);
 /** Each seat's brief of a stage's first round: its duty and whether it names the handoff. */

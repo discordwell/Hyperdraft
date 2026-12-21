@@ -3,16 +3,16 @@
 // starts spent; the least of that and the tool's last finished run, since a budget is a ceiling and a small game's whole
 // measure may cost less; and no bin asked where the job names no folder.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { jobPlace, parseSpec } from "../../cmd/job.ts";
 import { labChunks } from "../../jobs/T5.job.ts";
 import { LIMITS } from "../../targets.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
-const top = mkdtempSync(join(tmpdir(), "yard-id-estimate-"));
+const top = testDir("yard-id-estimate-");
 const saved = { ...process.env };
 afterAll(() => {
   process.env = { ...saved };

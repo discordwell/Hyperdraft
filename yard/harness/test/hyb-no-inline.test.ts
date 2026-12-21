@@ -4,8 +4,7 @@
 // `advance` now runs a gate's checks with YARD_NO_INLINE_MEASURE=1: a check that finds its measure missing or stale
 // makes nothing and reads `verdict.harness-unread`, which holds its stage with no round. Run by hand, it still makes it.
 
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,10 +20,11 @@ import farStronger from "../checks/bold/far-stronger.check.ts";
 import everyFightEnds from "../checks/fights/every-fight-ends.check.ts";
 import { HARNESS_UNREAD, NO_INLINE_MEASURE } from "../run/verdict.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
 const YARD = fileURLToPath(new URL("../..", import.meta.url));
-const runs = mkdtempSync(join(tmpdir(), "yard-no-inline-"));
+const runs = testDir("yard-no-inline-");
 afterAll(() => rmSync(runs, { recursive: true, force: true }));
 beforeEach(() => void (process.env[NO_INLINE_MEASURE] = "1"));
 afterEach(() => void delete process.env[NO_INLINE_MEASURE]);

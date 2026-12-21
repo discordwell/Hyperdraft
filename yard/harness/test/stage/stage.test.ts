@@ -13,8 +13,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -30,6 +29,7 @@ import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { LIMITS } from "../../targets.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const HERE = resolve(YARD, "..");
@@ -205,7 +205,7 @@ describe("stage end refuses", () => {
   // shrink states its reason: its end holds the change that names none, and opens no round.
   it("a stage whose result the owner said stands names the finding for each part it changes", async () => {
     const s = fresh();
-    const runs = mkdtempSync(join(tmpdir(), "yard-kept-runs-"));
+    const runs = testDir("yard-kept-runs-");
     try {
       write(s.repo, "yard/games/demo/content/story.ts", "export const story = 'the cellar';\n");
       run(s.repo, ["add", "-A"]);

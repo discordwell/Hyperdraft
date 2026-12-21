@@ -3,11 +3,11 @@
 // gives the game a documents folder outside the repository whose parity.json holds one good row and one with an empty
 // list. parity.screen-list must fail it, never mark against fewer lines.
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ParityCtx } from "../../checks/parity/screen-list.check.ts";
 import type { Plant } from "../../checks/types.ts";
+import { tempDir } from "../../../packages/tmp/src/index.ts";
 
 const plant: Plant = {
   id: "parity.empty-affordances",
@@ -17,7 +17,7 @@ const plant: Plant = {
     const { readManifest } = await import("../../../packages/core/node/manifest.ts");
     const c = ctx as ParityCtx;
     const manifest = c.parity?.manifest ?? readManifest(ctx.gameId);
-    const root = mkdtempSync(join(tmpdir(), "yard-plant-parity-"));
+    const root = tempDir("yard-plant-parity-");
     const docs = "docs/yard/planted";
     mkdirSync(join(root, docs, "research"), { recursive: true });
     const row = (screen: string, affordances: string[]) => ({ screen, affordances, words_at_rest: "none", serves: "a planted line", source: "the plant", checked: "2026-12-13" });

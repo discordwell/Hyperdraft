@@ -11,8 +11,7 @@
 // `YARD_BACK_REPORT=<file>` writes what it saw there, for a person to read.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AdvanceOptions, type AdvanceOut, type Launch, advance as advanceRun } from "../../cmd/advance.ts";
@@ -31,13 +30,14 @@ import { type Call, StubClaude, briefOf } from "../../brief/test/runtime.ts";
 import { scriptedHarness } from "../dryrun/registry.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 import { laneRepo, workInLane } from "./repo.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const GAME = "probe";
 const THEME = "A lantern-lit mine where a miner digs toward a buried sun.";
 const START = Date.parse("2026-12-07T00:00:00.000Z");
 const at = (h: number): string => new Date(START + h * 3_600_000).toISOString();
 
-const root = mkdtempSync(join(tmpdir(), "yard-back-"));
+const root = testDir("yard-back-");
 const stub = new StubClaude(join(root, "home"));
 const harness = scriptedHarness();
 const lanes = laneRepo({ sparse: GAME });
