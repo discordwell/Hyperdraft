@@ -652,6 +652,8 @@ export type ThingLineProps = {
   readonly enemy: EncounterView["enemies"][number] | null;
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
+  /** A calm on the cage shows every remaining amount, including a thing already at zero. */
+  readonly calming?: boolean;
   readonly pick: "runNow" | "lockOne" | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on

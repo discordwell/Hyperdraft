@@ -369,7 +369,7 @@ function BreakTarget({ x, compact }: { readonly x: CageThing; readonly compact: 
 type ThingPreview = Pick<ThingLineProps, "thing" | "preview">;
 
 /** The same outcome for the chip and the control that covers it while aiming. */
-export function breakPreview(x: CageThing, pv: ThingPreview["preview"]) {
+export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming = false) {
   if (pv === null) return null;
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
@@ -378,18 +378,19 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"]) {
   }
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : "It's already in your cage";
-    return { mark: "panic", title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and pushes on the bars with ${pv.push}.` };
+    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and pushes on the bars with ${pv.push}.` };
   }
-  if (added < 0) {
-    return { mark: "calm", title: `${pv.panic} panic left`, line: `This card calms it from ${x.panic} panic to ${pv.panic}. It pushes on the bars with ${pv.push}.` };
+  if (added < 0 || (calming && x.inCage && pv.inCage)) {
+    const change = added < 0 ? `This card calms it from ${x.panic} panic to ${pv.panic}.` : "Its panic stays the same.";
+    return { mark: "calm", title: `${pv.panic} panic left`, line: `${change} It pushes on the bars with ${pv.push}.` };
   }
   if (pv.fright === x.fright) return null;
   return { mark: "fright", title: `${pv.fright} Fright`, line: `After this card it needs ${x.nerve - pv.fright} more Fright to break.` };
 }
 
 /** The result sits below the bar, leaving its length and the target alone as the player aims. */
-function BreakPreview({ thing: x, preview: pv, compact }: ThingPreview & { readonly compact: boolean }) {
-  const outcome = breakPreview(x, pv);
+function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview & { readonly compact: boolean; readonly calming: boolean }) {
+  const outcome = breakPreview(x, pv, calming);
   const tip = useTip(outcome ?? { title: "", line: "" });
   if (pv === null || outcome === null) return null;
   const fig = thingFigure(x.uid);
@@ -407,11 +408,16 @@ function BreakPreview({ thing: x, preview: pv, compact }: ThingPreview & { reado
       className="display"
       style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
-      <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>
-      {mark === "exact" && <><Glyph name="exact" size={18} />{!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}</>}
+      {pv.fright !== x.fright && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>}
+      {mark === "exact" && (
+        <>
+          <Glyph name="exact" size={18} />
+          {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
+        </>
+      )}
       {mark === "panic" && (
         <span style={{ display: "inline-flex", alignItems: "center" }}>
-          <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{pv.panic - x.panic}</span>
+          <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>
         </span>
       )}
       {mark === "calm" && (
@@ -501,7 +507,7 @@ export function ThingLine(props: ThingLineProps) {
       </span>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact ? 2 : 4, minHeight: 24 }}>
         {compact && shield}
-        <BreakPreview thing={x} preview={pv} compact={compact} />
+        <BreakPreview thing={x} preview={pv} compact={compact} calming={props.calming === true} />
         {x.inCage && <Count glyph="cage" tone="his" size={chipSize} n={null} attrs={{ "data-line-in-cage": fig }} tip={IN_CAGE_TIP} />}
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}

@@ -406,13 +406,12 @@ describe("a card held over the nerve bar", () => {
     const numbers = numbersIn(markup);
     const read = (field: string) => numbers.find((n) => n.field === field)?.n;
     const fig = thingFigure(uid);
-    const ghost = numbers.find((n) => n.field === VALUE.frightAfter(fig))!;
-    const mark = ghost.path.find((a) => a["data-preview"] !== undefined && a["role"] === "img")!;
-    expect(ghost.n).toBe(after.fright);
+    const mark = walk(markup).elements.find((a) => a["data-preview"] !== undefined && a["role"] === "img")!;
+    expect(read(VALUE.frightAfter(fig))).toBe(thing.fright === after.fright ? undefined : after.fright);
     expect(mark["data-tip-line"]).toBeTruthy();
     expect(mark["aria-label"]).toContain(mark["data-tip"]!);
     expect(mark["aria-label"]).toContain(mark["data-tip-line"]!);
-    return { markup, fig, read, mark, after, thing };
+    return { markup, fig, read, mark, after };
   }
 
   it("marks only the exact break between a point short and a point past", () => {
