@@ -18,8 +18,7 @@
 // through constants and helpers alike. A key whose text is made from several literals, or from none, is listed.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir, noirStory } from "../../packages/content-noir/src/index.ts";
@@ -30,6 +29,7 @@ import { walkContent, walkNames, walkWiki } from "./content.ts";
 import { scopeOf } from "./rekey-plan.ts";
 import type { Kind } from "./rows.ts";
 import { Rows } from "./rows.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const yard = resolve(here, "../..");
@@ -188,7 +188,7 @@ for (const e of entries) {
 /** The census's walk of the content (apply-probe.ts) on a copy of it with these files' sources in place of their own:
  *  each key with its text and kind. */
 function walkCopy(sources: ReadonlyMap<string, string>): [string, string, Kind][] {
-  const dir = mkdtempSync(join(tmpdir(), "words-apply-"));
+  const dir = tempDir("words-apply-");
   try {
     const pkg = join(dir, "packages/content-noir");
     mkdirSync(pkg, { recursive: true });
@@ -203,7 +203,7 @@ function walkCopy(sources: ReadonlyMap<string, string>): [string, string, Kind][
     if (run.status !== 0) throw new Error(`apply: the content's probe failed:\n${run.stderr}`);
     return JSON.parse(run.stdout) as [string, string, Kind][];
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 }
 

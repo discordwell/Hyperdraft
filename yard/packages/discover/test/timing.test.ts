@@ -3,8 +3,7 @@
 // and its first chunk alone ran 85 minutes. A tool's pool now writes `<base>.timing.json` as it ends done, the runner
 // reads it with `lastTiming`, and a run that played nothing whole (a warm cache) or did not finish leaves the last one.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
@@ -12,8 +11,9 @@ import type { Progress, Timing } from "@yard/sim";
 import { ProgressFile, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
 import { DiskCache, Pool, lastTiming, playerHash } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-timing-"));
+const dir = testDir("yard-timing-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 afterEach(() => void delete process.env["YARD_MACHINE"]);
 

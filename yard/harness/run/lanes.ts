@@ -206,10 +206,10 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
     ],
     graphics: ["yard/packages/client/**", ...["client", "skin", "art", "style", "audio", "readers"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
     words: ["yard/packages/wiki/**", `${g}/wiki/**`],
-    // The loops, the workspace's script lines and its lock: every lane runs them, so only a harness: stage changes
-    // them. The workspace's member list and the root configs stay outside every lane: a game's packages are set up
-    // once, by the scaffold, in the session's own commit at T0.
-    harness: ["yard/harness/**", "yard/loops/**", "yard/packages/shell/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
+    // The loops, the temp folders' helper, the workspace's script lines and its lock: every lane runs them, so only a
+    // harness: stage changes them. The workspace's member list and the root configs stay outside every lane: a game's
+    // packages are set up once, by the scaffold, in the session's own commit at T0.
+    harness: ["yard/harness/**", "yard/loops/**", "yard/packages/shell/**", "yard/packages/tmp/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
   };
   return [...own[lane], ...(extra[lane] ?? [])];
 }

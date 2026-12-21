@@ -5,8 +5,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
@@ -14,6 +13,7 @@ import { engineEvents, eventKinds } from "./events.ts";
 import { familyOf, pickCues } from "./pick.ts";
 import type { AudioTable, Bed, RunCommand } from "./report.ts";
 import { NOT_BUILT, NOT_JUDGED, auditBeds, auditCues, auditEffects, audioReport, audioVerdict, effectProblems, formatReport, loadAudio } from "./report.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 const RATE = 48_000;
@@ -29,7 +29,7 @@ const sha = (b: Buffer | string): string => createHash("sha256").update(b).diges
 
 /** A made-up game's audio: three events, two sounds, one bed whose source and built files are in a scratch folder. */
 function table(over: Partial<AudioTable> = {}): { readonly t: AudioTable; readonly dir: string } {
-  const dir = mkdtempSync(join(tmpdir(), "yard-audio-"));
+  const dir = testDir("yard-audio-");
   mkdirSync(join(dir, "beds"));
   mkdirSync(join(dir, "sources"));
   writeFileSync(join(dir, "sources", "river--river.ogg"), "the river's bytes");

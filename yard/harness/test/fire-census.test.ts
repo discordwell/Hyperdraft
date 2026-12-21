@@ -2,14 +2,14 @@
 // fails its plant (a card never played), passes the same census with every card fired and a card the plan names, and
 // fails a census that is missing or of other content.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import fire, { fireFaults } from "../checks/content/fire-census.check.ts";
 import neverFired, { censusRoot } from "../plants/content/card-never-fired.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -17,7 +17,7 @@ let stub: Game;
 const ctxOf = (runs?: string, unfired?: Record<string, string>): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {}, ...(unfired === undefined ? {} : { unfired }) }, root, stamp: STAMP, workers: 0, plant: null, ...(runs === undefined ? {} : { runs }) });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-hnb-"));
+  root = testDir("yard-hnb-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

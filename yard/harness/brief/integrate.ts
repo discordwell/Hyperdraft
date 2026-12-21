@@ -5,9 +5,9 @@
 //   node harness/brief/integrate.ts check   says whether harness/cmd/advance.ts has the edits (exit 0) or not (1)
 //   node harness/brief/integrate.ts apply   applies them to harness/cmd/advance.ts (the integrator's step)
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const HARNESS = join(import.meta.dirname, "..");
 export const ADVANCE = join(HARNESS, "cmd", "advance.ts");
@@ -124,7 +124,7 @@ export const integrated = (text = readFileSync(ADVANCE, "utf8")): boolean => tex
  * patched one loads from the real harness. `remove()` deletes it.
  */
 export function mirrorHarness(): { readonly dir: string; readonly advance: string; readonly remove: () => void } {
-  const root = mkdtempSync(join(tmpdir(), "yard-n3-mirror-"));
+  const root = tempDir("yard-n3-mirror-");
   const dir = join(root, "harness");
   mkdirSync(join(dir, "cmd"), { recursive: true });
   for (const e of readdirSync(HARNESS)) if (e !== "cmd") symlinkSync(join(HARNESS, e), join(dir, e));
@@ -133,7 +133,7 @@ export function mirrorHarness(): { readonly dir: string; readonly advance: strin
   for (const e of readdirSync(join(HARNESS, "cmd"))) if (e !== "advance.ts") symlinkSync(join(HARNESS, "cmd", e), join(dir, "cmd", e));
   const text = readFileSync(ADVANCE, "utf8");
   writeFileSync(join(dir, "cmd", "advance.ts"), integrated(text) ? text : applyEdits(text));
-  return { dir, advance: join(dir, "cmd", "advance.ts"), remove: () => rmSync(root, { recursive: true, force: true }) };
+  return { dir, advance: join(dir, "cmd", "advance.ts"), remove: () => removeDir(root) };
 }
 
 function main(verb: string | undefined): number {

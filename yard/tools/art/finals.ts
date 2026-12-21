@@ -39,8 +39,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest as GameManifest } from "../../packages/core/node/manifest.ts";
@@ -51,6 +50,7 @@ import type { Polygon, StageCut } from "./cuts.ts";
 import type { Picture, Skip } from "./jobs.ts";
 import { SIZE, isSkip } from "./jobs.ts";
 import type { Facing } from "./people.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -464,7 +464,7 @@ export function makeFinals(o: {
   }
   const matteDir = siblingOf(o.from, "matte");
   const warnings: string[] = [];
-  const work = mkdtempSync(join(tmpdir(), "yard-finals-"));
+  const work = tempDir("yard-finals-");
   try {
     const inputs = rows.filter((r) => r.parent === null && finish(r) !== null && existsSync(join(o.from, `${r.file}.png`)));
     const measured = python<Measured>(
@@ -627,7 +627,7 @@ export function makeFinals(o: {
     const mattes = { existing: measured.filter((x) => x.matte === "existing").length, made: measured.filter((x) => x.matte === "made").length };
     return { written, removed, kept, warnings, mattes, manifest, missing };
   } finally {
-    rmSync(work, { recursive: true, force: true });
+    removeDir(work);
   }
 }
 

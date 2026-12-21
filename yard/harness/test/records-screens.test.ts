@@ -3,8 +3,7 @@
 // the lane last composed, of whatever build. Here the fixture game (stub) is given a screens tool in its manifest; the
 // tool and the loops' steps are stood in for, on a scratch yard/ root and a scratch art folder.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecordKind } from "../checks/types.ts";
@@ -15,6 +14,7 @@ import { type GateInput, RECORDS_HOLD, Tx, afterGate, initState, parseResult, re
 import { type VerdictFile, nothingExamined } from "../run/verdict.ts";
 import { buildId } from "../../loops/facts.ts";
 import { checkFiles, row, toyHarness } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const GAME = "stub";
 const TOOL = "yard/games/stub/art/screens.ts";
@@ -34,8 +34,8 @@ vi.mock("../../packages/core/node/manifest.ts", async (actual) => {
 let root: string;
 let art: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-screens-root-"));
-  art = mkdtempSync(join(tmpdir(), "yard-screens-art-"));
+  root = testDir("yard-screens-root-");
+  art = testDir("yard-screens-art-");
   process.env["YARD_ART_RUNS"] = art;
   tool = TOOL;
 });

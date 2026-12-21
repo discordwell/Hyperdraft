@@ -6,8 +6,7 @@
 // LookaheadParams `fightTurns` and `actions`, the test hooks), as the second game's had no fight cut. Its fellows end in a second or two; the fence over their
 // times names it stuck, then the pool ends its thread and the measure fails with the chunk, never a pass or a wait.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,8 +14,9 @@ import type { KeptChunk, Progress } from "@yard/sim";
 import { ChunkStuck, chunksDir, fenceOf as fenceAt, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
 import { Pool } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-stuck-chunk-"));
+const dir = testDir("yard-stuck-chunk-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const ref = { module: fileURLToPath(new URL("./fixtures/stuck.ts", import.meta.url)), export: "stuck" };

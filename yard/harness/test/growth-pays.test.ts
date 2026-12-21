@@ -2,8 +2,7 @@
 // none by the mark act's boss, fails its plant (no drafter does) with what the next cards cost and where the engine
 // meets as the reason, and never reads copies of a route's own card (LN75).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
@@ -12,9 +11,10 @@ import never from "../plants/balance/growth-never-pays.plant.ts";
 import { soundGrowth } from "../plants/balance/growth-base.ts";
 import { plantLab } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-growth-"));
+const root = testDir("yard-growth-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };
