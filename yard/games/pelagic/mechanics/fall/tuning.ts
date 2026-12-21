@@ -30,7 +30,7 @@ export const FALL_TUNING: FallTuning = {
   practice: "forms",
   opening: "six",
   // F15, the draw (2026-12-21, the owner asked for a fixed draw or a pick of three; hand.ts says each form).
-  draw: { form: "even", perTurn: 2, shown: 3, sources: [2, 3] },
+  draw: { form: "even", perTurn: 2, shown: 3, sources: [2, 3], most: 99 },
   keepsPlace: "cost",
   foe: "hunt",
   // LN2068a: a flat figure a fight until the trunk's ranges by tier land (11.5's 10 to 20, 25 to 35, 95 to 105 are the

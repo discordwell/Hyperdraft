@@ -507,9 +507,10 @@ export type FallTuning = {
    * (turn one's hand holds `sources[0]` to `sources[1]` sources, and no later turn starts without a source to lay or a
    * card to play while the deck holds one), or `pick` (each turn's draw shows the top `shown` and she takes one; the
    * others go to the bottom). `perTurn`: the cards a turn's draw brings under every form but `pick`; `hand.opening` is
-   * the opening's size, before turn one's own draw.
+   * the opening's size, before turn one's own draw. `most`: the most sources the button asks for (under `sure` a source
+   * comes every turn while the deck holds one, so a deck wants as many as it has turns to lay them, whatever its size).
    */
-  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly shown: number; readonly sources: readonly [number, number] };
+  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly shown: number; readonly sources: readonly [number, number]; readonly most: number };
   /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
   readonly keepsPlace: "cost" | "free";
   /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with Bold, never a turn count). */

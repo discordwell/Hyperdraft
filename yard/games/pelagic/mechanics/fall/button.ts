@@ -193,7 +193,7 @@ export function buttonAnswer(game: Game, deck: ButtonDeck): ButtonAnswer {
   const n = spells.length;
   const T = spells.reduce((sum, x) => sum + mvOf(x.cost), 0);
   const cheap = spells.filter((x) => isCheapDraw(x.data, x.cost)).length;
-  const S = sourceCount(n, T, cheap);
+  const S = Math.min(sourceCount(n, T, cheap), t.draw.most);
   const N = n + S;
   const needs: Partial<Record<Colour, ColourNeed>> = {};
   const pips: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };
