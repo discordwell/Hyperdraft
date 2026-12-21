@@ -1617,3 +1617,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For LN732 to LN735 the first tuning stage writes a census of every card's upgrade by kind (multiplier, second firing, condition removed, flat bump, louder or softer alone) with how often the strongest player took each when offered, and the stage that tunes on Hard replaces the flat bumps and the loudness-only ones and says why each was weak
 - placed: A5
+
+## LN741
+
+- at: 2026-12-21T04:23:07.962Z
+- by: maintainer
+- rule: So that no part of this round falls between its seats: the author of act one writes the Grey Man and act one's three elite places, the author of act two the rename to O-5 and act two's three elite places, the author of act three the Doorman in his two forms, act three's three elite places and the optional SCP-3125 fight with its script and close, and the integrator the shared rules and files (the antimemetic field as one rule with two strengths, the cage's breakout rule of LN704 with LN717 and its preview, the check of LN731, the foes' ids and shapes of LN710, and the amendments to the story and mechanic documents)
+- placed: A4
