@@ -50,6 +50,8 @@ import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /** The first fight the fight page's tests are written on (test/rendered.test.tsx). */
 const firstFight = (): DelveState => startFight(2734, "regular");
@@ -488,7 +490,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
     for (const size of TWO) {
       const { markup } = onPhone(after, size);
-      expect(markup, at(size)).toContain(html(done.said));
+      expect(textOf(markup), at(size)).toContain(html(done.said));
       expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(1);
       const go = tagsWith(markup, { "data-move-on": "leave" });
       expect(go.length, at(size)).toBeGreaterThan(0);
@@ -560,7 +562,7 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of PHONES) {
       const { markup } = onPhone(s, size);
       expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
-      expect(markup, at(size)).toContain(html(short!));
+      expect(textOf(markup), at(size)).toContain(html(short!));
       const lines = boxOf(tagsWith(markup, { "data-opening-lines": null })[0]!);
       const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
       expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);
