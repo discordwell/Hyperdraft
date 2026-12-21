@@ -1,0 +1,8 @@
+[
+  {
+    "round": 2,
+    "why": "the end's two red tests were not the wiki's: this machine's lanes held picture pointers (pulled), and the every-game choices test could not load block world's client in a sparse lane (mended on the trunk, 461976a38); the lane took the trunk",
+    "at": "2026-12-21T00:42:14.292Z",
+    "trunk": "461976a382b60218a8d75c2473d0e9567643b696"
+  }
+]
