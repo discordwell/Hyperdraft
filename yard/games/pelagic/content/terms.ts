@@ -384,7 +384,7 @@ export function termsOf(g: Game): GameTerms {
       "Grown is gone when the fight ends.",
     ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), ...(t.late === null ? [] : [f("late")]), f("ends")]),
     row(TERM.dazzled, "Dazzled", "status", null, "This kin cannot block this round.", ["A Dazzled kin does not block this round."], [f("no-block")]),
-    row(TERM.grabbed, "Grabbed", "status", null, "This kin neither acts nor blocks this round.", ["A Grabbed kin does not block this round.", "A Grabbed kin does not act in the hunt's turn."], [f("no-block"), f("grabbed")]),
+    row(TERM.grabbed, "Grabbed", "status", null, "This kin neither acts nor blocks this round.", ["A Grabbed kin does not block this round.", "A Grabbed kin does not act in the hunt's turn, so it is untapped in your next turn."], [f("no-block"), f("grabbed"), f("tapped")]),
     row(TERM.glowing, "Glowing", "status", ["Glowing", "glows"], "The floor glows this round, made so by a Glow source laid, a Glow card played or Hot Light: dark hunters show their strikes, and an At glow strike lands.", [
       "The floor glows the round a Glow source is laid.",
       "The floor glows the round a Glow card is played.",

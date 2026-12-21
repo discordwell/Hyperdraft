@@ -494,10 +494,10 @@ played; the rest are the pool the simulation played.
 | **Glow**: Lanternfish | {G} | 1/1 | Shoal. | c |
 | Hatchetfish | {1}{G} | 1/2 | Shoal. | c |
 | Moray | {2}{G} | 3/2 | | c |
-| Firefly Squid | {1}{G} | 1/1 | Shoal. When it joins, the biggest kin is Dazzled. | u |
+| Firefly Squid | {1}{G} | 1/1 | Shoal. When it joins, the biggest untapped kin is Dazzled. | u |
 | **Lantern Shark** | {1}{G}{G} | 2/3 | Shoal. Your other Shoal strikers get +1 power. When you have three or more Shoal strikers, a fry (1/1, Shoal) joins. | r |
 | Spawning Run | {1}{G} | trick | Two fry (1/1, Shoal) join. | c |
-| Dazzle | {G} | trick | The two biggest kin are Dazzled. | u |
+| Dazzle | {G} | trick | The two biggest untapped kin are Dazzled. | u |
 | **Drift**: Sea Cucumber | {D} | 0/3 | Gulp 3. | c |
 | Grenadier | {1}{D} | 2/1 | Rich 1. | c |
 | Brittle Star | {1}{D} | 1/3 | Gulp 3. | c |
