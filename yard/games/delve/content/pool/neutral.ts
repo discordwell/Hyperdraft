@@ -39,7 +39,10 @@ export const NEUTRAL_KINDS = {
   // Brace 10. From the third: 11 alone, and 23 with a Cairn and a Wedge added, where Read the Grain wins 19 and a Brace 16
   // (the part's report). The Cairn and the Cracks card are what the player arranges.
   kit: { name: "Tinker's Kit", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "tierPer", at: "right", count: "kinds", per: 1, from: 3 }] } },
-  barrow: { name: "Wheelbarrow", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "returnNext", at: "next" }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): Wheelbarrow also guards for M + 1, so the Work it carries a card
+  // back from is defended. Taking no card, the reference with it added fought 0.61 more fights a run than with it as it
+  // was [+0.13, +1.09] (dev[0..120)); as it was it read under a never-played card.
+  barrow: { name: "Wheelbarrow", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "returnNext", at: "next" }, { op: "guard", size: s(1, 1) }] } },
   aside: { name: "Set Aside", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "keep", n: 2 }] } },
   wind: { name: "Second Wind", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "drawNext", n: 2 }] } },
   // LN139 and the referee's finding 13: a power-up that keeps no place, at the draft's size; `bold.far-stronger` reads it
