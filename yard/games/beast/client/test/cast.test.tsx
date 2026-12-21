@@ -28,7 +28,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 const AWAITING_FIGURE: readonly string[] = [
   "beast_grey", "beast_scp_173", "beast_scp_096", "beast_scp_1048", "beast_bear",
   "beast_a2_scp_914", "beast_a2_scp_049", "beast_a2_patient", "beast_a2_scp_106",
-  "beast_a3_scp_079", "beast_a3_scp_035", "beast_a3_scp_682", "beast_a3_gate_two", "beast_a3_spider", "beast_a3_door", "beast_a3_terminal", "beast_a3_portal",
+  "beast_a3_scp_079", "beast_a3_scp_035", "beast_a3_scp_682", "beast_a3_spider", "beast_a3_door", "beast_a3_terminal", "beast_a3_portal",
 ];
 const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
 

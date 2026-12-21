@@ -249,4 +249,193 @@ const doorman: Build = kit => {
   });
 };
 
-export const DOORMAN_FIGURES: Readonly<Record<string, Build>> = { villain: doorman };
+const tar = coat(0x19152e, .29, .12), oil = coat(0x332454, .31, .17);
+const aqua = coat(0x46d8e4, .19, .36), violet = coat(0x996eff, .21, .56);
+const sky = coat(0x4091ff, .21, .55), amber = coat(0xff822c, .19, .52);
+
+function stare(kit: Kit, mass: Piece, x: number, y: number, z: number, r: number, phase: number) {
+  const eye = kit.joint(mass, x, y, z);
+  const great = phase === 0;
+  mass.ball(oil, x, y, z - 2, r * 1.18, r * 1.18, r * .8);
+  eye.ball(great ? aqua : amber, 0, 0, 0, r, r, r * .89);
+  eye.ball(jet, -.16 * r, 0, r * .62, .76 * r, .84 * r, .43 * r);
+  if (great) {
+    lock(eye, light, -3.5, 2.8, r * 1.01, 5.5);
+  } else {
+    eye.ball(gold, -.32 * r, 0, r, .25 * r, .6 * r, .14 * r);
+  }
+  eye.ball(white, .24 * r, .42 * r, r, .16 * r);
+  eye.ball(white, .42 * r, .21 * r, .94 * r, .07 * r);
+  kit.move((t, a, h) => {
+    const blink = Math.max(0, cos(t * (1.45 + phase * .12) - phase - 3)) ** 24;
+    const shut = Math.min(1, h * 4.5 - phase * .36);
+    eye.scale.y = 1 + .08 * a - .96 * Math.max(blink * (1 - a), shut);
+    eye.rotation.y = -.08 + .15 * sin(t * 1.71 + phase) - .11 * a;
+  });
+}
+
+function bubbles(kit: Kit, mass: Piece) {
+  for (const [i, group] of ([
+    [[-24, 56, 26, 7, violet], [-18, 49, 27, 4.4, aqua], [-31, 49, 23, 3.3, sky]],
+    [[13, 51, 30, 6, sky], [9, 43, 30, 3.8, violet], [19, 59, 26, 3.1, aqua]],
+    [[33, 27, 27, 8, violet], [28, 18, 33, 4, pool], [39, 37, 21, 5.1, sky]],
+    [[-6, 82, 20, 5, sky], [2, 82, 20, 3.4, violet], [-12, 79, 19, 2.6, pool]],
+  ] as const).entries()) {
+    const [cx, cy, cz] = group[0];
+    const bed = i === 2 ? kit.body : mass;
+    bed.ball(tar, cx, cy, cz - 7, 10, 11, 9);
+    const cluster = kit.joint(bed, cx, cy, cz);
+    for (const [x, y, z, r, color] of group) {
+      cluster.ball(color, x - cx, y - cy, z - cz, r);
+      cluster.ball(white, x - cx - .3 * r, y - cy + .39 * r, z - cz + .81 * r, .17 * r, .25 * r, .1 * r, -.55);
+    }
+    kit.move((t, a, h) => {
+      const bubble = sin(t * 2.3 + i * 2);
+      cluster.scale.setScalar(.94 + .17 * bubble + .16 * a - .62 * h);
+      cluster.position.y = cy + 1.8 * bubble;
+      cluster.position.z = cz + 1.7 * cos(t * 2 + i * 2) + 2 * a - 7 * h;
+    });
+  }
+}
+
+function haloOfKeys(kit: Kit, mass: Piece) {
+  const halo = kit.joint(mass, 0, 100, -9);
+  halo.ring(gold, 0, 0, 0, 28, 1.9);
+  for (let i = -3; i <= 3; i++) {
+    const angle = .395 * i;
+    key(halo, 28 * sin(angle), 28 * cos(angle), 0, PI - angle, i % 2 ? 1.4 : 1.75);
+  }
+  kit.move((t, a, h) => {
+    halo.rotation.set(.12, .13, .09 * sin(t) - .48 * a + .38 * h);
+  });
+}
+
+function littleDoor(kit: Kit, x: number, y: number, z: number, tilt: number, size: number) {
+  const frame = kit.joint(kit.body, x, y, z);
+  frame.scale.setScalar(size);
+  frame.rotation.z = tilt;
+  frame.ball(tar, 0, 0, -8, 14, 17, 8);
+  frame.box(brass, 0, 0, 0, 17.4, 27, 4);
+  frame.box(light, 0, 0, 2, 14.4, 24, 1);
+  frame.box(0x24496a, 0, 0, 2.5, 10, 20, .5);
+  lock(frame, light, 0, 1.9, 3.2, 3.2);
+  frame.box(brass, 0, 13, 0, 20, 3.2, 5);
+  const door = kit.joint(frame, -7, 0, 3);
+  door.box(wine, 7, 0, 0, 14, 24, 2);
+  door.ball(brass, 7, 4, 1, 5, 5, 1.3);
+  lock(door, jet, 7, 5, 2.4, 2.35);
+  door.ball(gold, 11.5, -3, 2, 1.6);
+  kit.move((t, a, h) => {
+    const open = .5 + .5 * sin(t * 1.94 + x);
+    door.rotation.y = -.14 - 1.83 * (open + (1 - open) * a) * (1 - h);
+    frame.position.y = y + 1.45 * sin(t * 2.6 + x) - 5 * h;
+  });
+}
+
+function reaching(kit: Kit) {
+  const { body, joint, move } = kit;
+  const high = joint(body);
+  taper(high, tar, [10, -10, 0, 18], [-19, -2, 0, 14], [-36, 16, 6, 10], [-34, 33, 14, 5]);
+  high.shape(tar, turn([[0, -13], [1.8, -12], [2, -11], [1.2, -7], [2, -3], [4, 0], [0, 2]], 12), -32, -6, 4);
+  const first = joint(high, -34, 33, 14);
+  first.scale.setScalar(1.24);
+  glove(first, 1);
+  const middle = joint(body);
+  taper(middle, oil, [8, -4, 0, 15], [-15, -9, 6, 12], [-36, 0, 10, 9], [-40, 20, 14, 5]);
+  const second = joint(middle, -40, 20, 14);
+  second.scale.setScalar(1.12);
+  glove(second, 1);
+  const low = joint(body, 16, 26, 39);
+  taper(low, tar, [0, 8, -19, 10], [4, -6, 1, 8.5], [-6, -14, 13, 7], [-27, -12, 23, 4.5]);
+  const third = joint(body);
+  third.scale.setScalar(1.14);
+  glove(third, -1);
+  move((t, attack, h) => {
+    const a = attack * (2 - attack);
+    high.position.set(-11 - 25 * a, 57 + 37 * a - 19 * h, -7);
+    high.rotation.z = .09 * sin(t * 1.8) + .45 * a - .18 * h;
+    first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4);
+    middle.position.set(-18 - 19 * a, 30 + 56 * a - 6 * h, 4);
+    middle.rotation.z = -.11 + .1 * sin(t * 1.8 + 1) + .61 * a;
+    second.rotation.z = .22 + .85 * a + .25 * sin(t * 2);
+    low.rotation.z = .05 * sin(t * 2.4) - .13 * a;
+    low.scale.x = .89 + 1.35 * a;
+    // Follow the stretching coil in body space so the glove keeps its shape.
+    third.position.set(-27, -12, 23).multiply(low.scale).applyQuaternion(low.quaternion).add(low.position);
+    third.rotation.z = 1.48 + .17 * a + .1 * sin(t * 2.5);
+  });
+}
+
+// The Doorman Unlocked — “his second form becomes more shoggoth-like” (owner, 2026-12-21).
+// Out through the buttons comes a tide of staring tar. It pours after three white gloves and slumps shut when hit.
+const unlocked: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.1);
+  body.shape(tar, turn([[0, 0], [44, 0], [52, 3], [54, 8], [48, 23], [36, 40], [0, 50]], 32).scale(1, 1, .68), 0, 0, 0);
+  const swell = joint(body, 0, 32);
+  const mass = joint(swell, 0, -32);
+  mass.shape(tar, turn([[0, 24], [32, 25], [40, 34], [41, 41], [37, 54], [30, 66], [28, 79],
+    [13, 96], [0, 103]], 32).scale(1, 1, .78), 0, 0, 0);
+  haloOfKeys(kit, mass);
+  const head = joint(mass, 0, 103, 6);
+  head.scale.setScalar(.88);
+  face(kit, head);
+  for (const side of sides) {
+    const lapel = joint(mass, side * 21, 82, 11);
+    move((t, a, h) => { lapel.rotation.z = side * (.54 + .055 * sin(t * 2 + side) + .14 * a - .18 * h); });
+    taper(lapel, red, [-side * 5, 3, 0, 8], [0, -6, 3, 9], [side * 2, -23, 7, 6], [-side * 3, -34, 9, .1]);
+    lapel.ball(brass, 0, 1, 0, 11, 4.5, 11);
+    for (let i = 0; i < 4; i++) lapel.ball(gold, i * 2.9 * side, -2, 9 - i * i * .45, 1.48, 4, 1.2);
+    for (let i = 0; i < 3; i++) lapel.ball(gold, -side * (5 - i), -8 - i * 7, 11, 2.25);
+    lapel.cord(brass, .95, [-6 * side, -4, 10], [-6 * side, -10, 11], [-4 * side, -21, 10], [0, -26, 10]);
+    taper(mass, oil, [side * 4, 84, 7, 11], [side * 14, 75, 11, 12], [side * 26, 60, 14, 9],
+      [side * 35, 51, 19, 6], [side * 39, 35, 18, 4], [side * 27, 18, 20, .05]);
+
+    taper(body, oil, [side * 12, 40, 10, 16], [side * 32, 22, 20, 13], [side * 34, 11, 28, 9],
+      [side * 25, 6, 34, 5], [side * 14, 9, 37, 2], [side * 14, 13, 35, .1]);
+  }
+  taper(body, tar, [-20, 19, 4, 15], [-40, 12, 12, 12], [-60, 8, 15, 7],
+    [-69, 14, 14, 5], [-68, 21, 12, 3], [-62, 23, 12, .28]);
+  taper(body, oil, [25, 23, 0, 15], [43, 12, 10, 12], [64, 9, 11, 8],
+    [71, 19, 13, 5.5], [68, 29, 14, 4], [61, 35, 17, 2.7]);
+  const spare = joint(body, 60, 35, 18);
+  key(spare, 0, 0, 0, 0, 1.34);
+  taper(body, oil, [31, 21, 0, 12], [40, 32, 10, 8], [47, 47, 12, 6], [42, 56, 14, 3], [37, 55, 15, .2]);
+  stare(kit, body, 46, 48, 15, 5.8, 4);
+  stare(kit, mass, -3, 64, 25, 16, 0);
+  stare(kit, mass, 26, 46, 23, 9, 1);
+  stare(kit, body, -32, 33, 29, 7.5, 2);
+  stare(kit, mass, 16, 71, 23, 5.7, 3);
+  bubbles(kit, mass);
+  mass.ring(brass, 0, 90, 5, 14, 3.2, PI / 2);
+  littleDoor(kit, -5, 32, 36, .08, 1);
+  littleDoor(kit, 46, 24, 25, -.29, .73);
+  reaching(kit);
+  const chime = joint(body, 15, 42, -9);
+  taper(chime, oil, [-5, -7, 0, 18], [21, -1, 4, 15], [43, 17, 6, 11],
+    [51, 39, 7, 7.5], [48, 51, 7, 5], [40, 56, 7, 4], [35, 51, 7, 2.5]);
+  taper(chime, 0x5e4184, [32, 11, 16, .1], [43, 20, 16.5, 2], [48, 32, 15, 1.8], [51, 45, 13.4, .12]);
+  for (const [x, y, z, r] of [[36, 9, 16, 2.4], [42, 13, 15, 1.7], [47, 18, 15, 1]] as const) chime.ball(violet, x, y, z, r);
+  const drip = joint(chime, 53, 26, 7);
+  drip.shape(oil, turn([[0, -17], [1.9, -16], [2.3, -14], [1.4, -8], [2, -4], [4, 0], [0, 2]], 12), 0, 0, 0);
+  const bell = joint(chime, 35, 51, 7);
+  bell.shape(brass, turn([[0, -16], [10, -16], [10, -14], [7, -11], [6, -5], [4, -3], [1.5, -3], [1.5, 3], [0, 3]]), 0, 0, 0);
+  bell.ball(gold, 0, -16, 0, 2.8);
+  bell.ball(brass, 0, 2, 0, 3.1);
+  bell.ring(gold, 0, -13, 0, 8, 1, PI / 2);
+  move((t, attack, h) => {
+    const a = attack * (2 - attack);
+    body.rotation.x = body.rotation.z = 0;
+    spare.rotation.z = .58 + .17 * sin(t * 2.6) - .55 * a + .38 * h;
+    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h;
+    drip.rotation.z = -.76 * chime.rotation.z;
+    drip.scale.y = 1 + .13 * cos(t * 2.7);
+    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h;
+    swell.rotation.z = .057 * sin(t * 1.4) + a * .36 - h * .15;
+    swell.position.x = -7 * a;
+    swell.scale.y = 1 + .035 * sin(t * 2) + a * .114 - h * .34;
+    head.rotation.set(.06, -.27 + .17 * sin(t), -.08 - .23 * a + .12 * h);
+  });
+};
+
+export const DOORMAN_FIGURES: Readonly<Record<string, Build>> = { villain: doorman, a3_gate_two: unlocked };
