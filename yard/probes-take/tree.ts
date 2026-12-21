@@ -139,7 +139,7 @@ function decide(ctl: Ctl, s: GameState): { key: string; steered?: string } {
 }
 
 const caseTier = (id: string): string => (game.content.cases as any)[id]?.tier ?? "?";
-const isCardReward = (s: GameState): boolean => s.screen.screen === "reward" && (s.screen as any).choice?.choice === "card";
+const isCardReward = (s: GameState): boolean => s.screen.screen === "reward" && (s.screen as any).queue?.[0]?.choice === "card";
 const atCheckpoint = (cp: Checkpoint["at"], s: GameState): boolean =>
   isCardReward(s) && (cp === "a1first" ? s.run.act === 1 : cp === "a2first" ? s.run.act === 2 : cp === "a2mid" ? s.run.act === 2 && s.run.day >= 5 : s.run.act === 3);
 
