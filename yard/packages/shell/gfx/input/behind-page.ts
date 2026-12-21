@@ -248,6 +248,12 @@ export type ChainBreaks = {
    * no BACK.
    */
   readonly stack?: "keep" | "hide";
+  /**
+   * No fault: in a sheet (`stack`), each screen's BACK in a spot of its own (every second screen's at the sheet's foot),
+   * and (`shutsSheet`) each takes off the whole sheet, as a BACK the press drew may close more than its part.
+   */
+  readonly apart?: boolean;
+  readonly shutsSheet?: boolean;
   /** A control turned into BACK sits this many px lower once the part past it is open too (with `recreate`: a BACK made anew and moved). */
   readonly shiftsBack?: number;
   /**
@@ -312,8 +318,8 @@ export function chainPage(breaks: ChainBreaks = {}): string {
   // One element for each control of the way, and the drawer's BACK, kept across draws as React keeps it; or made anew.
   const keptWay = WAY.map((_, i) => button("", {}, () => press(i)));
   const keptBack = button("BACK", { "data-control": "back" }, drawerBack);
-  // Each screen's BACK in a sheet: it takes off the top screen.
-  const screenBack = () => button("BACK", { "data-control": "back" }, () => { state.open--; draw(); });
+  // Each screen's BACK in a sheet: it takes off the top screen (or the whole sheet).
+  const screenBack = () => button("BACK", { "data-control": "back" }, () => { state.open = breaks.shutsSheet ? 0 : state.open - 1; draw(); });
   const keptScreenBacks = WAY.map(screenBack);
   const way = (i) => (breaks.recreate ? button("", {}, () => press(i)) : keptWay[i]);
   const named = (b, words, name) => { b.textContent = words; b.setAttribute("data-control", name); return b; };
@@ -342,8 +348,12 @@ export function chainPage(breaks: ChainBreaks = {}): string {
         const screen = document.createElement("div");
         screen.className = "screen";
         screen.style.zIndex = String(s);
-        if (breaks.noBackAt !== s - 1) screen.append(breaks.recreate ? screenBack() : keptScreenBacks[s - 1]);
-        else screen.append(gap());
+        if (breaks.noBackAt !== s - 1) {
+          const b = breaks.recreate ? screenBack() : keptScreenBacks[s - 1];
+          // Apart: every second screen's BACK at the sheet's foot, its row left as a gap.
+          if (breaks.apart && s % 2 === 0) { b.style.cssText = "position: absolute; left: 0; bottom: 0"; screen.append(b, gap()); }
+          else screen.append(b);
+        } else screen.append(gap());
         if (s < k) screen.append(named(way(s), WAY[s][1], WAY[s][0]));
         else screen.append(gap(), deck());
         sheet.append(screen);
