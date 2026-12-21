@@ -4280,3 +4280,24 @@ Read as (it completes 5.46 and 5.47, said twice before):
 - **No fix round is opened to turn a check green.** A fix is opened
   for a thing a player would meet, by its weight to the player.
 - What is private is never published: that stands apart from gates.
+
+### 5.90 A pass over every game with the new model (2026-12-21)
+
+Said about 20:28 UTC, as the coordinating session came back on a new
+model (Opus 5.6):
+
+> I'm going to go ahead and say normally I want you to resume from
+> transcripts but because you're actually a significantly different
+> model, the partially completed agents, you can forget that skill and
+> just kick them off from scratch. We're going to be setting up a big
+> workflow to do an Opus 5.6 pass over both Hyperdraft and both the
+> card games and the roguelikes.
+
+Read as:
+
+- Agents stopped part way by the change of model start fresh, once;
+  stages that had finished keep their results. Reviving from
+  transcripts stays the rule otherwise.
+- **A pass over every game**, the ten card games and the roguelikes:
+  a fresh look at each (played, held against his words, read), one
+  ranked plan, then the building, each game hosted as it plays (5.89).
