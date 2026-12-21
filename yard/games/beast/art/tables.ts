@@ -379,7 +379,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_patient: actThing({
     name: "Cured Patient", act: 2, height: 0.72, noun: "man",
     kind: "one of the office staff SCP-049 says he has cured, up and walking about",
-    look: "A man of the office staff in a grey cardigan and a white shirt with a loosened tie, grey in the face, his eyes shut, a hospital wristband on one wrist, walking with his arms out in front of him. It is read by its silhouette: a man in a cardigan shambling with his arms out",
+    look: "A grey-faced office worker with thick black stitches across his forehead, cheek and forearm. Drooping eyelids, a single tooth, a white shirt with rolled sleeves, a loose red tie and a pass on a green lanyard. One wrist has a hospital band. One foot has a black shoe and the other just a sock with a red toe",
+    idle: `shambling forward head askew, wrists limp and the foot in the sock dragging behind, ${LEFT}`,
+    contact: `pitching forward after both outstretched hands, his pass swinging out and his sock kicking up behind him, ${LEFT}`,
     caged: "lying very still on the cage's floor with his arms folded on his chest, eyes shut, sulking",
   }),
   beast_a2_scp_106: actThing({
