@@ -222,7 +222,7 @@
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it, SCP-3125's part and a spider entity too. Only the Doorman gets out of one: the first cell that shuts on the Doorman opens again, and the Doorman comes back changed. The second holds.",
+      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",

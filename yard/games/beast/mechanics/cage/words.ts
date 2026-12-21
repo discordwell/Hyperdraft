@@ -479,9 +479,10 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.field", text: "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
   { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
-  // A4 r3, the fixer (2026-12-21; LN746): what a cell does to the gate's bosses, A Hundred Days's cell too, as their
-  // traits say it in their hovers (content/act3/things.ts `HUNDRED_DAYS_ON`; cage/gate.ts `gateCleared`).
-  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it, SCP-3125's part and a spider entity too. Only the Doorman gets out of one: the first cell that shuts on the Doorman opens again, and the Doorman comes back changed. The second holds." },
+  // A4 r3, the fixer (2026-12-21; LN746): a cell holds whichever shut it, A Hundred Days's too, and a thing that gets out
+  // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
+  // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
+  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then." },
 ];
 
 // ---- the narration's lines ----------------------------------------------------------------------------------------

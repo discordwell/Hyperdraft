@@ -131,7 +131,7 @@ const HUNDRED = CARDS.hundred_days.name;
  * What A Hundred Days does to the gate's bosses and to SCP-3125's room, each said as a trait, which its hover on the
  * fight's page shows (A4 r3, the fixer, 2026-12-21; LN746: "one copy shut the last boss on its second turn in a played
  * run"). A hundred-day cell is a cell like any other: the Doorman unlocks the first he is shut in, whichever shut it
- * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says the same (`cage.win`).
+ * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
   gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back changed.` },

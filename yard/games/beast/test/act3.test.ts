@@ -445,7 +445,7 @@ describe("A Hundred Days at the gate (LN746)", () => {
   // Regression (A4 r3, the fixer; LN746, from the balance paper: one copy shut the last boss on its second turn in a
   // played run): no trait and no rule said what a hundred-day cell does to the gate's bosses and SCP-3125's room. Now
   // each says it in a trait, which its hover on the fight's page shows (client/test/fight.test.tsx "a thing's hover"),
-  // and the cage's rule says it for all of them.
+  // and the cage's rule says it of every cell, naming no thing, since the manual quotes it before Act 2.
   it("is said in the traits of both of the Doorman's forms, SCP-3125's part and the spider entity, and in the cage's rule", () => {
     const card = joined.content.cards[kindId("hundred_days")]!.name;
     for (const k of ["gate_one", "gate_two", "scp_3125", "spider"] as const) {
@@ -454,7 +454,8 @@ describe("A Hundred Days at the gate (LN746)", () => {
       expect(HUNDRED_DAYS_ON[k].says, k).toContain(card);
     }
     const rule = CAGE_RULES.find((r) => r.id === "cage.win")!.text;
-    for (const named of [card, "the Doorman", "SCP-3125's part", "spider entity"]) expect(rule).toContain(named);
+    expect(rule).toContain(`whether the door or ${card} shut it`);
+    expect(rule).toContain("Only a thing that says so on it gets out of a cell");
   });
 
   // What his first form's trait says: a hundred-day cell is a cell, and he unlocks it the same as one the door shut.
