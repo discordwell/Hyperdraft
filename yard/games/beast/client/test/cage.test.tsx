@@ -398,6 +398,82 @@ describe("the cage's parts on a fight", () => {
   });
 });
 
+describe("a card held over the nerve bar", () => {
+  function preview(t: CageTurn, uid: number, key: string) {
+    const thing = t.cage.things.find((x) => x.uid === uid)!;
+    const after = t.previews[key]!.things[String(uid)]!;
+    const markup = render(<ThingLine thing={thing} enemy={null} box={BOX} preview={after} pick={null} />);
+    const numbers = numbersIn(markup);
+    const read = (field: string) => numbers.find((n) => n.field === field)?.n;
+    const fig = thingFigure(uid);
+    const ghost = numbers.find((n) => n.field === VALUE.frightAfter(fig))!;
+    const mark = ghost.path.find((a) => a["data-preview"] !== undefined && a["role"] === "img")!;
+    expect(ghost.n).toBe(after.fright);
+    expect(mark["data-tip-line"]).toBeTruthy();
+    expect(mark["aria-label"]).toContain(mark["data-tip"]!);
+    expect(mark["aria-label"]).toContain(mark["data-tip-line"]!);
+    return { markup, fig, read, mark, after, thing };
+  }
+
+  it("marks only the exact break between a point short and a point past", () => {
+    const s = fight([["hello", 10]]);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // One Hello, Everybody! on three neighbouring Fright totals.
+    s.screen.enc.enemies.forEach((e, i) => { e.hp = 5 - i; });
+    const t = turn(s);
+    const key = Object.keys(t.previews)[0]!;
+    for (const [i, x] of t.cage.things.entries()) {
+      const { markup, fig, read, mark, after } = preview(t, x.uid, key);
+      expect(after.fright - x.nerve).toBe(i - 1);
+      expect(markup.includes('data-glyph="exact"')).toBe(i === 1);
+      expect(markup.includes('data-glyph="panic"')).toBe(i === 2);
+      expect(mark["data-runs-in"]).toBe(i > 0 ? fig : undefined);
+      expect(read(VALUE.panicAdded(fig))).toBe(i === 2 ? 1 : undefined);
+      expect(read(VALUE.frightLeft(fig))).toBe(x.nerve - x.fright);
+      if (i === 0) expect(mark["data-tip-line"]).toContain("1 more Fright");
+      if (i === 1) {
+        expect(mark["data-tip"]).toMatch(/exact/i);
+        expect(mark["data-tip-line"]).toContain("without panic");
+      }
+      if (i === 2) expect(mark["data-tip"]).toContain("1 more panic");
+    }
+  });
+
+  it("shows the panic a Loud card adds in the cage separately from the panic already there", () => {
+    const s = shortCage();
+    const t = turn(s);
+    const x = t.cage.things.find((x) => x.inCage)!;
+    const key = Object.keys(t.previews)[0]!;
+    const { markup, fig, read, mark, after } = preview(t, x.uid, key);
+    const played = play(s, "surprise", t.cage.things.find((c) => !c.inCage)!.uid);
+    const panic = turn(played).cage.things.find((c) => c.uid === x.uid)!.panic;
+    expect(panic).toBeGreaterThan(x.panic);
+    expect(after.panic).toBe(panic);
+    expect(read(VALUE.panic(fig))).toBe(x.panic);
+    expect(read(VALUE.panicAdded(fig))).toBe(panic - x.panic);
+    expect(markup).toContain('data-glyph="panic"');
+    expect(markup).not.toMatch(/data-runs-in|data-glyph="exact"/);
+    expect(mark["data-tip"]).toContain(`${panic - x.panic} more panic`);
+    expect(mark["data-tip-line"]).toContain(`${panic} panic`);
+  });
+
+  it("draws the panic left by a calm, including zero, from the preview even when Fright stays put", () => {
+    const t = turn(shortCage());
+    const x = t.cage.things.find((x) => x.inCage)!;
+    const key = Object.keys(t.previews)[0]!;
+    for (const kept of [0, 2]) {
+      const calm = { ...t.previews[key]!, things: { [x.uid]: { ...x, panic: kept } } };
+      const { markup, fig, read, mark } = preview({ ...t, previews: { [key]: calm } }, x.uid, key);
+      expect(markup).toContain('data-glyph="calm"');
+      expect(markup).not.toContain('data-glyph="exact"');
+      expect(read(VALUE.panicAfter(fig))).toBe(kept);
+      expect(read(VALUE.panicAdded(fig))).toBeUndefined();
+      expect(mark["data-tip"]).toContain(`${kept} panic left`);
+      expect(markup).toMatch(new RegExp(`data-panic-run="${fig}"[^>]*><span style="[^"]*width:${100 * kept / x.panic}%`));
+    }
+  });
+});
+
 // Regressions (the verifier, T7 r10, 2026-12-15): with each of these drawn wrong or not at all, every test of the client
 // and the gate passed. screen.truth holds every number the page draws to the facts, and nothing asked that a count the
 // turn holds is drawn, nor that a line says what the engine does.

@@ -45,7 +45,7 @@ import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine } from "./cage.tsx";
+import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -1030,8 +1030,10 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
  * click there plays the card on it, as a click on its figure does, and pointed at, the plate shows what the card would do
  * there. The figure's own control takes the keyboard's focus; this one takes none. LN503 (the owner's rule, 2026-12-19).
  */
-function PlatePlay(props: { readonly figure: FigureId; readonly actionKey: ActionKey; readonly card: string; readonly thing: string; readonly onOver: (over: boolean) => void }) {
-  const words = useTip({ title: `Play ${props.card}`, line: `Click to play it on ${props.thing}.` });
+function PlatePlay(props: { readonly figure: FigureId; readonly actionKey: ActionKey; readonly card: string; readonly thing: string; readonly outcome: ReturnType<typeof breakPreview>; readonly onOver: (over: boolean) => void }) {
+  const result = props.outcome;
+  const play = `Click to play ${props.card} on ${props.thing}.`;
+  const words = useTip(result === null ? { title: `Play ${props.card}`, line: play } : { title: result.title, line: `${result.line} ${play}` });
   const tip: typeof words = {
     ...words,
     onPointerEnter: (e) => {
@@ -1658,13 +1660,18 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
+        // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
+        const thing = x === null ? null : thingNow(x, shown);
+        const play = plateKey === null || aimName === null || thing === null ? undefined : (
+          <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} outcome={breakPreview(thing, nowTurn?.previews[plateKey]?.things[String(uid)] ?? null)} onOver={over(uid)} />
+        );
         return (
           <div key={uid}>
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {x !== null && <ThingLine thing={thingNow(x, shown)} enemy={shown} box={rect} preview={aimedAt(uid)} pick={pickOn === uid ? pick : null} play={plateKey === null || aimName === null ? undefined : <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} onOver={over(uid)} />} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} pick={pickOn === uid ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );

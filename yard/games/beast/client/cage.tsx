@@ -350,7 +350,7 @@ function BreakTarget({ x }: { readonly x: CageThing }) {
   const fig = thingFigure(x.uid);
   const left = x.nerve - x.fright;
   const title = `${left} more Fright to break`;
-  const line = `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that makes it push one harder.`;
+  const line = `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that adds one to its push.`;
   const tip = useTip({ title, line });
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-ink-tile-light)", padding: "1px 5px 1px 2px", borderRadius: 10, fontSize: 16, lineHeight: 1, fontWeight: 700 }}>
@@ -362,16 +362,72 @@ function BreakTarget({ x }: { readonly x: CageThing }) {
   );
 }
 
+type ThingPreview = Pick<ThingLineProps, "thing" | "preview">;
+
+/** The same outcome for the chip and the control that covers it while aiming. */
+export function breakPreview(x: CageThing, pv: ThingPreview["preview"]) {
+  if (pv === null) return null;
+  const runsIn = !x.inCage && pv.inCage;
+  const added = pv.panic - x.panic;
+  if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
+    return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
+  }
+  if (added > 0) {
+    const where = runsIn ? "It runs into your cage" : "It's already in your cage";
+    return { mark: "panic", title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and pushes on the bars with ${pv.push}.` };
+  }
+  if (added < 0) {
+    return { mark: "calm", title: `${pv.panic} panic left`, line: `This card calms it from ${x.panic} panic to ${pv.panic}. It pushes on the bars with ${pv.push}.` };
+  }
+  if (pv.fright === x.fright) return null;
+  return { mark: "fright", title: `${pv.fright} Fright`, line: `After this card it needs ${x.nerve - pv.fright} more Fright to break.` };
+}
+
+/** The result sits below the bar, leaving its length and the target alone as the player aims. */
+function BreakPreview({ thing: x, preview: pv, compact }: ThingPreview & { readonly compact: boolean }) {
+  const outcome = breakPreview(x, pv);
+  const tip = useTip(outcome ?? { title: "", line: "" });
+  if (pv === null || outcome === null) return null;
+  const fig = thingFigure(x.uid);
+  const runsIn = !x.inCage && pv.inCage;
+  const { mark, title, line } = outcome;
+  const tone = mark === "exact" ? { background: "var(--game-ink-teal)", color: "var(--paper)" } : mark === "panic" ? WARN : mark === "calm" ? { background: "var(--game-ink-tile-light)" } : {};
+  return (
+    <span
+      {...tip}
+      {...CLEAR}
+      data-preview=""
+      data-runs-in={runsIn ? fig : undefined}
+      role="img"
+      aria-label={`${title}. ${line}`}
+      className="display"
+      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: 2, minHeight: 21, borderRadius: 11, padding: "0 4px", fontSize: 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
+    >
+      <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>
+      {mark === "exact" && <><Glyph name="exact" size={18} />{!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}</>}
+      {mark === "panic" && (
+        <span style={{ display: "inline-flex", alignItems: "center" }}>
+          <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{pv.panic - x.panic}</span>
+        </span>
+      )}
+      {mark === "calm" && (
+        <span style={{ display: "inline-flex", alignItems: "center" }}>
+          <Glyph name="calm" size={18} /><span data-value-of={VALUE.panicAfter(fig)}>{pv.panic}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
-function NerveBar(props: { readonly x: CageThing; readonly ghost: number | null }) {
-  const { fright, nerve, panic } = props.x;
-  const fig = thingFigure(props.x.uid);
+function NerveBar({ thing: x, preview }: ThingPreview) {
+  const { fright, nerve, panic } = x;
+  const fig = thingFigure(x.uid);
   const full = Math.max(1, nerve);
   const fill = Math.min(1, Math.max(0, fright) / full);
-  const ghost = props.ghost === null ? null : Math.min(1, Math.max(0, props.ghost) / full);
-  // The panic a play leaves: more is drawn as the longer run; less (Duck's calm, LN153) leaves the run dashed and empty,
-  // so what the card takes off shows before it is played.
-  const after = props.ghost === null ? panic : Math.max(0, props.ghost - nerve);
+  const ghost = preview === null ? null : Math.min(1, Math.max(0, preview.fright) / full);
+  // Keep stripes for the panic the engine leaves. Only the part being calmed goes empty.
+  const after = preview?.panic ?? panic;
   const over = Math.max(panic, after);
   const calming = after < panic;
   const overW = over > 0 ? Math.round(8 + 18 * Math.min(1, over / (full / 2))) : 0;
@@ -385,9 +441,11 @@ function NerveBar(props: { readonly x: CageThing; readonly ghost: number | null 
         <span
           aria-hidden="true"
           data-panic-run={fig}
-          {...(calming ? { "data-preview": "" } : {})}
-          style={{ width: overW, height: 12, marginLeft: -2, borderRadius: "0 6px 6px 0", boxSizing: "border-box", flex: "none", border: `1.5px ${calming ? "dashed" : "solid"} var(--plate-frame)`, borderLeft: "none", background: calming ? "transparent" : `repeating-linear-gradient(135deg, var(--hp-fright) 0 4px, var(--hp-trough) 4px 7px)` }}
-        />
+          data-preview={after !== panic ? "" : undefined}
+          style={{ width: overW, height: 12, marginLeft: -2, borderRadius: "0 6px 6px 0", overflow: "hidden", flex: "none", border: `1.5px ${calming ? "dashed" : "solid"} var(--plate-frame)`, borderLeft: "none" }}
+        >
+          <span style={{ display: "block", width: `${100 * after / over}%`, height: "100%", background: "repeating-linear-gradient(135deg, var(--hp-fright) 0 4px, var(--hp-trough) 4px 7px)" }} />
+        </span>
       )}
     </span>
   );
@@ -414,8 +472,6 @@ export function ThingLine(props: ThingLineProps) {
   const arrived = useArrived(fig);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });
-  const ghost = pv === null || pv.fright === x.fright ? null : pv.fright;
-  const runsIn = pv !== null && pv.inCage && !x.inCage;
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
@@ -429,10 +485,10 @@ export function ThingLine(props: ThingLineProps) {
           {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
-          <NerveBar x={x} ghost={ghost} />
+          <NerveBar thing={x} preview={pv} />
         </span>
         {!x.inCage && <BreakTarget x={x} />}
-        {x.panic > 0 && ghost === null && (
+        {x.panic > 0 && (
           <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
           </span>
@@ -440,7 +496,7 @@ export function ThingLine(props: ThingLineProps) {
       </span>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact ? 2 : 4, minHeight: 24 }}>
         {compact && shield}
-        {ghost !== null && <Ghost n={ghost} style={{ flex: "none", whiteSpace: "nowrap", fontSize: 13 }} />}
+        <BreakPreview thing={x} preview={pv} compact={compact} />
         {x.inCage && <Count glyph="cage" tone="his" size={15} n={null} attrs={{ "data-line-in-cage": fig }} tip={IN_CAGE_TIP} />}
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={15} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={15} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
@@ -450,7 +506,6 @@ export function ThingLine(props: ThingLineProps) {
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
         ))}
-        {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
       {props.play}

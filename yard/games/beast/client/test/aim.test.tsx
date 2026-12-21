@@ -233,6 +233,21 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(t.acts()).toEqual([playOn(card, moth!)]);
   });
 
+  it("explains the exact break on the button covering the mark and still plays there", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    encOf(s).enemies[0]!.hp = 6;
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    const control = `[data-plate-play="${thingFigure(moth!)}"]`;
+    expect(held).toContain('data-glyph="exact"');
+    expect(pathTo(held, control)!.at(-1)).toMatch(/data-tip="Exact break"[^>]*without panic/);
+    press(held, control, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, moth!)]);
+  });
+
   it("outlines the thing it can go to while it is held, and while it is dragged, and nothing while it is not", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
