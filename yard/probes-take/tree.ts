@@ -4,11 +4,13 @@
 // While probes-take/plan.txt exists, a call ignores its own arguments and takes the next unclaimed line of the plan, so
 // the order of work can change without stopping a queue. PROBE_DIRECT=1 runs the arguments as given.
 //
-// A plan line: `<tool> <OUT.jsonl> <FAMILY> <source shift> <FROM> <N> [extra flags]`, tool `tree` (tree-main.ts), or
+// A plan line: `<tool> <OUT.jsonl> <FAMILY> <source shift> <FROM> <N> [extra flags]`, tool `tree` (tree-main.ts, the cheap fighter), `expert`
+// (the same, played by the shipped expert), or
 // `bench <args...>` (bench.ts, its arguments as given). A line is claimed by making out-take/claims/<its text>.
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 
 const PLAN = "probes-take/plan.txt";
+const EXPERT = ["--hard", "--seeds", "dev", "--bot", "t2", "--boss-c3", "4,6,4"];
 const XC = ["--hard", "--seeds", "dev", "--bot", "t2", "--beam", "2", "--max-nodes", "6", "--samples", "0"];
 
 function claim(): string[] | null {
@@ -39,7 +41,7 @@ if (process.env["PROBE_DIRECT"] !== "1" && existsSync(PLAN)) {
   } else {
     const [, out, fam, shift, from, n, ...extra] = c;
     process.env["PELAGIC_PROBE_SOURCES"] = shift;
-    process.argv.splice(2, process.argv.length, `out-take/${out}`, fam!, from!, n!, "--", ...XC, ...extra);
+    process.argv.splice(2, process.argv.length, `out-take/${out}`, fam!, from!, n!, "--", ...(c[0] === "expert" ? EXPERT : XC), ...extra);
   }
 }
 await import(main);

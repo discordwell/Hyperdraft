@@ -44,6 +44,8 @@ const FAMILIES: Record<string, Family> = {
   A: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "GULP@1", rule: "gulp" }, { arm: "SHOAL@1", rule: "shoal" }, { arm: "MIX@1", rule: "mix" }] }] },
   // Shoal with colour discipline, and its size control: as many cards, same colours, no build.
   AC: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "SHOALC@1", rule: "shoalc" }, { arm: "PLAIN@1", rule: "plain" }] }] },
+  // The two one-build arms again, for the expert's hand (plan tool `expert`): does the cheap fighter misjudge a drafted deck?
+  EX: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "XGULP@1", rule: "gulp" }, { arm: "XSHOALC@1", rule: "shoalc" }] }] },
   // The place-pricing rule with no pair terms.
   W: { start: [], trunkArm: "NONE", trunkStops: true, checkpoints: [{ at: "a1first", branches: [{ arm: "WORTH@1", rule: "worth" }] }] },
   // The census drafter (--draft lift:probes-take/lift-top14.json in the plan line's flags), played by the same fighter.
