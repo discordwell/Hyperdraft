@@ -11,6 +11,7 @@ import { SCP_3125_FIGURES } from './scp_3125.ts';
 import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
+import { OLD_THINGS } from './old_things.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -32,6 +33,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
+  ...OLD_THINGS,
 };
 
 /**

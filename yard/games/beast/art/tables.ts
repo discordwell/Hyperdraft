@@ -238,16 +238,19 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_twin: actThing({
     name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
     kind: "one thing that stands in two doorways at once, so two of it are always seen",
-    look: "A tall, thin, grey thing in the shape of a man, standing inside the frame of an open slate-blue steel cell door that it carries with it. Its face is a smooth, blank oval with no eyes and no mouth; its long arms hang to its knees, and it leans a little out of its doorway. It is read by its silhouette: a tall thin grey figure in a door frame",
-    caged: "standing very straight in the cage with its long arms at its sides and its blank face to the bars, as if it were its own doorway, sulking",
+    look: "A long black hole in the light of an open cell door. It has slipped one foot over the sill and hooked four fingers over the top of the steel frame. The light shines through a keyhole in its face and a little one in the palm of its dangling hand. Two bars of light above the door, the very same two above the door next to it",
+    idle: `craning out to one side, tipping its head at exactly the same instant as the thing next door, ${LEFT}`,
+    contact: `stepping out and turning its head like a key as the long fingers of its near hand spread wide, ${LEFT}`,
+    caged: "drawn back into its doorway in the cage, with its keyhole turned to the bars, sulking",
     fits: TALL_CAGE,
   }),
   beast_old_wing: actThing({
     name: "The Thing in the Old Wing", act: 1, height: 0.95, noun: "thing",
     kind: "the thing in the old wing, older than the site, kept in a cell with no count of its days",
-    look: "A tall, narrow, very old thing bent like an old tree, with a small round head and no face but two small dark eyes, and far too many long thin grey arms hanging from its shoulders to the floor, each ending in long grey fingers. Its grey hide is cracked like old paint. It is read by its silhouette: a tall bent thing with a small head and many long hanging arms",
-    idle: `squeezed back into itself as far from screen-left as it can get, every long grey arm raised to hide its small head, its two small eyes peeking out between the fingers, plainly terrified of him; ${LEFT}`,
-    caged: "squeezed into the back of the cage with every long arm wrapped round itself, its small eyes shut, sulking",
+    look: "Bent over like a weeping tree, its grey bark cracked like old paint. A small round head hangs under the crook of its back with two dark eyes and no other face. Seven long grey arms trail to the floor, the fingers branching like roots. Fresh leaves and red mushrooms grow out of the cracks",
+    idle: `blinking slowly as the long hands stir one after another, close to the floor, ${LEFT}`,
+    contact: `raising its head and reaching out with three hands at once, the others hanging down like the branches of a willow, ${LEFT}`,
+    caged: "curled into the back of the cage with all seven arms wrapped round itself, its eyes shut, sulking",
     fits: TALL_CAGE,
   }),
   // A4 r3 (the integrator, 2026-12-21; LN710): Act 1's new foes, an id and their shape in words, each stood in by the
@@ -349,8 +352,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_white: actThing({
     name: "The Thing in the White Room", act: 2, height: 0.85, noun: "thing",
     kind: "the thing in the white room, which has counted ninety-nine days on its wall and is waiting for one more",
-    look: "A tall, thin, pale thing in the shape of a person, chalk-white all over, with a long smooth head, two small dark eyes and no mouth. Its long thin fingers are worn short at the tips from scratching tally marks, and it holds a stub of chalk. It is read by its silhouette: a tall thin chalk-white figure with long arms and a stub of chalk",
-    caged: "sitting in the cage with its knees drawn up, scratching one more tally mark on the cage's floor with its stub of chalk, sulking",
+    look: "Something chalk-white and much too long, bent double with both knees up under its chin. Crosses for eyes and a crooked smile have been scratched onto the long blank face. Ninety-nine days are scored into its head and thin limbs in bunches of five, with four left over on its chin. Its fingers have worn down to stubs of chalk",
+    idle: `counting on the air with one raised finger, shedding chalk dust, ${LEFT}`,
+    contact: `bent low, drawing the hundredth stroke across four bright marks in the air with the tip of its finger, ${LEFT}`,
+    caged: "sitting with its knees drawn up, scratching one more mark on the cage floor with a worn finger, sulking",
     fits: TALL_CAGE,
   }),
   beast_a2_quiet: actThing({

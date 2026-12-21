@@ -931,87 +931,6 @@ function headOfTable(kit: Kit) {
   }
 }
 
-const chalkWhite = coat(0xf1faff, .01, .16), iceShade = 0xb3d6e9;
-
-// The Thing in the White Room — hunched ice-white limbs, a long smooth egg of a head and a raised white chalk stub.
-// Scratches then stares, rises with both arms up and its head thrust far forward, recoils with hands to chest.
-function whiteRoom(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.32);
-  for (const side of sides) {
-    const x = side * 6.6, z = -side * 3;
-    body.cord(iceShade, 3.3, [side * 4, -12, 0], [x - 2, -29, z + 2], [x, -47, z]);
-    body.cord(chalkWhite, 3.2, [side * 4, -12, 1], [x - 2, -29, z + 3.2], [x, -47, z + 1]);
-    body.ball(chalkWhite, x, -47, z + 3, 4.3, 3, 8.2);
-  }
-  const back = joint(body, 0, -12);
-  back.shape(chalkWhite, lathe([0, -5], [6, -4], [8, 0], [6.5, 9], [8.8, 20],
-    [9.7, 24], [8.9, 27], [5, 30], [0, 30]).scale(1, 1, .84), 0, 0, 0);
-  back.ball(iceShade, 0, 23, -2, 11, 6, 5.9);
-  const head = joint(back);
-  head.shape(chalkWhite, lathe([0, -17], [3.8, -16], [7, -13], [9.3, -8], [10.7, 0],
-    [10.9, 5], [9.9, 10], [7.8, 14], [4, 16.5], [0, 17.2]).scale(1, 1, .96), 0, 0, 0);
-  const gaze = joint(head, 0, .7, 9.5);
-  kit.eyes(gaze, 0, 0, 4.45, 1.9);
-  for (const side of sides) gaze.ball(ink, side * 4.45, 0, .88, 2.15, 2.53, 1.38);
-  move((time, attack, hit) => {
-    back.rotation.set(.16 - .15 * attack + .13 * hit, 0, .13 - .095 * attack - .21 * hit);
-    back.scale.y = 1 + .08 * attack - .13 * hit;
-    head.position.set(-3 - 17 * attack + 4 * hit, 45 + .28 * sin(time * 1.8) - 3 * attack - 4 * hit, 6 + 8 * attack);
-    head.rotation.set(-.13 - .1 * attack, -.18 - .28 * attack, .05 + .4 * attack + .11 * hit);
-    gaze.scale.y = 1 - .87 * hit;
-  });
-  const neck = span(kit, back, [0, 24, 0], head, [0, -8, -2], 15);
-  neck.cord(iceShade, 3.9, [0, 0, 0], [0, 0, 15]);
-  neck.cord(chalkWhite, 3.6, [-.9, -.45, 0], [-.9, -.45, 15]);
-
-  for (const side of sides) {
-    const writing = side < 0, shoulder: Point = [side * 9, 24, 0];
-    back.ball(chalkWhite, ...shoulder, 4.45, 4.9, 4.6);
-    const elbow = joint(back);
-    elbow.ball(chalkWhite, 0, 0, 0, 3.25);
-    const hand = kit.hand(elbow, [0, 0, 0], .53, chalkWhite, side, 5);
-    hand.scale.y = writing ? .48 : .62;
-    // Flat worn ends on the long fingers. The chalk is wedged between thumb and first finger.
-    for (const s of [-1.5, -.5, .5, 1.5]) {
-      hand.shape(iceShade, new THREE.CylinderGeometry(1.93, 2, 2.6, 10), s * 5.9, 24.8 - 2 * s * s, 2);
-    }
-    if (writing) {
-      hand.shape(white, new THREE.CylinderGeometry(3.6, 3.9, 23, 14), -14, 13, 4, 1.05);
-      hand.shape(iceShade, new THREE.CylinderGeometry(3.7, 3.7, 1, 14), -23.95, 18.72, 4, 1.05);
-    }
-    const origin = new THREE.Vector3(...shoulder), axis = new THREE.Vector3(), bend = new THREE.Vector3();
-    move((time, attack, hit) => {
-      // A short downward stroke and a recovery, then hold still for most of the loop.
-      const beat = Math.min(1, (time % 4.6) / 1.28);
-      const scratch = sin(PI * beat) ** 2 * (1 - attack);
-      const wrist = hand.position;
-      if (writing) {
-        wrist.set(-27 - 2 * scratch - 13 * attack, 27 - 9 * scratch + 9 * attack, 13 + 5 * attack);
-      } else {
-        wrist.set(16 + 14 * attack + 10 * sin(PI * attack), -14 + 42 * attack, 8 + 12 * attack);
-      }
-      wrist.x += (side * 6 - wrist.x) * hit;
-      wrist.y += ((writing ? 13 : 8) - wrist.y) * hit;
-      wrist.z += (12 - wrist.z) * hit;
-      // Two equal links. Bend the elbows down and out as the wrists trace their arcs.
-      axis.subVectors(wrist, origin);
-      const half = axis.length() / 2;
-      axis.normalize();
-      bend.set(side * .68, -1, -.44);
-      bend.addScaledVector(axis, -bend.dot(axis)).setLength(Math.sqrt(Math.max(0, 21 ** 2 - half ** 2)));
-      elbow.position.copy(origin).addScaledVector(axis, half).add(bend);
-      wrist.sub(elbow.position);
-      const angle = writing ? .24 + .19 * scratch + .14 * attack : -2.98 + 2.72 * attack;
-      hand.rotation.set(.08, -.16, angle * (1 - hit) + side * .45 * hit);
-    });
-    const upper = span(kit, back, shoulder, elbow, [0, 0, 0], 21);
-    const forearm = span(kit, elbow, [0, 0, 0], hand, [0, 0, 0], 21);
-    upper.shape(chalkWhite, new THREE.CylinderGeometry(2.81, 3.32, 21, 16).rotateX(PI / 2), 0, 0, 10.5);
-    forearm.shape(chalkWhite, new THREE.CylinderGeometry(2.27, 2.98, 21, 16).rotateX(PI / 2), 0, 0, 10.5);
-  }
-}
-
 const felt = coat(0xb3aec4, 0, .06), piping = 0x827d9e, thread = 0xe6dfed;
 
 // The Quiet Thing — stitched grey-lilac cushion with a single enormous teal dish ear and two soft mittens.
@@ -1185,7 +1104,6 @@ export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
   a2_specimen: specimen,
   a2_vents: vents,
   a2_head: headOfTable,
-  a2_white: whiteRoom,
   a2_quiet: quietThing,
   a2_choir: choir,
 };
