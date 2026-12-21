@@ -354,7 +354,7 @@ describe('a cast-time target', () => {
     } as Partial<GameState>));
     renderView();
     expect(screen.queryByTestId('choice-overlay')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^1\s*Shock/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shock' }));
     fireEvent.click(screen.getByRole('button', { name: /^Confirm/ }));
     await waitFor(() => expect(bodiesOf('/choice')).toEqual([expect.objectContaining({ choice_id: 'ch-t', selected: ['s-shock'] })]));
   });
