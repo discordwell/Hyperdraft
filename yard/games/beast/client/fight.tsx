@@ -58,7 +58,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, traitsLine, turnShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -1618,9 +1618,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
+        // Then what its kind is, its traits (LN746: the gate's things say what A Hundred Days does to them).
         const moves = movesLine(e.enemy as string, played);
-        const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
+        const traits = traitsLine(e.enemy as string, played);
+        const line = [figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), moves, traits].filter((w) => w !== null).join(" ");
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (

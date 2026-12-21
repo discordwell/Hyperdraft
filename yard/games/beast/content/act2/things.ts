@@ -11,10 +11,13 @@
 // opening hand can answer: no thing's first move is past 10 alone, and the boss's, the Head of the Table's and SCP-914's
 // first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
 //
+// A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
+// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30.
+//
 // The Hard rooms (A4 r3, the act-two author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
-// `strings`), each with what it is known for as its rule, at the nerve of the Hard rooms they replace (The Copier, Every
-// Warning, The Burn Team: 70 to 85 a room). SCP-914, the one before the middle room (LN729), is the smallest room:
+// `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
+// smallest room:
 // - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its first
 //   move puts out a wrong copy of him (a call); then its dial turns one setting a move, in that order, round and round.
 //   On 1:1 again it rebuilds itself (a mend): a 1:1 copy of what is in it. Safe, as the wiki has it.
@@ -82,6 +85,17 @@ const mends = (name: string, how: HowDone, n: number, mend: number): Move => ({ 
 /** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
 const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
 
+/**
+ * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
+ * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
+ * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
+ * Hard room on turn 1 in 5 of 6 meetings. O-5 still stands after a turn of `fright` with `bars` up, and each Hard room's
+ * SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that lands all of it
+ * on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning stage sizes them
+ * against the drawing player (LN747).
+ */
+export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
+
 /** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then bolt cutters through the bars. 7, 10 a turn alone.
@@ -111,8 +125,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
   // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
   // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 14, 10, 5 and nothing.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
   scp_914: {
-    name: "SCP-914", role: "elite", nerve: 40, push: 15, cls: "safe",
+    name: "SCP-914", role: "elite", nerve: 155, push: 20, cls: "safe",
     opener: [calls("1:1", 0)],
     moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 14), hit("Rough", "club", 10), cuts("Coarse", "club", 5, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
@@ -120,8 +135,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 15 and 8.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
   scp_049: {
-    name: "SCP-049", role: "elite", nerve: 46, push: 17, cls: "euclid",
+    name: "SCP-049", role: "elite", nerve: 160, push: 24, cls: "euclid",
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
     moves: [hit("His Touch", "reach", 15), hit("Bone Saw", "knife", 4, 2)],
   },
@@ -129,8 +145,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
   scp_106: {
-    name: "SCP-106", role: "elite", nerve: 62, push: 22, cls: "keter",
+    name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
     moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
@@ -138,7 +155,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 2 more.
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
-    name: "O-5", role: "boss", nerve: 72, push: 22, cls: "safe", counts: 2,
+    // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
+    // leaves her standing, and she makes her move before the next.
+    name: "O-5", role: "boss", nerve: 200, push: 30, cls: "safe", counts: 2,
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
   },

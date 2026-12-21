@@ -439,11 +439,29 @@ function rested(s: S): S {
  * gate.
  */
 function gateWon(s: S): S {
+  if (caseOf(s) !== BOSSES_LATER.cases.gate) throw new Missed(`not at the front gate: ${caseOf(s) ?? s.screen.screen}`);
+  return won(s);
+}
+
+/** A fight won as the core closes a won fight: its outcome set, then core's `finishEndedEncounters`. */
+function won(s: S): S {
   const out = structuredClone(s);
-  if (out.screen.screen !== "encounter" || out.screen.enc.caseId !== BOSSES_LATER.cases.gate) throw new Missed(`not at the front gate: ${caseOf(s) ?? out.screen.screen}`);
+  if (out.screen.screen !== "encounter") throw new Missed(`not in a fight: ${out.screen.screen}`);
   out.screen.enc.outcome = "victory";
   finishEndedEncounters({ game: played(out), state: out, log: createLog(false) });
   return out;
+}
+
+/**
+ * Whether a fight is one of the rooms sized past a drawing deck's big turn (A4 r3, the fixer, 2026-12-21; LN746): the
+ * boss and Hard rooms of Acts 2 and 3. The frames' player lost O-5's room on every one of `LATER_SEEDS` at her new size,
+ * and SCP-682's Hard room on the Act 3 walk, so the walks win those rooms as `won` wins them and frame the pages after;
+ * A6 tunes them.
+ */
+function sizedPast(s: S): boolean {
+  const id = caseOf(s);
+  const c = id === null ? undefined : played(s).content.cases[id as CaseDef["id"]];
+  return c !== undefined && c.act >= 2 && (c.tier === "boss" || c.tier === "elite");
 }
 
 /** Plays a fight to its end by `turnBy`, at most `turns` turns. */
@@ -833,7 +851,8 @@ export function script(variant: string | null = null): { readonly frames: readon
   const planPage = (s: S): boolean => packObs(s).screen.view === "board" && keysOf(s, "offDuty").length === 0 && seamAt(engine.observe(s)) === null;
   /**
    * The act a state is in, walked by `turnBy` along the best way `worth` reads (`routeBy`, read again at every stop, as
-   * his health changes), sleeping at a Rest room while he is hurt; `see` frames what it wants of each state as it comes,
+   * his health changes), sleeping at a Rest room while he is hurt, the rooms `sizedPast` names won as `won` wins them;
+   * `see` frames what it wants of each state as it comes,
    * and every row's scenes are framed as `sceneFrames` frames them. Ends with the state the run left the act on, or
    * ended on, or that `until` stops at.
    */
@@ -843,7 +862,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       see(s);
       sceneFrames(s);
       if (inFight(s)) {
-        s = fightOut(rested(s));
+        s = sizedPast(s) ? won(s) : fightOut(rested(s));
         continue;
       }
       const o = packObs(s);

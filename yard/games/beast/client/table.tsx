@@ -1155,6 +1155,17 @@ export function movesLine(enemy: string, g: Game = game): string | null {
   return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
 }
 
+/**
+ * A kind of thing's traits, each its name and what it says (core `TraitDef`), for its hover after its moves; null for a
+ * kind with none. A4 r3, the fixer (2026-12-21; LN746): the content gave the antimemetic field, what A Hundred Days does
+ * to the gate's things, the portal's words (LN699) and the door's cost as traits, and no page of the game drew a trait.
+ */
+export function traitsLine(enemy: string, g: Game = game): string | null {
+  const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
+  if (traits.length === 0) return null;
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
+}
+
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */
 export function caughtByEvery(t: Pick<CageTurn, "ends"> | null, uid: number): boolean {
   return t !== null && t.ends.length > 0 && t.ends.every((e) => e.caught.includes(uid));

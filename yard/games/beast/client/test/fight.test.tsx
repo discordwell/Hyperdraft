@@ -22,7 +22,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, PREFIX, STARSTRUCK, thingId } from "../../content/keys.ts";
+import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
+import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
+import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -43,7 +45,7 @@ import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
+import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -972,6 +974,20 @@ describe("a thing's hover", () => {
     const r = render(example());
     const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
+  });
+
+  // Regression (A4 r3, the fixer, 2026-12-21; LN746): the content gave the gate's things what A Hundred Days does to them,
+  // and Act 1's boss his antimemetic field, as traits, and no page of the game drew a trait, so neither was on the screen.
+  it("says its traits after its moves: what A Hundred Days does to the Doorman, and the Grey Man's field", () => {
+    const g = gameAt(null);
+    const doorman = g.content.enemies[BOSSES_LATER.enemies.doorman]!;
+    expect(traitsLine(doorman.id as string)).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    const boss = laterFight(fightId("boss"));
+    const grey = encOf(boss).enemies.find((e) => g.content.enemies[e.enemy]!.traits?.some((t) => t.name === FIELD_NAME) === true);
+    expect(grey, "the Grey Man stands in Act 1's boss room").toBeDefined();
+    expect(render(boss).markup).toContain(`${FIELD_NAME}: ${fieldSays(2, "he")}`);
+    expect(traitsLine(thingId("moth"))).toBeNull();
   });
 });
 

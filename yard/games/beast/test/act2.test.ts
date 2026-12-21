@@ -6,16 +6,17 @@
 // LN325), and whole runs of the act end.
 
 import { describe, expect, it } from "vitest";
-import type { EndingSays, EnemyDef, Game, Line } from "../../../packages/core/src/index.ts";
+import type { CaseId, EndingSays, EnemyDef, Game, Line } from "../../../packages/core/src/index.ts";
 import { HERO } from "../../../packages/core/src/index.ts";
-import { greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
+import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { Piece } from "../content/act2/index.ts";
 import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, pieceCaseId, sceneOf } from "../content/act2/index.ts";
 import { ACT_TWO_STEPS } from "../content/act2/steps.ts";
 import type { ActTwoThingKey } from "../content/act2/things.ts";
-import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, actTwoThingId } from "../content/act2/things.ts";
+import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, BIG_TURN, actTwoThingId } from "../content/act2/things.ts";
 import { game } from "../content/index.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -241,6 +242,35 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
     expect(named.filter((t) => /\bdirector\b/i.test(t))).toEqual([]);
     expect(story.cast.find((c) => c.id === "boss-2")!.name).toBe("O-5");
     expect(ACT_TWO.enemies.find((e) => e.role === "boss")!.name).toBe("O-5");
+  });
+
+  /** The things of a room on the board as its fight starts, by kind, with their nerve then (the difficulty's included). */
+  const startOf = (p: Piece, difficulty: "regular" | "hard") => {
+    const s = encounterState(joined, { caseId: pieceCaseId(p) as CaseId, difficulty, soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 }, 1);
+    if (s.screen.screen !== "encounter") throw new Error(`${p.key} is not a fight`);
+    return s.screen.enc.enemies.map((e) => ({ enemy: e.enemy as string, nerve: e.hp }));
+  };
+
+  // Regression (A4 r3, the fixer; LN746, from the balance paper: "The two engine decks shut it on turn 1, landing 140 and
+  // 193 Fright with 49 to 63 bars standing. O-5 has to still stand after a first turn of about 190 Fright and 60 bars, or
+  // act before it."): she stood at 72 nerve. Now her nerve is past the whole turn's Fright, so not even a turn that lands
+  // all of it on her runs her in, whatever the bars, and she makes her move before the next.
+  it("stand O-5 past a first turn of 190 Fright, on both difficulties", () => {
+    const boss = ACT_TWO_PIECES.find((p) => p.kind === "boss")!;
+    for (const difficulty of ["regular", "hard"] as const) {
+      const her = startOf(boss, difficulty).find((e) => e.enemy === actTwoThingId("director"))!;
+      expect([difficulty, her.nerve > BIG_TURN.fright]).toEqual([difficulty, true]);
+    }
+  });
+
+  // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
+  // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve.
+  it("stand each Hard room's SCP past a drawing deck's big turn of Act 2, on both difficulties", () => {
+    for (const difficulty of ["regular", "hard"] as const)
+      for (const p of hard) {
+        const lead = startOf(p, difficulty).find((e) => e.enemy === actTwoThingId(p.things[0]))!;
+        expect([difficulty, p.key, lead.nerve > BIG_TURN.elite]).toEqual([difficulty, p.key, true]);
+      }
   });
 });
 

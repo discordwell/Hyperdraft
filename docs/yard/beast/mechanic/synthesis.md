@@ -976,6 +976,15 @@ Directions for A4. The first is simulated.
 | Heads in a room | two or three | three or four | four to six, and one for each Hard room walked past at the gate |
 | His health | 70 | 70 | 70 |
 
+**A4 r3, the fixer (2026-12-21; LN746).** O-5 and the SCPs of the Hard rooms of Acts 2 and 3 no longer grow as this
+table says. Each is sized past a drawing deck's big turn, at rough numbers that the Hard tuning stage sizes:
+
+- O-5 has 200 nerve and 30 push. She still stands after a first turn of 190 Fright with 60 bars up.
+- The SCPs of Act 2's Hard rooms have 155 to 170 nerve, more than a turn of 150 Fright.
+- The SCPs of Act 3's Hard rooms have 255 to 270 nerve, more than a turn of 250 Fright.
+
+The numbers are in `content/act2/things.ts` (`BIG_TURN`) and `content/act3/things.ts` (`ELITE_TURN`).
+
 **Round 5 moved these, and this is the round's largest change.** Round 4 grew every thing of an act alike (2.2 and 2.6
 times) and read a deck at the boss from full health. Its referee read whole acts with health carried (finding T1):
 at that size no deck cleared one, and at the size where a plain deck cleared half, the route decks cleared fewer.

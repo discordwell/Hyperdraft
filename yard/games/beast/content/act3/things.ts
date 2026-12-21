@@ -57,6 +57,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
+import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
@@ -114,6 +115,31 @@ export const REPTILE_MENDS = 5;
  */
 export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>>> = { scp_3125: 1 };
 
+/**
+ * The big turn a drawing deck lands on an Act 3 Hard room (A4 r3, the fixer, 2026-12-21; LN746, from the balance paper's
+ * section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's engine decks landed
+ * 157 to 432 Fright on their big turns at the front gate and shut an Act 3 Hard room in 1 to 3 turns. Each Hard room's
+ * SCP still stands after a turn of this much Fright: its nerve is past it, so not even a turn that lands all of it on
+ * that one thing runs it in. Rough numbers: the Hard tuning stage sizes them against the drawing player (LN747).
+ */
+export const ELITE_TURN = 250;
+
+/** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
+const HUNDRED = CARDS.hundred_days.name;
+
+/**
+ * What A Hundred Days does to the gate's bosses and to SCP-3125's room, each said as a trait, which its hover on the
+ * fight's page shows (A4 r3, the fixer, 2026-12-21; LN746: "one copy shut the last boss on its second turn in a played
+ * run"). A hundred-day cell is a cell like any other: the Doorman unlocks the first he is shut in, whichever shut it
+ * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says the same (`cage.win`).
+ */
+export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
+  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back changed.` },
+  gate_two: { name: "No Key Left", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in. That ends his fight.` },
+  scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
+  spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
+};
+
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
   // Drain Hands' build (10/4; 3x2, 7): 4 twice, then 9.
@@ -134,45 +160,54 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   runner: { name: "The Thing from the Bottom", role: "regular", nerve: 44, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 6), move("Roll Over", "reach", 4, 3), move("Wall of Hide", "reach", 12)] },
-  // A4 r3: the three Hard rooms (LN703, LN729), at the nerve of the van, the tall thing and the fog they replace (58, 49,
-  // 58), SCP-079 the smallest as the Hard room before the middle, SCP-682 the biggest as the last.
+  // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
+  // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
+  // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
+  // 58/22 before): 255/30, 260/34 and 270/38.
   // SCP-079: "Out." Each move takes 4 bars off the cage as it works the lock: 7, 10, then 15.
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 50, push: 19, cls: "euclid",
+    name: "SCP-079", role: "elite", nerve: 255, push: 30, cls: "euclid",
     moves: [move("Out.", "club", 7, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 10, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 15, 1, { ev: "cut", n: OLD_AI_CUTS })],
   },
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
   scp_035: {
-    name: "SCP-035", role: "elite", nerve: 50, push: 19, cls: "keter",
+    name: "SCP-035", role: "elite", nerve: 260, push: 34, cls: "keter",
     opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
     moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
   },
-  // SCP-682: it adapts, and comes back: each move mends some of the Fright on it. At the fog's size it replaces (58/22;
-  // 6, 10, then 16), its mending the price.
+  // SCP-682: it adapts, and comes back: each move mends some of the Fright on it (6, 10, then 16), its mending the price.
   scp_682: {
-    name: "SCP-682", role: "elite", nerve: 58, push: 22, cls: "keter",
+    name: "SCP-682", role: "elite", nerve: 270, push: 38, cls: "keter",
     moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
   },
   // A4 r3 (LN696): the Doorman alone, at the last boss's size it stood at (SCP-3125's 116/39), a little under: 8, 6 twice,
   // then 16, and nothing called.
-  gate_one: { name: "The Doorman", role: "boss", nerve: 105, push: 35, cls: "keter", moves: [move("After You", "club", 8), move("Mind the Door", "club", 6, 2), move("Closing Time", "club", 16)] },
+  gate_one: {
+    name: "The Doorman", role: "boss", nerve: 105, push: 35, cls: "keter",
+    moves: [move("After You", "club", 8), move("Mind the Door", "club", 6, 2), move("Closing Time", "club", 16)],
+    traits: [HUNDRED_DAYS_ON.gate_one],
+  },
   // His second form (LN696: more health, more dangerous, summons): half again his nerve, counting by two, his opener
   // calling in a guard and a walker of the yard, then All Doors Open letting through what the run walked past.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 150, push: 50, cls: "keter", counts: 2,
     opener: [move("Ring for Service", "reach", 8, 1, { ev: "call", n: 0 }), move("Key to Every Lock", "reach", 8, 1, { ev: "call", n: 1 })],
     moves: [move("All Doors Open", "reach", 10, 1, { ev: "open", n: 3 }), move("Past, Present, Future", "reach", 7, 3), move("Every Door at Once", "reach", 22)],
+    traits: [HUNDRED_DAYS_ON.gate_two],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
     name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter",
     moves: [move("It Comes", "reach", 15), move("Five of Five", "reach", 5, 5), move("You Have Not Seen Me", "reach", 25)],
+    traits: [HUNDRED_DAYS_ON.scp_3125],
   },
-  // LN724, his example sizes as given: 125 nerve, 25 a hit growing by 5 a move, 55 push. Changed on evidence at A6.
+  // 2026-12-21, LN724, his example sizes as given: 125 nerve, 25 a hit growing by 5 a move, 55 push. Changed on evidence
+  // at A6.
   spider: {
     name: "Spider Entity", role: "regular", nerve: 125, push: 55, cls: "keter", counts: 5,
     moves: [move("Rip Through", "reach", 25)],
     besides: [{ name: "Derealizing", how: null, hit: 0, times: 1, cage: { ev: "fade", n: 0 } }],
+    traits: [HUNDRED_DAYS_ON.spider],
   },
   door: {
     name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
