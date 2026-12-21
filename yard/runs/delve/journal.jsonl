@@ -2233,3 +2233,26 @@
 {"at":"2026-12-21T14:47:17.682Z","key":"ready|A6|r1|p0","event":"ready","stage":"A6","round":1,"part":0,"work":"tune-round","role":"first"}
 {"at":"2026-12-21T15:21:33.323Z","key":"note|LN749","event":"note","row":"LN749","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
 {"at":"2026-12-21T15:21:58.503Z","key":"started|A6|r1|p0|wf_d7a475c8-1cd","event":"started","stage":"A6","round":1,"part":0,"work":"tune-round","run":"wf_d7a475c8-1cd"}
+{"at":"2026-12-21T23:34:22.578Z","key":"failed|A6|r1|p0|wf_d7a475c8-1cd","event":"failed","stage":"A6","round":1,"part":0,"run":"wf_d7a475c8-1cd","stopped":[{"label":"the run","why":"its session was restarted under it: it left no record, and nothing of it was written since the session started again"}],"failedRows":0}
+{"at":"2026-12-21T23:34:32.603Z","key":"started|A6|r1|p0|wf_0c214236-077","event":"started","stage":"A6","round":1,"part":0,"work":"tune-round","run":"wf_0c214236-077"}
+{"at":"2026-12-21T23:34:32.603Z","key":"result|A6|r1|p0","event":"result","stage":"A6","round":1,"part":0,"work":"tune-round","result":"results/A6/r1/p0.json"}
+{"at":"2026-12-21T23:34:32.603Z","key":"hours|A6|r1|p0","event":"agent-hours","stage":"A6","round":1,"hours":2.6549216666666666,"from":"the workflow's wall time"}
+{"at":"2026-12-21T23:34:32.603Z","key":"trunk|A6|r1|gate","event":"trunk","stage":"A6","round":1,"when":"gate","from":"5e43292e106f8d43a87b2fc112a473c139a33621","to":"37a9f41d71d687da5fcfae629adc622a847e5091"}
+{"at":"2026-12-21T23:34:32.603Z","key":"measures|A6|r1|2464583c6eb8|1","event":"gate","stage":"A6","round":1,"pid":18925,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN419","event":"note","row":"LN419","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN420","event":"note","row":"LN420","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN421","event":"note","row":"LN421","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN422","event":"note","row":"LN422","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN427","event":"note","row":"LN427","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN428","event":"note","row":"LN428","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN429","event":"note","row":"LN429","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN430","event":"note","row":"LN430","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN431","event":"note","row":"LN431","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN438","event":"note","row":"LN438","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN441","event":"note","row":"LN441","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN463","event":"note","row":"LN463","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN679","event":"note","row":"LN679","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN680","event":"note","row":"LN680","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN688","event":"note","row":"LN688","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN689","event":"note","row":"LN689","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN749","event":"note","row":"LN749","state":"taken","by":["A6 r1 p0"]}
