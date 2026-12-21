@@ -5,13 +5,14 @@
 // next decision cached.
 
 import { describe, expect, it } from "vitest";
-import type { Action, Game, GameState } from "@yard/core";
+import type { Action, FlagId, Game, GameState, RelicId } from "@yard/core";
 import { LAST_STOP, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { BOT_DEFAULTS, makeBot, publicModel } from "../src/index.ts";
 import type { TrialResult } from "../src/trials.ts";
 import { TrialCache, meanScore, runTrials, sumPlays, t2Pilot, trialSet, trialStart, trialsOf } from "../src/trials.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
 import { game as beast } from "../../../games/beast/content/index.ts";
+import { game as plan } from "../../../games/stub-map/content/plan.ts";
 
 /**
  * The map's fixture with one foe a case, at 48 health. The scaffold's harder fight and last fight hold two and three
@@ -175,5 +176,28 @@ describe("trials", () => {
     expect(beast.content.cases[ready[1]!]!.act).toBe(3);
     expect(beast.content.cases[ready[1]!]!.tier).toBe("elite");
     expect(s.run.map!.stops.at(-1)!.kind).toBe(LAST_STOP);
+  });
+
+  it("take a gain the route ahead would give, as the run would hold it, and key it apart in the cache", () => {
+    const s = board(plan);
+    const set = trialSet(plan, s);
+    const trial = set.trials.find((x) => x.role === "boss")!;
+    const t = trialsOf(plan, set, pilot(plan));
+    const relic = Object.keys(plan.content.relics)[0]! as RelicId;
+    const card = Object.values(s.run.deck).find((c) => c.tier === 0)!;
+    const uid = card.uid;
+    const flag = Object.keys(plan.content.flags)[0]! as FlagId;
+    const run = trialStart(t, s, { t: "gain", relics: [relic], tiers: [uid], flags: [flag] }, 0, trial).run;
+    expect(run.relics).toContain(relic);
+    expect(run.deck[uid]).toEqual({ ...card, tier: 1 });
+    expect(run.flags).toContain(flag);
+    // A gain held already, or a card at its top tier, is held once and stays as it is.
+    const again = trialStart(t, { ...s, run: run }, { t: "gain", relics: [relic], tiers: [uid], flags: [flag] }, 0, trial).run;
+    expect(again.relics.filter((r) => r === relic)).toHaveLength(1);
+    expect(again.deck[uid]!.tier).toBe(1);
+    expect(again.flags.filter((f) => f === flag)).toHaveLength(1);
+    runTrials(t, s, null, 0, [trial]);
+    runTrials(t, s, { t: "gain", flags: [flag] }, 0, [trial]);
+    expect(t.cache!.misses).toBe(2);
   });
 });
