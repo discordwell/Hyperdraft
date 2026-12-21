@@ -12,7 +12,17 @@ Costs supported:
 - ``Sacrifice this`` / ``Sacrifice this <type>``
 - ``Discard a card``
 - ``Pay N life``
-- ``Remove an X counter from this``
+- ``Remove an X counter from this`` / ``Remove two X counters``
+- the phrases ``casting_costs.parse_cost_expression`` reads
+- costs paid with what the controller picks (``CHOSEN_COST_KINDS``):
+  ``Sacrifice a/another <types>``, ``Tap another untapped <type> you
+  control``, ``Blight N``, ``Exile N [<type>] cards from your graveyard``,
+  ``Remove a counter from this <permanent>``. ``cost_candidates`` lists what
+  can pay one; the priority system asks for the picks (CR 602.2b) and
+  ``pay_activation_cost`` pays with them.
+
+A cost part none of these reads is kept as an ``UnreadableCostStep``, and
+``can_pay_activation`` refuses the ability: it is not offered free.
 
 Restrictions supported:
 - ``Activate only as a sorcery`` (main phase, empty stack, own turn)
@@ -26,11 +36,11 @@ Effect signature: ``(obj: GameObject, state: GameState, targets: list[Target]) -
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-from .casting_costs import CostPlan, CostStep, parse_cost_expression
-from .mana import ManaCost
+from .casting_costs import CostPlan, CostStep, _parse_int, _parse_permanent_type_list, parse_cost_expression
+from .mana import ManaCost, summoning_sick
 from .types import (
     CardType,
     Event,
@@ -142,10 +152,73 @@ _MANA_SEQUENCE_RE = re.compile(
 _COUNTER_REMOVE_RE = re.compile(
     # Counter-type token allows '/' and '+' so '-1/-1' and '+1/+1' parse (not
     # just word-counters like 'charge'/'time'); the engine stores these counter
-    # keys verbatim (obj.state.counters['-1/-1']).
-    r"remove (?:an?|(\d+))\s+([\w\-/+]+)\s+counters?\s+from\s+(?:this|\w[\w\s]*)",
+    # keys verbatim (obj.state.counters['-1/-1']). With no "from", the counter
+    # comes off the ability's own permanent ("Remove a water counter"), as the
+    # text mana path in priority.py reads it.
+    r"^remove\s+(an?|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+([\w\-/+]+)\s+counters?"
+    r"(?:\s+from\s+(?:this|\w[\w\s]*))?$",
     re.IGNORECASE,
 )
+# A bracketed tag such as planeswalker.py's "[loyalty:+1:<id>]" keeps two
+# loyalty abilities from deduping together; it is not a cost.
+_DEDUPE_TAG_RE = re.compile(r"^\[[^\]]*\]$")
+
+
+@dataclass(frozen=True)
+class UnreadableCostStep(CostStep):
+    """A cost part the engine cannot read, kept so the ability is refused
+    rather than offered without it (``can_pay_activation``)."""
+
+    kind: str = "unreadable"
+    text: str = ""
+
+
+# Cost parts paid with permanents, cards or counters the controller picks.
+CHOSEN_COST_KINDS = frozenset({"sacrifice", "tap", "blight", "exile_from_graveyard", "remove_counter"})
+
+
+@dataclass(frozen=True)
+class ChosenCostStep(CostStep):
+    """A chosen cost part with what ``CostStep`` cannot say: it excludes the
+    ability's own permanent ("another"), or it takes graveyard cards of a
+    creature type ("an Assassin card")."""
+
+    another: bool = False
+    card_subtype: Optional[str] = None
+
+
+_NUMBER = r"(an?|one|two|three|four|five|six|seven|eight|nine|ten|\d+)"
+_SACRIFICE_ANOTHER_RE = re.compile(r"^sacrifice\s+another\s+(.+)$", re.IGNORECASE)
+_TAP_ANOTHER_RE = re.compile(r"^tap\s+another\s+untapped\s+(.+?)\s+you\s+control$", re.IGNORECASE)
+_BLIGHT_RE = re.compile(r"^blight\s+(\w+)$", re.IGNORECASE)
+_EXILE_TYPED_CARD_RE = re.compile(
+    r"^exile\s+" + _NUMBER + r"\s+(\w+)\s+cards?\s+from\s+your\s+graveyard$", re.IGNORECASE)
+_REMOVE_A_COUNTER_RE = re.compile(r"^remove\s+(?:a|one)\s+counter\s+from\s+(?:this|it)\b", re.IGNORECASE)
+_CARD_TYPE_WORDS = frozenset({
+    "artifact", "creature", "enchantment", "land", "planeswalker", "instant", "sorcery",
+})
+
+
+def _read_chosen_cost(part: str) -> Optional[ChosenCostStep]:
+    """The chosen cost parts ``parse_cost_expression`` cannot read."""
+    m = _SACRIFICE_ANOTHER_RE.match(part)
+    if m:
+        return ChosenCostStep(kind="sacrifice", amount=1,
+                              allowed_types=_parse_permanent_type_list(m.group(1)), another=True)
+    m = _TAP_ANOTHER_RE.match(part)
+    if m:
+        return ChosenCostStep(kind="tap", amount=1,
+                              allowed_types=_parse_permanent_type_list(m.group(1)), another=True)
+    m = _BLIGHT_RE.match(part)
+    if m and _parse_int(m.group(1)):
+        return ChosenCostStep(kind="blight", amount=_parse_int(m.group(1)), allowed_types={CardType.CREATURE})
+    m = _EXILE_TYPED_CARD_RE.match(part)
+    if m and m.group(2).lower() not in _CARD_TYPE_WORDS:
+        return ChosenCostStep(kind="exile_from_graveyard", amount=_parse_int(m.group(1)),
+                              card_subtype=m.group(2).lower())
+    if _REMOVE_A_COUNTER_RE.match(part):
+        return ChosenCostStep(kind="remove_counter", amount=1)
+    return None
 
 
 def _is_mana_symbol(part: str) -> bool:
@@ -172,7 +245,9 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
     """Parse a cost expression like ``{2}, {T}, Sacrifice this``.
 
     Returns ``(mana_cost, requires_tap, sac_self, discard_self, exile_self,
-    additional_cost_plan, counter_removal)``.
+    additional_cost_plan, counter_removal)``. A part that neither the
+    self-cost rules nor ``parse_cost_expression`` reads is an
+    ``UnreadableCostStep`` in ``additional_cost_plan``.
     """
     parts = [p.strip() for p in cost_text.split(",") if p.strip()]
     mana_parts: list[str] = []
@@ -180,7 +255,7 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
     sac_self = False
     discard_self = False
     exile_self = False
-    additional_phrases: list[str] = []
+    plan_steps: list[CostStep] = []
     counter_removal: Optional[tuple[str, int]] = None
 
     sname_lower = (source_name or "").lower()
@@ -202,8 +277,9 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
         if _is_mana_sequence(part):
             mana_parts.append(part)
             continue
-        # Self-exile (Adventure-style "Exile this card").
-        if re.match(r"^exile\s+this\s+card\b", lower):
+        # Self-exile: "Exile this card" (Adventure-style) or "Exile this
+        # <type>" (Sapling Nursery's "Exile this enchantment").
+        if re.match(r"^exile\s+this\s+(?:card|enchantment|artifact|creature|land|permanent)\b", lower):
             exile_self = True
             continue
         # Self-discard (cycling-style "Discard this card").
@@ -224,22 +300,23 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
             sac_self = True
             continue
         # Counter removal from self
-        m = _COUNTER_REMOVE_RE.search(part)
+        m = _COUNTER_REMOVE_RE.match(part)
         if m:
-            n = int(m.group(1)) if m.group(1) else 1
-            ctype = m.group(2).lower()
-            counter_removal = (ctype, n)
+            counter_removal = (m.group(2).lower(), _parse_int(m.group(1)))
             continue
-        additional_phrases.append(part)
+        if _DEDUPE_TAG_RE.match(part):
+            continue
+        chosen = _read_chosen_cost(part)
+        if chosen is not None:
+            plan_steps.append(chosen)
+            continue
+        plan_steps.extend(parse_cost_expression(part) or (UnreadableCostStep(text=part),))
 
     mana_cost = None
     if mana_parts:
         mana_cost = ManaCost.parse("".join(mana_parts))
 
-    add_plan: Optional[CostPlan] = None
-    if additional_phrases:
-        joined = " and ".join(additional_phrases)
-        add_plan = parse_cost_expression(joined)
+    add_plan: Optional[CostPlan] = tuple(plan_steps) or None
 
     return mana_cost, has_tap, sac_self, discard_self, exile_self, add_plan, counter_removal
 
@@ -394,6 +471,59 @@ def register_activated_ability(
 # ----------------------------------------------------------------------
 
 
+def chosen_cost_steps(ability: ActivatedAbility) -> list[CostStep]:
+    """The steps of ``ability``'s cost paid with what its controller picks, in order."""
+    return [step for step in ability.additional_cost_plan or () if step.kind in CHOSEN_COST_KINDS]
+
+
+def cost_candidates(
+    step: CostStep,
+    ability: ActivatedAbility,
+    obj: GameObject,
+    state: GameState,
+    player_id: str,
+    x_value: int = 0,
+) -> tuple[list[str], int]:
+    """What can pay a chosen cost ``step`` of ``obj``'s ``ability`` now, and
+    how many picks it takes: permanent ids for ``sacrifice``, ``tap`` and
+    ``blight`` (one creature takes all N counters), graveyard card ids for
+    ``exile_from_graveyard``, and the kinds of counter on ``obj`` for
+    ``remove_counter``."""
+    if step.kind == "remove_counter":
+        return sorted(kind for kind, n in obj.state.counters.items() if n > 0), 1
+    if step.kind == "exile_from_graveyard":
+        needed = max(0, int(x_value or 0)) if step.count_is_x else int(step.amount or 1)
+        gy = state.zones.get(f"graveyard_{player_id}")
+        subtype = getattr(step, "card_subtype", None)
+        cards = []
+        for cid in list(getattr(gy, "objects", []) or []):
+            card = state.objects.get(cid)
+            if card is None:
+                continue
+            if step.subtype_filter is not None and step.subtype_filter not in card.characteristics.types:
+                continue
+            if subtype and subtype not in {t.lower() for t in card.characteristics.subtypes}:
+                continue
+            cards.append(cid)
+        return cards, needed
+    needed = 1 if step.kind == "blight" else int(step.amount or 1)
+    leave_out = getattr(step, "another", False) or (step.kind == "tap" and ability.requires_tap)
+    battlefield = state.zones.get("battlefield")
+    permanents = []
+    for oid in battlefield.objects if battlefield else []:
+        perm = state.objects.get(oid)
+        if perm is None or perm.controller != player_id or perm.zone != ZoneType.BATTLEFIELD:
+            continue
+        if leave_out and oid == obj.id:
+            continue
+        if step.allowed_types and not (perm.characteristics.types & step.allowed_types):
+            continue
+        if step.kind == "tap" and perm.state.tapped:
+            continue
+        permanents.append(oid)
+    return permanents, needed
+
+
 def can_pay_activation(
     ability: ActivatedAbility,
     obj: GameObject,
@@ -420,6 +550,9 @@ def can_pay_activation(
     ``cost_query.get_effective_activation_cost``); the printed cost is used
     otherwise.
     """
+    # A cost part the engine cannot read cannot be paid.
+    if any(step.kind == "unreadable" for step in ability.additional_cost_plan or ()):
+        return False
     # State-time precondition (e.g. "Activate only if Vader was destroyed
     # this turn"). Distinct from cost/timing — guards legality entirely.
     if ability.precondition_fn is not None:
@@ -431,16 +564,10 @@ def can_pay_activation(
     # Tap requirement
     if ability.requires_tap and obj.state.tapped:
         return False
-    # Summoning sickness blocks tap on creatures (unless they have haste)
-    if ability.requires_tap and CardType.CREATURE in obj.characteristics.types:
-        if obj.state.summoning_sickness:
-            try:
-                from .queries import has_keyword
-                if not has_keyword(obj, "haste", state):
-                    return False
-            except Exception:
-                # If has_keyword unavailable, be conservative and block.
-                return False
+    # {T} on a creature its controller has not controlled since their most
+    # recent turn began (CR 302.6).
+    if ability.requires_tap and summoning_sick(obj, state):
+        return False
     # Mana
     if ability.mana_cost and mana_system is not None:
         cost_to_pay = effective_mana_cost if effective_mana_cost is not None else ability.mana_cost
@@ -451,32 +578,14 @@ def can_pay_activation(
         ctype, n = ability.counter_removal
         if obj.state.counters.get(ctype, 0) < n:
             return False
-    # Additional non-self cost validation (exile-from-GY, sacrifice-named).
-    # Other kinds (pay_life / discard) are validated at cost-pay time and
-    # don't gate legality here for backward compatibility.
+    # Additional non-self costs: a chosen cost needs enough candidates, a
+    # named sacrifice its permanent. Other kinds (pay_life / discard) are
+    # validated at cost-pay time and don't gate legality here.
     if ability.additional_cost_plan:
         for step in ability.additional_cost_plan:
-            if step.kind == "exile_from_graveyard":
-                gy_key = f"graveyard_{player_id}"
-                gy = state.zones.get(gy_key)
-                gy_objects = list(getattr(gy, "objects", []) or []) if gy is not None else []
-                # Compute required count: literal amount, or X (read from
-                # caller's chosen x_value at validation time).
-                if getattr(step, "count_is_x", False):
-                    required = max(0, int(x_value or 0))
-                else:
-                    required = int(step.amount or 1)
-                # Filter graveyard pool by subtype_filter if provided.
-                subtype_filter = getattr(step, "subtype_filter", None)
-                if subtype_filter is not None:
-                    eligible = [
-                        cid for cid in gy_objects
-                        if (cand := state.objects.get(cid)) is not None
-                        and subtype_filter in cand.characteristics.types
-                    ]
-                else:
-                    eligible = gy_objects
-                if len(eligible) < required:
+            if step.kind in CHOSEN_COST_KINDS:
+                candidates, needed = cost_candidates(step, ability, obj, state, player_id, x_value)
+                if len(candidates) < needed:
                     return False
             elif step.kind == "sacrifice_named":
                 name_lc = (step.name_match or "").lower()
@@ -529,6 +638,7 @@ def pay_activation_cost(
     *,
     x_value: int = 0,
     effective_mana_cost: Optional[ManaCost] = None,
+    chosen: Optional[list[list[str]]] = None,
 ) -> list[Event]:
     """Pay all activation costs, returning the resulting Events to enqueue.
 
@@ -538,9 +648,12 @@ def pay_activation_cost(
 
     ``x_value`` is the chosen value for any {X} mana symbols in the cost.
     ``effective_mana_cost`` lets callers substitute a cost-reduction-applied
-    cost; the printed cost is used otherwise.
+    cost; the printed cost is used otherwise. ``chosen`` holds the picks for
+    each of ``chosen_cost_steps(ability)``, in order; a caller that asked
+    nobody leaves it None and each such step takes its first candidates.
     """
     events: list[Event] = []
+    picks = iter(chosen or [])
 
     # Mana
     if ability.mana_cost and mana_system is not None and not ability.mana_cost.is_free():
@@ -622,7 +735,9 @@ def pay_activation_cost(
                 controller=player_id,
             ))
 
-    # Counter removal from self
+    # Counter removal from self. The count drops here, at payment; the event
+    # is marked paid so its handler does not take the counters off again,
+    # and REACT interceptors still see it with its amount.
     if ability.counter_removal:
         ctype, n = ability.counter_removal
         events.append(Event(
@@ -631,6 +746,7 @@ def pay_activation_cost(
                 "object_id": obj.id,
                 "counter_type": ctype,
                 "amount": n,
+                "paid_as_cost": True,
             },
             source=obj.id,
             controller=player_id,
@@ -656,35 +772,10 @@ def pay_activation_cost(
                     source=obj.id,
                     controller=player_id,
                 ))
-            elif step.kind == "exile_from_graveyard":
-                # Greedy: exile the first N cards in the player's
-                # graveyard (filtered by subtype_filter if set, count
-                # bound to X if count_is_x). AI/UI can intercept earlier
-                # to pick specific cards via PendingChoice if the cost
-                # requires selection.
-                if getattr(step, "count_is_x", False):
-                    n = max(0, int(x_value or 0))
-                else:
-                    n = int(step.amount or 1)
-                gy_key = f"graveyard_{player_id}"
-                gy = state.zones.get(gy_key)
-                gy_ids_all = list(getattr(gy, "objects", []) or [])
-                subtype_filter = getattr(step, "subtype_filter", None)
-                if subtype_filter is not None:
-                    gy_ids = [
-                        cid for cid in gy_ids_all
-                        if (cand := state.objects.get(cid)) is not None
-                        and subtype_filter in cand.characteristics.types
-                    ][:n]
-                else:
-                    gy_ids = gy_ids_all[:n]
-                for cid in gy_ids:
-                    events.append(Event(
-                        type=EventType.EXILE,
-                        payload={"object_id": cid, "controller": player_id},
-                        source=obj.id,
-                        controller=player_id,
-                    ))
+            elif step.kind in CHOSEN_COST_KINDS:
+                candidates, needed = cost_candidates(step, ability, obj, state, player_id, x_value)
+                ids = next(picks, None) if chosen is not None else candidates[:needed]
+                events.extend(_pay_chosen(step, ids or [], obj, state, player_id))
             elif step.kind == "sacrifice_named":
                 # Sacrifice one battlefield permanent the player controls
                 # whose name matches step.name_match (case-insensitive).
@@ -710,6 +801,30 @@ def pay_activation_cost(
                     ))
 
     return events
+
+
+def _pay_chosen(step: CostStep, ids: list[str], obj: GameObject, state: GameState, player_id: str) -> list[Event]:
+    """The events that pay a chosen cost ``step`` with the picked ``ids``."""
+    def event(kind, **payload):
+        return Event(type=kind, payload=payload, source=obj.id, controller=player_id)
+
+    if step.kind == "sacrifice":
+        return [event(EventType.SACRIFICE, object_id=oid, controller=player_id) for oid in ids]
+    if step.kind == "tap":
+        for oid in ids:  # tapped at once, as the ability's own {T} is
+            state.objects[oid].state.tapped = True
+        return [event(EventType.TAP, object_id=oid) for oid in ids]
+    if step.kind == "blight":
+        return [event(EventType.COUNTER_ADDED, object_id=oid, counter_type="-1/-1", amount=step.amount)
+                for oid in ids]
+    if step.kind == "exile_from_graveyard":
+        return [event(EventType.EXILE, object_id=cid, controller=player_id) for cid in ids]
+    # remove_counter: the count drops here, at payment, as for a counter cost
+    # of a named kind; the event is marked paid so its handler leaves it.
+    for kind in ids:
+        obj.state.counters[kind] = max(0, obj.state.counters.get(kind, 0) - step.amount)
+    return [event(EventType.COUNTER_REMOVED, object_id=obj.id, counter_type=kind,
+                  amount=step.amount, paid_as_cost=True) for kind in ids]
 
 
 # ----------------------------------------------------------------------

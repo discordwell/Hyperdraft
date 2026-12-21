@@ -10,19 +10,17 @@ Combat flow (called from FinanceTurnManager during TRADING_SESSION):
     3. get_legal_blockers(player_id, attacker_ids)  → list of blockable Trader IDs
     4. declare_blockers(player_id, blocks)  → blocks = {attacker_id: blocker_id}
     5. resolve_combat_damage(attacker_ids, blocks, defending_player_id)
-       → simultaneous, overflow to Capital Reserve, lethal → OBJECT_DESTROYED
+       → simultaneous damage, lethal → OBJECT_DESTROYED
 
 Key rules:
   - Damage persists (does NOT reset at Market Close).
   - Lethal: damage >= Defense Rating → Trader is Liquidated (OBJECT_DESTROYED).
-  - Overflow: attacker Aggression > blocker Defense Rating → difference hits
-    defending player's Capital Reserve.
+  - A blocked attacker's damage goes to its blocker only. With trample, the
+    Aggression above the blocker's Defense Rating also hits the defending
+    player's Capital Reserve.
   - Unblocked attacker deals full Aggression to opponent's Capital Reserve.
   - Summoning sickness: Traders with obj.state.summoning_sickness=True cannot
-    attack; cleared by clear_summoning_sickness() at Pre-Market start.
-
-Ownership: ONLY this file. Do not import from finance.py, finance_turn.py,
-or finance_adapter.py — they own their own modules.
+    attack; their controller's Pre-Market clears it.
 """
 
 from __future__ import annotations
@@ -30,18 +28,14 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Optional
 
+from .queries import get_power, get_toughness, has_ability
 from .types import (
     CardType,
     Event,
     EventType,
     GameState,
     GameObject,
-    Interceptor,
-    InterceptorAction,
-    InterceptorPriority,
-    InterceptorResult,
     ZoneType,
-    new_id,
 )
 
 if TYPE_CHECKING:
@@ -49,57 +43,13 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# FIN_TRADER CardType — guarded import so this module loads before finance.py
-# wires the new CardType values into types.py.
-# ---------------------------------------------------------------------------
 
-try:
-    FIN_TRADER: Optional[CardType] = CardType.FIN_TRADER  # type: ignore[attr-defined]
-except AttributeError:
-    FIN_TRADER = None  # TODO: needs FIN_TRADER from types.py (added by Agent 1)
+def _power(obj: GameObject, state: GameState) -> int:
+    return int(get_power(obj, state) or 0)
 
 
-# Bug #1: Trample (overflow to defender) must be opt-in via the trample
-# keyword; the default for blocked combat damage is NO overflow.
-def _has_trample(obj: GameObject, state: GameState) -> bool:
-    """Return True iff *obj* carries the trample keyword/ability."""
-    if obj is None:
-        return False
-    try:
-        from .queries import has_ability
-        return bool(has_ability(obj, "trample", state))
-    except Exception:
-        for ability in (obj.characteristics.abilities or []):
-            if isinstance(ability, dict):
-                names = (ability.get("keyword"), ability.get("name"))
-            else:
-                names = (ability,)
-            for n in names:
-                if isinstance(n, str) and n.lower() == "trample":
-                    return True
-        return False
-
-
-# ---------------------------------------------------------------------------
-# Power / toughness queries — use the pipeline-aware helpers when available.
-# ---------------------------------------------------------------------------
-
-try:
-    from .queries import get_power, get_toughness as _get_toughness
-
-    def _power(obj: GameObject, state: GameState) -> int:
-        return int(get_power(obj, state) or 0)
-
-    def _toughness(obj: GameObject, state: GameState) -> int:
-        return int(_get_toughness(obj, state) or 0)
-
-except Exception:  # pragma: no cover
-    def _power(obj: GameObject, state: GameState) -> int:  # type: ignore[misc]
-        return int(obj.characteristics.power or 0)
-
-    def _toughness(obj: GameObject, state: GameState) -> int:  # type: ignore[misc]
-        return int(obj.characteristics.toughness or 0)
+def _toughness(obj: GameObject, state: GameState) -> int:
+    return int(get_toughness(obj, state) or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -112,11 +62,7 @@ def _is_fin_trader(obj: GameObject) -> bool:
         return False
     if obj.zone != ZoneType.BATTLEFIELD:
         return False
-    if FIN_TRADER is not None:
-        return FIN_TRADER in obj.characteristics.types
-    # Fallback before Agent 1 wires FIN_TRADER into types.py: check subtypes.
-    subtypes = getattr(obj.characteristics, "subtypes", set()) or set()
-    return "Trader" in subtypes or "FIN_TRADER" in subtypes
+    return CardType.FIN_TRADER in obj.characteristics.types
 
 
 def _battlefield_objects(state: GameState) -> list[GameObject]:
@@ -134,8 +80,9 @@ def _battlefield_objects(state: GameState) -> list[GameObject]:
 class FinanceCombatManager:
     """Combat manager for Finance TCG.
 
-    Created once per game by FinanceTurnManager. The pipeline is required for
-    routing DAMAGE / LIFE_CHANGE events through card interceptors.
+    The pipeline is required: it routes DAMAGE / LIFE_CHANGE events through
+    card interceptors and applies them. ``create_combat_manager`` builds the
+    manager without one, and ``Game._connect_subsystems`` sets it.
 
     Typical call sequence per Trading Session:
         attackers = mgr.get_legal_attackers(active_player_id)
@@ -166,6 +113,8 @@ class FinanceCombatManager:
           - Controlled by player_id
           - Not tapped
           - No summoning sickness
+          - No card has said it cannot attack this turn
+            (``fin_cant_attack_<id>``, a turn flag)
         """
         legal: list[str] = []
         for obj in _battlefield_objects(self.state):
@@ -176,6 +125,8 @@ class FinanceCombatManager:
             if obj.state.tapped:
                 continue
             if obj.state.summoning_sickness:
+                continue
+            if self.state.turn_data.get(f"fin_cant_attack_{obj.id}"):
                 continue
             legal.append(obj.id)
         return legal
@@ -188,6 +139,8 @@ class FinanceCombatManager:
           - Type FIN_TRADER
           - Controlled by player_id (the defending player)
           - Not tapped
+          - No card has said it cannot block this turn
+            (``fin_cant_block_<id>``, a turn flag)
 
         One blocker may only block one attacker; the caller handles the mapping.
         ``attacker_ids`` is accepted for future use (e.g. "can't be blocked"
@@ -200,6 +153,8 @@ class FinanceCombatManager:
             if not _is_fin_trader(obj):
                 continue
             if obj.state.tapped:
+                continue
+            if self.state.turn_data.get(f"fin_cant_block_{obj.id}"):
                 continue
             legal.append(obj.id)
         return legal
@@ -241,7 +196,7 @@ class FinanceCombatManager:
         legal = set(self.get_legal_attackers(player_id))
 
         # First pass: mark all valid attackers as tapped/attacking. This makes
-        # _count_attacking_traders() consistent across every trigger that fires
+        # rules.count_attacking_traders consistent across every trigger that fires
         # below — every per-attacker ATTACK_DECLARED handler sees the same
         # final attacker set, regardless of declaration order.
         valid_attackers: list[str] = []
@@ -448,7 +403,7 @@ class FinanceCombatManager:
                 # Bug #1: overflow to defender's Capital Reserve only when the
                 # attacker has the trample keyword. Without trample, blocked
                 # damage is fully absorbed by the blocker.
-                if atk_power > blk_toughness and _has_trample(attacker, self.state):
+                if atk_power > blk_toughness and has_ability(attacker, "trample", self.state):
                     overflow = atk_power - blk_toughness
                     ev = Event(
                         type=EventType.LIFE_CHANGE,
@@ -463,9 +418,6 @@ class FinanceCombatManager:
                     )
                     await self._emit(ev)
                     emitted.append(ev)
-                    # Apply the Capital Reserve change directly so
-                    # win-condition checks downstream see the updated value.
-                    self._adjust_capital_reserve(defending_player_id, -overflow)
 
             else:
                 # --- Unblocked attacker → Capital Reserve ---
@@ -483,7 +435,6 @@ class FinanceCombatManager:
                     )
                     await self._emit(ev)
                     emitted.append(ev)
-                    self._adjust_capital_reserve(defending_player_id, -atk_power)
 
         # Post-damage SBA: liquidate any Traders with damage >= Defense Rating.
         for obj_id in damage_recipients:
@@ -546,34 +497,9 @@ class FinanceCombatManager:
                 else None
             ),
         )
-        # Bug #1 (intermittent any-damage-kills root cause): when the pipeline
-        # is wired, ``_handle_damage`` already accumulates ``obj.state.damage``.
-        # Adding the amount again here double-counted, so a 3-power hit on a
-        # 4-toughness blocker pushed damage to 6 and tripped lethality. Only
-        # apply the manual increment when no pipeline is attached (unit-test
-        # mode).
-        #
-        # Bug #32 (iter5v2 LLM-pilot game): the previous heuristic ``if
-        # damage_after == damage_before`` was unsound — it cannot tell apart
-        # "no pipeline ran (unit-test mode)" from "pipeline ran AND a PREVENT
-        # interceptor (e.g. Protective Put) reset damage to 0". When PP fired
-        # on the OBJECT_DESTROYED follow-up to clear lethal damage on the
-        # host, the post-emit fallback here mistakenly RE-APPLIED the damage
-        # (re-pushing it back to >= toughness), and the post-damage
-        # _liquidate_if_lethal SBA pass killed the host anyway. Use the
-        # explicit "is the pipeline wired?" signal instead.
+        # The pipeline's DAMAGE handler adds the (possibly transformed) amount
+        # to target.state.damage; adding it here as well would count it twice.
         await self._emit(ev)
-
-        # Read the post-TRANSFORM amount; default to original if missing.
-        # IMPORTANT: do not coalesce with ``or amount`` — a transformed amount
-        # of 0 (e.g. Risk Manager's damage reduction) would otherwise be
-        # treated as falsy and reverted back to the original.
-        raw_amount = ev.payload.get("amount")
-        resolved_amount = int(raw_amount if raw_amount is not None else amount)
-        if self.pipeline is None:
-            # No pipeline handler ran (unit-test mode) — apply the increment
-            # ourselves so tests can still observe accumulated damage.
-            target.state.damage = int(target.state.damage or 0) + resolved_amount
         target.state.last_damage_source = source_id
 
         return [ev]
@@ -622,79 +548,12 @@ class FinanceCombatManager:
         return emitted
 
     # ------------------------------------------------------------------
-    # Summoning sickness
-    # ------------------------------------------------------------------
-
-    def clear_summoning_sickness(self, player_id: str) -> None:
-        """Clear summoning sickness on all FIN_TRADERs controlled by *player_id*.
-
-        Called at the start of the Pre-Market phase by FinanceTurnManager.
-        """
-        for obj in _battlefield_objects(self.state):
-            if obj.controller != player_id:
-                continue
-            if not _is_fin_trader(obj):
-                continue
-            if obj.state.summoning_sickness:
-                obj.state.summoning_sickness = False
-
-    # ------------------------------------------------------------------
-    # Capital Reserve adjustment
-    # ------------------------------------------------------------------
-
-    def _adjust_capital_reserve(self, player_id: str, delta: int) -> None:
-        """Check win condition after a LIFE_CHANGE event was emitted.
-
-        The LIFE_CHANGE event already updated player.life via the pipeline's
-        damage handler. This method only sets has_lost so downstream SBA checks
-        see the correct state immediately (without waiting for the next SBA pass).
-        """
-        player = self.state.players.get(player_id)
-        if player is None:
-            return
-        # If pipeline is None (unit-test mode) we must apply the delta ourselves
-        # since no handler did it.
-        if self.pipeline is None:
-            player.life = max(0, int(player.life or 0) + delta)
-        if player.life <= 0 and not player.has_lost:
-            player.has_lost = True
-            logger.info(
-                "finance_combat: player %s Capital Reserve reached 0 — bankruptcy",
-                player_id,
-            )
-
-    # ------------------------------------------------------------------
     # Pipeline emit
     # ------------------------------------------------------------------
 
     async def _emit(self, event: Event) -> None:
-        """Route an event through the pipeline, falling back gracefully.
-
-        If the pipeline exposes a coroutine ``process_event`` or ``emit``, we
-        await it. If it only has a synchronous ``emit``, we call that. If
-        nothing is wired (unit-test mode), we append to state.event_log so
-        tests can assert on emitted events.
-        """
-        import asyncio as _asyncio
-
-        if self.pipeline is not None:
-            process = getattr(self.pipeline, "process_event", None)
-            if process is not None:
-                if _asyncio.iscoroutinefunction(process):
-                    await process(event)
-                else:
-                    process(event)
-                return
-            emit_fn = getattr(self.pipeline, "emit", None)
-            if emit_fn is not None:
-                if _asyncio.iscoroutinefunction(emit_fn):
-                    await emit_fn(event)
-                else:
-                    emit_fn(event)
-                return
-
-        # Fallback: unit-test mode — just log.
-        self.state.event_log.append(event)
+        """Route an event through the pipeline."""
+        self.pipeline.emit(event)
 
 
 # ---------------------------------------------------------------------------

@@ -46,6 +46,8 @@ from .types import (
     ZoneType, new_id,
 )
 from .mana import ManaCost
+from .queries import interceptor_is_live
+from .warp import warp_exile_cast_allowed
 
 
 # Payload keys for the synthetic QUERY_CAST_LEGALITY event.
@@ -248,9 +250,14 @@ def query_cast_permission(
     HAND is always allowed; this is a fast path so callers don't have to
     special-case it themselves. Cards exiled with ``EXILE_TOP_PLAY`` /
     ``IMPULSE_DRAW`` (which write ``_playable_from_exile_*`` flags on the
-    exiled object) get a second fast-path before the QUERY scan.
+    exiled object) get a second fast-path before the QUERY scan, and a card
+    a warp exile took on an earlier turn (``warp.warp_exile_cast_allowed``)
+    a third: its owner casts it for its mana cost.
     """
     if current_zone == ZoneType.HAND:
+        return {ALLOWED_KEY: True}
+
+    if current_zone == ZoneType.EXILE and warp_exile_cast_allowed(state.objects.get(card_id), state, player_id):
         return {ALLOWED_KEY: True}
 
     # Impulse-draw fast path. Affects Master Kohga, Ghirahim Demon Lord
@@ -271,11 +278,13 @@ def query_cast_permission(
         controller=player_id,
     )
 
-    # Sort by timestamp for deterministic ordering (matches cost_query.py).
+    # The live QUERY interceptors (``interceptor_is_live``, with the card
+    # being cast as the subject, so a card's permission for itself holds in
+    # every zone), by timestamp for deterministic ordering (as cost_query.py).
     interceptors = sorted(
         [
             i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY
+            if i.priority == InterceptorPriority.QUERY and interceptor_is_live(i, state, card_id)
         ],
         key=lambda i: i.timestamp,
     )

@@ -275,18 +275,6 @@ class AggroStrategy(AIStrategy):
 
         return blocks
 
-    def mulligan_threshold(self, mulligan_count: int) -> float:
-        """
-        Aggro keeps more hands - needs to curve out.
-        """
-        thresholds = {
-            0: 0.5,   # Keep reasonable hands on 7
-            1: 0.4,   # Keep mediocre on 6
-            2: 0.2,   # Keep bad hands on 5
-            3: 0.0,   # Keep almost anything on 4
-        }
-        return thresholds.get(mulligan_count, 0.0)
-
     # Helper methods
 
     def _get_mana_value(self, card) -> int:

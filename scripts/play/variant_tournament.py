@@ -254,6 +254,7 @@ async def _pkm_run_one(
 
     start = time.perf_counter()
     game = Game(mode="pokemon")
+    game.state.rng_seed = random.getrandbits(64)
     p1 = game.add_player(f"{p1_label}:{p1_variant}")
     p2 = game.add_player(f"{p2_label}:{p2_variant}")
     game.setup_pokemon_player(p1, deck1)
@@ -443,6 +444,7 @@ async def _hs_run_one(
     started = time.perf_counter()
     try:
         game = Game(mode="hearthstone")
+        game.state.rng_seed = random.getrandbits(64)
         p1 = game.add_player(f"P1_{p1_label}_{p1_variant}", life=30)
         p2 = game.add_player(f"P2_{p2_label}_{p2_variant}", life=30)
 

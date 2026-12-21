@@ -41,7 +41,7 @@ from src.cards.hearthstone.mage import FROSTBOLT, FIREBALL, COUNTERSPELL
 from src.cards.hearthstone.paladin import BLESSING_OF_KINGS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

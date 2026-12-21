@@ -37,6 +37,7 @@ const PublicMatch = lazy(() => import('./pages/PublicMatch'));
 const RulesDiff = lazy(() => import('./pages/RulesDiff'));
 const CatsGameView = lazy(() => import('./pages/CatsGameView').then(m => ({ default: m.CatsGameView })));
 const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m => ({ default: m.ClankersGameView })));
+const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 
 function LoadingFallback() {
   return (
@@ -79,6 +80,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<FrontDoor />} />
           <Route path={DRAFT} element={<Home />} />
+          <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           {/* The shelf's own page until 2026-12-19; the front door now shows the games first. */}
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
           <Route path="/game/:matchId" element={<GameView />} />

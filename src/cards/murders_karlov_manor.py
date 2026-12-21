@@ -17,21 +17,19 @@ from src.cards.card_factories import (
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    GameObject, GameState, ZoneType, CardType, Color,
-    Characteristics, ObjectState, CardDefinition,
+    GameObject, GameState, ZoneType, CardType, Color, PendingChoice,
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Optional
 
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
-    make_spell_cast_trigger, make_damage_trigger, make_life_gain_trigger,
+    make_spell_cast_trigger, make_damage_trigger,
     make_end_step_trigger, make_leaves_battlefield_trigger,
     make_additional_land_play,
-    other_creatures_you_control, other_creatures_with_subtype,
-    creatures_you_control, creatures_with_subtype,
+    creatures_you_control,
     create_modal_choice, create_sacrifice_choice, create_target_choice,
     create_hand_reveal_choice,
     make_replacement_interceptor,
@@ -42,15 +40,16 @@ from src.cards.interceptor_helpers import (
     make_turned_face_up_trigger,
     make_disguise_setup,
     suspect_creature,
-    collect_evidence,
     make_dynamic_pt_boost,
     count_permanents_with_subtype,
     count_permanents_of_type,
     make_cost_reduction,
-    make_cycling_setup,
     make_modal_resolve,
-    ModeSpec,
     normalize_target,
+    counter_unless_paid,
+    exile_cards_named,
+    legal_target_ids,
+    topmost_spell,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -117,69 +116,7 @@ def absolving_lammasu_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_death_trigger(obj, death_effect)]
 
 
-def griffnaut_tracker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters: exile up to two target cards from a single graveyard"""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Build set of all graveyard cards (simplification: any graveyard);
-        # the "single graveyard" constraint is approximated by allowing the
-        # player to choose up to 2 from the combined pool of graveyard cards.
-        legal_targets = []
-        for oid, o in state.objects.items():
-            if o.zone == ZoneType.GRAVEYARD:
-                legal_targets.append(oid)
-
-        if not legal_targets:
-            return []
-
-        def handle_exile(choice, selected: list, gs: GameState) -> list[Event]:
-            return [
-                Event(type=EventType.EXILE, payload={'object_id': tid}, source=choice.source_id)
-                for tid in (selected or [])
-            ]
-
-        choice = create_target_choice(
-            state=state,
-            player_id=obj.controller,
-            source_id=obj.id,
-            legal_targets=legal_targets,
-            prompt="Griffnaut Tracker: Exile up to two target cards from a single graveyard",
-            min_targets=0,
-            max_targets=2
-        )
-        choice.choice_type = "target_with_callback"
-        choice.callback_data['handler'] = handle_exile
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- BLUE CREATURES ---
-
-def forensic_gadgeteer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you cast an artifact spell: investigate"""
-    def artifact_cast_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.CAST:
-            return False
-        if event.payload.get('caster') != source.controller:
-            return False
-        spell_types = set(event.payload.get('types', []))
-        return CardType.ARTIFACT in spell_types
-
-    def artifact_cast_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Clue',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Clue'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-
-    return [make_spell_cast_trigger(obj, artifact_cast_effect,
-                                     spell_type_filter={CardType.ARTIFACT})]
-
 
 def projektor_inspector_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """When this or another Detective enters/is turned face up: draw then discard"""
@@ -242,58 +179,6 @@ def alley_assailant_setup(obj: GameObject, state: GameState) -> list[Interceptor
         is_triggered_ability=True,
         effect_fn=lambda e, s: (face_up_handler(e, s).new_events or []),
     )]
-
-
-def barbed_servitor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters: suspect it. Combat damage to player: draw, lose 1 life.
-       When dealt damage: opponent loses that much life."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Suspect would add menace, can't block markers
-        return []
-
-    def combat_damage_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id),
-            Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': -1}, source=obj.id)
-        ]
-
-    return [
-        make_etb_trigger(obj, etb_effect),
-        make_damage_trigger(obj, combat_damage_effect, combat_only=True)
-    ]
-
-
-def homicide_investigator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever one or more nontoken creatures you control die: investigate (once per turn)"""
-    def creature_death_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.GRAVEYARD:
-            return False
-        dying_id = event.payload.get('object_id')
-        dying = state.objects.get(dying_id)
-        if not dying:
-            return False
-        return (dying.controller == source.controller and
-                CardType.CREATURE in dying.characteristics.types and
-                not dying.characteristics.token)
-
-    def creature_death_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Clue',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Clue'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-
-    return [make_death_trigger(obj, creature_death_effect, filter_fn=creature_death_filter)]
 
 
 def hunted_bonebrute_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -383,45 +268,6 @@ def massacre_girl_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     )]
 
 
-def unscrupulous_agent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters: target opponent exiles a card from their hand"""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Simplified: target first opponent and let them choose a card to exile.
-        opponents = [p_id for p_id in state.players.keys() if p_id != obj.controller]
-        if not opponents:
-            return []
-        target_opp = opponents[0]
-        hand_zone = state.zones.get(f"{target_opp}_hand")
-        if not hand_zone or not hand_zone.objects:
-            return []
-
-        def handle_exile(choice, selected: list, gs: GameState) -> list[Event]:
-            if not selected:
-                return []
-            card_id = selected[0]
-            return [Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone_type': ZoneType.EXILE
-                },
-                source=choice.source_id
-            )]
-
-        choice = create_target_choice(
-            state=state,
-            player_id=target_opp,
-            source_id=obj.id,
-            legal_targets=list(hand_zone.objects),
-            prompt="Unscrupulous Agent: Exile a card from your hand"
-        )
-        choice.choice_type = "target_with_callback"
-        choice.callback_data['handler'] = handle_exile
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 def vein_ripper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever a creature dies: opponent loses 2 life, you gain 2 life"""
     def creature_death_filter(event: Event, state: GameState, source: GameObject) -> bool:
@@ -477,49 +323,6 @@ def vein_ripper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 # --- RED CREATURES ---
 
-def crime_novelist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you sacrifice an artifact: put +1/+1 counter on this and add {R}"""
-    def artifact_sacrifice_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('cause') != 'sacrifice':
-            return False
-        sacrificed_id = event.payload.get('object_id')
-        sacrificed = state.objects.get(sacrificed_id)
-        if not sacrificed:
-            return False
-        return (sacrificed.controller == obj.controller and
-                CardType.ARTIFACT in sacrificed.characteristics.types)
-
-    def artifact_sacrifice_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(
-                type=EventType.COUNTER_ADDED,
-                payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-                source=obj.id
-            ),
-            Event(
-                type=EventType.MANA_ADDED,
-                payload={'player': obj.controller, 'color': 'R', 'amount': 1},
-                source=obj.id
-            )
-        ]
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=artifact_sacrifice_filter,
-        handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=artifact_sacrifice_effect(e, s)),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=artifact_sacrifice_effect,
-    )]
-
-
 def pyrotechnic_performer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Disguise {R}. Whenever this or another creature you control is turned face up,
     that creature deals damage equal to its power to each opponent."""
@@ -556,46 +359,6 @@ def pyrotechnic_performer_setup(obj: GameObject, state: GameState) -> list[Inter
         make_turned_face_up_trigger(obj, face_up_effect, self_or_other_yours="both"),
         make_ward(obj, mana_cost="{2}"),
     ]
-
-
-def vengeful_tracker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever opponent sacrifices artifact: deal 2 damage to them"""
-    def opponent_artifact_sac_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('cause') != 'sacrifice':
-            return False
-        sacrificed_id = event.payload.get('object_id')
-        sacrificed = state.objects.get(sacrificed_id)
-        if not sacrificed:
-            return False
-        return (sacrificed.controller != obj.controller and
-                CardType.ARTIFACT in sacrificed.characteristics.types)
-
-    def opponent_artifact_sac_effect(event: Event, state: GameState) -> list[Event]:
-        sacrificed_id = event.payload.get('object_id')
-        sacrificed = state.objects.get(sacrificed_id)
-        if sacrificed:
-            return [Event(
-                type=EventType.DAMAGE,
-                payload={'target': sacrificed.controller, 'amount': 2, 'source': obj.id, 'is_combat': False},
-                source=obj.id
-            )]
-        return []
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=opponent_artifact_sac_filter,
-        handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=opponent_artifact_sac_effect(e, s)),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=opponent_artifact_sac_effect,
-    )]
 
 
 # --- GREEN CREATURES ---
@@ -651,52 +414,6 @@ def dog_walker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     # Face-up trigger.
     # Ward wired as face-up static for testing.
     return [make_ward(obj, mana_cost="{2}")]
-
-
-def gleaming_geardrake_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters: investigate. Whenever you sacrifice artifact: +1/+1 counter."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={'name': 'Clue', 'controller': obj.controller, 'types': [CardType.ARTIFACT], 'subtypes': ['Clue'], 'colors': []},
-            source=obj.id
-        )]
-
-    def artifact_sacrifice_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('cause') != 'sacrifice':
-            return False
-        sacrificed_id = event.payload.get('object_id')
-        sacrificed = state.objects.get(sacrificed_id)
-        if not sacrificed:
-            return False
-        return (sacrificed.controller == obj.controller and
-                CardType.ARTIFACT in sacrificed.characteristics.types)
-
-    def artifact_sacrifice_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id
-        )]
-
-    return [
-        make_etb_trigger(obj, etb_effect),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=artifact_sacrifice_filter,
-            handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=artifact_sacrifice_effect(e, s)),
-            duration='while_on_battlefield',
-            is_triggered_ability=True,
-            effect_fn=artifact_sacrifice_effect,
-        )
-    ]
 
 
 def izoni_center_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -773,47 +490,6 @@ def lazav_wearer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             source=obj.id
         )]
     return [make_attack_trigger(obj, attack_effect)]
-
-
-def meddling_youths_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you attack with 3+ creatures: investigate"""
-    def attack_filter(event: Event, st: GameState) -> bool:
-        if event.type != EventType.COMBAT_DECLARED:
-            return False
-        if event.payload.get('attacking_player') != obj.controller:
-            return False
-        attackers = list(event.payload.get('attackers') or [])
-        if len(attackers) < 3:
-            return False
-        return True
-
-    def investigate_effect(event: Event, st: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Clue',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Clue'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=attack_filter,
-        handler=lambda e, s: InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=investigate_effect(e, s),
-        ),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=investigate_effect,
-    )]
 
 
 def private_eye_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1023,85 +699,6 @@ def wispdrinker_vampire_setup(obj: GameObject, state: GameState) -> list[Interce
     )]
 
 
-def yarus_roar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Other creatures you control have haste"""
-    def haste_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.QUERY_ABILITIES:
-            return False
-        target_id = event.payload.get('object_id')
-        target = state.objects.get(target_id)
-        if not target or target.id == obj.id:
-            return False
-        return (target.controller == obj.controller and
-                CardType.CREATURE in target.characteristics.types and
-                target.zone == ZoneType.BATTLEFIELD)
-
-    def haste_handler(event: Event, state: GameState) -> InterceptorResult:
-        new_event = event.copy()
-        granted = list(new_event.payload.get('granted', []))
-        if 'haste' not in granted:
-            granted.append('haste')
-        new_event.payload['granted'] = granted
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.QUERY,
-        filter=haste_filter,
-        handler=haste_handler,
-        duration='while_on_battlefield'
-    )]
-
-
-# --- ARTIFACT CREATURES ---
-
-def magnetic_snuffler_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters: return Equipment from graveyard. Whenever you sacrifice artifact: +1/+1 counter."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Would need graveyard search
-
-    def artifact_sacrifice_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('cause') != 'sacrifice':
-            return False
-        sacrificed_id = event.payload.get('object_id')
-        sacrificed = state.objects.get(sacrificed_id)
-        if not sacrificed:
-            return False
-        return (sacrificed.controller == obj.controller and
-                CardType.ARTIFACT in sacrificed.characteristics.types)
-
-    def artifact_sacrifice_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id
-        )]
-
-    return [
-        make_etb_trigger(obj, etb_effect),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=artifact_sacrifice_filter,
-            handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=artifact_sacrifice_effect(e, s)),
-            duration='while_on_battlefield',
-            is_triggered_ability=True,
-            effect_fn=artifact_sacrifice_effect,
-        )
-    ]
-
-
 # --- CASE ENCHANTMENTS (simplified) ---
 
 def case_of_uneaten_feast_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1145,7 +742,6 @@ def insidious_roots_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if event.payload.get('from_zone_type') != ZoneType.GRAVEYARD:
             return False
-        leaving_id = event.payload.get('object_id')
         # Would need to check if it's a creature card
         return True  # Simplified
 
@@ -1664,13 +1260,6 @@ def lamplight_phoenix_setup(obj: GameObject, state: GameState) -> list[Intercept
         # Complex effect - placeholder
         return []
     return [make_death_trigger(obj, death_effect)]
-
-
-def incinerator_of_guilty_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever deals combat damage to player: may collect evidence X to deal X damage"""
-    def combat_damage_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Would need collect evidence system
-    return [make_damage_trigger(obj, combat_damage_effect, combat_only=True)]
 
 
 # --- ADDITIONAL GREEN CREATURES ---
@@ -3219,48 +2808,23 @@ def assassins_trophy_resolve(targets: list, state: GameState) -> list[Event]:
     return []
 
 
-def _handle_no_more_lies_target(choice, selected: list, state: GameState) -> list[Event]:
-    """Handle No More Lies target selection - counter unless controller pays {3}."""
-    if not selected:
-        return []
-    target_id = selected[0]
-    # For now, just counter the spell (simplified - no pay 3 choice)
-    return [Event(
-        type=EventType.COUNTER,
-        payload={'spell_id': target_id, 'exile': True},
-        source=choice.source_id
-    )]
-
-
 def no_more_lies_resolve(targets: list, state: GameState) -> list[Event]:
     """
     No More Lies: Counter target spell unless its controller pays {3}.
     If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+    The target was chosen as No More Lies was cast and is checked as it
+    resolves (``legal_target_ids``): a spell no longer on the stack is not
+    countered, and nothing is asked. Its controller is asked to pay ("pay
+    {3}?" is not a target).
     """
-    spell_id, caster_id = _get_spell_and_caster(state, "No More Lies")
-
-    # Find all spells on the stack (except this one)
-    stack_zone = state.zones.get('stack')
-    legal_targets = []
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            if obj_id != spell_id:
-                legal_targets.append(obj_id)
-
-    if not legal_targets:
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
         return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=legal_targets,
-        prompt="No More Lies: Choose a spell to counter (unless controller pays {3})"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _handle_no_more_lies_target
-
-    return []
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell.id,
+                               mana_cost="{3}", exile=True)
 
 
 def _handle_make_your_move_target(choice, selected: list, state: GameState) -> list[Event]:
@@ -3364,67 +2928,25 @@ def not_on_my_watch_resolve(targets: list, state: GameState) -> list[Event]:
     return []
 
 
-def _handle_lightning_helix_target(choice, selected: list, state: GameState) -> list[Event]:
-    """Handle Lightning Helix target selection - deal 3 damage and gain 3 life."""
-    if not selected:
-        return []
-    target_id = selected[0]
-    events = []
-
-    # Deal damage
-    if target_id in state.players:
-        events.append(Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        ))
-    else:
-        target = state.objects.get(target_id)
-        if target and target.zone == ZoneType.BATTLEFIELD:
-            events.append(Event(
-                type=EventType.DAMAGE,
-                payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-                source=choice.source_id
-            ))
-
-    # Gain 3 life (caster gains life)
-    events.append(Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': choice.player, 'amount': 3},
-        source=choice.source_id
-    ))
-
-    return events
-
-
 def lightning_helix_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Lightning Helix: Lightning Helix deals 3 damage to any target and you gain 3 life.
+
+    The target was chosen as it was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing, so no life
+    is gained (CR 608.2b).
     """
-    spell_id, caster_id = _get_spell_and_caster(state, "Lightning Helix")
-
-    # Find all valid targets (creatures, planeswalkers, players)
-    legal_targets = list(state.players.keys())
-    for obj_id, obj in state.objects.items():
-        if obj.zone == ZoneType.BATTLEFIELD:
-            if (CardType.CREATURE in obj.characteristics.types or
-                CardType.PLANESWALKER in obj.characteristics.types):
-                legal_targets.append(obj_id)
-
-    if not legal_targets:
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    if spell is None or not ids:
         return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=legal_targets,
-        prompt="Lightning Helix: Choose a target to deal 3 damage (and gain 3 life)"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _handle_lightning_helix_target
-
-    return []
+    return [
+        Event(type=EventType.DAMAGE,
+              payload={'target': ids[0], 'amount': 3, 'source': spell.id, 'is_combat': False},
+              source=spell.id, controller=spell.controller),
+        Event(type=EventType.LIFE_CHANGE, payload={'player': spell.controller, 'amount': 3},
+              source=spell.id, controller=spell.controller),
+    ]
 
 
 def _handle_out_cold_targets(choice, selected: list, state: GameState) -> list[Event]:
@@ -4400,11 +3922,16 @@ def extract_a_confession_resolve(targets: list, state: GameState) -> list[Event]
 
 def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     """
-    Deadly Cover-Up: Destroy all creatures.
-    (Collect-evidence rider — exile-then-search-three-zones — is engine-gap.)
+    Deadly Cover-Up: destroy all creatures. If evidence was collected as it
+    was cast (its own cast, src/engine/priority.py), its caster then exiles a
+    card from an opponent's graveyard, then chooses any number of the cards
+    with that name in its owner's graveyard, hand and library (a bot: all of
+    them) and exiles them; that player shuffles, then draws a card for each
+    card exiled from their hand.
     """
-    spell_id, _caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
 
+    spell_id, caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
     events: list[Event] = []
     for oid, obj in state.objects.items():
         if (obj.zone == ZoneType.BATTLEFIELD
@@ -4414,25 +3941,55 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
                 payload={'object_id': oid},
                 source=spell_id,
             ))
-    return events
+    spell = state.objects.get(spell_id)
+    if spell is None or not getattr(spell.state, 'evidence_collected', False):
+        return events
+    for event in events:  # the creatures die first; then the exile
+        state._game.emit(event)
+
+    theirs = [state.objects[oid] for pid in state.players if pid != caster_id
+              for oid in state.zones[f"graveyard_{pid}"].objects if oid in state.objects]
+    if not theirs:
+        return []
+
+    def exile_by_name(choice, selected, st: GameState) -> list[Event]:
+        first = st.objects.get(selected[0]) if selected else None
+        if first is None or first.zone != ZoneType.GRAVEYARD:
+            return []
+        st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                            payload={'object_id': first.id, 'from_zone_type': first.zone,
+                                     'to_zone_type': ZoneType.EXILE},
+                            source=spell_id))
+        return exile_cards_named(st, chooser=caster_id, player=first.owner, name=first.name,
+                                 source_id=spell_id, label="Deadly Cover-Up")
+
+    def copies(card) -> int:
+        return sum(1 for oid in state.zones[f"hand_{card.owner}"].objects + state.zones[f"library_{card.owner}"].objects
+                   if state.objects[oid].name == card.name)
+    best = max(theirs, key=copies)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster_id,
+        prompt="Deadly Cover-Up: exile a card from an opponent's graveyard",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in theirs],
+        source_id=spell_id, handler=exile_by_name, heuristic_pick=[best.id],
+    )
 
 
 def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     """
-    Analyze the Pollen: Search your library for a basic land card; reveal,
-    put into hand, then shuffle.
-    (Collect-evidence rider that swaps the search filter to creature-or-land
-    is engine-gap; we always run the basic-land mode.)
+    Analyze the Pollen: search your library for a basic land card, or, if
+    evidence was collected as it was cast (its own cast, src/engine/priority.py), a
+    creature or land card; reveal it, put it into your hand, then shuffle.
     """
     spell_id, caster_id = _get_spell_and_caster(state, "Analyze the Pollen")
+    spell = state.objects.get(spell_id)
+    if spell is not None and getattr(spell.state, 'evidence_collected', False):
+        search = {'filter': 'creature_or_land'}
+    else:
+        search = {'card_type': CardType.LAND, 'basic_only': True}
     return [Event(
         type=EventType.SEARCH_LIBRARY,
-        payload={
-            'player': caster_id,
-            'card_type': CardType.LAND,
-            'basic_only': True,
-            'destination': 'hand',
-        },
+        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
         source=spell_id,
     )]
 
@@ -4683,22 +4240,6 @@ def urgent_necropsy_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # ADDITIONAL SETUP FUNCTIONS (auto-generated wrap-up batch)
 # =============================================================================
-
-# --- Token-creation helpers used by the batch ---
-
-def _clue_event(controller: str, source_id: str) -> Event:
-    return Event(
-        type=EventType.OBJECT_CREATED,
-        payload={
-            'name': 'Clue',
-            'controller': controller,
-            'types': [CardType.ARTIFACT],
-            'subtypes': ['Clue'],
-            'colors': []
-        },
-        source=source_id
-    )
-
 
 # --- WHITE: Cases / Auras / Disguise creatures ---
 
@@ -6223,41 +5764,6 @@ def anzrag_the_quakemole_setup(obj: GameObject, state: GameState) -> list[Interc
     )]
 
 
-def aurelia_the_law_above_full_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever a player attacks with 3+: draw. With 5+: deal 3 to each opp + gain 3."""
-    def combat_filter(event: Event, state: GameState) -> bool:
-        return event.type == EventType.COMBAT_DECLARED
-
-    def combat_effect(event: Event, state: GameState) -> list[Event]:
-        attackers = event.payload.get('attackers', [])
-        n = len(attackers)
-        events = []
-        if n >= 3:
-            events.append(Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id))
-        if n >= 5:
-            for p_id in state.players.keys():
-                if p_id != obj.controller:
-                    events.append(Event(
-                        type=EventType.DAMAGE,
-                        payload={'source': obj.id, 'target': p_id, 'amount': 3, 'is_combat': False},
-                        source=obj.id
-                    ))
-            events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 3}, source=obj.id))
-        return events
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=combat_filter,
-        handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=combat_effect(e, s)),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=combat_effect,
-    )]
-
-
 def buried_in_the_garden_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Aura land: ETB exile target nonland opp permanent until leaves; tap-for-mana extra."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
@@ -6711,18 +6217,6 @@ def lumbering_laundry_setup(obj: GameObject, state: GameState) -> list[Intercept
 
 
 # --- LANDS ---
-
-def _surveil_land_setup_factory(amount: int = 1):
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def etb_effect(event: Event, state: GameState) -> list[Event]:
-            return [Event(
-                type=EventType.SURVEIL,
-                payload={'player': obj.controller, 'amount': amount},
-                source=obj.id
-            )]
-        return [make_etb_trigger(obj, etb_effect)]
-    return setup
-
 
 def branch_of_vituughazi_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Disguise land: turn face up adds two of one color, persistent until EOT."""
@@ -8669,7 +8163,7 @@ def _pick_your_poison_handle_sacrifice(choice, selected: list, state: GameState)
     permanent_id = selected[0]
     return [Event(
         type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': permanent_id, 'sacrificed': True},
+        payload={'object_id': permanent_id, 'reason': 'sacrifice'},
         source=choice.source_id
     )]
 
@@ -10077,5 +9571,3 @@ MURDERS_KARLOV_MANOR_CARDS = {
     "Tomik, Wielder of Law": TOMIK_WIELDER_OF_LAW,
     "Voja, Jaws of the Conclave": VOJA_JAWS_OF_THE_CONCLAVE,
 }
-
-print(f"Loaded {len(MURDERS_KARLOV_MANOR_CARDS)} Murders_at_Karlov_Manor cards")

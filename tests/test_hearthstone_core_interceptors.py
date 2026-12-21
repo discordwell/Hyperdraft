@@ -64,6 +64,7 @@ from src.cards.hearthstone.warrior import WARRIOR_CARDS
 from src.cards.hearthstone.tokens import ALL_TOKENS
 from src.cards.hearthstone.heroes import HEROES
 from src.cards.hearthstone.hero_powers import HERO_POWERS
+from src.engine.hearthstone_targets import playing, spec_of
 
 
 # =============================================================================
@@ -775,10 +776,14 @@ def _fire_spell(card: Any) -> tuple[list[Event], dict, Game, Any]:
 
     before = _snapshot_state(game.state)
     last_events: list[Event] = []
+    # A Choose One spell is cast with its first option named.
+    spec = spec_of(obj)
+    choice = 0 if spec and spec.options else None
     for tgt in candidates:
         snap = _snapshot_state(game.state)
         try:
-            events = card.spell_effect(obj, game.state, tgt) or []
+            with playing(game.state, obj.id, tgt, choice):
+                events = card.spell_effect(obj, game.state, tgt) or []
         except TypeError:
             # Some legacy spell_effects took nested [[id]] target shape.
             try:
@@ -854,6 +859,11 @@ def _fire_hero_power(card: Any) -> tuple[list[Event], dict, Game, Any]:
     )
     p1.hero_power_id = hp_obj.id
     before = _snapshot_state(game.state)
+    # A Hero Power that names a target is aimed at the wounded hero (a heal)
+    # or the enemy hero.
+    targets = []
+    if spec_of(hp_obj):
+        targets = [p1.hero_id if "restore" in (card.text or "").lower() else p2.hero_id]
 
     # Synthesise the activation event and let the registered interceptor
     # REACT with the effect.
@@ -864,7 +874,8 @@ def _fire_hero_power(card: Any) -> tuple[list[Event], dict, Game, Any]:
             payload={"hero_power_id": hp_obj.id, "controller": p1.id},
             source=hp_obj.id,
         )
-        game.pipeline.emit(evt)
+        with playing(game.state, hp_obj.id, targets):
+            game.pipeline.emit(evt)
     except Exception:
         pass
 

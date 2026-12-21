@@ -820,25 +820,6 @@ def cloudbound_moogle_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_etb_trigger(obj, etb_effect)]
 
 
-def dwarven_castle_guard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Dwarven Castle Guard: Death -> create 1/1 Hero token."""
-    def death_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Hero',
-                'power': 1,
-                'toughness': 1,
-                'types': [CardType.CREATURE],
-                'subtypes': ['Hero'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-    return [make_death_trigger(obj, death_effect)]
-
-
 def delivery_moogle_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Delivery Moogle: ETB -> search for artifact (placeholder)."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
@@ -865,256 +846,7 @@ def minwu_white_mage_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [make_life_gain_trigger(obj, life_gain_effect)]
 
 
-def weapons_vendor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Weapons Vendor: ETB -> draw a card."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.DRAW,
-            payload={'player': obj.controller, 'amount': 1},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def zack_fair_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zack Fair: ETB -> enters with +1/+1 counter."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-# --- BLUE CARDS ---
-
-def dragoons_wyvern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Dragoon's Wyvern: ETB -> create 1/1 Hero token."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Hero',
-                'power': 1,
-                'toughness': 1,
-                'types': [CardType.CREATURE],
-                'subtypes': ['Hero'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def edgar_king_of_figaro_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Edgar: ETB -> draw card for each artifact."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        artifact_count = sum(1 for o in state.objects.values()
-                           if o.controller == obj.controller and
-                           CardType.ARTIFACT in o.characteristics.types and
-                           o.zone == ZoneType.BATTLEFIELD)
-        if artifact_count > 0:
-            return [Event(
-                type=EventType.DRAW,
-                payload={'player': obj.controller, 'amount': artifact_count},
-                source=obj.id
-            )]
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def ice_flan_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ice Flan: ETB -> tap and stun target creature."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Note: Targeting not implemented, would select target
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def rook_turret_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Rook Turret: Artifact ETB -> draw and discard."""
-    def artifact_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        entering_id = event.payload.get('object_id')
-        entering = state.objects.get(entering_id)
-        if not entering or entering.id == source.id:
-            return False
-        return (entering.controller == source.controller and
-                CardType.ARTIFACT in entering.characteristics.types)
-
-    def artifact_etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id),
-            Event(type=EventType.DISCARD, payload={'player': obj.controller, 'amount': 1}, source=obj.id)
-        ]
-
-    return [make_etb_trigger(obj, artifact_etb_effect, artifact_etb_filter)]
-
-
-def valkyrie_aerial_unit_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Valkyrie: ETB -> surveil 2 (simplified: mill 2 cards)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.MILL,
-            payload={'player': obj.controller, 'amount': 2},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- BLACK CARDS ---
-
-def al_bhed_salvagers_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Al Bhed Salvagers: Creature/artifact dies -> opponent loses 1, you gain 1."""
-    def death_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.GRAVEYARD:
-            return False
-        dying_id = event.payload.get('object_id')
-        dying = state.objects.get(dying_id)
-        if not dying:
-            return False
-        return (dying.controller == source.controller and
-                (CardType.CREATURE in dying.characteristics.types or
-                 CardType.ARTIFACT in dying.characteristics.types))
-
-    def death_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for opp in all_opponents(obj, state):
-            events.append(Event(
-                type=EventType.LIFE_CHANGE,
-                payload={'player': opp, 'amount': -1},
-                source=obj.id
-            ))
-        events.append(Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': obj.controller, 'amount': 1},
-            source=obj.id
-        ))
-        return events
-
-    return [make_death_trigger(obj, death_effect, death_filter)]
-
-
-def dark_confidant_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Dark Confidant: Upkeep -> reveal top card, draw it, lose life = MV."""
-    def upkeep_effect(event: Event, state: GameState) -> list[Event]:
-        # Simplified: draw 1 card, lose 2 life (average mana value)
-        return [
-            Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id),
-            Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': -2}, source=obj.id)
-        ]
-    return [make_upkeep_trigger(obj, upkeep_effect)]
-
-
-def hecteyes_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Hecteyes: ETB -> each opponent discards a card."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for opp in all_opponents(obj, state):
-            events.append(Event(
-                type=EventType.DISCARD,
-                payload={'player': opp, 'amount': 1},
-                source=obj.id
-            ))
-        return events
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def malboro_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Malboro: ETB -> opponent discards, loses 2 life, mills 3."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for opp in all_opponents(obj, state):
-            events.append(Event(type=EventType.DISCARD, payload={'player': opp, 'amount': 1}, source=obj.id))
-            events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': opp, 'amount': -2}, source=obj.id))
-            events.append(Event(type=EventType.MILL, payload={'player': opp, 'amount': 3}, source=obj.id))
-        return events
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def namazu_trader_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Namazu Trader: ETB -> lose 1 life, create Treasure token."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': -1}, source=obj.id),
-            Event(type=EventType.CREATE_TOKEN, payload={
-                'controller': obj.controller,
-                'name': 'Treasure',
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Treasure'],
-                'colors': []
-            }, source=obj.id)
-        ]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def shinra_reinforcements_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Shinra Reinforcements: ETB -> mill 3, gain 3 life."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.MILL, payload={'player': obj.controller, 'amount': 3}, source=obj.id),
-            Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 3}, source=obj.id)
-        ]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def undercity_dire_rat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Undercity Dire Rat: Death -> create Treasure token."""
-    def death_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Treasure',
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Treasure'],
-                'colors': []
-            },
-            source=obj.id
-        )]
-    return [make_death_trigger(obj, death_effect)]
-
-
-def zodiark_umbral_god_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zodiark: ETB -> each player sacrifices half their non-God creatures; creature sac -> +1/+1."""
-    interceptors = []
-
-    # ETB effect (simplified - full sacrifice logic complex)
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Sacrifice logic would need targeting system
-    interceptors.append(make_etb_trigger(obj, etb_effect))
-
-    # Sacrifice trigger - when creature sacrificed, +1/+1 counter
-    def sac_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('cause') != 'sacrifice':
-            return False
-        dying_id = event.payload.get('object_id')
-        dying = state.objects.get(dying_id)
-        if not dying or dying.id == source.id:
-            return False
-        return CardType.CREATURE in dying.characteristics.types
-
-    def sac_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id
-        )]
-
-    interceptors.append(make_death_trigger(obj, sac_effect, sac_filter))
-    return interceptors
-
 
 def sephiroth_planets_heir_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Sephiroth: ETB -> creatures opponents control get -2/-2; creature dies -> +1/+1."""
@@ -1163,45 +895,6 @@ def sephiroth_planets_heir_setup(obj: GameObject, state: GameState) -> list[Inte
 
 # --- RED CARDS ---
 
-def barret_wallace_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Barret: Attack -> deal damage equal to equipped creatures."""
-    def attack_effect(event: Event, state: GameState) -> list[Event]:
-        equipped_count = sum(1 for o in state.objects.values()
-                           if o.controller == obj.controller and
-                           CardType.CREATURE in o.characteristics.types and
-                           o.zone == ZoneType.BATTLEFIELD and
-                           hasattr(o.state, 'attached_equipment') and o.state.attached_equipment)
-        if equipped_count > 0:
-            defending = event.payload.get('defending_player')
-            if defending:
-                return [Event(
-                    type=EventType.DAMAGE,
-                    payload={'target': defending, 'amount': equipped_count, 'source': obj.id, 'is_combat': False},
-                    source=obj.id
-                )]
-        return []
-    return [make_attack_trigger(obj, attack_effect)]
-
-
-def mysidian_elder_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Mysidian Elder: ETB -> create 0/1 Wizard token with spell damage trigger."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Wizard',
-                'power': 0,
-                'toughness': 1,
-                'types': [CardType.CREATURE],
-                'subtypes': ['Wizard'],
-                'colors': [Color.BLACK]
-            },
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 def prompto_argentum_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Prompto: Cast noncreature spell (4+ mana) -> create Treasure."""
     def spell_filter(event: Event, state: GameState, source: GameObject) -> bool:
@@ -1229,91 +922,7 @@ def prompto_argentum_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [make_spell_cast_trigger(obj, spell_effect, filter_fn=spell_filter)]
 
 
-def queen_brahne_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Queen Brahne: Attack -> create 0/1 Wizard token."""
-    def attack_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Wizard',
-                'power': 0,
-                'toughness': 1,
-                'types': [CardType.CREATURE],
-                'subtypes': ['Wizard'],
-                'colors': [Color.BLACK]
-            },
-            source=obj.id
-        )]
-    return [make_attack_trigger(obj, attack_effect)]
-
-
-def sabotender_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sabotender: Landfall -> deal 1 damage to each opponent."""
-    def landfall_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        entering_id = event.payload.get('object_id')
-        entering = state.objects.get(entering_id)
-        if not entering:
-            return False
-        return (entering.controller == source.controller and
-                CardType.LAND in entering.characteristics.types)
-
-    def landfall_effect(event: Event, state: GameState) -> list[Event]:
-        events = []
-        for opp in all_opponents(obj, state):
-            events.append(Event(
-                type=EventType.DAMAGE,
-                payload={'target': opp, 'amount': 1, 'source': obj.id, 'is_combat': False},
-                source=obj.id
-            ))
-        return events
-
-    return [make_etb_trigger(obj, landfall_effect, landfall_filter)]
-
-
-def sandworm_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sandworm: ETB -> destroy target land (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Would need targeting system
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- GREEN CARDS ---
-
-def balamb_trexaur_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Balamb T-Rexaur: ETB -> gain 3 life."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': obj.controller, 'amount': 3},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def bartz_and_boko_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Bartz: ETB -> each Bird deals damage equal to its power to target creature."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Simplified - would need targeting
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def coliseum_behemoth_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Coliseum Behemoth: ETB -> destroy artifact/enchantment OR draw a card."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # Simplified: just draw a card (modal choice not implemented)
-        return [Event(
-            type=EventType.DRAW,
-            payload={'player': obj.controller, 'amount': 1},
-            source=obj.id
-        )]
-    return [make_etb_trigger(obj, etb_effect)]
-
 
 def jumbo_cactuar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Jumbo Cactuar: Attack -> gets +9999/+0 until end of turn."""
@@ -1324,37 +933,6 @@ def jumbo_cactuar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             source=obj.id
         )]
     return [make_attack_trigger(obj, attack_effect)]
-
-
-def loporrit_scout_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Loporrit Scout: Creature ETB -> +1/+1 until end of turn."""
-    def creature_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        entering_id = event.payload.get('object_id')
-        entering = state.objects.get(entering_id)
-        if not entering or entering.id == source.id:
-            return False
-        return (entering.controller == source.controller and
-                CardType.CREATURE in entering.characteristics.types)
-
-    def creature_etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': obj.id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'end_of_turn'},
-            source=obj.id
-        )]
-
-    return [make_etb_trigger(obj, creature_etb_effect, creature_etb_filter)]
-
-
-def sazh_katzroy_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sazh: ETB -> search for Bird/land (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Library search not implemented
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 def sazhs_chocobo_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1532,21 +1110,6 @@ def golbez_crystal_collector_setup(obj: GameObject, state: GameState) -> list[In
         )]
 
     return [make_etb_trigger(obj, artifact_etb_effect, artifact_etb_filter)]
-
-
-def hope_estheim_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Hope: End step -> opponents mill X (X = life gained this turn)."""
-    # Would need life gained tracking per turn
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Life tracking not implemented
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
-def ignis_scientia_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ignis: ETB -> look at top 6, may put land onto battlefield tapped."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Library manipulation not implemented
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 def jenova_ancient_calamity_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1872,20 +1435,6 @@ def vivi_ornitier_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     return [make_spell_cast_trigger(obj, spell_effect, filter_fn=spell_filter)]
 
 
-def yuna_hope_of_spira_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Yuna: End step -> return enchantment from graveyard (placeholder)."""
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Graveyard return would need targeting
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
-def zidane_tantalus_thief_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zidane: ETB -> gain control of creature until EOT (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Control change would need targeting
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- ARTIFACT CARDS ---
 
 def instant_ramen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1896,13 +1445,6 @@ def instant_ramen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             payload={'player': obj.controller, 'amount': 1},
             source=obj.id
         )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def lion_heart_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Lion Heart: ETB -> deal 2 damage to any target (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Targeting not implemented
     return [make_etb_trigger(obj, etb_effect)]
 
 
@@ -1990,14 +1532,6 @@ def rosa_resolute_white_mage_setup(obj: GameObject, state: GameState) -> list[In
 
 
 # --- ADDITIONAL WHITE CARD INTERCEPTORS ---
-
-def ashe_princess_of_dalmasca_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ashe: Attack -> look at top 5, may reveal artifact."""
-    def attack_effect(event: Event, state: GameState) -> list[Event]:
-        # Would need library manipulation - placeholder
-        return []
-    return [make_attack_trigger(obj, attack_effect)]
-
 
 def graha_tia_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """G'raha Tia: Creature/artifact dies -> draw a card (once per turn)."""
@@ -2244,14 +1778,6 @@ def vaan_street_thief_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_damage_trigger(obj, damage_effect, combat_only=True, filter_fn=damage_filter)]
 
 
-def zell_dincht_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zell: End step -> return a land to hand."""
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        # Would need targeting for land bounce
-        return []
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
 def chocobo_racetrack_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Chocobo Racetrack: Landfall -> create 2/2 Bird token."""
     def landfall_filter(event: Event, state: GameState, source: GameObject) -> bool:
@@ -2445,19 +1971,6 @@ def omega_heartless_evolution_setup(obj: GameObject, state: GameState) -> list[I
             ))
         return events
     return [make_etb_trigger(obj, etb_effect)]
-
-
-def sin_spiras_punishment_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sin: ETB/Attack -> exile permanent from graveyard, create copy token."""
-    interceptors = []
-
-    def trigger_effect(event: Event, state: GameState) -> list[Event]:
-        # Would need graveyard targeting - placeholder
-        return []
-
-    interceptors.append(make_etb_trigger(obj, trigger_effect))
-    interceptors.append(make_attack_trigger(obj, trigger_effect))
-    return interceptors
 
 
 def squall_seed_mercenary_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3910,12 +3423,6 @@ def the_darkness_crystal_ff_setup(obj: GameObject, state: GameState) -> list[Int
         return True
 
     return [make_dies_to_exile_replacer(obj, target_filter=opponent_nontoken_creature)]
-
-
-def demon_wall_ff_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Demon Wall: defender + can attack if has counter (stub)."""
-    # engine gap: 'can attack as though without defender' conditional not modular
-    return []
 
 
 def fang_fearless_lcie_ff_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -6696,6 +6203,31 @@ THE_DARKNESS_CRYSTAL = make_artifact(
     setup_interceptors=the_darkness_crystal_ff_setup,
 )
 
+def demon_wall_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """With a counter on it, defender no longer stops it attacking; {5}{B}:
+    two +1/+1 counters on it."""
+    from src.engine.activated import register_activated_ability
+
+    def own_abilities(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.QUERY_ABILITIES and event.payload.get('object_id') == obj.id
+                and any(n > 0 for n in obj.state.counters.values()))
+
+    def without_defender(event: Event, st: GameState) -> InterceptorResult:
+        new_event = event.copy()
+        new_event.payload['granted'] = [k for k in new_event.payload.get('granted', [])
+                                        if str(k).lower() != 'defender']
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new_event)
+
+    def grow(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 2}, source=o.id)]
+
+    register_activated_ability(obj, cost="{5}{B}", effect_fn=grow,
+                               description="{5}{B}: Put two +1/+1 counters on this creature.")
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.QUERY,
+                        filter=own_abilities, handler=without_defender, duration='while_on_battlefield')]
+
+
 DEMON_WALL = make_artifact_creature(
     name="Demon Wall",
     power=3, toughness=3,
@@ -6703,7 +6235,7 @@ DEMON_WALL = make_artifact_creature(
     colors={Color.BLACK},
     subtypes={"Demon", "Wall"},
     text="Defender\nMenace (This creature can't be blocked except by two or more creatures.)\nAs long as this creature has a counter on it, it can attack as though it didn't have defender.\n{5}{B}: Put two +1/+1 counters on this creature.",
-    setup_interceptors=demon_wall_ff_setup,
+    setup_interceptors=demon_wall_setup,
 )
 
 EVIL_REAWAKENED = make_sorcery(
@@ -9256,5 +8788,3 @@ FINAL_FANTASY_CARDS = {
     "Magitek Scythe": MAGITEK_SCYTHE,
     "Ultima Weapon": ULTIMA_WEAPON,
 }
-
-print(f"Loaded {len(FINAL_FANTASY_CARDS)} Final_Fantasy cards")

@@ -11,6 +11,7 @@ from ..types import (
     Interceptor, InterceptorPriority, InterceptorAction,
     GameState, ZoneType,
 )
+from ..queries import interceptor_is_live
 
 
 class EventPipeline:
@@ -148,28 +149,17 @@ class EventPipeline:
 
     def _get_interceptors(self, priority: InterceptorPriority) -> list[Interceptor]:
         """
-        Get interceptors of a given priority, sorted by timestamp.
+        Get the live interceptors of a given priority, sorted by timestamp.
 
-        Important: Most interceptors are intended to apply only while their source
-        object is on the battlefield. However, we register interceptors when a card
-        object is created (e.g. when building libraries), so we must gate those
-        interceptors here rather than relying on every card file's filter_fn to
-        check zones.
+        Interceptors are registered when a card object is created, in every zone
+        (e.g. when building libraries), so they are gated here by
+        ``interceptor_is_live`` rather than by every card file's filter_fn.
         """
-
-        def is_active(interceptor: Interceptor) -> bool:
-            duration = getattr(interceptor, 'duration', None) or 'while_on_battlefield'
-            if duration != 'while_on_battlefield':
-                return True
-
-            source_obj = self.state.objects.get(interceptor.source)
-            return bool(source_obj and source_obj.zone == ZoneType.BATTLEFIELD)
-
         return sorted(
             [
                 i
                 for i in self.state.interceptors.values()
-                if i.priority == priority and is_active(i)
+                if i.priority == priority and interceptor_is_live(i, self.state)
             ],
             key=lambda i: i.timestamp,
         )
@@ -194,8 +184,42 @@ class EventPipeline:
 
         return event
 
+    # OBJECT_DESTROYED reasons that put a permanent into the graveyard without
+    # destroying it, so indestructible does not stop them: toughness 0 or
+    # less (CR 704.5f), no loyalty (CR 704.5i), the legend rule (CR 704.5j)
+    # and a sacrifice (CR 701.17). "lethal_damage" is destruction (CR 704.5g),
+    # but the priority loop's check already leaves an indestructible creature
+    # alone, and the other check that sends it in Magic,
+    # ``Game.check_state_based_actions``, repeats until a pass emits nothing:
+    # refusing the move there would repeat it forever, so it still moves.
+    _NOT_DESTRUCTION = frozenset({"zero_toughness", "zero_loyalty", "legend_rule", "sacrifice", "lethal_damage"})
+
+    def _indestructible_survives(self, event: Event) -> bool:
+        """Whether ``event`` would destroy an indestructible permanent in a
+        Magic game, which it cannot (CR 702.12b)."""
+        if self.state.game_mode != "mtg" or event.type != EventType.OBJECT_DESTROYED:
+            return False
+        if event.payload.get("reason") in self._NOT_DESTRUCTION:
+            return False
+        from ..queries import has_ability
+        obj = self.state.objects.get(event.payload.get("object_id"))
+        return obj is not None and obj.zone == ZoneType.BATTLEFIELD and has_ability(obj, "indestructible", self.state)
+
     def _run_prevent_phase(self, event: Event) -> tuple[bool, list[Event]]:
-        """Run all PREVENT interceptors. Returns (prevented, side_effect_events)."""
+        """Run all PREVENT interceptors. Returns (prevented, side_effect_events).
+
+        In a Magic game an indestructible permanent is not destroyed: the
+        event is prevented before any interceptor runs, so it never resolves
+        and nothing hears it die.
+
+        Damage marked ``cant_be_prevented`` ("Damage can't be prevented.")
+        runs no PREVENT interceptor, so none prevents it, uses a charge or
+        makes a side effect.
+        """
+        if self._indestructible_survives(event):
+            return True, []
+        if event.type == EventType.DAMAGE and event.payload.get("cant_be_prevented"):
+            return False, []
         for interceptor in self._get_interceptors(InterceptorPriority.PREVENT):
             if not interceptor.filter(event, self.state):
                 continue
@@ -298,8 +322,6 @@ class EventPipeline:
         ordered APNAP and effects produced by each trigger are emitted into
         the pipeline's event queue so they process before the next event.
         """
-        from ..stack import process_pending_triggers as _process
-
         # Recursion guard for the (rare) case where a trigger keeps queueing
         # itself. 64 is plenty for any sensible card and prevents stack
         # overflow.

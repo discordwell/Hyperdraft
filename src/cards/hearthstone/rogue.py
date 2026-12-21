@@ -1,5 +1,5 @@
 """Hearthstone Rogue Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 import re
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
@@ -9,6 +9,7 @@ from src.cards.interceptor_helpers import (
 
 # Re-import from classic.py
 from src.cards.hearthstone.classic import BACKSTAB, SPRINT
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, combo, declare, target_in_play
 
 
 # ============================================================================
@@ -50,75 +51,24 @@ SINISTER_STRIKE = make_spell(
 )
 
 # SAP - 2 mana spell, Return an enemy minion to hand
-def _sap_resolve(obj, state, target_id):
-    """Bounce the chosen enemy minion back to its owner's hand."""
-    if not target_id or target_id not in state.objects:
+def sap_effect(obj, state, targets):
+    """Return the enemy minion the move names to its owner's hand."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.RETURN_TO_HAND,
-        payload={'object_id': target_id},
+        payload={'object_id': target.id},
         source=obj.id
     )]
 
 
-def sap_effect(obj, state, targets):
-    """Return an enemy minion to hand.
-
-    PendingChoice: the controlling player chooses which enemy minion to
-    bounce. AI preserves the highest-attack auto-pick via ``heuristic_pick``.
-    Humans get a real call (e.g. bounce the buffed minion vs the threat).
-    """
-    enemies = get_enemy_minions(obj, state)
-    enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    # Legacy explicit-target path (e.g. battlecry click targeting in tests).
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _sap_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(enemy_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _sap_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to return to its owner\'s hand.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-SAP = make_spell(
+SAP = declare(make_spell(
     name="Sap",
     mana_cost="{2}",
     text="Return an enemy minion to its owner's hand.",
     spell_effect=sap_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 # SHIV - 2 mana spell, Deal 1 damage, draw a card
 def shiv_effect(obj, state, targets):
@@ -126,7 +76,7 @@ def shiv_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -172,74 +122,24 @@ FAN_OF_KNIVES = make_spell(
 )
 
 # ASSASSINATE - 5 mana spell, Destroy an enemy minion
-def _assassinate_resolve(obj, state, target_id):
-    """Kill the chosen enemy minion outright."""
-    if not target_id or target_id not in state.objects:
+def assassinate_effect(obj, state, targets):
+    """Destroy the enemy minion the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id, 'reason': 'assassinate'},
+        payload={'object_id': target.id, 'reason': 'assassinate'},
         source=obj.id
     )]
 
 
-def assassinate_effect(obj, state, targets):
-    """Destroy an enemy minion.
-
-    PendingChoice: the caster picks the kill target. AI preserves the
-    highest-attack auto-pick via ``heuristic_pick``. Humans can sequence
-    around taunts, deathrattles, and untargetable threats.
-    """
-    enemies = get_enemy_minions(obj, state)
-    enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _assassinate_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(enemy_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _assassinate_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to destroy.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-ASSASSINATE = make_spell(
+ASSASSINATE = declare(make_spell(
     name="Assassinate",
     mana_cost="{5}",
     text="Destroy an enemy minion.",
     spell_effect=assassinate_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 # ASSASSINS_BLADE - 3/4 weapon, cost 5
 ASSASSINS_BLADE = make_weapon(
@@ -281,27 +181,25 @@ VANISH = make_spell(
 
 # COLD_BLOOD - 1 mana spell, Give +2 Attack. Combo: +4 instead
 def cold_blood_effect(obj, state, targets):
-    """Give a minion +2 Attack. Combo: +4 Attack instead"""
+    """Give the minion the move names +2 Attack. Combo: +4 Attack instead"""
     player = state.players.get(obj.controller)
     combo = player and player.cards_played_this_turn > 0
     bonus = 4 if combo else 2
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={'object_id': target.id, 'power_mod': bonus, 'toughness_mod': 0, 'duration': 'permanent'},
+        source=obj.id
+    )]
 
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if friendly:
-        target = random.choice(friendly)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': target, 'power_mod': bonus, 'toughness_mod': 0, 'duration': 'permanent'},
-            source=obj.id
-        )]
-    return []
-
-COLD_BLOOD = make_spell(
+COLD_BLOOD = declare(make_spell(
     name="Cold Blood",
     mana_cost="{1}",
     text="Give a minion +2 Attack. Combo: +4 Attack instead.",
     spell_effect=cold_blood_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 # CONCEAL - 1 mana spell, Give all friendly minions Stealth until your next turn
 def conceal_effect(obj, state, targets):
@@ -357,166 +255,48 @@ CONCEAL = make_spell(
 )
 
 # BETRAYAL - 2 mana spell, Enemy minion deals its damage to the minions next to it
-def _betrayal_resolve(obj, state, target_id):
-    """Splash the chosen enemy minion's attack onto its neighbours."""
+def betrayal_effect(obj, state, targets):
+    """The enemy minion the move names deals its damage to the minions next to it."""
     from src.cards.interceptor_helpers import get_adjacent_enemy_minions
-    if not target_id or target_id not in state.objects:
+    target = target_in_play(targets, state)
+    if target is None:
         return []
-    target = state.objects.get(target_id)
-    if not target:
-        return []
-    adjacent = get_adjacent_enemy_minions(target_id, state)
     damage = target.characteristics.power or 0
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': adj_id, 'amount': damage, 'source': target_id},
+        payload={'target': adj_id, 'amount': damage, 'source': target.id},
         source=obj.id
-    ) for adj_id in adjacent]
+    ) for adj_id in get_adjacent_enemy_minions(target.id, state)]
 
 
-def betrayal_effect(obj, state, targets):
-    """An enemy minion deals its damage to the minions next to it.
-
-    PendingChoice: caster picks the enemy whose neighbours take the splash.
-    AI preserves the highest-attack pick (the most painful neighbour swing)
-    via ``heuristic_pick``.
-    """
-    enemy_minions = get_enemy_minions(obj, state)
-    enemy_objs = [state.objects[mid] for mid in enemy_minions if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _betrayal_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(enemy_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _betrayal_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to lash out at its neighbours.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-BETRAYAL = make_spell(
+BETRAYAL = declare(make_spell(
     name="Betrayal",
     mana_cost="{2}",
     text="An enemy minion deals its damage to the minions next to it.",
     spell_effect=betrayal_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 # EVISCERATE - 2 mana spell, Deal 2 damage. Combo: 4 damage
-def _eviscerate_resolve(obj, state, target_id, damage):
-    """Deal the eviscerate damage to the chosen character."""
-    if not target_id or target_id not in state.objects:
+def eviscerate_effect(obj, state, targets):
+    """Deal 2 damage to the character the move names. Combo: Deal 4 damage instead."""
+    player = state.players.get(obj.controller)
+    combo = player and player.cards_played_this_turn > 0
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': damage, 'source': obj.id, 'from_spell': True},
+        payload={'target': target.id, 'amount': 4 if combo else 2, 'source': obj.id, 'from_spell': True},
         source=obj.id
     )]
 
 
-def eviscerate_effect(obj, state, targets):
-    """Deal 2 damage. Combo: Deal 4 damage instead.
-
-    PendingChoice: caster picks the damage target. Options include enemy
-    minions plus the enemy hero (face). AI keeps the prior preference —
-    minions first, hero as fallback — by ``heuristic_pick`` ranking.
-    """
-    player = state.players.get(obj.controller)
-    combo = player and player.cards_played_this_turn > 0
-    damage = 4 if combo else 2
-
-    # Explicit target path (e.g. frontend pre-resolves the click).
-    if targets:
-        explicit = targets[0] if isinstance(targets, list) else targets
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        return _eviscerate_resolve(obj, state, explicit, damage)
-
-    enemies = get_enemy_targets(obj, state)
-    enemy_minion_ids = set(get_enemy_minions(obj, state))
-    if not enemies:
-        return []
-
-    options = []
-    for eid in enemies:
-        ent = state.objects.get(eid)
-        if ent is None:
-            continue
-        label = getattr(ent.card_def, 'name', None) or ent.name
-        if eid in enemy_minion_ids:
-            desc = f"{ent.characteristics.power}/{ent.characteristics.toughness}"
-        else:
-            desc = "Hero"
-        options.append({'id': eid, 'label': label, 'description': desc})
-    if not options:
-        return []
-
-    # Heuristic: prefer enemy minions over hero (legacy behavior), highest attack within.
-    minion_opts = [o for o in options if o['id'] in enemy_minion_ids]
-    if minion_opts:
-        best = max(
-            minion_opts,
-            key=lambda o: state.objects[o['id']].characteristics.power or 0,
-        )['id']
-    else:
-        best = options[0]['id']
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best
-        if isinstance(tid, dict):
-            tid = tid.get('id', best)
-        return _eviscerate_resolve(obj, st, tid, damage)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a character to eviscerate.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best],
-    )
-
-EVISCERATE = make_spell(
+EVISCERATE = declare(make_spell(
     name="Eviscerate",
     mana_cost="{2}",
     text="Deal 2 damage. Combo: Deal 4 damage instead.",
     spell_effect=eviscerate_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 # BLADE_FLURRY - 4 mana spell, Destroy weapon and deal its damage to all enemies
 def blade_flurry_effect(obj, state, targets):
@@ -599,33 +379,24 @@ PATIENT_ASSASSIN = make_minion(
 
 # SI7_AGENT - 3/3, cost 3, Combo: Deal 2 damage
 def si7_agent_battlecry(obj, state):
-    """Combo: Deal 2 damage"""
-    player = state.players.get(obj.controller)
-    if player and player.cards_played_this_turn > 0:
-        # Prefer enemy minions over hero for targeting
-        enemy_minions = get_enemy_minions(obj, state)
-        if enemy_minions:
-            target = random.choice(enemy_minions)
-        else:
-            enemies = get_enemy_targets(obj, state)
-            target = random.choice(enemies) if enemies else None
+    """Combo: Deal 2 damage to the character the move names (it names one only with Combo)."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': 2, 'source': obj.id},
+        source=obj.id
+    )]
 
-        if target:
-            return [Event(
-                type=EventType.DAMAGE,
-                payload={'target': target, 'amount': 2, 'source': obj.id},
-                source=obj.id
-            )]
-    return []
-
-SI7_AGENT = make_minion(
+SI7_AGENT = declare(make_minion(
     name="SI:7 Agent",
     mana_cost="{3}",
     attack=3,
     health=3,
     text="Combo: Deal 2 damage.",
     battlecry=si7_agent_battlecry
-)
+), PlaySpec(target=TargetSpec(heroes=True, when=combo)))
 
 # PERDITIONS_BLADE - 2/2 weapon, cost 3, Battlecry: Deal 1 damage. Combo: Deal 2 instead.
 def perditions_blade_setup(obj, state):
@@ -643,7 +414,7 @@ def perditions_blade_setup(obj, state):
         damage = 2 if combo else 1
         enemies = get_enemy_targets(obj, s)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(s).choice(enemies)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -682,7 +453,7 @@ def master_of_disguise_battlecry(obj, state):
     if not friendly:
         return []
 
-    target_id = random.choice(friendly)
+    target_id = _get_rng(state).choice(friendly)
     target = state.objects.get(target_id)
     if not target:
         return []
@@ -762,7 +533,7 @@ def kidnapper_battlecry(obj, state):
     if player and player.cards_played_this_turn > 0:
         enemies = get_enemy_minions(obj, state)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(state).choice(enemies)
             return [Event(
                 type=EventType.RETURN_TO_HAND,
                 payload={'object_id': target},
@@ -826,7 +597,7 @@ def shadowstep_effect(obj, state, targets):
         friendly = get_friendly_minions(obj, state, exclude_self=False)
         if not friendly:
             return []
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
     target = state.objects.get(target_id)
 
     events = [Event(

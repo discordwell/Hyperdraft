@@ -298,10 +298,10 @@ def test_void_matrix_discount_and_wraith_token():
     )
     game.pipeline.emit(etb)
 
-    # Verify p1 has a spell cost modifier of -1 sourced from the matrix
+    # Verify p1 has a spell discount of 1 sourced from the matrix
     mods = game.state.players[p1.id].cost_modifiers
     assert any(
-        m.get("source_id") == matrix.id and m.get("amount") == -1 and m.get("card_type") == "spell"
+        m.get("source") == matrix.id and m.get("amount") == 1 and m.get("card_type") == CardType.SPELL
         for m in mods
     ), f"Expected matrix spell discount in cost_modifiers, got {mods}"
 
@@ -349,7 +349,7 @@ def test_void_matrix_discount_and_wraith_token():
     )
     game.pipeline.emit(death)
     mods_after = game.state.players[p1.id].cost_modifiers
-    assert not any(m.get("source_id") == matrix.id for m in mods_after), \
+    assert not any(m.get("source") == matrix.id for m in mods_after), \
         "Matrix cost modifier should clear on death"
     print("  [ok] Void Matrix discounts spells + creates 1/3 Frost Wraith with taunt")
 
@@ -602,8 +602,8 @@ def test_whiteout_protocol_draws_on_already_frozen():
 def test_rift_conflagration_discounts_next_hero_power():
     """
     Rift Conflagration should damage enemies AND friendlies (asymmetrically),
-    then install a cost modifier reducing the caster's next hero power
-    this turn by 2 (floor 0).
+    then install a cost modifier making the caster's next hero power
+    this turn cost (0).
     """
     game, p1, p2 = _build_game()
     install_riftclash_modifiers(game)
@@ -625,7 +625,7 @@ def test_rift_conflagration_discounts_next_hero_power():
     # Cost modifier for hero_power should be installed on caster's player
     mods = game.state.players[p1.id].cost_modifiers
     assert any(
-        m.get("card_type") == "hero_power" and m.get("amount") == -2 and m.get("duration") == "this_turn"
+        m.get("card_type") == CardType.HERO_POWER and m.get("amount") == 99 and m.get("duration") == "this_turn"
         for m in mods
     ), f"Expected hero_power discount; got {mods}"
     print("  [ok] Rift Conflagration: asymmetric sweep + next-hero-power discount")

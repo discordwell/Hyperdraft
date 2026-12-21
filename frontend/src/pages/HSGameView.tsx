@@ -2,10 +2,14 @@
  * HSGameView Page
  *
  * Dedicated game view for Hearthstone-engine games (vanilla HS, Stormrift, etc).
- * Uses the useHSGame hook for HS-specific action types.
+ * The board plays the moves the useHSGame hook reads from the server's offers.
+ * Concede asks the layout's one question, and a conceded game ends on the kit's
+ * EndScreen, "You conceded" (the coordinator, 2026-12-15).
  */
 
-import { useEffect, useCallback, useState, useMemo } from 'react';
+import { useEffect, useCallback, useState, useMemo, useRef } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useHSGame } from '../hooks/useHSGame';
 import { useGameStore } from '../stores/gameStore';
@@ -17,8 +21,93 @@ import { matchAPI } from '../services/api';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
+import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
+import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { getMode } from '../components/brand/modes';
 import { DRAFT } from '../routes';
+
+/**
+ * Victory or Defeat, above everything: the header strip (z-30) and a pinned
+ * card panel (z-[60]). Focus stays on its two buttons; Escape leaves to the
+ * Draft page.
+ */
+function HSEndOverlay({
+  won,
+  rematchPending,
+  rematchError,
+  onRematch,
+  onLeave,
+}: {
+  won: boolean;
+  rematchPending: boolean;
+  rematchError: string | null;
+  onRematch: () => void;
+  onLeave: () => void;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onLeaveRef = useRef(onLeave);
+  onLeaveRef.current = onLeave;
+
+  useEffect(() => {
+    dialogRef.current?.querySelector('button')?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onLeaveRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Tab cycles between the overlay's buttons instead of reaching the board.
+  const keepFocusInside = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const buttons = Array.from(dialogRef.current.querySelectorAll('button'));
+    if (buttons.length === 0) return;
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.shiftKey
+      ? (at <= 0 ? buttons.length - 1 : at - 1)
+      : (at === buttons.length - 1 ? 0 : at + 1);
+    e.preventDefault();
+    buttons[next].focus();
+  };
+
+  const title = won ? 'Victory!' : 'Defeat';
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hs-end-title"
+        onKeyDown={keepFocusInside}
+        className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center"
+      >
+        <h2 id="hs-end-title" className="text-3xl font-bold mb-6 text-white">{title}</h2>
+        <div className="flex gap-3 justify-center">
+          <button
+            type="button"
+            onClick={onRematch}
+            disabled={rematchPending}
+            className="px-4 py-2 rounded-lg font-bold text-sm bg-yellow-600 text-white hover:bg-yellow-500 disabled:opacity-50"
+          >
+            Rematch
+          </button>
+          <button
+            type="button"
+            onClick={onLeave}
+            className="px-4 py-2 rounded-lg font-bold text-sm bg-gray-700 text-gray-200 hover:bg-gray-600"
+          >
+            Back to Draft
+          </button>
+        </div>
+        {rematchError && <p className="mt-4 text-sm text-red-300">{rematchError}</p>}
+      </div>
+    </div>
+  );
+}
 
 export function HSGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('hearthstone'), []);
@@ -32,16 +121,8 @@ export function HSGameView() {
     isConnected,
     myPlayer,
     isMyTurn,
-    canPlayCard,
-    canAttuneCard,
-    canAttack,
-    canUseHeroPower,
-    getAttackableTargets,
-    playCard,
-    attuneCard,
-    attack,
-    useHeroPower,
-    endTurn,
+    moves,
+    send,
     setError,
     error,
   } = useHSGame();
@@ -49,6 +130,9 @@ export function HSGameView() {
   const storeMatchId = useGameStore((state) => state.matchId);
   const storePlayerId = useGameStore((state) => state.playerId);
   const setGameState = useGameStore((state) => state.setGameState);
+  const setConnection = useGameStore((state) => state.setConnection);
+  const [rematchPending, setRematchPending] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
 
   const {
     pendingChoice,
@@ -91,18 +175,48 @@ export function HSGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  // Concede handler
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Are you sure you want to concede?')) return;
+  // A failed concede shows with the sidebar's errors.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
+  const [askingConcede, setAskingConcede] = useState(false);
 
+  const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
+
+  // A new match from the request this one was made from (`match_config`):
+  // the same variant, hero class, difficulty and decks, opened in place. A
+  // deck or class that request left to the server is dealt again at random.
+  // A state from before `match_config` replays the variant only. It rejects on
+  // a failure, which the kit's EndScreen shows; HSEndOverlay's Rematch catches it.
+  const startRematch = useCallback(async () => {
+    if (!gameState || !playerId) return;
+    const created = await matchAPI.create(gameState.match_config ?? {
+      mode: 'human_vs_bot',
+      game_mode: 'hearthstone',
+      variant: gameState.variant ?? undefined,
+      player_name: gameState.players[playerId]?.name,
+    });
+    await matchAPI.start(created.match_id);
+    const state = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL: the store's update would
+    // otherwise land first, and the URL guard above would see two match
+    // ids and leave for the Draft page.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(state);
+      navigate(`/game/${created.match_id}${getMode('hearthstone')?.gameViewSuffix ?? ''}`);
+    });
+  }, [gameState, playerId, setConnection, setGameState, navigate]);
+
+  const handleRematch = useCallback(async () => {
+    setRematchPending(true);
+    setRematchError(null);
     try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
+      await startRematch();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
+      setRematchError(err instanceof Error ? err.message : 'Could not start a rematch');
+    } finally {
+      setRematchPending(false);
     }
-  }, [matchId, playerId, navigate, setError]);
+  }, [startRematch]);
 
   // Loading state
   if (!gameState || !playerId) {
@@ -123,15 +237,18 @@ export function HSGameView() {
     ? (opponentEntry[1] as { name?: string }).name
     : undefined;
   const me = gameState?.players?.[playerId] as { name?: string } | undefined;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
 
   return (
     <GameViewLayout
       mode="hearthstone"
       matchId={matchId}
-      turn={(gameState as unknown as { turn?: number }).turn}
-      phase={isMyTurn() ? 'your turn' : 'opponent'}
+      turn={gameState.turn_number}
+      phase={gameState.is_game_over ? 'game over' : isMyTurn() ? 'your turn' : 'opponent'}
       opponentName={opponentName}
       playerName={me?.name}
+      live={!over}
     >
     <div className="min-h-[calc(100vh-3.5rem)] bg-brand-ink flex">
       {/* Main Game Area */}
@@ -141,16 +258,8 @@ export function HSGameView() {
           gameState={gameState}
           playerId={playerId}
           isMyTurn={isMyTurn()}
-          canPlayCard={canPlayCard}
-          canAttuneCard={canAttuneCard}
-          canAttack={canAttack}
-          canUseHeroPower={canUseHeroPower}
-          getAttackableTargets={getAttackableTargets}
-          onPlayCard={playCard}
-          onAttuneCard={attuneCard}
-          onAttack={attack}
-          onHeroPower={useHeroPower}
-          onEndTurn={endTurn}
+          moves={moves}
+          send={send}
         />
       </div>
 
@@ -165,7 +274,7 @@ export function HSGameView() {
             </span>
           </div>
           <button
-            onClick={handleConcede}
+            onClick={() => setAskingConcede(true)}
             className="text-xs text-red-400 hover:text-red-300"
           >
             Concede
@@ -210,7 +319,7 @@ export function HSGameView() {
               <div className="mb-3">
                 <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Status</div>
                 <div className={`text-sm font-bold ${isMyTurn() ? 'text-green-400' : 'text-gray-500'}`}>
-                  {isMyTurn() ? 'Your Turn' : "Waiting for opponent..."}
+                  {gameState.is_game_over ? 'Game over' : isMyTurn() ? 'Your Turn' : 'Waiting for opponent...'}
                 </div>
               </div>
 
@@ -269,6 +378,36 @@ export function HSGameView() {
           players={gameState.players}
           onSubmit={handleChoiceSubmit}
           isLoading={isSubmittingChoice}
+        />
+      )}
+      {askingConcede && (
+        <LeaveMatchDialog
+          onLeave={() => {
+            setAskingConcede(false);
+            void concede.concede();
+          }}
+          onStay={() => setAskingConcede(false)}
+        />
+      )}
+      {concede.conceded ? (
+        <EndScreen
+          outcome="loss"
+          cause={CONCEDED_CAUSE}
+          numbers={[
+            { label: 'Your Health', value: gameState.players[playerId]?.life ?? 0 },
+            { label: `${opponentName ?? 'Opponent'}'s Health`, value: opponentEntry ? opponentEntry[1].life : 0 },
+            { label: 'Turn', value: gameState.turn_number },
+          ]}
+          onRematch={startRematch}
+          onBack={leaveToDraft}
+        />
+      ) : gameState.is_game_over && (
+        <HSEndOverlay
+          won={gameState.winner === playerId}
+          rematchPending={rematchPending}
+          rematchError={rematchError}
+          onRematch={handleRematch}
+          onLeave={leaveToDraft}
         />
       )}
     </div>

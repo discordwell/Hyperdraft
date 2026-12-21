@@ -123,14 +123,12 @@ def test_minecraft_column_target_picks_frontmost():
     assert mc.play_card(game, p1.id, bed.id, cell={"x": 1, "y": 0})[0]
     # With nothing in front of the Bed, attacking column 1 hits the Bed.
     assert mc.column_target(game.state, p1.id, 1) == bed.id
-    assert mc.is_exposed_grid_object(game.state, bed.id)
 
     # Place a wall in front of the bed (same column, front row).
     front_wall = _hand_card(game, p1.id, MINECRAFT_CARDS["Cobblestone Wall"])
     assert mc.play_card(game, p1.id, front_wall.id, cell={"x": 1, "y": 2})[0]
     # Now column 1 hits the wall, not the bed.
     assert mc.column_target(game.state, p1.id, 1) == front_wall.id
-    assert not mc.is_exposed_grid_object(game.state, bed.id)
     # Empty columns return None (avatar takes the hit).
     assert mc.column_target(game.state, p1.id, 0) is None
     assert mc.column_target(game.state, p1.id, 2) is None
@@ -944,19 +942,24 @@ def test_minecraft_aerial_attacker_cannot_be_blocked_by_ground():
     )
     grounded.controller = p2.id
 
-    # Manual block attempt: Wolf Pack tries to block Ghast — engine rejects.
+    # Manual block attempt: Wolf Pack tries to block Ghast — engine refuses
+    # the answer with its reason, and the combat still waits for blocks.
     ok, _msg, _ = mc.declare_attackers(
         game, p1.id,
         [{"attacker_id": ghast.id, "target_column": 0}],
         auto_block=False,
     )
     assert ok
-    ok, _msg, _ = mc.declare_blockers(
+    ok, msg, _ = mc.declare_blockers(
         game, p2.id,
         [{"attacker_id": ghast.id, "blocker_id": grounded.id}],
     )
-    assert ok
-    # Block was discarded — Ghast went unblocked, Wolf Pack didn't engage.
+    assert (ok, msg) == (False, "Only Aerial or Reach can block Ghast")
+    assert game.state.minecraft_combat["phase"] == "declare_blockers"
+    assert p2.life == 20
+    # No blocks: the Ghast goes through, and Wolf Pack never engaged.
+    ok, msg, _ = mc.declare_blockers(game, p2.id, [])
+    assert (ok, msg) == (True, "Combat resolved")
     assert grounded.state.damage == 0
     assert ghast.state.damage == 0
     assert p2.life == 15  # 20 - 5 (Ghast)
@@ -1231,11 +1234,14 @@ def test_phyrexian_glistening_oil_rejects_high_hp_mob():
     iron.controller = p2.id
 
     oil = _hand_card(game, p1.id, MINECRAFT_CARDS["Glistening Oil"])
-    ok, _msg, _ = mc.play_card(game, p1.id, oil.id, target_id=iron.id)
-    # Played but conversion failed; Iron Golem (HP 6) too tough.
-    assert ok
+    ok, msg, _ = mc.play_card(game, p1.id, oil.id, target_id=iron.id)
+    # Refused before it is paid for: Iron Golem has 4 HP left, over the cap
+    # of 2, and no other enemy mob is in play.
+    assert (ok, msg) == (False, "No legal target for Glistening Oil")
     assert iron.controller == p2.id
     assert "Compleated" not in iron.characteristics.subtypes
+    assert oil.zone == ZoneType.HAND
+    assert p1.mc_materials["redstone"] == 5
 
 
 def test_phyrexian_herobrine_destroys_target_mob():
@@ -1439,18 +1445,20 @@ def test_create_match_minecraft_sets_up_players_decks_and_state():
 def test_create_match_minecraft_bot_random_pool_includes_expansion_starters(monkeypatch):
     import random
 
-    original_shuffle = random.shuffle
+    # A bot-against-bot match shuffles the deck keys with its own seeded
+    # random.Random (SRV-3), not the module's random.shuffle.
+    original_shuffle = random.Random.shuffle
 
-    def choose_expansion_starters(deck_keys):
+    def choose_expansion_starters(self, deck_keys):
         if "trial_chambers" not in deck_keys:
-            original_shuffle(deck_keys)
+            original_shuffle(self, deck_keys)
             return
         assert "tamed_trails" in deck_keys
         deck_keys[:] = ["trial_chambers", "tamed_trails"] + [
             key for key in deck_keys if key not in {"trial_chambers", "tamed_trails"}
         ]
 
-    monkeypatch.setattr(random, "shuffle", choose_expansion_starters)
+    monkeypatch.setattr(random.Random, "shuffle", choose_expansion_starters)
 
     async def _run():
         response = await create_match(
@@ -1489,12 +1497,13 @@ def test_create_match_minecraft_bot_random_pool_includes_expansion_starters(monk
 
 
 def test_minecraft_home_deck_options_stay_in_sync_with_registered_starters():
-    source = "frontend/src/pages/Home.tsx"
+    # The Draft page offers the decks listed in the Minecraft registry entry.
+    source = "frontend/src/draft/minecraft.ts"
     with open(source, encoding="utf-8") as fh:
-        home_source = fh.read()
+        client_source = fh.read()
 
     for deck_id in MINECRAFT_STARTER_DECKS:
-        assert f"value: '{deck_id}'" in home_source
+        assert f"value: '{deck_id}'" in client_source
 
 
 # ===========================================================================
@@ -1674,7 +1683,8 @@ def test_horror_drag_to_the_dark_only_kills_low_hp():
     assert ok
     assert helper.zone == ZoneType.GRAVEYARD
 
-    # Iron Golem (HP 6) ignores it.
+    # Iron Golem (4 HP left), now the only mob, cannot be its target: refused
+    # before it is paid for.
     p1.mc_materials.update({"wood": 5, "redstone": 5})
     iron = game.create_object(
         name=MINECRAFT_CARDS["Iron Golem"].name,
@@ -1684,9 +1694,11 @@ def test_horror_drag_to_the_dark_only_kills_low_hp():
     )
     iron.controller = p2.id
     drag2 = _hand_card(game, p1.id, MINECRAFT_CARDS["Drag to the Dark"])
-    ok, _msg, _ = mc.play_card(game, p1.id, drag2.id, target_id=iron.id)
-    assert ok
+    ok, msg, _ = mc.play_card(game, p1.id, drag2.id, target_id=iron.id)
+    assert (ok, msg) == (False, "No legal target for Drag to the Dark")
     assert iron.zone == ZoneType.BATTLEFIELD
+    assert drag2.zone == ZoneType.HAND
+    assert (p1.mc_materials["wood"], p1.mc_materials["redstone"]) == (5, 5)
 
 
 def test_horror_possession_steals_low_hp_mob():

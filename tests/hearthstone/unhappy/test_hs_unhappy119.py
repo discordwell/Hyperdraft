@@ -36,7 +36,27 @@ from src.cards.hearthstone.priest import SHADOW_WORD_DEATH, SHADOW_WORD_PAIN
 from src.cards.hearthstone.hunter import KILL_COMMAND, TIMBER_WOLF
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_play import play_card
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 def new_hs_game(p1_class="Warrior", p2_class="Mage"):
     game = Game(mode='hearthstone')
@@ -74,15 +94,9 @@ def cast_spell(game, card_def, owner, targets=None):
         characteristics=card_def.characteristics,
         card_def=card_def
     )
-    if targets is None and getattr(card_def, 'requires_target', False):
-        battlefield = game.state.zones.get('battlefield')
-        if battlefield:
-            for oid in battlefield.objects:
-                o = game.state.objects.get(oid)
-                if o and o.controller != owner.id and CardType.MINION in o.characteristics.types:
-                    targets = [oid]
-                    break
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -101,12 +115,13 @@ def play_minion(game, card_def, owner):
         characteristics=card_def.characteristics,
         card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     owner.cards_played_this_turn += 1
     return obj
 
@@ -339,7 +354,9 @@ def test_wrath_choice_damage():
         characteristics=WRATH.characteristics,
         card_def=WRATH
     )
-    events = WRATH.spell_effect(obj, game.state, [target.id])
+    named, choice = _named(game.state, obj, [target.id])
+    with playing(game.state, obj.id, named, choice):
+        events = WRATH.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -363,7 +380,9 @@ def test_wrath_choice_draw():
         characteristics=WRATH.characteristics,
         card_def=WRATH
     )
-    events = WRATH.spell_effect(obj, game.state, [target.id])
+    named, choice = _named(game.state, obj, [target.id])
+    with playing(game.state, obj.id, named, choice):
+        events = WRATH.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -475,7 +494,9 @@ def test_nourish_choice_mana():
         characteristics=NOURISH.characteristics,
         card_def=NOURISH
     )
-    events = NOURISH.spell_effect(obj, game.state, [])
+    named, choice = _named(game.state, obj, [])
+    with playing(game.state, obj.id, named, choice):
+        events = NOURISH.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -501,7 +522,9 @@ def test_nourish_choice_draw():
         characteristics=NOURISH.characteristics,
         card_def=NOURISH
     )
-    events = NOURISH.spell_effect(obj, game.state, [])
+    named, choice = _named(game.state, obj, [])
+    with playing(game.state, obj.id, named, choice):
+        events = NOURISH.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -522,7 +545,9 @@ def test_mark_of_nature_choice_attack():
         characteristics=MARK_OF_NATURE.characteristics,
         card_def=MARK_OF_NATURE
     )
-    events = MARK_OF_NATURE.spell_effect(obj, game.state, [target.id])
+    named, choice = _named(game.state, obj, [target.id])
+    with playing(game.state, obj.id, named, choice):
+        events = MARK_OF_NATURE.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -542,7 +567,9 @@ def test_mark_of_nature_choice_health():
         characteristics=MARK_OF_NATURE.characteristics,
         card_def=MARK_OF_NATURE
     )
-    events = MARK_OF_NATURE.spell_effect(obj, game.state, [target.id])
+    named, choice = _named(game.state, obj, [target.id])
+    with playing(game.state, obj.id, named, choice):
+        events = MARK_OF_NATURE.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -574,7 +601,10 @@ def test_execute_on_undamaged_minion_fails():
     target = play_minion(game, BOULDERFIST_OGRE, p2)
 
     initial_count = get_battlefield_count(game, p2)
-    cast_spell(game, EXECUTE, p1, targets=[target.id])
+    spell = make_obj(game, EXECUTE, p1, zone=ZoneType.HAND)
+    p1.mana_crystals_available = 10
+    answer = play_card(game, p1.id, spell.id, [target.id])
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     game.check_state_based_actions()
 
     assert get_battlefield_count(game, p2) == initial_count
@@ -601,7 +631,10 @@ def test_shadow_word_death_on_low_attack_fails():
     assert get_power(target, game.state) == 4
 
     initial_count = get_battlefield_count(game, p2)
-    cast_spell(game, SHADOW_WORD_DEATH, p1, targets=[target.id])
+    spell = make_obj(game, SHADOW_WORD_DEATH, p1, zone=ZoneType.HAND)
+    p1.mana_crystals_available = 10
+    answer = play_card(game, p1.id, spell.id, [target.id])
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     game.check_state_based_actions()
 
     assert get_battlefield_count(game, p2) == initial_count
@@ -641,7 +674,10 @@ def test_shadow_word_pain_on_high_attack_fails():
     assert get_power(target, game.state) == 4
 
     initial_count = get_battlefield_count(game, p2)
-    cast_spell(game, SHADOW_WORD_PAIN, p1, targets=[target.id])
+    spell = make_obj(game, SHADOW_WORD_PAIN, p1, zone=ZoneType.HAND)
+    p1.mana_crystals_available = 10
+    answer = play_card(game, p1.id, spell.id, [target.id])
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     game.check_state_based_actions()
 
     assert get_battlefield_count(game, p2) == initial_count
@@ -687,7 +723,7 @@ def test_mortal_strike_at_high_health():
 
     assert p1.life == 30
 
-    cast_spell(game, MORTAL_STRIKE, p1, targets=[p2.id])
+    cast_spell(game, MORTAL_STRIKE, p1, targets=[p2.hero_id])
 
     assert p2.life == 26
 
@@ -704,7 +740,7 @@ def test_mortal_strike_at_low_health():
 
     assert p1.life == 12
 
-    cast_spell(game, MORTAL_STRIKE, p1, targets=[p2.id])
+    cast_spell(game, MORTAL_STRIKE, p1, targets=[p2.hero_id])
 
     assert p2.life == 24
 

@@ -43,7 +43,7 @@ Pick all of the following deterministically. Print one 5-line status block, then
 
 Engine name is reused as paths:
 - `src/engine/<engine>.py`, `<engine>_combat.py`, `<engine>_turn.py`
-- `src/ai/<engine>_adapter.py`
+- `src/ai/<engine>/port.py`, `bot.py`, `registry.py` (the bot on `src/ai/core`, with `src/ai/cats/` as the template)
 - `src/cards/<engine>/`
 - `frontend/src/games/<engine>.tsx`
 - `frontend/src/hooks/use<Engine>Game.ts` (PascalCase for the hook name)
@@ -112,7 +112,7 @@ Brief:
 
 #### Agent 2 — `src/engine/<engine>_combat.py`
 Brief:
-> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft_combat.py` (column-based) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
+> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft.py` (column-based: `declare_attackers`, `declare_blockers`, `resolve_combat`, `column_target`) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
 >
 > Do not edit `<engine>.py` or `<engine>_turn.py`.
 
@@ -122,11 +122,14 @@ Brief:
 >
 > Do not edit `<engine>.py` or `<engine>_combat.py`.
 
-#### Agent 4 — `src/ai/<engine>_adapter.py`
+#### Agent 4 — the bot, `src/ai/<engine>/`
 Brief:
-> Implement an AI adapter for the `<engine>` engine following `docs/games/<engine>.md`'s AI difficulty model. Patterns to mirror from `src/ai/hearthstone_adapter.py` and `src/ai/minecraft_adapter.py`. Provide a `<Engine>AIAdapter(difficulty: str)` class with the methods the engine's turn manager will call (typically: `choose_action`, `choose_attackers`, `choose_blockers`, `mulligan_decision`).
+> Build the `<engine>` engine's bot on `src/ai/core` following `docs/games/<engine>.md`'s AI model, with `src/ai/cats/` as the template (a port, a Regular rule bot, a registry the ladder loads):
+> - `src/ai/<engine>/port.py`: the game's `GamePort` (`src/ai/core/port.py`: `decision`, `legal`, `apply`, `view`, `outcome`, `known_lists`, `redeal`, `facts`), as `src/ai/cats/port.py` is Cats'. `apply` is the one rules path the server and the bot both call.
+> - `src/ai/<engine>/bot.py`: `Bot(seat, difficulty, rng)` with `decide(game, decision, port) -> Action`: a Regular rule bot that reads only its seat's view and returns an action `port.legal` lists (`src/ai/cats/bot.py` and `plans.py`).
+> - `src/ai/<engine>/registry.py`: `GAME`, `CAPS`, `BOTS` (at least `random` and `regular`), `pairings()`, `deck_list`, `build_match`, `play`, `casts`, `in_play` and `digest`, so that `python3 scripts/ladder.py run --game <engine> --a regular --b random` plays it (`src/ai/cats/registry.py`).
 >
-> The implementation should be heuristic at this stage — no LLM hookups. The "hard" tier should make non-trivial value judgements (don't just attack with everything).
+> No LLM hookups. Regular should make non-trivial value judgements (don't just attack with everything).
 >
 > Do not edit any engine file directly; if you need a hook the engine doesn't expose yet, comment a `# TODO: needs <hook> from engine` line and skip it.
 
@@ -143,7 +146,7 @@ The 4 parallel agents in stage 1 each wrote one module without seeing each other
 
 Spawn one Agent (general-purpose). Brief:
 
-> You are the post-parallel reconciliation agent for a freshly built game engine. The 4 parallel agents in stage 1 each wrote one of: `src/engine/<engine>.py`, `src/engine/<engine>_combat.py`, `src/engine/<engine>_turn.py`, `src/ai/<engine>_adapter.py`. None of them saw the others' final code; the smoke test at `tests/test_<engine>_smoke.py` may be failing. Your job: find and fix the contract drift that caused the failure (or proactively fix near-misses if the test passes by luck).
+> You are the post-parallel reconciliation agent for a freshly built game engine. The 4 parallel agents in stage 1 each wrote one of: `src/engine/<engine>.py`, `src/engine/<engine>_combat.py`, `src/engine/<engine>_turn.py`, `src/ai/<engine>/`. None of them saw the others' final code; the smoke test at `tests/test_<engine>_smoke.py` may be failing. Your job: find and fix the contract drift that caused the failure (or proactively fix near-misses if the test passes by luck).
 >
 > Specifically check:
 > 1. **Action contract** — does the AI return the same shape the turn manager dispatches on? (Common drift: dataclass vs dict.)
@@ -194,11 +197,11 @@ The set label / set code chosen by the stage-3 planner should be the **first set
 
 A new engine is **invisible in the UI** until it is registered in two TypeScript files. The backend can be fully wired, the route can mount cleanly, the smoke tests can all pass — and the engine still won't appear in EngineRack (Home page) or EnginePicker (⌘E overlay) without these two edits. Do not skip this stage.
 
-Stage 2 may have wired `frontend/src/games/registry.ts` and a route in `App.tsx`, but the brand registry + lab metadata are separate concerns and live in two specific files. The orchestrator does this stage directly (no subagent — it's two small, deterministic edits).
+Stage 2 may have wired `frontend/src/games/registry.ts` and a route in `App.tsx`, but the brand registry, the Draft page's config and the lab metadata are separate concerns and live in their own files. The orchestrator does this stage directly (no subagent — they are small, deterministic edits).
 
 #### 10a — Append the brand registry entry
 
-Add a `GameModeMeta` entry to `GAME_MODES` in `frontend/src/components/brand/modes.ts`. First extend the `GameModeId` union with the new engine id; then append to the `GAME_MODES` array; then add a new branch to the `gameViewSuffix` union if the engine has a per-mode route suffix. If the engine reuses an existing accent, that's fine; do not invent a new accent without a UI reason.
+Add a `GameModeMeta` entry to `GAME_MODES` in `frontend/src/components/brand/modes.ts`. First extend the `GameModeId` union with the new engine id; then append to the `GAME_MODES` array; then add a new branch to the `gameViewSuffix` union if the engine has a per-mode route suffix.
 
 Exact pattern (using `submarine fleet` → `depths` as the worked example — already in the file, but it shows the shape):
 
@@ -219,53 +222,52 @@ gameViewSuffix: '' | '/hs' | '/pkm' | '/ygo' | '/mc' | '/fin' | '/depths' | '/sc
   code: '<CODE>',                              // 3-4 char uppercase, matches the set code prefix
   name: '<Display Name>',                     // short tile label
   title: '<Long ceremonial title>',           // hero header
-  blurb: '<one-line marketing copy>',         // ~6-10 words, smart-kid-adult voice
-  accent: 'sheen',                            // pick one of: gold | sheen | ember | spore | violet
   gameViewSuffix: '/<suffix>',                // matches the route added in Stage 2
 },
 ```
 
 If the new engine reuses the same `gameViewSuffix` shape as MTG (i.e. it renders inside the default `/game/:matchId` route with no suffix), set `gameViewSuffix: ''`. Otherwise the suffix should match the route mounted in `App.tsx` during Stage 2.
 
-#### 10b — Append the lab metadata entry
+#### 10b — The Draft page's config and the lab's row number
 
-Add a record to the `META` object in `frontend/src/components/lab/engineMeta.ts`, keyed by the new `GameModeId`. The `LAB_ENGINES` derivation at the bottom of that file picks it up automatically once the `META` key exists.
+The engine rack's row and the ⌘E picker card read two files:
 
-Exact pattern (model on the existing `depths` entry):
+1. **`frontend/src/draft/<engine>.ts`** (new), a `DraftGame` (the type in `frontend/src/draft/index.ts`), modeled on `frontend/src/draft/cats.ts`, and registered in `DRAFT_GAMES` in `frontend/src/draft/index.ts`. Its `rack` is a `RackCopy`:
 
-```ts
-const META: Record<GameModeId, Omit<LabEngineMeta, keyof GameModeMeta>> = {
-  // ... existing entries ...
-  <engine>: {
-    ix: 'E<N>',                               // auto-increment from the last entry. E.g. if E8 is the last, use 'E9'.
-    subtitle: '<4-7-word descriptor>',        // engine-flavor one-liner, e.g. '5 pressure bands · sonar · torpedoes'
-    stat: '<short top-stat>',                 // right-aligned single stat for the rack row, e.g. 'silent threat' or '12 decks'
-    completeness: 50,                         // default 50; raise only if the engine ships with verified card effects + AI tiers
-    leadEngine: false,                        // ALWAYS false. Only MTG is the lead engine today.
-    pickerStats: [                            // four short {k,v} pairs shown on the picker card
-      { k: '<short>', v: '<short>' },
-      { k: '<short>', v: '<short>' },
-      { k: '<short>', v: '<short>' },
-      { k: '<short>', v: '<short>' },
-    ],
-  },
-};
-```
+   ```ts
+   rack: {
+     subtitle: '<4-7-word descriptor>',        // engine-flavor one-liner, e.g. 'trick-taking · pile-building · 9 rounds'
+     stat: '<short top-stat>',                 // right-aligned single stat for the rack row, e.g. '6 decks'
+     pickerStats: [                            // short {k, v} pairs shown on the picker card
+       { k: '<short>', v: '<short>' },
+       { k: '<short>', v: '<short>' },
+       { k: '<short>', v: '<short>' },
+     ],
+   },
+   ```
+
+   The rest of the `DraftGame` (`blurb`, `rulesSheet`, `difficulties`, `watchBot`, `decks`) follows `cats.ts`.
+
+2. **`frontend/src/components/lab/engineMeta.ts`**: one entry in `META`, keyed by the new `GameModeId`, with only `ix`, `completeness` and `leadEngine` (its type is `Pick<LabEngineMeta, 'ix' | 'completeness' | 'leadEngine'>`; the rack fields come from the Draft config):
+
+   ```ts
+   <engine>: { ix: 'E<N>', completeness: 50, leadEngine: false },
+   ```
 
 **Default values to use unless the engine clearly warrants a deviation:**
 
-| Field | Default | When to deviate |
-|---|---|---|
-| `ix` | `E<N>` where N = (count of existing entries) + 1. Read the file first, find the highest existing index. | Never — always auto-increment. |
-| `subtitle` | A 4-7-word descriptor that captures the engine's flavor. E.g. `"biomes · mines · raid the End"` for Minecraft, `"chain · spell / trap / flip"` for YGO. | Always custom per engine — there is no generic default. |
-| `stat` | A short engine-flavor top-stat, e.g. `"lethal AI"`, `"12 decks"`, `"silent threat"`. | Always custom. Pick the single most evocative number or phrase that distinguishes this engine. |
-| `completeness` | `50`. | Raise to 60–70 if Stage 7.5 verified ≥80% of cards emit **text-matching** events under strict `/test-interceptors` (NOT merely "some event fired" — a set inflated with info-pulse stubs does not qualify) AND the AI has at least 3 difficulty tiers. Never raise above 75 on a fresh build — even working engines need wet-test miles before they earn the higher tier. |
-| `leadEngine` | `false`. | Never set to `true`. Only MTG is the lead engine today; the lab is built around a single sodium-accented lead. |
-| `pickerStats` | Four `{k, v}` pairs derived from the engine's identity. Look at sibling entries: HS uses keyword names (`battlecry / deathrattle / lethal / ultra`), Pokemon uses mechanical counts (`12 trainers / prize aware / 5 conditions / evolution wired`). Pick the same shape that matches the engine's design doc. | Always custom — no generic default. |
+| Field | File | Default | When to deviate |
+|---|---|---|---|
+| `ix` | `engineMeta.ts` | `E<N>`, one past the highest existing index. Read the file first. | Never — always auto-increment. |
+| `completeness` | `engineMeta.ts` | `50`. | Raise to 60–70 if Stage 7.5 verified ≥80% of cards emit **text-matching** events under strict `/test-interceptors` (NOT merely "some event fired" — a set inflated with info-pulse stubs does not qualify) AND the bot has a Regular and a Hard rung on the ladder. Never raise above 75 on a fresh build — even working engines need wet-test miles before they earn the higher tier. |
+| `leadEngine` | `engineMeta.ts` | `false`. | Never set to `true`. Only MTG is the lead engine today; the lab is built around a single sodium-accented lead. |
+| `rack.subtitle` | `draft/<engine>.ts` | A 4-7-word descriptor that captures the engine's flavor. E.g. `"biomes · mines · raid the End"` for Minecraft, `"chain · spell / trap / flip"` for YGO. | Always custom per engine — there is no generic default. |
+| `rack.stat` | `draft/<engine>.ts` | A short engine-flavor top-stat, e.g. `"lethal AI"`, `"12 decks"`, `"silent threat"`. | Always custom. Pick the single most evocative number or phrase that distinguishes this engine. |
+| `rack.pickerStats` | `draft/<engine>.ts` | `{k, v}` pairs derived from the engine's identity. Look at the sibling configs in `frontend/src/draft/`. | Always custom — no generic default. |
 
 #### 10c — Verify the registration
 
-After both edits land, run `cd frontend && npm run build` again. If the build passes, the engine will appear in the rack and picker on the next page load. If TypeScript complains about an unhandled `GameModeId` branch in a switch / record literal elsewhere in the frontend, fix those root causes — the union has expanded and any total record over `GameModeId` keys must include the new entry. (`engineMeta.ts`'s `META: Record<GameModeId, ...>` is the most common offender, but ad-hoc switch statements in other components may also need updates.)
+After these edits land, run `cd frontend && npm run build` again. If the build passes, the engine will appear in the rack and picker on the next page load. If TypeScript complains about an unhandled `GameModeId` branch in a switch / record literal elsewhere in the frontend, fix those root causes — the union has expanded and any total record over `GameModeId` keys must include the new entry. (`engineMeta.ts`'s `META` and `DRAFT_GAMES` in `frontend/src/draft/index.ts`, both `Record<GameModeId, ...>`, are the usual offenders, but ad-hoc switch statements in other components may also need updates.)
 
 **Why this stage exists:** the brand registry and lab metadata are intentionally hand-curated — they read as a designer's spec sheet, not live telemetry. The `/new-game` pipeline produces all the data needed to populate them (engine name, set code, card count, AI tier count, mechanical highlights from the design doc) but the writes themselves are not auto-derived. This stage is the bridge: the orchestrator has every value at hand by the time stages 0–9 finish; the only missing step is committing them to these two files.
 
@@ -274,16 +276,16 @@ After both edits land, run `cd frontend && npm run build` again. If the build pa
 After /new-set's stage 9 and stage 10 (lab registration) complete, append a "Pipeline summary" section to `docs/games/<engine>.md` with:
 
 - Engine module paths
-- AI adapter location + difficulty model summary
+- The bot's location (`src/ai/<engine>/`) and its rungs on the ladder
 - Frontend frame location
 - First-set artifacts (delegated to /new-set's report — link to `docs/sets/<set>.md`)
-- Lab registration: the new entries in `frontend/src/components/brand/modes.ts` and `frontend/src/components/lab/engineMeta.ts` (just the `id` + `ix` is enough — the rest is in the diff).
+- Lab registration: the new entries in `frontend/src/components/brand/modes.ts`, `frontend/src/draft/<engine>.ts` and `frontend/src/components/lab/engineMeta.ts` (just the `id` + `ix` is enough — the rest is in the diff).
 - One-line "how to play": the user-facing command/route to actually run a game
 - Outstanding TODOs in the engine (any `# TODO:` comments left by Agent 4, etc.)
 
 ### CI pre-flight
 
-Before the status message, run `scripts/ci_quick.sh` (no domain arg — a brand-new engine touches shared infra and the new domain isn't in the case statement yet, so full-CI-equivalent is correct). Report `ci_quick: full passed` in the status message, or surface failures and signal `ci_quick: blocked` instead of `ready to commit`. After the engine has stabilized, the user can add a new domain case to `scripts/ci_quick.sh` so future `/ng-plus` runs are scoped.
+Before the status message, run `scripts/ci_quick.sh` with no domain: a brand-new engine touches shared code, so it runs the whole suite (`pytest -q`). Report `ci_quick: full passed` in the status message, or surface failures and signal `ci_quick: blocked` instead of `ready to commit`. To scope future `/ng-plus` runs, add the game to `GAMES` and its line to `RULES` in `tests/conftest.py` (a rule for each of its test files not named `test_<game>*`). `scripts/ci_quick.sh <game>` then runs exactly those files, escalates to the whole suite when shared code changed since the merge base with `origin/main` (`--base <ref>` sets another ref, for a branch far from it), and runs vitest and the build when `frontend/` changed.
 
 Then a short status message to the user.
 

@@ -67,11 +67,16 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 ## Pending choice flow
 
-If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`:
+If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID` (a
+Trainer's target, a search, a discard, or a new Active after a knockout, on
+either player's turn), answer it before anything else. `selected` is a list
+of option ids or option indexes (each option carries `id` and `index`), at
+least `min_choices` and at most `max_choices` long, each option once; `[]`
+is "none" when `min_choices` is 0. Ultra Ball's discard asks for exactly 2:
 
 ```bash
 curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
-  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0]}'
+  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0, 2]}'
 ```
 
 ## Turn loop

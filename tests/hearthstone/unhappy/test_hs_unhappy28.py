@@ -34,7 +34,7 @@ from src.cards.hearthstone.mage import ETHEREAL_ARCANIST, FROSTBOLT, MIRROR_ENTI
 from src.cards.hearthstone.paladin import CONSECRATION
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -246,6 +246,8 @@ class TestPintSizedSummoner:
         """Pint-Sized Summoner adds a cost reduction modifier."""
         game, p1, p2 = new_hs_game()
         pint = make_obj(game, PINT_SIZED_SUMMONER, p1)
+        # The discount is written at its controller's turn start (HS-4).
+        game.emit(Event(type=EventType.TURN_START, payload={'player': p1.id}, source='system'))
 
         # Controller should have a cost modifier for minions
         pint_mods = [m for m in p1.cost_modifiers if 'pint_sized' in m.get('id', '')]

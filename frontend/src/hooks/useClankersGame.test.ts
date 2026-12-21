@@ -1,24 +1,23 @@
 /**
- * projectClankersState — backend MVP shape → ClankersState UI contract.
+ * projectClankersState — the server's game state → ClankersState.
  *
- * Pins the field renames + nesting transforms so the next backend tweak
- * cannot silently break ClankersBoardInner rendering. Originally landed
- * because `state.deathclock.active` crashed on the flat `deathclock_active`
- * key the serializer emitted; payload here mirrors session.py:2950.
+ * The board half lives under `state.clankers` (`ClankersModeAdapter.client_fields`
+ * in src/server/modes/clankers.py); whether the game is over and who won live
+ * on the top-level state.
  */
 
 import { describe, expect, it } from 'vitest';
 
-import { projectClankersState } from './useClankersGame';
+import { projectClankersState, type ClankersState } from './useClankersGame';
 
-// Trimmed sample of what _serialize_clankers_state actually puts under
-// `state.clankers` (turn 0, FORGE-Δ vs ETHOS-7, viewer = FORGE-Δ).
-const backendPayload = {
-  turn_number: 0,
+// What ClankersModeAdapter.client_fields puts under `state.clankers`
+// (FORGE-Δ vs ETHOS-7, viewer = FORGE-Δ).
+const clankersPayload = {
+  turn_number: 3,
   phase: 'assemble',
   active_player: 'me',
-  active_player_id: 'cd93433b',
-  first_turn: true,
+  active_player_id: 'p1',
+  first_turn: false,
   deathclock_active: false,
   deathclock_turn: 0,
   player: {
@@ -38,102 +37,142 @@ const backendPayload = {
         {
           id: 'c1',
           name: 'Heavy Assembly',
-          effective_power: 5,
+          base_power: 5,
+          base_integrity: 6,
+          effective_power: 7,
           effective_integrity: 6,
-          damage: 0,
+          damage: 2,
           tapped: false,
+          weapon_slots: 2,
+          add_on_slots: 2,
           attached_parts: [
-            { id: 'w1', name: 'Buzzsaw Arm', kind: 'Weapon', power_bonus: 2 },
+            { id: 'w1', name: 'Buzzsaw Arm', kind: 'Weapon', power_bonus: 2, integrity_bonus: 0, armor_value: null, tapped: false, text: '' },
           ],
+          text: '',
         },
       ],
       solo_parts: [
-        { id: 'p1', name: 'Spark Whip', kind: 'Weapon', effective_power: 3, effective_integrity: 1 },
+        { id: 'p1', name: 'Joybuzzer', kind: 'Weapon', power_bonus: 1, effective_power: 2, effective_integrity: 1, is_solo: true },
       ],
     },
-    structures: [],
-    core: { id: 'core_me', name: 'FORGE-Δ', text: 'Chassis ≥5 integrity cost 1 less.' },
+    structures: [
+      { id: 's1', name: 'Compounding Buttress', kind: 'Part', power_bonus: 0, integrity_bonus: 0, armor_value: null, tapped: false, text: '' },
+    ],
+    core: { id: 'core_me', name: 'FORGE-Δ', text: 'Your Chassis with integrity ≥5 cost 1 less Compute (min 1).' },
   },
   opponent: {
     workshop_integrity: 22,
     compute_pool: 0,
     compute_cap: 10,
     scrap_pool: 0,
-    hand: [],
+    hand: [{ id: 'x', name: 'Hidden', hidden: true }],
     hand_size: 7,
     library_size: 53,
     scrap_heap_size: 0,
     floor: { chassis: [], solo_parts: [] },
     structures: [],
-    core: { id: 'core_opp', name: 'ETHOS-7', text: 'First Transient costs 1 less.' },
+    core: { id: 'core_opp', name: 'ETHOS-7', text: 'The first Transient you play each turn costs 1 less Compute (min 0).' },
   },
 };
 
+function project(
+  clankers: Record<string, unknown> = clankersPayload,
+  top: { is_game_over?: boolean; winner?: string | null } = {},
+  viewerId: string | null = 'p1',
+): ClankersState {
+  const s = projectClankersState(
+    { clankers, is_game_over: top.is_game_over ?? false, winner: top.winner ?? null },
+    viewerId,
+  );
+  if (!s) throw new Error('expected a projected state');
+  return s;
+}
+
 describe('projectClankersState', () => {
+  it('returns null for a state with no Clankers payload', () => {
+    expect(projectClankersState({ clankers: undefined, is_game_over: false, winner: null }, 'p1')).toBeNull();
+  });
+
   it('renames active_player → active_seat', () => {
-    const s = projectClankersState({ ...backendPayload });
-    expect(s.active_seat).toBe('me');
-    const opp = projectClankersState({ ...backendPayload, active_player: 'opponent' });
-    expect(opp.active_seat).toBe('opponent');
+    expect(project().active_seat).toBe('me');
+    expect(project({ ...clankersPayload, active_player: 'opponent' }).active_seat).toBe('opponent');
   });
 
-  it('nests deathclock_active/turn into a single deathclock object', () => {
-    const s = projectClankersState({ ...backendPayload, deathclock_active: true, deathclock_turn: 3 });
-    expect(s.deathclock).toEqual({ active: true, turn: 3, next_damage: 8 });
+  it('reads game over and the winner from the top-level state', () => {
+    const won = project(clankersPayload, { is_game_over: true, winner: 'p1' });
+    expect(won.game_over).toBe(true);
+    expect(won.winner).toBe('me');
+
+    const lost = project(clankersPayload, { is_game_over: true, winner: 'p2' });
+    expect(lost.winner).toBe('opponent');
+
+    const draw = project(clankersPayload, { is_game_over: true, winner: null });
+    expect(draw.game_over).toBe(true);
+    expect(draw.winner).toBeNull();
+
+    const running = project();
+    expect(running.game_over).toBe(false);
+    expect(running.winner).toBeNull();
   });
 
-  it('defaults next_damage to ≥2 even when deathclock_turn is 0', () => {
-    const s = projectClankersState(backendPayload);
-    expect(s.deathclock.next_damage).toBe(2);
+  it('gives the deathclock damage the engine deals at the next tick', () => {
+    // clankers.py: tick n deals 2 * 2^(n-1); deathclock_turn counts ticks dealt.
+    expect(project({ ...clankersPayload, deathclock_active: true, deathclock_turn: 0 }).deathclock)
+      .toEqual({ active: true, turn: 0, next_damage: 2 });
+    expect(project({ ...clankersPayload, deathclock_active: true, deathclock_turn: 3 }).deathclock)
+      .toEqual({ active: true, turn: 3, next_damage: 16 });
   });
 
   it('flattens player.floor {chassis, solo_parts} into assembly_floor[]', () => {
-    const s = projectClankersState(backendPayload);
-    expect(s.player.assembly_floor).toHaveLength(2);
-    expect(s.player.assembly_floor[0].name).toBe('Heavy Assembly');
-    expect(s.player.assembly_floor[1].name).toBe('Spark Whip');
+    const floor = project().player.assembly_floor;
+    expect(floor.map((c) => c.name)).toEqual(['Heavy Assembly', 'Joybuzzer']);
   });
 
-  it('prefers effective_power/integrity over base power/integrity on floor cards', () => {
-    const s = projectClankersState(backendPayload);
+  it('puts the server effective power/integrity on floor cards, printed stats in hand', () => {
+    const s = project();
     const heavy = s.player.assembly_floor[0];
-    expect(heavy.power).toBe(5);     // effective, not base
-    expect(heavy.integrity).toBe(6);
+    expect([heavy.power, heavy.integrity, heavy.damage_marked]).toEqual([7, 6, 2]);
+    const solo = s.player.assembly_floor[1];
+    expect([solo.power, solo.integrity]).toEqual([2, 1]);
+    expect([s.player.hand[0].power, s.player.hand[0].integrity]).toEqual([4, 5]);
   });
 
   it('projects attached parts via attachments[]', () => {
-    const s = projectClankersState(backendPayload);
-    const heavy = s.player.assembly_floor[0];
-    expect(heavy.attachments).toHaveLength(1);
-    expect(heavy.attachments?.[0].name).toBe('Buzzsaw Arm');
-    expect(heavy.attachments?.[0].card_type).toBe('CLANKERS_WEAPON');
+    const heavy = project().player.assembly_floor[0];
+    expect(heavy.attachments?.map((p) => [p.name, p.card_type])).toEqual([['Buzzsaw Arm', 'CLANKERS_WEAPON']]);
   });
 
   it('maps kind strings to ClankersCardType', () => {
-    const s = projectClankersState(backendPayload);
-    expect(s.player.hand[0].card_type).toBe('CLANKERS_CHASSIS');
-    expect(s.player.hand[1].card_type).toBe('CLANKERS_TRANSIENT');
+    const s = project();
+    expect(s.player.hand.map((c) => c.card_type)).toEqual(['CLANKERS_CHASSIS', 'CLANKERS_TRANSIENT']);
   });
 
-  it('synthesizes core, display_name, workshop_integrity_max from backend player', () => {
-    const s = projectClankersState(backendPayload);
-    expect(s.player.core.name).toBe('FORGE-Δ');
-    expect(s.player.display_name).toBe('You');
-    expect(s.opponent.display_name).toBe('Opponent');
-    expect(s.player.workshop_integrity_max).toBeGreaterThanOrEqual(s.player.workshop_integrity);
+  it('keeps the cost only where the server sends one', () => {
+    const s = project();
+    expect(s.player.hand[0].compute_cost).toBe(4);
+    expect(s.player.assembly_floor[0].compute_cost).toBeUndefined();
+    expect(s.player.structures[0].compute_cost).toBeUndefined();
   });
 
-  it('stubs combat/refill_prompt/game_over/winner so the board does not crash', () => {
-    const s = projectClankersState(backendPayload);
-    expect(s.combat).toEqual({ active: false, attackers: [], blocks: {} });
-    expect(s.refill_prompt.target).toBe(7);
-    expect(s.game_over).toBe(false);
-    expect(s.winner).toBeNull();
+  it('carries the Core ability text', () => {
+    expect(project().player.core).toEqual({
+      id: 'core_me',
+      name: 'FORGE-Δ',
+      text: 'Your Chassis with integrity ≥5 cost 1 less Compute (min 1).',
+    });
+  });
+
+  it('has no integrity maximum unless the server sends one', () => {
+    expect(project().opponent.workshop_integrity_max).toBeNull();
+    const withMax = project({
+      ...clankersPayload,
+      opponent: { ...clankersPayload.opponent, workshop_integrity_max: 22 },
+    });
+    expect(withMax.opponent.workshop_integrity_max).toBe(22);
   });
 
   it('survives a totally empty payload without throwing', () => {
-    expect(() => projectClankersState({})).not.toThrow();
-    const s = projectClankersState({});
+    const s = project({});
     expect(s.active_seat).toBe('me');
     expect(s.deathclock.active).toBe(false);
     expect(s.player.assembly_floor).toEqual([]);

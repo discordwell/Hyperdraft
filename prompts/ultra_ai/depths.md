@@ -21,13 +21,11 @@ These environment variables are set when you start:
 `docs/strategy/depths.md` — format-level wisdom (combat math, depth bands, alpha-strike
 timing, archetype notes). Read it once at start of turn, then keep it in context.
 
-Per-deck plans (consult the one matching your fleet):
+Per-deck plans (consult the one matching your fleet; Deep Strike has none):
 
 - `docs/decks/wolfpack_plan.md`
 - `docs/decks/silent_hunter_plan.md`
 - `docs/decks/carrier_plan.md`
-- `docs/decks/box_of_horrors_plan.md`
-- `docs/decks/night_rush_plan.md`
 
 If you don't know which deck you're on, scan your hand + flagship from `/state` and
 match it against the deck plan card lists.
@@ -43,10 +41,13 @@ Key fields to inspect:
 - `active_player` — must equal `$AI_PLAYER_ID`. If not, exit; it isn't your turn.
 - `players[$AI_PLAYER_ID]` — `tc` (Torpedo), `sc` (Sonar), `tc_max`, `sc_max`,
   `flagship_id`. Same shape for the human.
-- `hand` — your in-hand cards with `depths_cost`, `depth_band`, names.
-- `battlefield` — all vessels, mines, attachments. `controller`, `depth_band`,
-  `detected`, `is_flagship`, `power`, `toughness`, `damage`.
-- `depths_phase` — `DIVE` / `MANEUVER` / `ENGAGEMENT` / `REGROUP` / `SURFACE`.
+- `hand` — your cards with `depths_cost`: `tc`, `sc`; `either` and `x` when present.
+- `battlefield` — all vessels, mines, Doctrines, attachments. `controller`,
+  `depth_band`, `detected`, `is_flagship`, `power`, `toughness`, `damage`.
+- `mode_state.depths_cards` — by object id: how each hand card plays (`play`,
+  `default_band`, `target`), what each attachment is on (`attached_to`, a
+  Weapon's `charges`), and each of your permanents' `abilities` (`index`, `cost`, `used`...).
+- `depths_phase` — `PRECOMBAT_MAIN` (Maneuver), `COMBAT` (Engagement), `POSTCOMBAT_MAIN` (Regroup).
 - `legal_actions` — currently legal MTG-style actions (mostly empty for Depths;
   use the action types below directly).
 - `pending_choice` — if non-null, you must answer it via `/choice` first. The
@@ -68,20 +69,19 @@ message, fix, and resubmit (don't loop blindly).
 
 | `action_type`                  | Required fields                              | Notes |
 |--------------------------------|----------------------------------------------|-------|
+| `DEPTHS_PLAY_CARD`             | `card_id`; `depth_band` or `targets:[[id]]`  | Plays a hand card by its type (`depths_cards[card_id].play`): a Vessel deploys at `depth_band` (else its own band), a Mine is laid at `depth_band` (else its printed band), an Action or Doctrine is cast at `targets`, a Crew or Weapon is attached to the Vessel in `targets`. |
 | `DEPTHS_DEPLOY_VESSEL`         | `card_id`, `depth_band`                      | Pay TC; deploy a Vessel from hand at the chosen band. `depth_band` ∈ {`SURFACE`,`PERISCOPE`,`MID`,`DEEP`,`CRUSH`}. |
 | `DEPTHS_DIVE`                  | `vessel_id`                                  | Move one band deeper (Sonar dependent). |
 | `DEPTHS_SURFACE_VESSEL`        | `vessel_id`                                  | Move one band shallower. |
 | `DEPTHS_ATTACH`                | `card_id`, `targets:[[target_id]]`           | Attach an Attachment from hand to a Vessel. |
 | `DEPTHS_CAST_SPELL`            | `card_id`, `targets:[[id], [id], ...]`       | Cast a Doctrine / Action spell. |
 | `DEPTHS_LAY_MINE`              | `card_id`, `depth_band`                      | Lay a Mine at the chosen band. |
-| `DEPTHS_ACTIVATE_ABILITY`      | `source_id`, `ability_index`, `targets`      | Activate a Vessel ability. |
-| `DEPTHS_DECLARE_ATTACKERS`     | `attackers:[{attacker_id, target_id}]`       | ENGAGEMENT phase. |
-| `DEPTHS_DETECT`                | `attackers:[{attacker_id}]` (vessel ids)     | Pay sonar to reveal stealth attackers. Sent during opponent's ENGAGEMENT. |
-| `DEPTHS_DECLARE_INTERCEPTORS`  | `attackers:[{attacker_id, interceptor_id}]`  | Pair your interceptors against detected attackers. |
-| `DEPTHS_END_TURN`              | none                                         | Forces phases MANEUVER → ENGAGEMENT → REGROUP → SURFACE to auto-advance. |
+| `DEPTHS_ACTIVATE_ABILITY`      | `source_id`, `ability_index`, `targets`      | Use an ability of a Vessel or Doctrine you control (`depths_cards[source_id].abilities`). |
+| `DEPTHS_DECLARE_ATTACKERS`     | `attackers:[{attacker_id, target_id, firing_band}]` | Sent once, in Maneuver; it ends Maneuver. An empty list is no attack. A player id as `target_id` means that player's Flagship. |
+| `DEPTHS_END_TURN`              | none                                         | Ends your turn; sent in Maneuver, it is also no attack. |
 
-`DEPTHS_DETECT` and `DEPTHS_DECLARE_INTERCEPTORS` may be sent from the
-**non-active** player when responding to an attack.
+You are not asked to defend: the server asks only people (`DEPTHS_DETECT`,
+`DEPTHS_DECLARE_INTERCEPTORS`), and you exit when it is not your turn.
 
 ### Pending choice flow
 
@@ -102,11 +102,11 @@ choice; the engine may queue more choices in sequence.
    for you, exit immediately. The watcher will respawn you when it's your turn.
 2. If `state.is_game_over` is true, exit.
 3. If `pending_choice` for you, answer it. Re-fetch state. Loop on choices.
-4. Otherwise, plan and submit a sequence of MANEUVER actions (deploys, dives,
-   attaches, doctrines).
-5. Submit `DEPTHS_DECLARE_ATTACKERS` (empty list ok).
-6. Resolve detection/intercept exchanges if any.
-7. Submit `DEPTHS_END_TURN`.
+4. Otherwise, in Maneuver, submit your plays (`DEPTHS_PLAY_CARD`, dives, abilities).
+5. Submit `DEPTHS_DECLARE_ATTACKERS` (empty list ok). The server resolves
+   Engagement and next asks you in Regroup.
+6. In Regroup, play what is left that is worth it.
+7. Submit `DEPTHS_END_TURN`; answer the Surface discard if it is then yours.
 8. Exit.
 
 ## Move-quality reminders

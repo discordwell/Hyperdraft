@@ -57,7 +57,7 @@ is good engineering, not the headline pitch.
 
 When writing user-visible copy:
 
-- ✓ "Pull one off the shelf." / "First-time play, on demand." / "No metas, no tutorial — figure it out."
+- ✓ "Pull one off the shelf." / "First-time play, on demand."
 - ✗ "Eight engines, one frame." / "Debugger for the game of TCGs." / "Watch the rules run."
 
 ## Recording runs (the maintainer's words, 2026-12-08, awaiting the owner's)

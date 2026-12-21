@@ -25,18 +25,36 @@ const TIMER_LABELS: Record<TimerValue, string> = {
 const STORAGE_TIMER = "financeResponseTimer";
 const STORAGE_SOUNDS = "financeSoundsEnabled";
 
+/** A stored setting, or null where none is stored or the browser blocks storage. */
+function readSetting(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Stores a setting. Where the browser blocks storage it is not kept, and the
+ *  control's own state holds it for this page. */
+function writeSetting(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Storage is blocked; the caller's state keeps the value.
+  }
+}
+
 function readTimer(): TimerValue {
-  if (typeof window === "undefined") return 10;
-  const raw = window.localStorage.getItem(STORAGE_TIMER);
+  const raw = readSetting(STORAGE_TIMER);
   const parsed = raw === null ? 10 : Number(raw);
   return (TIMER_OPTIONS as readonly number[]).includes(parsed)
     ? (parsed as TimerValue)
     : 10;
 }
 
-function readSounds(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(STORAGE_SOUNDS) !== "false";
+/** Whether trading-floor sounds are on (the default). */
+export function readSounds(): boolean {
+  return readSetting(STORAGE_SOUNDS) !== "false";
 }
 
 export function SettingsPopover() {
@@ -59,16 +77,12 @@ export function SettingsPopover() {
 
   const setTimerValue = (val: TimerValue) => {
     setTimer(val);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_TIMER, String(val));
-    }
+    writeSetting(STORAGE_TIMER, String(val));
   };
 
   const setSoundsValue = (val: boolean) => {
     setSounds(val);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_SOUNDS, val ? "true" : "false");
-    }
+    writeSetting(STORAGE_SOUNDS, val ? "true" : "false");
   };
 
   return (

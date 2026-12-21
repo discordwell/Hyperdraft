@@ -1,0 +1,47 @@
+{
+  "weights": {
+    "default": {
+      "health": 1.0,
+      "board_attack": 1.0,
+      "board_health": 0.8,
+      "minions": 1.0,
+      "taunt": 0.3,
+      "divine_shield": 0.8,
+      "windfury": 0.5,
+      "stealth": 1.0,
+      "deathrattle": 1.5,
+      "engines": 3.0,
+      "hand": 2.5,
+      "weapon": 0.6,
+      "race": 2.0,
+      "fatigue": 1.0,
+      "unspent": -0.6,
+      "overload": -1.0,
+      "secrets": -2.0,
+      "held_removal": 9.0
+    }
+  },
+  "fit": {
+    "method": "hand-set, not fitted (HS-9, 2026-12-17). PLAN 1.5's logistic fit over ladder positions is HS-11's.",
+    "evidence": "docs/draft-door/games/hearthstone.md 2 and 4, and the 15 positions of tests/ai/hearthstone/puzzles.yaml",
+    "scale": "One point of a minion's Attack is worth 1: a minion of the curve (3 mana, 3/3 or 3/4) is worth about 7 to 8 with its body.",
+    "health": "hp(life + armor) = 10 sqrt(x), the seat's minus the opponent's: a point of health is worth about one point of Attack at 30 and 2.5 at 4, so damage to a hero near 0 counts most, the seat's and the opponent's alike",
+    "board_attack": "1: the unit; each point of Attack is a point of damage every turn the minion lives",
+    "board_health": "0.8: Health keeps the Attack alive and trades, a little below Attack, which also races",
+    "minions": "1 per body: a body is a trade and a target for buffs beyond its stats",
+    "taunt": "0.3 per point of Health behind Taunt: it guards the hero and the other minions",
+    "divine_shield": "0.8 per point of Attack behind Divine Shield: the shield takes one hit, about one more trade at that Attack",
+    "windfury": "0.5 per point of Attack with Windfury: a second attack each turn, when the board lets it",
+    "stealth": "1 per minion: it cannot be targeted or attacked until it attacks",
+    "deathrattle": "1.5 per minion with a Deathrattle: the value it leaves behind when it dies",
+    "engines": "3 per minion of features.ENGINES: an engine acts every turn it lives (Knife Juggler pings for each minion summoned), about a card's worth, so the bot kills one on sight (puzzles.yaml, hearthstone-kill-the-knife-juggler)",
+    "hand": "2.5 per card: a card is about a minion of the curve's stats, less the mana to play it",
+    "weapon": "0.6 per point of Attack times Durability: hero damage that costs Health in trades",
+    "race": "2 per turn by which the seat's board and weapon kill before the opponent's (each clock capped at 10 turns, the difference at 5)",
+    "fatigue": "1 per point of the next fatigue damage, once a library is empty",
+    "unspent": "-0.6 per mana left unspent once the seat's turn has ended: mana is the turn's one resource",
+    "overload": "-1 per mana locked for the seat's next turn",
+    "secrets": "-2 per opposing Secret: its effect is unknown, about a card's worth",
+    "held_removal": "9 per hold card in hand while the opponent's list still holds an unshown big minion (printed Attack + Health 10 or more): the threat line; a removal spent on a smaller target loses this, on a bigger one gains more"
+  }
+}

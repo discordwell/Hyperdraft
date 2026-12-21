@@ -6,7 +6,7 @@
  * current player, and provides a submit handler that POSTs to
  * `/match/{id}/choice`. The result of the submit replaces `gameState`.
  *
- * Used by every non-MTG GameView (SCP, HS, PKM, YGO, Finance, MC) to
+ * Used by the Hearthstone, Yu-Gi-Oh!, Finance and Minecraft views to
  * render the same `<ChoiceModal>` overlay that MTG mounts inline. MTG's
  * legacy `ui.targetingMode` slice (cast-time pre-target overlay) was
  * removed in Phase 5 — cast-time targeting is now handled by

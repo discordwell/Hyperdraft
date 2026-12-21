@@ -10,6 +10,7 @@ from typing import Optional, TYPE_CHECKING
 from src.engine.types import GameState, Event
 from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_combat import PokemonCombatManager
+from src.engine.pokemon_legal_actions import apply_pokemon_action
 from src.ai.pokemon.context import TurnContext
 
 if TYPE_CHECKING:
@@ -142,17 +143,14 @@ async def _execute_lethal_sequence(adapter, lethal: dict, player_id: str,
     turn_mgr = getattr(game, 'turn_manager', None)
 
     if lethal['path'] == 2 and lethal.get('boss_card_id'):
-        if turn_mgr and hasattr(turn_mgr, '_play_trainer'):
-            boss_events = turn_mgr._play_trainer(
-                player_id, lethal['boss_card_id'], 'supporter')
-            events.extend(boss_events)
+        events.extend(apply_pokemon_action(
+            game, player_id, {"action_type": "PKM_PLAY_SUPPORTER", "card_id": lethal['boss_card_id']})[2])
 
     if lethal['path'] == 3:
         if lethal.get('evolve'):
             target_id, evo_id = lethal['evolve']
-            if turn_mgr and hasattr(turn_mgr, 'evolve_pokemon'):
-                evo_events = turn_mgr.evolve_pokemon(target_id, evo_id)
-                events.extend(evo_events)
+            events.extend(apply_pokemon_action(
+                game, player_id, {"action_type": "PKM_EVOLVE", "card_id": evo_id, "target_id": target_id})[2])
         if lethal.get('energy_first'):
             energy_events = adapter._do_attach_energy(player_id, state, turn_mgr)
             events.extend(energy_events)

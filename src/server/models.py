@@ -43,8 +43,6 @@ class ActionType(str, Enum):
     ACTIVATE_ABILITY = "ACTIVATE_ABILITY"
     PLAY_LAND = "PLAY_LAND"
     SPECIAL_ACTION = "SPECIAL_ACTION"
-    DECLARE_ATTACKERS = "DECLARE_ATTACKERS"
-    DECLARE_BLOCKERS = "DECLARE_BLOCKERS"
     # Hearthstone action types
     HS_PLAY_CARD = "HS_PLAY_CARD"
     HS_ATTUNE_CARD = "HS_ATTUNE_CARD"
@@ -71,7 +69,6 @@ class ActionType(str, Enum):
     YGO_CHAIN_RESPONSE = "YGO_CHAIN_RESPONSE"
     YGO_CHAIN_PASS = "YGO_CHAIN_PASS"
     YGO_END_TURN = "YGO_END_TURN"
-    YGO_SPECIAL_SUMMON = "YGO_SPECIAL_SUMMON"
     YGO_END_PHASE = "YGO_END_PHASE"
     # Minecraft TCG action types
     MC_PLAY_CARD = "MC_PLAY_CARD"
@@ -108,7 +105,6 @@ class ActionType(str, Enum):
     # Cats (trick-taking + pile-building) action types
     CATS_PLAY_CARD = "CATS_PLAY_CARD"
     CATS_CHOOSE_PILE = "CATS_CHOOSE_PILE"
-    CATS_KNOCK_OVER = "CATS_KNOCK_OVER"
     # Clankers (multi-part robot assembly) action types
     CLANKERS_PLAY_CARD = "CLANKERS_PLAY_CARD"
     CLANKERS_ATTACH_PART = "CLANKERS_ATTACH_PART"
@@ -189,18 +185,14 @@ class PlayerActionRequest(BaseModel):
     interceptors: list[dict] = Field(default_factory=list, description="Interceptor pairings {attacker_id, interceptor_id}")
     detect_targets: list[str] = Field(default_factory=list, description="Vessel IDs to detect via sonar")
     # SCP action fields
-    fast_track: bool = Field(default=False, description="SCP: bypass dossier paperwork by spending secrecy")
-    sealed: bool = Field(default=False, description="SCP: open anomaly as a sealed dossier")
     anomaly_id: Optional[str] = Field(default=None, description="SCP anomaly object ID")
-    staff_ids: list[str] = Field(default_factory=list, description="SCP personnel IDs assigned to an action")
-    contained_id: Optional[str] = Field(default=None, description="SCP contained anomaly ID for cross-containment")
-    active_id: Optional[str] = Field(default=None, description="SCP active anomaly ID for cross-containment")
-    mood: Optional[str] = Field(default=None, description="SCP anomaly mood")
-    protocol: Optional[str] = Field(default=None, description="SCP special containment protocol")
-    index: Optional[int] = Field(default=None, description="SCP incident index")
-    amount: Optional[int] = Field(default=None, description="SCP numeric action amount")
+    cell_id: Optional[int] = Field(default=None, description="SCP containment cell id for install/advance/contain (None = new cell)")
+    scp_target: Optional[list[str]] = Field(default=None, description="SCP place: ['new'], ['cell','3'] or ['central','research'] for install / infiltrate")
     # Cats action fields
     pile_name: Optional[str] = Field(default=None, description="Cats pile name for CATS_CHOOSE_PILE (pile_territory/pile_nap/pile_snack)")
+    # Hearthstone action fields
+    choice: Optional[int] = Field(default=None, description="Hearthstone Choose One option, 0-based in printed order")
+    slot: Optional[int] = Field(default=None, description="Hearthstone board place, 0 to the player's minion count; none is the right end")
     # Clankers action fields
     target_chassis_id: Optional[str] = Field(default=None, description="Clankers chassis id for weapon/add-on attach")
     part_obj_id: Optional[str] = Field(default=None, description="Clankers floor part id for CLANKERS_ATTACH_PART")
@@ -210,8 +202,6 @@ class PlayerActionRequest(BaseModel):
     blocker_pairs: dict[str, str] = Field(default_factory=dict, description="Clankers blocker mapping {attacker_id: blocker_id}")
     refill_decision: Optional[bool] = Field(default=None, description="Clankers Allocate-phase may-refill choice (True=take, False=decline)")
     phase: Optional[str] = Field(default=None, description="Clankers phase label for CLANKERS_END_PHASE (assemble/reassemble/combat)")
-    cell_id: Optional[int] = Field(default=None, description="SCP containment cell id for install/advance/contain (None = new cell)")
-    scp_target: Optional[list[str]] = Field(default=None, description="SCP target tuple: ['cell','3'] or ['central','research'] for layer install / infiltrate")
     # Ultra-agent telemetry — when the LLM pilot sends a structured rationale
     # along with its action POST, we capture it into the per-match decisions
     # JSONL. Optional; absent for human / heuristic-AI submissions.
@@ -328,29 +318,6 @@ class CardData(BaseModel):
     detected: bool = False
     is_flagship: bool = False
     depths_cost: dict = Field(default_factory=dict)
-    # SCP Containment TCG state/metadata
-    scp_red_tape: int = 0
-    scp_clearance: int = 0
-    scp_containment: int = 0
-    scp_curiosity: int = 0
-    scp_hazard: int = 0
-    scp_skills: dict[str, int] = Field(default_factory=dict)
-    scp_bonus: dict[str, int] = Field(default_factory=dict)
-    # Generated player-facing rules lines (auras / bonuses / keyword reminders /
-    # alt-win) derived from the structured fields. See cards.scp.rules_text.
-    scp_rules: list[str] = Field(default_factory=list)
-    # Activated / modal abilities (index, description, cost, is_modal, affordable,
-    # spent, modes[]) for the board's Activate affordance. See cards.scp.activated.
-    scp_abilities: list[dict] = Field(default_factory=list)
-    scp_status: Optional[str] = None
-    scp_paperwork: int = 0
-    scp_exhausted: bool = False
-    scp_researched: int = 0
-    scp_suppressed: int = 0
-    scp_mood: Optional[str] = None
-    scp_bound_to: Optional[str] = None
-    scp_protocols: list[str] = Field(default_factory=list)
-    scp_public_tags: list[str] = Field(default_factory=list)
 
 
 class StackItemData(BaseModel):
@@ -502,12 +469,20 @@ class CombatData(BaseModel):
 
 
 class GameLogEntry(BaseModel):
-    """Single game log entry for the event log."""
+    """One line of the game log, one list for both seats."""
     turn: int = 0
     text: str = ""
     event_type: str = ""
+    # The seat that acted.
     player: Optional[str] = None
     timestamp: float = 0.0
+    # Icon key the client maps to an icon: play, cast, attack, block, damage,
+    # heal, death, draw, discard, set, turn, ability (a game may add its own).
+    icon: str = ""
+    # Ids of the cards the line is about, the acting card first.
+    card_ids: list[str] = Field(default_factory=list)
+    # The line's number (damage dealt, life gained, cards drawn), if it has one.
+    amount: Optional[int] = None
 
 
 class GameStateResponse(BaseModel):
@@ -548,13 +523,11 @@ class GameStateResponse(BaseModel):
     banished: dict[str, list[CardData]] = Field(default_factory=dict)
     extra_deck_sizes: dict[str, int] = Field(default_factory=dict)
     ygo_phase: Optional[str] = None
-    chain_links: list[dict] = Field(default_factory=list)
     # Minecraft zones/state
     minecraft_day_phase: str = "day"
     minecraft_biomes: dict[str, list[dict]] = Field(default_factory=dict)
     minecraft_grid: dict[str, list[list[Optional[CardData]]]] = Field(default_factory=dict)
     minecraft_combat: dict = Field(default_factory=dict)
-    minecraft_exposed_targets: dict[str, list[str]] = Field(default_factory=dict)
     # Mulligan prompt state. Non-empty only while a Minecraft player is being asked to keep
     # or mulligan. Keyed by player_id; absent when no decision is pending.
     # Shape: { mulligan_count: int, hand_size_after_keep: int, cost_for_next: int }
@@ -573,15 +546,6 @@ class GameStateResponse(BaseModel):
     # Depths: Submarine Fleet state
     depths_phase: Optional[str] = None
     depths_combat: dict = Field(default_factory=dict)
-    # SCP Containment TCG state
-    scp_sites: dict[str, dict] = Field(default_factory=dict)
-    scp_anomalies: dict[str, list[CardData]] = Field(default_factory=dict)
-    scp_contained: dict[str, list[CardData]] = Field(default_factory=dict)
-    scp_personnel: dict[str, list[CardData]] = Field(default_factory=dict)
-    scp_facilities: dict[str, list[CardData]] = Field(default_factory=dict)
-    scp_mandates: dict[str, list[CardData]] = Field(default_factory=dict)
-    scp_incidents: dict[str, list[dict]] = Field(default_factory=dict)
-    scp_assignment_slots: dict[str, int] = Field(default_factory=dict)
     # Cats engine state — trick-taking + pile-building, symmetric per round.
     # The frontend reads `cats` as a single nested object so the cats.tsx page
     # can project it through useCatsGame.ts without flattening into top-level
@@ -592,8 +556,15 @@ class GameStateResponse(BaseModel):
     # compute / scrap / floor data without flattening into top-level fields.
     clankers: Optional[dict] = Field(default=None, description="Nested clankers engine state (phases/floor/workshop/compute/scrap)")
     scp: Optional[dict] = Field(default=None, description="Nested scp engine state (factions/cells/rig/banks/hand, viewer-redacted)")
+    # Per-game state for fields added from here on: the active server mode's
+    # client_fields fills it, keyed by field name. Nothing fills it yet.
+    mode_state: dict = Field(default_factory=dict, description="Per-game fields set by the active server mode")
     # Game log
     game_log: list[GameLogEntry] = Field(default_factory=list)
+    # The create request this match was made from, as received: posted back
+    # to /api/match/create (then /start) it makes the same match. None for a
+    # session made another way.
+    match_config: Optional[CreateMatchRequest] = None
 
 
 class ChoiceResultResponse(BaseModel):

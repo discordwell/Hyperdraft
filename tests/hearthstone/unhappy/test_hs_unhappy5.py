@@ -49,7 +49,26 @@ from src.cards.hearthstone.warrior import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================================
@@ -491,7 +510,9 @@ def test_lightning_bolt_sets_overload():
         name=LIGHTNING_BOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LIGHTNING_BOLT.characteristics, card_def=LIGHTNING_BOLT
     )
-    events = LIGHTNING_BOLT.spell_effect(lb_obj, game.state, targets=None)
+    named, choice = _named(game.state, lb_obj, targets=None)
+    with playing(game.state, lb_obj.id, named, choice):
+        events = LIGHTNING_BOLT.spell_effect(lb_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -507,14 +528,18 @@ def test_overload_stacks_across_spells():
         name=LIGHTNING_BOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LIGHTNING_BOLT.characteristics, card_def=LIGHTNING_BOLT
     )
-    LIGHTNING_BOLT.spell_effect(lb_obj, game.state, targets=None)
+    named, choice = _named(game.state, lb_obj, targets=None)
+    with playing(game.state, lb_obj.id, named, choice):
+        LIGHTNING_BOLT.spell_effect(lb_obj, game.state, named)
 
     # Cast Lava Burst (Overload: 2)
     lv_obj = game.create_object(
         name=LAVA_BURST.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LAVA_BURST.characteristics, card_def=LAVA_BURST
     )
-    LAVA_BURST.spell_effect(lv_obj, game.state, targets=None)
+    named, choice = _named(game.state, lv_obj, targets=None)
+    with playing(game.state, lv_obj.id, named, choice):
+        LAVA_BURST.spell_effect(lv_obj, game.state, named)
 
     assert p1.overloaded_mana == 3, f"Overload should stack (1+2=3), got {p1.overloaded_mana}"
 

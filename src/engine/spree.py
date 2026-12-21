@@ -8,78 +8,53 @@ Reminder text from the cards:
     + {2} — <effect B>
     + {3}{W} — <effect C>
 
-Each chosen mode contributes BOTH its mana surcharge (paid up-front, at cast)
-AND its effect (resolved when the spell resolves). The player must choose
-at least one mode (Spree spells with no mode chosen can't be cast).
-
-Implementation overview
------------------------
-
-Spree differs from FIN's Tiered in two important ways:
-
-1. The per-mode cost MUST be paid as part of the spell's cast (R 601.2f),
-   so we can't approximate it by paying at resolve time. We hook into the
-   priority layer's ``_handle_cast_spell`` BEFORE the standard mana cost is
-   paid, prompt the caster for a mode selection, and roll the chosen mode
-   costs into the total cost.
-2. The minimum is one (not zero) — a Spree spell with zero modes selected
-   is illegal to cast.
+Each chosen mode adds its cost to the spell's (CR 601.2f) and its effect to
+the spell's resolution. At least one mode is chosen.
 
 Flow
 ----
 
-1. Card definition stashes its modes via ``card_def._spree_modes`` (list of
-   ``SpreeMode``) plus a marker ``card_def._spree = True``. We do this through
-   ``make_spree_setup`` which the card's ``setup_interceptors`` returns.
-2. ``_handle_cast_spell`` checks ``getattr(card.card_def, '_spree', False)``.
-   If True and no mode choice has been recorded yet, it opens a
-   ``PendingChoice`` that lists the modes the caster can afford. The
-   caller's CAST_SPELL action returns ``[]`` while the prompt is open.
-3. When the player submits, we record the chosen indices on
-   ``state.turn_data[_spree_data_key(card.id)]`` and re-invoke
-   ``_handle_cast_spell_sync`` so it can re-enter from the top.
-4. Second pass: the cost handler reads the chosen modes and adds their
-   per-mode surcharges to the cost. The standard payment + targeting flow
-   then runs normally.
-5. The spell's ``resolve`` callable reads the chosen-modes stash and emits
-   each chosen mode's effect events in declaration order.
+1. The card's ``setup_interceptors`` returns ``make_spree_setup``, which marks
+   its ``card_def`` (``_spree``, ``_spree_modes`` and the least and most
+   modes chosen); its ``resolve`` is ``make_spree_resolve(modes)``.
+2. ``priority.get_legal_actions`` offers the spell only when some mode can be
+   chosen (``castable_spree_modes``): its cost plus the spell's is payable and
+   it has as many legal targets as it needs.
+3. The cast (``priority._handle_cast_spell_sync``) asks for the modes
+   (``open_spree_choice``, which lists only the modes that can be chosen),
+   then each chosen mode's targets (CR 601.2c), then pays the spell's cost
+   plus the chosen modes'. The choices ride on the cast action until the
+   spell is put on the stack, where they are recorded on ``state.turn_data``
+   under the spell's id (``record_spree_choice``, ``record_spree_targets``).
+4. As the spell resolves, each chosen mode's effect runs in printed order
+   with its recorded targets that are still legal (CR 608.2b). A mode with no
+   legal target left does nothing, and if every recorded target is illegal
+   the spell does nothing.
 
-Notes
------
-
-- We use a dedicated key on ``state.turn_data`` (``"spree_choice:<card_id>"``)
-  for the chosen-modes list. The per-spell scoping means flashback / re-cast
-  from exile gets a fresh prompt.
-- Affordability is computed by adding the printed cost + each mode's cost
-  and asking the mana system whether the combined total is payable. Modes
-  that are individually unaffordable are filtered out of the prompt.
-- ``SpreeMode.targets_required`` is a v1 hook for "Mode N needs a target";
-  the wiring side-steps in-cast targeting today (per-mode targets are taken
-  at resolve via ``create_target_choice``), so this field is currently a
-  metadata-only descriptor used by the UI/AI.
+A Spree spell that resolves with no recorded choice (a copy whose original
+has resolved, or a spell put on the stack without the cast path) does its
+cheapest mode, asking that mode's targets as it resolves.
 
 Public API
 ----------
 
 - ``SpreeMode`` — dataclass: name, extra_cost, effect_fn, description,
-  targets_required, target_kind.
-- ``make_spree_setup(obj, *, base_modes, min_modes=1, max_modes=None)`` —
-  attaches the spree metadata so the priority layer can detect it. Returns
-  an empty interceptor list (no per-event hooks needed; the priority layer
-  drives the prompt directly).
-- ``make_spree_resolve(modes)`` — builds a ``(targets, state) -> list[Event]``
-  resolve callable that fires each chosen mode's effects in order.
+  targets_required, target_kind, legal_targets_filter.
+- ``make_spree_setup(obj, *, base_modes, min_modes=1, max_modes=None)``.
+- ``make_spree_resolve(modes)``.
+- ``castable_spree_modes(spell, state, player_id, base_cost)`` — the modes
+  the caster can choose now; ``spree_mode_targets(spell, state, mode)`` — a
+  mode's legal targets.
 - ``compute_affordable_spree_modes(modes, state, player_id, base_cost)`` —
-  helper for tests/UI. Returns ``[(idx, mode), ...]``.
-- ``get_chosen_spree_modes(state, card_id) -> list[int] | None`` — read.
-- ``record_spree_choice(state, card_id, indices)`` — write.
-- ``clear_spree_choice(state, card_id)`` — cleanup (call on resolve).
+  the modes whose cost plus the spell's is payable (mana only).
+- ``get_chosen_spree_modes`` / ``record_spree_choice`` / ``get_spree_targets``
+  / ``record_spree_targets`` / ``clear_spree_choice`` — the record.
 - ``TURN_DATA_SPREE_KEY`` — turn_data key prefix (constant).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence
 
 from .types import (
@@ -89,7 +64,6 @@ from .types import (
     GameState,
     Interceptor,
     PendingChoice,
-    new_id,
 )
 from .mana import ManaCost
 from .casting_costs import add_mana_costs
@@ -114,28 +88,21 @@ class SpreeMode:
             this mode is chosen. Spree per-mode costs are always non-empty
             (``"+ {0}"`` would be redundant).
         effect_fn: ``(spell_obj, state, targets) -> list[Event]`` — the events
-            to emit when this mode resolves. ``targets`` is a list of target
-            IDs the player picked for this mode (or ``[]`` for non-targeted
-            modes). The resolve flow gathers per-mode targets via chained
-            ``target_with_callback`` PendingChoices BEFORE calling effect_fn,
-            so effect_fn just consumes them.
-        description: long-form UI text. Defaults to ``name``.
-        targets_required: number of targets this mode needs. When > 0, the
-            resolve flow opens a ``target_with_callback`` PendingChoice for
-            this mode and chains to the next mode after the player submits.
-        target_kind: brief target descriptor (``"creature"``, ``"any"``, ...).
-            Used as the ``target_filter`` key for the PendingChoice prompt
-            when ``legal_targets_filter`` is None. Falls through to
-            ``handlers/targeting._build_target_requirement`` for filter
-            construction (so values like ``"creature"``, ``"opponent_creature"``,
-            ``"your_creature"``, ``"player"``, ``"opponent"``, ``"artifact"``,
-            ``"enchantment"`` are supported via the standard mapping; novel
-            kinds default to "any").
+            to emit when this mode resolves. ``targets`` is the list of target
+            ids chosen for this mode as the spell was cast that are still
+            legal (``[]`` for a mode with no target).
+        description: the mode's text, as printed. Defaults to ``name``.
+        targets_required: how many targets this mode takes. The cast asks
+            for them after the modes are chosen (CR 601.2c), and the mode can
+            be chosen only when that many legal targets exist.
+        target_kind: the kind of target, when ``legal_targets_filter`` is
+            None: a key of ``handlers/targeting._build_target_requirement``
+            (``"creature"``, ``"opponent_creature"``, ``"your_creature"``,
+            ``"player"``, ``"opponent"``, ``"any"``, ...), or ``"artifact"`` /
+            ``"enchantment"``.
         legal_targets_filter: optional ``(spell, state) -> list[target_id]``
-            that overrides the default target enumeration. Use this for
-            custom predicates (e.g. "target tapped creature you don't
-            control"). When None, the resolve flow uses the targeting
-            system's filter for ``target_kind``.
+            giving the mode's legal targets instead of ``target_kind`` (for
+            example "target tapped creature you don't control").
     """
 
     name: str
@@ -159,10 +126,11 @@ class SpreeMode:
         return ManaCost.parse(s)
 
     def label(self) -> str:
+        """The mode as printed: "+ {2} — Draw three cards." """
         cost = self.resolved_extra_cost()
         cost_str = cost.to_string() if not cost.is_free() else "{0}"
         body = self.description or self.name
-        return f"+ {cost_str} - {body}"
+        return f"+ {cost_str} — {body}"
 
 
 # =============================================================================
@@ -170,30 +138,17 @@ class SpreeMode:
 # =============================================================================
 
 
-def _can_pay(state: GameState, player_id: str, cost: ManaCost) -> bool:
-    """Helper: does the player have access to enough mana to pay ``cost``?
-
-    Uses ``ManaSystem.can_cast`` (pool + untapped lands) when available so
-    affordability matches the cast pipeline. Falls back to a pool-only
-    check via ``ManaPool.can_pay`` if no system is attached.
-    """
+def _can_pay(state: GameState, player_id: str, cost: ManaCost, for_card: Any = None) -> bool:
+    """Whether ``player_id`` can pay ``cost`` from the pool and untapped
+    sources (``ManaSystem.can_cast``, as the cast pays it), for ``for_card``
+    so mana that may be spent only on some spells counts for it."""
     if cost.is_free():
         return True
     game = getattr(state, "_game", None)
     mana_system = getattr(game, "mana_system", None) if game else None
-    if mana_system is not None:
-        # Prefer can_cast (pool + auto-tap untapped lands).
-        try:
-            return bool(mana_system.can_cast(player_id, cost))
-        except Exception:
-            pass
-        # Fallback: pool-only.
-        try:
-            pool = mana_system.get_pool(player_id)
-            return bool(pool.can_pay(cost))
-        except Exception:
-            return False
-    return False
+    if mana_system is None:
+        return False
+    return bool(mana_system.can_cast(player_id, cost, for_card=for_card))
 
 
 def compute_affordable_spree_modes(
@@ -214,6 +169,56 @@ def compute_affordable_spree_modes(
         if _can_pay(state, player_id, total):
             out.append((idx, mode))
     return out
+
+
+def spree_mode_targets(spell: GameObject, state: GameState, mode: SpreeMode) -> list[str]:
+    """The legal targets of ``mode`` for ``spell`` now: its
+    ``legal_targets_filter``, or the targeting system's for its
+    ``target_kind``. Empty for a mode that takes no target."""
+    if mode.targets_required <= 0:
+        return []
+    if mode.legal_targets_filter is not None:
+        try:
+            return list(mode.legal_targets_filter(spell, state) or [])
+        except Exception:
+            return []
+    return _enumerate_legal_targets(spell, state, mode.target_kind)
+
+
+def castable_spree_modes(
+    spell: GameObject,
+    state: GameState,
+    player_id: str,
+    base_cost: ManaCost,
+) -> list[tuple[int, SpreeMode]]:
+    """The modes of ``spell`` the caster can choose now, as ``(index, mode)``:
+    the spell's ``base_cost`` plus the mode's is payable, and the mode has as
+    many legal targets as it takes."""
+    return [
+        (idx, mode) for idx, mode in enumerate(get_spree_modes(spell))
+        if _can_pay(state, player_id, add_mana_costs(base_cost, mode.resolved_extra_cost()), for_card=spell)
+        and len(spree_mode_targets(spell, state, mode)) >= mode.targets_required
+    ]
+
+
+def spree_is_castable(spell: GameObject, state: GameState, player_id: str, base_cost: ManaCost) -> bool:
+    """Whether ``spell`` can be cast with the fewest modes it takes: that many
+    modes can be chosen, and the spell's cost plus the cheapest of them is
+    payable."""
+    cap_min, _ = get_spree_minmax(spell)
+    castable = castable_spree_modes(spell, state, player_id, base_cost)
+    if len(castable) < cap_min:
+        return False
+    cheapest = sorted(castable, key=lambda pair: pair[1].resolved_extra_cost().mana_value)[:cap_min]
+    return _can_pay(state, player_id, total_with_modes(base_cost, [mode for _, mode in cheapest]), for_card=spell)
+
+
+def total_with_modes(base_cost: ManaCost, modes: Sequence[SpreeMode]) -> ManaCost:
+    """``base_cost`` plus each of ``modes``' costs."""
+    total = base_cost
+    for mode in modes:
+        total = add_mana_costs(total, mode.resolved_extra_cost())
+    return total
 
 
 # =============================================================================
@@ -244,11 +249,30 @@ def record_spree_choice(state: GameState, card_id: str, indices: Sequence[int]) 
     state.turn_data[_spree_data_key(card_id)] = [int(i) for i in indices]
 
 
+TURN_DATA_SPREE_TARGETS_KEY = "spree_targets"
+
+
+def record_spree_targets(state: GameState, card_id: str, targets: dict) -> None:
+    """Persist the targets chosen for each mode of a Spree spell:
+    ``{mode index: [target ids]}``."""
+    if not card_id:
+        return
+    state.turn_data[f"{TURN_DATA_SPREE_TARGETS_KEY}:{card_id}"] = {
+        int(idx): [str(t) for t in ids] for idx, ids in targets.items()
+    }
+
+
+def get_spree_targets(state: GameState, card_id: str) -> dict:
+    """The targets recorded for each mode of ``card_id``'s Spree spell."""
+    return dict(state.turn_data.get(f"{TURN_DATA_SPREE_TARGETS_KEY}:{card_id}") or {})
+
+
 def clear_spree_choice(state: GameState, card_id: str) -> None:
-    """Remove the chosen-modes stash (call from resolve to keep state clean)."""
+    """Remove the recorded modes and targets (once the spell has resolved)."""
     if not card_id:
         return
     state.turn_data.pop(_spree_data_key(card_id), None)
+    state.turn_data.pop(f"{TURN_DATA_SPREE_TARGETS_KEY}:{card_id}", None)
 
 
 # =============================================================================
@@ -534,86 +558,89 @@ def _resolve_spree_mode_chain(
 
 
 def make_spree_resolve(modes: Sequence[SpreeMode]):
-    """Build a resolve callable that fires each chosen mode's effects in
-    declaration order. Compatible with the standard
-    ``(targets, state) -> list[Event]`` resolve signature.
+    """Build a Spree spell's ``(targets, state) -> list[Event]`` resolve.
 
-    Per-mode targeting:
-    - Modes with ``targets_required > 0`` open a chained
-      ``target_with_callback`` PendingChoice. The player picks the target
-      for this mode; submission triggers the next mode (recursively) until
-      the chosen-modes queue is empty. Non-targeted modes fire inline.
-    - If a targeted mode has no legal targets at resolve time, we skip it
-      (CR 608.2b "do as much as possible"). This applies only to that one
-      mode; later modes still resolve normally.
+    The resolving spell is the last object in the stack zone whose card has
+    this resolve. With the modes and targets its cast recorded, each chosen
+    mode's ``effect_fn`` runs in printed order with that mode's recorded
+    targets that are still legal (CR 608.2b): a targeted mode with none left
+    does nothing, and when every recorded target is illegal the spell does
+    nothing. The record is cleared afterwards.
 
-    Edge cases:
-    - If no choice was recorded (e.g., the spell was force-cast outside of
-      the priority handler), we fall back to firing the lowest-cost mode so
-      the spell does *something*.
-    - Out-of-range indices are silently skipped.
-    - The chosen-modes stash is cleared once the chain finishes (or is
-      cleared by the chained handler when the last mode resolves).
+    With no record (a copy whose original has resolved, or a spell put on the
+    stack without the cast path), the cheapest mode resolves, asking its
+    targets as it resolves (``_resolve_spree_mode_chain``).
     """
     mode_list = list(modes)
 
-    def _resolve(targets, state: GameState) -> list[Event]:
-        spell_obj: Optional[GameObject] = None
-        chosen: Optional[list[int]] = None
+    def _resolving_spell(state: GameState) -> Optional[GameObject]:
+        stack_zone = state.zones.get("stack")
+        for oid in reversed(stack_zone.objects if stack_zone else []):
+            obj = state.objects.get(oid)
+            if obj is not None and getattr(getattr(obj, "card_def", None), "resolve", None) is _resolve:
+                return obj
+        return None
 
-        # Locate the spell whose card_def.resolve is us. Prefer the one with
-        # a recorded choice; fall back to any matching spell.
-        for key, val in list(state.turn_data.items()):
-            if not key.startswith(TURN_DATA_SPREE_KEY + ":"):
-                continue
-            card_id = key.split(":", 1)[1]
-            obj = state.objects.get(card_id)
-            if obj is None:
-                continue
-            cdef = getattr(obj, "card_def", None)
-            if cdef is None:
-                continue
-            if getattr(cdef, "resolve", None) is _resolve:
-                spell_obj = obj
-                if isinstance(val, list):
-                    chosen = list(val)
-                elif val is None:
-                    chosen = None
-                else:
-                    chosen = [int(val)]
-                break
+    def _resolve(targets, state: GameState) -> list[Event]:
+        spell_obj = _resolving_spell(state)
+        chosen = get_chosen_spree_modes(state, spell_obj.id) if spell_obj is not None else None
+        if spell_obj is not None and chosen:
+            try:
+                return _resolve_recorded(spell_obj, state, chosen)
+            finally:
+                clear_spree_choice(state, spell_obj.id)
 
         if spell_obj is None:
-            # No stash; try to find any matching spell on the stack/state.
+            # A copy: its card has left the stack. Use a record if one is left.
+            for key, val in list(state.turn_data.items()):
+                if not key.startswith(TURN_DATA_SPREE_KEY + ":"):
+                    continue
+                obj = state.objects.get(key.split(":", 1)[1])
+                if obj is not None and getattr(getattr(obj, "card_def", None), "resolve", None) is _resolve:
+                    spell_obj, chosen = obj, (list(val) if isinstance(val, list) else [int(val)])
+                    break
+        if spell_obj is None:
             spell_obj = next(
-                (
-                    o
-                    for o in state.objects.values()
-                    if getattr(getattr(o, "card_def", None), "resolve", None) is _resolve
-                ),
+                (o for o in state.objects.values()
+                 if getattr(getattr(o, "card_def", None), "resolve", None) is _resolve),
                 None,
             )
             if spell_obj is None:
                 return []
 
         if not chosen:
-            # No recorded choice (shouldn't happen via normal cast path).
-            # Fall back to the cheapest mode so resolution isn't a complete no-op.
-            if mode_list:
-                cheap_idx = min(
-                    range(len(mode_list)),
-                    key=lambda i: mode_list[i].resolved_extra_cost().mana_value,
-                )
-                chosen = [cheap_idx]
-            else:
+            if not mode_list:
                 return []
-
-        # Walk the chosen-modes queue. Non-targeted modes fire inline; the
-        # FIRST targeted mode opens a chained PendingChoice and pauses the
-        # chain (subsequent modes run after the player submits a target).
+            chosen = [min(range(len(mode_list)), key=lambda i: mode_list[i].resolved_extra_cost().mana_value)]
         return _resolve_spree_mode_chain(spell_obj, state, mode_list, list(chosen))
 
+    def _resolve_recorded(spell_obj: GameObject, state: GameState, chosen: list[int]) -> list[Event]:
+        recorded = get_spree_targets(state, spell_obj.id)
+        order = sorted({i for i in chosen if 0 <= i < len(mode_list)})
+        legal: dict[int, list[str]] = {}
+        for idx in order:
+            if mode_list[idx].targets_required > 0:
+                now = set(spree_mode_targets(spell_obj, state, mode_list[idx]))
+                legal[idx] = [t for t in recorded.get(idx, []) if t in now]
+        if legal and not any(legal.values()):
+            return []  # every target is illegal: the spell does nothing (CR 608.2b)
+        events: list[Event] = []
+        for idx in order:
+            mode = mode_list[idx]
+            if mode.targets_required > 0 and not legal.get(idx):
+                continue
+            events.extend(_run_effect(mode, spell_obj, state, legal.get(idx, [])))
+        return events
+
     return _resolve
+
+
+def _run_effect(mode: SpreeMode, spell: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Run ``mode``'s effect with ``targets``; a card-side error gives no events."""
+    try:
+        return list(mode.effect_fn(spell, state, list(targets)) or [])
+    except Exception:
+        return []
 
 
 # =============================================================================
@@ -632,53 +659,60 @@ def open_spree_choice(
     max_modes: int,
     on_complete: Callable[[list[int], GameState], list[Event]],
 ) -> list[Event]:
-    """Compute the affordable mode list and install a PendingChoice.
+    """Ask the caster which modes to choose, listing those that can be chosen
+    (``castable_spree_modes``); opens nothing when there are fewer than
+    ``min_modes``.
 
-    On submission, the choice handler:
-      1. Validates min/max counts.
-      2. Records the selection via ``record_spree_choice``.
-      3. Calls ``on_complete(indices, state)`` (priority layer's continuation).
-
-    Returns a list of telemetry events (currently a single
-    ``SPREE_MODE_CHOSEN`` marker once the prompt opens).
+    Each option is ``{"id": "<index>", "index": <index>, "label": "+ {2} —
+    Draw three cards.", "mode_cost": "{2}"}``. An answer is refused while the
+    spell's cost plus the chosen modes' is not payable, and the prompt stays.
+    The chosen indices, in printed order, go to ``on_complete(indices,
+    state)``. Returns a ``SPREE_MODE_CHOSEN`` marker event when the prompt
+    opens.
     """
-    affordable = compute_affordable_spree_modes(modes, state, caster, base_cost)
-    if not affordable:
-        # Caster can't afford any single mode -> spell is uncastable. Surface
-        # this by returning an empty list; the priority handler treats the
-        # original CAST_SPELL action as illegal.
+    castable = [(idx, mode) for idx, mode in castable_spree_modes(obj, state, caster, base_cost)
+                if idx < len(modes)]
+    if len(castable) < max(1, min_modes):
         return []
 
     options = [
-        {"index": idx, "text": mode.label(), "mode_cost": mode.resolved_extra_cost().to_string()}
-        for idx, mode in affordable
+        {"id": str(idx), "index": idx, "label": mode.label(),
+         "mode_cost": mode.resolved_extra_cost().to_string()}
+        for idx, mode in castable
     ]
-
-    capped_max = min(max_modes, len(affordable))
+    offered = {idx for idx, _ in castable}
+    capped_max = min(max_modes, len(castable))
     capped_min = min(min_modes, capped_max)
 
+    def picked_modes(selected: list) -> list[int]:
+        return sorted({p for p in _normalize_picked_indices(selected) if p in offered})
+
+    def validator(choice: PendingChoice, selected: list) -> tuple[bool, str]:
+        chosen = picked_modes(selected)
+        if len(chosen) < capped_min:
+            return False, f"Choose at least {capped_min} mode" + ("s" if capped_min != 1 else "")
+        total = total_with_modes(base_cost, [modes[i] for i in chosen])
+        if not _can_pay(state, caster, total, for_card=obj):
+            return False, f"Not enough mana for those modes ({total.to_string()})"
+        return True, ""
+
     def handler(choice: PendingChoice, selected: list, state2: GameState) -> list[Event]:
-        picked = _normalize_picked_indices(selected)
-        # Restrict to indices that were actually offered.
-        offered = {idx for idx, _ in affordable}
-        chosen = [p for p in picked if p in offered]
+        chosen = picked_modes(selected)[:capped_max]
         if len(chosen) < capped_min:
             return []
-        chosen = chosen[:capped_max]
-        record_spree_choice(state2, obj.id, chosen)
         return list(on_complete(chosen, state2) or [])
 
-    prompt = f"Spree: choose one or more additional costs for {obj.name}"
     choice = PendingChoice(
         choice_type="spree",
         player=caster,
-        prompt=prompt,
+        prompt=f"{obj.name}: choose one or more modes",
         options=options,
         source_id=obj.id,
         min_choices=capped_min,
         max_choices=capped_max,
         callback_data={
             "handler": handler,
+            "validator": validator,
             "spree": True,
             "card_id": obj.id,
         },
@@ -697,7 +731,7 @@ def open_spree_choice(
                         "extra_cost": mode.resolved_extra_cost().to_string(),
                         "description": mode.description or mode.name,
                     }
-                    for _, mode in affordable
+                    for _, mode in castable
                 ],
                 "selected": None,  # filled in by handler
             },

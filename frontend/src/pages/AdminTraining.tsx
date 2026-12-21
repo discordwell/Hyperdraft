@@ -5,8 +5,9 @@
  * training run via POST /api/admin/train and polls /status for completion.
  *
  * Auth: the operator enters the X-Admin-Auth secret in the form; it's
- * stored in localStorage so a refresh keeps the session. The server
- * requires HYPERDRAFT_ADMIN_SECRET to be set or it 404s every request.
+ * stored in localStorage, where the browser allows it, so a refresh keeps
+ * the session. The server requires HYPERDRAFT_ADMIN_SECRET to be set or it
+ * 404s every request.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -15,6 +16,25 @@ const GAMES = ['mtg', 'hearthstone', 'pokemon', 'yugioh', 'minecraft', 'finance'
 type Game = (typeof GAMES)[number];
 
 const STORAGE_SECRET_KEY = 'hyperdraft_admin_secret';
+
+// The field is the page's truth; the saved secret only survives a reload. Where
+// storage is blocked, reading `window.localStorage` itself can throw, so both
+// calls swallow the error and the page works without a saved secret.
+function loadSecret(): string {
+  try {
+    return window.localStorage.getItem(STORAGE_SECRET_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSecret(secret: string) {
+  try {
+    window.localStorage.setItem(STORAGE_SECRET_KEY, secret);
+  } catch {
+    // Storage blocked: the secret lasts until the page is left.
+  }
+}
 
 interface TrainStartResponse {
   run_id: string;
@@ -32,7 +52,7 @@ interface TrainStatusResponse {
 }
 
 export function AdminTraining() {
-  const [secret, setSecret] = useState<string>(() => localStorage.getItem(STORAGE_SECRET_KEY) || '');
+  const [secret, setSecret] = useState(loadSecret);
   const [game, setGame] = useState<Game>('mtg');
   const [iterations, setIterations] = useState(1);
   const [activeRun, setActiveRun] = useState<TrainStartResponse | null>(null);
@@ -41,7 +61,7 @@ export function AdminTraining() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (secret) localStorage.setItem(STORAGE_SECRET_KEY, secret);
+    if (secret) saveSecret(secret);
   }, [secret]);
 
   const fetchStatus = useCallback(async () => {

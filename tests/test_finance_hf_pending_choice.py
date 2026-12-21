@@ -122,9 +122,10 @@ def _fin_stack_depth(game):
 
 
 def _fire_dark_effect(game, order_obj, effect_fn, *, controller_id=None):
-    """For ``_make_dark_pool_setup``-style cards: synthesize a
-    FIN_MARKET_EVENT and call the inner effect_fn(event, state, obj)
-    directly. Returns the list of events the inner fn produced.
+    """For a Dark Pool Order whose effect is ``effect_fn(event, state, obj)``
+    (the effect its ``dark_pool_setup`` trigger runs): synthesize a
+    FIN_MARKET_EVENT and call the effect directly. Returns the list of
+    events it produced.
     """
     ev = Event(
         type=EventType.FIN_MARKET_EVENT,
@@ -243,11 +244,14 @@ def test_dark_pool_flash_order_ai_resolves_inline_to_first_pick():
 # ===========================================================================
 
 def test_sub_penny_intercept_human_path_emits_target_choice():
-    """Filter: only attacking opp Traders show up as options."""
+    """"Target Trader gets -2/-0 until Market Close.": every opposing Trader
+    is an option, attacking or not (no Trader attacks while an Order can be
+    cast), and none of the caster's own."""
     game, p1, p2 = _make_finance_game()
     attacker = _put_on_battlefield(game, p2.id, FLASH_CRASH_BOT)
     attacker.state.attacking = True
     non_attacker = _put_on_battlefield(game, p2.id, STATISTICAL_ARB_CLERK)
+    own = _put_on_battlefield(game, p1.id, STATISTICAL_ARB_CLERK)
     fs_before = _fin_stack_depth(game)
 
     out = _sub_penny_intercept_resolve(_resolve_event(p1.id), game.state)
@@ -256,20 +260,18 @@ def test_sub_penny_intercept_human_path_emits_target_choice():
     assert pc is not None
     assert pc.choice_type == "target"
     option_ids = {opt["id"] for opt in pc.options}
-    assert attacker.id in option_ids
-    assert non_attacker.id not in option_ids, (
-        "non-attacking opp Traders must NOT be options"
-    )
+    assert option_ids == {attacker.id, non_attacker.id}
+    assert own.id not in option_ids
     pt_events = [e for e in (out or []) if e.type == EventType.PT_MODIFICATION]
     assert not pt_events, "human path must not emit PT_MOD before choice"
     assert _fin_stack_depth(game) == fs_before
     print("[PASS] HF Sub-Penny Intercept human-path emits target choice")
 
 
-def test_sub_penny_intercept_no_attackers_short_circuits():
-    """If opp has Traders but none are attacking: no PendingChoice."""
+def test_sub_penny_intercept_no_opposing_traders_short_circuits():
+    """If the opponent has no Trader: no PendingChoice."""
     game, p1, p2 = _make_finance_game()
-    _ = _put_on_battlefield(game, p2.id, FLASH_CRASH_BOT)  # not attacking
+    _ = _put_on_battlefield(game, p1.id, FLASH_CRASH_BOT)  # the caster's own
     fs_before = _fin_stack_depth(game)
 
     out = _sub_penny_intercept_resolve(_resolve_event(p1.id), game.state)
@@ -277,7 +279,7 @@ def test_sub_penny_intercept_no_attackers_short_circuits():
     assert game.state.pending_choice is None
     assert out == []
     assert _fin_stack_depth(game) == fs_before
-    print("[PASS] HF Sub-Penny Intercept short-circuits when no attackers")
+    print("[PASS] HF Sub-Penny Intercept short-circuits with no opposing Trader")
 
 
 def test_sub_penny_intercept_ai_resolves_inline():
@@ -452,11 +454,13 @@ def test_cancel_order_ai_resolves_inline():
     game.state._game = game
     first = _put_on_battlefield(game, p2.id, FLASH_CRASH_BOT)
 
-    out = _cancel_order_resolve(_resolve_event(p1.id), game.state)
+    _cancel_order_resolve(_resolve_event(p1.id), game.state)
 
+    # "Target Trader cannot attack this turn.": a turn flag the combat
+    # manager's legal attackers read, not a tap.
     assert game.state.pending_choice is None
-    tap_events = [e for e in (out or []) if e.type == EventType.TAP]
-    assert any(e.payload.get("object_id") == first.id for e in tap_events)
+    assert game.state.turn_data.get(f"fin_cant_attack_{first.id}") is True
+    assert first.id not in game.turn_manager.finance_combat_manager.get_legal_attackers(p2.id)
     print("[PASS] HF Cancel Order AI inline resolve")
 
 
@@ -795,7 +799,7 @@ ALL_TESTS = [
     test_dark_pool_flash_order_ai_resolves_inline_to_first_pick,
     # Sub-Penny Intercept — 3 tests
     test_sub_penny_intercept_human_path_emits_target_choice,
-    test_sub_penny_intercept_no_attackers_short_circuits,
+    test_sub_penny_intercept_no_opposing_traders_short_circuits,
     test_sub_penny_intercept_ai_resolves_inline,
     # Pre-Market Raid — 3 tests
     test_pre_market_raid_human_path_emits_target_choice,

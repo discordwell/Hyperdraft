@@ -1,0 +1,50 @@
+{
+  "weights": {
+    "beatdown": {
+      "life": 1.0,
+      "board": 1.0,
+      "walkers": 1.0,
+      "hand": 1.5,
+      "lands": 0.6,
+      "clock": 1.0,
+      "held": 0.6,
+      "lynx_nonbasics": 0.3
+    },
+    "control": {
+      "life": 1.0,
+      "board": 1.0,
+      "walkers": 1.0,
+      "hand": 2.0,
+      "lands": 0.8,
+      "clock": 0.4,
+      "held": 1.2,
+      "lynx_nonbasics": 0.6
+    }
+  },
+  "fit": {
+    "method": "hand-set, not fitted (MTG-11, 2026-12-17). PLAN 1.5's logistic fit over ladder positions is MTG-12's.",
+    "evidence": "docs/draft-door/games/mtg.md 2 (the two decks' lines and the general lines) and the positions of tests/ai/mtg/puzzles.yaml",
+    "scale": "A point is about a vanilla creature's point of power: a 2/2 for two is worth 3.9 on the board (features.unit_value), a point of life 0.3 at 18 and 3 at 5 (combat.life_value).",
+    "decks": {
+      "azorius_simulacrum_netdeck": "control",
+      "mono_red_netdeck": "beatdown",
+      "sc32_2026_02_03_1st_mono_green_landfall_netdeck": "beatdown",
+      "golgari_midrange_netdeck": "beatdown",
+      "sc64_2026_02_02_7th_ub_netdeck": "control",
+      "sc32_2026_02_03_4th_izzet_lessons_netdeck": "control",
+      "jeskai_control_netdeck": "control",
+      "simic_ouroboroid_netdeck": "beatdown"
+    },
+    "decks_why": "Azorius and Jeskai Control are control (mtg.md 2). Mono-Red, Mono-Green Landfall and Simic Ouroboroid win by attacking early. Golgari Midrange curves creatures and removal, so it is beatdown until the clocks say otherwise. UB Midrange (Doomsday Excruciator, Insatiable Avarice, Stock Up) and Izzet Lessons (counters, cantrips, burn) win the long game, so control. Either way features.role turns a seat to the role its clocks give it by more than a turn.",
+    "reasons": {
+      "life": "Both plans 1: life_value already makes a point near 0 worth twenty near 20, the race-clock idea of mtg.md 2.",
+      "board": "Both plans 1: the unit of the scale.",
+      "walkers": "Both plans 1: a planeswalker is WALKER_BASE plus its loyalty, about a creature of that size.",
+      "hand": "A card in hand is about a two-drop's worth on the board (3.9) less the mana it still needs: 1.5 for beatdown, which spends its cards; 2.0 for control, which wins on cards (mtg.md 2: wins card advantage).",
+      "lands": "Lands to 7: 0.6 for beatdown (its curve tops at 4-5), 0.8 for control (Marang 6, Ugin 7).",
+      "clock": "Each turn of race lead: 1.0 for beatdown (who is the beatdown is set by the clocks), 0.4 for control, which plays to the late game.",
+      "held": "features.HOLD_VALUE per held instant (a counter 4, an answer 3): 0.6 for beatdown, which spends its mana on its turn; 1.2 for control, whose plan is to hold mana on their turn (mtg.md 2). Too low for that plan as it stands: on mtg-stays-untapped-on-own-turn Hard taps out for Quantum Riddler on all five seeds, its board value (11) and its draw outscoring the held No More Lies and Aang's Iceberg (1.2 x 7). MTG-12 retunes it.",
+      "lynx_nonbasics": "Each nonbasic land the opponent's unseen Sunspine Lynx would hit: 0.6 for control (mtg.md 2: against red, play basics first), 0.3 for beatdown."
+    }
+  }
+}

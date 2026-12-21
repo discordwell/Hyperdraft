@@ -37,7 +37,7 @@ from src.cards.hearthstone.shaman import LIGHTNING_STORM
 from src.cards.hearthstone.druid import SWIPE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 def new_hs_game(p1_class="Mage", p2_class="Warrior"):
@@ -546,16 +546,12 @@ def test_swipe_primary_and_splash():
     raptor = make_obj(game, BLOODFEN_RAPTOR, p2)  # 3/2
     yeti = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
-    cast_spell(game, SWIPE, p1)
+    cast_spell(game, SWIPE, p1, [raptor.id])
 
-    # Swipe hits primary for 4, others for 1
-    # Either raptor (2 HP) or yeti (5 HP) is primary
-    # Check that at least raptor died (since it has only 2 HP)
-    assert raptor.zone == ZoneType.GRAVEYARD or raptor.state.damage >= 1
-    # Total damage dealt should be at least 5
+    # Swipe hits the raptor it names for 4 and the yeti for 1
     raptor_damage = 4 if raptor.zone == ZoneType.GRAVEYARD else raptor.state.damage
-    yeti_damage = 4 if yeti.zone == ZoneType.GRAVEYARD else yeti.state.damage
-    assert raptor_damage + yeti_damage >= 4
+    assert raptor_damage == 4
+    assert yeti.state.damage == 1
 
 
 def test_swipe_damages_hero():
@@ -565,14 +561,12 @@ def test_swipe_damages_hero():
 
     p2_life = p2.life
 
-    cast_spell(game, SWIPE, p1)
+    cast_spell(game, SWIPE, p1, [raptor.id])
 
-    # Either raptor took 4 and hero took 1, or vice versa
-    # Check that total damage is 5
+    # The raptor it names takes 4 and the hero 1
     raptor_damage = 4 if raptor.zone == ZoneType.GRAVEYARD else raptor.state.damage
     hero_damage = p2_life - p2.life
-    # Total should be 5 (4 + 1)
-    assert raptor_damage + hero_damage == 5
+    assert (raptor_damage, hero_damage) == (4, 1)
 
 
 # =============================================================================

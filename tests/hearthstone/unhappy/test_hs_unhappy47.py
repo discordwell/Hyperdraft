@@ -36,7 +36,7 @@ from src.cards.hearthstone.paladin import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -288,13 +288,10 @@ class TestFreezingTrap:
         assert len(return_events) >= 1
 
     def test_cost_increase_overwritten_by_bounce_reset(self):
-        """Freezing Trap cost increase is overwritten by bounce characteristics reset.
+        """Freezing Trap's "It costs (2) more" survives the reset on the way into the hand.
 
-        Known implementation gap: the handler modifies characteristics.mana_cost
-        to +2, but _handle_zone_change (line 809-811 in pipeline.py) deep-copies
-        characteristics from card_def when a minion returns from battlefield to hand,
-        reverting the cost change. The cost increase would need to be stored as a
-        cost_modifier on the player/object instead.
+        The move into the hand restores the printed card, so the trap writes
+        the +2 once the minion is in the hand.
         """
         game, p1, p2 = new_hs_game()
         secret = make_obj(game, FREEZING_TRAP, p1)
@@ -308,9 +305,9 @@ class TestFreezingTrap:
             source=attacker.id
         ))
 
-        # Cost reverts to original due to bounce reset — documents the gap
         state_obj = game.state.objects.get(attacker.id)
-        assert state_obj.characteristics.mana_cost == "{4}"
+        assert state_obj.zone == ZoneType.HAND
+        assert state_obj.characteristics.mana_cost == "{6}"
 
     def test_does_not_trigger_on_own_turn(self):
         """Freezing Trap only triggers during opponent's turn."""

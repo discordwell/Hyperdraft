@@ -1,103 +1,106 @@
 /**
- * Home — HYPERDRAFT lab landing.
+ * Home — the Draft page (`/draft`): the rack of card games and the match builder.
  *
- * The engine rack is the primary IA. The ⌘E EnginePicker mounted in
- * App.tsx provides keyboard-driven engine switching; the rack on this page
- * is the visible mouse-driven equivalent. The five start-game handlers
- * (handleStartGame, handleStartBotGame, handleStartLlmDuel,
- * handleStartUltraMirror, handleStartClaudexVsUltra) are preserved verbatim
- * from the foil-era component — only the surrounding shell pivots.
+ * Each game's Draft config (its line, rack row, deck lists, bot levels, rules
+ * sheet and extra bot matches) is `draft/<game>.ts`; this page renders the
+ * selected game from DRAFT_GAMES and holds no per-game branch. The lab visual
+ * (paper + ink + one sodium accent, Instrument Serif masthead) follows
+ * docs/design/brand.md. Help is the Rules button and the `?` key, which open
+ * the selected game's rules sheet (docs/draft-door/PLAN.md §3.3 item 7).
  */
 
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { matchAPI, botGameAPI } from '../services/api';
-import type { AIDifficulty, DeckSummary, YgoDeckSummary } from '../types';
 import { useGameStore } from '../stores/gameStore';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { getMode, type GameModeId } from '../components/brand';
 import { EngineRack } from '../components/lab/EngineRack';
-import { SectionHead, Timeline } from '../components/lab';
+import { SectionHead } from '../components/lab';
 import { getLabEngine } from '../components/lab/engineMeta';
+import { openRulesSheet, usePageRulesSheet } from '../components/lab/RulesSheet';
+import {
+  DIFFICULTY_LABEL,
+  DRAFT_GAMES,
+  type BotPreset,
+  type DeckChoice,
+  type DeckList,
+  type DraftDifficulty,
+  type HeroVariant,
+} from '../draft';
 import { DOOR } from '../routes';
 import './home.css';
 
-type DeckInfo = DeckSummary;
+/** A game's two deck picks. */
+interface Seats {
+  player: string;
+  opponent: string;
+}
 
-export const MINECRAFT_STARTER_DECK_OPTIONS = [
-  { value: 'builder', label: 'Builder Control' },
-  { value: 'miner', label: 'Miner Ramp' },
-  { value: 'raider', label: 'Raider Aggro' },
-  { value: 'compleated_dominion', label: 'Compleated Dominion' },
-  { value: 'box_of_horrors', label: 'Box of Horrors' },
-  { value: 'trial_chambers', label: 'Trial Chambers' },
-  { value: 'tamed_trails', label: 'Tamed Trails' },
-  { value: 'copper_pulse', label: 'Copper Pulse' },
-  { value: 'deep_dark_echo', label: 'Deep Dark Echo' },
-  { value: 'bastion_raid', label: 'Bastion Raid' },
-  { value: 'end_voyage', label: 'End Voyage' },
-  { value: 'ender_warboss_midrange', label: 'Ender Warboss Midrange' },
-] as const;
+interface VariantPick {
+  variant: string | null;
+  hero: string;
+}
 
-const HS_VARIANTS = [
-  { id: 'riftclash', label: 'Riftclash' },
-  { id: 'stormrift', label: 'Stormrift' },
-  { id: 'frierenrift', label: 'Frierenrift' },
-  { id: null, label: 'Vanilla HS' },
-] as const;
+const GAMES = Object.values(DRAFT_GAMES);
 
-const DIFFICULTIES: AIDifficulty[] = ['easy', 'medium', 'hard', 'ultra'];
+function initialSeats(): Partial<Record<GameModeId, Seats>> {
+  const seats: Partial<Record<GameModeId, Seats>> = {};
+  for (const game of GAMES) {
+    if (game.decks.kind === 'fixed') seats[game.id] = game.decks.choice.initial;
+  }
+  return seats;
+}
+
+function initialVariants(): Partial<Record<GameModeId, VariantPick>> {
+  const picks: Partial<Record<GameModeId, VariantPick>> = {};
+  for (const game of GAMES) {
+    if (!game.variants) continue;
+    const first = game.variants.options.find((v) => v.id === game.variants?.initial);
+    picks[game.id] = { variant: game.variants.initial, hero: first?.heroes[0] ?? '' };
+  }
+  return picks;
+}
+
+const PRESET_PANELS = GAMES.flatMap((game) => game.botPresets?.panels ?? []);
+
+function initialPresetText(): Record<string, string> {
+  return Object.fromEntries(
+    PRESET_PANELS.flatMap((panel) => panel.textInputs ?? []).map((input) => [input.key, input.initial]),
+  );
+}
+
+function initialPresetFlags(): Record<string, boolean> {
+  return Object.fromEntries(PRESET_PANELS.flatMap((panel) => panel.flags ?? []).map((flag) => [flag.key, false]));
+}
 
 export function Home() {
   const navigate = useNavigate();
   const setConnection = useGameStore((s) => s.setConnection);
 
-  // === Selection state — preserved verbatim from the foil-era Home ====
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gameMode, setGameMode] = useState<GameModeId>('mtg');
-  const [hsVariant, setHsVariant] = useState<string | null>('riftclash');
-  const [heroClass, setHeroClass] = useState<string>('Pyromancer');
   const [playerName, setPlayerName] = useState('Player');
-  const [difficulty, setDifficulty] = useState<AIDifficulty>('medium');
-  const [decks, setDecks] = useState<DeckInfo[]>([]);
-  const [playerDeck, setPlayerDeck] = useState<string>('');
-  const [aiDeck, setAiDeck] = useState<string>('');
-  const [ygoDecks, setYgoDecks] = useState<YgoDeckSummary[]>([]);
-  const [playerYgoDeck, setPlayerYgoDeck] = useState<string>('');
-  const [aiYgoDeck, setAiYgoDeck] = useState<string>('');
-  const [playerMinecraftDeck, setPlayerMinecraftDeck] = useState<string>('builder');
-  const [aiMinecraftDeck, setAiMinecraftDeck] = useState<string>('raider');
-  const [playerDepthsDeck, setPlayerDepthsDeck] = useState<string>('SUBS_wolfpack');
-  const [aiDepthsDeck, setAiDepthsDeck] = useState<string>('SUBS_silent_hunter');
-  const [playerSCPDeck, setPlayerSCPDeck] = useState<string>('SCP_site19_containment');
-  const [aiSCPDeck, setAiSCPDeck] = useState<string>('SCP_black_queen_cell');
-  const [playerCatsDeck, setPlayerCatsDeck] = useState<string>('Couch Empire');
-  const [aiCatsDeck, setAiCatsDeck] = useState<string>('Naptime Tyrants');
-  const [playerClankersDeck, setPlayerClankersDeck] = useState<string>('CLAN_forge');
-  const [aiClankersDeck, setAiClankersDeck] = useState<string>('CLAN_ethos');
-  const [ultraAgent, setUltraAgent] = useState<'claude' | 'codex'>('claude');
-  const [ultraCodexModel, setUltraCodexModel] = useState('gpt-5.3');
-  const [claudexModel, setClaudexModel] = useState('claude-opus-4-7');
-  const [gptModel, setGptModel] = useState('gpt-5.3');
-  const [recordPrompts, setRecordPrompts] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  // A3 — matchbuilder progressive disclosure. The 3-column form is hidden
-  // behind a `Customize ↓` toggle; the default path is a single primary CTA
-  // that opens a match with the rack-selected engine + sensible deck
-  // defaults already populated by the listDecks effect above.
+  const [difficulty, setDifficulty] = useState<DraftDifficulty>('medium');
+  const [servedDecks, setServedDecks] = useState<Partial<Record<GameModeId, DeckChoice>>>({});
+  const [seats, setSeats] = useState(initialSeats);
+  const [variants, setVariants] = useState(initialVariants);
+  const [presetText, setPresetText] = useState(initialPresetText);
+  const [presetFlags, setPresetFlags] = useState(initialPresetFlags);
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  // A3 — matchbuilder progressive disclosure. The deck form is hidden behind
+  // a `Customize ↓` toggle; the default path is a single primary CTA that
+  // opens a match with the rack-selected engine and its default decks.
   const [builderOpen, setBuilderOpen] = useState(false);
 
   // A1 — discovery state. Reads the persisted set of played engines and
   // surfaces a rotating "you haven't tried <X>" eyebrow + sodium NEW pills
-  // on rack rows. The store is wired here so the chip / pick stays stable
-  // across re-renders triggered by deck loads.
+  // on rack rows. Locked to one pick per visit so it does not re-roll on
+  // every render; recomputed only when the played-engines set changes.
   const playedEngines = useDiscoveryStore((s) => s.playedEngines);
   const pickUnplayed = useDiscoveryStore((s) => s.pickUnplayed);
-  // Lock the unplayed pick to a single engine for the lifetime of this
-  // visit — otherwise it would re-roll on every render and feel jittery.
-  // Recomputed only when the played-engines set changes.
   const unplayedSuggestion = useMemo(
     () => (playedEngines.length > 0 ? pickUnplayed() : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,198 +108,93 @@ export function Home() {
   );
 
   useEffect(() => {
-    matchAPI.listDecks().then((res) => {
-      setDecks(res.decks);
-      const azorius = res.decks.find((d: DeckInfo) => d.id === 'azorius_simulacrum_netdeck');
-      if (azorius) setPlayerDeck(azorius.id);
-      else if (res.decks.length > 0) setPlayerDeck(res.decks[0].id);
-      const monoRed = res.decks.find((d: DeckInfo) => d.id === 'mono_red_netdeck');
-      if (monoRed) setAiDeck(monoRed.id);
-      else if (res.decks.length > 0) setAiDeck(res.decks[0].id);
-    }).catch(console.error);
-
-    matchAPI.listYgoDecks().then((res) => {
-      setYgoDecks(res.decks);
-      const goat = res.decks.find((d) => d.id === 'goat_control');
-      if (goat) setPlayerYgoDeck(goat.id);
-      else if (res.decks.length > 0) setPlayerYgoDeck(res.decks[0].id);
-      const dragon = res.decks.find((d) => d.id === 'dragon_beatdown');
-      if (dragon) setAiYgoDeck(dragon.id);
-      else if (res.decks.length > 0) setAiYgoDeck(res.decks[0].id);
-    }).catch(console.error);
+    for (const game of GAMES) {
+      if (game.decks.kind !== 'served') continue;
+      game.decks
+        .load()
+        .then((choice) => {
+          setServedDecks((d) => ({ ...d, [game.id]: choice }));
+          setSeats((s) => ({ ...s, [game.id]: choice.initial }));
+        })
+        .catch(console.error);
+    }
   }, []);
 
-  // === Handlers — preserved verbatim ===================================
+  const game = DRAFT_GAMES[gameMode];
+  usePageRulesSheet(game.rulesSheet);
+  const labMode = getLabEngine(gameMode);
+  const selectedMode = getMode(gameMode)!;
+  const gameName = labMode?.name ?? selectedMode.name;
+  const deckChoice =
+    game.decks.kind === 'fixed' ? game.decks.choice : game.decks.kind === 'served' ? servedDecks[gameMode] : undefined;
+  const seatPicks = seats[gameMode] ?? { player: '', opponent: '' };
+  const variantPick = variants[gameMode];
 
-  const handleStartGame = async () => {
+  /** Runs one start request; `start` resolves to the route to open. */
+  const launch = async (failure: string, start: () => Promise<string>) => {
     setIsLoading(true);
     setError(null);
     try {
-      const isHearthstone = gameMode === 'hearthstone';
-      const isPokemon = gameMode === 'pokemon';
-      const isYugioh = gameMode === 'yugioh';
-      const isMinecraft = gameMode === 'minecraft';
-      const isFinance = gameMode === 'finance';
-      const isDepths = gameMode === 'depths';
-      const isSCP = gameMode === 'scp';
-      const isCats = gameMode === 'cats';
-      const isClankers = gameMode === 'clankers';
-      const skipDeckSelection = isHearthstone || isPokemon || isFinance || isDepths;
-      const response = await matchAPI.create({
-        mode: 'human_vs_bot',
-        game_mode: gameMode,
-        variant: isHearthstone ? (hsVariant || undefined) : undefined,
-        hero_class: isHearthstone && hsVariant !== null ? heroClass : undefined,
-        player_name: playerName,
-        ai_difficulty: difficulty,
-        ultra_agent: difficulty === 'ultra' ? ultraAgent : undefined,
-        ultra_model:
-          difficulty === 'ultra'
-            ? ultraAgent === 'codex'
-              ? ultraCodexModel
-              : claudexModel
-            : undefined,
-        player_deck_id: isSCP ? playerSCPDeck
-          : isDepths ? playerDepthsDeck
-          : isCats ? playerCatsDeck
-          : isClankers ? playerClankersDeck
-          : (skipDeckSelection ? undefined : (isYugioh ? (playerYgoDeck || undefined) : (isMinecraft ? playerMinecraftDeck : (playerDeck || undefined)))),
-        ai_deck_id: isSCP ? aiSCPDeck
-          : isDepths ? aiDepthsDeck
-          : isCats ? aiCatsDeck
-          : isClankers ? aiClankersDeck
-          : (skipDeckSelection ? undefined : (isYugioh ? (aiYgoDeck || undefined) : (isMinecraft ? aiMinecraftDeck : (aiDeck || undefined)))),
-      });
-      setConnection(response.match_id, response.player_id, false);
-      await matchAPI.start(response.match_id);
-      const suffix = getMode(gameMode)?.gameViewSuffix ?? '';
-      navigate(`/game/${response.match_id}${suffix}`);
+      navigate(await start());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create game');
+      setError(err instanceof Error ? err.message : failure);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleStartBotGame = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const isYgo = gameMode === 'yugioh';
-      const isMinecraft = gameMode === 'minecraft';
-      const isCats = gameMode === 'cats';
-      const isClankers = gameMode === 'clankers';
+  const handleStartGame = () =>
+    launch('Failed to create game', async () => {
+      const response = await matchAPI.create({
+        mode: 'human_vs_bot',
+        game_mode: gameMode,
+        variant: variantPick?.variant ?? undefined,
+        hero_class: variantPick && variantPick.variant !== null ? variantPick.hero : undefined,
+        player_name: playerName,
+        ai_difficulty: difficulty,
+        player_deck_id: seatPicks.player || undefined,
+        ai_deck_id: seatPicks.opponent || undefined,
+      });
+      setConnection(response.match_id, response.player_id, false);
+      await matchAPI.start(response.match_id);
+      return `/game/${response.match_id}${selectedMode.gameViewSuffix}`;
+    });
+
+  const handleStartBotGame = () =>
+    launch('Failed to start bot game', async () => {
       const response = await botGameAPI.start({
         mode: gameMode,
-        bot1_deck_id: isClankers
-          ? playerClankersDeck
-          : isCats
-            ? playerCatsDeck
-            : isYgo
-              ? (playerYgoDeck || undefined)
-              : (isMinecraft ? playerMinecraftDeck : (playerDeck || undefined)),
-        bot2_deck_id: isClankers
-          ? aiClankersDeck
-          : isCats
-            ? aiCatsDeck
-            : isYgo
-              ? (aiYgoDeck || undefined)
-              : (isMinecraft ? aiMinecraftDeck : (aiDeck || undefined)),
+        bot1_deck_id: seatPicks.player || undefined,
+        bot2_deck_id: seatPicks.opponent || undefined,
         bot1_difficulty: difficulty,
         bot2_difficulty: difficulty,
         delay_ms: 1500,
       });
-      navigate(`/spectate/${response.game_id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start bot game');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      return `/spectate/${response.game_id}`;
+    });
 
-  const handleStartLlmDuel = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await botGameAPI.start({
-        bot1_deck_id: playerDeck || undefined,
-        bot2_deck_id: aiDeck || undefined,
-        bot1_brain: 'claude_code',
-        bot2_brain: 'openai',
-        bot1_model: claudexModel || undefined,
-        bot2_model: gptModel,
-        bot1_name: 'Claude',
-        bot2_name: 'GPT-5.3',
-        bot1_difficulty: difficulty,
-        bot2_difficulty: difficulty,
-        bot2_temperature: 0.2,
-        record_prompts: recordPrompts,
-        delay_ms: 800,
-        max_replay_frames: 5000,
-      });
-      navigate(`/spectate/${response.game_id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start LLM duel');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const handleStartPreset = (preset: BotPreset) =>
+    launch(preset.failure, async () => {
+      const response = await botGameAPI.start(
+        preset.request({
+          playerDeck: seatPicks.player,
+          opponentDeck: seatPicks.opponent,
+          difficulty,
+          text: presetText,
+          flags: presetFlags,
+        }),
+      );
+      return `/spectate/${response.game_id}`;
+    });
 
-  const handleStartUltraMirror = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await botGameAPI.start({
-        bot1_deck_id: playerDeck || undefined,
-        bot2_deck_id: aiDeck || undefined,
-        bot1_brain: 'heuristic',
-        bot2_brain: 'heuristic',
-        bot1_name: 'Ultra Bot A',
-        bot2_name: 'Ultra Bot B',
-        bot1_difficulty: 'ultra',
-        bot2_difficulty: 'ultra',
-        delay_ms: 900,
-        max_replay_frames: 5000,
-      });
-      navigate(`/spectate/${response.game_id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start Ultra vs Ultra');
-    } finally {
-      setIsLoading(false);
-    }
+  const pickVariant = (v: HeroVariant) => {
+    setVariants((all) => {
+      const hero = all[gameMode]?.hero ?? '';
+      const keep = v.heroes.length === 0 || v.heroes.includes(hero);
+      return { ...all, [gameMode]: { variant: v.id, hero: keep ? hero : v.heroes[0] } };
+    });
   };
-
-  const handleStartClaudexVsUltra = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await botGameAPI.start({
-        bot1_deck_id: playerDeck || undefined,
-        bot2_deck_id: aiDeck || undefined,
-        bot1_brain: 'claude_code',
-        bot2_brain: 'heuristic',
-        bot1_model: claudexModel || undefined,
-        bot1_name: 'Claude',
-        bot2_name: 'Ultra Bot',
-        bot1_difficulty: 'ultra',
-        bot2_difficulty: 'ultra',
-        record_prompts: recordPrompts,
-        delay_ms: 900,
-        max_replay_frames: 5000,
-      });
-      navigate(`/spectate/${response.game_id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start Claude vs Ultra');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const labMode = getLabEngine(gameMode);
-  const selectedMode = getMode(gameMode)!;
-  const showWatchBot = gameMode === 'mtg' || gameMode === 'yugioh' || gameMode === 'minecraft' || gameMode === 'cats' || gameMode === 'clankers';
-  const showAdvancedDuels = gameMode === 'mtg' || gameMode === 'yugioh';
-  const showLlmDuel = gameMode === 'mtg' || gameMode === 'yugioh';
+  const heroes = game.variants?.options.find((v) => v.id === variantPick?.variant)?.heroes ?? [];
 
   const scrollToBuilder = () => {
     document.getElementById('match-builder')?.scrollIntoView({ behavior: 'smooth' });
@@ -324,7 +222,7 @@ export function Home() {
         }}
       >
         <b style={{ color: 'var(--ink)', fontWeight: 500 }}>HD-HOME</b>
-        &nbsp;·&nbsp; HYPERDRAFT &nbsp;·&nbsp; ⌘E to switch engine
+        &nbsp;·&nbsp; HYPERDRAFT
       </div>
 
       <main
@@ -418,6 +316,7 @@ export function Home() {
               Choose a <em style={{ color: 'var(--sodium)', fontStyle: 'italic' }}>card game</em>
             </h1>
             <p
+              data-testid="home-pitch"
               style={{
                 margin: '18px 0 24px',
                 fontFamily: 'var(--font-serif)',
@@ -428,7 +327,8 @@ export function Home() {
                 maxWidth: '46ch',
               }}
             >
-              Pick a deck to play against a bot, or watch two bots play.
+              Pick a deck to play against a bot, or watch two bots play. The Rules button says
+              how each game plays.
             </p>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
@@ -465,24 +365,6 @@ export function Home() {
               >
                 Watch an AI run
               </button>
-              {/* Ambient discoverability hint for the global `?` chord that
-                  opens RulesSheet. Mirrors the `⌥P · pipeline` precedent in
-                  GameViewLayout — a label-as-affordance, not a CTA, and
-                  state-independent so it persists across all three eyebrow
-                  states (fresh / some-played / all-played). */}
-              <span
-                data-testid="rules-chord-hint"
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  letterSpacing: '.08em',
-                  color: 'var(--ink-3)',
-                  whiteSpace: 'nowrap',
-                }}
-                aria-label="Press ? to open the rules sheet"
-              >
-                ? · rules sheet
-              </span>
             </div>
           </div>
 
@@ -495,65 +377,6 @@ export function Home() {
           />
         </section>
 
-        {/* ─── HD-CRIT 17 — Currently-running pill (same Timeline widget used in
-              the live game rail and the post-match replay scrubber) ───────── */}
-        <button
-          type="button"
-          onClick={() => navigate('/m/HD-8F4A')}
-          style={{
-            display: 'block',
-            width: '100%',
-            textAlign: 'left',
-            marginTop: 24,
-            padding: '14px 18px',
-            background: 'var(--paper-2)',
-            border: '1px solid var(--rule)',
-            cursor: 'pointer',
-            fontFamily: 'var(--font-sans)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sodium)' }} />
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
-                Live now
-              </span>
-              <span style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: 'var(--ink)' }}>
-                Currently at turn 4 of <b style={{ color: 'var(--sodium)' }}>HD-8F4A</b>
-              </span>
-            </span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
-              MTG · burn vs UW control →
-            </span>
-          </div>
-          <Timeline
-            currentTurn={4}
-            totalTurns={8}
-            endLabel="T8"
-            mode="compact"
-            ariaLabel="Currently at turn 4 of HD-8F4A"
-          />
-        </button>
-
-        {/* ─── Now-running ticker ─────────────────────────────────────── */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            padding: '14px 0',
-            borderBottom: '1px solid var(--rule)',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            letterSpacing: '.1em',
-            textTransform: 'uppercase',
-            color: 'var(--ink-3)',
-          }}
-        >
-          <span>
-            ⌘E to switch games · Arrow keys to browse · Return to select
-          </span>
-        </div>
-
         {/* ─── Section 02 · Configure ─────────────────────────────────── */}
         <section id="match-builder" style={{ marginTop: 56 }}>
           <SectionHead
@@ -563,14 +386,11 @@ export function Home() {
                 Configure <em style={{ color: 'var(--sodium)', fontStyle: 'italic' }}>{labMode?.name ?? selectedMode.title}</em>.
               </>
             }
-            meta={selectedMode.blurb}
+            meta={<span data-testid="draft-blurb">{game.blurb}</span>}
           />
 
-          {/* A3 — progressive disclosure. The full 3-column matchbuilder plate
-              below stays one click away, but the default surface is the
-              single-row quick CTA: open a match with the rack-selected
-              engine + the deck defaults the listDecks effect already chose.
-              Click `Customize ↓` to reveal the full form. */}
+          {/* A3 — the quick row opens a match with the rack-selected game and
+              its default decks; `Customize ↓` reveals the deck form. */}
           <div
             data-testid="match-builder-quick"
             style={{
@@ -591,8 +411,30 @@ export function Home() {
               data-testid="match-builder-open"
               style={primaryButtonStyle(isLoading)}
             >
-              Open match — {labMode?.name ?? selectedMode.name}
+              Open match — {gameName}
               <span aria-hidden style={{ marginLeft: 8 }}>↵</span>
+            </button>
+            <div role="group" aria-label="Bot level" data-testid="difficulty" style={{ display: 'flex', gap: 6 }}>
+              {game.difficulties.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDifficulty(d)}
+                  aria-pressed={difficulty === d}
+                  style={chipButtonStyle(difficulty === d)}
+                >
+                  {DIFFICULTY_LABEL[d]}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={openRulesSheet}
+              data-testid="draft-rules"
+              aria-label={`${gameName} rules (?)`}
+              style={{ ...chipButtonStyle(false), color: 'var(--ink)' }}
+            >
+              Rules <span aria-hidden style={{ color: 'var(--ink-3)' }}>?</span>
             </button>
             <button
               type="button"
@@ -650,91 +492,38 @@ export function Home() {
                     placeholder="Player"
                   />
                 </FieldBlock>
-
-                <FieldBlock label="Difficulty">
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                    {DIFFICULTIES.map((d) => (
-                      <button
-                        key={d}
-                        onClick={() => setDifficulty(d)}
-                        style={chipButtonStyle(difficulty === d)}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                </FieldBlock>
-
-                <AnimatePresence>
-                  {difficulty === 'ultra' && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      style={{ overflow: 'hidden' }}
-                    >
-                      <FieldBlock label="Ultra agent" hint="External Claude / Codex CLI">
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 10 }}>
-                          {(['claude', 'codex'] as const).map((a) => (
-                            <button
-                              key={a}
-                              onClick={() => setUltraAgent(a)}
-                              style={chipButtonStyle(ultraAgent === a)}
-                            >
-                              {a === 'codex' ? 'Codex' : 'Claude'}
-                            </button>
-                          ))}
-                        </div>
-                        <input
-                          type="text"
-                          value={ultraAgent === 'codex' ? ultraCodexModel : claudexModel}
-                          onChange={(e) => {
-                            if (ultraAgent === 'codex') setUltraCodexModel(e.target.value);
-                            else setClaudexModel(e.target.value);
-                          }}
-                          style={{ ...inputStyle, fontFamily: 'var(--font-mono)', fontSize: 13 }}
-                          placeholder={ultraAgent === 'codex' ? 'gpt-5.3' : 'claude-opus-4-7'}
-                        />
-                      </FieldBlock>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </div>
 
               {/* Right: deck + variant */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                {gameMode === 'hearthstone' && (
-                  <FieldBlock label="Hearthstone variant">
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                      {HS_VARIANTS.map((v) => (
+                {game.variants && variantPick && (
+                  <FieldBlock label={game.variants.label}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: `repeat(${game.variants.options.length}, 1fr)`,
+                        gap: 6,
+                      }}
+                    >
+                      {game.variants.options.map((v) => (
                         <button
                           key={String(v.id)}
-                          onClick={() => {
-                            setHsVariant(v.id);
-                            if (v.id === 'frierenrift' && heroClass !== 'Frieren' && heroClass !== 'Macht') {
-                              setHeroClass('Frieren');
-                            } else if (v.id !== 'frierenrift' && heroClass !== 'Pyromancer' && heroClass !== 'Cryomancer') {
-                              setHeroClass('Pyromancer');
-                            }
-                          }}
-                          style={chipButtonStyle(hsVariant === v.id)}
+                          onClick={() => pickVariant(v)}
+                          style={chipButtonStyle(variantPick.variant === v.id)}
                         >
                           {v.label}
                         </button>
                       ))}
                     </div>
-                    {hsVariant !== null && (
+                    {heroes.length > 0 && (
                       <div style={{ marginTop: 12 }}>
                         <Eyebrow>Hero class</Eyebrow>
                         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                          {(hsVariant === 'frierenrift'
-                            ? ['Frieren', 'Macht']
-                            : ['Pyromancer', 'Cryomancer']
-                          ).map((c) => (
+                          {heroes.map((c) => (
                             <button
                               key={c}
-                              onClick={() => setHeroClass(c)}
-                              style={{ ...chipButtonStyle(heroClass === c), flex: 1 }}
+                              onClick={() => setVariants((all) => ({ ...all, [gameMode]: { ...variantPick, hero: c } }))}
+                              style={{ ...chipButtonStyle(variantPick.hero === c), flex: 1 }}
                             >
                               {c}
                             </button>
@@ -745,110 +534,19 @@ export function Home() {
                   </FieldBlock>
                 )}
 
-                {gameMode === 'mtg' && (
+                {deckChoice && deckChoice.player.options.length > 0 && (
                   <DeckPair
-                    label="Decks"
-                    player={playerDeck}
-                    ai={aiDeck}
-                    onPlayer={setPlayerDeck}
-                    onAi={setAiDeck}
-                    options={decks.map((d) => ({ value: d.id, label: `${d.name} · ${d.archetype}` }))}
+                    choice={deckChoice}
+                    seats={seatPicks}
+                    onChange={(next) => setSeats((all) => ({ ...all, [gameMode]: next }))}
                   />
                 )}
-                {gameMode === 'yugioh' && ygoDecks.length > 0 && (
-                  <DeckPair
-                    label="Decks"
-                    player={playerYgoDeck}
-                    ai={aiYgoDeck}
-                    onPlayer={setPlayerYgoDeck}
-                    onAi={setAiYgoDeck}
-                    options={ygoDecks.map((d) => ({
-                      value: d.id,
-                      label: d.is_optimized ? `${d.name} · ${d.archetype}` : d.name,
-                      group: d.is_optimized ? 'Optimized' : 'Starter',
-                    }))}
-                  />
-                )}
-                {gameMode === 'minecraft' && (
-                  <DeckPair
-                    label="Starters"
-                    player={playerMinecraftDeck}
-                    ai={aiMinecraftDeck}
-                    onPlayer={setPlayerMinecraftDeck}
-                    onAi={setAiMinecraftDeck}
-                    options={MINECRAFT_STARTER_DECK_OPTIONS.map((o) => ({
-                      value: o.value,
-                      label: o.label,
-                    }))}
-                  />
-                )}
-                {gameMode === 'depths' && (
-                  <DeckPair
-                    label="Fleets"
-                    player={playerDepthsDeck}
-                    ai={aiDepthsDeck}
-                    onPlayer={setPlayerDepthsDeck}
-                    onAi={setAiDepthsDeck}
-                    options={[
-                      { value: 'SUBS_wolfpack', label: 'Wolfpack · Fast Aggro' },
-                      { value: 'SUBS_silent_hunter', label: 'Silent Hunter · Stealth Control' },
-                      { value: 'SUBS_carrier', label: 'Carrier · Drone Swarm' },
-                      { value: 'SUBS_deep_strike', label: 'Deep Strike · Ambush' },
-                    ]}
-                  />
-                )}
-                {gameMode === 'scp' && (
-                  <DeckPair
-                    label="Faction decks (you play the Foundation)"
-                    player={playerSCPDeck}
-                    ai={aiSCPDeck}
-                    onPlayer={setPlayerSCPDeck}
-                    onAi={setAiSCPDeck}
-                    options={[
-                      { value: 'SCP_site19_containment', label: 'Foundation · Site-19 Containment' },
-                      { value: 'SCP_blackfile_bait', label: 'Foundation · Black-File Bait' },
-                      { value: 'SCP_black_queen_cell', label: 'Insurgency · Black Queen Cell' },
-                      { value: 'SCP_containment_breach', label: 'Insurgency · Containment Breach' },
-                    ]}
-                  />
-                )}
-                {gameMode === 'cats' && (
-                  <DeckPair
-                    label="Cat colonies"
-                    player={playerCatsDeck}
-                    ai={aiCatsDeck}
-                    onPlayer={setPlayerCatsDeck}
-                    onAi={setAiCatsDeck}
-                    options={[
-                      { value: 'Couch Empire', label: 'Couch Empire · Territory Control' },
-                      { value: 'Naptime Tyrants', label: 'Naptime Tyrants · Nap Stuffing' },
-                      { value: 'Snack Rush', label: 'Snack Rush · Snack Forcing' },
-                      { value: 'Shadow Cats', label: 'Shadow Cats · Sneaky + Mood Chaos' },
-                      { value: "Greg's Diary", label: "Greg's Diary · Midrange" },
-                      { value: 'Naptime Denial', label: 'Naptime Denial · Anti-Nap Control' },
-                    ]}
-                  />
-                )}
-                {gameMode === 'clankers' && (
-                  <DeckPair
-                    label="Cores"
-                    player={playerClankersDeck}
-                    ai={aiClankersDeck}
-                    onPlayer={setPlayerClankersDeck}
-                    onAi={setAiClankersDeck}
-                    options={[
-                      { value: 'CLAN_forge', label: 'FORGE-Δ · Brick (welds straight)' },
-                      { value: 'CLAN_ethos', label: 'ETHOS-7 · Control (cycling subroutine)' },
-                      { value: 'CLAN_mirth', label: 'MIRTHBOT-1 · Swarm (synchronize-max)' },
-                      { value: 'CLAN_bulwark', label: 'BULWARK-9 · Artillery (siege workshop)' },
-                    ]}
-                  />
-                )}
-                {(gameMode === 'pokemon' || gameMode === 'hearthstone' || gameMode === 'finance') && (
-                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-                    {gameMode === 'pokemon' && 'Pokémon uses the SV Starter pack — Charizard ex vs Mewtwo VMAX.'}
-                    {gameMode === 'hearthstone' && 'Hearthstone variants ship with curated 30-card class decks.'}
-                    {gameMode === 'finance' && 'Finance TCG uses the default 40-card asset deck.'}
+                {game.decks.kind === 'dealt' && (
+                  <div
+                    data-testid="draft-deck-note"
+                    style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5 }}
+                  >
+                    {game.decks.note}
                   </div>
                 )}
 
@@ -873,12 +571,10 @@ export function Home() {
                     disabled={isLoading}
                     style={primaryButtonStyle(isLoading)}
                   >
-                    {difficulty === 'ultra'
-                      ? `Play vs ${ultraAgent === 'codex' ? 'Codex' : 'Claude'} Ultra`
-                      : 'Play vs AI'}
+                    Play vs AI
                     <span aria-hidden style={{ marginLeft: 8 }}>→</span>
                   </button>
-                  {showWatchBot && (
+                  {game.watchBot && (
                     <button
                       onClick={handleStartBotGame}
                       disabled={isLoading}
@@ -896,15 +592,15 @@ export function Home() {
           </AnimatePresence>
         </section>
 
-        {/* ─── Section 03 · Advanced duels ─────────────────────────────── */}
-        {showAdvancedDuels && (
+        {/* ─── Section 03 · The game's extra bot matches ─────────────────── */}
+        {game.botPresets && (
           <section style={{ marginTop: 56 }}>
             <SectionHead
               num="03"
-              title="Advanced duels"
+              title={game.botPresets.title}
               meta={
                 <button
-                  onClick={() => setAdvancedOpen((v) => !v)}
+                  onClick={() => setPresetsOpen((v) => !v)}
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: 11,
@@ -916,13 +612,13 @@ export function Home() {
                     cursor: 'pointer',
                   }}
                 >
-                  {advancedOpen ? 'Hide' : 'Show'} duel presets →
+                  {presetsOpen ? 'Hide' : 'Show'} duel presets →
                 </button>
               }
             />
 
             <AnimatePresence>
-              {advancedOpen && (
+              {presetsOpen && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
@@ -930,15 +626,16 @@ export function Home() {
                   style={{ overflow: 'hidden' }}
                 >
                   <div className="home-duels" style={{ display: 'grid', gap: 20, gridTemplateColumns: '1fr 1fr', marginTop: 24 }}>
-                    {showAdvancedDuels && (
+                    {game.botPresets.panels.map((panel) => (
                       <div
+                        key={panel.title}
                         style={{
                           border: '1px solid var(--rule)',
                           background: 'var(--paper-2)',
                           padding: 22,
                         }}
                       >
-                        <Eyebrow tone="sodium">Ultra mirror</Eyebrow>
+                        <Eyebrow tone={panel.tone}>{panel.eyebrow}</Eyebrow>
                         <h3
                           style={{
                             margin: '6px 0 8px',
@@ -948,95 +645,67 @@ export function Home() {
                             letterSpacing: '-.01em',
                           }}
                         >
-                          Heuristic ultra mirror
+                          {panel.title}
                         </h3>
                         <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55 }}>
-                          Heuristic ultra vs itself for balance smoke tests, or Claude Code (via
-                          subprocess) piloting one seat against the heuristic ultra.
+                          {panel.body}
                         </p>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
-                          <button
-                            onClick={handleStartUltraMirror}
-                            disabled={isLoading}
-                            style={secondaryButtonStyle(isLoading)}
+                        {panel.textInputs && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0' }}>
+                            {panel.textInputs.map((input) => (
+                              <TextField
+                                key={input.key}
+                                label={input.label}
+                                value={presetText[input.key] ?? ''}
+                                onChange={(v) => setPresetText((t) => ({ ...t, [input.key]: v }))}
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {panel.flags?.map((flag) => (
+                          <label
+                            key={flag.key}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: 11,
+                              color: 'var(--ink-2)',
+                              marginBottom: 12,
+                              userSelect: 'none',
+                            }}
                           >
-                            Ultra vs Ultra
-                          </button>
-                          <button
-                            onClick={handleStartClaudexVsUltra}
-                            disabled={isLoading}
-                            style={secondaryButtonStyle(isLoading)}
-                          >
-                            Claude vs Ultra
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {showLlmDuel && (
-                      <div
-                        style={{
-                          border: '1px solid var(--rule)',
-                          background: 'var(--paper-2)',
-                          padding: 22,
-                        }}
-                      >
-                        <Eyebrow tone="plasma">LLM duel</Eyebrow>
-                        <h3
+                            <input
+                              type="checkbox"
+                              checked={presetFlags[flag.key] ?? false}
+                              onChange={(e) => setPresetFlags((f) => ({ ...f, [flag.key]: e.target.checked }))}
+                              style={{ accentColor: 'var(--sodium)' }}
+                            />
+                            {flag.label}
+                          </label>
+                        ))}
+                        <div
                           style={{
-                            margin: '6px 0 8px',
-                            fontFamily: 'var(--font-serif)',
-                            fontSize: 22,
-                            fontWeight: 400,
-                            letterSpacing: '-.01em',
-                          }}
-                        >
-                          Claude Code vs OpenAI
-                        </h3>
-                        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55 }}>
-                          Per-decision LLM mode. One seat shells out to{' '}
-                          <code style={{ fontFamily: 'var(--font-mono)', color: 'var(--sodium)' }}>
-                            claude -p
-                          </code>{' '}
-                          (uses local OAuth, no API key); the other needs{' '}
-                          <code style={{ fontFamily: 'var(--font-mono)', color: 'var(--sodium)' }}>
-                            OPENAI_API_KEY
-                          </code>{' '}
-                          in the container env.
-                        </p>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0' }}>
-                          <ModelField label="Claudex model" value={claudexModel} onChange={setClaudexModel} />
-                          <ModelField label="GPT model" value={gptModel} onChange={setGptModel} />
-                        </div>
-                        <label
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${panel.presets.length}, 1fr)`,
                             gap: 8,
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11,
-                            color: 'var(--ink-2)',
-                            marginBottom: 12,
-                            userSelect: 'none',
+                            marginTop: 14,
                           }}
                         >
-                          <input
-                            type="checkbox"
-                            checked={recordPrompts}
-                            onChange={(e) => setRecordPrompts(e.target.checked)}
-                            style={{ accentColor: 'var(--sodium)' }}
-                          />
-                          Record prompts in replay
-                        </label>
-                        <button
-                          onClick={handleStartLlmDuel}
-                          disabled={isLoading}
-                          style={secondaryButtonStyle(isLoading)}
-                        >
-                          Watch Claude vs GPT
-                        </button>
+                          {panel.presets.map((preset) => (
+                            <button
+                              key={preset.label}
+                              onClick={() => handleStartPreset(preset)}
+                              disabled={isLoading}
+                              style={secondaryButtonStyle(isLoading)}
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    )}
+                    ))}
                   </div>
                 </motion.div>
               )}
@@ -1058,12 +727,12 @@ export function Home() {
           >
             <LibraryTile
               label="Deckbuilder"
-              description="Curated decklists across all 9 engines."
+              description="Decklists for every game on the rack."
               onClick={() => navigate('/deckbuilder')}
             />
             <LibraryTile
               label="MTG Gatherer"
-              description="3,450+ Standard cards with filters."
+              description="Magic cards by set, with filters."
               onClick={() => navigate('/gatherer')}
             />
             <LibraryTile
@@ -1078,7 +747,7 @@ export function Home() {
             />
             <LibraryTile
               label="Public matches"
-              description="Anyone can watch. Share /m/HD-8F4A."
+              description="Bot games running now, open to watch."
               onClick={() => navigate('/watch/live')}
             />
             <LibraryTile
@@ -1098,24 +767,15 @@ export function Home() {
 
 function FieldBlock({
   label,
-  hint,
   children,
 }: {
   label: string;
-  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+      <div style={{ marginBottom: 8 }}>
         <Eyebrow>{label}</Eyebrow>
-        {hint && (
-          <span
-            style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-3)' }}
-          >
-            {hint}
-          </span>
-        )}
       </div>
       {children}
     </div>
@@ -1147,68 +807,76 @@ function Eyebrow({
   );
 }
 
-interface DeckOption {
-  value: string;
-  label: string;
-  group?: string;
-}
-
 function DeckPair({
-  label,
-  player,
-  ai,
-  onPlayer,
-  onAi,
-  options,
+  choice,
+  seats,
+  onChange,
 }: {
-  label: string;
-  player: string;
-  ai: string;
-  onPlayer: (v: string) => void;
-  onAi: (v: string) => void;
-  options: DeckOption[];
+  choice: DeckChoice;
+  seats: Seats;
+  onChange: (next: Seats) => void;
 }) {
-  const grouped = options.some((o) => o.group);
-  const renderOptions = () => {
-    if (!grouped) {
-      return options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ));
-    }
-    const groups: Record<string, DeckOption[]> = {};
-    for (const opt of options) {
-      const g = opt.group ?? '';
-      (groups[g] ??= []).push(opt);
-    }
-    return Object.entries(groups).map(([g, opts]) => (
-      <optgroup label={g} key={g}>
-        {opts.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </optgroup>
-    ));
-  };
   return (
     <div style={{ display: 'grid', gap: 14, gridTemplateColumns: '1fr 1fr' }}>
-      <FieldBlock label={`Your ${label.toLowerCase()}`}>
-        <select value={player} onChange={(e) => onPlayer(e.target.value)} style={inputStyle}>
-          {renderOptions()}
-        </select>
-      </FieldBlock>
-      <FieldBlock label={`Opponent ${label.toLowerCase()}`}>
-        <select value={ai} onChange={(e) => onAi(e.target.value)} style={inputStyle}>
-          {renderOptions()}
-        </select>
-      </FieldBlock>
+      <DeckSelect
+        list={choice.player}
+        value={seats.player}
+        testId="deck-player"
+        onChange={(player) => onChange({ ...seats, player })}
+      />
+      <DeckSelect
+        list={choice.opponent}
+        value={seats.opponent}
+        testId="deck-opponent"
+        onChange={(opponent) => onChange({ ...seats, opponent })}
+      />
     </div>
   );
 }
 
-function ModelField({
+function DeckSelect({
+  list,
+  value,
+  testId,
+  onChange,
+}: {
+  list: DeckList;
+  value: string;
+  testId: string;
+  onChange: (value: string) => void;
+}) {
+  const option = (o: DeckList['options'][number]) => (
+    <option key={o.value} value={o.value}>
+      {o.label}
+    </option>
+  );
+  const groups = new Map<string, DeckList['options'][number][]>();
+  for (const o of list.options) {
+    if (o.group === undefined) continue;
+    groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
+  }
+  return (
+    <FieldBlock label={list.label}>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={list.label}
+        data-testid={testId}
+        style={inputStyle}
+      >
+        {groups.size === 0
+          ? list.options.map(option)
+          : [...groups].map(([g, opts]) => (
+              <optgroup label={g} key={g}>
+                {opts.map(option)}
+              </optgroup>
+            ))}
+      </select>
+    </FieldBlock>
+  );
+}
+
+function TextField({
   label,
   value,
   onChange,

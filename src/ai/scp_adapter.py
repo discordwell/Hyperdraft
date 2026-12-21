@@ -43,6 +43,12 @@ def _cost(obj) -> int:
     return int(getattr(obj.card_def, "scp_cost", 0) or 0)
 
 
+def _real_anomaly(obj) -> bool:
+    """An anomaly worth points when contained (a trap's Value is 0)."""
+    return (getattr(obj.card_def, "scp_kind", None) == CardType.SCP_ANOMALY
+            and int(getattr(obj.card_def, "scp_value", 0) or 0) > 0)
+
+
 def _affordable(obj, r: dict) -> bool:
     return r["credits"] >= _cost(obj)
 
@@ -137,27 +143,62 @@ def insurgency_break_policy(game):
 
 
 class SCPAIAdapter:
-    """Faction-branching heuristic AI. Construct per game (stateless across turns)."""
+    """Faction-branching heuristic AI. Construct per game (stateless across turns).
+
+    ``take_turn`` plays a whole turn for the turn manager. The server asks for one action at a time
+    (``act``) and asks each seat its own choices: its rez as the Foundation (``rez_policy``), the
+    breaker a firing sentry trashes (``neutralize``) and its end-of-turn discard (``discard``)."""
+
+    MAX_ACTIONS = 24  # safety cap on one turn; the choosers always act while AP remains
 
     def __init__(self, difficulty: str = "medium"):
         self.difficulty = validate_scp_difficulty(difficulty)
 
     async def take_turn(self, player_id: str, state: GameState, game) -> list:
-        faction = scp.faction_of(state, player_id)
-        chooser = (self._foundation_action if faction == scp.FOUNDATION
-                   else self._insurgency_action)
         events: list = []
-        for _ in range(24):  # safety cap; the choosers always act while AP remains
-            if game.is_game_over():
-                break
-            r = scp.ensure_scp_state(state, player_id)
-            if r["ap"] <= 0:
-                break
-            acted, evs = chooser(game, player_id, state, r)
+        for _ in range(self.MAX_ACTIONS):
+            acted, evs = self.act(game, player_id)
             if not acted:
                 break
-            events.extend(evs or [])
+            events.extend(evs)
         return events
+
+    def act(self, game, player_id: str, *, rez_policy=None, neutralize_policy=None) -> tuple[bool, list]:
+        """Take this seat's next action. ``(False, [])`` when the game is over or the seat has no AP
+        left. An Insurgency run asks ``rez_policy`` at each rez stop; None asks
+        ``foundation_rez_policy``, as the Insurgency's own turn always has. It asks ``neutralize_policy``
+        for the breaker a firing sentry trashes; None trashes the oldest (``scp.infiltrate``)."""
+        if game.is_game_over():
+            return False, []
+        state = game.state
+        r = scp.ensure_scp_state(state, player_id)
+        if r["ap"] <= 0:
+            return False, []
+        if scp.faction_of(state, player_id) == scp.FOUNDATION:
+            acted, evs = self._foundation_action(game, player_id, state, r)
+        else:
+            acted, evs = self._insurgency_action(game, player_id, state, r, rez_policy=rez_policy,
+                                                 neutralize_policy=neutralize_policy)
+        return acted, evs or []
+
+    def rez_policy(self, game, runner: str):
+        """This seat's answer, as the Foundation, at each rez stop of ``runner``'s run:
+        ``policy(foundation_record, layer) -> bool``."""
+        return foundation_rez_policy(game, runner)
+
+    def neutralize(self, game, runner: str) -> str:
+        """The breaker a firing sentry trashes when this seat chooses: ``runner``'s oldest, the one
+        ``scp.infiltrate`` takes."""
+        return scp._operatives(game.state, scp.ensure_scp_state(game.state, runner))[0]
+
+    def discard(self, game, player_id: str) -> str:
+        """The hand card this seat discards next at its hand limit. A stand-in until the new bots
+        (SCP-6, SCP-7): never a real anomaly (Value above 0) while the hand holds another card; of the
+        rest, the highest credit cost; a tie goes to the card held longest."""
+        hand = _hand_objs(game.state, player_id)
+        order = {o.id: k for k, o in enumerate(hand)}
+        pool = [o for o in hand if not _real_anomaly(o)] or hand
+        return max(pool, key=lambda o: (_cost(o), -order[o.id])).id
 
     # ===================================================================== FOUNDATION
     def _foundation_action(self, game, pid, state, r):
@@ -366,7 +407,7 @@ class SCPAIAdapter:
         return None
 
     # ===================================================================== INSURGENCY
-    def _insurgency_action(self, game, pid, state, r):
+    def _insurgency_action(self, game, pid, state, r, *, rez_policy=None, neutralize_policy=None):
         objs = _hand_objs(state, pid)
         fid = scp.foundation_id(state)
         fr = scp.ensure_scp_state(state, fid) if fid else None
@@ -382,12 +423,14 @@ class SCPAIAdapter:
         hard = self.difficulty == "hard"
 
         # Reactive run policies (rules §6): the Foundation rezzes to stop (not decorate); we break
-        # barriers but choose to eat cheap subroutines. Passed into every infiltrate this turn.
-        rez_pol = foundation_rez_policy(game, pid)
+        # barriers but choose to eat cheap subroutines. Passed into every infiltrate this turn. The
+        # server hands in the Foundation seat's own rez policy; a caller that passes none gets this one.
+        rez_pol = rez_policy or foundation_rez_policy(game, pid)
         brk_pol = None if easy else insurgency_break_policy(game)  # easy: greedy break, wastes Cells
 
         def _run(target):
-            return scp.infiltrate(game, pid, target, rez_policy=rez_pol, break_policy=brk_pol)
+            return scp.infiltrate(game, pid, target, rez_policy=rez_pol, break_policy=brk_pol,
+                                  neutralize_policy=neutralize_policy)
 
         # Public read of the Foundation's cells (no face-down identities).
         targets = []  # (cell, advancement, n_layers)

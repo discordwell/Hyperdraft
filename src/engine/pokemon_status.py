@@ -14,14 +14,8 @@ Rules:
 - Moving to Bench or evolving removes ALL conditions.
 """
 
-import random
-from typing import Optional
-
-from .types import (
-    GameState, GameObject, Event, EventType,
-    Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    ZoneType, CardType, new_id,
-)
+from .types import GameState, Event, EventType, ZoneType, CardType
+from .turn_state import _get_rng
 
 # Rotation conditions are mutually exclusive
 ROTATION_CONDITIONS = {'asleep', 'confused', 'paralyzed'}
@@ -69,8 +63,9 @@ def apply_status(pokemon_id: str, condition: str, state: GameState) -> list[Even
     )]
 
 
-def remove_status(pokemon_id: str, condition: str, state: GameState) -> list[Event]:
-    """Remove a specific status condition."""
+def remove_status(pokemon_id: str, condition: str, state: GameState, reason: str | None = None) -> list[Event]:
+    """Remove a specific status condition. ``reason`` goes in the payload when
+    given ("checkup": the Checkup ended it)."""
     pokemon = state.objects.get(pokemon_id)
     if not pokemon:
         return []
@@ -78,14 +73,10 @@ def remove_status(pokemon_id: str, condition: str, state: GameState) -> list[Eve
     condition = condition.lower()
     pokemon.state.status_conditions.discard(condition)
 
-    return [Event(
-        type=EventType.PKM_REMOVE_STATUS,
-        payload={
-            'pokemon_id': pokemon_id,
-            'condition': condition,
-        },
-        source=pokemon_id,
-    )]
+    payload = {'pokemon_id': pokemon_id, 'condition': condition}
+    if reason:
+        payload['reason'] = reason
+    return [Event(type=EventType.PKM_REMOVE_STATUS, payload=payload, source=pokemon_id)]
 
 
 def remove_all_status(pokemon_id: str, state: GameState) -> list[Event]:
@@ -109,9 +100,17 @@ def run_checkup(state: GameState, pipeline=None) -> list[Event]:
     """
     Run between-turns checkup for all Pokemon.
 
-    Order: Poison -> Burn -> other checks -> KO check
+    Order: Poison -> Burn -> other checks -> KO check. Every event is emitted
+    through ``pipeline`` where it is made (the Burn's flip and the statuses it
+    and Paralysis end included) and returned; the caller emits none of them.
     """
     events = []
+
+    def emit(new_events: list[Event]) -> None:
+        for event in new_events:
+            if pipeline:
+                pipeline.emit(event)
+            events.append(event)
 
     # Process checkup for all active Pokemon
     for zone_key, zone in state.zones.items():
@@ -155,19 +154,18 @@ def run_checkup(state: GameState, pipeline=None) -> list[Event]:
                 events.append(burn_event)
 
                 # Flip to cure burn
-                flip = random.choice(['heads', 'tails'])
-                flip_event = Event(
+                flip = _get_rng(state).choice(['heads', 'tails'])
+                emit([Event(
                     type=EventType.PKM_COIN_FLIP,
                     payload={'result': flip, 'reason': 'burn_cure', 'pokemon_id': obj_id},
                     source=obj_id,
-                )
-                events.append(flip_event)
+                )])
                 if flip == 'heads':
-                    events.extend(remove_status(obj_id, 'burned', state))
+                    emit(remove_status(obj_id, 'burned', state, reason='checkup'))
 
             # Sleep: flip to wake
             if 'asleep' in obj.state.status_conditions:
-                flip = random.choice(['heads', 'tails'])
+                flip = _get_rng(state).choice(['heads', 'tails'])
                 sleep_event = Event(
                     type=EventType.PKM_CHECKUP_SLEEP,
                     payload={
@@ -197,8 +195,7 @@ def run_checkup(state: GameState, pipeline=None) -> list[Event]:
                 paralyzed_on = getattr(obj.state, 'paralyzed_on_turn', 0)
                 current_turn = getattr(state, 'turn_number', 0) if hasattr(state, 'turn_number') else 0
                 if current_turn > paralyzed_on:
-                    obj.state.status_conditions.discard('paralyzed')
-                    events.extend(remove_status(obj_id, 'paralyzed', state))
+                    emit(remove_status(obj_id, 'paralyzed', state, reason='checkup'))
 
     return events
 

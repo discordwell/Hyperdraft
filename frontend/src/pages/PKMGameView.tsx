@@ -1,83 +1,125 @@
 /**
- * PKMGameView Page
- *
- * Dedicated game view for Pokemon TCG engine games.
- * Uses the usePokemonGame hook for Pokemon-specific action types.
+ * PKMGameView: a Pokémon match. `PKMScreen` draws one state as the person sees it (the header, the board, the
+ * Concede button and, once the game is over, the end box); `PKMGameView` feeds it from the store and the socket.
+ * Concede asks the layout's one question, and a conceded game ends on the kit's EndScreen, "You conceded" (the
+ * coordinator, 2026-12-15).
  */
 
 import { useEffect, useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
-import { usePokemonGame } from '../hooks/usePokemonGame';
+import { usePokemonGame, type PKMRequest } from '../hooks/usePokemonGame';
 import { useGameStore } from '../stores/gameStore';
 import { PKMGameBoard } from '../components/game/PKMGameBoard';
-import { PKMGameLog } from '../components/game/PKMGameLog';
-import { AnimationsToggle } from '../components/game/shared/AnimationsToggle';
-import { DragHintOverlay } from '../components/game/DragHintOverlay';
+import { PKMEndOverlay } from '../components/game/PKMEndOverlay';
 import { matchAPI } from '../services/api';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChoiceModal } from '../components/actions/ChoiceModal';
-import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
+import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
+import { getMode } from '../components/brand/modes';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
+import { CONCEDED_CAUSE, EndScreen, RefusalNote, useConcede, type SubmitAnswer } from '../components/draft';
+import type { GameState } from '../types';
+
+export interface PKMScreenProps {
+  gameState: GameState;
+  playerId: string;
+  matchId?: string;
+  send: (request: PKMRequest) => Promise<SubmitAnswer>;
+  submitChoice: (choiceId: string, selected: string[]) => Promise<SubmitAnswer>;
+  /** Concedes, once the person answered Leave to "Leave the match?". */
+  onConcede: () => void;
+  /** The server took the person's concede: the kit's EndScreen, in place of the end box. */
+  conceded?: boolean;
+  /** Why the last concede failed, shown under Concede. */
+  concedeError?: string | null;
+  /** The conceded end's Rematch; it rejects on a failure, which the EndScreen shows. */
+  startRematch?: (() => Promise<unknown>) | null;
+  rematchPending: boolean;
+  rematchError: string | null;
+  onRematch: () => void;
+  onLeave: () => void;
+}
+
+export function PKMScreen({
+  gameState, playerId, matchId, send, submitChoice, onConcede, conceded = false, concedeError = null, startRematch = null,
+  rematchPending, rematchError, onRematch, onLeave,
+}: PKMScreenProps) {
+  const [askingConcede, setAskingConcede] = useState(false);
+  const opponent = Object.entries(gameState.players).find(([id]) => id !== playerId)?.[1];
+  const opponentName = opponent?.name;
+  const myTurn = !gameState.is_game_over && gameState.active_player === playerId;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || conceded;
+  return (
+    <GameViewLayout
+      mode="pokemon"
+      matchId={matchId}
+      turn={gameState.turn_number}
+      phase={gameState.is_game_over ? 'game over' : myTurn ? 'your turn' : 'opponent'}
+      opponentName={opponentName}
+      playerName={gameState.players[playerId]?.name}
+      live={!over}
+    >
+      <div className="relative min-h-[calc(100vh-3.5rem)] bg-emerald-950">
+        <div className="absolute right-2 top-1 z-10 flex flex-col items-end">
+          <button
+            onClick={() => setAskingConcede(true)}
+            className="text-xs text-red-400 hover:text-red-300"
+          >
+            Concede
+          </button>
+          <RefusalNote reason={concedeError} />
+        </div>
+        <PKMGameBoard gameState={gameState} playerId={playerId} send={send} submitChoice={submitChoice} />
+        {askingConcede && (
+          <LeaveMatchDialog
+            onLeave={() => {
+              setAskingConcede(false);
+              onConcede();
+            }}
+            onStay={() => setAskingConcede(false)}
+          />
+        )}
+        {conceded ? (
+          <EndScreen
+            outcome="loss"
+            cause={CONCEDED_CAUSE}
+            numbers={[
+              { label: 'Your Prizes left', value: gameState.players[playerId]?.prizes_remaining ?? 0 },
+              { label: `${opponentName ?? 'Opponent'}'s Prizes left`, value: opponent?.prizes_remaining ?? 0 },
+              { label: 'Turn', value: gameState.turn_number },
+            ]}
+            onRematch={startRematch}
+            onBack={onLeave}
+          />
+        ) : gameState.is_game_over && (
+          <PKMEndOverlay
+            gameState={gameState}
+            playerId={playerId}
+            rematchPending={rematchPending}
+            rematchError={rematchError}
+            onRematch={onRematch}
+            onLeave={onLeave}
+          />
+        )}
+      </div>
+    </GameViewLayout>
+  );
+}
 
 export function PKMGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('pokemon'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
-  const [sidebarTab, setSidebarTab] = useState<'info' | 'log'>('info');
-  const [showDiscardModal, setShowDiscardModal] = useState(false);
-
-  // Toast-style error auto-dismiss
-  const [errorVisible, setErrorVisible] = useState(false);
-
-  const {
-    gameState,
-    playerId,
-    isConnected,
-    myPlayer,
-    opponentPlayer,
-    isMyTurn,
-    myActivePokemon,
-    opponentActivePokemon,
-    myBench,
-    opponentBench,
-    stadiumCard,
-    myGraveyard,
-    opponentGraveyard,
-    gameLog,
-    canPlayCard,
-    canAttachEnergy,
-    playCard,
-    attachEnergy,
-    attack,
-    retreat,
-    evolve,
-    useAbility,
-    endTurn,
-    setError,
-    error,
-  } = usePokemonGame();
+  const { gameState, playerId, send, submitChoice, setError } = usePokemonGame();
 
   const storeMatchId = useGameStore((state) => state.matchId);
   const storePlayerId = useGameStore((state) => state.playerId);
   const setGameState = useGameStore((state) => state.setGameState);
-
-  const {
-    pendingChoice,
-    handleChoiceSubmit,
-    isLoading: isSubmittingChoice,
-  } = usePendingChoice();
-
-  // Error auto-dismiss
-  useEffect(() => {
-    if (error) {
-      setErrorVisible(true);
-      const hideTimer = setTimeout(() => setErrorVisible(false), 4000);
-      const clearTimer = setTimeout(() => setError(''), 4300);
-      return () => { clearTimeout(hideTimer); clearTimeout(clearTimer); };
-    }
-  }, [error, setError]);
+  const setConnection = useGameStore((state) => state.setConnection);
+  const [rematchPending, setRematchPending] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
 
   // Fetch initial state
   useEffect(() => {
@@ -102,28 +144,43 @@ export function PKMGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  // Concede handler
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Are you sure you want to concede?')) return;
+  // The concede's failure shows under Concede: this view shows no store error.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!));
 
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
 
-  // Choice submission handler
-  const handleSubmitChoice = useCallback(async (choiceId: string, selected: string[]) => {
-    if (!matchId || !playerId) return;
+  // A new Pokémon match from the request this one was made from (`match_config`: the decks and the difficulty),
+  // opened in place. A state from before `match_config` makes a default match. It rejects on a failure, which the
+  // kit's EndScreen shows; the end box's Rematch catches it.
+  const startRematch = useCallback(async () => {
+    if (!gameState || !playerId) return;
+    const created = await matchAPI.create(gameState.match_config ?? {
+      mode: 'human_vs_bot',
+      game_mode: 'pokemon',
+      player_name: gameState.players[playerId]?.name,
+    });
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL: the store's update alone would
+    // meet the old URL in the guard above and leave for the Draft page.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('pokemon')?.gameViewSuffix ?? ''}`);
+    });
+  }, [gameState, playerId, setConnection, setGameState, navigate]);
+
+  const handleRematch = useCallback(async () => {
+    setRematchPending(true);
+    setRematchError(null);
     try {
-      await matchAPI.submitChoice(matchId, choiceId, playerId, selected);
+      await startRematch();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit choice');
+      setRematchError(err instanceof Error ? err.message : 'Could not start a rematch');
+    } finally {
+      setRematchPending(false);
     }
-  }, [matchId, playerId, setError]);
+  }, [startRematch]);
 
   // Loading state
   if (!gameState || !playerId) {
@@ -137,196 +194,22 @@ export function PKMGameView() {
     );
   }
 
-  const opponentEntry =
-    gameState?.players && Object.entries(gameState.players).find(([id]) => id !== playerId);
-  const opponentName = opponentEntry
-    ? (opponentEntry[1] as { name?: string }).name
-    : undefined;
-  const me = gameState?.players?.[playerId] as { name?: string } | undefined;
-
   return (
-    <GameViewLayout
-      mode="pokemon"
+    <PKMScreen
+      gameState={gameState}
+      playerId={playerId}
       matchId={matchId}
-      turn={(gameState as unknown as { turn?: number }).turn}
-      phase={isMyTurn ? 'your turn' : 'opponent'}
-      opponentName={opponentName}
-      playerName={me?.name}
-    >
-    <div className="min-h-[calc(100vh-3.5rem)] bg-emerald-950 flex">
-      {/* Main Game Area */}
-      <div className="flex-1 relative">
-        <DragHintOverlay />
-        <PKMGameBoard
-          gameState={gameState}
-          playerId={playerId}
-          isMyTurn={isMyTurn}
-          myPlayer={myPlayer}
-          opponentPlayer={opponentPlayer}
-          myActivePokemon={myActivePokemon}
-          opponentActivePokemon={opponentActivePokemon}
-          myBench={myBench}
-          opponentBench={opponentBench}
-          stadiumCard={stadiumCard}
-          hand={gameState.hand || []}
-          myGraveyard={myGraveyard}
-          opponentGraveyard={opponentGraveyard}
-          canPlayCard={canPlayCard}
-          canAttachEnergy={canAttachEnergy}
-          onPlayCard={playCard}
-          onAttachEnergy={attachEnergy}
-          onAttack={attack}
-          onRetreat={retreat}
-          onEvolve={evolve}
-          onUseAbility={useAbility}
-          onEndTurn={endTurn}
-          onSubmitChoice={handleSubmitChoice}
-          showDiscardModal={showDiscardModal}
-          onToggleDiscardModal={setShowDiscardModal}
-        />
-
-        {/* Toast-style error */}
-        <AnimatePresence>
-          {errorVisible && error && (
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 40 }}
-              className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-red-900/90 border border-red-500 rounded-lg px-4 py-2 text-red-200 text-sm shadow-lg z-50 max-w-md"
-              onClick={() => setErrorVisible(false)}
-            >
-              {error}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Sidebar */}
-      <div className="w-64 bg-gray-900 border-l border-green-800 flex flex-col">
-        {/* Connection Status */}
-        <div className="p-3 border-b border-green-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span className="text-sm text-gray-400">
-              {isConnected ? 'Connected' : 'Disconnected'}
-            </span>
-          </div>
-          <button
-            onClick={handleConcede}
-            className="text-xs text-red-400 hover:text-red-300"
-          >
-            Concede
-          </button>
-        </div>
-
-        {/* Tab bar */}
-        <div className="flex border-b border-green-800">
-          <button
-            onClick={() => setSidebarTab('info')}
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
-              sidebarTab === 'info'
-                ? 'text-emerald-400 border-b-2 border-emerald-400'
-                : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            Info
-          </button>
-          <button
-            onClick={() => setSidebarTab('log')}
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
-              sidebarTab === 'log'
-                ? 'text-emerald-400 border-b-2 border-emerald-400'
-                : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            Log
-            {gameLog.length > 0 && (
-              <span className="ml-1 text-[9px] bg-gray-700 text-gray-400 px-1 rounded">
-                {gameLog.length}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Tab content */}
-        <div className="flex-1 p-4 overflow-y-auto">
-          {sidebarTab === 'info' ? (
-            <>
-              {/* Turn info */}
-              <div className="mb-3">
-                <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Status</div>
-                <div className={`text-sm font-bold ${isMyTurn ? 'text-yellow-400' : 'text-gray-500'}`}>
-                  {isMyTurn ? 'Your Turn' : "Waiting for opponent..."}
-                </div>
-              </div>
-
-              {/* Per-turn status */}
-              {myPlayer && (
-                <div className="mb-3 space-y-1">
-                  <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Turn Actions</div>
-                  <div className={`text-xs ${myPlayer.energy_attached_this_turn ? 'text-gray-500 line-through' : 'text-green-400'}`}>
-                    Energy Attachment {myPlayer.energy_attached_this_turn ? '(used)' : '(available)'}
-                  </div>
-                  <div className={`text-xs ${myPlayer.supporter_played_this_turn ? 'text-gray-500 line-through' : 'text-green-400'}`}>
-                    Supporter {myPlayer.supporter_played_this_turn ? '(played)' : '(available)'}
-                  </div>
-                </div>
-              )}
-
-              {/* Active Pokemon info */}
-              {myActivePokemon && (
-                <div className="mb-3">
-                  <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Active Pokemon</div>
-                  <div className="text-sm text-white font-bold">{myActivePokemon.name}</div>
-                  <div className="text-xs text-gray-400">
-                    HP: {Math.max(0, (myActivePokemon.hp || 0) - (myActivePokemon.damage_counters || 0) * 10)} / {myActivePokemon.hp}
-                  </div>
-                  {(myActivePokemon.attached_energy?.length || 0) > 0 && (
-                    <div className="text-xs text-gray-400 mt-0.5">
-                      Energy: {myActivePokemon.attached_energy?.length || 0}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Discard pile */}
-              <div className="mb-3">
-                <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Discard Pile</div>
-                <button
-                  onClick={() => setShowDiscardModal(true)}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
-                >
-                  {myGraveyard.length} cards (click to view)
-                </button>
-              </div>
-
-              {/* Animations preference */}
-              <div className="mb-3 pt-3 border-t border-green-800">
-                <AnimationsToggle />
-              </div>
-            </>
-          ) : (
-            <PKMGameLog
-              entries={gameLog}
-              playerNames={Object.fromEntries(Object.entries(gameState.players).map(([id, p]) => [id, p.name]))}
-            />
-          )}
-        </div>
-
-      </div>
-      {pendingChoice && gameState && (
-        <ChoiceModal
-          pendingChoice={pendingChoice}
-          battlefield={[]}
-          hand={[]}
-          graveyard={{}}
-          players={gameState.players}
-          onSubmit={handleChoiceSubmit}
-          isLoading={isSubmittingChoice}
-        />
-      )}
-    </div>
-    </GameViewLayout>
+      send={send}
+      submitChoice={submitChoice}
+      onConcede={() => void concede.concede()}
+      conceded={concede.conceded}
+      concedeError={concede.error}
+      startRematch={startRematch}
+      rematchPending={rematchPending}
+      rematchError={rematchError}
+      onRematch={handleRematch}
+      onLeave={leaveToDraft}
+    />
   );
 }
 
