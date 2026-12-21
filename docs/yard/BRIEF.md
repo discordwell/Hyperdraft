@@ -3875,3 +3875,42 @@ Read as:
   upgrade, which fights to pick, early risk for late strength, 5.79).
 - The research ends in agents built and measured, not in a paper
   alone. A player is good when it finds what he finds (5.73, 5.78).
+
+### 5.81 Take or skip: a card is worth what it is worth in this deck, at this point of the run (2026-12-21)
+
+Said about 15:35 and 15:50 UTC, in two messages, after the first
+screen of the player-agents paper (5.80):
+
+> Yeah the thing is, knowing when to take a card is actually kind of a
+> difficult question in deck builder because smaller decks are
+> generally stronger because they are more consistent (especially
+> something that's mono-dependent, like Pelagic). I am not sure what
+> the best way is. Maybe you can research but this needs to be
+> something that the harness players can do. How do you calculate,
+> say, the value of having something that is situationally correct in
+> that moment?
+
+> Because in Plagiac there are Gulp decks and there are Shoals decks.
+> If you've already built a Gulp deck and then you get offered an
+> amazing Shoals card, if you're early in the game and you haven't
+> gone all in on Gulp, then maybe you go Shoals. But if you're
+> mid-game and you've already committed, then that might not be worth
+> it even if in the abstract you'd value it very highly!
+
+Read as:
+
+- **A harness goal for the test players**, part of 5.80: a player
+  must be able to work out a card's worth for the deck it holds and
+  the point of the run it is at, not from a fixed rating. The method
+  has to be one the sim's players can run, in every game.
+- Three things the worth depends on, in his words: a smaller deck is
+  more consistent, and most of all where the deck leans on one
+  resource (Pelagic's sources); the build the deck has already
+  committed to (Gulp or Shoals); and how much of the run is left to
+  change course in. Early and uncommitted, a strong card of another
+  build can be worth turning for. Mid-run and committed, it may not
+  be, however good it is in the abstract.
+- He is not sure of the best way and asks for research. The answer
+  is a calculation built into the players and measured, not a paper
+  alone (5.80). Gulp and Shoals are his example; the class is any
+  game's builds (5.3, 5.59).
