@@ -4130,3 +4130,153 @@ Read as:
   stays as it is or the family is refactored into one vocabulary
   (a keyword for each time of eating, or one keyword with its time
   named). Mine to design, with 5.83's rule: one job, one word.
+
+### 5.87 An undo the player can find, and exact combat numbers before he commits (2026-12-21)
+
+Said about 18:25 UTC, in the Pelagic design session:
+
+> also, undo button! IMO these sorts of games are bretter when they
+> give precise combat calculations and let you undo, since a lot of
+> people will be playing it as a beginner
+
+Read as:
+
+- **A finding about Pelagic**: it has an undo (a small unlabelled
+  arrow at the stage's top left, and Ctrl+Z) and he asked for one, so
+  he did not see it. A control a player has to be told about is not
+  there.
+- **A rule for every game**, sharpening 5.21 (a laid card that can be
+  lifted needed no button there): a game where a turn is planned
+  before it is committed shows an undo where the player is looking,
+  named as what it is, that takes back every step that showed nothing
+  hidden; when it cannot, it says why.
+- **Exact combat numbers before the commit** (5.50's preview equal to
+  the fight, said again for beginners): everything the end of the
+  turn will do that the game already knows is on the screen before
+  the player ends it: who hits whom for how much, who dies, what
+  reaches him, what each side will be left with.
+
+### 5.88 Pelagic's fight is hard to work and to read: positions and lanes; a detailed overlay on demand; foes that break their own numbers; the Beast's end turn (2026-12-21)
+
+Said about 19:40 UTC ("some apply to the harness in general"):
+
+> if we have a detailed combat overlay, there should be a toggle for
+> it or you have to hover over to see what exactly will happen. For a
+> game like this, a detailed combat overlay option *is* valuable, in
+> addition to the summary. In other games the defaults have been fine
+> because they don't have complex battle math.
+
+> It took me a while to figure out how precisely to work the combat
+> system; clicking the icons is annoying and the green lines don't
+> display well against the background. I'd like that redone so it
+> isn't incredibly jarring.
+
+> Maybe something where combat is based around positioning? Like they
+> position their attackers in "lanes" opposite your octopus and you
+> move *your* fish to the zone where you want them. So there's like an
+> attack position (above the octopus) , a feed/grow/abilities position
+> (below, on the seabed)), a wait position (behind the octopus)). Each
+> attacking enemy creates a "lane" and you click & drag the fish you
+> want defending into position to face those enemies, in order (they
+> also will feed & attack in order. )
+
+> There's also some weirdness where defensive enemies with health N
+> act like they're N/N, but sometimes when they attack it's weaker.
+> This makes some gameplay sense--giving one of those walkers enemies
+> a couple of 5-damage-hitting isopods to start out would be brutal.
+> The problem is that it breaks player expectations weirdly, and I'm
+> trying to figure out how to make it feel intuitive.
+
+> Maybe we just show for enemies that don't follow the rule that
+> they're weaker on offense. So the 5HP isopods get a malus "Bottom
+> Dweller X: do X less damage on the attack. For enemies that are
+> *more* dangerous offensively, they get a "Frenzied" modifier. That
+> way they can be a 5/5 defensively without overwhelming you on the
+> offense.
+
+> One thing with the combat order is I don't really understand how the
+> enemy positions themselves on defense. Like, sometimes an enemy will
+> act like a blocker even when they don't have the icon. Sometimes
+> they'll, like, block half. I think it's fine with lanes if the
+> computer player can allocate their defenders in response to your
+> attackers, so you can see how they're laid out (and you can decide
+> whether or not to commit the attack based on that), but if it isn't
+> clear that the enemy is adjusting their defensive lines in response
+> (again, "lane" drag & position system works well) then it needs to
+> be explain what their algorithm is through icons & a wiki page
+> explain the algorithm of who takes what hits.
+
+> Okay that's a lot, so go ahead and coordinate it. Also pass to Codex
+> that we don't need a "like and subscribe" constantly in the Beast
+> UI; it's fine a thing with an arrow that's pointing to the "new run"
+> button. The end-turn button should look like the next video symbol.
+
+Read as:
+
+- **A rule for every game**: a summary of the turn's outcome is
+  always on the screen (5.87), and where the fight's arithmetic is
+  complex the full working (who hits whom, in what order, for how
+  much) is one toggle or a hover away, never forced on the board.
+  Games with simple arithmetic keep their defaults.
+- **Pelagic's fight is redone so it is not jarring**: giving orders
+  by clicking icons, and the green lines, go. His own design, as
+  spitballing (5.1): the board is positions. Each attacking foe makes
+  a lane opposite Maren; her fish are dragged to where they act: an
+  attack place above her, a place on the seabed below for feeding,
+  growing and abilities, a place behind her to wait, and into a lane
+  to guard against that foe. Things resolve in the order they stand.
+- **A rule for every game: a foe's numbers mean what the player's
+  do, or the difference is named on the foe.** A foe that blocks as
+  N/N and strikes for less carries a named modifier that says so (his
+  examples: "Bottom Dweller X: X less damage on the attack";
+  "Frenzied" for one more dangerous on the attack than its body).
+- **A rule for every game: what a foe will do in answer to the
+  player is seen before the player commits, or its rule is taught.**
+  Pelagic's foes block by a rule he could not read (a foe blocks
+  without the icon; a block takes half). Best: the foes' guards are
+  laid out on the board in answer to his attackers as he places them.
+  Failing that: icons, and a wiki page that gives the rule for who
+  takes which hit.
+- **The Beast, to Codex**: "like and subscribe" is not shown all the
+  time (it stood by the end-turn control since 5.35's LN27); an arrow
+  to the New Run button is fine; the end-turn control looks like a
+  video player's "next video" symbol.
+
+### 5.89 For every game, a gate advises and never blocks; the current version is published (2026-12-21)
+
+Said about 19:50 UTC to the session that builds another of his
+games, naming this project, and written by him into his standing
+instructions for every project the same hour. Relayed here by that
+session; read from his instructions file, not heard directly:
+
+> The gate should be advice. Gates in general for games (and this is
+> for Civilis, this is for HYPERDRAFT) should be advisory unless
+> there's, like a bug where half way through it just crashes so it's
+> unplayable. I generally want to be able to playtest the current
+> version and then it's good for builders to also have the current
+> version so they can iterate off of it.
+
+> My point is that the gating should be advisory, nonblocking.
+
+His standing instructions now read: "For every game (dinopark,
+Civilis, Hyperdraft and any other), a test gate advises and never
+blocks. Publish the current version as soon as it builds and can be
+played through, and put it on the main line so builders iterate from
+it. Run the gate alongside and report what it found. Hold a build
+back only for a crash or dead end that makes the game unplayable. A
+game rule that a check enforces is a design default, not a law: do
+not start a fix only to turn a check green. Nothing private is ever
+published; that is not a gate."
+
+Read as (it completes 5.46 and 5.47, said twice before):
+
+- **No check holds a stage, a merge to the trunk or a hosting**,
+  but one that finds the game cannot be played through: it crashes,
+  or reaches a place with no way on. Every other finding is a list
+  the next builder reads.
+- **A stage's work lands on the trunk when it builds and plays**, and
+  the hosted game moves to it then. The gate runs beside that and
+  reports.
+- **No fix round is opened to turn a check green.** A fix is opened
+  for a thing a player would meet, by its weight to the player.
+- What is private is never published: that stands apart from gates.

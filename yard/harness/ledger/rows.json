@@ -9224,5 +9224,37 @@
       "told": "An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose."
     },
     "proposed": []
+  },
+  {
+    "id": "LN6001",
+    "date": "2026-12-21",
+    "quote": "we don't need a \"like and subscribe\" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the \"new run\" button",
+    "rule": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6002",
+    "date": "2026-12-21",
+    "quote": "The end-turn button should look like the next video symbol",
+    "rule": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged."
+    },
+    "proposed": []
   }
 ]
