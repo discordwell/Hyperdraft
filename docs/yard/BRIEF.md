@@ -3852,3 +3852,26 @@ Read as:
 - No reading may say a risk is wrong until a player that takes it well
   has been measured. A drafter that does not know the game's cards
   measures bad drafting, not drafting.
+
+### 5.80 Really good player agents, from MTG strategy carried to deckbuilders (2026-12-21)
+
+Said about 11:39 UTC, after a day in which the test players of three
+games each missed what he found by playing (draw in the Beast, healing
+and measured risk in Pelagic, scry in Harrow):
+
+> okay can you look into MTG strategy and how this translates to
+> general roguelike deckbuilder strategy? I want to have really good
+> player agents here
+
+Read as:
+
+- **A harness goal**: the sim's players are to be really good, by the
+  standard of a strong human, in every game the harness builds, not
+  fitted to one game's card names.
+- The way in is strategy theory: what Magic's players know (card
+  advantage, tempo, curve and land counts, who is the beatdown, life
+  as a resource, drafting a deck and not cards), carried to roguelike
+  deckbuilders (what to take and skip, when to thin, when to heal or
+  upgrade, which fights to pick, early risk for late strength, 5.79).
+- The research ends in agents built and measured, not in a paper
+  alone. A player is good when it finds what he finds (5.73, 5.78).
