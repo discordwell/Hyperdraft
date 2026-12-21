@@ -4301,3 +4301,46 @@ Read as:
 - **A pass over every game**, the ten card games and the roguelikes:
   a fresh look at each (played, held against his words, read), one
   ranked plan, then the building, each game hosted as it plays (5.89).
+
+### 5.91 Pelagic: fight screen B; power and toughness for every creature, the Magic way (2026-12-21)
+
+Shown four drawn designs for the fight screen (two by Codex, two by
+Opus) and told that an Isopod's plate read "5/5" because it showed
+health now over full health, while its body is a 1/5, he said about
+22:10 and 22:14 UTC:
+
+> B is definitely the best! The question about the isopods is, if I'm
+> attacking them with a 2/3, do they kill that creature? If they
+> behave as a MTG 1/5 and that is the intended design then let's just
+> do everything with power & toughness, full MTG!
+
+> okay good! Then forget the stupid hacks I came up with to try and
+> implement creatures that behave differently attacking v. defending
+> and just do it the Magic way!
+
+(Played in the engine for him: Bosun, a 2/3, strikes an Isopod that
+blocks; it takes 2 of its 5, Bosun takes 1, both live, both are whole
+as the next turn starts.)
+
+Read as:
+
+- **B is built**: lanes side to side. Her strikers open lanes toward
+  the hunter; each foe's strike is a lane toward Maren; whoever stands
+  in a lane blocks it; a kin that will block swims in while the fish
+  is still in her hand; the full working on a toggle.
+- **5.88's named modifiers (Bottom Dweller, Frenzied) are withdrawn.**
+  No creature has other numbers on the attack than on the block.
+  Every creature on both sides shows power and toughness in one form,
+  and nothing else on the screen has that form. Health now over full
+  health is for Maren and the hunter alone, as life totals.
+- **"The Magic way" decides open questions of creature combat**: where
+  the rules differ from Magic's without need, they go to Magic's. The
+  one that confused him most (5.88: "sometimes an enemy will act like
+  a blocker even when they don't have the icon") is that a kin which
+  struck in the hunt's last turn may block now and strike again.
+  Magic's rule is that a creature which attacked is tapped until its
+  own next turn: so a kin that struck is turned and cannot block; any
+  other may. Her fish live by that rule already (one act a turn).
+- **For every game**: a fight that borrows a known game's form keeps
+  that game's rules unless a difference is worth teaching, and then
+  the difference is shown.
