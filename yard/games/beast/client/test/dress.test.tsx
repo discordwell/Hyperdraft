@@ -24,7 +24,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DISC, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -47,6 +47,8 @@ const inRoom = (o: BeastObs, key: string): BeastObs => {
 /** A model on that page with the presented view at a turn (0: the fight's start not folded in yet). */
 const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
 
+const play = <DiscFace size={COVER_DISC} mark="play" />;
+const next = <DiscFace size={88} mark="next" />;
 const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
 
@@ -124,8 +126,8 @@ describe("beast's dress is never a control", () => {
     const { inCells: _, ...bare } = o;
     expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
   });
-  it("draws the chapter, the play disc and the joke with nothing to press, and marks the dress it draws outside the bar's items", () => {
-    const parts = { chapter: markup(DRESS.middle!(o)), disc: markup(DRESS.endTurn), joke: markup(DRESS.byEndTurn) };
+  it("draws the chapter, both discs and the joke with nothing to press, and marks the dress it draws outside the bar's items", () => {
+    const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next), joke: markup(DRESS.byEndTurn) };
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
     expect(parts.joke).toContain('data-dress="item"');
@@ -271,28 +273,22 @@ describe("the lines said over a fight", () => {
   });
 });
 
-describe("the end-turn control keeps its words", () => {
-  it("draws the play disc with no words, so the control still says End turn", () => {
-    const control = markup(
-      <button type="button" data-control="end-turn">
-        {DRESS.endTurn}
-        <span>END TURN</span>
-      </button>,
-    );
-    expect(textOf(control)).toBe("END TURN");
-    expect(tokens(textOf(markup(DRESS.endTurn)))).toEqual([]);
-  });
-  it("draws one disc: the dress's end-turn drawing is the disc's face the cage's ends and the cover draw", () => {
-    expect(markup(DRESS.endTurn)).toBe(markup(<DiscFace size={DISC} />));
-    expect(markup(<DiscFace size={COVER_DISC} />)).toContain(`fill="${INKS.steel}"`);
-    expect(markup(<DiscFace size={COVER_DISC} />)).toContain(`fill="${INKS.chalk}"`);
-  });
-  it("hides nothing: neither the disc nor the joke carries a style sheet", () => {
-    expect(markup(DRESS.endTurn)).not.toMatch(/<style/i);
-    expect(markup(DRESS.byEndTurn)).not.toMatch(/<style/i);
+describe("the discs", () => {
+  it("draws both marks on riveted steel in grainy chalk, with no words or style sheet", () => {
+    for (const face of [play, next]) {
+      const html = markup(face);
+      expect(textOf(html)).toBe("");
+      expect(html).not.toMatch(/<style/i);
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).toContain(`fill="${INKS.steel}"`);
+      expect(html.split(`fill="${INKS.rivet}"`).length - 1).toBe(8);
+      expect(html).toContain(`fill="${INKS.chalk}"`);
+      expect(html).toContain(`stroke="${INKS.chalkLight}"`);
+    }
   });
   it("stands the like-and-subscribe joke by the control in his chalk, in two words (LN27)", () => {
     const joke = markup(DRESS.byEndTurn);
+    expect(joke).not.toMatch(/<style/i);
     expect(textOf(joke)).toBe(JOKE);
     expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
     expect(joke).toContain(`color:${INKS.chalk}`);
@@ -308,7 +304,7 @@ describe("no dress ink is red or orange", () => {
   });
   it("holds every ink of the dress and every colour its parts draw", () => {
     const o = opening();
-    const drawn = [markup(DRESS.endTurn), markup(DRESS.byEndTurn), markup(DRESS.middle!(o)), markup(DRESS.timeline!(0.5, 600, 0.25, 3)), markup(DRESS.foot!(600))].join("");
+    const drawn = [markup(play), markup(next), markup(DRESS.byEndTurn), markup(DRESS.middle!(o)), markup(DRESS.timeline!(0.5, 600, 0.25, 3)), markup(DRESS.foot!(600))].join("");
     const all = [...Object.values(INKS), ...colours(drawn)];
     expect(all.length).toBeGreaterThan(Object.keys(INKS).length);
     expect(all.filter(redOrOrange)).toEqual([]);
@@ -407,6 +403,15 @@ function controls(html: string): { readonly name: string; readonly tip: string }
 
 const CREDITS = [{ title: "Story", lines: [{ line: "A line of credit.", page: null }] }] as const;
 
+/** The control that starts the video has the play triangle alone on its disc. */
+function expectPlay(html: string, control: "new-run" | "continue") {
+  const button = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find((b) => b.includes(`data-control="${control}"`));
+  expect(button).toContain(markup(play));
+  expect(button).toContain("<polygon");
+  expect(button).not.toContain("<rect");
+  expect(textOf(button!)).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
+}
+
 describe("the cover", () => {
   it("starts a run from the play disc, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
     const store = titleStore(await clientWith(CREDITS));
@@ -415,7 +420,7 @@ describe("the cover", () => {
       expect(controls(html).map((c) => c.name)).toEqual(["new-run", "settings", "credits"]);
       for (const c of controls(html)) expect(`${c.name}: ${c.tip}`).not.toBe(`${c.name}: `);
       // The disc's face is the play control's own drawing, inside it, with NEW RUN in words beside it.
-      expect(html).toMatch(/data-control="new-run"[^>]*>(?:(?!<\/button>)[\s\S])*data-disc-face[\s\S]*?NEW RUN/);
+      expectPlay(html, "new-run");
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {
@@ -440,7 +445,7 @@ describe("the cover", () => {
       { name: "settings", tip: COVER_TIPS.settings.title },
       { name: "credits", tip: COVER_TIPS.credits.title },
     ]);
-    expect(html).toMatch(/data-control="continue"[^>]*>(?:(?!<\/button>)[\s\S])*data-disc-face[\s\S]*?CONTINUE/);
+    expectPlay(html, "continue");
   });
   // Regression (T7 r10, dress): the shell's title reaches the credits (B5.26-licence), and round 1's cover, drawn in its
   // place, did not, so a player on the cover reached them only through the settings.

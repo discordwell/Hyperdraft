@@ -266,7 +266,7 @@ export type FightLayout = Layout & {
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
-  /** The dress's joke over the play disc (LN27), UNDO at the band's right, the pending choice's prompt and DONE. */
+  /** The dress's joke over the next-video disc (LN27), UNDO at the band's right, the pending choice's prompt and DONE. */
   readonly beside: Rect;
   readonly undo: Rect;
   readonly choice: Rect;

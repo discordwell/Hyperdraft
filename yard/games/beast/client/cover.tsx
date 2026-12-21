@@ -105,14 +105,14 @@ export function Cover(props: ViewProps<Shape>) {
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 4 }}>
           {save.kind === "ok" ? (
             <TipButton words={COVER_TIPS.continue} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
+              <DiscFace size={COVER_DISC} mark="play" />
               <span className="display" style={CHIP}>
                 CONTINUE
               </span>
             </TipButton>
           ) : (
             <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
+              <DiscFace size={COVER_DISC} mark="play" />
               <span className="display" style={CHIP}>
                 NEW RUN
               </span>

@@ -27,7 +27,7 @@ import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
-import { DRESS } from "../dress.tsx";
+import { DRESS, INKS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
@@ -37,7 +37,7 @@ import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
 import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
-import { HYPE_UNREAD, hypeDrawn } from "../cage.tsx";
+import { HYPE_UNREAD, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
@@ -299,10 +299,26 @@ describe("the worked example's first turn (synthesis 11)", () => {
     }
   });
 
-  it("names the play disc's end in its control and draws no held door while the bars hold or the cage is empty", () => {
+  it("shows the next-video mark inside END TURN and keeps the offer's name, tooltip and action", () => {
+    for (const state of [example(), bothIn()]) {
+      const { markup, model } = render(state);
+      const offer = model.obs!.turn!.ends.find((o) => o.payload === "press")!;
+      const button = markup.match(/<button\b[^>]*data-control="end-turn"[^>]*>[\s\S]*?<\/button>/)![0];
+      expect(button.replace(/<[^>]+>/g, "")).toBe("END TURN");
+      expect(button).toContain('data-action-key="endTurn:press"');
+      expect(offer.name).toMatch(/^End turn/);
+      expect(button).toContain(`aria-label="${offer.name}"`);
+      expect(button).toContain(`data-tip="${offer.name}"`);
+      expect(button).toContain(`data-tip-line="${endLine(offer)}"`);
+      // A right-facing triangle, then a separate upright bar on the same 88 px disc.
+      expect(button).toMatch(/<svg width="88" height="88"[^>]*aria-hidden="true"/);
+      expect(button).toContain(`<polygon points="27,28 59,50 27,72" fill="${INKS.chalk}"`);
+      expect(button).toContain(`<rect x="65" y="28" width="10" height="44" rx="1" fill="${INKS.chalk}"`);
+    }
+  });
+
+  it("draws no held door while the bars hold or the cage is empty", () => {
     const { markup } = render(example());
-    expect(onPage(markup, `[data-control="${CONTROL.endTurn}"]`)).toBe(true);
-    expect(markup).toContain("End turn");
     expect(onPage(markup, `[data-control="${CONTROL.holdDoor}"]`)).toBe(false);
   });
 });
