@@ -235,6 +235,16 @@ describe("a game's own words", () => {
     expect(shown(g)).not.toContain("A status on a chip is the status's own icon");
   });
 
+  // The glossary and the manual still said "every bar is gone" of a burst after the rule changed (A4 r3, LN704, LN717; ask
+  // A4-wiki-breakout, 2026-12-21), and no page said what an antimemetic field is.
+  it("say the breakout as it is played, and what an antimemetic field does", () => {
+    for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/every bar is gone|the bars are gone/);
+    const g = shown(html("glossary.html"));
+    expect(g).toContain("each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.");
+    expect(html("glossary.html")).toContain('id="t-antimemetic-field"');
+    expect(g).toContain("While that thing is on the board, each such card discards a random card from your hand once it is done.");
+  });
+
   it("raise on Hard only a thing whose own role is Hard fight or Boss (W1 r2, looker-rules F9)", () => {
     const hard = shown(section(html("manual.html"), "Hard"));
     expect(hard).toContain("On Hard, a thing whose role is Hard fight or Boss has 110% of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.");
