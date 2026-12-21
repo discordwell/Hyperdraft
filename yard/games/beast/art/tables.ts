@@ -273,8 +273,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_scp_096: actThing({
     name: "SCP-096", act: 1, height: 0.92, noun: "thing",
     kind: "SCP-096, a tall, thin, pale thing that must not have its face seen, and sobs",
-    look: "A very tall, very thin, pale, hairless figure with long arms that hang past its knees and long thin fingers, hunched over with both hands pressed over its face. Its ribs show. It is read by its silhouette: a tall thin pale figure hunched with its hands over its face",
-    idle: `crouched low and turned away toward screen-right, both long hands pressed over its face, sobbing, plainly upset and wanting no one to look; ${LEFT}`,
+    look: "A chalk-pale, hairless figure with a high hunched back, ribs showing and thin arms long enough to reach its shins. Its hands cover its whole face. Behind the fingers are milk-white eyes in deep shadows and a mouth full of little teeth.",
+    idle: `bent over, shoulders shaking with sobs, peeking through the long fingers of one hand, ${LEFT}`,
+    contact: `tearing its hands away and throwing its arms wide, its jaw dropped impossibly far down its chest in a scream, ${LEFT}`,
     caged: "folded up tight in the cage with its long arms round its knees and its hands still over its face, sulking",
     fits: TALL_CAGE,
   }),
