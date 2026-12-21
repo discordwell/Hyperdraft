@@ -4241,3 +4241,42 @@ Read as:
   time (it stood by the end-turn control since 5.35's LN27); an arrow
   to the New Run button is fine; the end-turn control looks like a
   video player's "next video" symbol.
+
+### 5.89 For every game, a gate advises and never blocks; the current version is published (2026-12-21)
+
+Said about 19:50 UTC to the session that builds another of his
+games, naming this project, and written by him into his standing
+instructions for every project the same hour. Relayed here by that
+session; read from his instructions file, not heard directly:
+
+> The gate should be advice. Gates in general for games (and this is
+> for Civilis, this is for HYPERDRAFT) should be advisory unless
+> there's, like a bug where half way through it just crashes so it's
+> unplayable. I generally want to be able to playtest the current
+> version and then it's good for builders to also have the current
+> version so they can iterate off of it.
+
+> My point is that the gating should be advisory, nonblocking.
+
+His standing instructions now read: "For every game (dinopark,
+Civilis, Hyperdraft and any other), a test gate advises and never
+blocks. Publish the current version as soon as it builds and can be
+played through, and put it on the main line so builders iterate from
+it. Run the gate alongside and report what it found. Hold a build
+back only for a crash or dead end that makes the game unplayable. A
+game rule that a check enforces is a design default, not a law: do
+not start a fix only to turn a check green. Nothing private is ever
+published; that is not a gate."
+
+Read as (it completes 5.42 and 5.48, said twice before):
+
+- **No check holds a stage, a merge to the trunk or a hosting**,
+  but one that finds the game cannot be played through: it crashes,
+  or reaches a place with no way on. Every other finding is a list
+  the next builder reads.
+- **A stage's work lands on the trunk when it builds and plays**, and
+  the hosted game moves to it then. The gate runs beside that and
+  reports.
+- **No fix round is opened to turn a check green.** A fix is opened
+  for a thing a player would meet, by its weight to the player.
+- What is private is never published: that stands apart from gates.
