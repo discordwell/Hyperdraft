@@ -48,6 +48,10 @@ from src.cards.interceptor_helpers import (
     make_castable_from_graveyard,
     make_castable_from_exile,
     make_castable_from_library_top,
+    make_cost_reduction,
+    exile_cards_named,
+    legal_target_ids,
+    topmost_spell,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -2236,48 +2240,17 @@ def kellans_lightblades_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 # --- DISDAINFUL STROKE ---
-def _disdainful_stroke_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Disdainful Stroke - counter target spell with MV >= 4."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': target_id}, source=choice.source_id)]
-
-
 def disdainful_stroke_resolve(targets: list, state: GameState) -> list[Event]:
-    """Counter target spell with mana value 4 or greater."""
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Disdainful Stroke":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "disdainful_stroke_spell"
+    """Counter target spell with mana value 4 or greater.
 
-    def get_mana_value(o):
-        mc = o.characteristics.mana_cost or ""
-        return sum(1 for c in mc if c in 'WUBRG') + sum(int(c) for c in mc if c.isdigit())
-
-    valid_targets = [obj.id for obj in state.objects.values()
-                     if obj.zone == ZoneType.STACK and get_mana_value(obj) >= 4 and obj.id != spell_id]
-    if not valid_targets:
+    The target was chosen as Disdainful Stroke was cast, from the spells its
+    requirement accepts (mana value 4 or greater), and is checked as it
+    resolves (``legal_target_ids``)."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    if spell is None or not ids:
         return []
-
-    choice = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a spell with mana value 4 or greater to counter"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _disdainful_stroke_execute
-    return []
+    return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': ids[0]}, source=spell.id)]
 
 
 # --- ICE OUT ---
@@ -2435,50 +2408,34 @@ def faerie_fencing_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 # --- THE END ---
-def _the_end_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute The End - exile target creature or planeswalker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    # Simplified - just exile the target
-    return [Event(type=EventType.EXILE, payload={'object_id': target_id}, source=choice.source_id)]
+def the_end_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """This spell costs {2} less to cast if your life total is 5 or less: a
+    cost reduction of its own, read from the hand as it is cast."""
+    return [make_cost_reduction(obj, applies_to=lambda card, player_id, st: st.players[player_id].life <= 5,
+                                amount=2, self_only=True)]
 
 
 def the_end_resolve(targets: list, state: GameState) -> list[Event]:
-    """Exile target creature or planeswalker."""
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "The End":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "the_end_spell"
+    """Exile target creature or planeswalker. Search its controller's
+    graveyard, hand, and library for any number of cards with the same name
+    as that permanent and exile them. That player shuffles, then draws a card
+    for each card exiled from their hand this way.
 
-    valid_targets = [obj.id for obj in state.objects.values()
-                     if obj.zone == ZoneType.BATTLEFIELD and
-                     (CardType.CREATURE in obj.characteristics.types or CardType.PLANESWALKER in obj.characteristics.types)]
-    if not valid_targets:
+    The target was chosen as The End was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing. The caster
+    chooses among the namesakes found (a bot takes all, ``exile_cards_named``)."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
         return []
-
-    choice = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a creature or planeswalker to exile"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _the_end_execute
-    return []
+    player, name = target.controller, target.name
+    state._game.emit(Event(type=EventType.ZONE_CHANGE,
+                           payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                                    'to_zone_type': ZoneType.EXILE},
+                           source=spell.id))
+    return exile_cards_named(state, chooser=spell.controller, player=player, name=name,
+                             source_id=spell.id, label="The End")
 
 
 # --- PLUNGE INTO WINTER ---
@@ -7516,6 +7473,7 @@ THE_END = make_instant(
     colors={Color.BLACK},
     text="This spell costs {2} less to cast if your life total is 5 or less.\nExile target creature or planeswalker. Search its controller's graveyard, hand, and library for any number of cards with the same name as that permanent and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
     resolve=the_end_resolve,
+    setup_interceptors=the_end_setup,
     target_requirements=[TargetRequirement(
         filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER}),
         count=1, label="target creature or planeswalker",
@@ -9833,5 +9791,3 @@ WILDS_OF_ELDRAINE_CARDS = {
     "Provisions Merchant": PROVISIONS_MERCHANT,
     "Wildwood Mentor": WILDWOOD_MENTOR,
 }
-
-print(f"Loaded {len(WILDS_OF_ELDRAINE_CARDS)} Wilds_of_Eldraine cards")

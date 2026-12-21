@@ -189,12 +189,12 @@ def _pokemon_extras(card_def: CardDefinition) -> dict[str, Any]:
 
 def _yugioh_extras(card_def: CardDefinition) -> dict[str, Any]:
     return {
-        "attribute": getattr(card_def, "ygo_attribute", None),
-        "monster_type": getattr(card_def, "ygo_type", None),
-        "level": getattr(card_def, "ygo_level", None),
-        "atk": getattr(card_def, "ygo_atk", None),
-        "def": getattr(card_def, "ygo_def", None),
-        "spell_trap_kind": getattr(card_def, "ygo_spell_trap_kind", None),
+        "attribute": card_def.attribute,
+        "monster_type": card_def.ygo_monster_type,
+        "level": card_def.level,
+        "atk": card_def.atk,
+        "def": card_def.def_val,
+        "spell_trap_kind": card_def.ygo_spell_type or card_def.ygo_trap_type,
     }
 
 
@@ -354,7 +354,7 @@ def _hs_cost(card_def: CardDefinition) -> int:
 
 def _ygo_level(card_def: CardDefinition) -> int:
     """For YGO, "cost" is meaningless — sort by level/rank instead."""
-    return int(getattr(card_def, "ygo_level", 0) or 0)
+    return int(card_def.level or 0)
 
 
 def _pkm_cost(card_def: CardDefinition) -> int:
@@ -535,7 +535,7 @@ def compute_stats(game: str, mainboard: list[dict], sideboard: list[dict]) -> di
                 extras["energy_card_count"] += qty
 
         if g == "yugioh":
-            attr = getattr(card_def, "ygo_attribute", None)
+            attr = card_def.attribute
             if attr:
                 extras["attribute_distribution"][attr] = extras["attribute_distribution"].get(attr, 0) + qty
             type_names = {t.name for t in chars.types}

@@ -1,26 +1,9 @@
 """
-Yu-Gi-Oh! Card Sets
-
-Exports both card sets and their pre-built decks.
+Yu-Gi-Oh! cards: the Starter, Classic and Optimized card modules, the eight
+offered decks (``decks.YGO_DECKS``) and ``ALL_YGO_CARDS``, the deckbuilder's
+pool: every card those decks hold, by name.
 """
 
-from .ygo_starter import (
-    YGO_STARTER_CARDS,
-    WARRIOR_DECK, WARRIOR_EXTRA_DECK,
-    SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK,
-)
-from .ygo_classic import (
-    YGO_CLASSIC_CARDS,
-    YUGI_DECK, YUGI_EXTRA_DECK,
-    KAIBA_DECK, KAIBA_EXTRA_DECK,
-)
-from .deck_quality import (
-    analyze_all_ygo_optimized_decks,
-    analyze_ygo_deck_quality,
-)
-from .deck_builder import (
-    build_ygo_optimized_deck,
-    list_ygo_optimized_decks,
-)
+from .decks import YGO_DECKS
 
-ALL_YGO_CARDS = {**YGO_STARTER_CARDS, **YGO_CLASSIC_CARDS}
+ALL_YGO_CARDS = {card.name: card for deck in YGO_DECKS.values() for card in [*deck.main, *deck.extra]}

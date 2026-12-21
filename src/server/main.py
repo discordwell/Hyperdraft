@@ -19,6 +19,7 @@ from .routes import (
     deckbuilder_router, pokemon_gatherer_router, spectate_router,
     admin_router,
 )
+from .routes.wiki import router as wiki_router
 from . import auto_repair, spectator, strategy_doc
 from .cache_headers import NO_CACHE, HashedFiles
 from .ask import AskSettings
@@ -297,6 +298,7 @@ app.include_router(deckbuilder_router, prefix="/api")
 app.include_router(pokemon_gatherer_router, prefix="/api")
 app.include_router(spectate_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(wiki_router, prefix="/api")
 
 # Mount static files for card art
 if CARD_ART_DIR.exists():

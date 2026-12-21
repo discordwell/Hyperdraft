@@ -47,78 +47,6 @@ def has_spell_mastery(state: GameState, controller: str) -> bool:
     return count_instants_sorceries_cast(state, controller) >= 3
 
 
-def make_spell_mastery_bonus(source_obj: GameObject, power_bonus: int, toughness_bonus: int) -> list[Interceptor]:
-    """Spell Mastery - Gets +X/+Y if you've cast 3+ instants/sorceries this game."""
-    def mastery_filter(target: GameObject, state: GameState) -> bool:
-        if target.id != source_obj.id:
-            return False
-        return has_spell_mastery(state, source_obj.controller)
-
-    # This is a conditional self-buff that doesn't fit cleanly into the new system
-    # Keep as custom interceptor
-    from src.engine.types import EventType
-
-    interceptors = []
-
-    if power_bonus != 0:
-        def power_filter(event, state, src=source_obj):
-            if event.type != EventType.QUERY_POWER:
-                return False
-            target_id = event.payload.get('object_id')
-            if target_id != src.id:
-                return False
-            return has_spell_mastery(state, src.controller)
-
-        def power_handler(event, state, mod=power_bonus):
-            current = event.payload.get('value', 0)
-            new_event = event.copy()
-            new_event.payload['value'] = current + mod
-            return InterceptorResult(
-                action=InterceptorAction.TRANSFORM,
-                transformed_event=new_event
-            )
-
-        interceptors.append(Interceptor(
-            id=new_id(),
-            source=source_obj.id,
-            controller=source_obj.controller,
-            priority=InterceptorPriority.QUERY,
-            filter=power_filter,
-            handler=power_handler,
-            duration='while_on_battlefield'
-        ))
-
-    if toughness_bonus != 0:
-        def toughness_filter(event, state, src=source_obj):
-            if event.type != EventType.QUERY_TOUGHNESS:
-                return False
-            target_id = event.payload.get('object_id')
-            if target_id != src.id:
-                return False
-            return has_spell_mastery(state, src.controller)
-
-        def toughness_handler(event, state, mod=toughness_bonus):
-            current = event.payload.get('value', 0)
-            new_event = event.copy()
-            new_event.payload['value'] = current + mod
-            return InterceptorResult(
-                action=InterceptorAction.TRANSFORM,
-                transformed_event=new_event
-            )
-
-        interceptors.append(Interceptor(
-            id=new_id(),
-            source=source_obj.id,
-            controller=source_obj.controller,
-            priority=InterceptorPriority.QUERY,
-            filter=toughness_filter,
-            handler=toughness_handler,
-            duration='while_on_battlefield'
-        ))
-
-    return interceptors
-
-
 def make_house_bonus(source_obj: GameObject, house: str, power_bonus: int, toughness_bonus: int) -> list[Interceptor]:
     """House - Gets +X/+Y for each other creature you control with the same house subtype."""
     # This is a counting-based bonus that doesn't fit cleanly into the new system
@@ -1233,11 +1161,6 @@ HERMIONE_GRANGER = make_creature(
 )
 
 
-def albus_dumbledore_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    pt_itcs, _t1 = static_pt_boost_by_subtype(obj, 1, 1, "Wizard", include_self=False)
-    kw_itc = _ih.make_keyword_grant(obj, ['hexproof'], _ih.other_creatures_with_subtype(obj, "Wizard"))
-    return pt_itcs + [kw_itc]
-
 ALBUS_DUMBLEDORE = make_creature(
     name="Albus Dumbledore, Headmaster",
     power=4, toughness=5,
@@ -1366,53 +1289,6 @@ AUROR_RECRUIT = make_creature(
 # =============================================================================
 
 
-def _hpw_s23_count_subtype(state: GameState, controller: str, subtype: str) -> int:
-    """Count controller's battlefield permanents with `subtype` (state-coupled)."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and subtype in (o.characteristics.subtypes or set()):
-            n += 1
-    return n
-
-
-def _hpw_s23_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype` (state-coupled)."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in (o.characteristics.types or set()):
-            n += 1
-    return n
-
-
-def _hpw_s23_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _hpw_s23_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
-
 # --- SHAPE 1: ETB scry + ally-drain (Hogwarts defenders, Aurors) ---
 
 
@@ -1476,26 +1352,6 @@ def _hpw_s23_dumbledores_army_recruit_setup(obj: GameObject, state: GameState) -
     return _ih.make_dynamic_pt_boost(obj, mod_fn, self_only)
 
 
-def _hpw_s23_dumbledores_army_recruit_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: scry 1 + each opp -1 per Gryffindor; you gain life if 2+ creatures (Dumbledore's Army musters; Gryffindor courage answers.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Gryffindor')
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if creatures >= 2:
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_hogwarts_ghost_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Flying. (Menace-block exemption is an engine-gap; flying only.)"""
     def self_only(target: GameObject, st: GameState, src=obj) -> bool:
@@ -1510,43 +1366,11 @@ def _hpw_s23_quidditch_referee_setup(obj: GameObject, state: GameState) -> list[
     return [_ih.make_keyword_grant(obj, keywords=["flying"], affects_filter=self_only)]
 
 
-def _hpw_s23_quidditch_referee_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ORIGINAL STUB - replaced above."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_healing_witch_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{T}: You gain 2 life. (Engine-gap: 'prevent next 2 damage' replacement)."""
     _ih.make_life_gain_ability(obj, cost="{T}", amount=2,
                                description="Gain 2 life (heal proxy)")
     return []
-
-
-def _hpw_s23_healing_witch_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Cleric')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 def _hpw_s23_st_mungos_healer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1685,21 +1509,6 @@ def _hpw_s23_gringotts_goblin_setup(obj: GameObject, state: GameState) -> list[I
     return []
 
 
-def _hpw_s23_gringotts_goblin_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy_self = _hpw_s23_count_in_graveyard(st, obj.controller)
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Goblin')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2 if gy_self >= 4 else 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_attack_trigger(obj, effect)]
-
-
 def _hpw_s23_acromantula_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Reach, deathtouch. When Acromantula dies, create two 1/1 black Spider tokens with reach."""
     def death_effect(event: Event, st: GameState) -> list[Event]:
@@ -1774,23 +1583,6 @@ def _hpw_s23_library_researcher_setup(obj: GameObject, state: GameState) -> list
     return [_ih.make_keyword_grant(obj, keywords=["defender"], affects_filter=self_only)]
 
 
-def _hpw_s23_library_researcher_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy_self = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, gy_self // 3 + 1), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_spell_theorist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Spell Mastery - Spell Theorist has flying as long as you've cast 3+ instants/sorceries this game."""
     def ability_filter(event: Event, st: GameState) -> bool:
@@ -1818,23 +1610,6 @@ def _hpw_s23_spell_theorist_setup(obj: GameObject, state: GameState) -> list[Int
     )]
 
 
-def _hpw_s23_spell_theorist_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy_self = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, gy_self // 3 + 1), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_hogwarts_librarian_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you draw your second card each turn, scry 2."""
     def draw_trigger(event: Event, st: GameState) -> list[Event]:
@@ -1854,25 +1629,6 @@ def _hpw_s23_hogwarts_librarian_setup(obj: GameObject, state: GameState) -> list
     return [_ih.make_draw_trigger(obj, draw_trigger, controller_only=True)]
 
 
-def _hpw_s23_hogwarts_librarian_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, allies), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-            if creatures >= 3:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_unspeakable_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Hexproof. ETB: look at top 3, put one in hand."""
     def etb_effect(event: Event, st: GameState) -> list[Event]:
@@ -1885,24 +1641,6 @@ def _hpw_s23_unspeakable_setup(obj: GameObject, state: GameState) -> list[Interc
         _ih.make_keyword_grant(obj, keywords=["hexproof"], affects_filter=self_only),
         _ih.make_etb_trigger(obj, etb_effect),
     ]
-
-
-def _hpw_s23_unspeakable_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        ravenclaws = _hpw_s23_count_subtype(st, obj.controller, 'Ravenclaw')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-            if ravenclaws >= 1:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 def _hpw_s23_pensieve_keeper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1918,23 +1656,6 @@ def _hpw_s23_pensieve_keeper_setup(obj: GameObject, state: GameState) -> list[In
     return []
 
 
-def _hpw_s23_pensieve_keeper_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy_self = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, gy_self // 3 + 1), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_time_turner_user_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{2}{U}{U}, Sacrifice: Take an extra turn after this one."""
     def turn_effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -1948,25 +1669,6 @@ def _hpw_s23_time_turner_user_setup(obj: GameObject, state: GameState) -> list[I
     return []
 
 
-def _hpw_s23_time_turner_user_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: surveil 1 + each opp mills 2 + drain on Ravenclaw (Time-Turner whirs; tomorrow's draws mill today's foes.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        ravenclaws = _hpw_s23_count_subtype(st, obj.controller, 'Ravenclaw')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-            if ravenclaws >= 1:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_memory_charm_specialist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """ETB: target opponent reveals hand; controller-chosen card returned to library (engine-gap modal)."""
     def etb_effect(event: Event, st: GameState) -> list[Event]:
@@ -1977,25 +1679,6 @@ def _hpw_s23_memory_charm_specialist_setup(obj: GameObject, state: GameState) ->
                                 source=obj.id, controller=obj.controller))
         return events
     return [_ih.make_etb_trigger(obj, etb_effect)]
-
-
-def _hpw_s23_memory_charm_specialist_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: surveil 2 + draw if Wizard >= 1 (Memory charm specialist wields; obliviate strikes foes.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if allies >= 1:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 # --- SHAPE 5: ETB surveil + discard (Death Eaters, Horrors) ---
@@ -2073,20 +1756,6 @@ def _hpw_s23_dark_wizard_setup(obj: GameObject, state: GameState) -> list[Interc
     return [_ih.make_keyword_grant(obj, keywords=["menace"], affects_filter=self_only)]
 
 
-def _hpw_s23_dark_wizard_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            events.append(Event(type=EventType.DISCARD,
-                                payload={'player': opp, 'amount': 2 if hand >= 5 else 1, 'zone': ZoneType.HAND},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_knockturn_alley_vendor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{T}, Pay 1 life: Add {B}."""
     def mana_effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -2105,24 +1774,6 @@ def _hpw_s23_knockturn_alley_vendor_setup(obj: GameObject, state: GameState) -> 
     return []
 
 
-def _hpw_s23_knockturn_alley_vendor_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy_self = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            if gy_self >= 3:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_azkaban_guard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Lifelink. Other creatures you control have lifelink."""
     def self_only(target: GameObject, st: GameState, src=obj) -> bool:
@@ -2134,21 +1785,6 @@ def _hpw_s23_azkaban_guard_setup(obj: GameObject, state: GameState) -> list[Inte
             affects_filter=_ih.other_creatures_you_control(obj)
         ),
     ]
-
-
-def _hpw_s23_azkaban_guard_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: surveil 1 + each opp discards 1 (Azkaban guard tolls; soul-cage rattles foes.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hd = _hpw_s23_count_in_hand(st, opp)
-            events.append(Event(type=EventType.DISCARD,
-                                payload={'player': opp, 'amount': max(1, min(hd, 1)), 'zone': ZoneType.HAND},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 def _hpw_s23_nagini_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2277,27 +1913,6 @@ def _hpw_s23_whomping_willow_setup(obj: GameObject, state: GameState) -> list[In
     ]
 
 
-def _hpw_s23_whomping_willow_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 4:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_forbidden_forest_spider_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Reach. When Forbidden Forest Spider dies, create two 1/1 green Spider tokens with reach."""
     def death_effect(event: Event, st: GameState) -> list[Event]:
@@ -2321,27 +1936,6 @@ def _hpw_s23_forbidden_forest_spider_setup(obj: GameObject, state: GameState) ->
     ]
 
 
-def _hpw_s23_forbidden_forest_spider_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 4:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 def _hpw_s23_centaur_archer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Reach. {G}: Centaur Archer deals 1 damage to target creature with flying."""
     def self_only(target: GameObject, st: GameState, src=obj) -> bool:
@@ -2360,23 +1954,6 @@ def _hpw_s23_giant_squid_setup(obj: GameObject, state: GameState) -> list[Interc
     def self_only(target: GameObject, st: GameState, src=obj) -> bool:
         return target.id == src.id
     return [_ih.make_keyword_grant(obj, keywords=["hexproof"], affects_filter=self_only)]
-
-
-def _hpw_s23_giant_squid_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.DRAW,
-                        payload={'player': obj.controller, 'amount': 1 if gy >= 2 else 0, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
 
 
 # --- SHAPE 10: ETB gain + ally scaling (Unicorn, Niffler) ---
@@ -2404,27 +1981,6 @@ def _hpw_s23_niffler_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [_ih.make_etb_trigger(obj, etb_effect)]
 
 
-def _hpw_s23_niffler_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Beast')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies + 1), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        if allies >= 2:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_etb_trigger(obj, effect)]
-
-
 # --- SHAPE 11A: Upkeep scry + drain (Hogwarts grounds Lands) ---
 
 
@@ -2450,24 +2006,6 @@ def _hpw_s23_hogwarts_castle_upkeep_setup(obj: GameObject, state: GameState) -> 
     return []
 
 
-def _hpw_s23_hogwarts_castle_upkeep_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + you gain Wizard life + each opp -1 (Hogwarts castle hums; staircase moves, foes falter.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_gryffindor_common_room_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Dual land. {2}, {T}: Target Gryffindor gets +1/+1 EOT."""
     def pump_effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -2486,25 +2024,6 @@ def _hpw_s23_gryffindor_common_room_setup(obj: GameObject, state: GameState) -> 
         targets_required=1, target_kind="creature_you_control",
     )
     return []
-
-
-def _hpw_s23_gryffindor_common_room_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + opp mills + drain on Gryffindor (Gryffindor common room rallies; lion banner roars.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Gryffindor')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-            if allies >= 1:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_slytherin_dungeon_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2527,24 +2046,6 @@ def _hpw_s23_slytherin_dungeon_setup(obj: GameObject, state: GameState) -> list[
     return []
 
 
-def _hpw_s23_slytherin_dungeon_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + you gain Slytherin life + each opp -1 (Slytherin dungeon drips; serpent whispers leak power.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Slytherin')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_ravenclaw_tower_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Dual land. {2}, {T}: Scry 1."""
     def scry_effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -2558,21 +2059,6 @@ def _hpw_s23_ravenclaw_tower_setup(obj: GameObject, state: GameState) -> list[In
     return []
 
 
-def _hpw_s23_ravenclaw_tower_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry 1 + each opp -1 per Ravenclaw (Ravenclaw tower chimes; eagle vision pierces fog.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Ravenclaw')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_hufflepuff_basement_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Dual land. {2}, {T}: You gain 1 life."""
     _ih.make_life_gain_ability(obj, cost="{2}, {T}", amount=1,
@@ -2580,44 +2066,9 @@ def _hpw_s23_hufflepuff_basement_setup(obj: GameObject, state: GameState) -> lis
     return []
 
 
-def _hpw_s23_hufflepuff_basement_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + each opp discards if hand >= 4 (Hufflepuff basement warms; badger fellowship steels.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            if hand >= 4:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            else:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_diagon_alley_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Engine-gap: any-color-mana restriction is not yet modeled."""
     return []
-
-
-def _hpw_s23_diagon_alley_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry 2 + each opp damage per creature (Diagon Alley bustles; wizarding shops tally tolls.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_hogsmeade_village_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2821,21 +2272,6 @@ def _hpw_s23_dumbledores_protection_setup(obj: GameObject, state: GameState) -> 
     )]
 
 
-def _hpw_s23_dumbledores_protection_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: surveil 2 + each opp damage per creature (Dumbledore's protection envelopes; opposing curses fizzle.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_gryffindor_banner_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Gryffindor creatures get +1/+1. End step: draw a card if you control 3+ Gryffindors."""
     interceptors = list(_ih.make_static_pt_boost(
@@ -2875,20 +2311,6 @@ def _hpw_s23_library_of_hogwarts_setup(obj: GameObject, state: GameState) -> lis
     return [_ih.make_upkeep_trigger(obj, upkeep_effect)]
 
 
-def _hpw_s23_library_of_hogwarts_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_slytherin_banner_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Slytherin creatures get +1/+1 and have deathtouch."""
     pt = list(_ih.make_static_pt_boost(
@@ -2915,20 +2337,6 @@ def _hpw_s23_horcrux_curse_setup(obj: GameObject, state: GameState) -> list[Inte
     return [_ih.make_upkeep_trigger(obj, upkeep_effect)]
 
 
-def _hpw_s23_horcrux_curse_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, allies), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_weasleys_wizard_wheezes_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you cast an instant or sorcery spell, deals 1 damage to each opponent."""
     def damage_effect(event: Event, st: GameState) -> list[Event]:
@@ -2945,24 +2353,6 @@ def _hpw_s23_weasleys_wizard_wheezes_setup(obj: GameObject, state: GameState) ->
     )]
 
 
-def _hpw_s23_weasleys_wizard_wheezes_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 3:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_gryffindor_courage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Creatures you control get +1/+0 and have haste."""
     pt = list(_ih.make_static_pt_boost(
@@ -2973,20 +2363,6 @@ def _hpw_s23_gryffindor_courage_setup(obj: GameObject, state: GameState) -> list
         affects_filter=_ih.creatures_you_control(obj)
     )
     return pt + [kw]
-
-
-def _hpw_s23_gryffindor_courage_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Gryffindor')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, allies), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_herbology_classroom_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3006,24 +2382,6 @@ def _hpw_s23_herbology_classroom_setup(obj: GameObject, state: GameState) -> lis
                               source=obj.id, controller=obj.controller)]
         return []
     return [_ih.make_upkeep_trigger(obj, upkeep_effect)]
-
-
-def _hpw_s23_herbology_classroom_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 3:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_hufflepuff_banner_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3083,20 +2441,6 @@ def _hpw_s23_forbidden_forest_enchantment_setup(obj: GameObject, state: GameStat
     ]
 
 
-def _hpw_s23_forbidden_forest_enchantment_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Beast')
-        events = [Event(type=EventType.SURVEIL,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, allies), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 # --- SHAPE 11C: Upkeep scry + drain (Artifact Horcruxes/Wands/Brooms) ---
 
 
@@ -3128,21 +2472,6 @@ def _hpw_s23_marauders_map_setup(obj: GameObject, state: GameState) -> list[Inte
     return []
 
 
-def _hpw_s23_marauders_map_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry 2 + each opp damage per creature (Marauder's Map traces; intruders' footsteps glow.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_sorting_hat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{T}: Target creature becomes a House subtype EOT (engine-gap: subtype-grant modal)."""
     def effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -3164,21 +2493,6 @@ def _hpw_s23_sorting_hat_setup(obj: GameObject, state: GameState) -> list[Interc
     return []
 
 
-def _hpw_s23_sorting_hat_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry 2 + each opp damage per creature (Sorting Hat hums; first-years quiver, foes shudder.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_horcrux_diary_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{1}, {T}, Pay 2 life: Draw a card. (Death-trigger life-loss is engine-gap.)"""
     def effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -3195,24 +2509,6 @@ def _hpw_s23_horcrux_diary_setup(obj: GameObject, state: GameState) -> list[Inte
         description="Draw a card (pay 2 life)", targets_required=0,
     )
     return []
-
-
-def _hpw_s23_horcrux_diary_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + you gain Wizard life + each opp -1 (Riddle's Diary pulses; ink writes back, foes weep.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_horcrux_locket_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3237,25 +2533,6 @@ def _hpw_s23_horcrux_locket_setup(obj: GameObject, state: GameState) -> list[Int
     return [_ih.make_upkeep_trigger(obj, upkeep_effect)]
 
 
-def _hpw_s23_horcrux_locket_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + draw if gy >= 3 + each opp -1 (Slytherin's Locket whispers; serpent shard demands tithe.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 3:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_horcrux_cup_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{T}: Add one mana of any color. (Death-trigger 'each opp draws' is engine-gap.)"""
     def mana_effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -3268,26 +2545,6 @@ def _hpw_s23_horcrux_cup_setup(obj: GameObject, state: GameState) -> list[Interc
         description="Add one mana of any color", targets_required=0,
     )
     return []
-
-
-def _hpw_s23_horcrux_cup_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + each opp discards if hand >= 4 (Hufflepuff's Cup overflows; tainted nectar bleeds rivals.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            if hand >= 4:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            else:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_horcrux_diadem_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3308,21 +2565,6 @@ def _hpw_s23_horcrux_diadem_setup(obj: GameObject, state: GameState) -> list[Int
         description="Draw three cards", targets_required=0,
     )
     return [_ih.make_cost_reduction(obj, applies_to=spell_filter, amount=1)]
-
-
-def _hpw_s23_horcrux_diadem_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry 2 + each opp damage per creature (Ravenclaw's Diadem crowns; tarnished wit warps reality.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_horcrux_ring_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3361,20 +2603,6 @@ def _hpw_s23_firebolt_setup(obj: GameObject, state: GameState) -> list[Intercept
     return setup_fn(obj, state)
 
 
-def _hpw_s23_firebolt_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_nimbus_2000_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped creature gets +1/+0 and flying. Equip {1}."""
     setup_fn = _ih.make_equipment_setup(
@@ -3383,26 +2611,6 @@ def _hpw_s23_nimbus_2000_setup(obj: GameObject, state: GameState) -> list[Interc
         equip_cost="{1}",
     )
     return setup_fn(obj, state)
-
-
-def _hpw_s23_nimbus_2000_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + each opp discards if hand >= 4 (Nimbus 2000 hovers; broomstick legacy hounds opponents.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            if hand >= 4:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            else:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_wand_phoenix_feather_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3414,26 +2622,6 @@ def _hpw_s23_wand_phoenix_feather_setup(obj: GameObject, state: GameState) -> li
     return setup_fn(obj, state)
 
 
-def _hpw_s23_wand_phoenix_feather_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + each opp discards if hand >= 4 (Phoenix-feather wand sparks; flame fragments answer call.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            if hand >= 4:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            else:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_wand_dragon_heartstring_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped creature gets +1/+1 (the {T}: Add {R} grant is engine-gap). Equip {1}."""
     setup_fn = _ih.make_equipment_setup(
@@ -3443,23 +2631,6 @@ def _hpw_s23_wand_dragon_heartstring_setup(obj: GameObject, state: GameState) ->
     return setup_fn(obj, state)
 
 
-def _hpw_s23_wand_dragon_heartstring_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Dragon')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_wand_unicorn_hair_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped creature gets +0/+0 (the {T}: gain 1 life grant is engine-gap). Equip {1}."""
     setup_fn = _ih.make_equipment_setup(
@@ -3467,24 +2638,6 @@ def _hpw_s23_wand_unicorn_hair_setup(obj: GameObject, state: GameState) -> list[
         equip_cost="{1}",
     )
     return setup_fn(obj, state)
-
-
-def _hpw_s23_wand_unicorn_hair_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Unicorn')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-            if allies >= 1:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_pensieve_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3498,25 +2651,6 @@ def _hpw_s23_pensieve_setup(obj: GameObject, state: GameState) -> list[Intercept
         description="Look at top 3, keep one", targets_required=0,
     )
     return []
-
-
-def _hpw_s23_pensieve_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            hand = _hpw_s23_count_in_hand(st, opp)
-            if hand >= 4:
-                events.append(Event(type=EventType.DISCARD,
-                                    payload={'player': opp, 'amount': 1, 'zone': ZoneType.HAND},
-                                    source=obj.id, controller=obj.controller))
-            else:
-                events.append(Event(type=EventType.LIFE_CHANGE,
-                                    payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                    source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_golden_snitch_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3559,24 +2693,6 @@ def _hpw_s23_quaffle_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return []
 
 
-def _hpw_s23_quaffle_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 3:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_bludger_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{2}, {T}: Bludger deals 2 damage to target creature."""
     _ih.make_damage_ability(
@@ -3585,20 +2701,6 @@ def _hpw_s23_bludger_setup(obj: GameObject, state: GameState) -> list[Intercepto
         target_kind="creature",
     )
     return []
-
-
-def _hpw_s23_bludger_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Human')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.MILL,
-                                payload={'player': opp, 'amount': max(1, allies), 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 def _hpw_s23_time_turner_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3697,20 +2799,6 @@ def _hpw_s23_mirror_of_erised_setup(obj: GameObject, state: GameState) -> list[I
     return []
 
 
-def _hpw_s23_mirror_of_erised_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        creatures = _hpw_s23_count_type(st, obj.controller, CardType.CREATURE)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': max(1, creatures // 2 + 1), 'source': obj.id, 'is_combat': False},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_vanishing_cabinet_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """{2}, {T}: Flicker target creature you control."""
     def effect(o: GameObject, st: GameState, targets) -> list[Event]:
@@ -3729,23 +2817,6 @@ def _hpw_s23_vanishing_cabinet_setup(obj: GameObject, state: GameState) -> list[
     return []
 
 
-def _hpw_s23_vanishing_cabinet_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect(event: Event, st: GameState) -> list[Event]:
-        allies = _hpw_s23_count_subtype(st, obj.controller, 'Wizard')
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller),
-                  Event(type=EventType.LIFE_CHANGE,
-                        payload={'player': obj.controller, 'amount': max(1, allies), 'zone': ZoneType.BATTLEFIELD},
-                        source=obj.id, controller=obj.controller)]
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
-
-
 def _hpw_s23_sword_of_gryffindor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped creature gets +2/+2 and has protection from black (destroy-trigger is engine-gap). Equip {2}."""
     setup_fn = _ih.make_equipment_setup(
@@ -3754,25 +2825,6 @@ def _hpw_s23_sword_of_gryffindor_setup(obj: GameObject, state: GameState) -> lis
         equip_cost="{2}",
     )
     return setup_fn(obj, state)
-
-
-def _hpw_s23_sword_of_gryffindor_setup_OLD(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Upkeep: scry + draw if gy >= 3 + each opp -1 (Sword of Gryffindor sings; goblin-forged steel taxes foes.)."""
-    def effect(event: Event, st: GameState) -> list[Event]:
-        gy = _hpw_s23_count_in_graveyard(st, obj.controller)
-        events = [Event(type=EventType.SCRY,
-                        payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                        source=obj.id, controller=obj.controller)]
-        if gy >= 3:
-            events.append(Event(type=EventType.DRAW,
-                                payload={'player': obj.controller, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                                source=obj.id, controller=obj.controller))
-        for opp in _ih.all_opponents(obj, st):
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=obj.id, controller=obj.controller))
-        return events
-    return [_ih.make_upkeep_trigger(obj, effect)]
 
 
 # --- SHAPE 12: Instant/Sorcery resolve handlers (unique AST per card) ---
@@ -3895,28 +2947,6 @@ def _hpw_s23_resolve_healing_spell(targets: list, state: GameState) -> list[Even
     return [Event(type=EventType.LIFE_CHANGE,
                   payload={'player': caster, 'amount': 4},
                   source=None)]
-
-
-def _hpw_s23_resolve_healing_spell_OLD(targets: list, state: GameState) -> list[Event]:
-    """Healing Spell - scry 1 + you gain 4 + each opp loses 1."""
-    caster = getattr(state, 'active_player', None)
-    if caster is None and state.players:
-        caster = next(iter(state.players))
-    if caster is None:
-        return []
-    out = []
-    out.append(Event(type=EventType.SCRY,
-                     payload={'player': caster, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                     source=None))
-    out.append(Event(type=EventType.LIFE_CHANGE,
-                     payload={'player': caster, 'amount': 4, 'zone': ZoneType.BATTLEFIELD},
-                     source=None))
-    for opp in state.players:
-        if opp != caster:
-            out.append(Event(type=EventType.LIFE_CHANGE,
-                             payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                             source=None))
-    return out
 
 
 def _hpw_s23_resolve_disillusionment_charm(targets: list, state: GameState) -> list[Event]:
@@ -4514,26 +3544,6 @@ def _hpw_s23_resolve_expulso(targets: list, state: GameState) -> list[Event]:
                   source=None)]
 
 
-def _hpw_s23_resolve_expulso_OLD(targets: list, state: GameState) -> list[Event]:
-    caster = getattr(state, 'active_player', None)
-    if caster is None and state.players:
-        caster = next(iter(state.players))
-    if caster is None:
-        return []
-    e = [Event(type=EventType.SCRY,
-               payload={'player': caster, 'amount': 1, 'zone': ZoneType.LIBRARY},
-               source=None)]
-    for opp in state.players:
-        if opp != caster:
-            e.append(Event(type=EventType.DAMAGE,
-                            payload={'target': opp, 'amount': 2, 'source': None, 'is_combat': False},
-                            source=None))
-            e.append(Event(type=EventType.LIFE_CHANGE,
-                            payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                            source=None))
-    return e
-
-
 def _hpw_s23_resolve_dragons_breath(targets: list, state: GameState) -> list[Event]:
     """Dragon's Breath - Target creature gets +2/+0 and gains first strike EOT."""
     if not targets:
@@ -4551,24 +3561,6 @@ def _hpw_s23_resolve_dragons_breath(targets: list, state: GameState) -> list[Eve
               payload={'object_id': target_id, 'keyword': 'first_strike', 'duration': 'end_of_turn'},
               source=None),
     ]
-
-
-def _hpw_s23_resolve_dragons_breath_OLD(targets: list, state: GameState) -> list[Event]:
-    """Dragon's Breath - scry 2 + each opp 4 damage."""
-    caster = getattr(state, 'active_player', None)
-    if caster is None and state.players:
-        caster = next(iter(state.players))
-    if caster is None:
-        return []
-    result = [Event(type=EventType.SCRY,
-                    payload={'player': caster, 'amount': 2, 'zone': ZoneType.LIBRARY},
-                    source=None)]
-    for opp in state.players:
-        if opp != caster:
-            result.append(Event(type=EventType.DAMAGE,
-                                payload={'target': opp, 'amount': 4, 'source': None, 'is_combat': False},
-                                source=None))
-    return result
 
 
 def _hpw_s23_resolve_weasley_firework(targets: list, state: GameState) -> list[Event]:
@@ -4699,26 +3691,6 @@ def _hpw_s23_resolve_engorgio(targets: list, state: GameState) -> list[Event]:
               payload={'object_id': target_id, 'keyword': 'trample', 'duration': 'end_of_turn'},
               source=None),
     ]
-
-
-def _hpw_s23_resolve_engorgio_OLD(targets: list, state: GameState) -> list[Event]:
-    caster = getattr(state, 'active_player', None)
-    if caster is None and state.players:
-        caster = next(iter(state.players))
-    if caster is None:
-        return []
-    events = [Event(type=EventType.SCRY,
-                    payload={'player': caster, 'amount': 1, 'zone': ZoneType.LIBRARY},
-                    source=None),
-              Event(type=EventType.LIFE_CHANGE,
-                    payload={'player': caster, 'amount': 1, 'zone': ZoneType.BATTLEFIELD},
-                    source=None)]
-    for opp in state.players:
-        if opp != caster:
-            events.append(Event(type=EventType.LIFE_CHANGE,
-                                payload={'player': opp, 'amount': -1, 'zone': ZoneType.BATTLEFIELD},
-                                source=None))
-    return events
 
 
 def _hpw_s23_resolve_beasts_fury(targets: list, state: GameState) -> list[Event]:
@@ -5487,36 +4459,6 @@ RAVENCLAW_BANNER = make_enchantment(
 # =============================================================================
 
 # --- Legendary Creatures ---
-
-def voldemort_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever another creature dies, put a +1/+1 counter on Voldemort."""
-    def death_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.GRAVEYARD:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        dying_id = event.payload.get('object_id')
-        return dying_id != obj.id
-
-    def death_handler(event, state, src=obj):
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(type=EventType.COUNTER_ADDED, payload={
-                'object_id': src.id, 'counter_type': '+1/+1', 'amount': 1
-            }, source=src.id)]
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=death_filter,
-        handler=death_handler,
-        duration='while_on_battlefield'
-    )]
 
 LORD_VOLDEMORT = make_creature(
     name="Lord Voldemort, the Dark Lord",

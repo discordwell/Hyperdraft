@@ -14,9 +14,8 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
 
-from .types import (
-    GameState, Event, EventType, ZoneType, CardType, new_id
-)
+from .mana import ManaSystem
+from .types import GameState, Event, EventType, CardType
 
 if TYPE_CHECKING:
     from .priority import PrioritySystem
@@ -164,6 +163,7 @@ class TurnManager:
         # later this turn reads as summoning sick (entered_zone_at >= baseline).
         # combat._can_attack / evaluator._can_attack_now consume this.
         self.state.turn_start_timestamp = self.state.next_timestamp()
+        self._clear_summoning_sickness(self.turn_state.active_player_id)
         self._reset_turn_state()
 
         # Sweep "until your next turn" effects whose owner is the player
@@ -202,6 +202,17 @@ class TurnManager:
         self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
 
         return events
+
+    def _clear_summoning_sickness(self, player_id: str) -> None:
+        """Every permanent ``player_id`` controls as their turn begins has
+        been under their control since it began (CR 302.6), so its own {T}
+        abilities work: ``activated.can_pay_activation`` reads this flag,
+        which a battlefield entry or a change of control sets."""
+        battlefield = self.state.zones.get('battlefield')
+        for obj_id in battlefield.objects if battlefield else []:
+            obj = self.state.objects.get(obj_id)
+            if obj is not None and obj.controller == player_id:
+                obj.state.summoning_sickness = False
 
     def _reset_turn_state(self) -> None:
         """Reset per-turn tracking."""
@@ -394,27 +405,51 @@ class TurnManager:
         return [event]
 
     async def _do_cleanup_step(self) -> list[Event]:
-        """Perform cleanup step actions."""
-        events = []
+        """The cleanup step: discard to hand size, then end "until end of turn" effects.
+
+        A person's discard is a pending choice. While one is open for a seat
+        outside ``ai_players`` and a person's handler is set (the server's
+        ``_get_human_action``, which waits for /choice), the step waits for
+        it; a fork or a harness with no handler does not wait.
+        """
+        events = self._discard_to_hand_size()
+        ps = self.priority_system
+        asked = None
+        while (
+            self.state.game_mode == "mtg" and ps is not None and ps.get_human_action is not None
+            and (choice := self.state.pending_choice) is not None and not ps.is_ai_player(choice.player)
+            and choice.id != asked
+        ):
+            asked = choice.id
+            await ps.get_human_action(choice.player, [])
+        events.extend(self._end_cleanup())
+        return events
+
+    def _discard_to_hand_size(self) -> list[Event]:
+        """CR 514.1: in a Magic game the active player discards down to the
+        maximum hand size. The DISCARD goes through the pipeline, whose
+        handler asks the player which cards (a ``discard`` choice) or picks
+        them at once for a seat in ``ai_players``. Other games discard nothing
+        here."""
         active_player = self.turn_state.active_player_id
-
-        # Discard to hand size (7 by default)
-        hand_key = f"hand_{active_player}"
-        hand = self.state.zones.get(hand_key)
+        hand = self.state.zones.get(f"hand_{active_player}")
         max_hand_size = getattr(self.state, "max_hand_size", 7)
+        if (self.state.game_mode != "mtg" or not hand or not max_hand_size or max_hand_size <= 0
+                or len(hand.objects) <= max_hand_size):
+            return []
+        event = Event(type=EventType.DISCARD, payload={
+            'player': active_player,
+            'count': len(hand.objects) - max_hand_size,
+            'reason': 'cleanup',
+        })
+        if self.pipeline:
+            self.pipeline.emit(event)
+        return [event]
 
-        if hand and max_hand_size and max_hand_size > 0 and len(hand.objects) > max_hand_size:
-            excess = len(hand.objects) - max_hand_size
-            # Player would choose which cards to discard
-            # For now, just note the requirement
-            events.append(Event(
-                type=EventType.DISCARD,
-                payload={
-                    'player': active_player,
-                    'count': excess,
-                    'reason': 'cleanup'
-                }
-            ))
+    def _end_cleanup(self) -> list[Event]:
+        """The rest of the cleanup step: damage wears off and "until end of
+        turn" effects end."""
+        events = []
 
         # Remove damage from creatures
         battlefield = self.state.zones.get('battlefield')
@@ -522,9 +557,6 @@ class TurnManager:
                     if isinstance(original, set):
                         target_obj.characteristics.subtypes = set(original)
                 becomes_creature_cleanups.pop(tag_id, None)
-
-        # Empty mana pools
-        # (Would be handled by mana system)
 
         return events
 
@@ -683,18 +715,32 @@ class TurnManager:
         return [event]
 
     def _set_phase(self, phase: Phase) -> None:
-        """Set the current phase."""
+        """End the current phase and begin ``phase``."""
+        self._empty_mana_pools()
         old_phase = self.turn_state.phase
         self.turn_state.phase = phase
         if self.on_phase_change:
             self.on_phase_change(old_phase, phase)
 
     def _set_step(self, step: Step) -> None:
-        """Set the current step."""
+        """End the current step and begin ``step``. The combat manager sets
+        the combat steps through here too."""
+        self._empty_mana_pools()
         old_step = self.turn_state.step
         self.turn_state.step = step
         if self.on_step_change:
             self.on_step_change(old_step, step)
+
+    def _empty_mana_pools(self) -> None:
+        """Unspent mana leaves every pool when a step or phase ends (CR 500.4).
+
+        Only a Magic ``ManaSystem``: Depths reaches ``_set_step`` through
+        Magic's combat manager with a charge system whose pools must stay.
+        ``Game`` sets ``mana_system`` after construction.
+        """
+        mana_system = getattr(self, 'mana_system', None)
+        if isinstance(mana_system, ManaSystem):
+            mana_system.empty_pools()
 
     # Action helpers
 

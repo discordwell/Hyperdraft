@@ -26,7 +26,7 @@ from typing import Optional, Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_damage_trigger, make_static_pt_boost, make_keyword_grant,
-    other_creatures_you_control, creatures_with_subtype,
+    other_creatures_you_control,
     make_spell_cast_trigger, make_upkeep_trigger,
     creatures_you_control,
     other_creatures_with_subtype, all_opponents,
@@ -1011,32 +1011,6 @@ def _etb_search_setup(
     return setup
 
 
-def _death_search_setup(
-    *,
-    card_type: Optional[CardType] = None,
-    basic_only: bool = False,
-    keywords: list[str] | tuple[str, ...] = (),
-):
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def effect(event: Event, st: GameState) -> list[Event]:
-            payload = {
-                'player': obj.controller,
-                'destination': 'hand',
-                'max_count': 1,
-                'reveal': True,
-                'shuffle_after': True,
-            }
-            if card_type is not None:
-                payload['card_type'] = card_type
-            if basic_only:
-                payload['basic_only'] = True
-            return [Event(type=EventType.SEARCH_LIBRARY, payload=payload, source=obj.id, controller=obj.controller)]
-
-        return [*_self_keyword_interceptors(obj, keywords), make_death_trigger(obj, effect)]
-
-    return setup
-
-
 def _combat_damage_treasure_setup(*, keywords: list[str] | tuple[str, ...] = ()):
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect(event: Event, st: GameState) -> list[Event]:
@@ -1107,53 +1081,6 @@ def _attack_pump_self_setup(power_mod: int, toughness_mod: int, *, keywords: lis
     return setup
 
 
-def _damage_reflect_setup(*, keywords: list[str] | tuple[str, ...] = ()):
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def reflect_filter(event: Event, st: GameState) -> bool:
-            return event.type == EventType.DAMAGE and event.payload.get('target') == obj.id and bool(event.payload.get('source'))
-
-        def reflect(event: Event, st: GameState) -> list[Event]:
-            source_id = event.payload.get('source')
-            amount = event.payload.get('amount', 0)
-            if not source_id or amount <= 0:
-                return []
-            return [Event(
-                type=EventType.DAMAGE,
-                payload={'target': source_id, 'amount': amount, 'source': obj.id},
-                source=obj.id,
-                controller=obj.controller,
-            )]
-
-        return [*_self_keyword_interceptors(obj, keywords), _react_interceptor(obj, reflect_filter, reflect)]
-
-    return setup
-
-
-def _etb_counter_best_ally_setup(amount: int, *, keywords: list[str] | tuple[str, ...] = ()):
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def effect(event: Event, st: GameState) -> list[Event]:
-            allies = sorted(
-                (
-                    target for target in _creatures_controlled_by(obj.controller, st)
-                    if target.id != obj.id
-                ),
-                key=lambda candidate: _impact_sort_key(candidate, st),
-                reverse=True,
-            )
-            if not allies:
-                allies = [obj]
-            return [Event(
-                type=EventType.COUNTER_ADDED,
-                payload={'object_id': allies[0].id, 'counter_type': '+1/+1', 'amount': amount},
-                source=obj.id,
-                controller=obj.controller,
-            )]
-
-        return [*_self_keyword_interceptors(obj, keywords), make_etb_trigger(obj, effect)]
-
-    return setup
-
-
 def _etb_destroy_artifact_enchantment_setup(*, keywords: list[str] | tuple[str, ...] = ()):
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect(event: Event, st: GameState) -> list[Event]:
@@ -1210,34 +1137,6 @@ def _tap_gain_life_effect(amount: int):
             source=obj.id,
             controller=obj.controller,
         )]
-
-    return effect
-
-
-def _tap_mana_effect(symbol: str):
-    def effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-        return [Event(
-            type=EventType.ADD_MANA,
-            payload={'player': obj.controller, 'mana': symbol, 'amount': 2 if symbol == 'G' else 1},
-            source=obj.id,
-            controller=obj.controller,
-        )]
-
-    return effect
-
-
-def _tap_damage_effect(amount: int):
-    def effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-        target_id = _first_target_id(targets) or _default_any_target(obj, state)
-        return _damage_event(obj, target_id, amount)
-
-    return effect
-
-
-def _sac_damage_effect(amount: int):
-    def effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-        target_id = _first_target_id(targets) or _default_any_target(obj, state)
-        return _damage_event(obj, target_id, amount)
 
     return effect
 
@@ -1426,9 +1325,6 @@ def _silph_scope_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 # =============================================================================
 # POKEMON KEYWORD MECHANICS
 # =============================================================================
-
-def pokemon_filter(source: GameObject, subtype: str) -> Callable[[GameObject, GameState], bool]:
-    return creatures_with_subtype(source, subtype)
 
 def make_evolve_trigger(source_obj: GameObject, evolved_name: str, evolved_power: int, evolved_toughness: int, mana_cost: str) -> Interceptor:
     """Evolve - Pay cost to transform into evolved form."""

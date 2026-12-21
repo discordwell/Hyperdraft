@@ -12,10 +12,12 @@ Rules:
 - When all players pass with stack items, top item resolves
 """
 
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING, Any
 from enum import Enum, auto
 import asyncio
+import functools
 import inspect
 import re
 
@@ -25,12 +27,16 @@ from .types import (
     new_id,
 )
 from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events
-from .mana import ManaSystem, ManaCost, ManaType
+from .mana import (
+    STATION_RE, ManaAbility, ManaCost, ManaSystem, ManaType, TextManaCost,
+    mana_abilities, summoning_sick, text_abilities,
+)
 from .pipeline import EventPipeline
 from .cost_query import get_effective_mana_cost
 from .cast_permission import (
     is_castable_from_zone as _w7_is_castable_from_zone,
     cost_override_for as _w7_cast_cost_override_for,
+    query_cast_permission as _w7_query_cast_permission,
 )
 from .casting_costs import (
     CastCostContext,
@@ -45,14 +51,12 @@ from .casting_costs import (
     describe_plan,
 )
 from .warp import (
-    parse_warp_cost,
-    card_has_warp,
-    has_warp_been_used,
-    mark_warp_used,
-    mark_warp_cast,
-    is_warp_pending,
-    schedule_warp_exile_for_object,
+    clear_warp_exile,
+    clear_warp_pending,
     is_warp_castable_from_hand,
+    mark_warp_cast,
+    parse_warp_cost,
+    schedule_warp_exile_for_object,
 )
 from .impending import (
     parse_impending_cost,
@@ -68,8 +72,11 @@ from .spree import (
     is_spree_card as _spree_is_card,
     get_spree_modes as _spree_get_modes,
     get_spree_minmax as _spree_get_minmax,
-    get_chosen_spree_modes as _spree_get_chosen,
     open_spree_choice as _spree_open_prompt,
+    record_spree_choice as _spree_record_modes,
+    record_spree_targets as _spree_record_targets,
+    spree_is_castable as _spree_is_castable,
+    spree_mode_targets as _spree_mode_targets,
     total_spree_extra_cost as _spree_total_extra_cost,
 )
 # === Conspire (W29) ===
@@ -101,9 +108,104 @@ _ESCAPE_RE = re.compile(
     r'escape\s*[—-]\s*((?:\{[^}]+\})+)\s*,\s*exile\s+(\w+)\s+(?:other\s+)?cards?\s+from your graveyard',
     re.IGNORECASE,
 )
+@functools.lru_cache(maxsize=None)
+def modal_spell_modes(resolve) -> Optional[tuple[tuple, int]]:
+    """A modal spell's modes and the fewest it chooses, or None for any other
+    resolve.
+
+    A ``make_modal_resolve`` spell (src/cards/interceptor_helpers.py) chooses
+    its modes, then each chosen mode's targets, as it resolves; its resolve
+    closes over the modes as ``mode_specs`` and the fewest as ``min_modes``.
+    The deck census reads the same two names the same way
+    (``modal_declares_its_targets`` in tests/test_mtg_deck_census.py).
+    """
+    if resolve is None:
+        return None
+    try:
+        nonlocals = inspect.getclosurevars(resolve).nonlocals
+    except TypeError:
+        return None
+    modes, fewest = nonlocals.get('mode_specs'), nonlocals.get('min_modes')
+    if not modes or not isinstance(fewest, int):
+        return None
+    return tuple(modes), fewest
+
+
+def _mode_requirements(mode) -> list:
+    """A modal spell's mode's target requirements: none, one or a list."""
+    req = getattr(mode, 'target_requirement', None)
+    return [] if req is None else list(req) if isinstance(req, list) else [req]
+
+
+# An optional cost a spell's text offers as it is cast (CR 601.2b): kicker,
+# and "As an additional cost to cast this spell, you may <cost>." with the two
+# costs the served cards print.
+_KICKER_RE = re.compile(r'^Kicker\s+((?:\{[^}]+\})+)', re.IGNORECASE | re.MULTILINE)
+_MAY_ADDITIONAL_COST_RE = re.compile(
+    r'^As an additional cost to cast this spell, you may (collect evidence|blight) (\d+)\.',
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+@dataclass(frozen=True)
+class OptionalCost:
+    """An optional cost of a spell: "kicker" with its mana, or "collect_evidence"
+    and "blight" with their N. It is cast as its own action (``ability_id``),
+    and every cast of the spell sets ``mark`` on it, True when this cost was
+    paid, for its resolve to read."""
+    kind: str
+    mana: ManaCost = field(default_factory=ManaCost)
+    amount: int = 0
+
+    @property
+    def ability_id(self) -> str:
+        return "hand:kicker" if self.kind == "kicker" else "hand:additional"
+
+    @property
+    def words(self) -> str:
+        if self.kind == "kicker":
+            return f"kicker {self.mana.to_string()}"
+        return f"{self.kind.replace('_', ' ')} {self.amount}"
+
+    @property
+    def mark(self) -> str:
+        return {"kicker": "kicked", "collect_evidence": "evidence_collected", "blight": "blighted"}[self.kind]
+
+    @property
+    def step(self) -> CostStep:
+        """What pays a picked cost, for the chooser (``_ask_chosen_cost``)."""
+        if self.kind == "blight":
+            return CostStep(kind="blight", amount=self.amount, allowed_types={CardType.CREATURE})
+        return CostStep(kind=self.kind, amount=self.amount)
+
+
+@functools.lru_cache(maxsize=None)
+def parse_optional_cost(text: Optional[str]) -> Optional[OptionalCost]:
+    """The optional cost a card's rules text offers as it is cast, or None.
+    An optional cost in any other words is not read, so it is no cast (the
+    deck census fails a served card with one)."""
+    kicker = _KICKER_RE.search(text or "")
+    if kicker:
+        return OptionalCost("kicker", ManaCost.parse(kicker.group(1)))
+    additional = _MAY_ADDITIONAL_COST_RE.search(text or "")
+    if additional:
+        return OptionalCost(additional.group(1).lower().replace(" ", "_"), amount=int(additional.group(2)))
+    return None
+
+
+def _card_text(card) -> Optional[str]:
+    return getattr(getattr(card, "card_def", None), "text", None)
+
+
 _JUMP_START_RE = re.compile(r'\bjump-start\b', re.IGNORECASE)
 _RETRACE_RE = re.compile(r'\bretrace\b', re.IGNORECASE)
 _DELVE_RE = re.compile(r'\bdelve\b', re.IGNORECASE)
+
+
+def _ability_identity(ability) -> tuple:
+    """What makes two registrations one ability: the identity
+    activated.register_activated_ability dedupes on (cost text, effect code)."""
+    return (ability.cost_text, getattr(ability.effect_fn, '__code__', None))
 
 
 @dataclass(frozen=True)
@@ -207,10 +309,18 @@ class PrioritySystem:
         # Accepts (action) or () for back-compat; may return an awaitable.
         self.on_action_processed: Optional[Callable[..., Any]] = None
 
+        # The answer to the last action a seat outside ``ai_players`` took:
+        # ``(True, "")`` when the loop carried it out, ``(False, reason)``
+        # when it refused it. The session clears it before it hands the loop
+        # a person's action and reads it after (SRV-2's answer contract).
+        self.human_action_result: tuple[bool, str] | None = None
+
         # Player type tracking
         self.ai_players: set[str] = set()
         # Track loyalty activations by permanent per turn.
         self._loyalty_activation_turn: dict[str, int] = {}
+        # _abilities_written_for_zone's results, by (id of card_def, zone).
+        self._zone_abilities: dict[tuple[int, ZoneType], frozenset] = {}
 
         # Action handlers
         self._action_handlers: dict[ActionType, Callable] = {
@@ -293,6 +403,10 @@ class PrioritySystem:
 
             # Get player action
             action = await self._get_player_action(self.priority_player, legal_actions)
+            if action is None and not self.is_ai_player(self.priority_player):
+                # The player answered a pending choice instead of acting. They
+                # keep priority (CR 117.3c): ask again with fresh legal actions.
+                continue
             # Track for diagnostic on iter-cap fires
             _atype = action.type.name if hasattr(action.type, 'name') else str(action.type)
             _src_id = getattr(action, 'source_id', None) or getattr(action, 'card_id', None) or '_'
@@ -312,6 +426,7 @@ class PrioritySystem:
                 action = PlayerAction(type=ActionType.PASS, player_id=self.priority_player)
 
             if action.type == ActionType.PASS:
+                self._answer(action, True, "")
                 self.passed_players.add(self.priority_player)
                 await self._notify_action_processed(action)
 
@@ -333,8 +448,11 @@ class PrioritySystem:
                     self.priority_player = self._get_next_player()
                     continue
             else:
-                # Player took an action - reset passes
-                self.passed_players.clear()
+                # An action the player was not offered is refused; the same
+                # player keeps priority. One gate for every seat and handler.
+                if not self._was_offered(action, legal_actions):
+                    await self._refuse(action, self._not_offered_reason(action))
+                    continue
                 # Snapshot the card's zone before execution so we can detect
                 # "no-op casts" — actions that returned events but didn't
                 # actually move the card (a downstream silent failure).
@@ -344,8 +462,7 @@ class PrioritySystem:
                     if pre_card:
                         pre_zone = pre_card.zone
                 executed_events = await self._execute_action(action)
-                await self._notify_action_processed(action)
-                # Detect silent-fail or no-op:
+                # An action that changed nothing is refused, not passed:
                 # 1. No events emitted AND no pending choice → silent fail
                 # 2. CAST_SPELL but card didn't leave its source zone → no-op
                 no_op = False
@@ -359,28 +476,61 @@ class PrioritySystem:
                     if post_card and post_card.zone == pre_zone:
                         no_op = True
                 if no_op:
-                    self.passed_players.add(self.priority_player)
-                    if self._all_players_passed():
-                        if self.stack and self.stack.is_empty():
-                            return
-                        if self.stack:
-                            stack_events = self.stack.resolve_top()
-                            for ev in stack_events:
-                                self._emit_event(ev)
-                        self.passed_players.clear()
-                        self.priority_player = self.turn_manager.active_player if self.turn_manager else None
-                        continue
-                    self.priority_player = self._get_next_player()
+                    await self._refuse(action, f"{self._action_card_name(action)}: nothing happened")
                     continue
+                # Player took an action - reset passes
+                self.passed_players.clear()
+                self._answer(action, True, "")
+                await self._notify_action_processed(action)
                 # Player retains priority after acting (rule 116.3c)
                 continue
+
+    def _answer(self, action: PlayerAction, ok: bool, reason: str) -> None:
+        """Store the answer to a person's action (``human_action_result``)."""
+        if not self.is_ai_player(action.player_id):
+            self.human_action_result = (ok, reason)
+
+    async def _refuse(self, action: PlayerAction, reason: str) -> None:
+        """Refuse ``action``: answer it with ``reason`` and wake a request
+        waiting on it. The same player keeps priority."""
+        self._answer(action, False, reason)
+        await self._notify_action_processed(action)
+
+    def _was_offered(self, action: PlayerAction, legal_actions: list[LegalAction]) -> bool:
+        """Whether ``action`` is one of ``legal_actions``, by type and by the
+        card, source and ability it names. Targets, X and modes are the
+        player's to supply."""
+        named = (action.type, action.card_id or None, action.source_id or None, action.ability_id or None)
+        return any(
+            (la.type, la.card_id or None, la.source_id or None, la.ability_id or None) == named
+            for la in legal_actions
+        )
+
+    def _action_card_name(self, action: PlayerAction) -> str:
+        obj = self.state.objects.get(action.card_id or action.source_id or "")
+        return obj.name if obj is not None else "That card"
+
+    def _not_offered_reason(self, action: PlayerAction) -> str:
+        name = self._action_card_name(action)
+        if action.type == ActionType.PLAY_LAND:
+            return "You can't play a land now"
+        if action.type == ActionType.CAST_SPELL:
+            return f"{name} can't be cast now"
+        if action.type == ActionType.CREW:
+            return f"{name} can't be crewed now"
+        if action.type in (ActionType.ACTIVATE_ABILITY, ActionType.CYCLE_CARD):
+            return f"{name}'s ability can't be activated now"
+        return "You can't do that now"
 
     async def _get_player_action(
         self,
         player_id: str,
         legal_actions: list[LegalAction]
-    ) -> PlayerAction:
-        """Get action from a player (human or AI)."""
+    ) -> Optional[PlayerAction]:
+        """Get action from a player (human or AI).
+
+        A person's handler returns None when the person answered a pending
+        choice instead of acting; the loop then asks again."""
         if self.is_ai_player(player_id):
             # AI player
             if self.get_ai_action:
@@ -474,7 +624,6 @@ class PrioritySystem:
         the first pick's controller, "same mana value" pin the second
         filter's MV to the first pick's MV).
         """
-        import dataclasses
         from .pending_choice_helpers import create_choice_and_resolve
         from .targeting import Target, resolve_target_requirement_spec
 
@@ -515,43 +664,7 @@ class PrioritySystem:
                 )
             return []
 
-        # Build options for the modal. Players get a display label; objects
-        # use their name.
-        options: list[dict] = []
-        for tid in legal_ids:
-            obj = self.state.objects.get(tid)
-            if obj is not None:
-                label = getattr(obj, "name", None) or tid
-                # divide_allocation renderer reads ``name``/``type``/``life``
-                # to render +/- target chips. Emit them on every option so a
-                # divide-damage req gets a useful UI.
-                option = {"id": tid, "label": label, "name": label}
-                if hasattr(obj, "characteristics"):
-                    chs = obj.characteristics
-                    if chs.toughness is not None:
-                        option["life"] = (chs.toughness or 0) - int(
-                            getattr(obj.state, "damage", 0) or 0
-                        )
-                    option["type"] = (
-                        "creature"
-                        if any(
-                            t.name == "CREATURE"
-                            for t in getattr(chs, "types", set()) or set()
-                        )
-                        else "permanent"
-                    )
-            else:
-                player = self.state.players.get(tid)
-                label = getattr(player, "name", None) or f"Player {tid[:8]}"
-                option = {
-                    "id": tid,
-                    "label": label,
-                    "name": label,
-                    "type": "player",
-                }
-                if player is not None:
-                    option["life"] = getattr(player, "life", 0)
-            options.append(option)
+        options = self._target_options(legal_ids)
 
         priority_sys = self
         # Snapshot for the handler closure.
@@ -759,7 +872,6 @@ class PrioritySystem:
             - ``None`` no choice emitted (no requirements, no legal targets
               for a non-optional req).
         """
-        import dataclasses
         from .pending_choice_helpers import create_choice_and_resolve
         from .targeting import Target, resolve_target_requirement_spec
 
@@ -941,6 +1053,7 @@ class PrioritySystem:
         """
         from .activated import (
             can_pay_activation,
+            chosen_cost_steps,
             pay_activation_cost,
             record_activation,
         )
@@ -1002,6 +1115,7 @@ class PrioritySystem:
                 )
             except Exception:
                 _effective_cost = ability.mana_cost
+        waterbend = getattr(ability, 'waterbend', False) and _effective_cost is not None
         if not can_pay_activation(
             ability, source, self.state, action.player_id,
             mana_system=self.mana_system,
@@ -1009,15 +1123,35 @@ class PrioritySystem:
             is_main_phase=_is_main,
             stack_empty=_stack_empty,
             x_value=_x,
-            effective_mana_cost=_effective_cost,
+            effective_mana_cost=(self._waterbend_offer_cost(action.player_id, _effective_cost,
+                                                           source.id if ability.requires_tap else None)
+                                 if waterbend else _effective_cost),
         ):
             return []
+        # CR 602.2b: what pays a chosen cost part is picked now, after the
+        # targets and before any cost is paid. Each pick re-enters here.
+        picks = list(action.data.get("cost_picks") or [])
+        steps = chosen_cost_steps(ability)
+        if len(picks) < len(steps):
+            return self._ask_activation_cost(action, ability, source, steps[len(picks)], picks, _x)
+        # Waterbend: the artifacts and creatures that help are chosen, then
+        # tapped, each paying {1} of the generic cost; mana pays the rest.
+        if waterbend:
+            helping = action.data.get("waterbend_help")
+            if helping is None:
+                return self._ask_waterbend_help(action, ability, source, _effective_cost)
+            for oid in helping:
+                self.state.objects[oid].state.tapped = True  # now, so mana pays none of it
+                events.append(Event(type=EventType.TAP, payload={'object_id': oid},
+                                    source=source.id, controller=action.player_id))
+            _effective_cost = self._reduce_generic_cost(_effective_cost, len(helping))
         # Pay costs (mana paid via mana_system; tap/sac/etc emit events).
         events.extend(pay_activation_cost(
             ability, source, self.state, action.player_id,
             mana_system=self.mana_system,
             x_value=_x,
             effective_mana_cost=_effective_cost,
+            chosen=picks,
         ))
         _src_id = source.id
         _effect_fn = ability.effect_fn
@@ -1088,6 +1222,264 @@ class PrioritySystem:
             ))
         return events
 
+    def _ask_activation_cost(self, action: PlayerAction, ability, source, step, picks: list, x_value: int) -> list[Event]:
+        """Ask the controller what pays the chosen cost ``step``, then re-enter
+        the activation with the picks. A step with exactly as many candidates
+        as it needs is paid without asking. A bot seat is answered at once
+        (``create_choice_and_resolve`` with ``heuristic_pick``)."""
+        from .activated import cost_candidates
+
+        candidates, needed = cost_candidates(step, ability, source, self.state, action.player_id, x_value)
+
+        def go_on(picked: list[str]) -> list[Event]:
+            data = {**action.data, "cost_picks": picks + [picked]}
+            return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
+
+        return self._ask_chosen_cost(action.player_id, source, step, candidates, needed, go_on)
+
+    def _ask_chosen_cost(self, player_id: str, source, step, candidates: list[str], needed: int,
+                         go_on: Callable[[list[str]], list[Event]]) -> list[Event]:
+        """Ask ``player_id`` which of ``candidates`` pay the chosen cost
+        ``step`` of ``source`` (an ability's, or a spell's optional cost), then
+        ``go_on(picked)``. A step with exactly as many candidates as it needs
+        is paid without asking. Collect evidence takes any graveyard cards
+        whose mana values total its N or more. A bot seat is answered at once
+        (``create_choice_and_resolve`` with ``heuristic_pick``)."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        evidence = step.kind == "collect_evidence"
+        if not evidence and (needed == 0 or len(candidates) == needed):
+            return go_on(candidates[:needed])
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        name = source.name
+        fewest, most, validator = needed, needed, None
+        heuristic = self._bot_cost_pick(step, candidates, needed, source.id)
+        if step.kind == "remove_counter":
+            options = [{"id": kind, "label": f"{kind} counter"} for kind in candidates]
+            prompt = f"{name}: choose the counter to remove"
+        elif evidence:
+            from src.cards.interceptor_helpers import collect_evidence, mana_value
+
+            options = [{"id": oid, "label": f"{self.state.objects[oid].name} ({mana_value(self.state.objects[oid])})"}
+                       for oid in candidates]
+            prompt = f"{name}: collect evidence {step.amount} (exile graveyard cards with total mana value " \
+                     f"{step.amount} or more)"
+            fewest, most = 1, len(candidates)
+            heuristic = [e.payload["object_id"] for e in collect_evidence(player_id, step.amount, self.state, source.id) or []]
+
+            def validator(choice, selected):
+                total = sum(mana_value(self.state.objects[oid]) for oid in self._coerce_selected_ids(selected)
+                            if oid in self.state.objects)
+                if total >= step.amount:
+                    return True, ""
+                return False, f"Choose cards with total mana value {step.amount} or more"
+        else:
+            options = [{"id": oid, "label": self.state.objects[oid].name} for oid in candidates]
+            prompt = {
+                "sacrifice": f"{name}: choose what to sacrifice",
+                "tap": f"{name}: choose what to tap",
+                "blight": f"{name}: choose a creature to get {step.amount} -1/-1 counter"
+                          + ("s" if step.amount != 1 else ""),
+                "exile_from_graveyard": f"{name}: choose the graveyard card" + ("s" if needed != 1 else "")
+                                        + " to exile",
+            }[step.kind]
+        return create_choice_and_resolve(
+            self.state,
+            choice_type=step.kind,
+            player_id=player_id,
+            prompt=prompt,
+            options=options,
+            source_id=source.id,
+            min_choices=fewest,
+            max_choices=most,
+            handler=handler,
+            heuristic_pick=heuristic,
+            validator=validator,
+        )
+
+    def _optional_cost_candidates(self, optional: OptionalCost, player_id: str) -> list[str]:
+        """What can pay a picked optional cost: the caster's graveyard cards
+        for collect evidence, the creatures they control for blight."""
+        from .queries import get_types
+        if optional.kind == "collect_evidence":
+            graveyard = self.state.zones.get(f"graveyard_{player_id}")
+            return list(graveyard.objects) if graveyard else []
+        battlefield = self.state.zones.get("battlefield")
+        return [oid for oid in (battlefield.objects if battlefield else [])
+                if (obj := self.state.objects.get(oid)) is not None and obj.controller == player_id
+                and CardType.CREATURE in get_types(obj, self.state)]
+
+    def _optional_cost_payable(self, optional: OptionalCost, player_id: str) -> bool:
+        """Whether the caster can pay a picked optional cost now: graveyard
+        cards of mana value N or more in all, or a creature to blight."""
+        if optional.kind == "collect_evidence":
+            from src.cards.interceptor_helpers import collect_evidence
+            return collect_evidence(player_id, optional.amount, self.state) is not None
+        return bool(self._optional_cost_candidates(optional, player_id))
+
+    def _ask_optional_cost_pick(self, action: PlayerAction, card, optional: OptionalCost) -> list[Event]:
+        """Ask what pays a picked optional cost (CR 601.2b, before the
+        targets) and re-enter the cast with it in
+        ``action.data["optional_cost_pick"]``; nothing is paid yet."""
+        def go_on(picked: list[str]) -> list[Event]:
+            return self._handle_cast_spell_sync(
+                dataclasses.replace(action, data={**action.data, "optional_cost_pick": list(picked)}))
+
+        candidates = self._optional_cost_candidates(optional, action.player_id)
+        if not candidates:
+            return []
+        return self._ask_chosen_cost(action.player_id, card, optional.step, candidates, 1, go_on)
+
+    def _pay_optional_cost(self, action: PlayerAction, card) -> None:
+        """As a spell with an optional cost is cast: mark it paid or not for
+        its resolve, and pay a picked cost with the rest (CR 601.2h): the
+        graveyard cards exiled, or the -1/-1 counters put on the creature."""
+        optional = parse_optional_cost(_card_text(card))
+        if optional is None:
+            return
+        paid = action.ability_id == optional.ability_id
+        setattr(card.state, optional.mark, paid)
+        if not paid or optional.kind == "kicker":
+            return
+        picked = action.data.get("optional_cost_pick") or []
+        if optional.kind == "collect_evidence":
+            events = [Event(type=EventType.EXILE, payload={'object_id': oid}, source=card.id,
+                            controller=action.player_id) for oid in picked]
+        else:
+            events = [Event(type=EventType.COUNTER_ADDED,
+                            payload={'object_id': oid, 'counter_type': '-1/-1', 'amount': optional.amount},
+                            source=card.id, controller=action.player_id) for oid in picked]
+        self._emit_cost_events(events)
+
+    def _waterbend_helpers(self, player_id: str, leave_out: Optional[str] = None) -> list[str]:
+        """The untapped artifacts and creatures ``player_id`` controls that can
+        help pay a waterbend cost, each paying {1}, but ``leave_out`` (an
+        ability's source whose own cost taps it)."""
+        from .queries import get_types
+        battlefield = self.state.zones.get('battlefield')
+        helpers = []
+        for oid in (battlefield.objects if battlefield else []):
+            obj = self.state.objects.get(oid)
+            if obj is None or obj.controller != player_id or obj.state.tapped or oid == leave_out:
+                continue
+            if get_types(obj, self.state) & {CardType.ARTIFACT, CardType.CREATURE}:
+                helpers.append(oid)
+        return helpers
+
+    def _makes_mana_now(self, obj, player_id: str) -> bool:
+        return any(self._mana_ability_payable(obj, ab, player_id) for ab in mana_abilities(obj, player_id, self.state))
+
+    def _waterbend_offer_cost(self, player_id: str, cost: ManaCost, leave_out: Optional[str] = None) -> ManaCost:
+        """A waterbend cost for the offer: {1} less of the generic part for
+        each helper that makes no mana now. One that does already counts as a
+        mana source, so it is not counted twice."""
+        free = [oid for oid in self._waterbend_helpers(player_id, leave_out)
+                if not self._makes_mana_now(self.state.objects[oid], player_id)]
+        return self._reduce_generic_cost(cost, len(free))
+
+    def waterbend_payable(self, player_id: str, cost: ManaCost) -> bool:
+        """Whether ``player_id`` can pay a waterbend ``cost`` now, tapping
+        their artifacts and creatures to help (a ward's, The Unagi of Kyoshi
+        Island's "Ward—Waterbend {4}")."""
+        rest = self._waterbend_offer_cost(player_id, cost)
+        return rest.is_free() or self.mana_system is None or self.mana_system.can_cast(player_id, rest)
+
+    def _waterbend_rest_payable(self, cost: ManaCost, helping: list[str], player_id: str) -> bool:
+        """Whether mana pays what ``helping`` (tapped first) leaves of ``cost``."""
+        rest = self._reduce_generic_cost(cost, len(helping))
+        if rest.is_free() or self.mana_system is None:
+            return True
+        objs = [self.state.objects[oid] for oid in helping]
+        for obj in objs:
+            obj.state.tapped = True
+        try:
+            return self.mana_system.can_cast(player_id, rest)
+        finally:
+            for obj in objs:
+                obj.state.tapped = False
+
+    def _ask_waterbend_help(self, action: PlayerAction, ability, source, cost: ManaCost) -> list[Event]:
+        """An activated waterbend ability: ask which artifacts and creatures
+        help (``ask_waterbend_help``), then re-enter the activation with them
+        in ``action.data["waterbend_help"]``."""
+        def go_on(helping: list[str]) -> list[Event]:
+            data = {**action.data, "waterbend_help": list(helping)}
+            return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
+
+        return self.ask_waterbend_help(action.player_id, source, cost, go_on,
+                                       leave_out=source.id if ability.requires_tap else None)
+
+    def ask_waterbend_help(self, player_id: str, source, cost: ManaCost,
+                           go_on: Callable[[list[str]], list[Event]], *, leave_out: Optional[str] = None) -> list[Event]:
+        """Ask which artifacts and creatures tap to help pay a waterbend cost
+        of ``source`` (any number up to its generic part; none is an answer),
+        then ``go_on(helping)``. An answer that leaves more than mana can pay
+        is refused and the prompt stays. A bot seat helps with what makes no
+        mana first, then with mana makers only as far as mana cannot pay the
+        rest. With no helper, nothing is asked."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        candidates = self._waterbend_helpers(player_id, leave_out)
+        most = min(cost.generic, len(candidates))
+        if most == 0:
+            return go_on([])
+
+        def validator(choice, selected):
+            if self._waterbend_rest_payable(cost, self._coerce_selected_ids(selected), player_id):
+                return True, ""
+            return False, "Not enough mana for the rest: tap more to help"
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        order = self._bot_cost_pick(CostStep(kind="tap"), candidates, len(candidates), source.id)
+        makes_mana = {oid for oid in order if self._makes_mana_now(self.state.objects[oid], player_id)}
+        bot_pick = [oid for oid in order if oid not in makes_mana][:most]
+        for oid in (oid for oid in order if oid in makes_mana):
+            if len(bot_pick) >= most or self._waterbend_rest_payable(cost, bot_pick, player_id):
+                break
+            bot_pick.append(oid)
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="tap",
+            player_id=player_id,
+            prompt=f"{source.name}: tap artifacts and creatures to help (each pays {{1}})",
+            options=[{"id": oid, "label": self.state.objects[oid].name} for oid in candidates],
+            source_id=source.id,
+            min_choices=0,
+            max_choices=most,
+            handler=handler,
+            heuristic_pick=bot_pick,
+            validator=validator,
+        )
+
+    def _bot_cost_pick(self, step, candidates: list[str], needed: int, source_id: str) -> list[str]:
+        """A bot's picks for a chosen cost: its least valuable permanents for a
+        sacrifice or a tap (the ability's own permanent last), its toughest
+        creature for a Blight, a -1/-1 counter first for a counter to remove,
+        else the first cards."""
+        from .queries import get_power, get_toughness
+
+        def value(oid):
+            obj = self.state.objects[oid]
+            return (oid == source_id, not obj.state.is_token,
+                    ManaCost.parse(obj.characteristics.mana_cost or "").mana_value,
+                    get_power(obj, self.state) or 0)
+
+        if step.kind in ("sacrifice", "tap"):
+            return sorted(candidates, key=value)[:needed]
+        if step.kind == "blight":
+            return sorted(candidates, key=lambda oid: -(get_toughness(self.state.objects[oid], self.state) or 0))[:needed]
+        if step.kind == "remove_counter":
+            return sorted(candidates, key=lambda kind: kind != "-1/-1")[:needed]
+        return candidates[:needed]
+
     async def _notify_action_processed(self, action: PlayerAction) -> None:
         """
         Invoke the `on_action_processed` hook.
@@ -1151,7 +1543,8 @@ class PrioritySystem:
 
                 # Don't accidentally allow cards with no printed mana cost.
                 cost_override = cost_for_cast if (mana_cost_str and mana_cost_str.strip() != "") else None
-                if self._can_cast(card, player_id, cost_override=cost_override) and self._can_pay_cost_plan(std_plan, ctx):
+                castable = self._can_cast(card, player_id, cost_override=cost_override) and self._can_pay_cost_plan(std_plan, ctx)
+                if castable:
                     desc = f"Cast {card.name}"
                     if std_plan:
                         desc = f"{desc} ({describe_plan(std_plan)})"
@@ -1163,9 +1556,29 @@ class PrioritySystem:
                         mana_cost=cost_for_cast
                     ))
 
-                # EOE Warp: alternate cast cost from hand. Each card may be
-                # warp-cast at most once; we add this as an additional cast
-                # option alongside the printed cost.
+                # An optional cost (kicker, "you may collect evidence N", "you
+                # may blight N") is a cast of its own beside the plain one,
+                # offered when the caster can pay it now.
+                optional = parse_optional_cost(_card_text(card))
+                if optional is not None and mana_cost_str:
+                    optional_total = add_mana_costs(cost_for_cast, optional.mana)
+                    if optional.kind == "kicker":
+                        payable = (self._can_cast(card, player_id, cost_override=optional_total)
+                                   and self._can_pay_cost_plan(std_plan, ctx, extra_mana=optional.mana))
+                    else:
+                        payable = castable and self._optional_cost_payable(optional, player_id)
+                    if payable:
+                        actions.append(LegalAction(
+                            type=ActionType.CAST_SPELL,
+                            card_id=card_id,
+                            ability_id=optional.ability_id,
+                            description=f"Cast {card.name} ({optional.words})",
+                            requires_mana=not optional_total.is_free(),
+                            mana_cost=optional_total,
+                        ))
+
+                # EOE Warp: an alternate cost from the hand, offered beside
+                # the printed cost.
                 if is_warp_castable_from_hand(card, self.state, player_id):
                     warp_cost = parse_warp_cost(
                         getattr(getattr(card, "card_def", None), "text", None)
@@ -1283,6 +1696,9 @@ class PrioritySystem:
                     continue
 
                 if CardType.CREATURE not in card.characteristics.types:
+                    continue
+                # Each is activated only as a sorcery, even on a flash card.
+                if not self._sorcery_timing(player_id):
                     continue
 
                 # Unearth
@@ -1459,8 +1875,7 @@ class PrioritySystem:
             if not _w7_is_castable_from_zone(obj_id, candidate.zone, self.state):
                 # is_castable_from_zone uses obj.owner as the prospective
                 # caster; for cross-controller impulse retry with player_id.
-                from .cast_permission import query_cast_permission as _w7_q
-                if not _w7_q(obj_id, candidate.zone, player_id, self.state).get("allowed"):
+                if not _w7_query_cast_permission(obj_id, candidate.zone, player_id, self.state).get("allowed"):
                     continue
             if (obj_id, None) in existing_w7_keys:
                 continue
@@ -1502,6 +1917,15 @@ class PrioritySystem:
             ))
         # === end W7 ===
 
+        # A spell whose required targets cannot be chosen, or a Spree spell
+        # with too few modes the caster can choose, is not offered.
+        actions = [
+            a for a in actions
+            if a.type != ActionType.CAST_SPELL
+            or (self._required_targets_exist(self.state.objects[a.card_id], player_id)
+                and self._spree_castable(self.state.objects[a.card_id], player_id, a.mana_cost))
+        ]
+
         # Check if player can play lands
         if self._can_play_land(player_id):
             if hand:
@@ -1527,6 +1951,15 @@ class PrioritySystem:
                             card_id=card_id,
                             description=f"Play {card.name} (from graveyard)"
                         ))
+            exile = self.state.zones.get('exile')
+            for card_id in (exile.objects if exile else []):
+                card = self.state.objects.get(card_id)
+                if card is not None and self._exiled_land_playable(card, player_id):
+                    actions.append(LegalAction(
+                        type=ActionType.PLAY_LAND,
+                        card_id=card_id,
+                        description=f"Play {card.name} (from exile)"
+                    ))
 
         # Check for activatable abilities on permanents
         battlefield = self.state.zones.get('battlefield')
@@ -1541,10 +1974,10 @@ class PrioritySystem:
             crew_actions = self._get_crew_actions(player_id, battlefield)
             actions.extend(crew_actions)
 
-        # Phase: graveyard-zone activated abilities. These are registered by
-        # card_def.setup_in_graveyard on ZONE_CHANGE → GRAVEYARD and live on
-        # obj.state.activated_abilities like normal. Only the card's owner
-        # can activate them.
+        # Graveyard-zone activated abilities, registered by
+        # card_def.setup_in_graveyard on ZONE_CHANGE → GRAVEYARD;
+        # _get_activatable_abilities drops the card's battlefield abilities.
+        # Only the card's owner can activate them.
         graveyard = self.state.zones.get(f'graveyard_{player_id}')
         if graveyard:
             for obj_id in graveyard.objects:
@@ -1553,8 +1986,9 @@ class PrioritySystem:
                     abilities = self._get_activatable_abilities(obj, player_id)
                     actions.extend(abilities)
 
-        # Hand-zone activated abilities (Cycling, Evoke, etc.). Registered by
-        # card_def.setup_in_hand. Only the card's owner can activate them.
+        # Hand-zone activated abilities (cycling, Adventure, Plot), registered
+        # by card_def.setup_in_hand; _get_activatable_abilities drops the
+        # card's battlefield abilities. Only the card's owner can activate them.
         hand_zone = self.state.zones.get(f'hand_{player_id}')
         if hand_zone:
             for obj_id in hand_zone.objects:
@@ -1898,6 +2332,15 @@ class PrioritySystem:
             return True
         return self.state.turn_number <= int(expires)
 
+    def _exiled_land_playable(self, card, player_id: str) -> bool:
+        """A land in exile that a permission lets ``player_id`` play now:
+        "you may play that card this turn" (Tersa Lightshatter's flags, read
+        by ``cast_permission._impulse_play_grant``) or a cast-from-exile grant
+        (``make_castable_from_zone``). The turn's land play is checked apart."""
+        if card.zone != ZoneType.EXILE or CardType.LAND not in card.characteristics.types:
+            return False
+        return bool(_w7_query_cast_permission(card.id, ZoneType.EXILE, player_id, self.state).get("allowed"))
+
     def _delve_discount(self, card, player_id: str, cost: ManaCost) -> int:
         """
         Compute the maximum Delve discount available for this cast.
@@ -2062,23 +2505,10 @@ class PrioritySystem:
         if (cost_override is None) and (not mana_cost_str or mana_cost_str.strip() == ""):
             return False
 
-        # Check timing restrictions
-        is_instant = CardType.INSTANT in card.characteristics.types
-        has_flash = False  # Would check for flash ability
-
-        if not is_instant and not has_flash:
-            # Sorcery speed - can only cast during main phase with empty stack
-            if self.turn_manager:
-                from .turn import Phase
-                if self.turn_manager.phase not in [Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN]:
-                    return False
-
-            # Check stack is empty
-            if self.stack and not self.stack.is_empty():
-                return False
-
-            # Must be active player
-            if self.turn_manager and self.turn_manager.active_player != player_id:
+        # Instants and flash spells are cast whenever the caster has priority;
+        # everything else at sorcery speed.
+        if not self._sorcery_timing(player_id):
+            if not (CardType.INSTANT in card.characteristics.types or self._has_flash(card)):
                 return False
 
         # Check mana cost. If the caller didn't supply an override, apply any
@@ -2095,6 +2525,77 @@ class PrioritySystem:
             if not self.mana_system.can_cast(player_id, cost, for_card=card):
                 return False
 
+        return True
+
+    def _sorcery_timing(self, player_id: str) -> bool:
+        """A main phase of the player's own turn, with an empty stack."""
+        if self.turn_manager:
+            from .turn import Phase
+            if self.turn_manager.phase not in (Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN):
+                return False
+            if self.turn_manager.active_player != player_id:
+                return False
+        return not (self.stack and not self.stack.is_empty())
+
+    def _has_flash(self, card) -> bool:
+        """Flash printed as a keyword (``queries.printed_keywords``, the one
+        reading of a card's keyword lines), a keyword ability or a grant."""
+        from .queries import has_ability, printed_keywords
+        text = card.card_def.text if card.card_def else None
+        return 'flash' in printed_keywords(text) or has_ability(card, 'flash', self.state)
+
+    def _required_targets_exist(self, card, player_id: str) -> bool:
+        """CR 601.2c: a spell is cast only if each required target can be chosen.
+
+        A spell with its own ``target_requirements`` needs each of them. A
+        modal spell (``make_modal_resolve``) needs at least ``min_modes`` modes
+        that can be chosen: a mode with no target requirement, or one whose
+        requirements can each be met.
+        """
+        card_def = card.card_def
+        reqs = getattr(card_def, 'target_requirements', None) if card_def else None
+        if reqs:
+            return self._targets_can_be_chosen(reqs, card, player_id)
+        modal = modal_spell_modes(card_def.resolve if card_def else None)
+        if modal is not None:
+            mode_specs, min_modes = modal
+            choosable = sum(
+                1 for mode in mode_specs
+                if self._targets_can_be_chosen(_mode_requirements(mode), card, player_id)
+            )
+            return choosable >= min_modes
+        return True
+
+    def _spree_castable(self, card, player_id: str, cost: Optional[ManaCost]) -> bool:
+        """A Spree spell needs ``min_modes`` modes the caster can choose now,
+        their costs added to ``cost`` (``spree.spree_is_castable``)."""
+        if not _spree_is_card(card):
+            return True
+        base = cost if cost is not None else ManaCost.parse(card.characteristics.mana_cost or "")
+        return _spree_is_castable(card, self.state, player_id, base)
+
+    def _targets_can_be_chosen(self, reqs: list, card, player_id: str) -> bool:
+        """Whether each of ``reqs`` can be met now, walked the way the cast
+        handler's target prompt walks them (``_emit_cast_target_choice_step``):
+        each needs ``min_targets()`` legal targets (one for a divided amount),
+        and a requirement built from earlier picks sees the first legal ones."""
+        if not reqs:
+            return True
+        from .targeting import TargetingSystem, resolve_target_requirement_spec
+        targeting = TargetingSystem(self.state)
+        picks: list[list[str]] = []
+        for spec in reqs:
+            try:
+                req = resolve_target_requirement_spec(spec, self.state, player_id, picks)
+            except TypeError:
+                return False  # the cast handler aborts on a malformed spec too
+            needed = req.min_targets()
+            if getattr(req, 'divide_amount', None) is not None:
+                needed = max(needed, 1)
+            legal = targeting.get_legal_targets(req, card, player_id)
+            if len(legal) < needed:
+                return False
+            picks.append(legal[:max(needed, 1)])
         return True
 
     def _can_play_land(self, player_id: str) -> bool:
@@ -2177,14 +2678,18 @@ class PrioritySystem:
         player_id: str
     ) -> list[LegalAction]:
         """
-        Get activatable abilities on a permanent.
+        Get the activatable abilities of a permanent, or of a card in hand or
+        in the graveyard.
 
         Sources of abilities:
-        - Phase 4: card-registered ``obj.state.activated_abilities`` (preferred path)
-        - Planeswalker loyalty abilities without explicit targets
-        - Tap-for-mana abilities from rules text
+        - Phase 4: card-registered ``obj.state.activated_abilities`` (preferred
+          path); off the battlefield only those written for the card's zone
+        - On the battlefield only: mirrored abilities, planeswalker loyalty
+          abilities without explicit targets, and tap-for-mana abilities from
+          rules text
         """
         actions: list[LegalAction] = []
+        on_battlefield = obj.zone == ZoneType.BATTLEFIELD
 
         # Phase 4: registered activated abilities.
         from .activated import can_pay_activation, get_mirrored_abilities
@@ -2200,7 +2705,14 @@ class PrioritySystem:
                 _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
             )
         stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
+        # CR 113.6: off the battlefield a card has only the abilities written
+        # for its zone. activated_abilities lists its battlefield abilities
+        # there too: Game.create_object runs setup_interceptors in every zone,
+        # and a permanent keeps its abilities when it leaves the battlefield.
+        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj)
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
+            if zone_abilities is not None and _ability_identity(ability) not in zone_abilities:
+                continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
             # actions surface; the player will pick X when they activate).
@@ -2212,6 +2724,9 @@ class PrioritySystem:
                     )
                 except Exception:
                     effective_cost = ability.mana_cost
+                if getattr(ability, 'waterbend', False):
+                    effective_cost = self._waterbend_offer_cost(player_id, effective_cost,
+                                                                  obj.id if ability.requires_tap else None)
             if not can_pay_activation(
                 ability, obj, self.state, player_id,
                 mana_system=self.mana_system,
@@ -2220,6 +2735,10 @@ class PrioritySystem:
                 stack_empty=stack_empty,
                 effective_mana_cost=effective_cost,
             ):
+                continue
+            # CR 602.2b: an ability whose required targets cannot be chosen
+            # is not activated (its activation would change nothing).
+            if not self._targets_can_be_chosen(getattr(ability, 'target_requirements', None), obj, player_id):
                 continue
             # X-cost activated abilities (e.g. Mirror Entity "{X}: ...").
             # The AI never chooses an X (it has no x-picker for activated
@@ -2255,6 +2774,9 @@ class PrioritySystem:
                 x_value=x_for_action,
             ))
 
+        if not on_battlefield:
+            return actions
+
         # Marvin-style ability mirror: surface activated abilities copied
         # from other creatures (per a card-supplied predicate). The mirrored
         # ability descriptor is a transient view "owned" by ``obj``, so
@@ -2280,6 +2802,8 @@ class PrioritySystem:
                 stack_empty=stack_empty,
                 effective_mana_cost=effective_cost,
             ):
+                continue
+            if not self._targets_can_be_chosen(getattr(mirror_view, 'target_requirements', None), obj, player_id):
                 continue
             # Same free-X=0 priority-loop guard as the primary loop, for X-cost
             # MIRRORED abilities (e.g. Marvin, Murderous Mimic copying Mirror
@@ -2311,15 +2835,25 @@ class PrioritySystem:
                 x_value=x_for_action,
             ))
 
-        ability_lines = self._get_activated_ability_lines(obj)
+        ability_lines = self._get_text_abilities(obj)
+        from .planeswalker import _iter_loyalty_abilities
+        registers_loyalty = any(_iter_loyalty_abilities(obj))
 
         for idx, line in enumerate(ability_lines):
             normalized = line.replace('−', '-').strip()
-            lower = normalized.lower()
 
-            # Planeswalker loyalty abilities: +N: ... / -N: ...
+            # A station ability ("12+ | ...") works only while the permanent
+            # has that many charge counters.
+            station = STATION_RE.match(normalized)
+            if station and obj.state.counters.get('charge', 0) < int(station.group(1)):
+                continue
+
+            # Planeswalker loyalty abilities: +N: ... / -N: ..., unless the
+            # card registers its loyalty abilities (offered as activated:N).
             loyalty_match = re.match(r'^([+-]\d+)\s*:\s*(.+)$', normalized)
             if loyalty_match and CardType.PLANESWALKER in obj.characteristics.types:
+                if registers_loyalty:
+                    continue
                 current_turn = self.state.turn_number
                 if self._loyalty_activation_turn.get(obj.id) == current_turn:
                     # Planeswalkers can activate loyalty abilities only once each turn.
@@ -2344,45 +2878,314 @@ class PrioritySystem:
                 ))
                 continue
 
-            # Basic mana abilities from text: "{T}: Add {R}" etc.
-            if '{t}' in lower and 'add' in lower:
-                if obj.state.tapped:
-                    continue
-                if CardType.CREATURE in obj.characteristics.types:
-                    # Creatures with summoning sickness can't use tap abilities.
-                    from .mode_adapter import get_mode_adapter
-                    adapter = get_mode_adapter(self.state.game_mode)
-                    if adapter.tap_ability_blocked_by_summoning_sickness(obj, self.state):
-                        continue
-
+        for ability in mana_abilities(obj, player_id, self.state):
+            if not self._mana_ability_payable(obj, ability, player_id):
+                continue
+            choices = ability.choices() if ability.exact else ()
+            if len(choices) > 1:
+                # "{T}: Add {U} or {B}.": one action per colour, each named
+                # in its id ("mana:0:U") and its line ("{T}: Add {U}.").
+                actions.extend(
+                    LegalAction(
+                        type=ActionType.ACTIVATE_ABILITY,
+                        ability_id=f"mana:{ability.index}:{letters}",
+                        source_id=obj.id,
+                        description=f"Activate {obj.name}: {chosen_line}",
+                    )
+                    for letters, chosen_line in choices
+                )
+            else:
                 actions.append(LegalAction(
                     type=ActionType.ACTIVATE_ABILITY,
-                    ability_id=f"mana:{idx}",
+                    ability_id=f"mana:{ability.index}",
                     source_id=obj.id,
-                    description=f"Activate {obj.name}: {line}"
+                    description=f"Activate {obj.name}: {ability.text}"
                 ))
 
         return actions
 
-    def _get_activated_ability_lines(self, obj) -> list[str]:
-        """Extract likely activated-ability lines from card rules text."""
-        if not obj or not obj.card_def or not obj.card_def.text:
+    def _mana_ability_payable(self, obj, ability: ManaAbility, player_id: str) -> bool:
+        """Whether ``player_id`` can activate ``obj``'s mana ability now.
+
+        Its {T} is paid first, so the source must be untapped and free of
+        summoning sickness, and it pays none of the rest of the cost: no mana
+        from it, and it is not the creature a "Tap an untapped creature" cost
+        taps.
+        """
+        cost = ability.cost
+        if obj.state.tapped or summoning_sick(obj, self.state):
+            return False
+        if cost.counter and obj.state.counters.get(cost.counter[0], 0) < cost.counter[1]:
+            return False
+        obj.state.tapped = True
+        try:
+            return self._can_pay_cost_plan(cost.steps, self._text_mana_cost_context(obj, player_id, cost))
+        finally:
+            obj.state.tapped = False
+
+    def _text_mana_cost_context(self, obj, player_id: str, cost: TextManaCost) -> CastCostContext:
+        return CastCostContext(
+            state=self.state, mana_system=self.mana_system, player_id=player_id,
+            casting_card_id=obj.id, casting_card_name=obj.name, casting_zone=obj.zone,
+            base_mana_cost=cost.mana,
+        )
+
+    def _activate_mana_ability_sync(self, action: PlayerAction, source) -> list[Event]:
+        """A text mana ability tapped by hand: "mana:N", or "mana:N:<letters>"
+        for one choice of an ability read exactly.
+
+        A "Tap an untapped <type> you control" part with more candidates than
+        it takes asks the controller which first, before any part of the
+        cost is paid (CR 602.2b, as ``_ask_activation_cost`` does); each
+        answer re-enters here with the picks in ``action.data["cost_picks"]``.
+        Then the cost is paid ({T} first) and the mana added, restricted as
+        the ability says.
+        """
+        parts = action.ability_id.split(":")
+        try:
+            line_idx = int(parts[1])
+        except (IndexError, ValueError):
+            return []
+        ability = next(
+            (ab for ab in mana_abilities(source, action.player_id, self.state) if ab.index == line_idx),
+            None,
+        )
+        if ability is None or not self._mana_ability_payable(source, ability, action.player_id):
+            return []
+        ability_line = ability.text
+        named = parts[2] if len(parts) > 2 else None
+        if ability.exact:
+            choices = dict(ability.choices())
+            if named is None and len(choices) == 1:
+                named = next(iter(choices))
+            if named not in choices:
+                return []
+        elif named is not None:
+            return []
+        picks = list(action.data.get("cost_picks") or [])
+        tap_steps = [step for step in ability.cost.steps if step.kind == 'tap']
+        if len(picks) < len(tap_steps):
+            return self._ask_mana_tap(action, source, ability.cost, tap_steps[len(picks)], picks)
+        events = self._pay_text_mana_cost(source, ability.cost, action.player_id, tap_picks=picks)
+
+        # "Spend this mana only to ...": the ability's own restriction, read
+        # with this permanent as its source (so a chosen type is the one this
+        # permanent chose).
+        restriction_fn = ability.restriction
+        restriction_text = ability.restriction_text
+        mana_symbols = list(named) if ability.exact else self._parse_mana_symbols(ability_line)
+        symbol_to_type = {
+            'W': ManaType.WHITE,
+            'U': ManaType.BLUE,
+            'B': ManaType.BLACK,
+            'R': ManaType.RED,
+            'G': ManaType.GREEN,
+            'C': ManaType.COLORLESS,
+        }
+        produced_any = False
+        for symbol in mana_symbols:
+            mana_type = symbol_to_type.get(symbol)
+            if mana_type and self.mana_system:
+                self.mana_system.produce_mana(
+                    action.player_id, mana_type, 1,
+                    source_id=source.id,
+                    restriction=restriction_fn,
+                    restriction_text=restriction_text,
+                )
+                payload = {
+                    'player': action.player_id,
+                    'color': mana_type.value,
+                    'amount': 1,
+                }
+                if restriction_text:
+                    payload['restriction'] = restriction_text
+                events.append(Event(
+                    type=EventType.MANA_PRODUCED,
+                    payload=payload,
+                    source=source.id,
+                    controller=action.player_id
+                ))
+                produced_any = True
+
+        # An ability whose amount mana.py does not read ("Add two mana of any
+        # one color") adds that much colorless.
+        if not produced_any:
+            lower_line = ability_line.lower()
+            any_color_match = re.search(
+                r'add (\w+) mana (?:of any (?:one )?color|in any combination of colors)',
+                lower_line,
+            )
+            if any_color_match and self.mana_system:
+                amount_word = any_color_match.group(1)
+                amount_map = {
+                    'one': 1, 'a': 1, 'two': 2, 'three': 3,
+                    'four': 4, 'five': 5, 'six': 6, 'seven': 7,
+                    'eight': 8,
+                }
+                amount = amount_map.get(amount_word, 1)
+                if amount_word.isdigit():
+                    amount = int(amount_word)
+                self.mana_system.produce_mana(
+                    action.player_id, ManaType.COLORLESS, amount,
+                    source_id=source.id,
+                    restriction=restriction_fn,
+                    restriction_text=restriction_text,
+                )
+                payload = {
+                    'player': action.player_id,
+                    'color': ManaType.COLORLESS.value,
+                    'amount': amount,
+                    'note': 'any-color fallback (colorless)',
+                }
+                if restriction_text:
+                    payload['restriction'] = restriction_text
+                events.append(Event(
+                    type=EventType.MANA_PRODUCED,
+                    payload=payload,
+                    source=source.id,
+                    controller=action.player_id,
+                ))
+
+        events.append(Event(
+            type=EventType.ACTIVATE,
+            payload={
+                'source_id': action.source_id,
+                'ability_id': action.ability_id,
+                'controller': action.player_id
+            }
+        ))
+        return events
+
+    def _ask_mana_tap(self, action: PlayerAction, source, cost: TextManaCost, step, picks: list) -> list[Event]:
+        """Ask which untapped permanents pay a mana ability's "Tap an untapped
+        <type> you control", then re-enter the activation with the picks.
+        Exactly as many candidates as it takes are tapped without asking; a
+        bot seat takes ``_bot_cost_pick``'s."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        taken = {oid for picked in picks for oid in picked}
+        ctx = self._text_mana_cost_context(source, action.player_id, cost)
+        candidates = [
+            oid for oid in eligible_battlefield_permanents(ctx, step.allowed_types, must_be_untapped=True)
+            if oid != source.id and oid not in taken
+        ]
+        needed = step.amount
+        if len(candidates) < needed:
             return []
 
-        lines = []
-        for raw_line in obj.card_def.text.splitlines():
-            line = raw_line.strip()
-            if not line or ':' not in line:
-                continue
-            if (
-                line.startswith('{') or
-                line.startswith('+') or
-                line.startswith('-') or
-                line.startswith('−') or
-                '{T}:' in line
-            ):
-                lines.append(line)
-        return lines
+        def go_on(picked: list[str]) -> list[Event]:
+            data = {**action.data, "cost_picks": picks + [list(picked)]}
+            return self._activate_mana_ability_sync(dataclasses.replace(action, data=data), source)
+
+        if len(candidates) == needed:
+            return go_on(candidates)
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="tap",
+            player_id=action.player_id,
+            prompt=f"{source.name}: choose what to tap",
+            options=[{"id": oid, "label": self.state.objects[oid].name} for oid in candidates],
+            source_id=source.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+        )
+
+    def _pay_text_mana_cost(self, source, cost: TextManaCost, player_id: str,
+                            tap_picks: Optional[list] = None) -> list[Event]:
+        """Pay a text mana ability's cost, {T} first so the source pays none of the rest.
+
+        Mana is paid from the pool and untapped lands; each other part is an
+        event: the taps, the counter, the sacrifice or exile of the source,
+        the life and the exiled graveyard cards (the first ones, as
+        activated.pay_activation_cost picks them). The source's own TAP
+        carries ``for_mana``; a "Tap an untapped <type>" part taps the
+        permanents in ``tap_picks`` (one list per such part, in order), or
+        the first eligible ones.
+        """
+        def tap(obj, for_mana: bool = False) -> Event:
+            obj.state.tapped = True  # now, so no later part of the cost uses it
+            payload = {'object_id': obj.id, 'for_mana': True} if for_mana else {'object_id': obj.id}
+            return Event(type=EventType.TAP, payload=payload, source=source.id, controller=player_id)
+
+        picks = iter(tap_picks or [])
+        events = [tap(source, for_mana=True)]
+        if self.mana_system and not cost.mana.is_free():
+            self.mana_system.pay_cost(player_id, cost.mana)
+        if cost.counter:
+            kind, amount = cost.counter
+            events.append(Event(type=EventType.COUNTER_REMOVED,
+                                payload={'object_id': source.id, 'counter_type': kind, 'amount': amount},
+                                source=source.id, controller=player_id))
+        if cost.sacrifice_self:
+            events.append(Event(type=EventType.SACRIFICE,
+                                payload={'object_id': source.id, 'controller': player_id},
+                                source=source.id, controller=player_id))
+        if cost.exile_self:
+            events.append(Event(type=EventType.EXILE,
+                                payload={'object_id': source.id, 'controller': player_id},
+                                source=source.id, controller=player_id))
+        ctx = self._text_mana_cost_context(source, player_id, cost)
+        for step in cost.steps:
+            if step.kind == 'pay_life':
+                events.append(Event(type=EventType.LIFE_CHANGE,
+                                    payload={'player': player_id, 'amount': -step.amount},
+                                    source=source.id, controller=player_id))
+            elif step.kind == 'tap':
+                untapped = eligible_battlefield_permanents(ctx, step.allowed_types, must_be_untapped=True)
+                picked = [oid for oid in next(picks, []) if oid in untapped]
+                picked += [oid for oid in untapped if oid not in picked]
+                events.extend(tap(self.state.objects[oid]) for oid in picked[:step.amount])
+            elif step.kind == 'exile_from_graveyard':
+                events.extend(
+                    Event(type=EventType.EXILE, payload={'object_id': card_id, 'controller': player_id},
+                          source=source.id, controller=player_id)
+                    for card_id in eligible_graveyard_cards(ctx)[:step.amount]
+                )
+        return events
+
+    def _abilities_written_for_zone(self, obj) -> frozenset:
+        """The abilities ``obj`` has in its zone off the battlefield.
+
+        Those are what the zone's setup registers: ``card_def.setup_in_hand``
+        (cycling, Adventure, Plot) or ``card_def.setup_in_graveyard``
+        ("Exile this card from your graveyard: ..."). The setup runs once per
+        card on a scratch copy; the result holds each ability's
+        ``_ability_identity``. Any other zone has none.
+        """
+        setup_name = {
+            ZoneType.HAND: 'setup_in_hand',
+            ZoneType.GRAVEYARD: 'setup_in_graveyard',
+        }.get(obj.zone)
+        setup = getattr(obj.card_def, setup_name, None) if setup_name and obj.card_def else None
+        if not callable(setup):
+            return frozenset()
+        key = (id(obj.card_def), obj.zone)
+        if key not in self._zone_abilities:
+            import copy
+            from .types import GameObject, ObjectState
+            scratch_state = GameState()
+            scratch = GameObject(
+                id=new_id(), name=obj.name, owner=obj.owner, controller=obj.controller,
+                zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
+                state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
+            )
+            setup(scratch, scratch_state)
+            self._zone_abilities[key] = frozenset(
+                _ability_identity(ability) for ability in scratch.state.activated_abilities or []
+            )
+        return self._zone_abilities[key]
+
+    def _get_text_abilities(self, obj) -> list[str]:
+        """The activated abilities in the card's rules text that the card has
+        (``mana.text_abilities``), as written."""
+        return [ability.text for ability in text_abilities(obj, self.state)]
 
     def _get_current_loyalty(self, obj) -> int:
         """Get current loyalty for a planeswalker, with a text fallback."""
@@ -2396,10 +3199,11 @@ class PrioritySystem:
         return 0
 
     def _parse_mana_symbols(self, ability_text: str) -> list[str]:
-        """Parse explicit mana symbols from an activated ability line."""
+        """The mana symbols in the first sentence of an ability's effect, so
+        a "Spend this mana only ..." sentence after it adds nothing."""
         if ':' not in ability_text:
             return []
-        add_text = ability_text.split(':', 1)[1]
+        add_text = ability_text.split(':', 1)[1].split('.', 1)[0]
         return re.findall(r'\{([WUBRGC])\}', add_text)
 
     def _resolve_simple_non_target_ability(
@@ -2575,6 +3379,17 @@ class PrioritySystem:
         if not card:
             return []
 
+        # An optional cost is announced by its own cast (CR 601.2b). What pays
+        # a picked one is chosen first, then the targets; nothing is paid
+        # until both are known (CR 601.2h).
+        optional = None
+        if action.ability_id in ("hand:kicker", "hand:additional"):
+            optional = parse_optional_cost(_card_text(card))
+            if optional is None or optional.ability_id != action.ability_id or card.zone != ZoneType.HAND:
+                return []
+            if optional.kind != "kicker" and action.data.get("optional_cost_pick") is None:
+                return self._ask_optional_cost_pick(action, card, optional)
+
         # Phase 5b: cast-time target picker via PendingChoice. If the card
         # declares ``target_requirements`` and the action didn't pre-supply
         # targets (drag-to-target casts and AI ``_select_targets_for_spell``
@@ -2691,9 +3506,8 @@ class PrioritySystem:
 
             paid_cost = chosen.alt_mana_cost or ManaCost.parse(card.characteristics.mana_cost or "")
         elif action.ability_id == "hand:warp" and is_warp_castable_from_hand(card, self.state, action.player_id):
-            # EOE Warp: cast from hand for the warp cost. Mark this card as
-            # having used its warp; mark the in-flight object so the cast
-            # site can register the end-step exile after ETB.
+            # EOE Warp: cast from hand for the warp cost; the cast site marks
+            # the spell so its permanent is exiled at the next end step.
             warp_cost = parse_warp_cost(getattr(getattr(card, "card_def", None), "text", None))
             if warp_cost is None:
                 return []
@@ -2745,37 +3559,29 @@ class PrioritySystem:
         delve_exile_count = self._delve_discount(card, action.player_id, paid_cost)
         paid_cost = self._reduce_generic_cost(paid_cost, delve_exile_count)
 
-        # === Spree cost-per-mode (W12) ===
-        # OTJ Spree: "Choose one or more additional costs" — each chosen mode
-        # adds its own mana cost AND its effect to the spell. We must prompt
-        # the caster BEFORE the standard cost plan is built, then add the
-        # chosen modes' total surcharge to ``extra_mana`` so it gets paid as
-        # part of the cast. The chosen-mode list is stashed on
-        # ``state.turn_data`` so the spell's resolve callable can dispatch
-        # the right effects when it resolves.
+        # === Spree (OTJ) ===
+        # The modes are chosen, then each chosen mode's targets (CR 601.2c),
+        # before any cost is paid; each answer re-enters this method with the
+        # choice on the action (``spree_modes``, ``spree_targets``). The
+        # chosen modes' costs are added to the spell's.
         spree_extra_mana = ManaCost()
         if _spree_is_card(card):
             spree_modes = _spree_get_modes(card)
-            cap_min, cap_max = _spree_get_minmax(card)
-            recorded = _spree_get_chosen(self.state, card.id)
-            if recorded is None:
-                # First pass: open the mode prompt. The choice handler will
-                # record the selection and re-invoke this method for a second
-                # pass; while the prompt is open we return [].
+            picked = action.data.get('spree_modes')
+            if picked is None:
                 if self.state.pending_choice is not None:
                     return []
-                self_action = action  # captured for closure
-                paid_cost_capt = paid_cost  # capture pre-spree base for prompt affordability
+                cap_min, cap_max = _spree_get_minmax(card)
 
                 def _on_spree_chosen(indices: list, _state: GameState) -> list[Event]:
-                    # Re-enter the cast pipeline now that modes are recorded.
-                    return self._handle_cast_spell_sync(self_action)
+                    return self._handle_cast_spell_sync(
+                        dataclasses.replace(action, data={**action.data, 'spree_modes': list(indices)}))
 
                 events = _spree_open_prompt(
                     obj=card,
                     state=self.state,
                     caster=action.player_id,
-                    base_cost=paid_cost_capt,
+                    base_cost=paid_cost,
                     modes=spree_modes,
                     min_modes=cap_min,
                     max_modes=cap_max,
@@ -2783,14 +3589,21 @@ class PrioritySystem:
                 )
                 if events:
                     self._emit_cost_events(events)
-                # If no prompt was opened (no affordable mode), the spell is
-                # uncastable; otherwise the prompt is now pending.
+                # With too few modes to choose no prompt opens, and the cast
+                # changes nothing.
                 return []
-            else:
-                # Second pass: chosen modes are recorded; compute the
-                # combined mode cost and roll into extra_mana.
-                spree_extra_mana = _spree_total_extra_cost(spree_modes, recorded)
+            chosen_targets = dict(action.data.get('spree_targets') or {})
+            for idx in picked:
+                mode = spree_modes[idx]
+                if mode.targets_required > 0 and idx not in chosen_targets:
+                    return self._ask_spree_targets(action, card, idx, mode, chosen_targets)
+            if not action.targets:
+                action = dataclasses.replace(action, targets=[
+                    list(chosen_targets[idx]) for idx in picked if idx in chosen_targets])
+            spree_extra_mana = _spree_total_extra_cost(spree_modes, picked)
         # === end Spree ===
+        # The kicker's mana is paid with the spell's.
+        extra_mana = add_mana_costs(spree_extra_mana, optional.mana) if optional is not None else spree_extra_mana
 
         # Build additional cost plan(s).
         std_plan = self._get_standard_additional_cost_plan(card)
@@ -2824,9 +3637,9 @@ class PrioritySystem:
                 base_mana_cost=ManaCost(),  # free
                 x_value=0,
             )
-            if not self._can_pay_cost_plan(full_plan, free_ctx, extra_mana=spree_extra_mana):
+            if not self._can_pay_cost_plan(full_plan, free_ctx, extra_mana=extra_mana):
                 return []
-        elif not self._can_pay_cost_plan(full_plan, ctx, extra_mana=spree_extra_mana):
+        elif not self._can_pay_cost_plan(full_plan, ctx, extra_mana=extra_mana):
             return []
         # === end Discover cast-for-free ===
 
@@ -2835,7 +3648,7 @@ class PrioritySystem:
             paid_cost=paid_cost,
             printed_cost=printed_cost,
             plan=tuple(full_plan or ()),
-            extra_mana=spree_extra_mana,
+            extra_mana=extra_mana,
             from_graveyard=from_graveyard,
             used_flashback=used_flashback,
             used_harmonize=used_harmonize,
@@ -2844,6 +3657,58 @@ class PrioritySystem:
             exile_on_leave_stack=exile_on_leave_stack,
             delve_exile_count=delve_exile_count,
         )
+
+    def _ask_spree_targets(self, action: PlayerAction, card, idx: int, mode, chosen: dict) -> list[Event]:
+        """Ask the targets of the chosen Spree mode ``idx`` and re-enter the
+        cast with them. With fewer legal targets than the mode takes, the cast
+        changes nothing. A bot seat takes the first legal targets."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        legal = _spree_mode_targets(card, self.state, mode)
+        needed = mode.targets_required
+        if len(legal) < needed:
+            return []
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            picked = self._coerce_selected_ids(selected)[:needed]
+            return self._handle_cast_spell_sync(dataclasses.replace(
+                action, data={**action.data, 'spree_targets': {**chosen, idx: picked}}))
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="target",
+            player_id=action.player_id,
+            prompt=f"{card.name}: {mode.description or mode.name}",
+            options=self._target_options(legal),
+            source_id=card.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=legal[:needed],
+        )
+
+    def _target_options(self, target_ids: list[str]) -> list[dict]:
+        """A target prompt's options: each object by name, each player by
+        name, with the type and life the client's target chips read."""
+        options: list[dict] = []
+        for tid in target_ids:
+            obj = self.state.objects.get(tid)
+            if obj is not None:
+                label = getattr(obj, "name", None) or tid
+                option = {"id": tid, "label": label, "name": label}
+                chs = obj.characteristics
+                if chs.toughness is not None:
+                    option["life"] = (chs.toughness or 0) - int(getattr(obj.state, "damage", 0) or 0)
+                option["type"] = "creature" if CardType.CREATURE in (chs.types or set()) else "permanent"
+            else:
+                player = self.state.players.get(tid)
+                label = getattr(player, "name", None) or f"Player {tid[:8]}"
+                option = {"id": tid, "label": label, "name": label, "type": "player"}
+                if player is not None:
+                    option["life"] = getattr(player, "life", 0)
+            options.append(option)
+        return options
 
     def _emit_cost_events(self, events: list[Event]) -> None:
         """Emit cost-payment events immediately so later cost steps see updated state."""
@@ -2962,6 +3827,7 @@ class PrioritySystem:
                     for_card=card,
                 )
             # === end Discover cast-for-free ===
+            self._pay_optional_cost(action, card)
 
             # BLB Expend tracking: record total mana spent on this cast and
             # fire EXPEND_4/EXPEND_8 threshold events if crossed.
@@ -2980,6 +3846,8 @@ class PrioritySystem:
             # ensures an aborted cast (rare path) leaves the card still flagged.
             if card.zone == ZoneType.EXILE and getattr(card.state, 'adventure_exile', False):
                 card.state.adventure_exile = False
+            # Warp: a card cast from its warp exile has left it.
+            clear_warp_exile(card)
 
             # OTJ Plot: mark the plotted cast as consumed so the card can't
             # be cast for free a second time. ``plotted_turn`` is cleared
@@ -2993,6 +3861,11 @@ class PrioritySystem:
                     and not getattr(card.state, 'plot_cast_used', False)):
                 card.state.plot_cast_used = True
                 card.state.plotted_turn = None
+
+            # Spree: the modes and targets chosen, for the resolve to read.
+            if action.data.get('spree_modes') is not None:
+                _spree_record_modes(self.state, card.id, action.data['spree_modes'])
+                _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
@@ -3068,14 +3941,14 @@ class PrioritySystem:
                 source_id=action.card_id,
             )
 
-            # EOE Warp: mark the in-flight object so end-step exile is
-            # registered after ETB, and mark the card definition as having
-            # used its warp cast (one warp per card per game).
+            # EOE Warp: mark the spell so its permanent is exiled at the next
+            # end step (a spell cast any other way is not, even if an earlier
+            # warped cast of this card was countered).
             extra_events: list[Event] = []
-            if used_warp:
+            if not used_warp:
+                clear_warp_pending(card)
+            else:
                 mark_warp_cast(card)
-                if getattr(card, "card_def", None) is not None:
-                    mark_warp_used(card.card_def)
                 # Schedule the end-step exile interceptor immediately. The
                 # interceptor itself only triggers an exile if the object is
                 # on the battlefield at the next end step, so it's safe to
@@ -3623,6 +4496,8 @@ class PrioritySystem:
             # Phase 4: registered activated abilities (cards/interceptor_helpers.make_activated_ability).
             if action.ability_id.startswith("activated:"):
                 return self._handle_activate_registered_ability_sync(action, source)
+            if action.ability_id.startswith("mana:"):
+                return self._activate_mana_ability_sync(action, source)
 
             # Marvin-style mirror dispatch: ability_id is
             # ``mirror:<source_obj_id>:<source_ability_index>``. The
@@ -3800,6 +4675,9 @@ class PrioritySystem:
                     self.stack.push(item)
                     pushed_stack_item = True
 
+                # Each is activated only as a sorcery, even on a flash card.
+                if not self._sorcery_timing(action.player_id):
+                    return []
                 if kind == "unearth":
                     cost = self._get_unearth_cost(source)
                     if cost is None:
@@ -3993,6 +4871,10 @@ class PrioritySystem:
 
             # Loyalty ability path.
             if action.ability_id.startswith("loyalty:"):
+                from .planeswalker import _iter_loyalty_abilities
+                if any(_iter_loyalty_abilities(source)):
+                    # Its registered loyalty abilities are the ones it has.
+                    return []
                 parts = action.ability_id.split(":")
                 if len(parts) >= 3:
                     try:
@@ -4003,14 +4885,16 @@ class PrioritySystem:
 
                         line_idx = int(parts[1])
                         loyalty_delta = int(parts[2])
-                        lines = self._get_activated_ability_lines(source)
+                        lines = self._get_text_abilities(source)
                         ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
                         effect_text = ability_line.split(":", 1)[1].strip() if ":" in ability_line else ""
 
+                        # The loyalty is counted once: a +N is the COUNTER_ADDED
+                        # its handler applies; a -N cost comes off here and its
+                        # COUNTER_REMOVED is marked paid (MTG-16's mark).
                         current = self._get_current_loyalty(source)
-                        source.state.counters['loyalty'] = current + loyalty_delta
-
-                        if loyalty_delta >= 0:
+                        source.state.counters['loyalty'] = current
+                        if loyalty_delta > 0:
                             events.append(Event(
                                 type=EventType.COUNTER_ADDED,
                                 payload={
@@ -4020,13 +4904,15 @@ class PrioritySystem:
                                 },
                                 source=source.id
                             ))
-                        else:
+                        elif loyalty_delta < 0:
+                            source.state.counters['loyalty'] = current + loyalty_delta
                             events.append(Event(
                                 type=EventType.COUNTER_REMOVED,
                                 payload={
                                     'object_id': source.id,
                                     'counter_type': 'loyalty',
-                                    'amount': abs(loyalty_delta)
+                                    'amount': abs(loyalty_delta),
+                                    'paid_as_cost': True,
                                 },
                                 source=source.id
                             ))
@@ -4041,125 +4927,6 @@ class PrioritySystem:
 
                         # Record turn after successful loyalty activation.
                         self._loyalty_activation_turn[source.id] = current_turn
-                    except ValueError:
-                        pass
-
-            # Basic mana ability path.
-            elif action.ability_id.startswith("mana:"):
-                parts = action.ability_id.split(":")
-                if len(parts) >= 2:
-                    try:
-                        line_idx = int(parts[1])
-                        lines = self._get_activated_ability_lines(source)
-                        ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
-
-                        # Detect "Spend this mana only to ..." spell-cast
-                        # restrictions on this specific ability line. We
-                        # also fall back to the full card text if the line
-                        # doesn't contain the clause directly (some printings
-                        # put the restriction in a separate sentence).
-                        from .mana import parse_spend_restriction
-                        restriction_info = parse_spend_restriction(ability_line)
-                        if restriction_info is None:
-                            full_text = (source.card_def.text if getattr(source, "card_def", None) else "") or ""
-                            # Only apply card-text-level restriction if the
-                            # card has exactly one mana ability — otherwise
-                            # we can't tell which ability it pertains to.
-                            mana_lines = [
-                                ln for ln in lines
-                                if re.search(r'\{T\}\s*:\s*Add\b', ln, re.IGNORECASE)
-                                or re.search(r':\s*Add\b', ln, re.IGNORECASE)
-                            ]
-                            if len(mana_lines) == 1:
-                                restriction_info = parse_spend_restriction(full_text)
-                        restriction_fn = restriction_info[0] if restriction_info else None
-                        restriction_text = restriction_info[1] if restriction_info else ""
-
-                        if '{T}' in ability_line and not source.state.tapped:
-                            events.append(Event(
-                                type=EventType.TAP,
-                                payload={'object_id': source.id},
-                                source=source.id,
-                                controller=action.player_id
-                            ))
-
-                        mana_symbols = self._parse_mana_symbols(ability_line)
-                        symbol_to_type = {
-                            'W': ManaType.WHITE,
-                            'U': ManaType.BLUE,
-                            'B': ManaType.BLACK,
-                            'R': ManaType.RED,
-                            'G': ManaType.GREEN,
-                            'C': ManaType.COLORLESS,
-                        }
-                        produced_any = False
-                        for symbol in mana_symbols:
-                            mana_type = symbol_to_type.get(symbol)
-                            if mana_type and self.mana_system:
-                                self.mana_system.produce_mana(
-                                    action.player_id, mana_type, 1,
-                                    source_id=source.id,
-                                    restriction=restriction_fn,
-                                    restriction_text=restriction_text,
-                                )
-                                payload = {
-                                    'player': action.player_id,
-                                    'color': mana_type.value,
-                                    'amount': 1,
-                                }
-                                if restriction_text:
-                                    payload['restriction'] = restriction_text
-                                events.append(Event(
-                                    type=EventType.MANA_PRODUCED,
-                                    payload=payload,
-                                    source=source.id,
-                                    controller=action.player_id
-                                ))
-                                produced_any = True
-
-                        # Pragmatic fallback for "Add one mana of any color"
-                        # / "Add two mana in any combination of colors":
-                        # the cast UI doesn't yet prompt the player for a
-                        # color, so we produce colorless. This unblocks ~40
-                        # cards across the 12 sets at the cost of perfect
-                        # color flexibility. (Engine gap: PendingChoice
-                        # integration in the mana ability path.)
-                        if not produced_any:
-                            lower_line = ability_line.lower()
-                            any_color_match = re.search(
-                                r'add (\w+) mana (?:of any (?:one )?color|in any combination of colors)',
-                                lower_line,
-                            )
-                            if any_color_match and self.mana_system:
-                                amount_word = any_color_match.group(1)
-                                amount_map = {
-                                    'one': 1, 'a': 1, 'two': 2, 'three': 3,
-                                    'four': 4, 'five': 5, 'six': 6, 'seven': 7,
-                                    'eight': 8,
-                                }
-                                amount = amount_map.get(amount_word, 1)
-                                if amount_word.isdigit():
-                                    amount = int(amount_word)
-                                self.mana_system.produce_mana(
-                                    action.player_id, ManaType.COLORLESS, amount,
-                                    source_id=source.id,
-                                    restriction=restriction_fn,
-                                    restriction_text=restriction_text,
-                                )
-                                payload = {
-                                    'player': action.player_id,
-                                    'color': ManaType.COLORLESS.value,
-                                    'amount': amount,
-                                    'note': 'any-color fallback (colorless)',
-                                }
-                                if restriction_text:
-                                    payload['restriction'] = restriction_text
-                                events.append(Event(
-                                    type=EventType.MANA_PRODUCED,
-                                    payload=payload,
-                                    source=source.id,
-                                    controller=action.player_id,
-                                ))
                     except ValueError:
                         pass
 
@@ -4230,6 +4997,10 @@ class PrioritySystem:
                 return events
             from_zone = f"graveyard_{card.owner}"
             from_zone_type = ZoneType.GRAVEYARD
+        elif self._exiled_land_playable(card, action.player_id):
+            from_zone = "exile"
+            from_zone_type = ZoneType.EXILE
+            card.controller = action.player_id  # the player who plays it controls it
         else:
             return events
 
@@ -4340,7 +5111,7 @@ class PrioritySystem:
 
     async def _check_state_based_actions(self) -> None:
         """Check and process state-based actions."""
-        from .queries import get_toughness, is_creature
+        from .queries import get_toughness, has_ability, is_creature
 
         # Loop until no more SBAs (with safety cap to prevent infinite loops).
         # 500 is generous: even a chained-deaths board state shouldn't need
@@ -4390,8 +5161,9 @@ class PrioritySystem:
                         found_sba = True
                         continue
 
-                    # Lethal damage
-                    if obj.state.damage >= toughness:
+                    # Lethal damage destroys it, unless it is indestructible
+                    # (CR 702.12b); zero toughness above is not destruction.
+                    if obj.state.damage >= toughness and not has_ability(obj, 'indestructible', self.state):
                         event = Event(
                             type=EventType.OBJECT_DESTROYED,
                             payload={'object_id': obj_id, 'reason': 'lethal_damage'},
@@ -4447,70 +5219,3 @@ class PrioritySystem:
         """Emit an event through the game's event pipeline."""
         if self.pipeline:
             self.pipeline.emit(event)
-
-
-class ActionValidator:
-    """
-    Validates that actions are legal before execution.
-    """
-
-    def __init__(self, state: GameState, priority_system: PrioritySystem):
-        self.state = state
-        self.priority_system = priority_system
-
-    def validate(self, action: PlayerAction) -> tuple[bool, str]:
-        """
-        Validate an action.
-
-        Returns (is_valid, error_message).
-        """
-        # Check player has priority
-        if action.player_id != self.priority_system.priority_player:
-            return (False, "You don't have priority")
-
-        # Validate specific action types
-        if action.type == ActionType.CAST_SPELL:
-            return self._validate_cast(action)
-        elif action.type == ActionType.PLAY_LAND:
-            return self._validate_land(action)
-        elif action.type == ActionType.ACTIVATE_ABILITY:
-            return self._validate_ability(action)
-
-        return (True, "")
-
-    def _validate_cast(self, action: PlayerAction) -> tuple[bool, str]:
-        """Validate spell casting."""
-        card = self.state.objects.get(action.card_id)
-        if not card:
-            return (False, "Card not found")
-
-        # Check card is in hand
-        hand_key = f"hand_{action.player_id}"
-        hand = self.state.zones.get(hand_key)
-        if not hand or action.card_id not in hand.objects:
-            return (False, "Card not in hand")
-
-        # Check can cast
-        if not self.priority_system._can_cast(card, action.player_id):
-            return (False, "Cannot cast this spell now")
-
-        return (True, "")
-
-    def _validate_land(self, action: PlayerAction) -> tuple[bool, str]:
-        """Validate land play."""
-        if not self.priority_system._can_play_land(action.player_id):
-            return (False, "Cannot play a land now")
-
-        card = self.state.objects.get(action.card_id)
-        if not card:
-            return (False, "Card not found")
-
-        if CardType.LAND not in card.characteristics.types:
-            return (False, "Not a land card")
-
-        return (True, "")
-
-    def _validate_ability(self, action: PlayerAction) -> tuple[bool, str]:
-        """Validate ability activation."""
-        # Would check ability can be activated
-        return (True, "")

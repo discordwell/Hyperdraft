@@ -31,16 +31,21 @@ from src.cards.interceptor_helpers import (
     other_creatures_you_control, other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype, create_target_choice,
     make_activated_ability, becomes_creature, make_ward,
-    make_activated_ability, becomes_creature, make_cost_reduction,
+    make_cost_reduction,
     make_cycling_setup,
     make_modal_resolve,
     ModeSpec,
     normalize_target,
     make_equipment_setup,
+    # Card helpers shared by the real sets
+    counter_unless_paid,
+    map_token,
+    legal_target_ids,
+    topmost_spell,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
-    target_creature, target_any, target_player, target_spell,
+    target_creature, target_any, target_spell,
     permanent_filter, creature_filter, card_in_graveyard_filter,
 )
 
@@ -2146,88 +2151,22 @@ def pit_of_offerings_setup(obj: GameObject, state: GameState) -> list[Intercepto
 # SPELL RESOLVE FUNCTIONS
 # =============================================================================
 
-def _get_lost_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Get Lost after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    target_types = target.characteristics.types
-    if (CardType.CREATURE not in target_types and
-        CardType.ENCHANTMENT not in target_types and
-        CardType.PLANESWALKER not in target_types):
-        return []
-
-    target_controller = target.controller
-    events = [
-        Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={'object_id': target_id},
-            source=choice.source_id
-        )
-    ]
-    # Create two Map tokens for the controller
-    for _ in range(2):
-        events.append(Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Map Token',
-                'controller': target_controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Map'],
-                'colors': []
-            },
-            source=choice.source_id
-        ))
-    return events
-
-
 def get_lost_resolve(targets: list, state: GameState) -> list[Event]:
-    """Resolve Get Lost: Destroy target creature, enchantment, or planeswalker."""
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Get Lost":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
+    """Destroy target creature, enchantment, or planeswalker. Its controller
+    creates two Map tokens (``map_token``: artifacts with "{1}, {T}, Sacrifice
+    this token: Target creature you control explores. Activate only as a
+    sorcery.").
 
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "get_lost_spell"
-
-    valid_targets = []
-    for obj in state.objects.values():
-        if obj.zone == ZoneType.BATTLEFIELD:
-            target_types = obj.characteristics.types
-            if (CardType.CREATURE in target_types or
-                CardType.ENCHANTMENT in target_types or
-                CardType.PLANESWALKER in target_types):
-                valid_targets.append(obj.id)
-
-    if not valid_targets:
+    The target was chosen as Get Lost was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing, so no Maps
+    are made."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
         return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a creature, enchantment, or planeswalker to destroy",
-        min_targets=1,
-        max_targets=1
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _get_lost_execute
-    return []
+    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target.id}, source=spell.id),
+            map_token(target.controller, spell.id), map_token(target.controller, spell.id)]
 
 
 def _cosmium_blast_execute(choice, selected, state: GameState) -> list[Event]:
@@ -5007,14 +4946,6 @@ hidden_nursery_setup = _make_hidden_land_setup("G")
 hidden_volcano_setup = _make_hidden_land_setup("R")
 
 
-def promising_vein_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{T}: {C}. {1},{T},sac: search basic land tapped."""
-    def effect_fn(event: Event, state: GameState) -> list[Event]:
-        # engine gap: activated land with sacrifice/search cost
-        return []
-    return [make_etb_trigger(obj, effect_fn)]
-
-
 def sunken_citadel_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """ETB tapped, choose color. Mana abilities of chosen color."""
     def effect_fn(event: Event, state: GameState) -> list[Event]:
@@ -5541,14 +5472,11 @@ def _confounding_riddle_mode_dig(state: GameState, caster_id: str, spell_id: str
 
 def _confounding_riddle_mode_counter(state: GameState, caster_id: str, spell_id: str, targets=None) -> list[Event]:
     """Counter target spell unless its controller pays {4}."""
-    if not targets:
+    target = state.objects.get(targets[0].id) if targets and targets[0] is not None else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    tid = targets[0].id
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={'target': tid, 'cost': '{4}'},
-        source=spell_id, controller=caster_id,
-    )]
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell_id,
+                               mana_cost="{4}")
 
 
 CONFOUNDING_RIDDLE = make_instant(
@@ -5935,82 +5863,17 @@ ANOTHER_CHANCE = make_instant(
     text="You may mill two cards. Then return up to two creature cards from your graveyard to your hand. (To mill two cards, put the top two cards of your library into your graveyard.)",
 )
 
-def _bitter_triumph_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Bitter Triumph after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Verify target is still valid (on battlefield and is creature or planeswalker)
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []  # Target no longer valid
-
-    target_types = target.characteristics.types
-    if CardType.CREATURE not in target_types and CardType.PLANESWALKER not in target_types:
-        return []  # Not a valid target type
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def bitter_triumph_resolve(targets: list, state: GameState) -> list[Event]:
-    """
-    Resolve Bitter Triumph: Destroy target creature or planeswalker.
+    """Destroy target creature or planeswalker.
 
-    Note: The additional cost (discard a card or pay 3 life) is handled during casting,
-    not during resolution. This function handles the targeting and destruction.
-    """
-    # Find the spell on the stack to determine who cast it
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Bitter Triumph":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-
-    # Fallback to active player if we can't find the spell
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "bitter_triumph_spell"
-
-    # Find creatures and planeswalkers (valid targets)
-    valid_targets = []
-    for obj in state.objects.values():
-        if obj.zone == ZoneType.BATTLEFIELD:
-            target_types = obj.characteristics.types
-            if CardType.CREATURE in target_types or CardType.PLANESWALKER in target_types:
-                valid_targets.append(obj.id)
-
-    if not valid_targets:
-        # No legal targets, spell fizzles
+    Its additional cost (discard a card or pay 3 life) was paid as it was
+    cast, and so was its target chosen; the target is checked as it resolves
+    (``legal_target_ids``), and with none legal it does nothing."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    if spell is None or not ids:
         return []
-
-    # Create target choice for the player
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a creature or planeswalker to destroy",
-        min_targets=1,
-        max_targets=1
-    )
-
-    # Set up callback for when target is selected
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _bitter_triumph_execute
-
-    # Return empty events to pause resolution until choice is submitted
-    return []
+    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': ids[0]}, source=spell.id)]
 
 
 BITTER_TRIUMPH = make_instant(
@@ -6985,11 +6848,6 @@ def _glimpse_the_core_mode_return(state: GameState, caster_id: str, spell_id: st
     )]
 
 
-# Custom filter: a Cave card in YOUR graveyard.
-def _cave_in_your_graveyard(_obj: GameObject, _state: GameState) -> bool:
-    return True  # subtype + zone already enforced by the requirement below
-
-
 GLIMPSE_THE_CORE = make_sorcery(
     name="Glimpse the Core",
     mana_cost="{1}{G}",
@@ -7907,6 +7765,22 @@ PIT_OF_OFFERINGS = make_land(
     setup_interceptors=pit_of_offerings_setup
 )
 
+def promising_vein_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """{1}, {T}, Sacrifice this land: a basic land onto the battlefield tapped, then shuffle."""
+    from src.cards.interceptor_helpers import open_library_search, basic_land_filter
+
+    def fetch(o: GameObject, st: GameState, targets) -> list[Event]:
+        return open_library_search(
+            st, o.controller, o.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1, prompt="Search your library for a basic land card.")
+
+    make_activated_ability(
+        obj, cost="{1}, {T}, Sacrifice this land", effect_fn=fetch,
+        description="{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+    )
+    return []
+
+
 PROMISING_VEIN = make_land(
     name="Promising Vein",
     text="{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
@@ -8291,5 +8165,3 @@ LOST_CAVERNS_IXALAN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(LOST_CAVERNS_IXALAN_CARDS)} Lost_Caverns_of_Ixalan cards")

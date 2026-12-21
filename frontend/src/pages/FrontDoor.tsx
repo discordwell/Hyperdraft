@@ -74,7 +74,7 @@ function DraftLink({ last }: { last: boolean }) {
           </div>
         )}
         <h2>Traditional deckbuilders</h2>
-        <p className="door-line">Pick a deck and play a card game against a bot.</p>
+        <p className="door-line" data-testid="door-pitch">Pick a deck and play a card game against a bot. Every game has a Rules button.</p>
         <div className="door-foot">
           <span>Draft · {LAB_ENGINES.length} games</span>
           <span className="door-cta">Choose game →</span>

@@ -3,14 +3,16 @@ Test Ward Mechanic
 
 Tests for the Ward static ability and its underlying TARGET_CHOSEN event:
 - TARGET_CHOSEN fires when a spell's targets are committed to a stack item.
-- Ward fires on opponent's targeted spell (counters it).
+- Ward fires on opponent's targeted spell: its controller pays the ward cost,
+  or the spell is countered (counter_unless_paid). With no mana open it is
+  countered; with the mana and a pay answer it is not and the mana is spent;
+  with a decline it is countered.
 - Ward does NOT fire on owner's own spell.
 - Ward fires once per opponent-targeted spell (multiple in one turn).
 - Ward via Equipment is granted to the equipped creature, not the equipment.
 
-Note: per ward_replacement v1, Ward emits COUNTER_SPELL_UNLESS_PAY which the
-existing system interceptor in game.py treats as an unconditional counter (no
-cost-payment prompt yet). Tests assert the spell is countered.
+In these tests the opponent has no lands unless a test gives it some, so an
+unpaid ward counters the spell.
 """
 
 import os
@@ -273,11 +275,11 @@ def test_make_ward_does_not_fire_self_targeting():
         controller=p1.id,
     ))
 
-    # No COUNTER_SPELL_UNLESS_PAY should have been generated (no stack item to
-    # pop, but more importantly, the Ward filter should reject the event).
+    # No COUNTER_SPELL should have been generated (no stack item to pop, but
+    # more importantly, the Ward filter should reject the event).
     counter_events = [
         e for e in game.state.event_log
-        if e.type == EventType.COUNTER_SPELL_UNLESS_PAY
+        if e.type == EventType.COUNTER_SPELL
     ]
     assert not counter_events, (
         f"Expected ward to NOT fire, got {len(counter_events)} counter events"
@@ -307,16 +309,66 @@ def test_make_ward_fires_each_opponent_spell():
         counter_count += 1
 
     assert counter_count == 3
-    # Verify three COUNTER_SPELL_UNLESS_PAY events were emitted.
+    # Verify three ward COUNTER_SPELL events were emitted (none paid: no mana).
     counters = [
         e for e in game.state.event_log
-        if e.type == EventType.COUNTER_SPELL_UNLESS_PAY
+        if e.type == EventType.COUNTER_SPELL
         and e.payload.get('reason') == 'ward'
     ]
     assert len(counters) == 3, (
-        f"Expected 3 ward COUNTER_SPELL_UNLESS_PAY events, got {len(counters)}"
+        f"Expected 3 ward COUNTER_SPELL events, got {len(counters)}"
     )
     print(f"  three opponent spells -> three ward counters")
+
+
+def _lands(game, owner, n, name="Mountain"):
+    """``n`` untapped basic lands for ``owner``, on the battlefield."""
+    from src.cards import ALL_CARDS
+    card_def = ALL_CARDS[name]
+    return [game.create_object(name=name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
+                               characteristics=card_def.characteristics, card_def=card_def)
+            for _ in range(n)]
+
+
+def _answer_ward(game, payer, answer):
+    """Answer the pending ward payment for ``payer`` ("pay" or "decline")."""
+    choice = game.state.pending_choice
+    assert choice is not None and choice.player == payer.id, "the ward cost was not asked"
+    assert [o["id"] for o in choice.options] == ["pay", "decline"]
+    ok, error, _ = game.submit_choice(choice.id, payer.id, [answer])
+    assert ok, error
+
+
+def test_make_ward_spends_the_paid_mana_and_lets_the_spell_resolve():
+    """With the mana open, the opponent is asked; paid, the mana is spent and
+    the spell stays on the stack."""
+    game, p1, p2 = create_test_game()
+
+    def setup_fn(obj, state):
+        return [make_ward(obj, mana_cost="{2}")]
+    warded = make_creature_obj(game, p1, "Paid Beast", 3, 3, setup_fn=setup_fn)
+    lands = _lands(game, p2, 2)
+
+    item, spell_obj = push_targeted_spell(game, p2, warded.id, name="Opp Bolt")
+    _answer_ward(game, p2, "pay")
+    assert spell_obj.zone == ZoneType.STACK and game.stack.size() == 1
+    assert all(land.state.tapped for land in lands)
+
+
+def test_make_ward_counters_a_declined_spell():
+    """With the mana open, a declined ward payment counters the spell and
+    spends nothing."""
+    game, p1, p2 = create_test_game()
+
+    def setup_fn(obj, state):
+        return [make_ward(obj, mana_cost="{2}")]
+    warded = make_creature_obj(game, p1, "Declined Beast", 3, 3, setup_fn=setup_fn)
+    lands = _lands(game, p2, 2)
+
+    item, spell_obj = push_targeted_spell(game, p2, warded.id, name="Opp Bolt")
+    _answer_ward(game, p2, "decline")
+    assert spell_obj.zone != ZoneType.STACK and game.stack.size() == 0
+    assert not any(land.state.tapped for land in lands)
 
 
 # =============================================================================
@@ -681,12 +733,13 @@ def test_ward_resolves_before_spell_via_drain():
     )
     assert top.source_id == warded.id
 
-    # Resolve the top item — Ward fires, emits COUNTER_SPELL_UNLESS_PAY.
+    # Resolve the top item — Ward fires; the opponent cannot pay (no mana),
+    # so it emits COUNTER_SPELL.
     events = game.stack.resolve_top()
     assert events, "Ward resolution should produce events"
-    counter_events = [e for e in events if e.type == EventType.COUNTER_SPELL_UNLESS_PAY]
+    counter_events = [e for e in events if e.type == EventType.COUNTER_SPELL]
     assert len(counter_events) == 1, (
-        f"Expected 1 COUNTER_SPELL_UNLESS_PAY event from Ward, got "
+        f"Expected 1 COUNTER_SPELL event from Ward, got "
         f"{len(counter_events)}"
     )
     # Now emit those events through the pipeline so the system counterspell
@@ -782,8 +835,8 @@ def test_ward_multiple_targets_apnap_ordering():
         game.emit(ev)
     # The spell was countered by the first Ward firing — once that's done,
     # the second Ward trigger remains on the stack but its target spell is
-    # gone from the stack. We resolve it; the COUNTER_SPELL_UNLESS_PAY for
-    # an already-gone spell is a no-op (system glue finds no matching item).
+    # gone from the stack. We resolve it; the COUNTER_SPELL for an
+    # already-gone spell is a no-op (system glue finds no matching item).
     if not game.stack.is_empty():
         events2 = game.stack.resolve_top()
         for ev in events2:
@@ -824,7 +877,7 @@ def test_ward_marker_event_emitted_when_queued():
 
 def test_ward_handler_fallback_when_flag_disabled():
     """If a caller flips is_triggered_ability=False (e.g. legacy tests),
-    the handler still emits COUNTER_SPELL_UNLESS_PAY directly. This is the
+    the handler still counters the unpaid spell directly. This is the
     fallback path through Interceptor.handler."""
     print("\n=== Test: Ward handler-fallback path ===")
     from src.engine.types import InterceptorAction
@@ -872,10 +925,10 @@ def test_ward_does_not_fire_when_target_was_hexproof_and_skipped():
     warded.characteristics.abilities.append({'keyword': 'hexproof'})
 
     # Sanity: targeting system would reject this — we mirror that by NOT
-    # emitting TARGET_CHOSEN.  Confirm: no COUNTER_SPELL_UNLESS_PAY in log.
+    # emitting TARGET_CHOSEN.  Confirm: no COUNTER_SPELL in log.
     counter_events = [
         e for e in game.state.event_log
-        if e.type == EventType.COUNTER_SPELL_UNLESS_PAY
+        if e.type == EventType.COUNTER_SPELL
     ]
     assert not counter_events, (
         f"Ward should not fire when no TARGET_CHOSEN was ever emitted; "
@@ -951,23 +1004,23 @@ def test_ward_resolves_on_still_legal_target_when_other_gains_hexproof():
 
     # Now grant hexproof to A AFTER TARGET_CHOSEN — but BEFORE Ward resolves.
     # Ward triggered (TARGET_CHOSEN already fired); whether the trigger
-    # *resolves* or fizzles is a separate rules question. v1: Ward emits
-    # COUNTER_SPELL_UNLESS_PAY for the spell regardless — the spell-side
-    # legality re-check happens elsewhere.
+    # *resolves* or fizzles is a separate rules question. Ward counters the
+    # unpaid spell regardless — the spell-side legality re-check happens
+    # elsewhere.
     a.characteristics.abilities.append({'keyword': 'hexproof'})
 
-    # Drain. Both Ward triggers should resolve and emit
-    # COUNTER_SPELL_UNLESS_PAY events. The first one fires the system
-    # counter glue, removing the spell from the stack.
+    # Drain. Both Ward triggers should resolve; the opponent cannot pay, so
+    # each emits COUNTER_SPELL. The first one fires the system counter glue,
+    # removing the spell from the stack.
     pushed = process_pending_triggers(game.state, game.stack)
     assert pushed == 2
 
     # Resolve the top Ward trigger.
     events1 = game.stack.resolve_top()
     assert events1, "Ward resolution should produce events"
-    counter_events = [e for e in events1 if e.type == EventType.COUNTER_SPELL_UNLESS_PAY]
+    counter_events = [e for e in events1 if e.type == EventType.COUNTER_SPELL]
     assert len(counter_events) == 1, (
-        f"first Ward should emit 1 COUNTER_SPELL_UNLESS_PAY; got {len(counter_events)}"
+        f"first Ward should emit 1 COUNTER_SPELL; got {len(counter_events)}"
     )
     for ev in events1:
         game.emit(ev)
@@ -1054,6 +1107,8 @@ if __name__ == "__main__":
         test_make_ward_does_not_fire_on_own_spell,
         test_make_ward_does_not_fire_self_targeting,
         test_make_ward_fires_each_opponent_spell,
+        test_make_ward_spends_the_paid_mana_and_lets_the_spell_resolve,
+        test_make_ward_counters_a_declined_spell,
         test_equipment_grants_ward_to_equipped,
         test_equipment_ward_does_not_protect_self,
         test_aura_grants_ward_to_enchanted,

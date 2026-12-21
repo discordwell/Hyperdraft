@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -22,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+import re
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -66,6 +68,8 @@ from src.cards.interceptor_helpers import (
     grant_death_trigger,
     # Replacement effects (general "if X would happen, Y instead")
     make_replacement_effect,
+    # Card helpers shared by the real sets
+    topmost_spell,
 )
 
 from src.engine.spell_resolve import (
@@ -103,21 +107,9 @@ from src.engine.targeting import (
 # =============================================================================
 
 
-def _resolving_spell_obj(state: GameState) -> Optional[GameObject]:
-    """Return the topmost spell on the stack — the resolving spell."""
-    stack_zone = state.zones.get('stack') if state and state.zones else None
-    if stack_zone is None:
-        return None
-    for obj_id in reversed(list(stack_zone.objects or [])):
-        obj = state.objects.get(obj_id)
-        if obj is not None:
-            return obj
-    return None
-
-
 def _spell_caster_id(state: GameState) -> Optional[str]:
     """Return the controller of the resolving spell (best-effort)."""
-    obj = _resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
@@ -125,7 +117,7 @@ def _spell_caster_id(state: GameState) -> Optional[str]:
 
 def _spell_x_value(state: GameState) -> int:
     """Return the X value chosen for the resolving spell, or 0."""
-    obj = _resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is None:
         return 0
     x = getattr(obj, 'x_value', None)
@@ -177,19 +169,11 @@ def _first_target_id(targets, state: GameState) -> Optional[str]:
     return t.id if t is not None else None
 
 
-def _first_target_obj(targets, state: GameState) -> Optional[GameObject]:
-    """Pull the first chosen target object (returns None if it's a player)."""
-    tid = _first_target_id(targets, state)
-    if tid is None:
-        return None
-    return state.objects.get(tid)
-
-
 def _resolve_damage_to_targets(amount: int):
     """Deal ``amount`` damage to each chosen target (creature/PW/player)."""
     def _resolve(targets, state: GameState) -> list[Event]:
         from src.engine.spell_resolve import _flatten_targets  # type: ignore
-        spell = _resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -212,7 +196,7 @@ def _resolve_destroy_targets():
     """Destroy each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
         from src.engine.spell_resolve import _flatten_targets  # type: ignore
-        spell = _resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -231,7 +215,7 @@ def _resolve_exile_targets():
     """Exile each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
         from src.engine.spell_resolve import _flatten_targets  # type: ignore
-        spell = _resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -260,7 +244,7 @@ def _resolve_counter_targeted_spell():
     """Counter each chosen spell target (move from stack to GY)."""
     def _resolve(targets, state: GameState) -> list[Event]:
         from src.engine.spell_resolve import _flatten_targets  # type: ignore
-        spell = _resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -288,7 +272,7 @@ def _resolve_bounce_targets():
     """Return each chosen permanent target to its owner's hand."""
     def _resolve(targets, state: GameState) -> list[Event]:
         from src.engine.spell_resolve import _flatten_targets  # type: ignore
-        spell = _resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -482,7 +466,7 @@ def primal_might_resolve(targets, state: GameState) -> list[Event]:
     """Primal Might: target creature you control gets +X/+X EOT, then fights
     up to one creature you don't control. Fight-clause is an engine gap;
     we wire just the +X/+X pump."""
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     caster_id = spell.controller if spell else state.active_player
     spell_id = spell.id if spell else "primal_might_spell"
     x_value = _spell_x_value(state)
@@ -768,7 +752,7 @@ def circuitous_route_resolve(targets, state: GameState) -> list[Event]:
     caster = _spell_caster_id(state)
     if not caster:
         return []
-    spell_obj = _resolving_spell_obj(state)
+    spell_obj = topmost_spell(state)
     source_id = spell_obj.id if spell_obj else ''
 
     def _filter(card_obj, st) -> bool:
@@ -1773,9 +1757,7 @@ def empyrean_eagle_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             return False
         if target.zone != ZoneType.BATTLEFIELD:
             return False
-        # Check for flying keyword
-        keywords = getattr(target.characteristics, 'keywords', []) or []
-        return 'flying' in keywords or 'Flying' in keywords
+        return has_ability(target, 'flying', state)
 
     return make_static_pt_boost(obj, 1, 1, has_flying)
 
@@ -3056,15 +3038,6 @@ def kalastria_highborn_setup(obj: GameObject, state: GameState) -> list[Intercep
     )]
 
 
-# --- GOBLIN CHIEFTAIN ---
-# Other Goblins you control get +1/+1.
-def goblin_chieftain_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return make_static_pt_boost(
-        obj, 1, 1,
-        other_creatures_with_subtype(obj, "Goblin")
-    )
-
-
 # --- LATHLISS, DRAGON QUEEN ---
 # Whenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.
 def lathliss_dragon_queen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3648,37 +3621,6 @@ def primeval_bounty_setup(obj: GameObject, state: GameState) -> list[Interceptor
 # =============================================================================
 
 
-def _negate_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Negate after target selection - counter the spell."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # The target_id is the source_id of a StackItem
-    # We need to find the card on the stack and move it to graveyard
-    stack_zone = state.zones.get('stack')
-    if not stack_zone:
-        return []
-
-    # Find the card being countered
-    target_card = state.objects.get(target_id)
-    if not target_card or target_card.zone != ZoneType.STACK:
-        return []  # Target no longer valid
-
-    # Counter the spell by moving it to graveyard
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'stack',
-            'to_zone': f'graveyard_{target_card.owner}',
-            'to_zone_type': ZoneType.GRAVEYARD,
-            'reason': 'countered'
-        },
-        source=choice.source_id
-    )]
-
-
 def negate_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Negate: counter the chosen noncreature spell (Phase 5b).
 
@@ -3687,72 +3629,14 @@ def negate_resolve(targets: list, state: GameState) -> list[Event]:
     return _resolve_counter_targeted_spell()(targets, state)
 
 
-def _shock_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Shock after target selection - deal 2 damage."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Check if target is a player or permanent
-    if target_id in state.players:
-        # Target is a player
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 2, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-    else:
-        # Target is a permanent (creature or planeswalker)
-        target = state.objects.get(target_id)
-        if not target or target.zone != ZoneType.BATTLEFIELD:
-            return []  # Target no longer valid
-
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 2, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-
-
 def shock_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Shock: 2 damage to the chosen target (Phase 5b)."""
     return _resolve_damage_to_targets(2)(targets, state)
 
 
-def _burst_lightning_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Burst Lightning after target selection - deal 2 or 4 damage based on kicker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Check if the spell was kicked (stored in callback_data)
-    was_kicked = choice.callback_data.get('kicked', False)
-    damage_amount = 4 if was_kicked else 2
-
-    # Check if target is a player or permanent
-    if target_id in state.players:
-        # Target is a player
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': damage_amount, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-    else:
-        # Target is a permanent (creature or planeswalker)
-        target = state.objects.get(target_id)
-        if not target or target.zone != ZoneType.BATTLEFIELD:
-            return []  # Target no longer valid
-
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': damage_amount, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-
-
 def burst_lightning_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Burst Lightning: 2 damage (4 if kicked) to chosen target."""
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     was_kicked = bool(getattr(spell.state, 'kicked', False)) if spell and spell.state else False
     amount = 4 if was_kicked else 2
     return _resolve_damage_to_targets(amount)(targets, state)
@@ -3794,29 +3678,6 @@ def cancel_resolve(targets: list, state: GameState) -> list[Event]:
 # ESSENCE SCATTER - Counter target creature spell
 # =============================================================================
 
-def _essence_scatter_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Essence Scatter after target selection - counter a creature spell."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target_card = state.objects.get(target_id)
-    if not target_card or target_card.zone != ZoneType.STACK:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'stack',
-            'to_zone': f'graveyard_{target_card.owner}',
-            'to_zone_type': ZoneType.GRAVEYARD,
-            'reason': 'countered'
-        },
-        source=choice.source_id
-    )]
-
-
 def essence_scatter_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Essence Scatter: counter the chosen creature spell (Phase 5b)."""
     return _resolve_counter_targeted_spell()(targets, state)
@@ -3836,30 +3697,6 @@ def _noncreature_spell_filter(obj: GameObject, state: GameState) -> bool:
 # UNSUMMON - Return target creature to its owner's hand
 # =============================================================================
 
-def _unsummon_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Unsummon - bounce a creature."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': f'battlefield_{target.controller}',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone': f'hand_{target.owner}',
-            'to_zone_type': ZoneType.HAND,
-            'reason': 'bounced'
-        },
-        source=choice.source_id
-    )]
-
-
 def unsummon_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Unsummon: bounce the chosen creature (Phase 5b)."""
     return _resolve_bounce_targets()(targets, state)
@@ -3868,23 +3705,6 @@ def unsummon_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # HEROS DOWNFALL - Destroy target creature or planeswalker
 # =============================================================================
-
-def _heros_downfall_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Hero's Downfall - destroy a creature or planeswalker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
 
 def heros_downfall_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Hero's Downfall: destroy the chosen creature/PW (Phase 5b)."""
@@ -3898,14 +3718,13 @@ def heros_downfall_resolve(targets: list, state: GameState) -> list[Event]:
 def undying_malice_resolve(targets: list, state: GameState) -> list[Event]:
     """Until EOT, chosen creature gains a death trigger returning it tapped
     with a +1/+1 counter (Phase 5b)."""
-    from src.cards.interceptor_helpers import grant_death_trigger
     tid = _first_target_id(targets, state)
     if tid is None:
         return []
     target = state.objects.get(tid)
     if target is None:
         return []
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     spell_obj = spell if spell is not None else target
     spell_id = spell.id if spell else "undying_malice_spell"
 
@@ -3939,14 +3758,13 @@ def undying_malice_resolve(targets: list, state: GameState) -> list[Event]:
 def fake_your_own_death_resolve(targets: list, state: GameState) -> list[Event]:
     """Until EOT, chosen creature gets +2/+0 and gains a death trigger
     returning it tapped under owner's control + Treasure (Phase 5b)."""
-    from src.cards.interceptor_helpers import grant_death_trigger
     tid = _first_target_id(targets, state)
     if tid is None:
         return []
     target = state.objects.get(tid)
     if target is None:
         return []
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     spell_obj = spell if spell is not None else target
     spell_id = spell.id if spell else "fake_your_own_death_spell"
     caster_id = _spell_caster_id(state)
@@ -3996,23 +3814,6 @@ def fake_your_own_death_resolve(targets: list, state: GameState) -> list[Event]:
 # MURDER - Destroy target creature (Black instant)
 # =============================================================================
 
-def _murder_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Murder - destroy a creature."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def murder_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Murder: destroy the chosen creature (Phase 5b).
 
@@ -4026,81 +3827,14 @@ def murder_resolve(targets: list, state: GameState) -> list[Event]:
 # DISENCHANT - Destroy target artifact or enchantment
 # =============================================================================
 
-def _disenchant_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Disenchant - destroy an artifact or enchantment."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def disenchant_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Disenchant: destroy the chosen artifact/enchantment (Phase 5b)."""
     return _resolve_destroy_targets()(targets, state)
 
 
 # =============================================================================
-# NATURALIZE - Destroy target artifact or enchantment (green version)
-# =============================================================================
-
-def _naturalize_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Naturalize - destroy an artifact or enchantment."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
-def naturalize_resolve(targets: list, state: GameState) -> list[Event]:
-    """Resolve Naturalize: destroy the chosen artifact/enchantment (Phase 5b)."""
-    return _resolve_destroy_targets()(targets, state)
-
-
-# =============================================================================
 # LIGHTNING BOLT - Deal 3 damage to any target
 # =============================================================================
-
-def _lightning_bolt_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Lightning Bolt - deal 3 damage."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    if target_id in state.players:
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-    else:
-        target = state.objects.get(target_id)
-        if not target or target.zone != ZoneType.BATTLEFIELD:
-            return []
-
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-
 
 def lightning_bolt_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Lightning Bolt: 3 damage to chosen target (Phase 5b).
@@ -4115,31 +3849,13 @@ def lightning_bolt_resolve(targets: list, state: GameState) -> list[Event]:
 # SCORCHING DRAGONFIRE - Deal 3 damage to creature/planeswalker, exile if dies
 # =============================================================================
 
-def _scorching_dragonfire_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Scorching Dragonfire - deal 3 damage to creature/pw."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    # Note: The "exile instead" effect would need additional interceptor logic
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False, 'exile_on_death': True},
-        source=choice.source_id
-    )]
-
-
 def scorching_dragonfire_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Scorching Dragonfire: 3 damage to chosen creature/PW (Phase 5b).
 
     The ``exile_on_death`` rider is preserved in the damage event payload.
     """
     from src.engine.spell_resolve import _flatten_targets  # type: ignore
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -4204,7 +3920,7 @@ def stroke_of_midnight_resolve(targets: list, state: GameState) -> list[Event]:
     target = state.objects.get(tid)
     if target is None or target.zone != ZoneType.BATTLEFIELD:
         return []
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     return [
         Event(
@@ -4238,30 +3954,6 @@ def _nonland_permanent_filter(obj: GameObject, state: GameState) -> bool:
 # ANGELIC EDICT - Exile target creature or enchantment
 # =============================================================================
 
-def _angelic_edict_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Angelic Edict - exile a creature or enchantment."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': f'battlefield_{target.controller}',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone': 'exile',
-            'to_zone_type': ZoneType.EXILE,
-            'reason': 'exiled'
-        },
-        source=choice.source_id
-    )]
-
-
 def angelic_edict_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Angelic Edict: exile the chosen creature/enchantment (Phase 5b)."""
     return _resolve_exile_targets()(targets, state)
@@ -4270,28 +3962,6 @@ def angelic_edict_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # GIANT GROWTH - Target creature gets +3/+3 until end of turn
 # =============================================================================
-
-def _giant_growth_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Giant Growth - give +3/+3."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.PT_MODIFIER,
-        payload={
-            'object_id': target_id,
-            'power_mod': 3,
-            'toughness_mod': 3,
-            'duration': 'end_of_turn'
-        },
-        source=choice.source_id
-    )]
-
 
 def giant_growth_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Giant Growth: +3/+3 to chosen creature until end of turn (Phase 5b)."""
@@ -4302,37 +3972,6 @@ def giant_growth_resolve(targets: list, state: GameState) -> list[Event]:
 # BAKE INTO A PIE - Destroy target creature, create Food token
 # =============================================================================
 
-def _bake_into_a_pie_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Bake into a Pie - destroy creature and create Food."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={'object_id': target_id},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Food Token',
-                'controller': choice.player,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Food'],
-                'colors': [],
-                'token': True
-            },
-            source=choice.source_id
-        )
-    ]
-
-
 def bake_into_a_pie_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Bake into a Pie: destroy chosen creature, create Food (Phase 5b)."""
     tid = _first_target_id(targets, state)
@@ -4341,7 +3980,7 @@ def bake_into_a_pie_resolve(targets: list, state: GameState) -> list[Event]:
     target = state.objects.get(tid)
     if target is None or target.zone != ZoneType.BATTLEFIELD:
         return []
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _spell_caster_id(state)
     return [
@@ -4368,30 +4007,6 @@ def bake_into_a_pie_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # DEADLY RIPOSTE - 3 damage to target tapped creature, gain 2 life
 # =============================================================================
-
-def _deadly_riposte_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Deadly Riposte - deal 3 damage and gain 2 life."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': choice.player, 'amount': 2},
-            source=choice.source_id
-        )
-    ]
-
 
 def deadly_riposte_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Deadly Riposte: 3 damage to chosen tapped creature, caster gains 2 life (Phase 5b)."""
@@ -4479,44 +4094,10 @@ def _deadly_plot_mode_reanimate(state, caster_id, spell_id, targets=None):
 # INTO THE ROIL - Bounce nonland permanent, draw if kicked
 # =============================================================================
 
-def _into_the_roil_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Into the Roil - bounce a nonland permanent."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    events = [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': f'battlefield_{target.controller}',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone': f'hand_{target.owner}',
-            'to_zone_type': ZoneType.HAND,
-            'reason': 'bounced'
-        },
-        source=choice.source_id
-    )]
-
-    # If kicked, draw a card
-    if choice.callback_data.get('kicked', False):
-        events.append(Event(
-            type=EventType.DRAW,
-            payload={'player': choice.player, 'amount': 1},
-            source=choice.source_id
-        ))
-
-    return events
-
-
 def into_the_roil_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Into the Roil: bounce chosen nonland permanent; draw if kicked (Phase 5b)."""
     events = _resolve_bounce_targets()(targets, state)
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     was_kicked = bool(getattr(spell.state, 'kicked', False)) if spell and spell.state else False
     if was_kicked:
         events.extend(_resolve_caster_draw(1)(targets, state))
@@ -4526,35 +4107,6 @@ def into_the_roil_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # MOMENT OF TRIUMPH - +2/+2 and gain 2 life
 # =============================================================================
-
-def _moment_of_triumph_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Moment of Triumph - +2/+2 and gain 2 life."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.PT_MODIFIER,
-            payload={
-                'object_id': target_id,
-                'power_mod': 2,
-                'toughness_mod': 2,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': choice.player, 'amount': 2},
-            source=choice.source_id
-        )
-    ]
-
 
 def moment_of_triumph_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Moment of Triumph: +2/+2 to chosen creature; caster gains 2 life (Phase 5b)."""
@@ -4568,39 +4120,6 @@ def moment_of_triumph_resolve(targets: list, state: GameState) -> list[Event]:
 # DIVE DOWN - +0/+3 and hexproof until end of turn
 # =============================================================================
 
-def _dive_down_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Dive Down - +0/+3 and hexproof."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.PT_MODIFIER,
-            payload={
-                'object_id': target_id,
-                'power_mod': 0,
-                'toughness_mod': 3,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.KEYWORD_GRANT,
-            payload={
-                'object_id': target_id,
-                'keyword': 'hexproof',
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        )
-    ]
-
-
 def dive_down_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Dive Down: +0/+3 + hexproof to chosen creature you control (Phase 5b)."""
     return resolve_chain(
@@ -4612,35 +4131,6 @@ def dive_down_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # FLEETING DISTRACTION - -1/-0 and draw a card
 # =============================================================================
-
-def _fleeting_distraction_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Fleeting Distraction - -1/-0 and draw."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.PT_MODIFIER,
-            payload={
-                'object_id': target_id,
-                'power_mod': -1,
-                'toughness_mod': 0,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.DRAW,
-            payload={'player': choice.player, 'amount': 1},
-            source=choice.source_id
-        )
-    ]
-
 
 def fleeting_distraction_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Fleeting Distraction: -1/-0 to chosen creature; caster draws (Phase 5b)."""
@@ -4654,46 +4144,6 @@ def fleeting_distraction_resolve(targets: list, state: GameState) -> list[Event]
 # AN OFFER YOU CAN'T REFUSE - Counter noncreature spell, give treasures
 # =============================================================================
 
-def _an_offer_you_cant_refuse_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute An Offer You Can't Refuse - counter spell and give treasures."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target_card = state.objects.get(target_id)
-    if not target_card or target_card.zone != ZoneType.STACK:
-        return []
-
-    events = [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'stack',
-            'to_zone': f'graveyard_{target_card.owner}',
-            'to_zone_type': ZoneType.GRAVEYARD,
-            'reason': 'countered'
-        },
-        source=choice.source_id
-    )]
-
-    # Create two treasures for the spell's controller
-    for _ in range(2):
-        events.append(Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Treasure Token',
-                'controller': target_card.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Treasure'],
-                'colors': [],
-                'token': True
-            },
-            source=choice.source_id
-        ))
-
-    return events
-
-
 def an_offer_you_cant_refuse_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve An Offer You Can't Refuse: counter chosen noncreature spell;
     its controller gets two Treasures (Phase 5b)."""
@@ -4703,7 +4153,7 @@ def an_offer_you_cant_refuse_resolve(targets: list, state: GameState) -> list[Ev
     target_card = state.objects.get(tid)
     if target_card is None or target_card.zone != ZoneType.STACK:
         return []
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = [Event(
         type=EventType.ZONE_CHANGE,
@@ -4736,29 +4186,6 @@ def an_offer_you_cant_refuse_resolve(targets: list, state: GameState) -> list[Ev
 # FLASHFREEZE - Counter target red or green spell
 # =============================================================================
 
-def _flashfreeze_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Flashfreeze - counter a red or green spell."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target_card = state.objects.get(target_id)
-    if not target_card or target_card.zone != ZoneType.STACK:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'stack',
-            'to_zone': f'graveyard_{target_card.owner}',
-            'to_zone_type': ZoneType.GRAVEYARD,
-            'reason': 'countered'
-        },
-        source=choice.source_id
-    )]
-
-
 def flashfreeze_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Flashfreeze: counter the chosen red/green spell (Phase 5b)."""
     return _resolve_counter_targeted_spell()(targets, state)
@@ -4773,46 +4200,6 @@ def _red_or_green_spell_filter(obj: GameObject, state: GameState) -> bool:
 # =============================================================================
 # TRIBUTE TO HUNGER - Opponent sacrifices creature, you gain life
 # =============================================================================
-
-def _tribute_to_hunger_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Tribute to Hunger - force sacrifice and gain life."""
-    target_player_id = selected[0] if selected else None
-    if not target_player_id:
-        return []
-
-    # Find creatures the opponent controls
-    opponent_creatures = []
-    for obj in state.objects.values():
-        if obj.zone == ZoneType.BATTLEFIELD and obj.controller == target_player_id:
-            if CardType.CREATURE in obj.characteristics.types:
-                opponent_creatures.append(obj.id)
-
-    if not opponent_creatures:
-        return []
-
-    # Create sacrifice choice for opponent
-    # Note: Tribute to Hunger has opponent choose, so need different handling
-    # For simplicity, sacrifice the first creature and gain its toughness
-    target_creature_id = opponent_creatures[0]
-    target_creature = state.objects.get(target_creature_id)
-    if not target_creature:
-        return []
-
-    toughness = target_creature.characteristics.toughness or 0
-
-    return [
-        Event(
-            type=EventType.SACRIFICE,
-            payload={'object_id': target_creature_id, 'player': target_player_id},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': choice.player, 'amount': toughness},
-            source=choice.source_id
-        )
-    ]
-
 
 def tribute_to_hunger_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Tribute to Hunger (Phase 5b): chosen opponent sacrifices a creature; caster gains life.
@@ -4837,7 +4224,7 @@ def tribute_to_hunger_resolve(targets: list, state: GameState) -> list[Event]:
     if target_creature is None:
         return []
     toughness = target_creature.characteristics.toughness or 0
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _spell_caster_id(state)
     return [
@@ -4948,42 +4335,11 @@ def rabid_bite_resolve(targets: list, state: GameState) -> list[Event]:
 # DEVOUT DECREE - Exile target black or red creature/planeswalker, scry 1
 # =============================================================================
 
-def _devout_decree_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Devout Decree - exile and scry."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [
-        Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                'object_id': target_id,
-                'from_zone': f'battlefield_{target.controller}',
-                'from_zone_type': ZoneType.BATTLEFIELD,
-                'to_zone': 'exile',
-                'to_zone_type': ZoneType.EXILE,
-                'reason': 'exiled'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.SCRY,
-            payload={'player': choice.player, 'amount': 1},
-            source=choice.source_id
-        )
-    ]
-
-
 def devout_decree_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Devout Decree: exile chosen black/red creature/PW; scry 1 (Phase 5b)."""
     events = _resolve_exile_targets()(targets, state)
     caster = _spell_caster_id(state)
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     if caster:
         events.append(Event(
@@ -4998,23 +4354,6 @@ def devout_decree_resolve(targets: list, state: GameState) -> list[Event]:
 # DEATHMARK - Destroy target green or white creature
 # =============================================================================
 
-def _deathmark_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Deathmark - destroy green/white creature."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def deathmark_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Deathmark: destroy the chosen green/white creature (Phase 5b)."""
     return _resolve_destroy_targets()(targets, state)
@@ -5023,24 +4362,6 @@ def deathmark_resolve(targets: list, state: GameState) -> list[Event]:
 # =============================================================================
 # INCINERATING BLAST - 6 damage to target creature, may loot
 # =============================================================================
-
-def _incinerating_blast_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Incinerating Blast - deal 6 damage."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    # Note: The "may discard to draw" is a separate optional choice
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 6, 'source': choice.source_id, 'is_combat': False},
-        source=choice.source_id
-    )]
-
 
 def incinerating_blast_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Incinerating Blast: 6 damage to chosen creature (Phase 5b).
@@ -5055,23 +4376,6 @@ def incinerating_blast_resolve(targets: list, state: GameState) -> list[Event]:
 # MAKE YOUR MOVE - Destroy artifact, enchantment, or creature with power 4+
 # =============================================================================
 
-def _make_your_move_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Make Your Move - destroy target."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def make_your_move_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Make Your Move: destroy the chosen target (Phase 5b)."""
     return _resolve_destroy_targets()(targets, state)
@@ -5081,30 +4385,13 @@ def make_your_move_resolve(targets: list, state: GameState) -> list[Event]:
 # ELSPETH'S SMITE - 3 damage to attacking/blocking creature, exile if dies
 # =============================================================================
 
-def _elspeths_smite_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Elspeth's Smite - deal 3 damage."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False, 'exile_on_death': True},
-        source=choice.source_id
-    )]
-
-
 def elspeths_smite_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Elspeth's Smite: 3 damage to chosen attacking/blocking creature (Phase 5b).
 
     Includes the ``exile_on_death`` rider in the damage event payload.
     """
     from src.engine.spell_resolve import _flatten_targets  # type: ignore
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -5135,30 +4422,6 @@ def _attacking_or_blocking_creature_filter(obj: GameObject, state: GameState) ->
 # =============================================================================
 # PLACEHOLDER - Reckless Rage helper (unused)
 # =============================================================================
-
-def _reckless_rage_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Reckless Rage - deal 4 to opponent creature, 2 to own."""
-    target_id = selected[0] if selected else None
-    own_creature_id = choice.callback_data.get('own_creature_id')
-
-    if not target_id:
-        return []
-
-    events = [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 4, 'source': choice.source_id, 'is_combat': False},
-        source=choice.source_id
-    )]
-
-    if own_creature_id:
-        events.append(Event(
-            type=EventType.DAMAGE,
-            payload={'target': own_creature_id, 'amount': 2, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        ))
-
-    return events
-
 
 # --- ARMASAUR GUIDE ---
 # Vigilance (Attacking doesn't cause this creature to tap.) / Whenever you attack with three or more creatures, put a +1/+1 counter on target creature you control.
@@ -5860,10 +5123,97 @@ def nessian_hornbeetle_setup(obj: GameObject, state: GameState) -> list[Intercep
 # --- VIVIEN REID ---
 # +1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. / −3: Destroy target artifact, enchantment, or creature with flying. / −8: You get an emblem with "Creatures you control get +2/+2 and have vigilance, trample, and indestructible."
 def vivien_reid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return make_static_pt_boost(
-        obj, 2, 2,
-        creatures_you_control(obj)
-    )
+    """Enters with 5 loyalty; her three loyalty abilities are registered."""
+    from src.cards.interceptor_helpers import make_emblem_setup, mana_value, target_ids
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
+    from src.engine.queries import has_ability, is_creature
+    from src.engine.turn_state import _get_rng
+
+    def plus_one(o: GameObject, st: GameState, targets) -> list[Event]:
+        library = st.zones[f"library_{o.controller}"]
+        top = list(library.objects[:4])
+        if not top:
+            return []
+
+        def to_bottom(rest: list[str]) -> None:
+            rest = [oid for oid in rest if oid in library.objects]
+            _get_rng(st).shuffle(rest)
+            for oid in rest:
+                library.objects.remove(oid)
+            library.objects.extend(rest)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            kept = [oid for oid in (selected or []) if oid in revealable][:1]
+            to_bottom([oid for oid in top if oid not in kept])
+            return [Event(type=EventType.ZONE_CHANGE,
+                          payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY,
+                                   'to_zone_type': ZoneType.HAND},
+                          source=o.id) for oid in kept]
+
+        def types(oid):
+            return st.objects[oid].characteristics.types
+        revealable = [oid for oid in top if CardType.CREATURE in types(oid) or CardType.LAND in types(oid)]
+        if not revealable:
+            to_bottom(top)
+            return []
+        best = max(revealable, key=lambda oid: (CardType.CREATURE in types(oid), mana_value(st.objects[oid])))
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=o.controller,
+            prompt="Vivien Reid: you may put a creature or land card into your hand (the rest go to the bottom)",
+            options=[{"id": oid, "label": st.objects[oid].name, "name": st.objects[oid].name} for oid in revealable],
+            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best],
+        )
+
+    def minus_three(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid}, source=o.id)
+                for oid in target_ids(targets) if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD]
+
+    def emblem_statics(emblem, st: GameState) -> list[Interceptor]:
+        def yours(event: Event, s2: GameState, kind: EventType) -> bool:
+            target = s2.objects.get(event.payload.get('object_id'))
+            return (event.type == kind and target is not None and target.zone == ZoneType.BATTLEFIELD
+                    and target.controller == emblem.controller and is_creature(target, s2))
+
+        def plus_two(event: Event, s2: GameState) -> InterceptorResult:
+            new = event.copy()
+            new.payload['value'] = new.payload.get('value', 0) + 2
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new)
+
+        def keywords(event: Event, s2: GameState) -> InterceptorResult:
+            new = event.copy()
+            granted = list(new.payload.get('granted', []))
+            new.payload['granted'] = granted + [k for k in ('vigilance', 'trample', 'indestructible') if k not in granted]
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new)
+
+        return [Interceptor(id=new_id(), source=emblem.id, controller=emblem.controller,
+                            priority=InterceptorPriority.QUERY, handler=handler, duration='forever',
+                            filter=lambda e, s2, kind=kind: yours(e, s2, kind))
+                for kind, handler in ((EventType.QUERY_POWER, plus_two), (EventType.QUERY_TOUGHNESS, plus_two),
+                                      (EventType.QUERY_ABILITIES, keywords))]
+
+    emblem = make_emblem_setup(
+        source_card_name="Vivien Reid", static_effects_fn=emblem_statics,
+        text="Creatures you control get +2/+2 and have vigilance, trample, and indestructible.")
+
+    make_loyalty_ability(obj, cost=1, ability_id="+1", effect_fn=plus_one,
+                         description="+1: Look at the top four cards; you may put a creature or land card into your hand.")
+    destroy = make_loyalty_ability(obj, cost=-3, ability_id="-3", effect_fn=minus_three,
+                                   description="-3: Destroy target artifact, enchantment, or creature with flying.")
+    destroy.target_requirements = [TargetRequirement(
+        filter=TargetFilter(
+            types={CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.CREATURE},
+            custom_filter=lambda t, st: (CardType.ARTIFACT in t.characteristics.types
+                                         or CardType.ENCHANTMENT in t.characteristics.types
+                                         or has_ability(t, 'flying', st)),
+        ),
+        label="target artifact, enchantment, or creature with flying",
+    )]
+    make_loyalty_ability(obj, cost=-8, ability_id="-8",
+                         effect_fn=lambda o, st, targets: emblem(st, o.controller, o.id),
+                         description="-8: You get an emblem: creatures you control get +2/+2 and have vigilance, "
+                                     "trample, and indestructible.")
+    return make_planeswalker_setup(obj, starting_loyalty=5)
 
 
 # --- WARY THESPIAN ---
@@ -6791,15 +6141,6 @@ def ramos_dragon_engine_setup(obj: GameObject, state: GameState) -> list[Interce
             source=obj.id
         )]
     return [make_spell_cast_trigger(obj, effect_fn)]
-
-
-# --- SOUL-GUIDE LANTERN ---
-# When this artifact enters, exile target card from a graveyard. / {T}, Sacrifice this artifact: Exile each opponent's graveyard. / {1}, {T}, Sacrifice this artifact: Draw a card.
-def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect_fn(event: Event, state: GameState) -> list[Event]:
-        # engine gap: complex ETB effect (targeting/modal/conditional)
-        return []
-    return [make_etb_trigger(obj, effect_fn)]
 
 
 # --- TEMPLE OF ABANDON ---
@@ -8368,31 +7709,6 @@ def vampire_interloper_setup(obj: GameObject, state: GameState) -> list[Intercep
     """This creature can't block."""
     from src.cards.interceptor_helpers import make_cant_block
     return [make_cant_block(obj)]
-
-
-# --- VAMPIRE NEONATE ---
-# {2}, {T}: Each opponent loses 1 life and you gain 1 life.
-def vampire_neonate_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{2}, {T}: Each opponent loses 1 life and you gain 1 life."""
-    def _effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        events: list[Event] = [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': o.controller, 'amount': 1},
-            source=o.id, controller=o.controller,
-        )]
-        for pid in st.players.keys():
-            if pid != o.controller:
-                events.append(Event(
-                    type=EventType.LIFE_CHANGE,
-                    payload={'player': pid, 'amount': -1},
-                    source=o.id, controller=o.controller,
-                ))
-        return events
-    make_activated_ability(
-        obj, cost="{2}, {T}", effect_fn=_effect,
-        description="Each opponent loses 1 life and you gain 1 life",
-    )
-    return []
 
 
 # --- CARNELIAN ORB OF DRAGONKIND ---
@@ -11722,7 +11038,7 @@ HIDETSUGUS_SECOND_RITE = make_instant(
 def involuntary_employment_resolve(targets: list, state: GameState) -> list[Event]:
     """Threaten + create Treasure token (Phase 5b: target via target_requirements)."""
     from src.cards.interceptor_helpers import threaten_creature
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     caster_id = _spell_caster_id(state) or ""
     spell_id = spell.id if spell is not None else "involuntary_employment"
 
@@ -13686,73 +13002,40 @@ DRIVER_OF_THE_DEAD = make_creature(
     setup_interceptors=driver_of_the_dead_setup,
 )
 
-def duress_resolve(event: Event, state: GameState) -> list[Event]:
-    """
-    Target opponent reveals their hand.
-    You choose a noncreature, nonland card from it.
-    That player discards that card.
-    """
-    caster = event.controller
-    if not caster:
+def duress_resolve(targets, state: GameState) -> list[Event]:
+    """Target opponent reveals their hand; the caster picks a noncreature,
+    nonland card from it, and that player discards it."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = topmost_spell(state)
+    if spell is None or spell.name != "Duress":
         return []
-
-    # Find opponents
-    opponents = [pid for pid in state.players if pid != caster]
-    if not opponents:
+    caster = spell.controller
+    chosen = [getattr(t, 'id', t) for group in (targets or []) for t in (group or [])]
+    opponent = next((pid for pid in chosen if pid in state.players and pid != caster), None)
+    if opponent is None:
         return []
+    hand = state.zones.get(f"hand_{opponent}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    valid = [c for c in cards if not ({CardType.CREATURE, CardType.LAND} & c.characteristics.types)]
+    if not valid:
+        return []  # the hand is revealed and holds nothing to take
 
-    # Target first opponent (could add opponent targeting later)
-    target_opponent = opponents[0]
-
-    # Get valid cards from opponent's hand (noncreature, nonland)
-    hand_key = f"hand_{target_opponent}"
-    if hand_key not in state.zones:
-        return []
-
-    hand = state.zones[hand_key]
-    valid_choices = []
-
-    for card_id in hand.objects:
-        card = state.objects.get(card_id)
-        if card:
-            # Must be noncreature and nonland
-            types = card.characteristics.types
-            if CardType.CREATURE not in types and CardType.LAND not in types:
-                valid_choices.append(card_id)
-
-    if not valid_choices:
-        # Opponent reveals hand but has no valid targets - spell resolves with no effect
-        return []
-
-    def handle_discard_choice(choice, selected: list, game_state: GameState) -> list[Event]:
-        """Handle the choice callback for Duress's discard effect."""
-        if not selected:
+    def discard(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
             return []
+        return [Event(type=EventType.DISCARD, payload={'player': opponent, 'object_id': card.id}, source=spell.id)]
 
-        card_id = selected[0]
+    def mana_value(c: GameObject) -> int:
+        return sum(int(x) if x.isdigit() else 1 for x in re.findall(r"\{([^}X]+)\}", c.characteristics.mana_cost or ""))
 
-        # Discard the selected card
-        return [Event(
-            type=EventType.DISCARD,
-            payload={'object_id': card_id},
-            source=choice.source_id
-        )]
-
-    # Create choice for caster to pick a card to discard
-    create_target_choice(
-        state,
-        caster,
-        event.source,
-        valid_choices,
-        prompt="Opponent reveals their hand. Choose a noncreature, nonland card to discard:",
-        min_targets=1,
-        max_targets=1,
-        callback_data={
-            'handler': handle_discard_choice,
-            'target_opponent': target_opponent
-        }
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt="Duress: their hand is revealed. Choose a noncreature, nonland card for them to discard",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in valid],
+        source_id=spell.id, handler=discard, heuristic_pick=[max(valid, key=mana_value).id],
     )
-    return []
 
 
 DURESS = make_sorcery(
@@ -13760,7 +13043,8 @@ DURESS = make_sorcery(
     mana_cost="{B}",
     colors={Color.BLACK},
     text="Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.",
-    resolve=duress_resolve
+    resolve=duress_resolve,
+    target_requirements=[target_player('opponent')],
 )
 
 KALASTRIA_HIGHBORN = make_creature(
@@ -14370,7 +13654,7 @@ def maelstrom_pulse_resolve(targets: list, state: GameState) -> list[Event]:
     if not target_name:
         return []
 
-    spell = _resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
 
     events: list[Event] = []
@@ -14579,6 +13863,45 @@ SORCEROUS_SPYGLASS = make_artifact(
     text="As this artifact enters, look at an opponent's hand, then choose any card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
     setup_interceptors=sorcerous_spyglass_setup,
 )
+
+
+def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: exile a card from a graveyard. {T}, sacrifice: exile each
+    opponent's graveyard. {1}, {T}, sacrifice: draw a card."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def exile(oid: str, source_id: str) -> Event:
+        return Event(type=EventType.ZONE_CHANGE,
+                     payload={'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
+                     source=source_id)
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        cards = [o for o in st.objects.values() if o.zone == ZoneType.GRAVEYARD]
+        if not cards:
+            return []
+        theirs = [o for o in cards if o.owner != obj.controller]
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Soul-Guide Lantern: exile a card from a graveyard",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in cards],
+            source_id=obj.id, handler=lambda c, sel, s2: [exile(sel[0], obj.id)] if sel else [],
+            heuristic_pick=[(theirs or cards)[0].id],
+        )
+
+    def exile_their_graveyards(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [exile(oid, o.id) for pid in st.players if pid != o.controller
+                for oid in list(st.zones[f"graveyard_{pid}"].objects)]
+
+    def draw(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id)]
+
+    register_activated_ability(obj, cost="{T}, Sacrifice this artifact", effect_fn=exile_their_graveyards,
+                               description="{T}, Sacrifice this artifact: Exile each opponent's graveyard.")
+    register_activated_ability(obj, cost="{1}, {T}, Sacrifice this artifact", effect_fn=draw,
+                               description="{1}, {T}, Sacrifice this artifact: Draw a card.")
+    return [make_etb_trigger(obj, enters)]
+
 
 SOULGUIDE_LANTERN = make_artifact(
     name="Soul-Guide Lantern",
@@ -15683,5 +15006,3 @@ FOUNDATIONS_CARDS = {
     "Maze's End": MAZES_END,
     "Hinterland Sanctifier": HINTERLAND_SANCTIFIER,
 }
-
-print(f"Loaded {len(FOUNDATIONS_CARDS)} Foundations cards")

@@ -170,6 +170,40 @@ def test_sentry_neutralize_deals_damage_when_no_operative():
     assert len(scp.hand_ids(g.state, i.id)) == 0, "sentry should have dealt 1 damage (discard)"
 
 
+def _sentry_against_two_breakers():
+    """A rezzed sentry on a cell the Insurgency runs with a rig of two breakers that cannot break it."""
+    g, f, i = _setup()
+    obj, cell = _install_anomaly(g, f.id, value=2)
+    _add_layer(g, f.id, cell, ltype="sentry", strength=3, rez=3)
+    scp.ensure_scp_state(g.state, f.id)["credits"] = 10
+    ir = _ready(g, i.id, ap=5, credits=10)
+    older, newer = (_hand(g, i.id, scp.make_operative(name, "barrier", 2)) for name in ("Older", "Newer"))
+    for op in (older, newer):
+        assert scp.play_card(g, i.id, op.id)[0]
+    assert ir["rig"] == [older.id, newer.id]
+    return g, f, i, cell, older, newer
+
+
+def test_infiltrate_asks_the_neutralize_policy_for_the_breaker_a_sentry_trashes():
+    g, f, i, cell, older, newer = _sentry_against_two_breakers()
+    asked = []
+
+    def newest(frec, breaker_ids):
+        asked.append((frec["faction"], list(breaker_ids)))
+        return breaker_ids[-1]
+    ok, msg, _ = scp.infiltrate(g, i.id, ("cell", cell["id"]), neutralize_policy=newest)
+    assert ok, msg
+    assert asked == [(scp.FOUNDATION, [older.id, newer.id])]
+    assert (older.zone, newer.zone) == (ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD), "the newest, as the policy named"
+
+
+def test_infiltrate_with_no_neutralize_policy_trashes_the_oldest_breaker():
+    g, f, i, cell, older, newer = _sentry_against_two_breakers()
+    ok, msg, _ = scp.infiltrate(g, i.id, ("cell", cell["id"]))
+    assert ok, msg
+    assert (older.zone, newer.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+
+
 def test_sensor_exposes():
     g, f, i = _setup()
     obj, cell = _install_anomaly(g, f.id, value=2)

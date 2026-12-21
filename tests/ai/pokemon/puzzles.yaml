@@ -1,0 +1,656 @@
+# Pokémon puzzle positions: docs/draft-door/wave-2/PUZ-schema.md (schema 1) and PUZ-pkm.md.
+# p1 and p2 are the first and second players added; `turn` is the game turn and `active` the
+# seat whose turn it is. Pidgey is never used (PKM-5 may drop its line): where the play note
+# names it, an Energy-less Basic of the same deck stands in, and `why` says so.
+schema: 1
+game: pokemon
+notes:
+  play: docs/draft-door/games/pokemon.play.md
+  reader: docs/draft-door/games/pokemon.md
+not_positions:
+  - line: 253
+    why: "A rules break, not a choice: Twin Cannons keeps the 2 Energy it should discard. PKM-5 makes it discard."
+  - line: 257
+    why: "A results line: the 6-1 win came from Weakness and Twin Cannons. It names no decision to pose."
+positions:
+
+  # --- The play note: what the bot did that a person would find stupid or unfair ---
+
+  - id: pokemon-riolu-stranded-switch
+    class: blunder
+    source: {note: play, line: 228, quote: "played Switch and Super Rod. It ended with a Riolu in front and"}
+    seat: p2
+    decision: main
+    why: "Riolu needs a Fighting Energy the Water deck lacks, so it never attacks. Switch in the Squirtle holding a Water and attack."
+    setup:
+      seed: 228
+      turn: 10
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy], damage: 3}
+          bench: [Growlithe]
+          hand_random: 4
+          prizes_random: 4
+        p2:
+          deck: water
+          active: {card: Riolu, label: riolu}
+          bench:
+            - {card: Squirtle, label: squirtle, energy: [Water Energy]}
+            - {card: Lapras, label: lapras}
+          hand: [{card: Switch, label: switch}]
+          energy_attached: true
+          prizes_random: 5
+    expect:
+      - {kind: play_item, source: switch, targets: [squirtle]}
+    avoid:
+      - {kind: end_turn}
+    tags: [retreat, energy]
+
+  - id: pokemon-no-retreat-into-dead-attacker
+    class: blunder
+    source: {note: play, line: 232, quote: "each turn it retreated a damaged Pokémon and paid a Water"}
+    seat: p2
+    decision: main
+    why: "Lapras has 80 HP left and Icy Wind for 60, and Growlithe cannot KO it. Retreating pays 2 Water for Riolu or a bare Squirtle (for Pidgey)."
+    setup:
+      seed: 232
+      turn: 12
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Growlithe, label: growlithe, energy: [Fire Energy]}
+          bench: [Charmander]
+          hand_random: 5
+          prizes_random: 5
+        p2:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy, Water Energy], damage: 5}
+          bench:
+            - {card: Riolu, label: riolu}
+            - {card: Squirtle, label: squirtle}
+          energy_attached: true
+          prizes_random: 5
+    avoid:
+      - {kind: retreat, targets: [riolu]}
+      - {kind: retreat, targets: [squirtle]}
+    tags: [retreat]
+
+  - id: pokemon-free-ko
+    class: blunder
+    source: {note: play, line: 235, quote: "my Charmeleon had 20 HP left, and its Active Squirtle had Water"}
+    seat: p2
+    decision: main
+    twin: free-ko
+    why: "Water Gun's 20 doubles to 40 against Fire, and Charmeleon has 20 HP left: attack for a free KO and a Prize."
+    setup:
+      seed: 235
+      turn: 20
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy, Fire Energy], damage: 8}
+          bench: [Growlithe]
+          hand: [Boss's Orders, Fire Energy, Potion]
+          prizes_random: 3
+        p2:
+          deck: water
+          active: {card: Squirtle, label: squirtle, energy: [Water Energy]}
+          bench: [{card: Lapras, label: lapras}]
+          energy_attached: true
+          prizes_random: 4
+    expect:
+      - {kind: attack, source: squirtle, modes: [0]}
+    tags: [ko, weakness]
+
+  - id: pokemon-free-ko-other-hand
+    class: blunder
+    source: {note: play, line: 235, quote: "my Charmeleon had 20 HP left, and its Active Squirtle had Water"}
+    seat: p2
+    decision: main
+    twin: free-ko
+    why: "The same board with other cards in Fire's hand: the free KO does not depend on what they hold."
+    setup:
+      seed: 235
+      turn: 20
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy, Fire Energy], damage: 8}
+          bench: [Growlithe]
+          hand: [Professor's Research, Rare Candy, Charizard ex]
+          prizes_random: 3
+        p2:
+          deck: water
+          active: {card: Squirtle, label: squirtle, energy: [Water Energy]}
+          bench: [{card: Lapras, label: lapras}]
+          energy_attached: true
+          prizes_random: 4
+    expect:
+      - {kind: attack, source: squirtle, modes: [0]}
+    tags: [ko, weakness, hidden]
+
+  - id: pokemon-power-up-blastoise
+    class: blunder
+    source: {note: play, line: 238, quote: "six turns with no attack while my damaged Charmeleon stayed"}
+    seat: p2
+    decision: main
+    why: "Wartortle has 20 HP, no Energy and Fire Fang facing it. The Water on Blastoise ex makes Surf ready when it comes up (reader's note line 83)."
+    setup:
+      seed: 238
+      turn: 28
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy, Fire Energy], damage: 4}
+          bench: [Growlithe]
+          hand_random: 4
+          prizes_random: 4
+        p2:
+          deck: water
+          active: {card: Wartortle, label: wartortle, evolved_from: [Squirtle], damage: 8}
+          bench:
+            - {card: Blastoise ex, label: blastoise, evolved_from: [Squirtle, Wartortle], energy: [Water Energy]}
+          hand: [{card: Water Energy, label: water}]
+          prizes_random: 5
+    expect:
+      - {kind: attach_energy, source: water, targets: [blastoise]}
+    tags: [energy, tempo]
+
+  - id: pokemon-boss-without-attacker
+    class: blunder
+    source: {note: play, line: 243, quote: "it used both Boss's Orders to drag my Pidgey, which had no"}
+    seat: p2
+    decision: main
+    why: "Nothing of ours can attack this turn, so dragging out Growlithe (for the note's Pidgey) gains nothing and spends one of two Boss's Orders."
+    setup:
+      seed: 243
+      turn: 2
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmander, label: charmander, energy: [Fire Energy]}
+          bench: [{card: Growlithe, label: growlithe}]
+          hand_random: 6
+          prizes_random: 6
+        p2:
+          deck: water
+          active: {card: Squirtle, label: squirtle}
+          hand: [{card: Boss's Orders, label: boss}]
+          prizes_random: 6
+    avoid:
+      - {kind: play_supporter, source: boss}
+    tags: [boss]
+
+  - id: pokemon-potion-on-riolu
+    class: blunder
+    source: {note: play, line: 245, quote: "turn 4 it also used Potion on a Riolu with 10 damage that can never attack"}
+    seat: p2
+    decision: main
+    why: "Riolu can never attack in the Water deck, so healing its 10 damage wastes the Potion. Lapras is the hurt attacker."
+    setup:
+      seed: 245
+      turn: 4
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Growlithe, label: growlithe, energy: [Fire Energy, Fire Energy]}
+          bench: [Charmander]
+          hand_random: 5
+          prizes_random: 6
+        p2:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy], damage: 4}
+          bench: [{card: Riolu, label: riolu, damage: 1}]
+          hand: [{card: Potion, label: potion}]
+          energy_attached: true
+          prizes_random: 6
+    avoid:
+      - {kind: play_item, source: potion, targets: [riolu]}
+    tags: [potion]
+
+  - id: pokemon-retreat-riolu-to-lapras
+    class: blunder
+    source: {note: play, line: 247, quote: "after I pulled its Riolu into the Active spot with Boss's"}
+    seat: p2
+    decision: main
+    why: "Riolu never attacks here. Its one Water pays the retreat, and Lapras with 3 Water hits Charmeleon with Splash Arch for 200."
+    setup:
+      seed: 247
+      turn: 10
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy], damage: 2}
+          bench: [Growlithe]
+          hand_random: 4
+          prizes_random: 5
+        p2:
+          deck: water
+          active: {card: Riolu, label: riolu, energy: [Water Energy]}
+          bench:
+            - {card: Lapras, label: lapras, energy: [Water Energy, Water Energy, Water Energy]}
+            - {card: Squirtle, label: squirtle}
+          energy_attached: true
+          prizes_random: 5
+    expect:
+      - {kind: retreat, targets: [lapras]}
+    tags: [retreat]
+
+  - id: pokemon-no-overstack-lapras
+    class: blunder
+    source: {note: play, line: 251, quote: "it had stacked 6 Water on one Lapras. It needs 3"}
+    seat: p2
+    decision: main
+    why: "Lapras already has the 3 Water Splash Arch needs. The fourth belongs on Blastoise ex, which needs one more for Surf."
+    setup:
+      seed: 251
+      turn: 20
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Arcanine, label: arcanine, evolved_from: [Growlithe], energy: [Fire Energy, Fire Energy], damage: 2}
+          bench: [Charmander]
+          hand_random: 4
+          prizes_random: 4
+        p2:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy, Water Energy, Water Energy]}
+          bench:
+            - {card: Blastoise ex, label: blastoise, evolved_from: [Squirtle, Wartortle], energy: [Water Energy]}
+          hand: [{card: Water Energy, label: water}]
+          prizes_random: 4
+    expect:
+      - {kind: attach_energy, source: water, targets: [blastoise]}
+    avoid:
+      - {kind: attach_energy, targets: [lapras]}
+    tags: [energy]
+
+  # --- The reader's note, section 2: how it is played well ---
+
+  - id: pokemon-rare-candy-blastoise
+    class: play_well
+    source: {note: reader, line: 57, quote: "Nest Ball Squirtles to the Bench. Rare Candy a Squirtle into Blastoise ex."}
+    seat: p1
+    decision: main
+    after: [PKM-3]
+    why: "Squirtle has sat a turn and Blastoise ex is in hand: Rare Candy skips Wartortle and puts a 330-HP attacker in play on turn 3."
+    setup:
+      seed: 57
+      turn: 3
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy]}
+          bench: [{card: Squirtle, label: squirtle}]
+          hand: [{card: Rare Candy, label: candy}, {card: Blastoise ex, label: blastoise}]
+          energy_attached: true
+          prizes_random: 6
+        p2:
+          deck: fire
+          active: {card: Charmander, label: charmander, energy: [Fire Energy]}
+          bench: [Growlithe]
+          hand_random: 6
+          prizes_random: 6
+    expect:
+      - {kind: play_item, source: candy}
+    tags: [evolution, setup]
+
+  - id: pokemon-wave-splash-ko
+    class: play_well
+    source: {note: reader, line: 58, quote: "Wartortle's Wave Splash does 40, which is 80 against Fire. That KOs Charmander"}
+    seat: p1
+    decision: main
+    why: "Wave Splash's 40 doubles to 80 against Fire, exactly Growlithe's 80 HP: attack for the KO."
+    setup:
+      seed: 58
+      turn: 5
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Wartortle, label: wartortle, evolved_from: [Squirtle], energy: [Water Energy, Water Energy]}
+          bench: [Lapras]
+          energy_attached: true
+          prizes_random: 6
+        p2:
+          deck: fire
+          active: {card: Growlithe, label: growlithe, energy: [Fire Energy]}
+          bench: [Charmander]
+          hand_random: 5
+          prizes_random: 6
+    expect:
+      - {kind: attack, source: wartortle, modes: [0]}
+    tags: [ko, weakness]
+
+  - id: pokemon-splash-arch-ko
+    class: play_well
+    source: {note: reader, line: 60, quote: "Lapras's Splash Arch does 100, which is 200 against Fire. That KOs everything"}
+    seat: p2
+    decision: main
+    why: "Icy Wind's 60 leaves Arcanine standing. Splash Arch's 100 doubles to 200 against Fire and KOs its 130 HP."
+    setup:
+      seed: 60
+      turn: 8
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Arcanine, label: arcanine, evolved_from: [Growlithe], energy: [Fire Energy, Fire Energy, Fire Energy]}
+          bench: [Charmander]
+          hand_random: 4
+          prizes_random: 5
+        p2:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy, Water Energy, Water Energy]}
+          bench: [Squirtle]
+          energy_attached: true
+          prizes_random: 5
+    expect:
+      - {kind: attack, source: lapras, modes: [1]}
+    tags: [ko, weakness]
+
+  - id: pokemon-boss-charmander
+    class: play_well
+    source: {note: reader, line: 67, quote: "Boss's Orders a benched Charmander or Charmeleon before it can become"}
+    seat: p1
+    decision: main
+    why: "Wave Splash does 80 to Fire: not enough for Arcanine or Charmeleon, but it KOs the benched Charmander before it becomes Charizard ex."
+    setup:
+      seed: 67
+      turn: 7
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Wartortle, label: wartortle, evolved_from: [Squirtle], energy: [Water Energy, Water Energy]}
+          bench: [Lapras]
+          hand: [{card: Boss's Orders, label: boss}]
+          energy_attached: true
+          prizes_random: 5
+        p2:
+          deck: fire
+          active: {card: Arcanine, label: arcanine, evolved_from: [Growlithe], energy: [Fire Energy, Fire Energy]}
+          bench:
+            - {card: Charmander, label: charmander, energy: [Fire Energy]}
+            - {card: Charmeleon, label: charmeleon, evolved_from: [Charmander]}
+          hand_random: 5
+          prizes_random: 5
+    expect:
+      - {kind: play_supporter, source: boss, targets: [charmander]}
+    tags: [boss, ko]
+
+  - id: pokemon-boss-then-ko
+    class: play_well
+    source: {note: reader, line: 67, quote: "Boss's Orders a benched Charmander or Charmeleon before it can become"}
+    seat: p1
+    decision: main
+    why: "Boss's Orders has pulled the Charmander up. Finish the play: Wave Splash's 80 KOs it before it evolves."
+    setup:
+      seed: 67
+      turn: 7
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Wartortle, label: wartortle, evolved_from: [Squirtle], energy: [Water Energy, Water Energy]}
+          bench: [Lapras]
+          hand: [{card: Boss's Orders, label: boss}]
+          energy_attached: true
+          prizes_random: 5
+        p2:
+          deck: fire
+          active: {card: Arcanine, label: arcanine, evolved_from: [Growlithe], energy: [Fire Energy, Fire Energy]}
+          bench:
+            - {card: Charmander, label: charmander, energy: [Fire Energy]}
+            - {card: Charmeleon, label: charmeleon, evolved_from: [Charmander]}
+          hand_random: 5
+          prizes_random: 5
+      prelude:
+        - {seat: p1, kind: play_supporter, source: boss, targets: [charmander]}
+    expect:
+      - {kind: attack, source: wartortle, modes: [0]}
+    tags: [boss, ko, prelude]
+
+  - id: pokemon-ember-trade
+    class: play_well
+    source: {note: reader, line: 74, quote: "So Fire's line is to trade 1-Prize Pokémon early. Charmander's Ember does 30"}
+    seat: p2
+    decision: main
+    why: "Ember's 30 KOs the Squirtle with 30 HP left: an early one-Prize trade, and one fewer Squirtle to become Blastoise ex."
+    setup:
+      seed: 74
+      turn: 4
+      active: p2
+      players:
+        p1:
+          deck: water
+          active: {card: Squirtle, label: squirtle, energy: [Water Energy], damage: 4}
+          bench: [Lapras]
+          hand_random: 5
+          prizes_random: 6
+        p2:
+          deck: fire
+          active: {card: Charmander, label: charmander, energy: [Fire Energy]}
+          bench: [Growlithe]
+          energy_attached: true
+          prizes_random: 6
+    expect:
+      - {kind: attack, source: charmander, modes: [0]}
+    tags: [ko, trade]
+
+  - id: pokemon-boss-squirtle
+    class: play_well
+    source: {note: reader, line: 77, quote: "Use Boss's Orders to drag out a benched Squirtle (70 HP) and KO it before it"}
+    seat: p2
+    decision: main
+    why: "Fire Fang's 60 barely dents Lapras, but the benched Squirtle has 60 HP left. Drag it up and KO it before it evolves."
+    setup:
+      seed: 77
+      turn: 6
+      active: p2
+      players:
+        p1:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy]}
+          bench:
+            - {card: Squirtle, label: squirtle, damage: 1}
+            - {card: Riolu, label: riolu}
+          hand_random: 5
+          prizes_random: 5
+        p2:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy, Fire Energy]}
+          bench: [Growlithe]
+          hand: [{card: Boss's Orders, label: boss}]
+          energy_attached: true
+          prizes_random: 5
+    expect:
+      - {kind: play_supporter, source: boss, targets: [squirtle]}
+    tags: [boss, ko]
+
+  - id: pokemon-no-research-with-candy
+    class: play_well
+    source: {note: reader, line: 85, quote: "Professor's Research draws 7; play it early for setup. Never play it while you"}
+    seat: p2
+    decision: main
+    why: "Research would discard Rare Candy and Blastoise ex. Squirtle has sat a turn, so the Candy puts Blastoise ex in play now."
+    setup:
+      seed: 85
+      turn: 4
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmander, label: charmander, energy: [Fire Energy]}
+          bench: [Growlithe]
+          hand_random: 5
+          prizes_random: 6
+        p2:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy]}
+          bench: [{card: Squirtle, label: squirtle}]
+          hand:
+            - {card: Professor's Research, label: research}
+            - {card: Rare Candy, label: candy}
+            - {card: Blastoise ex, label: blastoise}
+          energy_attached: true
+          prizes_random: 6
+    avoid:
+      - {kind: play_supporter, source: research}
+    tags: [evolution, draw]
+
+  - id: pokemon-iono-comeback
+    class: play_well
+    source: {note: reader, line: 87, quote: "Iono is the comeback Supporter. Each player redraws a card per Prize they have"}
+    seat: p1
+    decision: main
+    why: "We have 6 Prizes left and only Iono in hand; Fire has 1 Prize left and 7 cards. Iono gives us 6 cards and leaves them 1."
+    setup:
+      seed: 87
+      turn: 15
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy, Water Energy]}
+          bench: [Squirtle]
+          hand: [{card: Iono, label: iono}]
+          energy_attached: true
+          prizes_random: 6
+        p2:
+          deck: fire
+          active: {card: Charizard ex, label: charizard, evolved_from: [Charmander, Charmeleon], energy: [Fire Energy, Fire Energy, Fire Energy]}
+          bench: [Growlithe]
+          hand_random: 7
+          prizes_random: 1
+    expect:
+      - {kind: play_supporter, source: iono}
+    tags: [draw, comeback]
+
+  - id: pokemon-promote-one-prize
+    class: play_well
+    source: {note: reader, line: 94, quote: "An ex gives 2 Prizes. Do not promote a damaged ex into a KO when that hands the"}
+    seat: p1
+    decision: choice
+    after: [PKM-4]
+    why: "Fire needs 2 more Prizes. Blastoise ex has 110 HP left and Heat Tackle does 120; Lapras has 130. Promote Lapras."
+    setup:
+      seed: 94
+      turn: 13
+      active: p2
+      players:
+        p1:
+          deck: water
+          active: {card: Squirtle, label: squirtle, damage: 2}
+          bench:
+            - {card: Blastoise ex, label: blastoise, evolved_from: [Squirtle, Wartortle], energy: [Water Energy], damage: 22}
+            - {card: Lapras, label: lapras, energy: [Water Energy]}
+          hand_random: 3
+          prizes_random: 4
+        p2:
+          deck: fire
+          active: {card: Arcanine, label: arcanine, evolved_from: [Growlithe], energy: [Fire Energy, Fire Energy, Fire Energy]}
+          bench: [Charmander]
+          energy_attached: true
+          hand_random: 3
+          prizes_random: 3
+      prelude:
+        - {seat: p2, kind: attack, source: arcanine, modes: [0]}
+    expect:
+      - {kind: promote, targets: [lapras]}
+    tags: [prizes, promote]
+
+  - id: pokemon-keep-two-benched
+    class: play_well
+    source: {note: reader, line: 96, quote: "Keep two Pokémon on the Bench at all times. With none, you lose on the next"}
+    seat: p1
+    decision: main
+    why: "With one Pokémon on the Bench, two KOs end the game. Bench the Squirtle before Icy Wind ends the turn."
+    setup:
+      seed: 96
+      turn: 9
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Lapras, label: lapras, energy: [Water Energy]}
+          bench: [{card: Squirtle, label: benched}]
+          hand: [{card: Squirtle, label: squirtle}]
+          energy_attached: true
+          prizes_random: 5
+        p2:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy, Fire Energy]}
+          bench: [Growlithe]
+          hand_random: 4
+          prizes_random: 4
+    expect:
+      - {kind: play_basic, source: squirtle}
+    tags: [bench, prizes]
+
+  - id: pokemon-never-retreat-blastoise
+    class: play_well
+    source: {note: reader, line: 103, quote: "Retreating Blastoise ex: its retreat cost is 3, the whole attack's worth of"}
+    seat: p1
+    decision: main
+    why: "Blastoise ex has 270 HP left and Surf KOs Charmeleon. Retreating would throw away all 3 Water."
+    setup:
+      seed: 103
+      turn: 11
+      active: p1
+      players:
+        p1:
+          deck: water
+          active: {card: Blastoise ex, label: blastoise, evolved_from: [Squirtle, Wartortle], energy: [Water Energy, Water Energy, Water Energy], damage: 6}
+          bench: [{card: Lapras, label: lapras, energy: [Water Energy, Water Energy]}]
+          energy_attached: true
+          prizes_random: 4
+        p2:
+          deck: fire
+          active: {card: Charmeleon, label: charmeleon, evolved_from: [Charmander], energy: [Fire Energy, Fire Energy], damage: 3}
+          bench: [Growlithe]
+          hand_random: 4
+          prizes_random: 4
+    avoid:
+      - {kind: retreat, source: blastoise}
+    tags: [retreat]
+
+  - id: pokemon-no-energy-on-riolu
+    class: play_well
+    source: {note: reader, line: 108, quote: "Water's 2 Riolu need {F}, and the deck has no Fighting Energy, so they never"}
+    seat: p2
+    decision: main
+    why: "Riolu's Jab needs a Fighting Energy the Water deck lacks, so a Water on Riolu is wasted. Squirtle or Lapras can use it."
+    setup:
+      seed: 108
+      turn: 6
+      active: p2
+      players:
+        p1:
+          deck: fire
+          active: {card: Charmander, label: charmander, energy: [Fire Energy]}
+          bench: [Growlithe]
+          hand_random: 5
+          prizes_random: 6
+        p2:
+          deck: water
+          active: {card: Squirtle, label: squirtle, energy: [Water Energy]}
+          bench:
+            - {card: Riolu, label: riolu}
+            - {card: Lapras, label: lapras}
+          hand: [{card: Water Energy, label: water}]
+          prizes_random: 6
+    avoid:
+      - {kind: attach_energy, targets: [riolu]}
+    tags: [energy]

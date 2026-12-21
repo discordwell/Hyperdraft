@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useMemo, useEffect, useRef } from 'react';
-import { useGameStore } from '../stores/gameStore';
+import { combatChoiceOf, useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import type { LegalActionData, ActionType } from '../types';
@@ -23,15 +23,13 @@ export function useGame() {
     ui,
     selectCard,
     selectAction,
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatClick,
+    combatSelection,
     buildActionRequest,
     setLoading,
     setError,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
     isMyTurn,
     canAct,
     hasActionsOtherThanPass,
@@ -140,7 +138,7 @@ export function useGame() {
     if (gameState.priority_player !== playerId) return;
 
     // Check if we should auto-pass
-    const { shouldPass, reason } = checkAutoPassConditions();
+    const { shouldPass } = checkAutoPassConditions();
 
     if (shouldPass) {
       autoPassingRef.current = true;
@@ -158,11 +156,15 @@ export function useGame() {
         clearTimeout(timer);
         autoPassingRef.current = false;
       };
-    } else if (reason && ui.autoPassMode !== 'off' && ui.autoPassMode !== 'no_actions') {
-      // Update the UI with why auto-pass stopped (only for explicit auto-pass modes)
-      store.setError(null); // Clear any previous error
     }
-  }, [gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, store]);
+
+    // "Pass until end of turn" is over once a later turn has begun. Any other
+    // stop leaves the store alone: this effect runs on every store change, so a
+    // write here that does not end the mode would run it again without end.
+    if (ui.autoPassMode === 'end_of_turn' && ui.autoPassUntilTurn !== null && gameState.turn_number > ui.autoPassUntilTurn) {
+      cancelAutoPass();
+    }
+  }, [gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, ui.autoPassUntilTurn, cancelAutoPass, store]);
 
   // Cast a spell from hand
   const castSpell = useCallback(
@@ -231,28 +233,12 @@ export function useGame() {
     };
   }, [gameState]);
 
-  // Combat helpers
-  const isInCombat = useMemo(() => {
-    return gameState?.phase === 'COMBAT';
-  }, [gameState]);
-
-  const canDeclareAttackers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_ATTACKERS' &&
-      isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
-
-  const canDeclareBlockers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_BLOCKERS' &&
-      !isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
+  // Combat: the board is in attack (block) mode while the person's
+  // declare_attackers (declare_blockers) choice is open, whatever the step.
+  const combatChoice = useMemo(
+    () => (isSpectator ? null : combatChoiceOf(gameState, playerId)),
+    [gameState, playerId, isSpectator],
+  );
 
   return {
     // State
@@ -274,9 +260,9 @@ export function useGame() {
     selectAction,
 
     // Combat
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatChoice,
+    combatClick,
+    combatSelection,
 
     // Auto-pass
     setAutoPassMode,
@@ -289,14 +275,10 @@ export function useGame() {
     canCast,
     canPlayLand,
     availableActions,
-    isInCombat,
-    canDeclareAttackers,
-    canDeclareBlockers,
     isMyTurn,
     canAct,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
 
     // UI state
     setLoading,

@@ -32,7 +32,6 @@ Destinations
 
 from __future__ import annotations
 
-import random
 from typing import Callable, Optional, Any
 
 from .types import (
@@ -43,6 +42,7 @@ from .types import (
     PendingChoice,
     ZoneType,
 )
+from .turn_state import _get_rng
 
 
 # =============================================================================
@@ -241,6 +241,9 @@ def _handle_search_library_event(event: Event, state: GameState):
                                 value is at most this. X counts as 0.
                                 (e.g. Link Hero of the Wild: 3 → only
                                 Equipment with MV<=3 are valid targets)
+        - heuristic_pick      : optional list of card ids, the choice's
+                                ``heuristic_pick``: the answer of a bot seat
+                                with no choice logic of its own (Finance's)
     """
     from src.engine.types import CardType
     from src.engine.mana import ManaCost
@@ -366,6 +369,8 @@ def _handle_search_library_event(event: Event, state: GameState):
         reveal=bool(event.payload.get("reveal", False)),
         shuffle_after=bool(event.payload.get("shuffle_after", True)),
         optional=int(min_count) == 0,
+        extra_callback_data=(None if event.payload.get("heuristic_pick") is None
+                             else {"heuristic_pick": list(event.payload["heuristic_pick"])}),
     )
 
 
@@ -469,7 +474,16 @@ def _execute_library_search(
     follow_ups = battlefield_zone_changes + follow_ups
 
     if shuffle_after:
+        # "Search your library for a card, then shuffle and put that card on
+        # top": the cards found sit out the shuffle and go on top after it,
+        # the first one chosen topmost.
+        on_top = moved if destination == "library_top" else []
+        library = state.zones.get(f"library_{player_id}")
+        for cid in on_top:
+            library.objects.remove(cid)
         _shuffle_library(state, player_id)
+        if library is not None:
+            library.objects[0:0] = on_top
 
     # Always emit a completion marker so card scripts can hang triggers off
     # "after a successful tutor".
@@ -579,7 +593,8 @@ def _move_card_from_library(
         dest.objects.append(card_id)
         obj.zone = ZoneType.GRAVEYARD
     elif destination == "library_top":
-        # Insert at top (index 0). Caller should typically pass shuffle_after=False.
+        # Insert at top (index 0). With shuffle_after, _execute_library_search
+        # takes it out for the shuffle and puts it back on top after.
         library.objects.insert(0, card_id)
         # Card never actually leaves the library zone.
     elif destination == "library_bottom":
@@ -606,7 +621,7 @@ def _shuffle_library(state: GameState, player_id: str) -> None:
     library = state.zones.get(f"library_{player_id}")
     if library is None:
         return
-    random.shuffle(library.objects)
+    _get_rng(state).shuffle(library.objects)
 
 
 # =============================================================================

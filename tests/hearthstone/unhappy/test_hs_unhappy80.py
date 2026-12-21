@@ -35,7 +35,7 @@ from src.cards.hearthstone.paladin import TIRION_FORDRING
 from src.cards.hearthstone.shaman import HEX
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -960,13 +960,11 @@ class TestBouncedMinionNoDeathrattle:
     """Minion returned to hand via bounce doesn't trigger deathrattle when 'destroyed'."""
 
     def test_bounced_loot_hoarder_no_draw(self):
-        """Loot Hoarder bounced to hand and then destroyed should still trigger deathrattle.
+        """Loot Hoarder returned to the hand and then destroyed there draws nothing.
 
-        Note: In Hearthstone, deathrattles are tied to the object itself. If the object
-        dies from any zone (even hand), the deathrattle may still fire. This test verifies
-        that the deathrattle interceptor fires based on OBJECT_DESTROYED, which may happen
-        from hand. The key is that bouncing deactivates while_on_battlefield interceptors
-        but deathrattles use 'until_leaves' duration and trigger on death regardless of zone.
+        RETURN_TO_HAND moves the minion by a ZONE_CHANGE through the pipeline,
+        so its battlefield interceptors (the Deathrattle among them) are cleaned
+        up as it leaves, as for BOUNCE. A card in the hand has no Deathrattle.
         """
         game, p1, p2 = new_hs_game()
         hoarder = make_obj(game, LOOT_HOARDER, p1)
@@ -984,18 +982,14 @@ class TestBouncedMinionNoDeathrattle:
 
         game.state.event_log.clear()
 
-        # Destroy from hand - deathrattle MAY fire depending on implementation
         game.emit(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': hoarder.id},
             source='test'
         ))
 
-        # Deathrattle fires on OBJECT_DESTROYED + zone == GRAVEYARD check
         draw_events = [e for e in game.state.event_log if e.type == EventType.DRAW]
-        assert len(draw_events) == 1, (
-            f"Loot Hoarder deathrattle should fire when destroyed, got {len(draw_events)}"
-        )
+        assert draw_events == []
 
 
 # ============================================================

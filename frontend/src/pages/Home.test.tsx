@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { botGameAPI, matchAPI } from '../services/api';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { LAB_ENGINES } from '../components/lab/engineMeta';
-import { Home, MINECRAFT_STARTER_DECK_OPTIONS } from './Home';
+import { MINECRAFT_DECKS } from '../draft/minecraft';
+import { Home } from './Home';
 
 vi.mock('../services/api', () => ({
   matchAPI: {
@@ -59,7 +60,7 @@ beforeEach(() => {
 
 describe('Home Minecraft starter deck options', () => {
   it('exposes every registered Minecraft starter deck', () => {
-    const values = MINECRAFT_STARTER_DECK_OPTIONS.map((deck) => deck.value);
+    const values = MINECRAFT_DECKS.map((deck) => deck.value);
 
     expect(values).toEqual(expect.arrayContaining([
       'builder',
@@ -116,12 +117,12 @@ describe('Home Minecraft starter deck options', () => {
 
     expect(screen.getByRole('button', { name: 'Watch Bot vs Bot' })).toBeInTheDocument();
 
-    // Ultra mirror + LLM duel are gated to mtg / yugioh; Minecraft hides the
-    // entire Advanced section, so neither the section header nor any of its
-    // buttons should render.
+    // Ultra mirror + LLM duel live in the Magic config (they start Magic
+    // games); Minecraft hides the entire Advanced section, so neither the
+    // section header nor any of its buttons should render.
     expect(screen.queryByText(/Ultra mirror/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ultra vs Ultra' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Claudex vs Ultra' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Claude vs Ultra' })).not.toBeInTheDocument();
     expect(screen.queryByText(/LLM duel/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Watch Bot vs Bot' }));
@@ -135,25 +136,24 @@ describe('Home Minecraft starter deck options', () => {
     });
   });
 
-  // The `?` chord opens RulesSheet globally; the Home hero advertises it as
-  // a tiny mono footnote so users can discover the affordance. It must
-  // persist across all three eyebrow states (fresh / some-played / all-
-  // played) because it's a global chord, not state-specific copy.
-  it('renders the ? rules-sheet chord hint across every eyebrow state', () => {
+  // The Rules button (and the `?` key) open the selected game's rules
+  // sheet. It must show in all three eyebrow states (fresh / some-played /
+  // all-played) because it is not state-specific.
+  it('shows the Rules button across every eyebrow state', () => {
     // 1) Fresh user — no engines played.
     const { unmount: unmountFresh } = renderHome();
-    expect(screen.getByTestId('rules-chord-hint')).toHaveTextContent(/\?.*rules sheet/i);
+    expect(screen.getByTestId('draft-rules')).toHaveTextContent(/rules/i);
     unmountFresh();
 
     // 2) Mid-discovery — at least one played, at least one unplayed.
     useDiscoveryStore.setState({ playedEngines: [LAB_ENGINES[0].id] });
     const { unmount: unmountMid } = renderHome();
-    expect(screen.getByTestId('rules-chord-hint')).toHaveTextContent(/\?.*rules sheet/i);
+    expect(screen.getByTestId('draft-rules')).toHaveTextContent(/rules/i);
     unmountMid();
 
     // 3) Completionist — every registered engine played, eyebrow chip drops.
     useDiscoveryStore.setState({ playedEngines: LAB_ENGINES.map((e) => e.id) });
     renderHome();
-    expect(screen.getByTestId('rules-chord-hint')).toHaveTextContent(/\?.*rules sheet/i);
+    expect(screen.getByTestId('draft-rules')).toHaveTextContent(/rules/i);
   });
 });

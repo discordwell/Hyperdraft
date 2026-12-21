@@ -171,66 +171,9 @@ def make_pilot_crew_bonus(source_obj: GameObject, power_bonus: int = 1, toughnes
     )
 
 
-def make_lightsaber_bonus(source_obj: GameObject, equipped_creature_id: str) -> list[Interceptor]:
-    """
-    Lightsaber - Equipped creature gets +2/+0 and has first strike.
-    If equipped creature is a Jedi or Sith, it gets +3/+0 instead.
-    """
-    interceptors = []
-
-    def is_equipped(target: GameObject, state: GameState) -> bool:
-        return target.id == equipped_creature_id
-
-    def is_equipped_force_user(target: GameObject, state: GameState) -> bool:
-        if target.id != equipped_creature_id:
-            return False
-        subtypes = target.characteristics.subtypes
-        return 'Jedi' in subtypes or 'Sith' in subtypes
-
-    def is_equipped_non_force(target: GameObject, state: GameState) -> bool:
-        if target.id != equipped_creature_id:
-            return False
-        subtypes = target.characteristics.subtypes
-        return 'Jedi' not in subtypes and 'Sith' not in subtypes
-
-    # Base bonus for non-Force users
-    interceptors.extend(make_static_pt_boost(source_obj, 2, 0, is_equipped_non_force))
-    # Enhanced bonus for Force users
-    interceptors.extend(make_static_pt_boost(source_obj, 3, 0, is_equipped_force_user))
-    # First strike for all
-    interceptors.append(make_keyword_grant(source_obj, ['first_strike'], is_equipped))
-
-    return interceptors
-
-
-def jedi_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Jedi creatures you control."""
-    return creatures_with_subtype(source, "Jedi")
-
-
 def sith_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
     """Filter for Sith creatures you control."""
     return creatures_with_subtype(source, "Sith")
-
-
-def droid_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Droid creatures you control."""
-    return creatures_with_subtype(source, "Droid")
-
-
-def trooper_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Trooper creatures you control."""
-    return creatures_with_subtype(source, "Trooper")
-
-
-def rebel_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Rebel creatures you control."""
-    return creatures_with_subtype(source, "Rebel")
-
-
-def empire_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Empire creatures you control."""
-    return creatures_with_subtype(source, "Empire")
 
 
 # =============================================================================
@@ -295,22 +238,6 @@ def _swr_s11_count_type(state: GameState, controller: str, cardtype: CardType) -
     return n
 
 
-def _swr_s11_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _swr_s11_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
 # =============================================================================
 # REAL slice-11 replacement helpers (text-driven). These replace the deleted
 # _swr_s11_* info-pulse stubs. Each emits events matching the card's rules text.
@@ -340,10 +267,6 @@ def _swr_tids(targets) -> list:
             tid = getattr(t, 'object_id', None)
         out.append(tid if tid is not None else t)
     return out
-
-
-def _swr_opponents(state: GameState, caster: str) -> list:
-    return [pid for pid in state.players if pid != caster]
 
 
 def _swr_pt_mod(oid, p, t, src, dur='end_of_turn') -> Event:
@@ -779,14 +702,6 @@ def _swr_etb_token_setup(name, power, toughness, colors, subtypes, count=1, keyw
         def eff(event, st):
             return [_swr_token(obj.controller, name, power, toughness, colors, subtypes, obj.id,
                                count=count, keywords=keywords)]
-        return [make_etb_trigger(obj, eff)]
-    return setup
-
-
-def _swr_etb_gain_life_setup(amount):
-    def setup(obj, state):
-        def eff(event, st):
-            return [_swr_life(obj.controller, amount, obj.id)]
         return [make_etb_trigger(obj, eff)]
     return setup
 
@@ -2416,13 +2331,6 @@ PROTOCOL_DROID = make_artifact_creature(
     setup_interceptors=protocol_droid_setup,
 )
 
-
-def jedi_scholar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you scry, draw a card if you put a card on bottom"""
-    # Simplified - triggers on scry
-    def scry_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Complex trigger handled by game engine
-    return []
 
 JEDI_SCHOLAR = make_creature(
     name="Jedi Scholar",

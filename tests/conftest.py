@@ -1,0 +1,144 @@
+"""The suite's domain table, the marker it gives every test, and the census of what each file collects.
+
+Every test file under tests/ belongs to one domain: one of the ten Draft-door
+games, ``deckbuilder``, or ``shared`` (tests whose subject every game uses).
+The first rule in ``RULES`` whose pattern matches the file's path, relative to
+tests/, decides. A hook marks each collected test with its file's domain, so
+``pytest -m pokemon`` selects the Pokemon tests, and ``scripts/ci_quick.sh
+<domain>`` runs the files ``domain_files`` lists.
+
+A game's tests are placed by their path (``test_<game>*``, ``ai/<game>/``,
+``cards/<game>/``, ``play/test_walk_<game>.py``). A file named otherwise gets
+a rule here; a file is never renamed to move it. A new game gets its line.
+
+The census plugin records, during collection, how many tests each file gave
+and which files skipped themselves at module level, for
+tests/test_suite_census.py. With ``SUITE_CENSUS_OUT=<file>`` set it also
+writes that record as JSON when collection ends.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+TESTS = Path(__file__).resolve().parent
+
+GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
+DOMAINS = (*GAMES, "deckbuilder", "shared")
+
+
+def _game(game: str, *named_otherwise: str) -> tuple[tuple[str, str], ...]:
+    standard = (f"test_{game}*", f"ai/{game}/**", f"cards/{game}/**", f"play/test_walk_{game}.py")
+    return tuple((pattern, game) for pattern in (*standard, *named_otherwise))
+
+
+RULES: tuple[tuple[str, str], ...] = (
+    # The bot core, the server outside a game's own mode, the suite's own
+    # tooling, and tests that cover several games at once.
+    ("ai/core/**", "shared"),
+    ("server/**", "shared"),
+    ("wiki/**", "shared"),
+    ("test_tool_paths.py", "shared"),
+    ("test_suite_census.py", "shared"),
+    ("test_time_bounds.py", "shared"),
+    ("test_doc_paths.py", "shared"),
+    ("test_zone_gating.py", "shared"),
+    ("test_mode_adapter_dead_llm.py", "shared"),
+    ("test_non_mtg_mode_health.py", "shared"),
+    ("test_eventtype_references.py", "shared"),
+    ("test_match_replay.py", "shared"),
+    ("test_auto_repair.py", "shared"),
+    ("test_bot_game_list.py", "shared"),
+    ("test_phase4_routes.py", "shared"),
+    ("test_strategy_doc.py", "shared"),
+    ("test_ultra_pending_auth.py", "shared"),
+    ("test_ultra_telemetry.py", "shared"),
+    # Hero powers, weapons, secrets and the Stormrift, Riftclash and
+    # Frierenrift sets are Hearthstone.
+    *_game(
+        "hearthstone", "hearthstone/**", "test_hs_*", "test_all_hero_powers.py", "test_hero_power_effects.py",
+        "test_weapon_mechanics.py", "test_keyword_mechanics.py", "test_complex_interactions.py",
+        "test_server_hearthstone_match_create.py", "test_stormrift*", "test_riftclash_*", "test_frierenrift_*",
+    ),
+    # Beyond Ravnica (test_brv_* too) is a Pokemon set.
+    *_game("pokemon", "test_beyond_ravnica*", "test_brv_*", "test_card_fire_debug.py", "test_trace_markers.py"),
+    # Beyond Kamigawa is a Yu-Gi-Oh! set.
+    *_game("yugioh", "test_ygo_*", "test_beyond_kamigawa*"),
+    *_game("cats"),
+    *_game("clankers", "test_clan.py", "test_clan_*"),
+    # SUBS is a Depths set.
+    *_game("depths", "test_subs.py"),
+    # FINA is a Finance set; test_fin_*, test_final_fantasy* and test_finc_* are MTG.
+    *_game("finance", "test_fina.py"),
+    *_game("minecraft"),
+    *_game("scp"),
+    ("test_deckbuilder*", "deckbuilder"),
+    # MTG last: test_mtg_* (the Pokemon Horizons set among them) and every
+    # other file, since nearly every generic engine test plays MTG rules.
+    ("*", "mtg"),
+)
+
+
+def domain_of(rel: str) -> str:
+    """The domain of a test file, given its path relative to tests/ with forward slashes."""
+    return next(domain for pattern, domain in RULES if fnmatch.fnmatchcase(rel, pattern))
+
+
+def suite_files(root: Path = TESTS) -> list[str]:
+    """Every file pytest collects tests from under ``root``, relative to it, sorted."""
+    found = {*root.rglob("test_*.py"), *root.rglob("*_test.py")}
+    rels = (path.relative_to(root).as_posix() for path in found)
+    return sorted(rel for rel in rels if not any(part.startswith((".", "__")) for part in rel.split("/")[:-1]))
+
+
+def domain_files(domain: str, root: Path = TESTS) -> list[str]:
+    """The test files of ``domain`` as paths from the repository root (``tests/...``), sorted."""
+    return [f"{root.name}/{rel}" for rel in suite_files(root) if domain_of(rel) == domain]
+
+
+class SuiteCensus:
+    """What this session collected: the tests per file (before any deselection) and each module-level skip."""
+
+    name = "suite_census"
+
+    def __init__(self) -> None:
+        self.modules: set[str] = set()
+        self.tests: Counter[str] = Counter()
+        self.skips: dict[str, str] = {}
+
+    def pytest_collectreport(self, report: pytest.CollectReport) -> None:
+        if not report.nodeid.endswith(".py") or "::" in report.nodeid:
+            return
+        self.modules.add(report.nodeid)
+        if report.skipped:
+            longrepr = report.longrepr
+            self.skips[report.nodeid] = longrepr[2] if isinstance(longrepr, tuple) else str(longrepr)
+
+    def count(self, items: list[pytest.Item]) -> None:
+        for item in items:
+            self.tests[item.nodeid.split("::")[0]] += 1
+
+    def pytest_collection_finish(self, session: pytest.Session) -> None:
+        out = os.environ.get("SUITE_CENSUS_OUT")
+        if out:
+            record = {"modules": sorted(self.modules), "tests": dict(self.tests), "skips": self.skips}
+            Path(out).write_text(json.dumps(record, indent=1))
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    if not config.pluginmanager.has_plugin(SuiteCensus.name):
+        config.pluginmanager.register(SuiteCensus(), SuiteCensus.name)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Mark each test with its file's domain, and count it, before -m, -k or --deselect drop any."""
+    for item in items:
+        if item.path.is_relative_to(TESTS):
+            item.add_marker(domain_of(item.path.relative_to(TESTS).as_posix()))
+    config.pluginmanager.get_plugin(SuiteCensus.name).count(items)

@@ -4,8 +4,8 @@ Pokemon Combat Manager
 Attack declaration, damage calculation (weakness/resistance), and knockout handling.
 
 Damage pipeline:
-1. Base damage (from attack definition + coin flips + conditionals)
-2. Attacking-side modifiers (tools, abilities, effects)
+1. Base damage: the attack's printed damage plus its ``damage_bonus``
+2. Attacking-side modifiers: the attacker's Tool's ``damage_bonus``
 3. Weakness (x2 if defender weak to attacker's type)
 4. Resistance (-30 if defender resistant)
 5. Defending-side modifiers (damage reduction)
@@ -13,15 +13,24 @@ Damage pipeline:
 7. Apply as damage counters (each 10 HP = 1 counter)
 """
 
-import random
 from typing import Optional, TYPE_CHECKING
 
+from .pokemon_choices import PokemonChoice, open_choice
+from .pokemon_stack import leave_play_for_discard
 from .types import (
-    GameState, GameObject, Event, EventType, EventStatus, CardType, ZoneType
+    GameState, Event, EventType, EventStatus, CardType, ZoneType
 )
+from .turn_state import _get_rng
 
 if TYPE_CHECKING:
     from .pipeline import EventPipeline
+
+
+def _bonus(source, attacker, defender, state) -> int:
+    """``source``'s ``damage_bonus(attacker, defender, state)``: an attack dict's
+    key, or a Tool's card definition attribute; 0 when it has none."""
+    bonus = source.get('damage_bonus') if isinstance(source, dict) else getattr(source, 'damage_bonus', None)
+    return bonus(attacker, defender, state) if bonus else 0
 
 
 class PokemonCombatManager:
@@ -42,6 +51,9 @@ class PokemonCombatManager:
         # Wired by Game class
         self.turn_manager = None
         self.priority_system = None
+        # Seats whose Active was knocked out while another choice was open;
+        # each is asked in turn once no choice is open.
+        self.promotions_owed: list[str] = []
 
     def can_attack(self, pokemon_id: str) -> tuple[bool, str]:
         """Check if Active Pokemon can attack."""
@@ -83,8 +95,19 @@ class PokemonCombatManager:
         return available
 
     def declare_attack(self, attacker_id: str, attack_index: int,
-                       targets: list[str] = None) -> list[Event]:
-        """Execute an attack. Returns events for the full attack resolution."""
+                       targets: list[str] = None,
+                       discard_energy_ids: Optional[list[str]] = None) -> list[Event]:
+        """Execute an attack. Returns events for the full attack resolution.
+
+        An attack dict may carry, beside ``name``, ``cost`` and ``damage``:
+        ``effect_fn(attacker, state)``, run before the damage;
+        ``damage_bonus(attacker, defender, state) -> int``, added to the
+        damage before Weakness and Resistance; ``discard_cost``, the Energy
+        discarded after the damage (``discard_energy_ids`` where the move
+        names them, else ``select_energy_for_cost``'s pick); and ``after_damage(attacker, defender_id,
+        state) -> list[Event]``, run after the damage and the discard and
+        before the knockout check. Each returns its events unemitted.
+        """
         events = []
         attacker = self.state.objects.get(attacker_id)
         if not attacker or not attacker.card_def:
@@ -98,7 +121,7 @@ class PokemonCombatManager:
 
         # Confusion check: flip coin, tails = 3 damage counters to self
         if 'confused' in attacker.state.status_conditions:
-            flip = random.choice(['heads', 'tails'])
+            flip = _get_rng(self.state).choice(['heads', 'tails'])
             flip_event = Event(
                 type=EventType.PKM_COIN_FLIP,
                 payload={'result': flip, 'reason': 'confusion', 'pokemon_id': attacker_id},
@@ -151,7 +174,7 @@ class PokemonCombatManager:
 
         # Apply damage if attack has damage
         if base_damage > 0 and defender_id:
-            damage = self.calculate_damage(attacker_id, defender_id, base_damage)
+            damage = self.calculate_damage(attacker_id, defender_id, base_damage, attack=attack)
             if damage > 0:
                 damage_events = self.apply_damage(defender_id, damage)
                 events.extend(damage_events)
@@ -161,10 +184,15 @@ class PokemonCombatManager:
         if discard_cost:
             from .pokemon_energy import PokemonEnergySystem
             energy_system = PokemonEnergySystem(self.state)
-            to_discard = energy_system.select_energy_for_cost(attacker_id, discard_cost)
+            to_discard = (list(discard_energy_ids) if discard_energy_ids
+                          else energy_system.select_energy_for_cost(attacker_id, discard_cost))
             if to_discard:
-                discard_events = energy_system.discard_energy(attacker_id, to_discard)
-                events.extend(discard_events)
+                events.extend(self._emit(energy_system.discard_energy(attacker_id, to_discard)))
+
+        # The attack's text after its damage (Heat Tackle, Icy Wind, ...)
+        after_damage = attack.get('after_damage')
+        if after_damage:
+            events.extend(self._emit(after_damage(attacker, defender_id, self.state) or []))
 
         # Check for knockouts
         ko_events = self.check_knockouts()
@@ -173,14 +201,20 @@ class PokemonCombatManager:
         return events
 
     def calculate_damage(self, attacker_id: str, defender_id: str,
-                         base_damage: int) -> int:
-        """Apply weakness, resistance, and modifiers. Returns final damage."""
+                         base_damage: int, attack: Optional[dict] = None) -> int:
+        """The damage ``attack`` does: its printed damage, plus its own
+        ``damage_bonus`` and the attacker's Tool's (Choice Belt), then
+        Weakness and Resistance. An attack that prints no damage does none."""
         attacker = self.state.objects.get(attacker_id)
         defender = self.state.objects.get(defender_id)
         if not attacker or not defender:
             return max(0, base_damage)
 
         damage = base_damage
+        if damage > 0:
+            damage += _bonus(attack, attacker, defender, self.state)
+            tool = self.state.objects.get(attacker.state.attached_tool) if attacker.state.attached_tool else None
+            damage += _bonus(tool.card_def if tool else None, attacker, defender, self.state)
 
         # Weakness: x2 if defender is weak to attacker's type
         attacker_type = None
@@ -263,23 +297,31 @@ class PokemonCombatManager:
         return []
 
     def check_knockouts(self) -> list[Event]:
-        """Check all Pokemon for KO (damage_counters * 10 >= HP)."""
+        """Knock out every Pokemon in play whose damage reaches its HP.
+
+        All are found first. A bot seat's are handled first, so a bot's
+        promotion is answered at once, before a person's opens.
+        """
+        knocked_out = [
+            obj_id
+            for zone in self.state.zones.values() if zone.type in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH)
+            for obj_id in zone.objects if self._is_knocked_out(obj_id)
+        ]
+        bots = getattr(self.turn_manager, 'ai_players', set())
+        knocked_out.sort(key=lambda obj_id: self.state.objects[obj_id].owner not in bots)
         events = []
-        # Check active spots and benches for both players
-        for zone_key, zone in self.state.zones.items():
-            if zone.type not in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
-                continue
-            for obj_id in list(zone.objects):
-                obj = self.state.objects.get(obj_id)
-                if not obj or CardType.POKEMON not in obj.characteristics.types:
-                    continue
-                hp = 0
-                if obj.card_def:
-                    hp = obj.card_def.hp or 0
-                if hp > 0 and obj.state.damage_counters * 10 >= hp:
-                    ko_events = self.handle_knockout(obj_id)
-                    events.extend(ko_events)
+        for obj_id in knocked_out:
+            obj = self.state.objects.get(obj_id)
+            if obj and obj.zone in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
+                events.extend(self.handle_knockout(obj_id))
         return events
+
+    def _is_knocked_out(self, obj_id: str) -> bool:
+        obj = self.state.objects.get(obj_id)
+        if not obj or CardType.POKEMON not in obj.characteristics.types:
+            return False
+        hp = (obj.card_def.hp or 0) if obj.card_def else 0
+        return hp > 0 and obj.state.damage_counters * 10 >= hp
 
     def handle_knockout(self, pokemon_id: str) -> list[Event]:
         """
@@ -354,13 +396,8 @@ class PokemonCombatManager:
                 self.pipeline.emit(detach_event)
             events.append(detach_event)
 
-        # Move Pokemon to discard pile
-        self._remove_from_zone(pokemon_id)
-        graveyard_key = f"graveyard_{owner}"
-        if graveyard_key in self.state.zones:
-            self.state.zones[graveyard_key].objects.append(pokemon_id)
-        pokemon.zone = ZoneType.GRAVEYARD
-        pokemon.entered_zone_at = self.state.timestamp
+        # The Pokemon and the cards beneath it go to the discard pile
+        leave_play_for_discard(self.state, pokemon)
 
         # Opponent takes prizes
         opponent_id = self._get_opponent_id(controller)
@@ -368,68 +405,73 @@ class PokemonCombatManager:
             prize_events = self._take_prizes(opponent_id, prize_count)
             events.extend(prize_events)
 
-        # Owner must promote a new active if the KO'd Pokemon was active
-        if was_active:
-            bench_key = f"bench_{owner}"
-            bench = self.state.zones.get(bench_key)
-            active_key = f"active_spot_{owner}"
-            active_zone = self.state.zones.get(active_key)
-            if bench and bench.objects and active_zone:
-                # AI-controlled players should use their actual promotion
-                # strategy; fall back to the old energy/HP heuristic otherwise.
-                best_id = self._choose_promotion(owner, list(bench.objects))
-                bench.objects.remove(best_id)
-                active_zone.objects.append(best_id)
-                promoted = self.state.objects.get(best_id)
-                if promoted:
-                    promoted.zone = ZoneType.ACTIVE_SPOT
-                    promoted.entered_zone_at = self.state.timestamp
-                events.append(Event(
-                    type=EventType.PKM_PROMOTE_ACTIVE,
-                    payload={
-                        'player': owner,
-                        'pokemon_id': best_id,
-                        'reason': 'knockout',
-                    },
-                ))
-            else:
-                events.append(Event(
-                    type=EventType.PKM_PROMOTE_ACTIVE,
-                    payload={
-                        'player': owner,
-                        'reason': 'knockout',
-                    },
-                ))
+        # Owner must promote a new active if the KO'd Pokemon was active,
+        # unless the knockout decided the game: the last Prize was taken, or
+        # the owner has no Pokemon left in play (an empty Bench). An open
+        # choice would sit on top of the end screen.
+        if was_active and not self._game_decided():
+            # A bot's promotion, or one with a single Benched Pokemon, resolves
+            # now; a person's answer is emitted by game.submit_choice.
+            events.extend(self._emit(self._promote(owner)))
 
         return events
 
-    def _choose_promotion(self, player_id: str, candidates: list[str]) -> str:
-        """Choose a Pokemon to promote after KO."""
-        game = getattr(self.state, '_game', None)
-        turn_manager = getattr(game, 'turn_manager', None) if game else None
-        ai_handler = getattr(turn_manager, 'pokemon_ai_handler', None)
-        ai_players = getattr(turn_manager, 'ai_players', set())
+    def _game_decided(self) -> bool:
+        check = getattr(self.turn_manager, 'check_win_conditions', None)
+        return bool(check and check())
 
-        if ai_handler and player_id in ai_players:
-            chooser = getattr(ai_handler, 'choose_promote', None)
-            if chooser:
-                chosen = chooser(player_id, self.state)
-                if chosen in candidates:
-                    return chosen
+    def _promote(self, owner: str) -> list[Event]:
+        """Ask ``owner`` for a new Active from the Bench; the Active Spot stays
+        empty until the answer. While another choice is open the seat waits
+        in ``promotions_owed``. The rule's own pick, a bot's fallback, is the
+        most Energy, then the most HP."""
+        if self.state.pending_choice is not None:
+            self.promotions_owed.append(owner)
+            return []
+        bench = self.state.zones[f"bench_{owner}"]
+        # A Benched Pokemon knocked out in the same check cannot step up.
+        candidates = [
+            self.state.objects[obj_id] for obj_id in bench.objects
+            if obj_id in self.state.objects and not self._is_knocked_out(obj_id)
+        ]
+        if not candidates:
+            return [Event(type=EventType.PKM_PROMOTE_ACTIVE, payload={'player': owner, 'reason': 'knockout'})]
+        best = max(candidates, key=lambda pkm: len(pkm.state.attached_energy) * 10
+                   + ((pkm.card_def.hp or 0) if pkm.card_def else 0))
+        return open_choice(
+            self.state, PokemonChoice.PROMOTE, owner, "Choose your new Active Pokémon.",
+            [(pkm.id, pkm.name) for pkm in candidates], pick=(1, 1), default=[best.id],
+            resolve=lambda ids, _state: self._place_promoted(owner, ids[0]),
+        )
 
-        best_id = candidates[0]
-        best_score = -1
-        for candidate_id in candidates:
-            candidate = self.state.objects.get(candidate_id)
-            if not candidate:
-                continue
-            score = len(candidate.state.attached_energy) * 10
-            if candidate.card_def:
-                score += candidate.card_def.hp or 0
-            if score > best_score:
-                best_score = score
-                best_id = candidate_id
-        return best_id
+    def _place_promoted(self, owner: str, pokemon_id: str) -> list[Event]:
+        """Move the chosen Pokemon to the Active Spot, then ask the next seat owed a promotion."""
+        self.state.zones[f"bench_{owner}"].objects.remove(pokemon_id)
+        self.state.zones[f"active_spot_{owner}"].objects.append(pokemon_id)
+        promoted = self.state.objects[pokemon_id]
+        promoted.zone = ZoneType.ACTIVE_SPOT
+        promoted.entered_zone_at = self.state.timestamp
+        events = [Event(
+            type=EventType.PKM_PROMOTE_ACTIVE,
+            payload={
+                'player': owner,
+                'pokemon_id': pokemon_id,
+                'reason': 'knockout',
+            },
+        )]
+        return events + self._open_owed_promotion()
+
+    def open_owed_promotion(self) -> list[Event]:
+        """Ask the next seat owed a promotion, when no choice is open; emit
+        and return the events of one that resolves at once."""
+        return self._emit(self._open_owed_promotion())
+
+    def _open_owed_promotion(self) -> list[Event]:
+        """``open_owed_promotion`` without the emit, for a choice's answer,
+        whose events the answerer emits."""
+        if self.state.pending_choice is not None or not self.promotions_owed:
+            return []
+        return self._promote(self.promotions_owed.pop(0))
 
     def _take_prizes(self, player_id: str, count: int) -> list[Event]:
         """Player takes prize cards and puts them in hand.
@@ -450,14 +492,14 @@ class PokemonCombatManager:
             absorbed = min(tax, count)
             count -= absorbed
             player.prize_tax = tax - absorbed
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_PRIZE_TAX,
                 payload={
                     'player': player_id,
                     'absorbed': absorbed,
                     'remaining_tax': player.prize_tax,
                 },
-            ))
+            )]))
 
         if count <= 0:
             return events
@@ -480,15 +522,22 @@ class PokemonCombatManager:
 
             player.prizes_remaining = len(prize_zone.objects)
 
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_TAKE_PRIZE,
                 payload={
                     'player': player_id,
                     'card_id': card_id,
                     'prizes_remaining': player.prizes_remaining,
                 },
-            ))
+            )]))
 
+        return events
+
+    def _emit(self, events: list[Event]) -> list[Event]:
+        """Emit ``events``, each made where its change was made, and return them."""
+        if self.pipeline:
+            for event in events:
+                self.pipeline.emit(event)
         return events
 
     def _get_opponent_active(self, player_id: str) -> Optional[str]:
@@ -508,12 +557,6 @@ class PokemonCombatManager:
             if pid != player_id:
                 return pid
         return None
-
-    def _remove_from_zone(self, object_id: str):
-        """Remove object from whatever zone it's currently in."""
-        for zone in self.state.zones.values():
-            if object_id in zone.objects:
-                zone.objects.remove(object_id)
 
     # MTG compatibility methods
     async def run_combat(self) -> list[Event]:

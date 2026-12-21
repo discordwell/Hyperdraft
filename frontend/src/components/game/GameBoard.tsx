@@ -22,6 +22,7 @@ import { useBattlefieldEvents } from '../../hooks/useBattlefieldEvents';
 // and look up actions via gameState.legal_actions.
 import { useCardZoneStore } from '../../stores/cardZoneStore';
 import { useCardPreviewStore } from '../../hooks/useCardPreview';
+import { RefusalNote } from '../draft/RefusalNote';
 import type { GameState, CardData, LegalActionData, PendingChoice } from '../../types';
 
 // MTG card-zone primitive constants (mirror HandView / Battlefield / etc.).
@@ -33,14 +34,36 @@ const MTG_ACCENT = '#a78bfa';
 const MTG_CARD_ZONE = (id: string) => `mtg-card-${id}`;
 const MTG_PLAYER_ZONE = (id: string) => `mtg-player-${id}`;
 
+const NO_PICKS: Map<string, string> = new Map();
+
+interface CombatOptionView {
+  id: string;
+  label?: string;
+  attacker_id?: string;
+  defender_id?: string;
+  blocker_id?: string;
+}
+
 interface GameBoardProps {
   gameState: GameState;
   playerId: string;
   selectedCardId?: string | null;
   validTargets?: string[];
-  selectedAttackers?: string[];
+  // The person's attack or block choice (declare_attackers /
+  // declare_blockers), answered on the board: the picks so far, the blocker
+  // waiting for its attacker, Confirm / skip, and the reason of a refusal.
+  combatChoice?: PendingChoice | null;
+  selectedAttackers?: Map<string, string>;
   selectedBlockers?: Map<string, string>;
+  pendingBlocker?: string | null;
+  onCombatPlayerClick?: (playerId: string) => void;
+  onCombatConfirm?: () => void;
+  onCombatSkip?: () => void;
+  combatRefusal?: string | null;
+  isSubmittingCombat?: boolean;
   onCardClick?: (card: CardData, zone: 'hand' | 'battlefield') => void;
+  /** Picks one of a hand card's several casts (HandView's inspector). */
+  onCastAction?: (action: LegalActionData) => void;
   onPlayLand?: (cardId: string) => void;
   onCastSpell?: (cardId: string, targets?: string[]) => void;
   onCastMultiTargetSpell?: (cardId: string, targets: string[][]) => void;
@@ -56,9 +79,17 @@ export function GameBoard({
   playerId,
   selectedCardId,
   validTargets = [],
-  selectedAttackers = [],
-  selectedBlockers = new Map(),
+  combatChoice = null,
+  selectedAttackers = NO_PICKS,
+  selectedBlockers = NO_PICKS,
+  pendingBlocker = null,
+  onCombatPlayerClick,
+  onCombatConfirm,
+  onCombatSkip,
+  combatRefusal = null,
+  isSubmittingCombat = false,
   onCardClick,
+  onCastAction,
   onPlayLand,
   onCastSpell,
   onCastMultiTargetSpell,
@@ -131,19 +162,55 @@ export function GameBoard({
     [gameState.combat]
   );
 
-  // PR 3.4 — combat visual prime. During DECLARE_ATTACKERS, surface the
-  // opponent portrait as the default attack-into target by priming
-  // cardZoneStore with `'attack'` intent. The opponent zone glows arcane
-  // violet (via TargetablePlayer's <ZoneHighlight>) so combat reads in
-  // the same vocabulary as casting/playing. The actual attacker
-  // selection is still owned by gameStore.selectedAttackers /
-  // toggleAttacker — this is a visual-cue layer only.
-  const isDeclaringAttackers =
-    gameState.phase === 'COMBAT' &&
-    gameState.step === 'DECLARE_ATTACKERS' &&
-    gameState.active_player === playerId;
+  // The person's attack or block choice, read once for the board's marks.
+  const attacking = combatChoice?.choice_type === 'declare_attackers';
+  const blocking = combatChoice?.choice_type === 'declare_blockers';
+  const combatOptions = useMemo(
+    () => (combatChoice?.options ?? []).filter(
+      (o): o is CombatOptionView => typeof o === 'object' && o !== null && 'id' in o,
+    ),
+    [combatChoice],
+  );
+  const attackerIds = useMemo(() => Array.from(selectedAttackers.keys()), [selectedAttackers]);
+  // Glow: the creatures a click can pick, and, once one is picked, what it
+  // can be aimed at (a planeswalker) or block (an attacker).
+  const combatTargets = useMemo(() => {
+    if (attacking) {
+      const last = attackerIds[attackerIds.length - 1];
+      const picks = combatOptions.map((o) => o.attacker_id);
+      const aims = last
+        ? combatOptions.filter((o) => o.attacker_id === last && o.defender_id && !gameState.players[o.defender_id]).map((o) => o.defender_id)
+        : [];
+      return [...picks, ...aims].filter((id): id is string => Boolean(id));
+    }
+    if (blocking) {
+      const picks = combatOptions.map((o) => o.blocker_id);
+      const aims = pendingBlocker ? combatOptions.filter((o) => o.blocker_id === pendingBlocker).map((o) => o.attacker_id) : [];
+      return [...picks, ...aims].filter((id): id is string => Boolean(id));
+    }
+    return [];
+  }, [attacking, blocking, combatOptions, attackerIds, pendingBlocker, gameState.players]);
+  // Planeswalkers an attacker is aimed at, marked on the opponent's side.
+  const aimedWalkers = useMemo(
+    () => Array.from(selectedAttackers.values()).filter((id) => !gameState.players[id]),
+    [selectedAttackers, gameState.players],
+  );
+  // The picks so far, in the words of the options the server sent.
+  const combatPairs = useMemo(() => {
+    const picks = attacking ? selectedAttackers : selectedBlockers;
+    const byId = new Map(combatOptions.map((o) => [o.id, o.label ?? o.id]));
+    return Array.from(picks.entries())
+      .map(([mine, theirs]) => byId.get(`${mine}>${theirs}`))
+      .filter((label): label is string => Boolean(label));
+  }, [attacking, selectedAttackers, selectedBlockers, combatOptions]);
+
+  // PR 3.4 — combat visual prime. While the person picks attackers, the
+  // opponent portrait glows as the default attack-into target (cardZoneStore
+  // 'attack' intent), in the same vocabulary as casting and playing. The
+  // picks themselves live in gameStore.selectedAttackers; this is a cue only.
+  const isDeclaringAttackers = attacking;
   useEffect(() => {
-    if (!isDeclaringAttackers || !opponentId || selectedAttackers.length === 0) {
+    if (!isDeclaringAttackers || !opponentId || attackerIds.length === 0) {
       // Clean up any combat-prime when we leave the step.
       const intent = useCardZoneStore.getState().activeIntent;
       if (intent === 'attack') useCardZoneStore.getState().clearAll();
@@ -154,7 +221,7 @@ export function GameBoard({
     useCardZoneStore
       .getState()
       .primeCard(
-        selectedAttackers[0],
+        attackerIds[0],
         MTG_ENGINE_ID,
         [MTG_PLAYER_ZONE(opponentId)],
         MTG_ACCENT,
@@ -164,7 +231,7 @@ export function GameBoard({
       const intent = useCardZoneStore.getState().activeIntent;
       if (intent === 'attack') useCardZoneStore.getState().clearAll();
     };
-  }, [isDeclaringAttackers, opponentId, selectedAttackers]);
+  }, [isDeclaringAttackers, opponentId, attackerIds]);
 
   // Can act?
   const canAct = gameState.priority_player === playerId;
@@ -206,17 +273,20 @@ export function GameBoard({
         overlayTargetSet.has(clickedPlayerId)
       ) {
         onSubmitOverlayChoice([clickedPlayerId]);
+        return;
       }
+      // Attack mode: the opponent's portrait aims the last attacker back at them.
+      if (attacking) onCombatPlayerClick?.(clickedPlayerId);
     },
-    [overlayPendingChoice, onSubmitOverlayChoice, overlayTargetSet]
+    [overlayPendingChoice, onSubmitOverlayChoice, overlayTargetSet, attacking, onCombatPlayerClick]
   );
 
   // Merge overlay target IDs with the existing ``validTargets`` prop so
   // both highlight paths drive a single glow ring in Battlefield.
   const effectiveValidTargets = useMemo(() => {
-    if (overlayOptionIds.length === 0) return validTargets;
-    return Array.from(new Set([...validTargets, ...overlayOptionIds]));
-  }, [validTargets, overlayOptionIds]);
+    if (overlayOptionIds.length === 0 && combatTargets.length === 0) return validTargets;
+    return Array.from(new Set([...validTargets, ...overlayOptionIds, ...combatTargets]));
+  }, [validTargets, overlayOptionIds, combatTargets]);
 
   // Get the legal action for a card
   const getCardAction = useCallback((cardId: string): LegalActionData | undefined => {
@@ -470,7 +540,7 @@ export function GameBoard({
               hasPriority={gameState.priority_player === opponentId}
               isOpponent
               onDrop={handlePlayerDrop}
-              isTargetable={overlayTargetSet.has(opponentId)}
+              isTargetable={overlayTargetSet.has(opponentId) || (attacking && attackerIds.length > 0)}
               onTargetClick={handlePlayerClickInternal}
             />
           )}
@@ -493,7 +563,7 @@ export function GameBoard({
         isOpponent
         selectedCardId={selectedCardId}
         validTargets={effectiveValidTargets}
-        combatAttackers={combatAttackers}
+        combatAttackers={aimedWalkers.length > 0 ? [...combatAttackers, ...aimedWalkers] : combatAttackers}
         onCardClick={(card) => handleCardClickInternal(card, 'battlefield')}
         onCardDrop={handleCardDrop}
       />
@@ -506,15 +576,27 @@ export function GameBoard({
             pendingTriggers={gameState.pending_triggers ?? []}
             playerId={playerId}
           />
+          {combatChoice && (
+            <CombatBar
+              prompt={combatChoice.prompt}
+              pairs={combatPairs}
+              skipLabel={attacking ? 'No attack' : 'No blocks'}
+              canConfirm={combatPairs.length > 0}
+              refusal={combatRefusal}
+              busy={isSubmittingCombat}
+              onConfirm={onCombatConfirm}
+              onSkip={onCombatSkip}
+            />
+          )}
         </div>
       </div>
 
       {/* My Battlefield */}
       <Battlefield
         permanents={myBattlefield}
-        selectedCardId={selectedCardId}
+        selectedCardId={pendingBlocker ?? selectedCardId}
         validTargets={effectiveValidTargets}
-        selectedAttackers={selectedAttackers}
+        selectedAttackers={attackerIds}
         selectedBlockers={selectedBlockers}
         combatAttackers={combatAttackers}
         onCardClick={(card) => handleCardClickInternal(card, 'battlefield')}
@@ -545,6 +627,7 @@ export function GameBoard({
             playableLands={playableLands}
             legalActions={gameState.legal_actions}
             onCardClick={(card) => handleCardClickInternal(card, 'hand')}
+            onCastAction={onCastAction}
             onGetValidDropZones={getValidDropZones}
             disabled={!canAct && !overlayPendingChoice}
           />
@@ -572,6 +655,63 @@ export function GameBoard({
           cardZoneStore is primed with second-target candidates, lit zones
           show on the board, and the overlay pill in ChoiceModal handles
           progress + Confirm + Cancel. Auto-confirm at max fires the cast. */}
+    </div>
+  );
+}
+
+/**
+ * The controls of the person's attack or block choice: what is picked (each
+ * pair in the option's own words), Confirm, the skip button, and the reason a
+ * refused declaration came back with, next to Confirm.
+ */
+function CombatBar({
+  prompt,
+  pairs,
+  skipLabel,
+  canConfirm,
+  refusal,
+  busy,
+  onConfirm,
+  onSkip,
+}: {
+  prompt: string;
+  pairs: string[];
+  skipLabel: string;
+  canConfirm: boolean;
+  refusal: string | null;
+  busy: boolean;
+  onConfirm?: () => void;
+  onSkip?: () => void;
+}) {
+  return (
+    <div data-testid="combat-bar" className="rounded-lg border border-amber-500/60 bg-slate-900/90 p-3 text-sm text-slate-100">
+      <div className="font-semibold">{prompt}</div>
+      {pairs.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-1">
+          {pairs.map((pair, i) => (
+            <li key={i} className="rounded bg-slate-700 px-2 py-0.5 text-xs">{pair}</li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          className="flex-1 rounded bg-emerald-600 px-3 py-1 font-semibold text-white disabled:opacity-50"
+          disabled={busy || !canConfirm}
+          onClick={onConfirm}
+        >
+          Confirm
+        </button>
+        <button
+          type="button"
+          className="flex-1 rounded bg-slate-600 px-3 py-1 font-semibold text-white disabled:opacity-50"
+          disabled={busy}
+          onClick={onSkip}
+        >
+          {skipLabel}
+        </button>
+      </div>
+      <RefusalNote reason={refusal} className="mt-2" />
     </div>
   );
 }

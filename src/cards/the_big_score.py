@@ -310,6 +310,36 @@ GREEDS_GAMBIT = make_enchantment(
     rarity="mythic",
 )
 
+def _shrink(oid: str, source_id: str) -> Event:
+    return Event(type=EventType.PT_MODIFICATION,
+                 payload={'object_id': oid, 'power_mod': -2, 'toughness_mod': -2, 'duration': 'end_of_turn'},
+                 source=source_id)
+
+
+def harvester_of_misery_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: every other creature gets -2/-2 until end of turn."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        return [_shrink(o.id, obj.id) for o in st.objects.values()
+                if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id and CardType.CREATURE in o.characteristics.types]
+    return [make_etb_trigger(obj, enters)]
+
+
+def harvester_of_misery_in_hand(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """{1}{B}, Discard this card: target creature gets -2/-2 until end of turn."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.targeting import target_creature
+
+    def shrink(o: GameObject, st: GameState, targets) -> list[Event]:
+        ids = [getattr(t, 'id', t) for t in targets if t is not None]
+        return [_shrink(oid, o.id) for oid in ids
+                if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD]
+
+    register_activated_ability(obj, cost="{1}{B}, Discard this card", effect_fn=shrink,
+                               description="{1}{B}, Discard this card: Target creature gets -2/-2 until end of turn.",
+                               target_requirements=[target_creature()])
+    return []
+
+
 HARVESTER_OF_MISERY = make_creature(
     name="Harvester of Misery",
     power=5, toughness=4,
@@ -318,7 +348,9 @@ HARVESTER_OF_MISERY = make_creature(
     subtypes={"Spirit"},
     text="Menace\nWhen this creature enters, other creatures get -2/-2 until end of turn.\n{1}{B}, Discard this card: Target creature gets -2/-2 until end of turn.",
     rarity="mythic",
+    setup_interceptors=harvester_of_misery_setup,
 )
+HARVESTER_OF_MISERY.setup_in_hand = harvester_of_misery_in_hand
 
 HOSTILE_INVESTIGATOR = make_creature(
     name="Hostile Investigator",
@@ -528,5 +560,3 @@ THE_BIG_SCORE_CARDS = {
     "Fomori Vault": FOMORI_VAULT,
     "Tarnation Vista": TARNATION_VISTA,
 }
-
-print(f"Loaded {len(THE_BIG_SCORE_CARDS)} The Big Score cards")

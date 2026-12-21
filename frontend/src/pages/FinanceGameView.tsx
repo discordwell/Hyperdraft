@@ -2,21 +2,56 @@
  * FinanceGameView Page
  *
  * Dedicated view for Finance TCG games. Uses useFinanceGame for
- * Finance-specific action types and state derivations.
+ * Finance-specific action types and state derivations. Once the game is
+ * over, the kit's EndScreen names the winner and the cause (from the
+ * server's `finance_end`), shows both seats' final Capital Reserve, and
+ * offers Rematch (the same match, from `match_config`) and Back to Draft.
+ * "← Lab" concedes after the layout's one question, and the end shows "You
+ * conceded" as soon as the server takes it (the coordinator, 2026-12-15).
  */
 
 import { useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useFinanceGame } from '../hooks/useFinanceGame';
 import { useGameStore } from '../stores/gameStore';
-import { FinanceGameBoard } from '../games/finance';
+import { FinanceGameBoard, phaseLabel } from '../games/finance';
 import { SettingsPopover } from '../games/finance/SettingsPopover';
+import { FinanceChoicePanel, choiceCards } from '../games/finance/ChoicePanel';
+import { financeModeState, type FinanceEnd } from '../games/finance/faces';
 import { matchAPI } from '../services/api';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
-import { GameViewLayout } from '../components/brand';
+import { GameViewLayout, getMode } from '../components/brand';
+import { CONCEDED_CAUSE, EndScreen, useConcede, type Outcome } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
+import type { GameState } from '../types';
+
+/** How the game ended, in words, from the viewer's seat. */
+export function endCause(end: FinanceEnd | undefined, playerId: string, opponentName: string): string | null {
+  if (!end?.cause) return null;
+  const loserIsMe = end.winner !== null && end.winner !== playerId;
+  const loser = loserIsMe ? 'You' : opponentName;
+  switch (end.cause) {
+    case 'bankruptcy':
+      return end.winner === null ? 'Both firms went bankrupt' : `${loser} went bankrupt`;
+    case 'monopoly_position':
+      return 'Monopoly Position won it';
+    case 'fatigue':
+      return loserIsMe ? 'Your deck ran out' : `${opponentName}'s deck ran out`;
+    case 'conceded':
+      return `${loser} conceded`;
+    default:
+      return null;
+  }
+}
+
+function outcomeOf(gameState: GameState, playerId: string): Outcome {
+  const winner = financeModeState(gameState).finance_end?.winner ?? gameState.winner;
+  if (!winner) return 'none';
+  return winner === playerId ? 'win' : 'loss';
+}
 
 export function FinanceGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('finance'), []);
@@ -89,120 +124,114 @@ export function FinanceGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, location.search, navigate, setConnection, setGameState, setError]);
 
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Concede?')) return;
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  // A failed concede shows in the page's error line, below.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!));
+
+  // The same match again, opened in place: the state's match_config is the
+  // request this match was made from (MCGameView's rematch).
+  const matchConfig = gameState?.match_config;
+  const handleRematch = useCallback(async () => {
+    const created = await matchAPI.create(matchConfig ?? {
+      mode: 'human_vs_bot',
+      game_mode: 'finance',
+      player_name: myPlayer?.name,
+    });
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL, or the guard above sees two
+    // match ids and leaves for the Draft.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('finance')?.gameViewSuffix ?? ''}`);
+    });
+  }, [matchConfig, myPlayer?.name, setConnection, setGameState, navigate]);
 
   if (!gameState || !playerId) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: '#03080f' }}>
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ borderColor: '#00FF88', borderTopColor: 'transparent' }} />
-          <p className="font-mono uppercase text-sm" style={{ color: '#00FF88' }}>Loading Trading Floor…</p>
-        </div>
+        <div className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#00FF88', borderTopColor: 'transparent' }} />
       </div>
     );
   }
 
-  if (gameState.is_game_over) {
-    const winnerId = gameState.winner;
-    const didWin = winnerId === playerId;
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#03080f' }}>
-        <div className="text-center p-8 border" style={{ borderColor: '#00FF88' }}>
-          <p className="font-mono uppercase text-2xl mb-4" style={{ color: '#FFD700' }}>
-            {didWin ? 'MARKET DOMINANCE' : 'BANKRUPTCY'}
-          </p>
-          <button
-            onClick={() => navigate(DRAFT)}
-            className="font-mono uppercase px-6 py-2 border"
-            style={{ borderColor: '#00FF88', color: '#00FF88' }}
-          >
-            NEW TRADE
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const opponentEntryFin =
-    gameState?.players && Object.entries(gameState.players).find(([id]) => id !== playerId);
-  const opponentNameFin = opponentEntryFin
-    ? (opponentEntryFin[1] as { name?: string }).name
-    : undefined;
-  const meFin = gameState?.players?.[playerId] as { name?: string } | undefined;
+  const opponentName = opponentPlayer?.name || 'Opponent';
+  // A target or discard among cards you can see is drawn as those cards.
+  const choiceOptions = pendingChoice ? choiceCards(pendingChoice, gameState.battlefield, gameState.hand) : null;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
+  const shownError = concede.error ?? error;
 
   return (
     <GameViewLayout
       mode="finance"
       matchId={matchId}
-      turn={(gameState as unknown as { turn_number?: number }).turn_number}
-      phase={String(currentPhase ?? '').toLowerCase()}
-      opponentName={opponentNameFin}
-      playerName={meFin?.name}
-      onExit={handleConcede}
+      turn={gameState.turn_number}
+      phase={over ? undefined : phaseLabel(currentPhase)}
+      opponentName={opponentName}
+      playerName={myPlayer?.name}
+      onConcede={concede.concede}
+      live={!over}
     >
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col" style={{ background: '#03080f' }}>
-      {/* Finance-specific local header retained for the SettingsPopover */}
-      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: '#1a2a1a' }}>
-        <span className="font-mono uppercase text-xs" style={{ color: '#00FF88' }}>
-          Finance TCG · trading floor
-        </span>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1">
-            <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-red-500'}`} />
-            <span className="font-mono text-xs text-gray-500">{isConnected ? 'LIVE' : 'OFFLINE'}</span>
-          </div>
-          <SettingsPopover />
-        </div>
-      </div>
+    <div className="min-h-[calc(100vh-3.5rem)]" style={{ background: '#03080f' }}>
 
-      {error && (
-        <div className="px-4 py-2 text-xs font-mono text-red-400 bg-red-900/20 border-b border-red-800">
-          {error}
+      {shownError && (
+        <div role="alert" className="px-4 py-1 text-xs font-mono text-amber-300 bg-red-900/20 border-b border-red-800">
+          {shownError}
         </div>
       )}
 
-      {/* Game board */}
-      <div className="flex-1">
-        <FinanceGameBoard
-          gameState={gameState}
-          playerId={playerId}
-          opponentId={opponentId}
-          myPlayer={myPlayer}
-          opponentPlayer={opponentPlayer}
-          myTraders={myTraders}
-          myAssets={myAssets}
-          myStructures={myStructures}
-          myHand={myHand}
-          myDerivDesk={myDerivDesk}
-          oppTraders={oppTraders}
-          oppAssets={oppAssets}
-          currentPhase={currentPhase}
-          myLiquidity={myLiquidity}
-          myLiquidityMax={myLiquidityMax}
-          darkPoolActive={darkPoolActive}
-          isMyTurn={isMyTurn()}
-          canPlayCard={canPlayCard}
-          canAttack={canAttack}
-          canBlock={canBlock}
-          onPlayCard={playCard}
-          onDeclareAttackers={declareAttackers}
-          onDeclareBlockers={declareBlockers}
-          onActivateAbility={activateAbility}
-          onEndTurn={endTurn}
-          onPlayResponse={playResponse}
-          onPassResponse={passResponse}
+      <FinanceGameBoard
+        gameState={gameState}
+        playerId={playerId}
+        opponentId={opponentId}
+        myPlayer={myPlayer}
+        opponentPlayer={opponentPlayer}
+        myTraders={myTraders}
+        myAssets={myAssets}
+        myStructures={myStructures}
+        myHand={myHand}
+        myDerivDesk={myDerivDesk}
+        oppTraders={oppTraders}
+        oppAssets={oppAssets}
+        currentPhase={currentPhase}
+        myLiquidity={myLiquidity}
+        myLiquidityMax={myLiquidityMax}
+        darkPoolActive={darkPoolActive}
+        isMyTurn={isMyTurn()}
+        canPlayCard={canPlayCard}
+        canAttack={canAttack}
+        canBlock={canBlock}
+        onPlayCard={playCard}
+        onDeclareAttackers={declareAttackers}
+        onDeclareBlockers={declareBlockers}
+        onActivateAbility={activateAbility}
+        onEndTurn={endTurn}
+        onPlayResponse={playResponse}
+        onPassResponse={passResponse}
+        toolbar={(
+          <span className="flex items-center gap-2">
+            <span
+              role="img"
+              aria-label={isConnected ? 'Connected' : 'Disconnected'}
+              title={isConnected ? 'Connected' : 'Disconnected'}
+              className={`h-2 w-2 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-red-500'}`}
+            />
+            <SettingsPopover />
+          </span>
+        )}
+      />
+      {!over && pendingChoice && choiceOptions && (
+        <FinanceChoicePanel
+          key={pendingChoice.id}
+          choice={pendingChoice}
+          options={choiceOptions}
+          viewerId={playerId}
+          onSubmit={handleChoiceSubmit}
+          isLoading={isSubmittingChoice}
         />
-      </div>
-      {pendingChoice && gameState && (
+      )}
+      {!over && pendingChoice && !choiceOptions && (
         <ChoiceModal
           pendingChoice={pendingChoice}
           battlefield={[]}
@@ -211,6 +240,19 @@ export function FinanceGameView() {
           players={gameState.players}
           onSubmit={handleChoiceSubmit}
           isLoading={isSubmittingChoice}
+        />
+      )}
+      {over && (
+        <EndScreen
+          outcome={concede.conceded ? 'loss' : outcomeOf(gameState, playerId)}
+          cause={concede.conceded ? CONCEDED_CAUSE : endCause(financeModeState(gameState).finance_end, playerId, opponentName)}
+          numbers={[
+            { label: 'Your Capital', value: myPlayer?.life ?? 0 },
+            { label: `${opponentName}'s Capital`, value: opponentPlayer?.life ?? 0 },
+            { label: 'Turn', value: gameState.turn_number },
+          ]}
+          onRematch={handleRematch}
+          onBack={() => navigate(DRAFT)}
         />
       )}
     </div>

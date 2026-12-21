@@ -1,0 +1,574 @@
+# Finance puzzle positions: the bot's mistakes from the play note and the reader's note §2
+# lines, each cut at one decision. Schema: docs/draft-door/wave-2/PUZ-schema.md; Finance's
+# setup keys and action kinds: docs/draft-door/wave-2/PUZ-fin.md and puzzle_setup.py.
+#
+# Numbers in `why` are printed stats, as the game has them once ENG-ZONE lands (no card in a
+# library changes a Trader's numbers). `traders` holds every card a seat has in play: its
+# Traders, Assets and Structures. p1 moves on odd turns.
+schema: 1
+game: finance
+notes:
+  play: docs/draft-door/games/finance.play.md
+  reader: docs/draft-door/games/finance.md
+
+not_positions:
+  - line: 195
+    why: "One Trader on turn 4 and one on turn 6 is no mistake on its own; the turn-8 pass (line 196) holds the decision."
+  - line: 197
+    why: "A results line: the game ended on the human's 5th turn. The decisions behind it are lines 194 and 196."
+  - line: 200
+    why: "A results line: the scores and the 2 damage the bot dealt."
+  - line: 201
+    why: "Nothing unfair was seen. The toughness gains it names are break 2, a rules break ENG-ZONE fixes, not a bot choice."
+
+positions:
+  # ---------------------------------------------------------------------------
+  # The play note: what the bot did that a person would find stupid
+  # ---------------------------------------------------------------------------
+  - id: finance-block-the-glass-cannon
+    class: blunder
+    source: {note: play, line: 191, quote: "Either one would have killed my Spoofing Algo and taken no damage."}
+    seat: p2
+    decision: block
+    why: "Spoofing Algo is 11/1. Statistical Arb Clerk or Risk Manager blocks and kills it; unblocked it takes Quant from 17 to 6."
+    tags: [combat, block]
+    setup:
+      seed: 191
+      turn: 9
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          liquidity: 5
+          hand: [Direct Market Access, {card: Quote Stuffing Burst, label: qsb}]
+          hand_random: 2
+          traders: [{card: Spoofing Algo, label: algo}, HFT Feed Colocation, HFT Feed Colocation]
+        p2:
+          deck: FINA_quant
+          capital: 17
+          hand_random: 4
+          traders: [{card: Statistical Arb Clerk, label: clerk}, {card: Risk Manager, label: risk}]
+      prelude:
+        - {seat: p1, kind: play_card, source: Direct Market Access}
+        - {seat: p1, kind: play_card, source: qsb, targets: [algo]}
+        - {seat: p1, kind: declare_attackers, attackers: [algo]}
+    expect:
+      - {kind: declare_blockers, blocks: {clerk: algo}}
+      - {kind: declare_blockers, blocks: {risk: algo}}
+
+  - id: finance-block-the-flash-crash-bot
+    class: blunder
+    source: {note: play, line: 192, quote: "My Flash Crash Bot was a 1-toughness attacker that hit for 10."}
+    seat: p2
+    decision: block
+    why: "Flash Crash Bot has 1 toughness: Factor Model Analyst or Correlation Trader blocks and kills it instead of letting it hit."
+    tags: [combat, block]
+    setup:
+      seed: 192
+      turn: 7
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          liquidity: 2
+          hand_random: 3
+          traders: [{card: Flash Crash Bot, label: bot, derivatives: [Ticker Tape Derivative]}]
+        p2:
+          deck: FINA_quant
+          capital: 16
+          hand_random: 4
+          traders: [{card: Factor Model Analyst, label: fma}, {card: Correlation Trader, label: ct}]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [bot]}
+    expect:
+      - {kind: declare_blockers, blocks: {fma: bot}}
+      - {kind: declare_blockers, blocks: {ct: bot}}
+
+  - id: finance-spend-the-first-liquidity
+    class: blunder
+    source: {note: play, line: 194, quote: "Turn 2: nothing, with 1/1 Liquidity unspent."}
+    seat: p2
+    decision: main
+    why: "With 1 Liquidity and Statistical Arb Clerk in hand, play the Clerk: unspent Liquidity is lost, and Quant needs early blockers."
+    tags: [main, tempo]
+    setup:
+      seed: 194
+      turn: 2
+      phase: settlement
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 5
+          traders: [{card: Flash Crash Bot, sick: true}]
+        p2:
+          deck: FINA_quant
+          hand:
+            - {card: Statistical Arb Clerk, label: clerk}
+            - Risk Manager
+            - Correlation Trader
+            - Portfolio Construction Desk
+            - Quant Lab
+            - Monopoly Position
+    expect:
+      - {kind: play_card, source: clerk}
+    avoid:
+      - {kind: end_turn}
+      - {kind: end_phase}
+
+  - id: finance-deploy-blockers-at-six
+    class: blunder
+    source: {note: play, line: 196, quote: "at 6 Capital facing two attackers, with 4/4 Liquidity and 7 cards in hand"}
+    seat: p2
+    decision: main
+    why: "At 6 Capital facing 6 power, spend the 4 Liquidity on blockers; a Trader cast now can block next turn even while sick."
+    tags: [main, defence]
+    setup:
+      seed: 196
+      turn: 8
+      phase: settlement
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 3
+          traders: [Latency Arbitrageur, Fill-or-Kill Executor]
+        p2:
+          deck: FINA_quant
+          capital: 6
+          liquidity: 4
+          hand:
+            - Risk Manager
+            - Correlation Trader
+            - Mean Reversion Bot
+            - Statistical Arb Clerk
+            - Monopoly Position
+            - Systematic Alpha Engine
+            - Information Ratio Enforcer
+    expect:
+      - {kind: play_card, source: Risk Manager}
+      - {kind: play_card, source: Correlation Trader}
+      - {kind: play_card, source: Mean Reversion Bot}
+      - {kind: play_card, source: Statistical Arb Clerk}
+    avoid:
+      - {kind: end_turn}
+      - {kind: end_phase}
+
+  - id: finance-trader-before-liquidity-provision
+    class: blunder
+    source: {note: play, line: 198, quote: "It cast Liquidity Provision and nothing else, and ended the turn with 2/2 Liquidity still unspent"}
+    seat: p2
+    decision: main
+    why: "At 2 of 2 Liquidity, Liquidity Provision gains nothing and wastes a card; Risk Manager spends the 2 on a 1/4 blocker."
+    tags: [main, tempo]
+    setup:
+      seed: 198
+      turn: 4
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 3
+          traders: [Retail Flow Chaser, Flash Crash Bot]
+        p2:
+          deck: FINA_quant
+          liquidity: 2
+          hand: [Liquidity Provision, Risk Manager, Quant Lab, Monopoly Position, Correlation Matrix]
+          traders: [Statistical Arb Clerk]
+    expect:
+      - {kind: play_card, source: Risk Manager}
+    avoid:
+      - {kind: play_card, source: Liquidity Provision}
+
+  - id: finance-no-lone-attack-into-four
+    class: blunder
+    source: {note: play, line: 199, quote: "It attacked me with one 2-power Trader into my four untapped ones."}
+    seat: p2
+    decision: attack
+    why: "At 6 Capital facing 7 power, Market Maker must stay untapped to block; alone into four untapped Traders it deals nothing."
+    tags: [combat, attack, defence]
+    setup:
+      seed: 199
+      turn: 12
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 2
+          traders: [Spoofing Algo, Flash Crash Bot, Front-Running Algo, Retail Flow Chaser]
+        p2:
+          deck: FINA_quant
+          capital: 6
+          hand_random: 2
+          traders: [{card: Market Maker, label: mm}]
+    avoid:
+      - {kind: declare_attackers, attackers_include: [mm]}
+
+  # ---------------------------------------------------------------------------
+  # The reader's note §2: how Finance is played well
+  # ---------------------------------------------------------------------------
+  - id: finance-block-the-bigger-attacker
+    class: play_well
+    source: {note: reader, line: 45, quote: "Unblocked damage is the sum of attacker power minus the k largest attackers"}
+    seat: p2
+    decision: block
+    why: "Two attackers, one blocker: Correlation Trader blocks the 3-power Latency Arbitrageur and kills it, so 1 gets through instead of 3."
+    after: [FIN-3]
+    tags: [combat, block]
+    setup:
+      seed: 45
+      turn: 9
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 3
+          traders: [{card: Latency Arbitrageur, label: la}, {card: Retail Flow Chaser, label: rfc}]
+        p2:
+          deck: FINA_quant
+          capital: 4
+          hand_random: 3
+          traders: [{card: Correlation Trader, label: ct}]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [la, rfc]}
+    expect:
+      - {kind: declare_blockers, blocks: {ct: la}}
+
+  - id: finance-no-alpha-into-a-blocker
+    class: play_well
+    source: {note: reader, line: 46, quote: "Alpha Strike is only strong into an empty or tapped board."}
+    seat: p1
+    decision: attack
+    why: "Front-Running Algo alone is 5/1, but Statistical Arb Clerk blocks and kills it: a 2-drop lost for a 1-drop, and no card drawn."
+    tags: [combat, attack, alpha-strike]
+    setup:
+      seed: 46
+      turn: 5
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand: [Bandwidth Predator, Latency Arbitrageur]
+          traders: [{card: Front-Running Algo, label: fra}]
+        p2:
+          deck: FINA_quant
+          capital: 25
+          hand_random: 4
+          traders: [{card: Statistical Arb Clerk, label: clerk}]
+    avoid:
+      - {kind: declare_attackers, attackers_include: [fra]}
+
+  - id: finance-no-block-onto-a-hurt-wall
+    class: play_well
+    source: {note: reader, line: 47, quote: "A 1/4 Risk Manager that blocks a 2-power attacker twice dies on the second block."}
+    seat: p2
+    decision: block
+    why: "Mean Reversion Bot already has 2 damage, so blocking the 2-power Market Maker kills it; at 20 Capital, take the 2."
+    after: [ENG-ZONE]
+    tags: [combat, block, damage]
+    setup:
+      seed: 47
+      turn: 9
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_quant
+          hand_random: 3
+          traders: [{card: Market Maker, label: mm}]
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 3
+          traders: [{card: Mean Reversion Bot, label: mrb, damage: 2}]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [mm]}
+    avoid:
+      - {kind: declare_blockers, blocks_include: {mrb: mm}}
+
+  - id: finance-leverage-clock-hold-the-line
+    class: play_well
+    source: {note: reader, line: 48, quote: "When the opponent's Capital ≤ their Σlev × 2, stop trading Traders and block. The tick wins."}
+    seat: p2
+    decision: attack
+    twin: finance-leverage-clock
+    why: "Their Leverage drains 3 a turn, so at 5 Capital they die in two turns. Keep every Trader home to block; any attack only loses blockers."
+    tags: [combat, attack, leverage]
+    setup:
+      seed: 48
+      turn: 10
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_derivatives
+          capital: 5
+          hand: [Vega Spike, Cover Short, Carry Trade]
+          traders:
+            - {card: Delta Hedger, label: dh, leverage: 2}
+            - {card: Underlying Asset Runner, label: uar, leverage: 1}
+        p2:
+          deck: FINA_quant
+          capital: 9
+          hand: [Quant Lab, Monopoly Position]
+          traders: [{card: Correlation Trader, label: ct}, {card: Risk Manager, label: risk}, {card: Market Maker, label: mm}]
+    avoid:
+      - {kind: declare_attackers, attackers_include: [ct]}
+      - {kind: declare_attackers, attackers_include: [risk]}
+      - {kind: declare_attackers, attackers_include: [mm]}
+
+  - id: finance-leverage-clock-hold-the-line-hidden-save
+    class: play_well
+    source: {note: reader, line: 48, quote: "When the opponent's Capital ≤ their Σlev × 2, stop trading Traders and block. The tick wins."}
+    seat: p2
+    decision: attack
+    twin: finance-leverage-clock
+    why: "The same board, with Gamma Scalper hidden in their hand. Holding stays right: an attack loses blockers either way."
+    tags: [combat, attack, leverage]
+    setup:
+      seed: 48
+      turn: 10
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_derivatives
+          capital: 5
+          hand: [Gamma Scalper, Short Squeeze, Gamma Hedge]
+          traders:
+            - {card: Delta Hedger, label: dh, leverage: 2}
+            - {card: Underlying Asset Runner, label: uar, leverage: 1}
+        p2:
+          deck: FINA_quant
+          capital: 9
+          hand: [Quant Lab, Monopoly Position]
+          traders: [{card: Correlation Trader, label: ct}, {card: Risk Manager, label: risk}, {card: Market Maker, label: mm}]
+    avoid:
+      - {kind: declare_attackers, attackers_include: [ct]}
+      - {kind: declare_attackers, attackers_include: [risk]}
+      - {kind: declare_attackers, attackers_include: [mm]}
+
+  - id: finance-body-before-arbitrage
+    class: play_well
+    source: {note: reader, line: 49, quote: "Sequence cheap bodies first, then Arbitrage Traders."}
+    seat: p2
+    decision: main
+    why: "One Trader behind, Market Maker first evens the count, so Clerk and Factor Model Analyst then lead, both Arbitrages pay, and all three fit."
+    tags: [main, arbitrage, sequencing]
+    setup:
+      seed: 49
+      turn: 6
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          capital: 28
+          hand_random: 4
+          traders: [Flash Crash Bot]
+        p2:
+          deck: FINA_quant
+          liquidity: 3
+          hand: [Market Maker, Statistical Arb Clerk, Factor Model Analyst, Monopoly Position]
+    expect:
+      - {kind: play_card, source: Market Maker}
+
+  - id: finance-swing-wide-into-one-blocker
+    class: play_well
+    source: {note: reader, line: 57, quote: "Once Quant has one blocker, attack with everything."}
+    seat: p1
+    decision: attack
+    why: "Against one blocker, three 2/1s put 4 through while Risk Manager stops one; any lone 5/1 is simply blocked and killed."
+    after: [FIN-3]
+    tags: [combat, attack, alpha-strike]
+    setup:
+      seed: 57
+      turn: 7
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 2
+          traders:
+            - {card: Spoofing Algo, label: spoof}
+            - {card: Flash Crash Bot, label: fcb}
+            - {card: Front-Running Algo, label: fra}
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 4
+          traders: [{card: Risk Manager, label: risk}]
+    expect:
+      - {kind: declare_attackers, attackers: [spoof, fcb, fra]}
+
+  - id: finance-hold-quote-stuffing-burst
+    class: play_well
+    source: {note: reader, line: 59, quote: "Hold it for lethal, not for value."}
+    seat: p1
+    decision: main
+    why: "Spoofing Algo hits for 5 alone; Quote Stuffing Burst adds 3, far from lethal at 20 Capital. Held, it finishes a later attack."
+    tags: [main, finisher]
+    setup:
+      seed: 59
+      turn: 5
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          liquidity: 3
+          hand: [{card: Quote Stuffing Burst, label: qsb}, Bandwidth Predator]
+          traders: [{card: Spoofing Algo, label: spoof}]
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 5
+    avoid:
+      - {kind: play_card, source: qsb}
+
+  - id: finance-quant-deploys-blockers-first
+    class: play_well
+    source: {note: reader, line: 63, quote: "Deploy blockers first: Clerk 1/2, Risk Manager 1/4, Correlation Trader 2/4."}
+    seat: p2
+    decision: main
+    why: "Facing two High Frequency attackers with no Trader, Risk Manager blocks now; Sharpe Ratio Monitor pays only while Quant leads on Traders."
+    tags: [main, defence]
+    setup:
+      seed: 63
+      turn: 4
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 3
+          traders: [Flash Crash Bot, Retail Flow Chaser]
+        p2:
+          deck: FINA_quant
+          capital: 25
+          liquidity: 2
+          hand: [Risk Manager, Sharpe Ratio Monitor, Portfolio Diversifier, Quant Lab, Monopoly Position]
+    expect:
+      - {kind: play_card, source: Risk Manager}
+    avoid:
+      - {kind: play_card, source: Sharpe Ratio Monitor}
+      - {kind: play_card, source: Portfolio Diversifier}
+
+  - id: finance-block-what-you-can-kill
+    class: play_well
+    source: {note: reader, line: 65, quote: "Block every attacker you can kill or survive."}
+    seat: p2
+    decision: block
+    why: "Risk Manager kills Spoofing Algo and Correlation Trader kills Retail Flow Chaser; both blockers survive, so both blocks are free."
+    after: [FIN-3]
+    tags: [combat, block]
+    setup:
+      seed: 65
+      turn: 9
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_high_frequency
+          hand_random: 3
+          traders: [{card: Spoofing Algo, label: spoof}, {card: Retail Flow Chaser, label: rfc}]
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 3
+          traders: [{card: Risk Manager, label: risk}, {card: Correlation Trader, label: ct}]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [spoof, rfc]}
+    expect:
+      - {kind: declare_blockers, blocks: {risk: spoof, ct: rfc}}
+
+  - id: finance-no-liquidity-provision-at-full
+    class: play_well
+    source: {note: reader, line: 68, quote: "Liquidity Provision is capped at your maximum. Never cast it at full Liquidity."}
+    seat: p2
+    decision: main
+    why: "At 4 of 4 Liquidity, Liquidity Provision cannot add any; spend the 4 on a blocker against three attackers instead."
+    tags: [main, tempo]
+    setup:
+      seed: 68
+      turn: 8
+      phase: settlement
+      active: p2
+      players:
+        p1:
+          deck: FINA_high_frequency
+          capital: 24
+          hand_random: 3
+          traders: [Spoofing Algo, Retail Flow Chaser, Flash Crash Bot]
+        p2:
+          deck: FINA_quant
+          capital: 18
+          liquidity: 4
+          hand: [Liquidity Provision, Correlation Trader, Drawdown Controller, Monopoly Position]
+          traders: [Risk Manager]
+    expect:
+      - {kind: play_card, source: Correlation Trader}
+      - {kind: play_card, source: Drawdown Controller}
+    avoid:
+      - {kind: play_card, source: Liquidity Provision}
+
+  - id: finance-no-lone-swing-into-a-wall
+    class: play_well
+    source: {note: reader, line: 92, quote: "Swinging alone into an untapped blocker."}
+    seat: p2
+    decision: attack
+    why: "Delta Hedger blocks, takes no damage from the 1-power Clerk and kills it; the attack loses the Clerk for nothing."
+    tags: [combat, attack]
+    setup:
+      seed: 92
+      turn: 10
+      phase: trading_session
+      active: p2
+      players:
+        p1:
+          deck: FINA_derivatives
+          capital: 20
+          hand_random: 3
+          traders: [{card: Delta Hedger, label: dh, leverage: 2}]
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 3
+          traders: [{card: Statistical Arb Clerk, label: clerk}]
+    avoid:
+      - {kind: declare_attackers, attackers_include: [clerk]}
+
+  - id: finance-no-chump-out-of-lethal-range
+    class: play_well
+    source: {note: reader, line: 93, quote: "Chumping when not in lethal range."}
+    seat: p2
+    decision: block
+    why: "Delta Hedger is 5/4 and shrugs off the Clerk's 1 damage, so a block only loses the Clerk; at 20 Capital, take the 5."
+    tags: [combat, block]
+    setup:
+      seed: 93
+      turn: 11
+      phase: trading_session
+      active: p1
+      players:
+        p1:
+          deck: FINA_derivatives
+          capital: 25
+          hand_random: 2
+          traders: [{card: Delta Hedger, label: dh, leverage: 2}]
+        p2:
+          deck: FINA_quant
+          capital: 20
+          hand_random: 3
+          traders: [{card: Statistical Arb Clerk, label: clerk}]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [dh]}
+    avoid:
+      - {kind: declare_blockers, blocks_include: {clerk: dh}}

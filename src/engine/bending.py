@@ -498,14 +498,9 @@ def emit_waterbend_marker(
     obj: GameObject,
     amount: int,
 ) -> Event:
-    """Build a BENDING_WATERBEND marker event.
-
-    Waterbend itself is an X-cost activated cost (engine gap for the cost-
-    reduction tap-helper), so this helper is used by setup functions that
-    detect a waterbend payment and want to broadcast a marker. Card scripts
-    can include this in their event list when they fire a waterbend rider
-    so that trackers (like Avatar Aang's transform) see the action.
-    """
+    """Build a BENDING_WATERBEND marker event: ``obj`` paid a waterbend cost
+    of ``amount`` in total (mana and the artifacts and creatures tapped to
+    help), so trackers (Avatar Aang's transform) see the action."""
     return Event(
         type=EventType.BENDING_WATERBEND,
         payload={'amount': int(amount or 0), 'controller': obj.controller, 'source': obj.id},
@@ -514,15 +509,8 @@ def emit_waterbend_marker(
 
 
 def _parse_waterbend_amount(waterbend_cost: str) -> int:
-    """Extract the numeric portion of a waterbend cost string for the marker.
-
-    The marker carries an ``amount`` field used by trackers (e.g. Avatar Aang's
-    transform). For "{4}" this is 4; for "{4}{U}" it's 4 (only the generic
-    portion counts toward the waterbend amount paid). For "{X}" it's 0 — the
-    actual X value is unknown at activation-effect time without engine
-    plumbing, so trackers reading the marker need to consult the activation
-    descriptor for {X} amounts (engine gap).
-    """
+    """The generic amount of a waterbend cost, the marker's ``amount``: 4 for
+    "{4}" and for "{4}{U}". {X} counts 0 (no waterbend card has one)."""
     if not waterbend_cost:
         return 0
     total = 0
@@ -565,15 +553,15 @@ def make_waterbend_activated_ability(
         Waterbend {X}: <effect>. (While paying a waterbend cost, you can
         tap your artifacts and creatures to help. Each one pays for {1}.)
 
-    Functionally this is a plain activated ability whose mana cost is
-    ``{X}``. The "tap artifacts/creatures to help" cost-payment hook is
-    not yet wired (engine gap — pending a real "alternate payment with
-    tap-helpers" subsystem), so the ability behaves like a vanilla mana
-    activation for now and the marker reports the printed cost.
+    The returned descriptor is marked ``waterbend = True``. The priority
+    system reads the mark: the ability is offered when its cost, less {1}
+    for each untapped artifact or creature its controller could tap to help,
+    is payable, and the controller chooses which ones help before paying the
+    rest in mana (``PrioritySystem._ask_waterbend_help``).
 
     After the user-supplied ``effect_fn`` runs, this helper appends a
-    ``BENDING_WATERBEND`` marker event so trackers (e.g. Avatar Aang's
-    transform) observe the action.
+    ``BENDING_WATERBEND`` marker event (the generic amount paid in total) so
+    trackers (e.g. Avatar Aang's transform) observe the action.
 
     Args:
         obj: the source permanent.
@@ -596,11 +584,7 @@ def make_waterbend_activated_ability(
     """
     from .activated import register_activated_ability
 
-    # The marker amount reflects the printed generic mana — colored / {X}
-    # symbols contribute 0. TODO(engine-gap): once the tap-helper cost
-    # subsystem lands, the marker should reflect the actual amount paid
-    # (printed cost minus helpers) and {X} announcements should be
-    # forwarded so trackers can see the resolved value.
+    # The generic amount paid in total, in mana or by helpers alike.
     marker_amount = _parse_waterbend_amount(waterbend_cost)
 
     user_effect_fn = effect_fn
@@ -616,7 +600,7 @@ def make_waterbend_activated_ability(
 
     desc = description or f"Waterbend {waterbend_cost}: ..."
 
-    return register_activated_ability(
+    ability = register_activated_ability(
         obj,
         cost=waterbend_cost,
         effect_fn=_wrapped_effect,
@@ -629,6 +613,8 @@ def make_waterbend_activated_ability(
         target_requirements=target_requirements,
         precondition_fn=precondition_fn,
     )
+    ability.waterbend = True  # its generic cost may be paid by tapping helpers
+    return ability
 
 
 # Convenience: build all four "an X-bend happened on attack" wrappers from a

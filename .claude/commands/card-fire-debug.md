@@ -1,5 +1,5 @@
 ---
-description: Auto-diagnose "why doesn't this card fire under heuristic AI?" Walks the 6-step decision tree once-walked manually for the BRV gap-closure (Voidmage, Mirko, Aurelia, Pithing, Negate, Jarad) and reports which step fails with a suggested patch. Engine-agnostic by design (Pokemon today, others later).
+description: Auto-diagnose "why doesn't this card fire under heuristic AI?" Walks the 6-step decision tree once-walked manually for the BRV gap-closure (Voidmage, Mirko, Aurelia, Pithing, Negate, Jarad) and reports which step fails with a suggested patch. Pokemon only.
 argument-hint: --card "<Card Name>" [--p1 <deck>] [--p2 <deck>] [--p1-bias <preset>] [--p2-bias <preset>] [--games N] [--max-turns N]
 ---
 
@@ -20,8 +20,9 @@ green — the effect fired correctly when invoked) yet fired ~never in real game
 because nothing checked the *fire* path. **`/test-interceptors` answers "does the
 effect happen when triggered?"; this skill answers "does the AI ever trigger it?"
 — run both.** That class of bug stayed invisible for ~9 commits because this
-diagnostic was Pokemon-only and the recipe never called for it. **SCP support
-has since been added** (see "Engine support" / "SCP support" below).
+diagnostic was Pokemon-only and the recipe never called for it. It is still
+Pokemon-only: SCP's fire gate is `tests/test_scp_selfplay.py`, and another engine
+needs its own probe (see "Engine support" below).
 
 There is a third failure one rung below this skill: the AI fires the ability
 correctly, but the win-condition **mechanism** it feeds is an orphaned engine hook
@@ -81,8 +82,6 @@ Arguments:
 - `--games` (default 5) — how many games to sample. More games = lower
   variance but slower.
 - `--max-turns` (default 40) — turn cap per game.
-- `--engine` (default `pokemon`) — engine to use. Reserved for future
-  cross-engine support.
 
 ## Output
 
@@ -147,71 +146,19 @@ If a step fails, the patch suggests the specific source location to look at:
    must catch it.
 3. A card not in any deck under test — Step 0 must catch it.
 
-Run: `python tests/test_card_fire_debug.py`
+Run: `PYTHONPATH=. python3 -m pytest tests/test_card_fire_debug.py -q`
 
 ## Engine support
 
-**Pokemon and SCP** are supported. The engine is inferred from the `--p1` deck
-name (an SCP deck → SCP engine), or set it explicitly with `--engine scp`.
-Adding a further engine means:
+**Pokemon only.** Adding another engine means:
 
 1. Plug in the engine's legal-action / play discovery (mirror
-   `_run_pokemon_diagnostic_game`'s use of `legal_pokemon_actions`, or the SCP
-   probe's battlefield + event-log sampling).
+   `_run_pokemon_diagnostic_game`'s use of `legal_pokemon_actions`).
 2. Wrap the AI adapter's scorer methods (look for the engine's
    `<engine>_adapter.py::_score_*` / value-estimator methods).
 3. Map "card type → eligibility precondition" for Step 2.
 
 The decision tree itself (Step 1 through Step 6) is engine-agnostic —
-only the per-engine probe needs to be added.
-
-### SCP support (implemented 2026-05-29)
-
-```
-python -m scripts.play.diagnose_card_fire \
-  --card "SZB Public Spectacle Suite" \
-  --p1 site_zero_masquerade --p2 site_zero_masquerade \
-  --games 4 --max-turns 25 --engine scp
-```
-
-`_run_scp_diagnostic_game` wraps `_estimate_ability_value`/`_cost_value` to
-capture the value math at consideration time, samples hand + battlefield
-presence each turn, and counts `SCP_ABILITY_ACTIVATED`. `diagnose_scp` leads
-with the ground-truth fire count, then explains a non-fire via the six steps
-below. The original "inert bombs" diagnosis (walked by hand) IS this probe:
-
-1. **Drawn** — hand membership across the playtest. SCP twist: games are short
-   and breach-dominated (a self-mirror can end in 4-6 turns), so a 1-of
-   signature card may never be drawn at all (Apollyon Convergence Array: 0
-   hand-instances in 3×50-turn eldrazi games). FAIL → bump deck count, add a
-   tutor, or the deck/format is too fast for the payoff (a deck-speed item).
-2. **Legal action** — for an activated ability: does `legal_scp_actions` emit
-   `SCP_ACTIVATE_ABILITY` (one per modal mode) when the card is on the
-   battlefield, un-exhausted, and affordable? For deployment: does the card get
-   played from hand via `open_dossier` (works for every SCP card type)?
-3. **Scorer positive** — SCP has TWO scorers, check both: deployment is
-   `scp_adapter.score()` (a bomb must out-rank generic rank-2 facilities — see
-   `_carries_signature_bomb`); activation is `_consider_activated_abilities`,
-   which fires iff `_estimate_ability_value(value_hint) − _cost_value(cost) >
-   _ability_fire_threshold`. The flat 0.5 `exhaust_self` cost-weight lived here
-   (put gain~1.0 facility bombs below the bar).
-4. **Precondition met** — `precondition_fn` AND a conditional
-   `value_hint`/`custom_value_fn` that returns 0.0 until the condition is met
-   (the "win-more cliff": Containment Singularity scored 0 below 2 contained).
-   SCP analog of the evolution-prereq step. Credit *progress toward* the
-   condition, not only the turn it's crossed.
-5. **Cost payable** — `can_pay_scp_cost` (ethics is INVERTED — paying reduces
-   debt; `exhaust_self` requires un-exhausted). CRITICAL: facility exhaustion +
-   `once_per_turn` counters must reset each turn (`reset_turn_abilities`) or the
-   ability is silently once-per-GAME — a fire-path bug that looks like a value
-   bug.
-6. **Ranked competitively** — deployment: the bomb's `score()` rank vs the rest
-   of hand (a 1-of at flat rank 2 loses every deploy race); activation: does its
-   value clear the threshold, or does it lose to "do nothing"? (Public Spectacle
-   net 0.50, not > 0.50 — missed by epsilon.)
-
-Wrap `scp_adapter.score()`, `_consider_activated_abilities`,
-`_estimate_ability_value`, `_cost_value`; sample `legal_scp_actions` membership
-and `can_pay_scp_cost`; drive games via the `scp_tournament.run_one_game` wiring.
-Until this is coded, the cheap stand-in is to instrument `SCP_ABILITY_ACTIVATED`
-in the event log across a tournament (what the re-validation probe did).
+only the per-engine probe needs to be added. Until an engine has one, the cheap
+stand-in is to instrument the card's play or activation event across self-play
+and assert each payoff card fires at least once.
