@@ -44,7 +44,10 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
   for (const op of effect) {
     switch (op.op) {
       case "if":
-        out.push(...chipsOf(content, op.then, how, mech));
+        // What it does when its condition holds; where that is nothing, what it does otherwise: the Deep King's moves do
+        // their parts unless a piece of the kit stops them, `{ if: holds(piece), then: [], else: parts }` (W1 r1 p1,
+        // looker-rules F12: Call the Rows showed Rise alone, its two blows and its call left out).
+        out.push(...chipsOf(content, op.then.length === 0 ? op.else : op.then, how, mech));
         break;
       case "mech":
         out.push(...(mech?.(op) ?? []).map((c) => ({ part: { part: "mech" as const, glyph: c.glyph }, family: c.family, n: c.n, note: "" })));

@@ -795,8 +795,12 @@ The trunk is `main`. There is no long-lived branch.
   reads. After the gate's merge the gate builds the client from the lane's
   tree and makes again each record that is not of that build or of the tree's
   facts module, and its log says which and why (`yard check --record`,
-  `harness/run/records.ts`). A step that fails is run once more. A record it
-  still cannot make holds the stage at its gate, a band's as a gate's. A
+  `harness/run/records.ts`). A step that fails is run once more. A screens
+  tool that fails after writing every file of the folder anew has made them:
+  the gate files them as of the build, and what the tool found fails
+  `art.screens` in the tool's words, so the stage's own round takes it. A
+  record it still cannot make holds the stage at its gate, a band's as a
+  gate's. A
   client that does not build is the stage's defect, a gate of its own
   (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
