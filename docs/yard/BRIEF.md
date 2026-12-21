@@ -3917,7 +3917,7 @@ Read as:
 
 ### 5.82 Pelagic: he does not see why Bold is there (2026-12-21)
 
-Said about 16:20 UTC, with the game's own rules panel pasted:
+Said about 16:10 UTC, with the game's own rules panel pasted:
 
 > for pelagic, I don't quite understand the motivation behind the
 > design of the Bold mechanic.
@@ -3937,3 +3937,196 @@ Read as:
   must be explainable after play).
 - He asked why, not for a change. The answer given him names the
   reason and what could replace it; a change waits for his word.
+
+### 5.83 Pelagic: a keyword is never spelled out beside itself; one wording for one group; what a meeting gives (2026-12-21)
+
+Said about 16:35 UTC:
+
+> Also yeah I get that synergy with Gulp is important but we need to
+> not have Gulp the keyword and then a mechanic that does exactly the
+> same thing, but spelled out explicitly.
+
+> the text on Barreleye "when three or more shoal followers strike"
+> and the text on lantern shark "your other shoal strikers" is
+> inconsistent; IMO it makes some sense for both to have the shoal
+> keyword as well (though you will have to balance combat power around
+> that). At least lantern shark should have it because its ability is
+> so similar to the keyword!
+
+> with the events where they say "we'll meet you at the whale" what
+> actually happens in those?
+
+Read as:
+
+- **A rule for every game** (one word, one meaning, 5.50): where a
+  game has a keyword, nothing else in it does that keyword's job in
+  spelled-out words. It gives the keyword, or it does something
+  different and its words show the difference.
+- **One wording for one group.** "Shoal followers strike" and "Shoal
+  strikers" are one group said two ways; a game says a group one way
+  everywhere.
+- **Pelagic, asked for**: Lantern Shark has Shoal; Barreleye has it
+  too unless measuring says otherwise; their numbers are balanced
+  again for it (his example names the cards, the class is a payoff
+  that is not of the build it pays).
+- **A question that is a finding**: he could not tell from the stop
+  what "meet you at the whale" gives. A way's page must say what it
+  gives in the game's terms (a story hook cannot rest on being read,
+  5.64).
+
+### 5.84 Pelagic: Bold is removed; Hollow Stone gives the keyword; a wiki page for a base mechanic explains it in plain words and answers the nits (2026-12-21)
+
+Said about 16:55 UTC, in answer to 5.82's and 5.83's replies:
+
+> okay honestly that's fine; I just haven't made it to the whale yet
+> so I don't know the mechanic.
+
+> Yeah that's bad design that you explicitly have a keyword and are
+> replicating it without using it. hollow stone is already strong IMO.
+> I would say "All followers gain Gulp 2." and we can exclude it
+> specifically from the ray. Or, you know, just leave it
+
+> I get bold but IMO this is a bit of a failure; if you have a fish
+> that's strong enough to tank hunter hits then you've on your way
+> towards winning it's just the player being overly cautious and not
+> closing out the bout. Maybe after N turns fish start scaling? My
+> main complaints are that the description is confusing, though I did
+> figure it out, and there's a whole extra mechanic (octopus bite)
+> that had to be added to deal with the frustration when the enemy's
+> adds are shielding and you can be as aggro as you like they're still
+> getting it. Bold is also extremely punishing if they get it, because
+> their hits are then persistently penetrating.
+
+> IMO remove it enitrely.
+
+> There is one feature that you did very well here: the wiki with
+> hotlinks!
+
+> Some of the wiki elements need writing! Like gulp; when you're
+> looking at a base mechanic it should explain what it does without
+> keywords; you got into a bit of recursive definition. Something like
+> "Eats up to N food while attacking or guarding, before damage is
+> calculated.
+
+> (Is this synergistic with eat? Like if I have gulp 2 and there's 4
+> food can I eat to get all of it? Does waiting trigger gulp? These
+> are the kinds of nits that players will care about and that the wiki
+> is kinda intended for)
+
+Read as:
+
+- **The whale's meetings stand as they are.** 5.83's last point is
+  withdrawn: he had not reached the whale; nothing is built for it.
+- **Pelagic: Bold is removed entirely.** His reasons name a class: a
+  rule that punishes a player who is winning slowly, whose words
+  confuse, that needs a second mechanic (Maren's Bite) to soften it,
+  and whose penalty lasts the fight, is a failure even when it is
+  understood. What takes its place is mine to find and measure; his
+  spitball is that after N turns the hunt starts to scale. No safe
+  place to wait (5.33) still holds. Whether the Bite stays without
+  Bold is decided by measurement, and said to him.
+- **Hollow Stone**: "All followers gain Gulp 2." (his wording, or
+  leave it; leaving it would keep the fault he names, so it is
+  changed). "The ray" is read as the Pelican Eel, whose bonus reads
+  Gulp: the Stone's Gulp may be kept out of the Eel's count if the
+  pair measures as too strong. The eat-now trick clause is the same
+  fault. The rule for every game is 5.83's.
+- **A keep, for every game**: the wiki with links from every term is
+  done well.
+- **A rule for every game's wiki**: the page of a base mechanic says
+  what it does in plain words, with no other keyword standing in for
+  the explanation and no definition that leads back to itself; and it
+  answers the questions a player will have about how it meets the
+  other mechanics (his: does Gulp stack with Eat; does waiting
+  trigger it). His sentence for Gulp is an example of the style; the
+  page says what the engine does.
+
+### 5.85 Pelagic: ink is weak and must never be used for the player; the draw favours tiny decks; Hollow Stone's two halves (2026-12-21)
+
+Said about 17:20 UTC, a design session he asked to be taken in
+parallel:
+
+> Okay that actually makes sense with hollow stone. We could do
+> something where it's basically just Gulp 2 for defenders. You could
+> say "All followers Gulp 2 when defending." Or split it into two
+> artifacts "All followers gain Gulp 2" and "Gulp triggers on any
+> action, not only attacking (attackers eat first)"
+
+> Keep gulp as-is.
+
+> How frequently do the test players use Maren's bite? Right now IMO
+> it's almost always correct to bite when they would gain Bold if you
+> can't disrupt them for cheaper.
+
+> The logic is that it makes sense to give Marin some abilities
+> because the main threat is the other hunter and they're primarily
+> attacking you, less through their secondaries. Right now ink is kind
+> of unsatisfying; it costs HP and your draw to save you some HP.
+
+> IMO maybe it should be stronger, like halving incoming damage to all
+> of your units or stopping it entirely (IMO the first ink should be
+> completely invincible; taking unavoidable T1 damage feels bad).
+> Maybe it only costs your draw every other turn. Forcibly inking on
+> the first turn is frustrating because I don't get that second turn
+> draw, even though I know the game is balanced around it. It's still
+> unpleasant as a player (if I simply didn't get a T2 draw that would
+> still be annoying but this is extra annoying because it's a player
+> ability; it's like the game is choosing for me instead of doing
+> things to me). Kinda unrelated but Whispering Earring is fine in
+> STS2 *because* you can decide whether or not to take it and it's
+> only that one instance. In game design as with many other things
+> every rule has an exception but you need to understand the rule
+> before you break it!
+
+> Some other thoughts; this is turning into a long design session so
+> go ahead and take some of these in parallel. The large initial hand
+> + 1-card draw IMO *really* favors tiny decks, even more than usual.
+> Mana screw (and mana flood) aren't fun in MTG. We can kind of force
+> this by fixing the player's draw, and "mulliganing" for them when
+> this happens. Or, if we want to keep the 1-card, we always show them
+> the next 3 cards and then let them pick one.
+
+Read as:
+
+- **A rule for every game: the game never uses a player's ability
+  for the player.** The game may do things to the player (a hit, a
+  lost draw); it does not make a choice that is the player's. A
+  forced use of the player's own ability reads as the game choosing
+  for him. Something that plays itself is fine only where the player
+  chose to take it and it is one thing (his example: a relic taken by
+  choice).
+- **Pelagic, ink**: too weak for its price ("costs HP and your draw
+  to save you some HP"). Asked for: stronger (halve what reaches all
+  her side, or stop it; the first ink of a fight stops everything),
+  a lighter bill (his spitball: the draw only every other time), and
+  no forced first ink. Unavoidable damage on the first turn feels
+  bad. Numbers and form are mine, measured (5.1).
+- **Maren keeps abilities of her own**: the hunter is the threat and
+  it attacks her, so abilities on her make sense. The Bite's fault
+  was that with Bold it was almost always right, which is no choice.
+- **Pelagic, the draw**: a large opening hand with one card a turn
+  favours tiny decks more than usual, and source screw and flood are
+  not fun. Two ways he offers: fix the draw (the game smooths it and
+  redraws a bad hand for the player), or keep one card a turn and
+  show the next three to pick one from. Mine to measure and choose.
+- **Hollow Stone**: Gulp itself stays as it is (on a strike). The
+  Stone is either "Gulp 2 when defending" for all, or two keepsakes:
+  all followers gain Gulp 2; and Gulp triggers on any act, strikers
+  eating first.
+
+### 5.86 Pelagic: the eating words may need one vocabulary (2026-12-21)
+
+Said about 17:45 UTC, after 5.85's "Keep gulp as-is":
+
+> or maybe we need to kinda refactor it, because there are a lot of
+> "when it lives through the hunt" Gulp cards!
+
+Read as:
+
+- Gulp on a strike is one of several ways a follower eats without
+  resting: some eat when they live through the hunt's turn, a trick
+  makes one eat now, the Hollow Stone made guards eat. Each is said
+  in its own spelled-out words today. He leaves open whether Gulp
+  stays as it is or the family is refactored into one vocabulary
+  (a keyword for each time of eating, or one keyword with its time
+  named). Mine to design, with 5.83's rule: one job, one word.
