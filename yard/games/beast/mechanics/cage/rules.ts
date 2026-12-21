@@ -443,7 +443,8 @@ function draw(s: CageState, port: CagePort, n: number): number {
   // PROBE (draw lens): DRAW_PROBE=door, each card a card draws costs DOOR_PRICE bars this turn: standing bars come down
   // now, and what they cannot pay is owed by the next bars put up this turn (so the order of plays does not dodge it).
   if (DRAW_PROBE === "door" && got > 0) {
-    const owe = DOOR_PRICE * got;
+    // DRAW_DOOR_EVERY=k (default 1): the price falls on every k-th card a card draws this turn (k=2: half a bar a card).
+    const owe = DOOR_PRICE * (Math.floor(s.drawn / DOOR_EVERY) - Math.floor((s.drawn - got) / DOOR_EVERY));
     const down = Math.min(s.bars, owe);
     if (down > 0) {
       s.bars -= down;
@@ -461,6 +462,7 @@ function draw(s: CageState, port: CagePort, n: number): number {
 // turn (the turn's debt is forgotten as the next turn starts). Unset, or any other value: as written.
 const DRAW_PROBE: string = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_PROBE"] ?? "base";
 const DOOR_PRICE: number = Number((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_DOOR_PRICE"] ?? "2");
+const DOOR_EVERY: number = Math.max(1, Math.floor(Number((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_DOOR_EVERY"] ?? "1")));
 const drawDebtOf = (s: CageState): number => (s as unknown as { drawDebt?: number }).drawDebt ?? 0;
 const setDrawDebt = (s: CageState, v: number): void => {
   if (v > 0) (s as unknown as { drawDebt?: number }).drawDebt = v;
