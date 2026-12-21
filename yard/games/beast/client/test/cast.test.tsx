@@ -10,7 +10,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
-import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { figureOf } from "../skin/cast.ts";
@@ -19,14 +18,6 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { cast } from "../skin/theatre.tsx";
 
 const ENEMIES = Object.keys(game.content.enemies);
-
-/**
- * A4 r3 (the integrator, 2026-12-21; LN710): the new foes of this round, each with an id and its shape in words in the
- * art tables (art/tables.ts), stand as the fallback figure until the Mac builds each from that list; G1 (LN706, LN708)
- * gives each a figure of its own, and takes it off this list. Nothing else may stand as the stand-in.
- */
-const AWAITING_FIGURE: readonly string[] = [];
-const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
 
 /** The Scenes that act (a pattern of their own), by name: none since A4 r3 (LN696: the Doorman is fought at the gate). */
 const SCENES = [...new Set(Object.values(game.content.cases).flatMap((c) => (c.scene?.pattern ? [c.scene.name] : [])))];
@@ -47,22 +38,17 @@ function makeOf(key: string): string {
 }
 
 describe("the 3D cast", () => {
-  it("knows every content enemy as a figure of its own, and none as the stand-in but the new foes awaiting theirs", () => {
+  // A4 r3's seventeen new foes (LN710) stood as the stand-in, a grey egg, until each was drawn (2026-12-21, ADDENDUM-40).
+  it("knows every content enemy as a figure of its own, and none as the stand-in", () => {
     expect(SCENES).toEqual([]);
-    expect(WHO.filter(([who, key]) => figureOf(key) === null && !awaits(who)).map(([who]) => who)).toEqual([]);
-    const own = WHO.filter(([who]) => !awaits(who));
-    const shared = own.filter(([who, key]) => own.some(([other, k]) => other !== who && figureOf(k) === figureOf(key)));
+    expect(WHO.filter(([, key]) => figureOf(key) === null).map(([who]) => who)).toEqual([]);
+    const shared = WHO.filter(([who, key]) => WHO.some(([other, k]) => other !== who && figureOf(k) === figureOf(key)));
     expect(shared.map(([who, key]) => `${who} as ${figureOf(key)}`)).toEqual([]);
-    // Each awaiting one is a foe of the pack with its words in the art tables, for the Mac to build from (LN710).
-    for (const who of AWAITING_FIGURE) {
-      expect(ENEMIES, who).toContain(who);
-      expect(art.cast?.[who]?.look, who).toBeTruthy();
-    }
   });
 
   it("builds each its own rig, unlike the stand-in's and unlike every other's", () => {
     const standIn = makeOf("enemy/nobody_known");
-    const makes = WHO.filter(([who]) => !awaits(who)).map(([who, key]) => [who, makeOf(key)] as const);
+    const makes = WHO.map(([who, key]) => [who, makeOf(key)] as const);
     expect(makes.filter(([, m]) => m === standIn).map(([who]) => who)).toEqual([]);
     expect(makes.filter(([who, m]) => makes.some(([other, n]) => other !== who && n === m)).map(([who]) => who)).toEqual([]);
   });
