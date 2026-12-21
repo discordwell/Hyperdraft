@@ -35,3 +35,21 @@
 - Art handoff written into run/ (88 added, 30 dropped, 1 reworded); its earlier path written from the repository root.
 - Gate started 08:00 at d5500fb35; the boss harvest holds one lock slot.
 - Next: gate verdicts; sim runs random/greedy with and without --hard; the loop again; report; result.
+
+## 14:15 UTC: gate reruns; late rows LN742..LN747
+- The gate was killed twice by my own time limits (3000 s, then 14400 s: the boss harvest waited about 70 min for lock slots behind another game's measure job, and fights.every-fight-ends takes hours). Third run started 13:00 with no limit at 19a44f3e1; it reused the boss harvest and is in fights.every-fight-ends since 13:33.
+- Late notes now 214 rows: LN742..LN745, LN747 are A5/A6's; LN746 (A4) arrived 10:33 after the seats were cast; it names the act authors' things; recorded as open for the next A4 round.
+- mechanic synthesis: the field stands while its thing is on the board (19a44f3e1).
+
+## 15:45 UTC: gate-3 result and the trap probe
+- Gate at 19a44f3e1: FAIL on fights.every-fight-ends alone (blocking): the Grey Man, first-time player's run, seed 1000059, fight 70, turn 2. Advisory fails: story.refrains, story.seams, words.cold-read-list (no frame facts).
+- Probe (stage scratch tools/trap.ts, tools/margin.ts) reproduces it in 3 s. From the start the strongest player wins in 10 turns with 39 of 43 health lost. From turn 2 both players lose in 7 turns, with `why` empty. With the field off, the first-timer wins the fight and the seed has no soft lock. This is the A3-trap-race class: a lost race with less than a turn to spare. Size kept (LN716, LN432); filed A4-trap-race to harness.
+- Late notes re-read: 214 rows, unchanged since 14:08.
+- Next: four sim runs, pnpm game rerun, report.
+
+## 17:00 UTC: sims, loop, report
+- Sims (100 dev seeds each, 2 workers, at 19a44f3e1): every run ended. Greedy ended in Act 1 / 2 / 3 as 29/65/6 on Regular and 66/34/0 on Hard. The Grey Man killed 20 of 91 on Regular and 42 of 76 on Hard; O-5 killed 54 of 60 and 18 of 18. Random dies in Act 1's open fights.
+- story.refrains (advisory) listed Augie's moth line in SCP-173's room and the Grey Man's. Reworded SCP-173's (ab2223f42). After that, the four text checks pass when run alone.
+- pnpm game at ab2223f42: 2 red steps. The wiki check (A4-wiki-besides). The fast tests: packages/wiki map-game, 6 tests reading the old pack (ask A4-wiki-tests), and packages/sim runlog-read, slow (fails on the trunk too). The other timed-out steps pass alone.
+- art:handoff rerun at ab2223f42: the same 522 keys.
+- Late notes re-read: 214 rows. late.json regenerated (LN727, LN728 now taken).

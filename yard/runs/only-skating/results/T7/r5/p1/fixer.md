@@ -44,6 +44,7 @@ Worst first, as the lookers rated them. FT is looker-first-timer, LR looker-rule
 | FT 13: the line's number reads as the hit | The multiplier spin gives stands beside the points ("×1.5"), with what it is behind the hover | "the line's points" |
 | FT 19: the rules list spells out the secret ending | Skate with her's popout says what it does, not its recipe (LN664); its page keeps the rule | `client/test/terms.test.tsx` "read their figures from the pack's tuning" (updated) |
 | FT 18: the Rest rule says the gods offer at a rest | The Rest term says they offer at every Rest and at the stash where the run starts | none: a line's words |
+| FT 18: "The Carver: He collects for the Carver." | "This Bailiff collects your debt to the Carver." (`client/table.tsx` `collectsFor`, his god's mark and a phone's Dues) | none: a line's words |
 | FT 18, LR 6, LR 7, LR 10: words a person would not say | Asks `T7-price-words`, `T7-pack-words` (all gameplay's or core's). "Land 3 more to clear the debt" is the owner's (LN615): kept | none |
 | FT 10: after the Shop the run walks into a Stash unseen | Ask `T7-one-way-seen` (core goes straight on along one way) | none |
 | FT 14: things pop in | Seen under software WebGL at load 75; not reproduced on the frames, which hold each presence (`useArrived`). Not changed | none |
@@ -122,7 +123,28 @@ All on the final tree, the machine at load 18 to 33. Logs in my scratch folder.
 - **Stage sample:** `run/results/T7/r5/p1/fixer-stage-sample.json`. The turn and the landings are p0's; the layout is the
   same.
 
-COLDREAD
+## The cold read
+
+`node harness/readers/stage.ts --game only-skating --question words`, run last, on the final build. 425 lines were new
+or changed. Runs 1 and 2 filed 453 answers from claude-opus, codex and claude-sonnet (each run is bounded at 120 lines).
+Run 2 ended on a codex call with no answer in 240 s, and run 3 stood idle and was stopped (see Left). At the gate, 229
+lines were read by two or more readers: 228 not passed, 106 that the readers would cut. The list is
+`run/results/T7/r5/p1/fixer-cold-read-list.txt`. By owner:
+
+- **Mine, taken:**
+  - the Bailiff's god's mark ("He collects for the Carver.");
+  - the Rest term;
+  - the Walk on and Leave words;
+  - the three story lines (above).
+- **The pack's and core's words, asked:**
+  - the landing and riding prices ("0 + 16 = 16", "they close in for 2", "the 2 hanging lands on you"): `T7-price-words`;
+  - the Pay Wagon's trait, "Walk on, for take no more", the blessing names said with their debt ("More, for a debt to
+    the Kick"): `T7-pack-words`, and the earlier `T7-cold-words`.
+- **Cuts of a control's tooltip:** most of the 106 cut the tooltip that row B5.4 requires ("Take Feeble", "Map",
+  "Deck 10"). They wait on ask `T7-tip-cut`, as at p0.
+- **A rule word not yet known when read cold** ("Grip", "spot", "Ultimate", "debt"): each is a term whose popout and
+  page say it (LN496, LN606). The cold read reads the line without them.
+
 
 ## Asks filed
 
@@ -191,7 +213,8 @@ Worst first. Each item that waits on another lane names its ask.
   (`T5-client-starter`, `T5-client-walk`). The first fight's missing tricks (FT 7, LN661) reach this lane with it.
 - Things popping in (FT 14) was not reproduced on the frames. It was seen under software WebGL at load 75.
 - The bare slate bands at 16:9 (LS 9) are the shell's design box. Carried.
-- COLD_LEFT
+- The cold read: run 3 of the changed lines was stopped idle after 30 minutes; about 187 lines are left for the next run.
+- The client's last change, the Bailiff line's words in a tooltip, came after the final `pnpm gfx`. Its suite passes (400), and no frame's picture changes.
 
 ## Done
 

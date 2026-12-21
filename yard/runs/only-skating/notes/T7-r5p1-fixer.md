@@ -60,3 +60,11 @@ work uncommitted. Late notes read at start: 239 rows, LN257 to LN669.
   drew nothing over themselves) -> facts.tsx ENDING_SEEN_TAG for the bare won page. gfx-4 started; screens to compose again.
 - Cold read run 1: 120 of 425 changed lines; runs 2+ going.
 - Late notes re-read: 239 rows, unchanged.
+- gfx-4 (ending-seen tag): client tests pass, frames 3 failing (T7-covered-words), facts ok; phone half stopped for the slot.
+  Resize sweep on it: ok. Screens composed again (screens-2): the ending pages' problem gone; band still out on its
+  measures (the band round's). Gate-5: 28 of 33; blocking phone-fits, phone-press-size (asks' faults); art.screens reads
+  an earlier build's screens in the lane.
+- Cold read: runs 1 and 2 filed 453 answers; run 2 ended on a codex timeout; run 3 idle 30 min, stopped. List saved to
+  run/results/T7/r5/p1/fixer-cold-read-list.txt. Bailiff god-mark line reworded (collectsFor) after the last loop.
+- All my processes stopped (render service, loops, Playwright workers, cold read). Report written. Late notes re-read:
+  239 rows, unchanged.

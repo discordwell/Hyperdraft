@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "sim:cause",
  "game": "only-skating",
- "at": "2026-12-21T03:34:05.801Z",
- "machine": "here",
- "workers": 4,
- "wallSeconds": 374.43,
+ "at": "2026-12-21T10:55:13.683Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 672.573,
  "chunks": {
   "total": 84,
   "played": 84,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 1359.2298202519999,
+ "threadSeconds": 1884.3143548440007,
  "perChunk": {
-  "mean": 16.18130738395238,
-  "q1": 12.75907098950001,
-  "median": 15.784620124999986,
-  "q3": 19.077458406250003,
-  "max": 24.440906917000014
+  "mean": 22.432313748142867,
+  "q1": 19.052409989249995,
+  "median": 21.84980540400001,
+  "q3": 25.643375021749996,
+  "max": 35.54805252100003
  }
 }

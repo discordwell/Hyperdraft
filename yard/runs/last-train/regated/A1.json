@@ -1,0 +1,8 @@
+[
+  {
+    "round": 3,
+    "why": "the stage end failed on two faults of the trunk, not of this stage: the wiki package did not typecheck against the lane's two new example acts, and LN749 was a late note of two games; both are mended on the trunk at 25f146a4b",
+    "at": "2026-12-21T19:25:56.603Z",
+    "trunk": "25f146a4beececeb2cfb8145667870823193edc4"
+  }
+]
