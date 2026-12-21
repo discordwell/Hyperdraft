@@ -1,15 +1,15 @@
 # pelagic: launches printed
 
-Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
+Play now: `pnpm yard play --game pelagic` serves the copy T7's end built at 0793ccfed5ea, of 2026-12-21, 0 minutes old; `pnpm yard play --game pelagic --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T7: art.screens: 56 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 39.4 of 250 agent-hours planned; 12 model runs (not planned); most: T7 18.3 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
+Bill: 45.6 of 250 agent-hours planned; 12 model runs (not planned); most: T7 24.5 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 94 rows; 83 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
+Late notes: 99 rows; 84 taken, 15 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -20,16 +20,16 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | running | 2 | look-fix |  |  |  | - Report written: run/results/T7/r1/p1/looker-screen.md. Late notes re-read before finishing: 93 row |
-| T8 | pending | 1 | first |  | needs T7 |  |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |  |
+| T7 | done, listed | 2 | look-fix |  |  | carried page.says-true to A1, screen.phone-fits to G2, screen.phone-no-hover-only to G2, screen.phone-press-size to G2, art.screens to G1 | - 22:35 Report written: run/results/T7/r2/p0/looker-screen.md. Late notes re-read before finishing:  |
+| T8 | done, passed | 1 | first |  |  |  |  |
+| A1 | pending | 1 | first |  | needs T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G1 | held | 1 | first |  | stop 1 |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -46,7 +46,15 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 34 to the harness, 0 a stage must close, 11 with no stage named, 0 to the owner
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
+- T7 carried page.says-true (gate, round 2) to A1 as late note LN2095: card:14 is not placed by the facts' `where` before the action
+- T7 carried screen.phone-fits (gate, round 2) to G2 as late note LN2096: "ON" stands past the window's bottom edge (350,442 to 401,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the 
+- T7 carried screen.phone-no-hover-only (gate, round 2) to G2 as late note LN2097: action:scryPlace:14: no point of the anchor of "Top" was found for a finger to press
+- T7 carried screen.phone-press-size (gate, round 2) to G2 as late note LN2098: tip:Still to draw (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px
+- T7 carried art.screens (band, round 2) to G1 as late note LN2099: figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to
+
+## Open asks: 42 to the harness, 0 a stage must close, 19 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -83,6 +91,14 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-behind-click (to harness, about yard/packages/shell/gfx/run.ts): S. LN2089, LN539: the shop's removal list is shown only on a click, with a way back, as the owner asked; the shell's frames pass sti
 - T7-you-label (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. The run map's here-word (RunMap.tsx Stop `hereWord`, "You") is drawn in the map's lime on the slope's light green and half un
 - T7-small-window (to harness, about yard/packages/shell/src/layout/screens.ts): S. Below the smallest desk box (900x620, 700x500) the page is drawn scaled down and says nothing about it (the slice's p1
+- T7-title-budget (to harness, about yard/harness/scaffold/client/facts.tsx): S. The client template's facts budget for the title (harness/scaffold/client/facts.tsx budgets.title, 16) counts the shell's
+- T7-pages-late (to harness, about yard/packages/shell/src/wiki/pages.ts): S. GRAMMAR rule 6: a mouse's click on a thing with a page opens no page until an explanation has once been held. The shell read
+- T7-explain-time (to harness, about yard/packages/shell/gfx/input/explain.spec.ts): S. explain.spec.ts's first test (every word, thing and card on a fight keeps the rules) times out at 60 s on a game t
+- T7-term-card (to harness, about yard/packages/shell/gfx/input/wiki.spec.ts): S. wiki.spec.ts 'opened during a drag, the card springs back': termInSight leaves out every term inside a button, so a term
+- T7-guide-press (to harness, about yard/packages/shell/gfx/input/guide.spec.ts): S. guide.spec.ts 'the guide of a first fight left for the title does not come back': firstFight opens the page with hook
+- T7-settings-end (to harness, about yard/packages/shell/src/ui/Settings.tsx): S. screen.phone-fits, title-settings at 932x430: the shell's settings drawer (packages/shell/src/ui/Settings.tsx) on the ti
+- T7-bar-page (to harness, about yard/packages/shell/src/ui/RunBar.tsx): S. The shell's BarItem (yard/packages/shell/src/ui/RunBar.tsx) takes no page, so a bar item's wiki page is found only from the te
+- T7-name-aria (to harness, about yard/harness/readers/words.ts): S. The cold read's rule (WORDS.md rule 9; yard/harness/readers/words.ts pageLines with voice.ts periodWordsIn) reads a control's aria as
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-kit-held (to gameplay, about yard/games/pelagic/mechanics/fall/run.ts): S. LN2016: the kit (who comes to the whale) is shown as the things held, never as a count. The run's observation carries the 
@@ -96,3 +112,11 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-same-fight (to gameplay, about yard/games/pelagic/content/fights.ts): M. The run reads as one fight three times (the slice's p1 lookers, all three): on the dev seeds every row-1 fight was Straggler
 - T7-scenes (to gameplay, about yard/games/pelagic/content/fights.ts): S. B5.14: the story plays no scene but the intro. Every fight's `opening` is null (content/fights.ts), no act has an opening or a c
 - T7-boss-one (to gameplay, about yard/games/pelagic/content/): S. B5.21-one-way-board: the boss keepsake page offers one keepsake and no other control (frame boss-relic at 1440x900 and at every phone s
+- T7-bold-cause (to gameplay, about yard/games/pelagic/mechanics/fall/round.ts): S. Synthesis 3.2 step 5 and 3.4, LN172: Bold rises and nothing names why (T7 r2's looker-rules 4: Bold rose by 1, 2, then
+- T7-intent-bold (to gameplay, about yard/games/pelagic/mechanics/fall/observe.ts): S. B5.29-page-says, L74: the hunter's intent and plate say a strike the turn's own plan holds off (T7 r2's first-timer
+- T7-button-short (to gameplay, about yard/games/pelagic/mechanics/fall/button.ts): S. LN2006: BALANCE contradicts itself (T7 r2's first-timer 4): pressed, it took a Drift out (3 to 2), and its line the
+- T7-guard-dies (to gameplay, about yard/games/pelagic/mechanics/fall/payload.ts): S. The proposed plan sets each new follower to guard a strike that kills it (T7 r2's first-timer 5: Whisk, Bosun, Rockf
+- T7-past-kin (to gameplay, about yard/games/pelagic/content/terms.ts): S. Nothing says how a strike gets past a kin's block (T7 r2's first-timer 13: 17 turns of 'The hunter loses 0' in the Hard first f
+- T7-guard-term (to gameplay, about yard/games/pelagic/content/terms.ts): S. LN2003, B5.29-page-says: the block rule is said two ways (T7 r2's first-timer 3). A kin's Guard intent term says it 'steps in
+- T7-deeds-shown (to gameplay, about yard/games/pelagic/mechanics/fall/run.ts): S. LN172, B5.29-page-says: deeds are never shown, so the catch never matches the map's pay (T7 r2's first-timer 1: a stop 
+- T7-kit-names (to gameplay, about yard/games/pelagic/content/kit.ts): S. B5.29-look-alike: two kit pieces share one name, The Squid Left Behind (3/3 and 1/1; T7 r2's looker-rules 10), and page.look-ali

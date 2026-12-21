@@ -698,3 +698,38 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For a fix round's fixer, after this stage's end has merged the trunk into the lane (4d3a45eff): the shell now holds explanations on demand. A client gives GameClient.upgradesOf(face, model) (one CardFace for each upgrade still open, [] at the top, null where the game cannot say), sets CardFace.id (the pack's card id; its page is c:<id>) and CardFace.tier, and marks each thing it draws itself with data-thing through useThing(page, words, opts) or useTip(words, { page }) in packages/shell/src/ui/Tip.tsx (page ids t:<term>, c:<card>, r:<trophy>, e:<foe>, u:<rule>); a foe's plate takes PlateModel.page; a word drawn inside a card or a control spreads wordOnPage(useTip(words)) from src/ui/Words.tsx so it takes no press of its own. A right click or a finger's hold holds the explanation, so no handler of Pelagic's own may take a right click. games/bench-aim/client/index.tsx shows the wiring; the walker is packages/shell/gfx/explain.ts explainFaults. Give these with the terms and the wiki card face of LN2092, in one place, and build no popout of the game's own. The shell's Tip.tsx was rewritten: read it again before changing a tip, and check the phone tap that closes a held tip (ask T7-tip-tap) against it before asking again.
 - placed: T7
+
+## LN2095
+
+- at: 2026-12-21T03:20:14.863Z
+- by: maintainer
+- rule: page.says-true still failed at T7's gate after its one fix round (round 2), and its failure leaves the game playable: card:14 is not placed by the facts' `where` before the action. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: A1
+
+## LN2096
+
+- at: 2026-12-21T03:20:14.863Z
+- by: maintainer
+- rule: screen.phone-fits still failed at T7's gate after its one fix round (round 2), and its failure leaves the game playable: "ON" stands past the window's bottom edge (350,442 to 401,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN2097
+
+- at: 2026-12-21T03:20:14.863Z
+- by: maintainer
+- rule: screen.phone-no-hover-only still failed at T7's gate after its one fix round (round 2), and its failure leaves the game playable: action:scryPlace:14: no point of the anchor of "Top" was found for a finger to press. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN2098
+
+- at: 2026-12-21T03:20:14.863Z
+- by: maintainer
+- rule: screen.phone-press-size still failed at T7's gate after its one fix round (round 2), and its failure leaves the game playable: tip:Still to draw (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN2099
+
+- at: 2026-12-21T03:20:14.863Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 2, a band): figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to 880) (the fixer: The art.screens band fails: the figure band has 17.0% edges against the accepted screens' 12.1% at 1024 wide.). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1

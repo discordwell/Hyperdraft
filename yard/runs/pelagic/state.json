@@ -300,7 +300,7 @@
       }
     },
     "T7": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -310,9 +310,9 @@
       ],
       "run": "wf_355c6bec-a5d",
       "started": "2026-12-20T20:45:28.615Z",
-      "progress": "2026-12-20T20:45:28.615Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-21T03:20:14.863Z",
+      "merged": "0793ccfed5eab84cf5431bdaa06fe9f6c7dc8e87",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -332,10 +332,33 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
-        "defects": [],
+        "bands": [
+          "art.screens: 56 out, carried to G1"
+        ],
+        "defects": [
+          "Minor screen faults. On a phone the peek covers a held card's explanation. At 1280x720 a kin plate's second chip row runs past the plate. A hovered hand card's tip covers its own name. A phone's seven-card spine has no room for Rockfish's name. Tripod Fish's picture is a strip in the hand.",
+          "The advisories page.look-alike and screen.covered fail. Not worked this round.",
+          "The shop's removal list stands behind a click, so the frames (shop at 3 sizes, shop-removal) and the phone runs (chromium, webkit) fail: removeCard is legal and its control is not on the page. Left standing per LN2089. (waits on ask T7-behind-click)",
+          "screen.phone-fits blocks the gate with 187 faults, all the harness's. 91 are words the walker reads at 11.74 to 11.99 px (and 10.97) because it divides an inline span's width by its rounded offsetWidth. 92 are RunMap stop pictures cut by their scroller. 4 are the shell's settings drawer at 932x430, whose ON and OFF run past the bottom. (waits on ask T7-walker-scale, T7-scroll-picture, T7-settings-end)",
+          "Deeds are not drawn: no observation carries them. (waits on ask T7-deeds-shown)",
+          "The intent's number disagrees with the preview's, and Bold's cause is not said. (waits on ask T7-intent-bold, T7-bold-cause)",
+          "BALANCE's press leaves a colour short, and proposed guards that die are not shown as dying. (waits on ask T7-button-short, T7-guard-dies)",
+          "The Guard term holds only half of the block rule. Reaching the hunter behind its kin is unclear. (waits on ask T7-guard-term, T7-past-kin, T7-same-fight)",
+          "A win has no moment, the won ending is one line, and a loss in The Blue ends on the Bottom's ribs. (waits on ask T7-ending, T7-scenes)",
+          "On a phone, a tap that closes a held tip does nothing else. (waits on ask T7-tip-tap)",
+          "The boss's and the elite's keepsake page shows one option drawn as a choice. (waits on ask T7-boss-one)",
+          "A mouse click on a foe opens no wiki page until an explanation has been held once, because the shell reads the page file only at the first hold. (waits on ask T7-pages-late)",
+          "Shell input specs that misread Pelagic's page or run past their limits: explain 46 (61 s against 60 s), wiki 138 (termInSight takes the scry card's name), guide 60 (a press without a held clock), ink, start and wide-card. (waits on ask T7-explain-time, T7-term-card, T7-guide-press, T7-ink-face, T7-start-flow, T7-wide-card-face)",
+          "Words that are others': the protocol's '(plain)' and the scry's 'discard', the content's and module's lines, statuses and keepsakes, the kit as a word with two pieces sharing a name, and the map's YOU label. (waits on ask T7-spoken-names, T7-cold-content, T7-kit-held, T7-kit-names, T7-you-label)",
+          "Cold read (advisory): 7 lines fail by rule because a picture labelled with a whole game name (the foes' drawings: Broadbill, Fangtooth, Auntie Glim, Isopod, Hagfish) is read as the game's own words. 'Catch 60' is titled by its term only to reach its page. The client's own lines also fail: 'Close the orders', 'Bite (2 health)', 'The fall: 0 food', 'Guard Carmine's Biggest', 'Rockfish guards Squid's strike'. (waits on ask T7-name-aria, T7-bar-page)",
+          "The title budget is 17 in the client because the shell draws RULES on the title. The client template should count the shell's own controls separately. (waits on ask T7-title-budget)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "page.look-alike (4)",
+          "screen.covered (15)",
+          "words.cold-read-list (234)"
+        ]
       },
       "contract": {
         "stamp": "e9c10a8a66b4",
@@ -592,10 +615,52 @@
           }
         }
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "page.says-true",
+          "cls": "gate",
+          "round": 2,
+          "what": "card:14 is not placed by the facts' `where` before the action",
+          "to": "A1",
+          "note": "LN2095"
+        },
+        {
+          "check": "screen.phone-fits",
+          "cls": "gate",
+          "round": 2,
+          "what": "\"ON\" stands past the window's bottom edge (350,442 to 401,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "to": "G2",
+          "note": "LN2096"
+        },
+        {
+          "check": "screen.phone-no-hover-only",
+          "cls": "gate",
+          "round": 2,
+          "what": "action:scryPlace:14: no point of the anchor of \"Top\" was found for a finger to press",
+          "to": "G2",
+          "note": "LN2097"
+        },
+        {
+          "check": "screen.phone-press-size",
+          "cls": "gate",
+          "round": 2,
+          "what": "tip:Still to draw (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "to": "G2",
+          "note": "LN2098"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to 880) (the fixer: The art.screens band fails: the figure band has 17.0% edges against the accepted screens' 12.1% at 1024 wide.)",
+          "to": "G1",
+          "note": "LN2099"
+        }
+      ]
     },
     "T8": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -604,14 +669,14 @@
         "page"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-21T03:20:14.863Z",
+      "progress": "2026-12-21T03:20:14.863Z",
+      "merged": "0793ccfed5eab84cf5431bdaa06fe9f6c7dc8e87",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -622,9 +687,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-21T03:20:14.863Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -650,7 +715,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -910,7 +975,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -926,7 +991,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1558,10 +1623,10 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-21T03:20:14.863Z",
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,

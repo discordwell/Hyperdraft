@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-20T20:44:40.557Z",
+  "at": "2026-12-21T03:29:40.150Z",
   "machine": {
-    "mechanicsHash": "4fede2bc3209f3d9",
+    "mechanicsHash": "ae1a8d3ab4445a6c",
     "contentHash": "fa8d5c9928865ee0",
-    "commit": "ee8f76bc718b",
-    "load": 1.27
+    "commit": "24eef1f5952c",
+    "load": 4.15
   },
   "plan": {
     "source": "yard/games/pelagic/bible/plan.ts",
@@ -174,16 +174,16 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [
         {
           "code": "art.screens",
           "path": "boss-carmine-1024x768.png",
-          "message": "figure band 17.1% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 771), 4.5 under their feet (rows 771 to 880)",
+          "message": "figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -197,7 +197,7 @@
         {
           "code": "art.screens",
           "path": "boss-carmine-1280x720.png",
-          "message": "figure band 16.4% edges, over the accepted screens' 11.4% at 1280 wide: 9.7 points where the figures stand (rows 430 to 712), 6.7 under their feet (rows 712 to 880)",
+          "message": "figure band 16.5% edges, over the accepted screens' 11.4% at 1280 wide: 9.8 points where the figures stand (rows 430 to 714), 6.7 under their feet (rows 714 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -211,14 +211,14 @@
         {
           "code": "art.screens",
           "path": "boss-carmine-1920x1080.png",
-          "message": "figure band 14.4% edges, over the accepted screens' 10.5% at 1920 wide: 9.3 points where the figures stand (rows 430 to 766), 5.2 under their feet (rows 766 to 880)",
+          "message": "figure band 14.3% edges, over the accepted screens' 10.5% at 1920 wide: 9.2 points where the figures stand (rows 430 to 767), 5.2 under their feet (rows 767 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-carmine-2560x1440.png",
-          "message": "figure band 14.3% edges, over the accepted screens' 10.7% at 2560 wide: 9.4 points where the figures stand (rows 430 to 766), 4.9 under their feet (rows 766 to 880)",
+          "message": "figure band 14.2% edges, over the accepted screens' 10.7% at 2560 wide: 9.3 points where the figures stand (rows 430 to 767), 4.9 under their feet (rows 767 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -232,7 +232,7 @@
         {
           "code": "art.screens",
           "path": "boss-glim-1024x768.png",
-          "message": "strong colour 40.0% of the screen, under 43.4%, the least of the picked style's own kept screens (lime-mat)",
+          "message": "strong colour 41.5% of the screen, under 43.4%, the least of the picked style's own kept screens (lime-mat)",
           "row": "L57",
           "fix": null
         },
@@ -253,35 +253,28 @@
         {
           "code": "art.screens",
           "path": "boss-glim-1920x1080.png",
-          "message": "figure band 11.5% edges, over the accepted screens' 10.5% at 1920 wide: 7.9 points where the figures stand (rows 430 to 763), 3.7 under their feet (rows 763 to 880)",
+          "message": "figure band 11.6% edges, over the accepted screens' 10.5% at 1920 wide: 7.9 points where the figures stand (rows 430 to 763), 3.7 under their feet (rows 763 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-glim-2560x1440.png",
-          "message": "figure band 11.4% edges, over the accepted screens' 10.7% at 2560 wide: 7.8 points where the figures stand (rows 430 to 764), 3.5 under their feet (rows 764 to 880)",
+          "message": "figure band 11.4% edges, over the accepted screens' 10.7% at 2560 wide: 7.9 points where the figures stand (rows 430 to 764), 3.5 under their feet (rows 764 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-blue-1024x768.png",
-          "message": "holds 3.78 hues, under the accepted screens' least 3.83",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.screens",
-          "path": "fight-blue-1024x768.png",
-          "message": "figure band 16.6% edges, over the accepted screens' 12.1% at 1024 wide: 12.1 points where the figures stand (rows 430 to 771), 4.4 under their feet (rows 771 to 880)",
+          "message": "figure band 15.8% edges, over the accepted screens' 12.1% at 1024 wide: 11.2 points where the figures stand (rows 430 to 772), 4.7 under their feet (rows 772 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-blue-1280x720.png",
-          "message": "figure band 14.8% edges, over the accepted screens' 11.4% at 1280 wide: 9.7 points where the figures stand (rows 430 to 714), 5.1 under their feet (rows 714 to 880)",
+          "message": "figure band 15.3% edges, over the accepted screens' 11.4% at 1280 wide: 9.9 points where the figures stand (rows 430 to 714), 5.4 under their feet (rows 714 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -295,63 +288,63 @@
         {
           "code": "art.screens",
           "path": "fight-blue-1440x900.png",
-          "message": "figure band 14.6% edges, over the accepted screens' 11.2% at 1440 wide: 10.7 points where the figures stand (rows 430 to 793), 3.9 under their feet (rows 793 to 880)",
+          "message": "figure band 14.5% edges, over the accepted screens' 11.2% at 1440 wide: 10.6 points where the figures stand (rows 430 to 793), 3.9 under their feet (rows 793 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-blue-1920x1080.png",
-          "message": "figure band 13.7% edges, over the accepted screens' 10.5% at 1920 wide: 9.3 points where the figures stand (rows 430 to 768), 4.5 under their feet (rows 768 to 880)",
+          "message": "figure band 13.6% edges, over the accepted screens' 10.5% at 1920 wide: 9.2 points where the figures stand (rows 430 to 768), 4.5 under their feet (rows 768 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-blue-2560x1440.png",
-          "message": "figure band 13.5% edges, over the accepted screens' 10.7% at 2560 wide: 9.3 points where the figures stand (rows 430 to 768), 4.3 under their feet (rows 768 to 880)",
+          "message": "figure band 13.4% edges, over the accepted screens' 10.7% at 2560 wide: 9.2 points where the figures stand (rows 430 to 768), 4.3 under their feet (rows 768 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-1024x768.png",
-          "message": "figure band 13.7% edges, over the accepted screens' 12.1% at 1024 wide: 10.2 points where the figures stand (rows 430 to 771), 3.5 under their feet (rows 771 to 880)",
+          "message": "figure band 12.4% edges, over the accepted screens' 12.1% at 1024 wide: 8.6 points where the figures stand (rows 430 to 771), 3.8 under their feet (rows 771 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-1024x768.png",
-          "message": "strong colour 40.0% of the screen, under 43.4%, the least of the picked style's own kept screens (lime-mat)",
+          "message": "strong colour 41.5% of the screen, under 43.4%, the least of the picked style's own kept screens (lime-mat)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-1280x720.png",
-          "message": "figure band 13.7% edges, over the accepted screens' 11.4% at 1280 wide: 7.8 points where the figures stand (rows 430 to 712), 5.9 under their feet (rows 712 to 880)",
+          "message": "figure band 14.0% edges, over the accepted screens' 11.4% at 1280 wide: 8.1 points where the figures stand (rows 430 to 712), 6.0 under their feet (rows 712 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-1440x900.png",
-          "message": "figure band 12.7% edges, over the accepted screens' 11.2% at 1440 wide: 9.4 points where the figures stand (rows 430 to 791), 3.3 under their feet (rows 791 to 880)",
+          "message": "figure band 12.7% edges, over the accepted screens' 11.2% at 1440 wide: 9.5 points where the figures stand (rows 430 to 791), 3.3 under their feet (rows 791 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-1920x1080.png",
-          "message": "figure band 12.3% edges, over the accepted screens' 10.5% at 1920 wide: 8.3 points where the figures stand (rows 430 to 765), 4.0 under their feet (rows 765 to 880)",
+          "message": "figure band 12.2% edges, over the accepted screens' 10.5% at 1920 wide: 8.2 points where the figures stand (rows 430 to 765), 4.0 under their feet (rows 765 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "fight-bottom-2560x1440.png",
-          "message": "figure band 12.2% edges, over the accepted screens' 10.7% at 2560 wide: 8.3 points where the figures stand (rows 430 to 765), 3.9 under their feet (rows 765 to 880)",
+          "message": "figure band 12.1% edges, over the accepted screens' 10.7% at 2560 wide: 8.2 points where the figures stand (rows 430 to 765), 3.8 under their feet (rows 765 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -580,7 +573,7 @@
           "fix": null
         }
       ],
-      "evidence": "pelagic's composed screens (final/lime-mat/screens)\npictures: 65 in the batch\nreferences: docs/yard/pelagic/style/references.json (the game's, named by its manifest's art)\nscreens: 40 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 43.4% (the picked style's own kept screens); 30 of 40 out: fail\n  boss-broadbill-1024x768.png: 3.97 hues, figure band 10.8% at 1024 wide (line 12.1%), strong colour 59.3%\n  boss-broadbill-1280x720.png: 4.20 hues, figure band 9.7% at 1280 wide (line 11.4%), strong colour 61.9%\n  boss-broadbill-1440x900.png: 4.02 hues, figure band 9.3% at 1440 wide (line 11.2%), strong colour 63.4%\n  boss-broadbill-1920x1080.png: 4.23 hues, figure band 8.7% at 1920 wide (line 10.5%), strong colour 67.1%\n  boss-broadbill-2560x1440.png: 4.23 hues, figure band 8.6% at 2560 wide (line 10.7%), strong colour 67.1%\n  boss-carmine-1024x768.png: 4.66 hues, figure band 17.1% at 1024 wide (line 12.1%), strong colour 42.4%\n  boss-carmine-1280x720.png: 5.25 hues, figure band 16.4% at 1280 wide (line 11.4%), strong colour 45.9%\n  boss-carmine-1440x900.png: 4.59 hues, figure band 15.4% at 1440 wide (line 11.2%), strong colour 45.6%\n  boss-carmine-1920x1080.png: 5.13 hues, figure band 14.4% at 1920 wide (line 10.5%), strong colour 51.2%\n  boss-carmine-2560x1440.png: 5.14 hues, figure band 14.3% at 2560 wide (line 10.7%), strong colour 51.2%\n  boss-glim-1024x768.png: 4.48 hues, figure band 13.9% at 1024 wide (line 12.1%), strong colour 40.0%\n  boss-glim-1280x720.png: 5.30 hues, figure band 13.2% at 1280 wide (line 11.4%), strong colour 46.2%\n  boss-glim-1440x900.png: 4.42 hues, figure band 11.9% at 1440 wide (line 11.2%), strong colour 44.9%\n  boss-glim-1920x1080.png: 5.29 hues, figure band 11.5% at 1920 wide (line 10.5%), strong colour 50.3%\n  boss-glim-2560x1440.png: 5.31 hues, figure band 11.4% at 2560 wide (line 10.7%), strong colour 50.3%\n  fight-blue-1024x768.png: 3.78 hues, figure band 16.6% at 1024 wide (line 12.1%), strong colour 57.4%\n  fight-blue-1280x720.png: 3.96 hues, figure band 14.8% at 1280 wide (line 11.4%), strong colour 60.4%\n  fight-blue-1440x900.png: 3.74 hues, figure band 14.6% at 1440 wide (line 11.2%), strong colour 62.9%\n  fight-blue-1920x1080.png: 4.00 hues, figure band 13.7% at 1920 wide (line 10.5%), strong colour 66.6%\n  fight-blue-2560x1440.png: 4.00 hues, figure band 13.5% at 2560 wide (line 10.7%), strong colour 66.7%\n  fight-bottom-1024x768.png: 4.71 hues, figure band 13.7% at 1024 wide (line 12.1%), strong colour 40.0%\n  fight-bottom-1280x720.png: 5.39 hues, figure band 13.7% at 1280 wide (line 11.4%), strong colour 45.1%\n  fight-bottom-1440x900.png: 4.74 hues, figure band 12.7% at 1440 wide (line 11.2%), strong colour 43.5%\n  fight-bottom-1920x1080.png: 5.30 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 49.1%\n  fight-bottom-2560x1440.png: 5.32 hues, figure band 12.2% at 2560 wide (line 10.7%), strong colour 49.1%\n  fight-sparks-1024x768.png: 4.18 hues, figure band 11.1% at 1024 wide (line 12.1%), strong colour 43.6%\n  fight-sparks-1280x720.png: 5.13 hues, figure band 10.2% at 1280 wide (line 11.4%), strong colour 46.9%\n  fight-sparks-1440x900.png: 4.27 hues, figure band 9.8% at 1440 wide (line 11.2%), strong colour 46.1%\n  fight-sparks-1920x1080.png: 5.19 hues, figure band 9.2% at 1920 wide (line 10.5%), strong colour 51.5%\n  fight-sparks-2560x1440.png: 5.20 hues, figure band 9.0% at 2560 wide (line 10.7%), strong colour 51.5%\n  gang-1024x768.png: 3.40 hues, figure band 13.0% at 1024 wide (line 12.1%), strong colour 39.0%\n  gang-1280x720.png: 3.28 hues, figure band 12.9% at 1280 wide (line 11.4%), strong colour 44.7%\n  gang-1440x900.png: 3.19 hues, figure band 11.9% at 1440 wide (line 11.2%), strong colour 42.9%\n  gang-1920x1080.png: 3.14 hues, figure band 10.8% at 1920 wide (line 10.5%), strong colour 48.8%\n  gang-2560x1440.png: 3.13 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 48.7%\n  run-1024x768.png: 2.78 hues, figure band 7.9% at 1024 wide (line 12.1%), strong colour 59.6%\n  run-1280x720.png: 2.72 hues, figure band 7.9% at 1280 wide (line 11.4%), strong colour 61.8%\n  run-1440x900.png: 2.87 hues, figure band 7.4% at 1440 wide (line 11.2%), strong colour 60.1%\n  run-1920x1080.png: 2.69 hues, figure band 6.6% at 1920 wide (line 10.5%), strong colour 64.2%\n  run-2560x1440.png: 2.69 hues, figure band 6.6% at 2560 wide (line 10.7%), strong colour 64.0%\nscenes: 25 scenes, hues at least 4.36 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 15 of 25 out: fail\n  scenes/a1-boss-out-1024x768.png: 5.02 hues, figure band 3.7% at 1024 wide, strong colour 61.0%\n  scenes/a1-boss-out-2560x1440.png: 5.16 hues, figure band 5.4% at 2560 wide, strong colour 58.8%\n  scenes/a1-late-1024x768.png: 4.36 hues, figure band 5.8% at 1024 wide, strong colour 48.9%\n  scenes/a1-late-2560x1440.png: 4.52 hues, figure band 6.4% at 2560 wide, strong colour 47.0%\n  scenes/a2-call-1024x768.png: 5.03 hues, figure band 2.7% at 1024 wide, strong colour 36.2%\n  scenes/a2-call-2560x1440.png: 5.07 hues, figure band 2.2% at 2560 wide, strong colour 35.7%\n  scenes/a2-open-1024x768.png: 5.02 hues, figure band 1.1% at 1024 wide, strong colour 26.8%\n  scenes/a2-open-2560x1440.png: 4.90 hues, figure band 1.4% at 2560 wide, strong colour 26.1%\n  scenes/a3-end-1024x768.png: 4.81 hues, figure band 10.8% at 1024 wide, strong colour 50.4%\n  scenes/a3-end-2560x1440.png: 4.94 hues, figure band 10.5% at 2560 wide, strong colour 50.6%\n  scenes/intro-1-1024x768.png: 2.81 hues, figure band 4.1% at 1024 wide, strong colour 87.0%\n  scenes/intro-1-1280x720.png: 2.34 hues, figure band 4.4% at 1280 wide, strong colour 89.9%\n  scenes/intro-1-1440x900.png: 2.76 hues, figure band 3.8% at 1440 wide, strong colour 87.2%\n  scenes/intro-1-1920x1080.png: 2.58 hues, figure band 3.4% at 1920 wide, strong colour 88.6%\n  scenes/intro-1-2560x1440.png: 2.58 hues, figure band 3.1% at 2560 wide, strong colour 88.4%\n  scenes/intro-2-1024x768.png: 2.60 hues, figure band 5.4% at 1024 wide, strong colour 77.1%\n  scenes/intro-2-1280x720.png: 2.18 hues, figure band 4.7% at 1280 wide, strong colour 82.6%\n  scenes/intro-2-1440x900.png: 2.57 hues, figure band 4.5% at 1440 wide, strong colour 77.5%\n  scenes/intro-2-1920x1080.png: 2.40 hues, figure band 4.2% at 1920 wide, strong colour 79.8%\n  scenes/intro-2-2560x1440.png: 2.39 hues, figure band 3.9% at 2560 wide, strong colour 79.7%\n  scenes/intro-3-1024x768.png: 2.64 hues, figure band 9.7% at 1024 wide, strong colour 75.8%\n  scenes/intro-3-1280x720.png: 2.18 hues, figure band 7.3% at 1280 wide, strong colour 81.7%\n  scenes/intro-3-1440x900.png: 2.61 hues, figure band 8.5% at 1440 wide, strong colour 76.1%\n  scenes/intro-3-1920x1080.png: 2.42 hues, figure band 7.1% at 1920 wide, strong colour 78.5%\n  scenes/intro-3-2560x1440.png: 2.41 hues, figure band 7.0% at 2560 wide, strong colour 78.4%"
+      "evidence": "pelagic's composed screens (final/lime-mat/screens)\npictures: 65 in the batch\nreferences: docs/yard/pelagic/style/references.json (the game's, named by its manifest's art)\nscreens: 40 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 43.4% (the picked style's own kept screens); 30 of 40 out: fail\n  boss-broadbill-1024x768.png: 3.98 hues, figure band 10.5% at 1024 wide (line 12.1%), strong colour 59.4%\n  boss-broadbill-1280x720.png: 4.19 hues, figure band 9.5% at 1280 wide (line 11.4%), strong colour 62.1%\n  boss-broadbill-1440x900.png: 4.02 hues, figure band 9.2% at 1440 wide (line 11.2%), strong colour 63.6%\n  boss-broadbill-1920x1080.png: 4.23 hues, figure band 8.8% at 1920 wide (line 10.5%), strong colour 67.3%\n  boss-broadbill-2560x1440.png: 4.23 hues, figure band 8.6% at 2560 wide (line 10.7%), strong colour 67.3%\n  boss-carmine-1024x768.png: 4.69 hues, figure band 17.0% at 1024 wide (line 12.1%), strong colour 42.4%\n  boss-carmine-1280x720.png: 5.25 hues, figure band 16.5% at 1280 wide (line 11.4%), strong colour 46.5%\n  boss-carmine-1440x900.png: 4.58 hues, figure band 15.4% at 1440 wide (line 11.2%), strong colour 46.2%\n  boss-carmine-1920x1080.png: 5.13 hues, figure band 14.3% at 1920 wide (line 10.5%), strong colour 51.7%\n  boss-carmine-2560x1440.png: 5.13 hues, figure band 14.2% at 2560 wide (line 10.7%), strong colour 51.7%\n  boss-glim-1024x768.png: 4.46 hues, figure band 13.9% at 1024 wide (line 12.1%), strong colour 41.5%\n  boss-glim-1280x720.png: 5.29 hues, figure band 13.2% at 1280 wide (line 11.4%), strong colour 46.2%\n  boss-glim-1440x900.png: 4.42 hues, figure band 11.9% at 1440 wide (line 11.2%), strong colour 44.9%\n  boss-glim-1920x1080.png: 5.29 hues, figure band 11.6% at 1920 wide (line 10.5%), strong colour 50.3%\n  boss-glim-2560x1440.png: 5.31 hues, figure band 11.4% at 2560 wide (line 10.7%), strong colour 50.3%\n  fight-blue-1024x768.png: 3.86 hues, figure band 15.8% at 1024 wide (line 12.1%), strong colour 58.1%\n  fight-blue-1280x720.png: 4.06 hues, figure band 15.3% at 1280 wide (line 11.4%), strong colour 60.3%\n  fight-blue-1440x900.png: 3.74 hues, figure band 14.5% at 1440 wide (line 11.2%), strong colour 63.2%\n  fight-blue-1920x1080.png: 4.01 hues, figure band 13.6% at 1920 wide (line 10.5%), strong colour 66.9%\n  fight-blue-2560x1440.png: 4.00 hues, figure band 13.4% at 2560 wide (line 10.7%), strong colour 67.0%\n  fight-bottom-1024x768.png: 4.61 hues, figure band 12.4% at 1024 wide (line 12.1%), strong colour 41.5%\n  fight-bottom-1280x720.png: 5.43 hues, figure band 14.0% at 1280 wide (line 11.4%), strong colour 45.0%\n  fight-bottom-1440x900.png: 4.74 hues, figure band 12.7% at 1440 wide (line 11.2%), strong colour 43.7%\n  fight-bottom-1920x1080.png: 5.31 hues, figure band 12.2% at 1920 wide (line 10.5%), strong colour 49.3%\n  fight-bottom-2560x1440.png: 5.33 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 49.3%\n  fight-sparks-1024x768.png: 4.21 hues, figure band 11.9% at 1024 wide (line 12.1%), strong colour 43.4%\n  fight-sparks-1280x720.png: 5.15 hues, figure band 10.6% at 1280 wide (line 11.4%), strong colour 46.6%\n  fight-sparks-1440x900.png: 4.27 hues, figure band 9.9% at 1440 wide (line 11.2%), strong colour 46.1%\n  fight-sparks-1920x1080.png: 5.18 hues, figure band 9.1% at 1920 wide (line 10.5%), strong colour 51.5%\n  fight-sparks-2560x1440.png: 5.20 hues, figure band 9.0% at 2560 wide (line 10.7%), strong colour 51.5%\n  gang-1024x768.png: 3.40 hues, figure band 13.0% at 1024 wide (line 12.1%), strong colour 39.0%\n  gang-1280x720.png: 3.28 hues, figure band 12.9% at 1280 wide (line 11.4%), strong colour 44.7%\n  gang-1440x900.png: 3.19 hues, figure band 11.9% at 1440 wide (line 11.2%), strong colour 42.9%\n  gang-1920x1080.png: 3.14 hues, figure band 10.8% at 1920 wide (line 10.5%), strong colour 48.8%\n  gang-2560x1440.png: 3.13 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 48.7%\n  run-1024x768.png: 2.78 hues, figure band 7.9% at 1024 wide (line 12.1%), strong colour 59.6%\n  run-1280x720.png: 2.72 hues, figure band 7.9% at 1280 wide (line 11.4%), strong colour 61.8%\n  run-1440x900.png: 2.87 hues, figure band 7.4% at 1440 wide (line 11.2%), strong colour 60.1%\n  run-1920x1080.png: 2.69 hues, figure band 6.6% at 1920 wide (line 10.5%), strong colour 64.2%\n  run-2560x1440.png: 2.69 hues, figure band 6.6% at 2560 wide (line 10.7%), strong colour 64.0%\nscenes: 25 scenes, hues at least 4.36 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 15 of 25 out: fail\n  scenes/a1-boss-out-1024x768.png: 5.02 hues, figure band 3.7% at 1024 wide, strong colour 61.0%\n  scenes/a1-boss-out-2560x1440.png: 5.16 hues, figure band 5.4% at 2560 wide, strong colour 58.8%\n  scenes/a1-late-1024x768.png: 4.36 hues, figure band 5.8% at 1024 wide, strong colour 48.9%\n  scenes/a1-late-2560x1440.png: 4.52 hues, figure band 6.4% at 2560 wide, strong colour 47.0%\n  scenes/a2-call-1024x768.png: 5.03 hues, figure band 2.7% at 1024 wide, strong colour 36.2%\n  scenes/a2-call-2560x1440.png: 5.07 hues, figure band 2.2% at 2560 wide, strong colour 35.7%\n  scenes/a2-open-1024x768.png: 5.02 hues, figure band 1.1% at 1024 wide, strong colour 26.8%\n  scenes/a2-open-2560x1440.png: 4.90 hues, figure band 1.4% at 2560 wide, strong colour 26.1%\n  scenes/a3-end-1024x768.png: 4.81 hues, figure band 10.8% at 1024 wide, strong colour 50.4%\n  scenes/a3-end-2560x1440.png: 4.94 hues, figure band 10.5% at 2560 wide, strong colour 50.6%\n  scenes/intro-1-1024x768.png: 2.81 hues, figure band 4.1% at 1024 wide, strong colour 87.0%\n  scenes/intro-1-1280x720.png: 2.34 hues, figure band 4.4% at 1280 wide, strong colour 89.9%\n  scenes/intro-1-1440x900.png: 2.76 hues, figure band 3.8% at 1440 wide, strong colour 87.2%\n  scenes/intro-1-1920x1080.png: 2.58 hues, figure band 3.4% at 1920 wide, strong colour 88.6%\n  scenes/intro-1-2560x1440.png: 2.58 hues, figure band 3.1% at 2560 wide, strong colour 88.4%\n  scenes/intro-2-1024x768.png: 2.60 hues, figure band 5.4% at 1024 wide, strong colour 77.1%\n  scenes/intro-2-1280x720.png: 2.18 hues, figure band 4.7% at 1280 wide, strong colour 82.6%\n  scenes/intro-2-1440x900.png: 2.57 hues, figure band 4.5% at 1440 wide, strong colour 77.5%\n  scenes/intro-2-1920x1080.png: 2.40 hues, figure band 4.2% at 1920 wide, strong colour 79.8%\n  scenes/intro-2-2560x1440.png: 2.39 hues, figure band 3.9% at 2560 wide, strong colour 79.7%\n  scenes/intro-3-1024x768.png: 2.64 hues, figure band 9.7% at 1024 wide, strong colour 75.8%\n  scenes/intro-3-1280x720.png: 2.18 hues, figure band 7.3% at 1280 wide, strong colour 81.7%\n  scenes/intro-3-1440x900.png: 2.61 hues, figure band 8.5% at 1440 wide, strong colour 76.1%\n  scenes/intro-3-1920x1080.png: 2.42 hues, figure band 7.1% at 1920 wide, strong colour 78.5%\n  scenes/intro-3-2560x1440.png: 2.41 hues, figure band 7.0% at 2560 wide, strong colour 78.4%"
     },
     {
       "check": "content.card-words",
@@ -592,10 +585,10 @@
         "difficulty": "both",
         "acts": "1-3",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
       "evidence": "144 card faces read (every card at tiers 0 to 1); the longest 34 words; 0 over 40"
@@ -609,10 +602,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "evidence": "pelagic's bible and audio name no source to credit"
     },
@@ -625,10 +618,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
       "evidence": "18334 pages: 72 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -642,10 +635,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "entries": [
         {
@@ -665,20 +658,28 @@
     },
     {
       "check": "page.says-true",
-      "state": "pass",
-      "examined": 19962,
+      "state": "fail",
+      "examined": 19963,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
-      "faults": [],
-      "evidence": "18334 pages: 72 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 19962 claims read, 19962 held to the engine's step, 0 not, 0 unread"
+      "faults": [
+        {
+          "code": "page.says-unread",
+          "path": "yard/games/pelagic/client/index.tsx",
+          "message": "card:14 is not placed by the facts' `where` before the action",
+          "row": "B5.29-page-says",
+          "fix": "give the facts' `where` the things the claims name, and `truth` the fields"
+        }
+      ],
+      "evidence": "18334 pages: 72 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 19963 claims read, 19962 held to the engine's step, 0 not, 1 unread"
     },
     {
       "check": "research.entries-list",
@@ -689,28 +690,28 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 6423,
+      "examined": 6456,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
-      "evidence": "6057 runs of words from yard/games/pelagic/bible, yard/games/pelagic/content, yard/games/pelagic/wiki, yard/games/pelagic/client, held to 299 rows of docs/yard/pelagic/research: no hit; 366 names from yard/games/pelagic/game.json, yard/games/pelagic/bible/story.ts, yard/games/pelagic/content/index.ts, yard/games/pelagic/client, held to 34375 titles of docs/yard/pelagic/research: no hit"
+      "evidence": "6090 runs of words from yard/games/pelagic/bible, yard/games/pelagic/content, yard/games/pelagic/wiki, yard/games/pelagic/client, held to 299 rows of docs/yard/pelagic/research: no hit; 366 names from yard/games/pelagic/game.json, yard/games/pelagic/bible/story.ts, yard/games/pelagic/content/index.ts, yard/games/pelagic/client, held to 34375 titles of docs/yard/pelagic/research: no hit"
     },
     {
       "check": "screen.clipping",
@@ -721,13 +722,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 40 pages drawn with Names on read too; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: action:upgrade:# (22)"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 40 pages drawn with Names on read too; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: action:upgrade:# (22)"
     },
     {
       "check": "screen.covered",
@@ -738,74 +739,59 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "entries": [
         {
-          "path": "fight-aim @1024x768: \"Play Nip (plain) on Pack Squid\" (826,301 to 990,568) is partly under \"10/10\" (831,519 to 985,579): a press there lands on it"
+          "path": "fight-aim @1024x768: \"Play Nip (plain) on Squid 4\" (440,347 to 615,418) is partly under \"2\" (372,393 to 464,457): a press there lands on it"
         },
         {
-          "path": "fight-aim @1024x768: \"Play Nip (plain) on Squid 2\" (695,295 to 796,568) is partly under \"2/2\" (700,519 to 791,579): a press there lands on it"
+          "path": "fight-aim @1280x720: \"Play Nip (plain) on Squid 4\" (678,322 to 852,392) is partly under \"2\" (621,368 to 708,428): a press there lands on it"
         },
         {
-          "path": "fight-aim @1024x768: \"Play Nip (plain) on Squid 3\" (586,385 to 687,568) is partly under \"2/2\" (591,519 to 682,579): a press there lands on it"
+          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 4\" (758,441 to 970,527) is partly under \"2\" (703,514 to 795,578): a press there lands on it"
         },
         {
-          "path": "fight-aim @1024x768: \"Play Nip (plain) on Squid 4\" (477,295 to 578,568) is partly under \"2/2\" (482,519 to 573,579): a press there lands on it"
+          "path": "fight-aim @1920x1080: \"Play Nip (plain) on Squid 4\" (1006,529 to 1260,632) is partly under \"2\" (940,617 to 1050,694): a press there lands on it"
         },
         {
-          "path": "fight-aim @1280x720: \"Play Nip (plain) on Pack Squid\" (1047,282 to 1201,533) is partly under \"10/10\" (1052,487 to 1196,543): a press there lands on it"
+          "path": "fight-aim @2560x1440: \"Play Nip (plain) on Squid 4\" (1341,706 to 1680,843) is partly under \"2\" (1253,822 to 1400,925): a press there lands on it"
         },
         {
-          "path": "fight-aim @1280x720: \"Play Nip (plain) on Squid 2\" (919,277 to 1011,533) is partly under \"2/2\" (924,487 to 1007,543): a press there lands on it"
+          "path": "fight-scry @1024x768: \"TOP\" (402,278 to 498,322) is partly under \"Nip (plain)2 damage to a foe.\" (436,117 to 588,329): a press there lands on it"
         },
         {
-          "path": "fight-aim @1280x720: \"Play Nip (plain) on Squid 3\" (819,361 to 911,533) is partly under \"2/2\" (824,487 to 906,543): a press there lands on it"
+          "path": "fight-scry @1024x768: \"BOTTOM\" (506,278 to 622,322) is partly under \"Nip (plain)2 damage to a foe.\" (436,117 to 588,329): a press there lands on it"
         },
         {
-          "path": "fight-aim @1280x720: \"Play Nip (plain) on Squid 4\" (719,277 to 811,533) is partly under \"2/2\" (723,487 to 806,543): a press there lands on it"
+          "path": "fight-scry @1280x720: \"TOP\" (537,260 to 627,301) is partly under \"Nip (plain)2 damage to a foe.\" (569,110 to 711,308): a press there lands on it"
         },
         {
-          "path": "fight-aim @1440x900: \"Play Nip (plain) on Pack Squid\" (1217,397 to 1381,700) is partly under \"10/10\" (1222,651 to 1376,711): a press there lands on it"
+          "path": "fight-scry @1280x720: \"BOTTOM\" (634,260 to 743,301) is partly under \"Nip (plain)2 damage to a foe.\" (569,110 to 711,308): a press there lands on it"
         },
         {
-          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 2\" (1050,383 to 1163,700) is partly under \"2/2\" (1055,651 to 1158,711): a press there lands on it"
+          "path": "fight-scry @1440x900: \"TOP\" (610,278 to 706,322) is partly under \"Nip (plain)2 damage to a foe.\" (644,128 to 796,340): a press there lands on it"
         },
         {
-          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 3\" (929,496 to 1042,700) is partly under \"2/2\" (934,651 to 1037,711): a press there lands on it"
+          "path": "fight-scry @1440x900: \"BOTTOM\" (714,278 to 830,322) is partly under \"Nip (plain)2 damage to a foe.\" (644,128 to 796,340): a press there lands on it"
         },
         {
-          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 4\" (808,383 to 921,700) is partly under \"2/2\" (813,651 to 916,711): a press there lands on it"
+          "path": "fight-scry @1920x1080: \"TOP\" (828,333 to 943,386) is partly under \"Nip (plain)2 damage to a foe.\" (869,154 to 1051,408): a press there lands on it"
         },
         {
-          "path": "fight-aim @1920x1080: \"Play Nip (plain) on Pack Squid\" (1556,476 to 1753,840) is partly under \"10/10\" (1562,781 to 1747,853): a press there lands on it"
+          "path": "fight-scry @1920x1080: \"BOTTOM\" (953,333 to 1092,386) is partly under \"Nip (plain)2 damage to a foe.\" (869,154 to 1051,408): a press there lands on it"
         },
         {
-          "path": "fight-aim @1920x1080: \"Play Nip (plain) on Squid 2\" (1356,460 to 1492,840) is partly under \"2/2\" (1362,781 to 1486,853): a press there lands on it"
+          "path": "fight-scry @2560x1440: \"TOP\" (1104,444 to 1258,515) is partly under \"Nip (plain)2 damage to a foe.\" (1158,205 to 1402,544): a press there lands on it"
         },
         {
-          "path": "fight-aim @1920x1080: \"Play Nip (plain) on Squid 3\" (1211,595 to 1346,840) is partly under \"2/2\" (1217,781 to 1340,853): a press there lands on it"
-        },
-        {
-          "path": "fight-aim @1920x1080: \"Play Nip (plain) on Squid 4\" (1066,460 to 1201,840) is partly under \"2/2\" (1072,781 to 1195,853): a press there lands on it"
-        },
-        {
-          "path": "fight-aim @2560x1440: \"Play Nip (plain) on Pack Squid\" (2075,635 to 2338,1120) is partly under \"10/10\" (2083,1042 to 2330,1138): a press there lands on it"
-        },
-        {
-          "path": "fight-aim @2560x1440: \"Play Nip (plain) on Squid 2\" (1808,613 to 1989,1120) is partly under \"2/2\" (1816,1042 to 1981,1138): a press there lands on it"
-        },
-        {
-          "path": "fight-aim @2560x1440: \"Play Nip (plain) on Squid 3\" (1614,794 to 1795,1120) is partly under \"2/2\" (1622,1042 to 1787,1138): a press there lands on it"
-        },
-        {
-          "path": "fight-aim @2560x1440: \"Play Nip (plain) on Squid 4\" (1421,613 to 1602,1120) is partly under \"2/2\" (1429,1042 to 1594,1138): a press there lands on it"
+          "path": "fight-scry @2560x1440: \"BOTTOM\" (1271,444 to 1456,515) is partly under \"Nip (plain)2 damage to a foe.\" (1158,205 to 1402,544): a press there lands on it"
         }
       ],
-      "evidence": "425 pages, client build b065187d27ac, walker 71d5de4fcbaa; 20 controls under another on 5 pages (advisory: a list, it blocks nothing)"
+      "evidence": "425 pages, client build 435fda2294f6, walker 71d5de4fcbaa; 15 controls under another on 10 pages (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -816,13 +802,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 425 pages drawn on the shell: 0 dress parts and 0 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 425 pages drawn on the shell: 0 dress parts and 0 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -833,13 +819,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 290 fight pages read; the least tallest figure stands 22.9% of its screen's height (the line 20.8%)"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 290 fight pages read; the least tallest figure stands 22.9% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -850,13 +836,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 910 intent chips and 390 status chips read"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 910 intent chips and 390 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -867,13 +853,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 0 cards in reach read under a pending choice; 1410 cards in reach read on a play turn, the least shown 1"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 0 cards in reach read under a pending choice; 1410 cards in reach read on a play turn, the least shown 1"
     },
     {
       "check": "screen.harder-way",
@@ -884,13 +870,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 50 pages offer ways on; a harder way on 5 of them"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 50 pages offer ways on; a harder way on 5 of them"
     },
     {
       "check": "screen.installed-card-seen",
@@ -901,13 +887,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 195 fight pages state where their cards are; 305 cards stand on a board; 105 pages held at a step's moment, not read: they draw the replay part way"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 195 fight pages state where their cards are; 305 cards stand on a board; 105 pages held at a step's moment, not read: they draw the replay part way"
     },
     {
       "check": "screen.intro-pictured",
@@ -918,13 +904,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; the intro: 3 screens; words a screen 1: 15, 2: 15, 3: 18"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; the intro: 3 screens; words a screen 1: 15, 2: 15, 3: 18"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -935,13 +921,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 55 run pages declare the act's map; 1395 stops ahead read, 100 of them hidden on purpose (shown as unknown)"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 55 run pages declare the act's map; 1395 stops ahead read, 100 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.money-always-shown",
@@ -952,13 +938,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 400 pages of a run hold money"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 400 pages of a run hold money"
     },
     {
       "check": "screen.pending-choice",
@@ -969,13 +955,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): 2RockfishA 2/2 follower.22 (Rockfish) (395), Undo (Undo) (300), 1Nip2 damage to a foe. (Nip) (140), − (No Heat source to take out.) (95), 1BosunA 2/3 follower.23 (Bosun) (85), 1Curl UpYour biggest follower gets +0/+3 (Curl Up) (85), Drift SourceGives Drift mana. (Drift Source) (85), Glow SourceGives Glow mana. When it is l (Glow Source) (70), WhiskWhen it joins, look at the top card (Whisk) (70), Vent ShrimpTend 1.12 (Vent Shrimp) (15), BALANCE (Balance the sources) (5), Jawbone 250 Gulp eats up to 1 more. (Buy Jawbone: 250 catch) (5), Lantern Shard 300 Shoal gives +2 for eac (Buy Lantern Shard: 300 catch) (5), Pumice 300 When you Vent, each kin takes (Buy Pumice: 300 catch) (5)"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): 2RockfishA 2/2 follower.22 (Rockfish) (395), Undo (Undo) (300), 1Nip2 damage to a foe. (Nip) (140), − (No Heat source to take out.) (95), 1BosunA 2/3 follower.23 (Bosun) (85), 1Curl UpYour biggest follower gets +0/+3 (Curl Up) (85), Drift SourceGives Drift mana. (Drift Source) (85), Glow SourceGives Glow mana. When it is l (Glow Source) (70), WhiskWhen it joins, look at the top card (Whisk) (70), Vent ShrimpTend 1.12 (Vent Shrimp) (15), BALANCE (Balance the sources) (5), Jawbone 250 Gulp eats up to 1 more. (Buy Jawbone: 250 catch) (5), Lantern Shard 300 Shoal gives +2 for eac (Buy Lantern Shard: 300 catch) (5), Pumice 300 When you Vent, each kin takes (Buy Pumice: 300 catch) (5)"
     },
     {
       "check": "screen.phone-fits",
@@ -986,12 +972,40 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [
+        {
+          "code": "screen.phone-clipped",
+          "path": "title-settings @phone 932x430",
+          "message": "\"ON\" stands past the window's bottom edge (350,442 to 401,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "title-settings @phone 932x430",
+          "message": "\"OFF\" stands past the window's bottom edge (407,442 to 466,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "title-settings @phone 932x430",
+          "message": "\"ON\" stands past the window's bottom edge (350,575 to 401,619 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "title-settings @phone 932x430",
+          "message": "\"OFF\" stands past the window's bottom edge (407,575 to 466,619 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
         {
           "code": "screen.phone-rules-small",
           "path": "run-gang @phone 844x390",
@@ -1271,6 +1285,62 @@
           "message": "rules \"round\" are drawn at 11.87 px, under the phone's 12 px, where a finger scrolls text:14 cardsGlow SourceGives Glow mana. When to them",
           "row": "LN4013",
           "fix": "draw a card's rules at the phone's floor in the phone form"
+        },
+        {
+          "code": "screen.phone-card-words-past",
+          "path": "fight-scry @phone 844x390",
+          "message": "the words of \"Nip (plain)\" stand 18.58 px past their box at 388,72 to 457,168",
+          "row": "LN4013",
+          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the phone's face more room"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "fight-scry @phone 844x390",
+          "message": "the words \"2 damage to a\" have their letters' ink cut by a box around them (393,113 to 450,155)",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-card-words-past",
+          "path": "fight-scry @phone 932x430",
+          "message": "the words of \"Nip (plain)\" stand 15.14 px past their box at 430,73 to 503,175",
+          "row": "LN4013",
+          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the phone's face more room"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "fight-scry @phone 932x430",
+          "message": "the words \"2 damage to a\" have their letters' ink cut by a box around them (437,117 to 494,158)",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-card-words-past",
+          "path": "fight-scry @phone 800x360",
+          "message": "the words of \"Nip (plain)\" stand 18.58 px past their box at 366,70 to 435,166",
+          "row": "LN4013",
+          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the phone's face more room"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "fight-scry @phone 800x360",
+          "message": "the words \"2 damage to a\" have their letters' ink cut by a box around them (371,111 to 428,153)",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
+        },
+        {
+          "code": "screen.phone-card-words-past",
+          "path": "fight-scry @phone 750x340",
+          "message": "the words of \"Nip (plain)\" stand 18.58 px past their box at 341,70 to 410,166",
+          "row": "LN4013",
+          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the phone's face more room"
+        },
+        {
+          "code": "screen.phone-clipped",
+          "path": "fight-scry @phone 750x340",
+          "message": "the words \"2 damage to a\" have their letters' ink cut by a box around them (346,111 to 403,153)",
+          "row": "LN4013",
+          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
         },
         {
           "code": "screen.phone-rules-small",
@@ -1957,127 +2027,304 @@
           "message": "the picture \"Unknown\" is cut by a frame around it (238,24 to 282,68, seen 238,60 to 282,68), and less than 24 by 24 px of it is left to point at",
           "row": "LN4013",
           "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-keepsakes @phone 750x340",
-          "message": "the picture \"Treasure\" is cut by a frame around it (452,24 to 496,68, seen 452,60 to 496,68), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (208,-120 to 252,-76 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (392,-120 to 436,-76 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (577,-120 to 621,-76 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (269,-72 to 313,-28 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (515,-72 to 559,-28 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (208,-24 to 252,20 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (392,-24 to 436,20 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" stands past the window's top edge (577,-24 to 621,20 in 844 by 390), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" is cut by a frame around it (208,24 to 252,68, seen 208,60 to 252,68), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Fight\" is cut by a frame around it (392,24 to 436,68, seen 392,60 to 436,68), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
-        },
-        {
-          "code": "screen.phone-clipped",
-          "path": "run-harder @phone 844x390",
-          "message": "the picture \"Rest\" is cut by a frame around it (577,24 to 621,68, seen 577,60 to 621,68), and less than 24 by 24 px of it is left to point at",
-          "row": "LN4013",
-          "fix": "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"
         }
       ],
-      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; 183 faults, the first 150 listed; the smallest words drawn on a phone page: 10.97 px; by code: screen.phone-clipped (92), screen.phone-rules-small (87), screen.phone-text-small (4)"
+      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; 195 faults, the first 150 listed; the smallest words drawn on a phone page: 10.97 px; by code: screen.phone-clipped (100), screen.phone-rules-small (87), screen.phone-card-words-past (4), screen.phone-text-small (4)"
     },
     {
       "check": "screen.phone-no-hover-only",
-      "state": "pass",
+      "state": "fail",
       "examined": 460,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
-      "faults": [],
-      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; no fault; 340 pages read for titles and hover rules; 120 anchors opened by a finger on 52 pages, each kind of anchor drawn on a frame at rest once; 37 kinds of anchor left untried, past the pass's most tries: words Nip; acts action:spend; words Carmine's Biggest; words Through; words Lancetfish; words Jelly; words Thread; words The Long One; ..."
+      "faults": [
+        {
+          "code": "screen.phone-tip-unreached",
+          "path": "fight-scry @phone 844x390",
+          "message": "action:scryPlace:14: no point of the anchor of \"Top\" was found for a finger to press",
+          "row": "LN4012",
+          "fix": "draw it where a finger reaches it, with nothing over it"
+        }
+      ],
+      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; 1 faults; 340 pages read for titles and hover rules; 120 anchors opened by a finger on 53 pages, each kind of anchor drawn on a frame at rest once; 49 kinds of anchor left untried, past the pass's most tries: words The Sparks; words Picked Bones; words Scrap of Glim's Light; words The Bottom; acts control:plot-4c; acts control:plot-6c; acts control:plot-11c; acts move-on:title; ...; by code: screen.phone-tip-unreached (1)"
     },
     {
       "check": "screen.phone-press-size",
-      "state": "pass",
-      "examined": 10307,
+      "state": "fail",
+      "examined": 10659,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
-      "faults": [],
-      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; no fault; 10307 press areas read"
+      "faults": [
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:Still to draw (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:Spent pile (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:On the floor (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:Hand limit (span, opens words) gives a finger 44x14 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:The Blue (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "control:gang (button, acts) gives a finger 26x47 (its box 44x47), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 844x390",
+          "message": "action:scryPlace:14 (button, 72x44) has no point a finger reaches: sort button lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 844x390",
+          "message": "action:scryPlace: (button, 116x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 844x390",
+          "message": "tip:Discard (button, acts) gives a finger 96x36 (its box 96x36), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:Still to draw (span, opens words) gives a finger 44x15.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:Spent pile (span, opens words) gives a finger 44x15.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:On the floor (span, opens words) gives a finger 44x15.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:Hand limit (span, opens words) gives a finger 44x15 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:The Blue (span, opens words) gives a finger 12x44 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 932x430",
+          "message": "action:scryPlace:14 (button, 72x44) has no point a finger reaches: sort button lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 932x430",
+          "message": "action:scryPlace: (button, 116x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 932x430",
+          "message": "tip:Discard (button, acts) gives a finger 96x36 (its box 96x36), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:Still to draw (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:Spent pile (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:On the floor (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:Hand limit (span, opens words) gives a finger 44x12 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:The Blue (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "control:gang (button, acts) gives a finger 4.5x16.5 (its box 44x47), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 800x360",
+          "message": "action:scryPlace:14 (button, 72x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 800x360",
+          "message": "action:scryPlace: (button, 116x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 800x360",
+          "message": "tip:Discard (button, acts) gives a finger 96x36 (its box 96x36), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:Still to draw (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:Spent pile (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:On the floor (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:Hand limit (span, opens words) gives a finger 44x12 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:The Blue (span, opens words) gives a finger 44x12.5 (its box 44x44), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "control:gang (button, acts) gives a finger 44x13 (its box 44x47), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "control:map (button, acts) gives a finger 37x47 (its box 44x47), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 750x340",
+          "message": "action:scryPlace:14 (button, 72x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-unreached",
+          "path": "fight-scry @phone 750x340",
+          "message": "action:scryPlace: (button, 116x44) has no point a finger reaches: sort div lies over all of it",
+          "row": "LN4011",
+          "fix": "draw nothing over it, or move it out from under what covers it"
+        },
+        {
+          "code": "screen.phone-press-small",
+          "path": "fight-scry @phone 750x340",
+          "message": "tip:Discard (button, acts) gives a finger 96x36 (its box 96x36), under 44 px",
+          "row": "LN4011",
+          "fix": "give it a press area of the floor on a phone: padding, a larger box, or a hit area past its box"
+        }
+      ],
+      "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; 36 faults; 10659 press areas read; by code: screen.phone-press-small (28), screen.phone-press-unreached (8); by thing: action:scryPlace: (4), action:scryPlace:14 (4), tip:Discard (4), tip:Hand (4), tip:On (4), tip:Spent (4), tip:Still (4), tip:The (4), control:gang (3), control:map (1)"
     },
     {
       "check": "screen.phone-turn",
@@ -2088,10 +2335,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
       "evidence": "340 phone pages (85 frames at 4 phone sizes, a touch context at pixel ratio 3), phone walker 70158243c024; no fault; 8 pages turned upright and back (title, newRun, run, fight, reward, service, rest, ending)"
@@ -2105,13 +2352,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "8 screens, 3753 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-20T20:42:24.305Z, client build b065187d27ac; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "8 screens, 3757 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-21T03:27:09.444Z, client build 435fda2294f6; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -2122,13 +2369,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 0 scenes declared by row and at the acts' seams; 0 pages play one, 0 of them draw it; 2 seams between acts with no scene (act 1 to 2, act 2 to 3): the content's, held by content.act-seams where the acts are written, not this screen's"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 0 scenes declared by row and at the acts' seams; 0 pages play one, 0 of them draw it; 2 seams between acts with no scene (act 1 to 2, act 2 to 3): the content's, held by content.act-seams where the acts are written, not this screen's"
     },
     {
       "check": "screen.text-contrast",
@@ -2139,13 +2386,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; the faintest text 2.68:1 (\"You\", run-keepsakes @1440x900) against a floor of 2.5:1; 453 of 18243 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture); 10 faint runs drawn under a layer, not held to the floor: \"1\" under <path in fx> (encounter-boss_2-blow-light @1024x768); \"1\" under <img in fx> (encounter-boss_2-blow-light @1280x720); \"1\" under <path in fx> (encounter-boss_2-blow-lively @1024x768); ..."
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; the faintest text 2.68:1 (\"You\", run-keepsakes @1440x900) against a floor of 2.5:1; 592 of 19422 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture); 10 faint runs drawn under a layer, not held to the floor: \"1\" under <path in fx> (encounter-boss_2-blow-light @1024x768); \"1\" under <img in fx> (encounter-boss_2-blow-light @1280x720); \"1\" under <path in fx> (encounter-boss_2-blow-lively @1024x768); ..."
     },
     {
       "check": "screen.text-size",
@@ -2156,13 +2403,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; the smallest text by size: 1024x768 10.83 px (floor 8), 1280x720 10.16 px (floor 7.5), 1440x900 10.83 px (floor 8), 1920x1080 13 px (floor 9.5), 2560x1440 17.33 px (floor 13); with Names on (40 pages): 1024x768 10.76 px, 1280x720 10.09 px, 1440x900 10.76 px, 1920x1080 12.92 px, 2560x1440 17.22 px"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; the smallest text by size: 1024x768 10.83 px (floor 8), 1280x720 10.16 px (floor 7.5), 1440x900 10.83 px (floor 8), 1920x1080 13 px (floor 9.5), 2560x1440 17.33 px (floor 13); with Names on (40 pages): 1024x768 10.76 px, 1280x720 10.09 px, 1440x900 10.76 px, 1920x1080 12.92 px, 2560x1440 17.22 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -2173,13 +2420,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 5329 controls read on 425 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 5724 controls read on 425 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -2190,13 +2437,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 320 pages: 850 figures and 2015 controls with an action held to the state; 0 pages whose facts say nothing of the state; 105 pages held at a step's moment, read at their step's end"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 320 pages: 850 figures and 2020 controls with an action held to the state; 0 pages whose facts say nothing of the state; 105 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -2207,13 +2454,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "entries": [],
-      "evidence": "425 pages, client build b065187d27ac, walker 71d5de4fcbaa; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "425 pages, client build 435fda2294f6, walker 71d5de4fcbaa; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -2224,27 +2471,27 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
-      "evidence": "425 pages (85 frames at 5 sizes), client build b065187d27ac, walker 71d5de4fcbaa; no fault; 290 fight pages, the most words at rest 18 against 30"
+      "evidence": "425 pages (85 frames at 5 sizes), client build 435fda2294f6, walker 71d5de4fcbaa; no fault; 290 fight pages, the most words at rest 19 against 30"
     },
     {
       "check": "words.cold-read-list",
       "state": "fail",
-      "examined": 256,
+      "examined": 292,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4fede2bc3209f3d9",
+        "mechanicsHash": "ae1a8d3ab4445a6c",
         "contentHash": "fa8d5c9928865ee0",
-        "commit": "ee8f76bc718b",
-        "load": 1.27
+        "commit": "24eef1f5952c",
+        "load": 4.15
       },
       "faults": [],
       "entries": [
@@ -2258,16 +2505,13 @@
           "path": "title-settings @1440x900: \"REPLAY SPEED\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "title-settings @1440x900: \"NAMES\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "title-settings @1440x900: \"NAMES\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "title-settings @1440x900: \"RECORD RUNS\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "new-run @1440x900: \"REGULAR: Play at normal difficulty.\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "new-run @1440x900: \"HARD: You start with a Silt card in your deck. It does nothing, and it can never be cle...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Silt card\", \"cleaned out\" is not yet known; a person would say: HARD: You start with a Silt card in your deck. It does nothing, and you can't remove it."
         },
         {
           "path": "intro @1440x900: \"Maren\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): \"Maren\" is not yet known; a person would say: Maren"
@@ -2282,19 +2526,22 @@
           "path": "intro-3 @1440x900: \"It's a big pack.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"The Gang\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"The Gang\" is not yet known; a person would say: Your crew"
+          "path": "run-1 @1440x900: \"The Gang\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"The Gang\" is not yet known; a person would say: Your team"
         },
         {
-          "path": "run-1 @1440x900: \"Map\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"Map\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "run-1 @1440x900: \"Health 80 of 80\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"Catch 60\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Catch\" is not yet known; a person would say: Food: 60"
+          "path": "run-1 @1440x900: \"Catch 60\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Catch\" is not yet known; a person would say: Catch: 60 (the amount of catch you have)"
         },
         {
-          "path": "run-1 @1440x900: \"Go to the Fight on the left\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"The Blue\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1 @1440x900: \"Go to the Fight in the middle\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "run-1 @1440x900: \"Go to the Fight on the right\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2309,37 +2556,49 @@
           "path": "run-1 @1440x900: \"Rest\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
+          "path": "run-1 @1440x900: \"Hard fight\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
           "path": "run-1 @1440x900: \"Unknown\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"Boss\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"Treasure\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"Press the button, for free\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the button\", \"for free\" is not yet known; a person would say: Balance the map settings at no cost."
+          "path": "run-1 @1440x900: \"BALANCE\" (a button): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1 @1440x900: \"BALANCE\" (a button) does not read cold (2 of 3 trusted readers): nobody says it this way; its meaning is lost; a person would say: Leave it out for players. If it has to stay, the button should say plainly what it does, for example \"Reset counts\"."
+        },
+        {
+          "path": "run-1 @1440x900: \"Press the button, for free\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1 @1440x900: \"Press the button, for free\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Balance the map for free"
         },
         {
           "path": "run-1 @1440x900: \"Take out a Glow Source\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Glow Source\" is not yet known; a person would say: Take out a Glow Source"
         },
         {
-          "path": "run-1 @1440x900: \"3 Glow Sources\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"Take out a Drift Source\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Drift Source\" is not yet known; a person would say: Take out a Glow Source"
         },
         {
-          "path": "run-1 @1440x900: \"3 Glow Sources\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Glow Sources\" is not yet known; a person would say: You have 3 Glow Sources."
+          "path": "run-1 @1440x900: \"3 Drift Sources\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"Add a Glow Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"3 Drift Sources\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Drift Sources\" is not yet known; a person would say: 3 Drift Sources"
         },
         {
-          "path": "run-1 @1440x900: \"Take out a Drift Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"Add a Drift Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"Take out a Drift Source\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"Drift Source\" is not yet known; a person would say: Take out a Glow Source"
+          "path": "run-1 @1440x900: \"0 Heat Sources\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-1 @1440x900: \"3 Drift Sources\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Drift Sources\" is not yet known; a person would say: Drift Sources: 3"
+          "path": "run-1 @1440x900: \"0 Heat Sources\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Heat Sources\" is not yet known; a person would say: 0 Heat Sources"
         },
         {
-          "path": "run-1 @1440x900: \"Add a Heat Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "run-1 @1440x900: \"Add a Heat Source\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "run-gang @1440x900: \"cards\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2348,10 +2607,7 @@
           "path": "run-gang @1440x900: \"More below\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward @1440x900: \"Reward\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "reward @1440x900: \"Take Vent Shrimp (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Take Vent Shrimp (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "reward @1440x900: \"Take Vent Shrimp (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"plain\" is not yet known; a person would say: Take Vent Shrimp"
@@ -2366,7 +2622,10 @@
           "path": "reward @1440x900: \"Take Sea Lily (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Take Sea Lily (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Take Sea Lily"
+        },
+        {
+          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "run-walked @1440x900: \"You\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2375,43 +2634,43 @@
           "path": "run-walked @1440x900: \"Go to the Fight\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-walked @1440x900: \"Go to the Fight\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Go to this fight"
+          "path": "run-walked @1440x900: \"Go to the Fight\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Move here: Fight"
         },
         {
           "path": "run-walked @1440x900: \"Go to the Shop\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"The cleaners\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"The cleaners\" (a button): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "shop @1440x900: \"Next! Open wide.\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"Buy Jet Away (plain) for 50\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"Buy Jet Away (plain) for 50\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"Buy Sea Cucumber (plain) for 50\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"Buy Jet Away (plain) for 50\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Buy Jet Away for 50"
         },
         {
-          "path": "shop @1440x900: \"Buy Firefly Squid (plain) for 75\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"Buy Sea Cucumber (plain) for 50\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Firefly Squid (plain) for 75\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "shop @1440x900: \"Buy Vent Shrimp (plain) for 50\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"Buy Vent Shrimp (plain) for 50\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Buy Vent Shrimp for 50"
+          "path": "shop @1440x900: \"Buy Tube Worms (plain) for 75\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"Buy Tube Worms (plain) for 75\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"Pumice 300 When you Vent, each kin takes 1 too.\" (a button) does not read cold (3 of 3 trusted readers): \"kin\", \"takes 1\" is not yet known; a person would say: Pumice, 300. When you vent, each kin takes 1 too."
         },
         {
-          "path": "shop @1440x900: \"Pumice 300 When you Vent, each kin takes 1 too.\" (a button) does not read cold (3 of 3 trusted readers): \"kin\" is not yet known; a person would say: Pumice, 300: when you vent, every kin takes 1 damage too."
+          "path": "shop @1440x900: \"Lantern Shard 300 Shoal gives +2 for each other Shoal strike\" (a button) does not read cold (3 of 3 trusted readers): nobody says it this way; \"Shoal\", \"strike\" is not yet known; a person would say: Lantern Shard, 300: Shoal cards give +2 instead of +1 for each other Shoal card that attacks."
         },
         {
-          "path": "shop @1440x900: \"Lantern Shard 300 Shoal gives +2 for each other Shoal strike\" (a button) does not read cold (3 of 3 trusted readers): nobody says it this way; \"Shoal\", \"strike\" is not yet known; a person would say: Lantern Shard, 300: a Shoal card gets +2 for each other Shoal card attacking with it, instead of +1."
-        },
-        {
-          "path": "shop @1440x900: \"Jawbone 250 Gulp eats up to 1 more.\" (a button) does not read cold (3 of 3 trusted readers): \"Gulp\", \"eats\" is not yet known; a person would say: Jawbone, 250: your Gulp can eat one more."
+          "path": "shop @1440x900: \"Jawbone 250 Gulp eats up to 1 more.\" (a button) does not read cold (3 of 3 trusted readers): \"Gulp\", \"eats\" is not yet known; a person would say: Jawbone, 250: Gulp can eat one more."
         },
         {
           "path": "shop @1440x900: \"Lantern Shard\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2420,19 +2679,22 @@
           "path": "shop @1440x900: \"Jawbone\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop @1440x900: \"Leave the cleaners\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "shop @1440x900: \"Leave the cleaners\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "shop-removal @1440x900: \"Remove Bosun (plain) for 75\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop-removal @1440x900: \"Remove Bosun (plain) for 75\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Remove Bosun from your deck for 75"
+          "path": "shop-removal @1440x900: \"Remove Bosun (plain) for 75\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Remove Bosun from your deck for 75."
         },
         {
           "path": "shop-removal @1440x900: \"Remove Whisk (plain) for 75\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "shop-removal @1440x900: \"Remove Rockfish (plain) for 75\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Remove Rockfish for 75"
+          "path": "shop-removal @1440x900: \"Remove Rockfish (plain) for 75\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop-removal @1440x900: \"Remove Rockfish (plain) for 75\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Remove Rockfish for 75."
         },
         {
           "path": "shop-removal @1440x900: \"Remove Curl Up (plain) for 75\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2445,9 +2707,6 @@
         },
         {
           "path": "rest @1440x900: \"Practise a card\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "rest @1440x900: \"Practise a card\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Improve a card"
         },
         {
           "path": "rest @1440x900: \"Practise\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2465,28 +2724,25 @@
           "path": "study @1440x900: \"Upgrade Whisk (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "study @1440x900: \"Upgrade Whisk (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Upgrade Whisk"
+          "path": "study @1440x900: \"Upgrade Whisk (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Improve Whisk"
         },
         {
-          "path": "study @1440x900: \"Upgrade Rockfish (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "study @1440x900: \"Upgrade Rockfish (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "study @1440x900: \"Upgrade Rockfish (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Improve the plain Rockfish."
+          "path": "study @1440x900: \"Upgrade Rockfish (plain)\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Improve Rockfish"
         },
         {
           "path": "study @1440x900: \"Upgrade Curl Up (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "study @1440x900: \"Upgrade Curl Up (plain)\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Improve Curl Up"
+          "path": "study @1440x900: \"Upgrade Curl Up (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Practise Curl Up"
         },
         {
           "path": "study @1440x900: \"Upgrade Nip (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "study @1440x900: \"Upgrade Nip (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Improve Nip"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Vent Shrimp (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "study @1440x900: \"Upgrade Vent Shrimp (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "study @1440x900: \"Upgrade Vent Shrimp (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Improve Vent Shrimp"
@@ -2495,160 +2751,136 @@
           "path": "study @1440x900: \"Go back and choose again\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "study @1440x900: \"Upgrade Black Water (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "study @1440x900: \"Upgrade Black Water (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Black Water\" is not yet known; a person would say: Upgrade Black Water"
         },
         {
-          "path": "study @1440x900: \"Upgrade Black Water (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Black Water\" is not yet known; a person would say: Upgrade Black Water (plain)"
+          "path": "unknown @1440x900: \"The Ghost Net\" (a button): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"The Ghost Net\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"Cut them free, for 4 health\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Bosun\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"Cut them free\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Somebody's lost their net. There's fish stuck in it.\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"4 health\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Cut them free 4 health → they will come to the whale\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"Take what's in it, for free\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Cut them free, for 4 health\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"Take what's in it\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Cut them free\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "unknown @1440x900: \"free\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"4 health\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Kit\" (a button): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"they will come to the whale\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Kit\" (a button) does not read cold (2 of 3 trusted readers): \"Kit\" is not yet known; a person would say: Kit"
         },
         {
-          "path": "unknown @1440x900: \"Take what's in it free → 30 catch\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Coming to the whale: The Fish from the Net\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"Take what's in it, for free\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Coming to the whale: The Fish from the Net\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"The Fish from the Net\" is not yet known; a person would say: Next stop: the whale. Take a keepsake from the fish in the net."
         },
         {
-          "path": "unknown @1440x900: \"Take what's in it\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Warm Stone: Vent deals 1 more for each food.\" (a button) does not read cold (3 of 3 trusted readers): \"food\" is not yet known; a person would say: Warm Stone: Vent deals 1 more for each food."
         },
         {
-          "path": "unknown @1440x900: \"free\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-relic @1440x900: \"Warm Stone\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "unknown @1440x900: \"30 catch\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "relic-taken @1440x900: \"Take Gobble (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward-relic @1440x900: \"Kit\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "relic-taken @1440x900: \"Take Gobble (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Take Gobble"
         },
         {
-          "path": "reward-relic @1440x900: \"Coming to the whale: The Fish from the Net\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "relic-taken @1440x900: \"Take Tripod Fish (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward-relic @1440x900: \"Keepsake\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "relic-taken @1440x900: \"Take Dim Water (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward-relic @1440x900: \"Warm Stone: Vent deals 1 more for each food.\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-keepsakes @1440x900: \"KEEPSAKES\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward-relic @1440x900: \"Take Warm Stone\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Crab Claw: What the hunt's dead put into the fall counts as \" (a button) does not read cold (3 of 3 trusted readers): \"the fall\", \"put down\", \"the hunt's dead\" is not yet known; a person would say: The line as it stands is fine: \"What the hunt's dead put into the fall counts as put down by you.\""
         },
         {
-          "path": "reward-relic @1440x900: \"Warm Stone\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Take Crab Claw\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "relic-taken @1440x900: \"Warm Stone\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Blot: On an inked turn the hunt does not eat.\" (a button) does not read cold (3 of 3 trusted readers): \"inked\", \"eat\" is not yet known; a person would say: Blot: On a turn when you ink, the hunt does not eat."
         },
         {
-          "path": "relic-taken @1440x900: \"Take Gobble (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Take Blot\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "relic-taken @1440x900: \"Take Tripod Fish (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Cuttlebone: When you ink, Vent 1.\" (a button) does not read cold (2 of 3 trusted readers): \"ink\" is not yet known; a person would say: Cuttlebone: Whenever you ink, you vent 1."
         },
         {
-          "path": "relic-taken @1440x900: \"Take Dim Water (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Take Cuttlebone\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-keepsakes @1440x900: \"KEEPSAKES\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Blot\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-keepsakes @1440x900: \"Go to the Treasure\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Cuttlebone\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Crab Claw: What the hunt's dead put into the fall counts as \" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "treasure @1440x900: \"Leave them\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Take Crab Claw\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "boss-relic @1440x900: \"Crab Claw\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Blot: On an inked turn the hunt does not eat.\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "boss-relic @1440x900: \"Bill Chip: Your first striker each fight has Through and +2/\" (a button): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Take Blot\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "boss-relic @1440x900: \"Bill Chip: Your first striker each fight has Through and +2/\" (a button) does not read cold (3 of 3 trusted readers): nobody says it this way; \"striker\", \"Through\", \"+2/+0\" is not yet known; a person would say: Bill Chip: The first striker you play each fight has Through and gets +2 attack."
         },
         {
-          "path": "treasure @1440x900: \"Cuttlebone: When you ink, Vent 1.\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-2 @1440x900: \"Bill Chip\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Take Cuttlebone\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-2 @1440x900: \"Bill Chip\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; its meaning is lost; a person would say: A plain hover that says what the control does, for example \"Add or remove one of these on the map\"."
         },
         {
-          "path": "treasure @1440x900: \"Crab Claw\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-2 @1440x900: \"The Sparks\" (a name the game gives: a person, an enemy, a card, a place or a step) does not read cold (2 of 3 trusted readers): \"The Sparks\" is not yet known; a person would say: The Sparks"
         },
         {
-          "path": "treasure @1440x900: \"Blot\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-3 @1440x900: \"Picked Bones\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "treasure @1440x900: \"Cuttlebone\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "treasure @1440x900: \"Leave them\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-relic @1440x900: \"Crab Claw\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-relic @1440x900: \"Bill Chip: Your first striker each fight has Through and +2/\" (a button): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-relic @1440x900: \"Take Bill Chip\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-relic @1440x900: \"Bill Chip\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-2 @1440x900: \"Bill Chip\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-2 @1440x900: \"The Sparks\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3 @1440x900: \"Picked Bones\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-3 @1440x900: \"Picked Bones\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Picked Bones\" is not yet known; a person would say: Picked Bones"
         },
         {
           "path": "run-3 @1440x900: \"Scrap of Glim's Light\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"glim\"): they stay plain"
         },
         {
-          "path": "run-3 @1440x900: \"The Bottom\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-harder @1440x900: \"Go to the Hard fight\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "run-harder @1440x900: \"Go to the Hard fight\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight @1440x900: \"Squid\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight @1440x900: \"Undo\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight @1440x900: \"Pack Squid\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight @1440x900: \"The fall: 0 food\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Food from the whale: 0"
+          "path": "fight @1440x900: \"The fall: 0 food\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Food from the fall: 0. Food is what you've gathered toward the whale."
         },
         {
           "path": "fight @1440x900: \"Maren, health 80 of 80\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight @1440x900: \"Squid, health 2 of 2\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight @1440x900: \"Squid, health 2 of 2\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight @1440x900: \"Pack Squid, health 10 of 10\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight @1440x900: \"Pack Squid, health 10 of 10\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight @1440x900: \"Play Drift Source (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2657,40 +2889,34 @@
           "path": "fight @1440x900: \"Play Drift Source (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Play Drift Source"
         },
         {
-          "path": "fight @1440x900: \"Play Glow Source (plain)\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "fight @1440x900: \"Play Glow Source (plain)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Play Glow Source"
-        },
-        {
-          "path": "fight @1440x900: \"Rockfish\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight @1440x900: \"Rockfish\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight @1440x900: \"0 cards in the spent pile\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
+          "path": "fight @1440x900: \"Ink\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
           "path": "fight @1440x900: \"Bite (2 health)\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Bite (2 health)\" is not yet known; a person would say: Bite (2 health)"
         },
         {
-          "path": "fight-bite @1440x900: \"Don't bite\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Don't bite\" is not yet known; a person would say: Something that says what the control does, such as 'Hold back: your creatures won't attack this turn.'"
-        },
-        {
-          "path": "fight-played @1440x900: \"Glow Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-played @1440x900: \"Glow Source\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight-played @1440x900: \"Drift Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-ink @1440x900: \"Block. This kin steps in front of your biggest striker this round, even a striker it ca...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Block: this round, this squid gets in the way of your strongest attacker, even if it can't kill it."
+          "path": "fight-ink @1440x900: \"Block. This kin steps in front of your biggest striker this round, even a striker it ca...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Block: this round, this squid will step in front of your strongest attacker, even if it can't kill it."
         },
         {
-          "path": "fight-ink @1440x900: \"Inked 1. How many times Maren has inked this fight: her cards that count inks read it, ...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the next bill\", \"inks\" is not yet known; a person would say: Inked 1. This is how many times Maren has used ink this fight. Some of her cards count it, and so does the next bill."
+          "path": "fight-ink @1440x900: \"Inked 1. How many times Maren has inked this fight: her cards that count inks read it, ...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the next bill\" is not yet known; a person would say: Inked: 1. This is how many times Maren has used ink this fight. Some of her cards count it, and so does the next bill."
         },
         {
-          "path": "fight-aim @1440x900: \"Eat: eats up to 2 from the fall.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Eat: take up to 2 food from the dead whale."
+          "path": "fight-aim @1440x900: \"Eat: eats up to 2 from the fall.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Eat: this squid will eat up to 2 of the whale next turn."
         },
         {
-          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 4\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Squid 4\" is not yet known; a person would say: Play Nip on a squid."
+          "path": "fight-aim @1440x900: \"Play Nip (plain) on Squid 4\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Squid 4\" is not yet known; a person would say: Play Nip on this squid"
         },
         {
           "path": "fight-aim @1440x900: \"Play Nip (plain) on Pack Squid\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2708,118 +2934,226 @@
           "path": "fight-aim @1440x900: \"Nip\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-aim @1440x900: \"1 card in the spent pile\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
           "path": "fight-aim @1440x900: \"2 cards on the floor\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-scry @1440x900: \"Scry: keep Nip (plain)\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-scry @1440x900: \"Whisk shows you the top of your pile. Keep it on top, or put it at the bottom?\" (what the screen asks the player to do): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"Scry: keep Nip (plain)\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Keep Nip on top."
+          "path": "fight-scry @1440x900: \"Keep it on top, or discard it.\" (what the screen asks the player to do): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"Scry: keep nothing; discard Nip (plain)\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Put Nip on the bottom of your pile."
+          "path": "fight-scry @1440x900: \"Nip (plain), 1 of 1. Drag it to a new place, or press it and then the card whose place ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"Whisk\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-scry @1440x900: \"TOP\" (a button): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"The floor glows\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-scry @1440x900: \"Scry: keep Nip (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"The floor glows\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"what the control being pointed at is\" is not yet known; a person would say: A plain hover note that says what the control does or shows, for example the name of the place and its effect on the fight."
+          "path": "fight-scry @1440x900: \"BOTTOM\" (a button): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-scry @1440x900: \"Grown 2. How much this one has eaten this fight, and for the hunter its Grow too: that ...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the hunter\", \"Grow\" is not yet known; a person would say: Grown 2: this creature has eaten 2 this fight and is 2 bigger until the fight ends."
+          "path": "fight-scry @1440x900: \"Scry: keep nothing; discard Nip (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-ring @1440x900: \"Close the orders\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-scry @1440x900: \"Discard Nip (plain)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-ring @1440x900: \"Close the orders\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"orders\" is not yet known; a person would say: Hide enemy intents"
+          "path": "fight-scry @1440x900: \"DISCARD\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-ring @1440x900: \"Rockfish waits\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-scry @1440x900: \"DONE\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-strike-light @1440x900: \"Through. What its blocker or guard does not stop goes on: to the hunter, or for a foe's...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"blocker\" is not yet known; a person would say: Through: damage the blocker or guard doesn't absorb carries on to the hunter, or, if it's a foe's attack, to Maren."
+          "path": "fight-scry @1440x900: \"PEEK\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-scry @1440x900: \"Whisk\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-scry @1440x900: \"The floor glows\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-scry @1440x900: \"New. It joined this turn, so it may only guard or wait.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-scry @1440x900: \"Grown 2. How much this one has eaten this fight, and for the hunter its Grow too: that ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-scry @1440x900: \"END TURN\" (a button): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight-followers @1440x900: \"Guard Squid\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight-ring @1440x900: \"Close the orders\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"orders\" is not yet known; a person would say: Close"
+        },
+        {
+          "path": "fight-ring @1440x900: \"Rockfish guards Squid's strike\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Rockfish blocks the squid's attack."
+        },
+        {
+          "path": "fight-strike-light @1440x900: \"Guard Lancetfish\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Lancetfish\" is not yet known; a person would say: Guard the lancetfish."
+        },
+        {
+          "path": "fight-strike-light @1440x900: \"Through. What its blocker or guard does not stop goes on: to the hunter, or for a foe's...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"blocker\" is not yet known; a person would say: Through: damage that gets past the foe's blocker or guard carries on to the hunter, or to Maren if it's the foe's strike."
+        },
+        {
+          "path": "fight-strike-light @1440x900: \"Lancetfish\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight-strike-light @1440x900: \"Lancetfish, health 10 of 12\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-strike-light @1440x900: \"Vent Shrimp\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-strike-light @1440x900: \"Vent Shrimp\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight-hand-15 @1440x900: \"Bosun\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"bosun\"): they stay plain"
         },
         {
-          "path": "fight-statuses @1440x900: \"Away 1. The next hit that reaches Maren this round is stopped.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Block 1: stops the next hit on Maren this round."
+          "path": "fight-hand-15 @1440x900: \"Curl Up\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight-hand-15 @1440x900: \"Curl Up\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight-hand-15 @1440x900: \"Nip\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight-statuses @1440x900: \"Away 1. The next hit that reaches Maren this round is stopped.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Away 1\" is not yet known; a person would say: Dodge 1: the next hit on Maren this turn is blocked."
         },
         {
           "path": "fight-statuses @1440x900: \"Grabbed 1. This kin neither acts nor blocks this round.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Grabbed 1: this creature can't act or block this round."
         },
         {
-          "path": "fight-spend @1440x900: \"SPEND\" (what the screen asks the player to do) does not read cold (2 of 3 trusted readers): a name, place or word in it is not yet known; a person would say: Spend 2 cards"
+          "path": "fight-spend @1440x900: \"Spend Glow Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight-spend @1440x900: \"Spend Drift Source\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-spend @1440x900: \"Spend Bosun\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-spend @1440x900: \"Spend Bosun\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "fight-spend @1440x900: \"Spend Whisk\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "fight-spend @1440x900: \"Spend Whisk\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a1_biggest @1440x900: \"Carmine's Biggest\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a1_biggest @1440x900: \"Carmine's Biggest\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Biggest: your follower with the most health (or attack) right now."
         },
         {
           "path": "encounter-a1_biggest @1440x900: \"Carmine's Biggest, health 21 of 21\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a1_biggest @1440x900: \"Carmine's Biggest, health 21 of 21\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Carmine's Biggest\" is not yet known; a person would say: Carmine, the biggest squid: 21 of 21 health."
+          "path": "encounter-a1_first_threads @1440x900: \"Thread\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a1_first_threads @1440x900: \"Thread, health 3 of 3\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-a1_first_threads @1440x900: \"Thread\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): its meaning is lost; a person would say: Pointing at a control, it should say what the control does, such as \"Cards left to draw\" or \"Your deck\"."
         },
         {
-          "path": "encounter-a1_first_threads @1440x900: \"Thread, health 3 of 3\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Thread\" is not yet known; a person would say: Thread, health 3 of 3"
+          "path": "encounter-a1_first_threads @1440x900: \"Jelly\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a1_first_threads @1440x900: \"Jelly, health 11 of 11\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-a1_first_threads @1440x900: \"Thread, health 3 of 3\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a1_first_threads @1440x900: \"Jelly, health 11 of 11\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a1_long @1440x900: \"The Long One, health 19 of 19\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a1_shark @1440x900: \"Blue Shark\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-a1_shark @1440x900: \"Blue Shark, health 24 of 24\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-boss_1 @1440x900: \"Broadbill, health 32 of 32\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-boss_1 @1440x900: \"Broadbill\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"broadbill\"): they stay plain"
         },
         {
-          "path": "compose-fight-blue @1440x900: \"Guard Carmine's Biggest\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Guard the biggest of Carmine's fish"
+          "path": "encounter-boss_1 @1440x900: \"Broadbill, health 32 of 32\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a2_fangtooth @1440x900: \"Gape. A guard this strike can kill is swallowed whole and leaves nothing in the fall.\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"leaves nothing in the fall\" is not yet known; a person would say: Gape: if this attack kills a guard, you swallow it whole and it leaves no remains."
+          "path": "compose-fight-blue @1440x900: \"Guard Carmine's Biggest\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Guard the biggest of Carmine's pack"
+        },
+        {
+          "path": "encounter-a2_fangtooth @1440x900: \"Gape. A guard this strike can kill is swallowed whole and leaves nothing in the fall.\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"Gape\", \"leaves nothing in the fall\" is not yet known; a person would say: Gape: if this attack kills a guard, you swallow it whole and it leaves no remains."
+        },
+        {
+          "path": "encounter-a2_fangtooth @1440x900: \"Fangtooth\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"fangtooth\"): they stay plain"
         },
         {
           "path": "encounter-a2_fangtooth @1440x900: \"Fangtooth, health 29 of 29\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a2_first_cold @1440x900: \"Cold Squid, health 16 of 16\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-a2_first_cold @1440x900: \"Cold Squid\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-boss_2 @1440x900: \"Beckon. If nobody guards this strike, it pulls your smallest free follower in front of it.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"free follower\", \"Beckon\" is not yet known; a person would say: Beckon. If nobody is guarding this strike, it pulls your smallest free follower in front of it."
+          "path": "encounter-a2_first_cold @1440x900: \"Cold Squid, health 16 of 16\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-boss_2 @1440x900: \"Auntie Glim, health 56 of 56\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-a2_first_lamp @1440x900: \"Little Light\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_first_lamp @1440x900: \"Little Light\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"Little Light\" is not yet known; a person would say: A plain label for what the control is or does, such as \"Glow mana: lights the floor this round\" if it is the glow source."
+        },
+        {
+          "path": "encounter-a2_first_lamp @1440x900: \"Little Light, health 2 of 2\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_first_lamp @1440x900: \"Dragonfish, health 18 of 18\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_first_teeth @1440x900: \"Daggertooth\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_first_teeth @1440x900: \"Daggertooth, health 19 of 19\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_giant @1440x900: \"The Long Arms\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_giant @1440x900: \"The Long Arms\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"The Long Arms\" is not yet known; a person would say: The Long Arms"
+        },
+        {
+          "path": "encounter-a2_giant @1440x900: \"The Long Arms, health 35 of 35\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a2_red @1440x900: \"Stoplight Loosejaw, health 27 of 27\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-boss_2 @1440x900: \"Beckon. If nobody guards this strike, it pulls your smallest free follower in front of it.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Beckon\", \"free follower\" is not yet known; a person would say: Beckon. If nothing is blocking this attack, it pulls your smallest follower that isn't busy in front of it."
+        },
+        {
+          "path": "encounter-boss_2 @1440x900: \"Auntie Glim\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"glim\"): they stay plain"
+        },
+        {
+          "path": "encounter-boss_2 @1440x900: \"Auntie Glim, health 56 of 56\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "compose-boss-glim @1440x900: \"Guard Bristlemouth\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Bristlemouth\" is not yet known; a person would say: Guard Bristlemouth"
         },
         {
-          "path": "compose-boss-glim @1440x900: \"Bristlemouth, health 2 of 2\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "compose-boss-glim @1440x900: \"Bristlemouth\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-a3_first_frozen @1440x900: \"Frozen Squid, health 19 of 19\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "compose-boss-glim @1440x900: \"Bristlemouth, health 2 of 2\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_first_frozen @1440x900: \"Frozen Squid\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_first_frozen @1440x900: \"Frozen Squid, health 19 of 19\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_first_shells @1440x900: \"Isopod\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"isopod\"): they stay plain"
+        },
+        {
+          "path": "encounter-a3_first_shells @1440x900: \"Giant Isopod\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-a3_first_shells @1440x900: \"Isopod, health 5 of 5\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -2828,20 +3162,50 @@
           "path": "encounter-a3_first_shells @1440x900: \"Giant Isopod, health 24 of 24\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
+          "path": "encounter-a3_first_slime @1440x900: \"Hagfish\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"hagfish\"): they stay plain"
+        },
+        {
+          "path": "encounter-a3_first_slime @1440x900: \"Hagfish Knot\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_first_slime @1440x900: \"Hagfish Knot\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Hagfish Knot\" is not yet known; a person would say: Hagfish Knot"
+        },
+        {
+          "path": "encounter-a3_first_slime @1440x900: \"Hagfish, health 2 of 2\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_first_slime @1440x900: \"Hagfish Knot, health 16 of 16\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-a3_spider @1440x900: \"Long Legs\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
           "path": "encounter-a3_spider @1440x900: \"Long Legs, health 35 of 35\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-boss_3 @1440x900: \"Carmine, health 72 of 72\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-a3_unfed @1440x900: \"The One That Hasn't Eaten\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-boss_3 @1440x900: \"Carmine, health 72 of 72\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Carmine, 72 of 72 health"
+          "path": "encounter-a3_unfed @1440x900: \"The One That Hasn't Eaten\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"The One That Hasn't Eaten\" is not yet known; a person would say: A plain hover saying what the control is and does, for example \"Foe: isopod. Attacks for 7 next turn.\""
+        },
+        {
+          "path": "encounter-a3_unfed @1440x900: \"The One That Hasn't Eaten, health 40 of 40\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-boss_3 @1440x900: \"Carmine\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-boss_3 @1440x900: \"Carmine, health 72 of 72\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         }
       ],
-      "evidence": "256 lines on the route (85 recorded pages at 1440x900, client build b065187d27ac, walker 71d5de4fcbaa; the telling, on one dealt run (seed 1): 17 scenes), 256 in the sample; 157 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3, claude-haiku@5d919395c9); 99 not passed, 97 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+      "evidence": "292 lines on the route (85 recorded pages at 1440x900, client build 435fda2294f6, walker 71d5de4fcbaa; the telling, on one dealt run (seed 1): 17 scenes), 292 in the sample; 207 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3, claude-haiku@5d919395c9); 85 not passed, 149 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],
   "blocking": [
-    "screen.phone-fits"
+    "page.says-true",
+    "screen.phone-fits",
+    "screen.phone-no-hover-only",
+    "screen.phone-press-size"
   ]
 }

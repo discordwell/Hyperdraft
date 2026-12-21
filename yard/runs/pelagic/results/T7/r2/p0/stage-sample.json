@@ -1,0 +1,345 @@
+{
+ "game": "pelagic",
+ "from": "fight",
+ "layout": [
+  {
+   "size": {
+    "w": 1440,
+    "h": 900
+   },
+   "stage": {
+    "x": 0,
+    "y": 36,
+    "w": 1440,
+    "h": 664
+   },
+   "backdrop": "bg.blue.fight",
+   "bandTop": 700,
+   "acting": null,
+   "figures": [
+    {
+     "id": "hero",
+     "art": "maren",
+     "faces": "right",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 270,
+     "feet": {
+      "x": 203,
+      "y": 640
+     },
+     "box": {
+      "x": 79,
+      "y": 392,
+      "w": 248,
+      "h": 248
+     }
+    },
+    {
+     "id": "e1",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 131,
+     "feet": {
+      "x": 1268,
+      "y": 640
+     },
+     "box": {
+      "x": 1207,
+      "y": 519,
+      "w": 121,
+      "h": 121
+     }
+    },
+    {
+     "id": "e2",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 105,
+     "feet": {
+      "x": 1028,
+      "y": 527
+     },
+     "box": {
+      "x": 979,
+      "y": 430,
+      "w": 97,
+      "h": 97
+     }
+    },
+    {
+     "id": "e3",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 105,
+     "feet": {
+      "x": 878,
+      "y": 640
+     },
+     "box": {
+      "x": 829,
+      "y": 543,
+      "w": 97,
+      "h": 97
+     }
+    }
+   ]
+  },
+  {
+   "size": {
+    "w": 1024,
+    "h": 768
+   },
+   "stage": {
+    "x": 0,
+    "y": 36,
+    "w": 1024,
+    "h": 532
+   },
+   "backdrop": "bg.blue.fight",
+   "bandTop": 568,
+   "acting": null,
+   "figures": [
+    {
+     "id": "hero",
+     "art": "maren",
+     "faces": "right",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 230,
+     "feet": {
+      "x": 146,
+      "y": 508
+     },
+     "box": {
+      "x": 40,
+      "y": 296,
+      "w": 212,
+      "h": 212
+     }
+    },
+    {
+     "id": "e1",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 87,
+     "feet": {
+      "x": 909,
+      "y": 508
+     },
+     "box": {
+      "x": 869,
+      "y": 428,
+      "w": 80,
+      "h": 80
+     }
+    },
+    {
+     "id": "e2",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 70,
+     "feet": {
+      "x": 748,
+      "y": 418
+     },
+     "box": {
+      "x": 716,
+      "y": 354,
+      "w": 64,
+      "h": 64
+     }
+    },
+    {
+     "id": "e3",
+     "art": "pack_squid",
+     "faces": "left",
+     "kind": "fighter",
+     "weight": "medium",
+     "dark": false,
+     "height": 70,
+     "feet": {
+      "x": 640,
+      "y": 508
+     },
+     "box": {
+      "x": 608,
+      "y": 444,
+      "w": 64,
+      "h": 64
+     }
+    }
+   ]
+  }
+ ],
+ "turn": [
+  {
+   "key": "play:6",
+   "name": "Play Drift Source (plain)",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 500,
+     "beats": [
+      {
+       "beat": "pose",
+       "who": "hero",
+       "pose": "source_drift",
+       "as": "play"
+      }
+     ]
+    },
+    {
+     "at": 140,
+     "dur": 200,
+     "beats": [
+      {
+       "beat": "card",
+       "uid": 6,
+       "from": "hand",
+       "to": "sources"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "endTurn:",
+   "name": "End turn",
+   "cues": [
+    {
+     "at": 0,
+     "dur": 460,
+     "beats": [
+      {
+       "beat": "status",
+       "who": "hero",
+       "glyph": "inked",
+       "delta": 1
+      }
+     ]
+    },
+    {
+     "at": 460,
+     "dur": 120,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "e1"
+      }
+     ]
+    },
+    {
+     "at": 460,
+     "dur": 350,
+     "beats": [
+      {
+       "beat": "arrive",
+       "who": "e4",
+       "from": "right"
+      }
+     ]
+    },
+    {
+     "at": 810,
+     "dur": 100,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "e2"
+      },
+      {
+       "beat": "attack",
+       "who": "e2",
+       "at": [
+        "hero"
+       ],
+       "hits": 1,
+       "swing": "bite",
+       "weight": "medium"
+      }
+     ]
+    },
+    {
+     "at": 910,
+     "dur": 266,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "hero",
+       "amount": 1,
+       "blocked": false,
+       "by": "medium"
+      }
+     ]
+    },
+    {
+     "at": 1326,
+     "dur": 100,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "e3"
+      },
+      {
+       "beat": "attack",
+       "who": "e3",
+       "at": [
+        "hero"
+       ],
+       "hits": 1,
+       "swing": "bite",
+       "weight": "medium"
+      }
+     ]
+    },
+    {
+     "at": 1426,
+     "dur": 266,
+     "beats": [
+      {
+       "beat": "hit",
+       "who": "hero",
+       "amount": 1,
+       "blocked": false,
+       "by": "medium"
+      }
+     ]
+    },
+    {
+     "at": 1842,
+     "dur": 120,
+     "beats": [
+      {
+       "beat": "turn",
+       "who": "hero"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "multiTarget": {
+  "none": "no action in 121 tried from fight (each action at the start of each turn, the turns ended in turn) makes an attack at more than one figure"
+ },
+ "multiHit": {
+  "none": "no action in 121 tried from fight (each action at the start of each turn, the turns ended in turn) makes an attack of more than one hit"
+ }
+}
