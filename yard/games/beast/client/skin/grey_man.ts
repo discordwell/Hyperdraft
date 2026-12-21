@@ -2,7 +2,14 @@ import * as THREE from 'three';
 import type { Build, Kit, Point } from './kit.ts';
 import { gloss } from './kit.ts';
 
-// The Grey Man, Act 1's boss (BRIEF 5.69; LN701), in the 3D cast (the figure pass, 2026-12-21).
+// The Grey Man, Act 1's boss (BRIEF 5.69; LN701), in the 3D cast (the figure pass, 2026-12-21). The owner, 2026-12-21: "I would
+// like the Act 1 boss to be the Grey Man (also from there is no anti-memetics division). The Grey Man also has the
+// anti-memetic field property".
+//
+// He is a photograph with a long exposure: the suit held still for it, and the face did not. So everything under his
+// collar is one smooth, sharply cut skinned mesh (`tailor`), his face is dragged past the edge of his head by its own
+// shader (`faceMaterial`), and two see-through copies show where the same exposure caught him before (`ghostMaterial`).
+// `Pose` says how he is held, `hold` puts his bones there, and `greyMan` moves him.
 
 const { cos, sin, PI, abs, min, max, sign, exp } = Math;
 const clamp = (value: number, low = 0, high = 1) => min(high, max(low, value));
@@ -206,7 +213,8 @@ function tailor(): THREE.BufferGeometry {
   cloth.tube(SHIRT, [[0, 79, -.4], [0, 83.4, -.2]], u => [5 - .6 * u, 5.1 - .5 * u], [0, 0, 1], only('chest'), 5, 20);
   cloth.tube(SKIN, [[0, 78, 0], [0, 88, .3]], () => [3.7, 3.7], [0, 0, 1], only('neck'), 5, 16);
   // The trousers, with a crease down each leg; the shoes.
-  cloth.tube(TROUSERS, [[0, 43.5, 0], [0, 51, 0], [0, 60, 0]], u => { const round = min(1, sin(PI * min(.5, u * 1.4)) + .1); return [5.8 * round, 8.9 * round]; }, [0, 0, 1], ([, y]) => trunk([0, min(y, 58), 0]), 10, 24, 2.3, 24);
+  cloth.tube(TROUSERS, [[0, 43.5, 0], [0, 51, 0], [0, 60, 0]], u => { const full = min(1, sin(PI * min(.5, u * 1.4)) + .1); return [5.8 * full, 8.9 * full]; },
+    [0, 0, 1], ([, y]) => trunk([0, min(y, 58), 0]), 10, 24, 2.3, 24);
   for (const side of [-1, 1]) {
     const x = side * LEG_X, leg = side < 0 ? 'A' : 'B';
     const LEG: readonly Ring[] = [[3.4, 3.7, 4.6, 3.9, 2.2], [6, 3.45, 4, 3.8, 2.2], [14, 3.6, 3.9, 4, 2.2], [27, 4, 4.5, 4.2, 2.2], [38, 4.9, 5.4, 5.2, 2.2], [47, 5.3, 5.9, 5.8, 2.2], [52, 4.6, 5.2, 5, 2.2]];
@@ -261,9 +269,10 @@ const HEAD = { wide: 9.3, tall: 11.9, deep: 10 };
 const BANDS: readonly (readonly [at: number, broad: number, long: number])[] = [[.74, .13, .5], [.42, .12, .86], [.12, .1, 1.18], [-.16, .08, .66], [-.44, .1, 1], [-.76, .11, .42]];
 
 function headShape(): THREE.BufferGeometry {
-  const rows = 60, cols = 64, points: number[] = [], index: number[] = [];
+  const rows = 48, cols = 48, points: number[] = [], index: number[] = [];
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    const v = PI * (1 - row / (rows - 1)), y = cos(v), a = col / cols * 2 * PI - PI, ring = max(.0001, sin(v)) ** .86;
+    // Rows close enough together, all the way up, to carry the bands.
+    const v = row / (rows - 1), y = mix(-cos(PI * v), 2 * v - 1, .6), a = col / cols * 2 * PI - PI, ring = max(.0001, 1 - y * y) ** .43;
     const c = cos(a), s = sin(a), front = max(0, c);
     // A long jaw, cheekbones, a brow, a nose, a chin; and the hair, a step proud of the skin.
     const jaw = 1 - .3 * smooth(.05, -1, y) - .05 * smooth(.4, 1, y);
@@ -285,16 +294,17 @@ function headShape(): THREE.BufferGeometry {
   return geometry;
 }
 
-/** Where his hair starts at an angle round the head, parted on one side. */
+/** Where his hair starts at an angle round the head, parted on one side (`hairAt` in `FACE` is the same line, for its colour). */
 function hairline(angle: number): number {
   return mix(.47 + .12 * sin(angle * 1.6 + .5), -.12, smooth(.85, 1.3, abs(angle))) - .5 * smooth(1.6, 2.1, abs(angle));
 }
 
+/** The drag, on the head's shape: each band pulled out on the side it goes to, the more the nearer that side. */
 const SMEAR = /* glsl */`
-uniform float drag; uniform vec3 band[6]; 
+uniform float drag; uniform vec3 band[${BANDS.length}];
 float pulled(float y) {
   float far = .12;
-  for (int k = 0; k < 6; k++) { float d = (y - band[k].x) / band[k].y; far += band[k].z * exp(-d * d); }
+  for (int k = 0; k < ${BANDS.length}; k++) { float d = (y - band[k].x) / band[k].y; far += band[k].z * exp(-d * d); }
   return far;
 }
 vec3 smeared(vec3 p) {
@@ -304,6 +314,7 @@ vec3 smeared(vec3 p) {
   return p;
 }`;
 
+/** The face, drawn in the shader at an angle `a` round the head and a height `y`, so that the drag can blur it. */
 const FACE = /* glsl */`
 float hairAt(float a) { float s = abs(a); return mix(.47 + .12 * sin(a * 1.6 + .5), -.12, smoothstep(.85, 1.3, s)) - .5 * smoothstep(1.6, 2.1, s); }
 float blot(float a, float y, float ca, float cy, float ra, float ry) { float u = (a - ca) / ra, v = (y - cy) / ry; return exp(-u * u - v * v); }
@@ -346,11 +357,13 @@ function dragged() {
 }
 type Dragged = ReturnType<typeof dragged>;
 
+/** Moves a head's point by the drag, and turns its normal to the dragged shape. */
 const DRAG_VERTEX = `
   vec3 along1 = normalize(abs(objectNormal.y) < .9 ? cross(vec3(0., 1., 0.), objectNormal) : vec3(1., 0., 0.)), along2 = cross(objectNormal, along1);
   vec3 seat = smeared(position), one = smeared(position + along1 * .05) - seat, two = smeared(position + along2 * .05) - seat;
   objectNormal = normalize(cross(one, two));`;
 
+/** His face: the kit's gloss on the dragged shape, its streaks glowing as they leave him and gone at their ends. */
 function faceMaterial(drag: Dragged) {
   const lit = gloss(), base = lit.material.onBeforeCompile;
   lit.material.vertexColors = false;
@@ -367,9 +380,9 @@ function faceMaterial(drag: Dragged) {
         float leaving = smoothstep(1., 15., gone);
         vec3 seen = blurred(seat0);
         diffuseColor.rgb *= seen;
-        diffuseColor.a = 1. - .92 * smoothstep(5., 17., gone);`)
+        diffuseColor.a = 1. - .95 * smoothstep(8., 20., gone);`)
       .replace('#include <opaque_fragment>', `
-        outgoingLight += seen * diffuse * vec3(.55, .85, .95) * (.2 + 2.2 * leaving);
+        outgoingLight += seen * diffuse * vec3(.55, .85, .95) * (.2 + 4.5 * leaving);
         #include <opaque_fragment>`);
   };
   return lit;
@@ -377,6 +390,7 @@ function faceMaterial(drag: Dragged) {
 
 // ---- his copies ---------------------------------------------------------------------------------------------------------
 
+/** A copy's point and its normal: a head's by the drag, the suit's as its bones hold it. */
 const facingVertex = (drag: Dragged | null) => drag
   ? `vec3 objectNormal = normal;${DRAG_VERTEX}\n vec3 transformedNormal = normalMatrix * objectNormal; float gone0 = abs(seat.x - position.x); vec3 transformed = seat;`
   : '#include <begin_vertex>\n float gone0 = 0.;';
@@ -385,6 +399,7 @@ const facingVertex = (drag: Dragged | null) => drag
 function ghostMaterial(opacity: number, drag: Dragged | null) {
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const there = { value: opacity }, flinch = { value: 0 };
+  material.customProgramCacheKey = () => `grey man's copy ${drag === null}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { there, flinch }, drag ?? {});
     shader.vertexShader = `varying vec3 facing, seat0; varying float gone;\n${drag ? SMEAR : ''}\n${shader.vertexShader}`
@@ -393,8 +408,9 @@ function ghostMaterial(opacity: number, drag: Dragged | null) {
       .replace('#include <opaque_fragment>', `
         float edge = pow(1. - abs(facing.z), 1.4), lamp = .5 + .5 * dot(facing, normalize(vec3(-.5, .6, .5)));
         outgoingLight = mix(vec3(.2, .34, .42), vec3(.72, .93, 1.), .55 * lamp + .6 * edge) * diffuse;
-        diffuseColor.a = there * (.42 + .75 * edge) * (1. - smoothstep(5., 16., gone));
-        ${drag ? 'vec3 seen = blurred(seat0); outgoingLight *= .1 + 1.9 * seen.g; diffuseColor.a = there * mix(1.15, 1.4, edge) * (1. - smoothstep(5., 16., gone));' : ''}
+        ${drag
+          ? 'outgoingLight *= .1 + 1.9 * blurred(seat0).g; diffuseColor.a = there * (1.15 + .25 * edge) * (1. - smoothstep(5., 16., gone));'
+          : 'diffuseColor.a = there * (.42 + .75 * edge);'}
         outgoingLight = mix(outgoingLight, vec3(1.2), flinch);
         #include <opaque_fragment>`);
   };
@@ -404,6 +420,7 @@ function ghostMaterial(opacity: number, drag: Dragged | null) {
 /** Laid first under a copy, unseen, so only its nearest face shows and never what is inside it. */
 function depthOnly(drag: Dragged | null) {
   const material = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
+  material.customProgramCacheKey = () => `under grey man's copy ${drag === null}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, drag ?? {});
     shader.vertexShader = `${drag ? SMEAR : ''}\n${shader.vertexShader}`.replace('#include <begin_vertex>', facingVertex(drag));
@@ -438,7 +455,10 @@ const STRUCK_VERTEX = `
 // ---- how he stands ------------------------------------------------------------------------------------------------------
 
 const PARTS = ['hipsAt', 'hipsTurn', 'waistTurn', 'chestTurn', 'neckTurn', 'handA', 'elbowA', 'palmA', 'handB', 'elbowB', 'palmB', 'footA', 'soleA', 'footB', 'soleB', 'handSize'] as const;
-/** Where he is held: hips, trunk and head turned; each wrist and ankle at a point, each elbow toward a side, each hand and shoe turned, each hand so large (one in a pocket is drawn in). */
+/**
+ * How he is held: his hips moved and turned, his trunk and head turned, each wrist and ankle at a point, each elbow toward
+ * a side, each hand and shoe turned, and each hand's size (one in a pocket is drawn in). `A` is his right, on screen-left.
+ */
 type Pose = Readonly<Record<(typeof PARTS)[number], Point>>;
 const between = (from: Pose, to: Pose, share: number): Pose =>
   share <= 0 ? from : Object.fromEntries(PARTS.map(part => [part, mixed(from[part], to[part], share)])) as Pose;
@@ -488,9 +508,10 @@ function strolling(phase: number): Pose {
   };
 }
 
-/** One of him: his bones, his mesh and his head. */
-type Man = { readonly root: THREE.Group; readonly bones: Readonly<Record<Bone, THREE.Bone>>; readonly head: THREE.Group };
+/** One of him, and his bones. */
+type Man = { readonly root: THREE.Group; readonly bones: Readonly<Record<Bone, THREE.Bone>> };
 
+/** Where each bone's joint lies in the cloth as it is cut: standing straight, arms down. */
 const REST: Readonly<Record<Bone, Point>> = {
   hips: [0, 50, 0], waist: [0, 57, 0], chest: [0, 66, 0], neck: [0, NECK, 0],
   armA: [-ARM_X, SHOULDER, 0], foreA: [-ARM_X, ELBOW, 0], handA: [-ARM_X, WRIST, 0], armB: [ARM_X, SHOULDER, 0], foreB: [ARM_X, ELBOW, 0], handB: [ARM_X, WRIST, 0],
@@ -524,21 +545,21 @@ function stand(parent: THREE.Group, cloth: THREE.BufferGeometry, face: THREE.Buf
     mesh.frustumCulled = false;
     head.add(mesh);
   }
-  return { root, bones, head };
+  return { root, bones };
 }
 
-const from = new THREE.Vector3(), reach = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), basis = new THREE.Matrix4();
+const joint = new THREE.Vector3(), reach = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), basis = new THREE.Matrix4();
 
-/** Bends a limb of two bones from its joint on the trunk to a point, its middle joint toward `pole`; `hinge` is the way it folds. */
-function bend(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone, first: number, second: number, to: Point, pole: Point, hinge: number) {
-  reach.set(...to).sub(from);
+/** Bends a limb of two bones (`first` and `second` long) from its joint on the trunk to a point, its elbow or knee toward `pole`; `hinge` is the way it folds. */
+function bend(at: THREE.Vector3, [upper, lower, end]: readonly [THREE.Bone, THREE.Bone, THREE.Bone], first: number, second: number, to: Point, pole: Point, hinge: 1 | -1) {
+  reach.set(...to).sub(at);
   const far = min(reach.length(), (first + second) * .999), towards = reach.normalize();
   const rise = (first * first + far * far - second * second) / (2 * far), off = Math.sqrt(max(0, first * first - rise * rise));
   out.set(...pole).addScaledVector(towards, -towards.dot(out)).normalize();
   side.copy(towards).cross(out).multiplyScalar(hinge);
-  upper.position.copy(from);
-  lower.position.copy(from).addScaledVector(towards, rise).addScaledVector(out, off);
-  end.position.copy(from).addScaledVector(towards, far);
+  upper.position.copy(at);
+  lower.position.copy(at).addScaledVector(towards, rise).addScaledVector(out, off);
+  end.position.copy(at).addScaledVector(towards, far);
   for (const [piece, next] of [[upper, lower], [lower, end]] as const) {
     up.copy(piece.position).sub(next.position).normalize();
     piece.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, out.copy(side).cross(up)));
@@ -555,21 +576,30 @@ function hold(man: Man, pose: Pose) {
   bones.neck.rotation.set(...pose.neckTurn);
   for (const piece of [bones.hips, bones.waist, bones.chest]) piece.updateMatrix();
   const hips = bones.hips.matrix, chest = hips.clone().multiply(bones.waist.matrix).multiply(bones.chest.matrix);
-  for (const [arm, x, to, pole, palm, size] of [['A', -ARM_X, pose.handA, pose.elbowA, pose.palmA, pose.handSize[0]], ['B', ARM_X, pose.handB, pose.elbowB, pose.palmB, pose.handSize[1]]] as const) {
-    from.set(x, SHOULDER - REST.chest[1], 0).applyMatrix4(chest);
-    bend(bones[`arm${arm}`], bones[`fore${arm}`], bones[`hand${arm}`], SHOULDER - ELBOW, ELBOW - WRIST, to, pole, 1);
+  for (const [arm, x, to, pole, palm, size] of [
+    ['A', -ARM_X, pose.handA, pose.elbowA, pose.palmA, pose.handSize[0]],
+    ['B', ARM_X, pose.handB, pose.elbowB, pose.palmB, pose.handSize[1]],
+  ] as const) {
+    joint.set(x, SHOULDER - REST.chest[1], 0).applyMatrix4(chest);
+    bend(joint, [bones[`arm${arm}`], bones[`fore${arm}`], bones[`hand${arm}`]], SHOULDER - ELBOW, ELBOW - WRIST, to, pole, 1);
     bones[`hand${arm}`].rotation.set(palm[0], palm[1], palm[2], 'YZX');
     bones[`hand${arm}`].scale.setScalar(size);
   }
   for (const [leg, x, to, sole] of [['A', -LEG_X, pose.footA, pose.soleA], ['B', LEG_X, pose.footB, pose.soleB]] as const) {
-    from.set(x, HIP - REST.hips[1], 0).applyMatrix4(hips);
-    bend(bones[`leg${leg}`], bones[`shin${leg}`], bones[`foot${leg}`], HIP - KNEE, KNEE - ANKLE, to, [sin(sole[1]), 0, cos(sole[1])], -1);
+    joint.set(x, HIP - REST.hips[1], 0).applyMatrix4(hips);
+    bend(joint, [bones[`leg${leg}`], bones[`shin${leg}`], bones[`foot${leg}`]], HIP - KNEE, KNEE - ANKLE, to, [sin(sole[1]), 0, cos(sole[1])], -1);
     bones[`foot${leg}`].rotation.set(sole[0], sole[1], sole[2], 'YXZ');
   }
 }
 
 // ---- him ----------------------------------------------------------------------------------------------------------------
 
+// The Grey Man: tall, lean and much too at ease, his weight on one hip and a hand in his pocket, in the best-cut suit in the
+// place, his polite smile streaming away past the side of his head. His copies stroll up behind him, and the fainter the copy
+// the clearer its face: you can only make him out where he no longer is. At rest one toe taps and the face slides; every few
+// seconds it almost comes clear, and at that moment he is simply a step to the side. His attack is unhurried: the hand
+// comes out of the pocket and is laid flat on you at the end of a long arm, the other hand goes into its own pocket, and his
+// copies arrive behind him with their hands still on the way. Struck, all of him is dragged the way his face is, and comes back.
 function greyMan(kit: Kit) {
   kit.turn(.22);
   const cloth = tailor(), face = headShape(), smear = { value: 0 };
@@ -577,14 +607,15 @@ function greyMan(kit: Kit) {
   const him = stand(kit.body, cloth, face, [suit.material], [skin.material]);
   const copies = [.62, .32].map((opacity, k) => {
     const pull = dragged(), body = ghostMaterial(opacity, null), head = ghostMaterial(opacity, pull);
-    return { k, opacity, pull, body, head, man: stand(kit.body, cloth, face, [depthOnly(null), body.material], [depthOnly(pull), head.material]) };
+    return { k, pull, body, head, man: stand(kit.body, cloth, face, [depthOnly(null), body.material], [depthOnly(pull), head.material]) };
   });
   // The cast measures a figure by its first pose: for it the copies stand inside him, so the stage sets him, and not the
   // three of them, at his place and his height.
   let measured = false;
   kit.move((time, attack, hit) => {
     // Every few seconds the face very nearly comes clear, and at that moment he is simply a step to the side.
-    const beat = (time + 2.2) / 6.4, turn = Math.floor(beat), since = (beat - turn) * 6.4, here = STEPS[turn % STEPS.length]!, before = STEPS[(turn + STEPS.length - 1) % STEPS.length]!;
+    const turn = Math.floor((time + 2.2) / BEAT), since = time + 2.2 - turn * BEAT;
+    const here = STEPS[turn % STEPS.length]!, before = STEPS[(turn + STEPS.length - 1) % STEPS.length]!;
     const clear = smooth(5, 5.7, since) * (1 - attack) * (1 - hit), slung = turn === 0 ? 0 : exp(-since * 3.2);
     suit.flinch.value = skin.flinch.value = hit * .79;
     suit.charge.value = skin.charge.value = attack;
@@ -592,8 +623,9 @@ function greyMan(kit: Kit) {
     slide(drag, time, (15 + 1.6 * sin(time * 1.7)) * (1 - .9 * clear) + 11 * slung + 10 * hit + 5 * attack);
     const breath = sin(time * 1.5), tap = max(0, sin(time * 2.8)) ** 2;
     const ease: Pose = {
-      ...EASE, chestTurn: [-.06 + .014 * breath, .04, -.15 + .01 * sin(time * .7)], neckTurn: [.05, -.18 + .07 * sin(time * .55), .17 + .05 * sin(time * .8)],
-      soleA: [-.3 * tap, -.5, 0], handB: [18.4 + .3 * breath, 44.6 + .25 * breath, 2.6 + sin(time * .9)],
+      ...EASE, chestTurn: [-.06 + .014 * breath, .04, -.15 + .01 * sin(time * .7)],
+      neckTurn: [.05, -.18 + .07 * sin(time * .55), .17 + .05 * sin(time * .8)], soleA: [-.3 * tap, -.5, 0],
+      handB: [18.4 + .3 * breath, 44.6 + .25 * breath, 2.6 + sin(time * .9)],
     };
     hold(him, between(attacking(attack, ease), STRUCK, hit));
     him.root.position.x = here * (1 - attack);
@@ -613,8 +645,8 @@ function greyMan(kit: Kit) {
   });
 }
 
-/** Where he stands, a step this way or that, one after another. */
-const STEPS = [0, 8, -5, 3];
+/** Where he stands, a step this way or that, one after another, and the seconds he stays. */
+const STEPS = [0, 8, -5, 3], BEAT = 6.4;
 
 /** Drags a face so far, its bands never still. */
 function slide(face: Dragged, time: number, far: number) {
