@@ -3828,3 +3828,27 @@ Read as:
 - Where a build has more than one strong player, the reading names
   which one played, in words, so two win rates are never quoted as if
   one player made both.
+
+### 5.79 Early risk is what makes a deck strong enough for Act 3 (2026-12-21)
+
+Said about 10:18 UTC, correcting the coordinator's reading of his Pelagic
+runs (that the winning line was to take no card, never upgrade and
+avoid Hard fights, and that this was the game's fault alone):
+
+> this isn't entirely true. Generally the way that these games play out
+> is that, if you *don't* take some risks early on, you end up with a
+> deck that's just a bit too weak by act 3
+
+Read as:
+
+- **For every game**: the shape to tune toward is that a run which
+  takes no risk early (no cards, no upgrades, no Hard fights) arrives
+  in Act 3 a bit too weak, and a run that takes every risk dies early.
+  The line between them, some risk taken early and paid for, is the
+  one that should win most.
+- A test player that wins by taking nothing is not proof that taking
+  nothing is best. Read where it loses: Pelagic's card-skipping player
+  lost 4 of the owner's 12 starts, all four in Act 3.
+- No reading may say a risk is wrong until a player that takes it well
+  has been measured. A drafter that does not know the game's cards
+  measures bad drafting, not drafting.
