@@ -8,7 +8,7 @@
 // capitalised form a proper name that matches only as written, plurals only where a form writes them ("waves?"), the
 // game's title taken whole first.
 
-import type { Game, StatusDef } from "@yard/core";
+import type { CanonicalId, Game, StatusDef } from "@yard/core";
 import type { Hit, NameItem } from "./match.ts";
 import { findHits, formMatchers, nameItems, slugOf } from "./match.ts";
 
@@ -36,6 +36,12 @@ export type GameTerm = {
   /** The ones that read it (count it, spend it, grow by it), read from the game's data. */
   readonly reads: readonly Ref[];
   readonly glyph?: string;
+  /**
+   * The genre's word it maps onto (core `CANONICAL`), where its behaviour is that word's line: the glossary says
+   * "Familiar as Block" beside it (W1 r1 p1, looker-first-timer F3: delve's Guard named no genre word, and the front
+   * page's "Block" opened the course's block).
+   */
+  readonly canonical?: CanonicalId;
 };
 
 /**

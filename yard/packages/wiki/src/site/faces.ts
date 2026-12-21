@@ -64,6 +64,15 @@ export function rarityName(rarity: string): string {
 }
 
 /**
+ * Whether a card's upgraded face reads differently from its face: its words or its cost. A face that differs only by its
+ * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
+ * nothing but the metal in the title).
+ */
+export function upgradeShows(c: CardFacts): boolean {
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost);
+}
+
+/**
  * A card's face, as the game's skin draws it: the type's colour on the name bar, the cost on its disc, the art, the
  * type, the text and the symbols, and its rarity's frame and corner. `link`: the face links to the card's page.
  */

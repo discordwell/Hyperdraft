@@ -195,7 +195,7 @@ export function packManual(model: Model): Manual {
         ],
       },
       // The run between fights, where the game tells it (own.ts `runParts`; looker-rules F9): a section a part.
-      ...(model.own.runParts ?? []).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
+      ...(model.own.runParts ?? []).filter((p) => (p.act ?? 1) <= 1).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
       ...chapters,
       cardsSection(model, ""),
       relicsSection(model, ""),
