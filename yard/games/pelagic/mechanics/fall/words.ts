@@ -379,6 +379,22 @@ export function fallTierWord(tier: number): string {
 
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
+/** "one card", "two cards". */
+const cardsSaid = (n: number): string => (n === 1 ? "one card" : `${numberWord(n)} cards`);
+
+/** The opening's line: its size, and the first turn's draw or pick (F11, F15). */
+function openingLine(t: FallTuning, opening: number): string {
+  if (t.opening === "noDraw") return `A fight opens on ${opening} cards, and you draw none as your first turn starts.`;
+  if (t.draw.form === "pick") return `A fight opens on ${opening} cards, and your first turn starts with a pick.`;
+  return `A fight opens on ${opening} cards, and you draw ${t.draw.perTurn === 1 ? "one more" : `${numberWord(t.draw.perTurn)} more`} as your first turn starts.`;
+}
+
+/** The turn's draw as F15's form plays it. */
+function drawLine(t: FallTuning): string {
+  if (t.draw.form === "pick") return `As each turn starts, you see the top ${numberWord(t.draw.shown)} cards of your deck and take one into your hand; the others go to the bottom.`;
+  return `You draw ${cardsSaid(t.draw.perTurn)} as each later turn starts.`;
+}
+
 /** The rule lines the wiki and the text game print, as the tuning plays them: one rule a line, each a sentence or two. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const seven = t.opening === "seven";
@@ -391,10 +407,12 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("mana", "Each source gives one mana of its colour as your turn starts."),
     rule("mana-gone", "Mana you do not spend is gone at the end of your turn."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest."),
-    rule("opening", t.opening === "noDraw" ? `A fight opens on ${opening} cards, and you draw none as your first turn starts.` : `A fight opens on ${opening} cards, and you draw one more as your first turn starts.`),
+    rule("opening", openingLine(t, opening)),
     // LN450: "free" is the term for a follower set to guard nothing, so the redeal is said "at no cost".
     rule("dealt-again", "An opening hand with no source, or with nothing but sources, is dealt again once, at no cost."),
-    rule("draw", "You draw one card as each later turn starts."),
+    // F15, the draw (2026-12-21, the owner asked the draw fixed by the game, or the next three shown and one picked).
+    ...(t.draw.form === "even" ? [rule("even", "Each time your deck is shuffled, its sources are spread evenly through it, so they come at a steady pace.")] : []),
+    rule("draw", drawLine(t)),
     rule("deck", "An empty deck takes back the spent pile, shuffled, and a source on the floor stays on the floor."),
     rule("deck-never-loses", "An empty deck never loses a fight."),
     rule("hand", "Your hand is kept from turn to turn."),
