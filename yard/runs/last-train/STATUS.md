@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 11 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
@@ -22,7 +22,7 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | ready | 2 | fix |  |  |  | - Late notes re-read before finishing: 67 rows, last LN686. No browser or server started; no backgro |
+| A1 | running | 2 | fix |  |  |  | - Late notes re-read before finishing: 67 rows, last LN686. No browser or server started; no backgro |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
