@@ -22,7 +22,7 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { numberWord } from "../mechanics/fall/words.ts";
+import { grownWords, numberWord } from "../mechanics/fall/words.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import type { Clause, FallAmount, FallCount, FallFace, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
@@ -206,7 +206,7 @@ function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
     case "firstStrikerFight":
       return [makes(TERM.through)];
     case "hollowStone":
-      return [makes(TERM.gulp), reads(TERM.eatIntent)];
+      return [makes(TERM.gulp)];
     case "ventMore":
       return [reads(TERM.vent)];
     case "shoalMore":
@@ -366,17 +366,20 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.wait, "wait", "term", ["wait", "waits", "waiting"], "This follower does nothing this round.", ["A follower you give no order waits."], [f("wait")]),
     // ---- the hunt's marks ----------------------------------------------------------------------------------------------------
     row(TERM.call, "Call", "symbol", ["Call", "Calls"], `The hunter brings another kin in the hunt's turn; at most ${numberWord(t.floor)} stand.`, ["A Call brings another kin in the hunt's turn.", `A Call brings none while ${numberWord(t.floor)} kin stand.`], [f("floor")]),
-    row(TERM.grow, "Grow N", "symbol", ["Grow [0-9]+", "Grow"], "The hunter's strikes grow by N for the rest of the fight; its Grown shows it.", ["A Grow adds to the hunter's Grown.", "A Grow makes every later strike of the hunter's that much bigger."], [f("grow")]),
+    row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "The hunter's strikes grow by N for the rest of the fight; its Grown shows it.", [
+      "A Grow adds to the hunter's Grown.",
+      "A Grow makes every later strike of the hunter's that much bigger.",
+      ...(t.late === null ? [] : [`From turn ${t.late.from} of a fight, every hunter Grows ${t.late.grow} as each of Maren's turns starts.`]),
+    ], [f("grow"), ...(t.late === null ? [] : [f("late")])]),
     row(TERM.beckon, "Beckon", "symbol", null, "If nobody guards this strike, it pulls your smallest free follower in front of it.", ["A Beckon strike nobody guards pulls your smallest free follower in front of it."], [f("beckon")]),
     row(TERM.gape, "Gape", "symbol", null, "A guard this strike can kill is swallowed whole and leaves nothing in the fall.", ["A Gape strike swallows whole a guard it can kill.", "A guard a Gape strike swallows leaves nothing in the fall."], [f("gape")]),
     row(TERM.twice, "Twice", "symbol", null, "It strikes two times.", ["A Twice strike strikes two times."], [f("twice")]),
     row(TERM.atGlow, "At glow", "symbol", null, "It strikes only if the floor is Glowing this round.", ["An At glow strike lands only while the floor glows."], [f("at-glow")]),
     row(TERM.dark, "Dark", "symbol", ["dark"], "A dark hunter's strike shows no number until the floor glows.", ["A dark hunter's strike shows its number only while the floor glows."], [f("dark")]),
     // ---- statuses -------------------------------------------------------------------------------------------------------------
-    row(TERM.grown, "Grown", "status", null, t.late === null ? "How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends." : `How much this one has eaten this fight, and for the hunter its Grow and ${t.late.grow} a turn from turn ${t.late.from}: that much bigger till the fight ends.`, [
+    row(TERM.grown, "Grown", "status", null, grownWords(t), [
       "Grown on a kin is +1/+1 for each bite it ate.",
       "Grown on the hunter makes each of its strikes that much bigger.",
-      ...(t.late === null ? [] : [`From turn ${t.late.from}, the hunter's Grown rises ${t.late.grow} as each of Maren's turns starts, and its strikes go Through.`]),
       "Grown is gone when the fight ends.",
     ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), ...(t.late === null ? [] : [f("late")]), f("ends")]),
     row(TERM.dazzled, "Dazzled", "status", null, "This kin cannot block this round.", ["A Dazzled kin does not block this round."], [f("no-block")]),
@@ -394,10 +397,10 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Eats up to N from the fall as it strikes, before its damage, and does not rest for it.", [
       "A Gulp follower eats from the fall as it strikes, up to its Gulp, before its damage.",
       "A Gulp follower does not rest for it.",
-      "A follower that gulps eats that much now and does not rest.",
+      "A follower that gulps by a card's words eats up to that much then and there, and does not rest for it.",
       "A follower given Gulp by a keepsake keeps the larger Gulp.",
     ], [f("gulp")]),
-    row(TERM.rich, "Rich N", "keyword", ["Rich"], "Leaves N more in the fall when it dies.", ["A Rich body puts that much more into the fall when it dies.", "A body given Rich by a keepsake or a card keeps the larger Rich."], [f("rich")]),
+    row(TERM.rich, "Rich N", "keyword", ["Rich"], "Leaves N more in the fall when it dies.", ["A Rich body puts that much more into the fall when it dies.", "+1 Rich adds to the Rich a body has, or gives it Rich 1."], [f("rich")]),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "vents"], `Take up to N from the fall; the hunter takes ${t.vent} for each.`, ["Vent takes food from the fall, up to its number.", `Vent deals the hunter ${t.vent} for each food it takes.`, "Vent spends the fall and does not read it."], [f("vent")]),
     row(TERM.shoal, "Shoal", "keyword", null, "When it strikes, +1 power for each other Shoal striker.", ["A Shoal striker gets +1 power for each other Shoal striker."], [f("shoal")]),
     row(TERM.through, "Through", "keyword", null, "What its blocker or guard does not stop goes on: to the hunter, or for a foe's strike, to Maren.", ["What a Through striker's blocker does not stop goes on to the hunter.", "What a Through strike's guards do not stop goes on to Maren."], [f("through")]),

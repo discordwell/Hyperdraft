@@ -138,7 +138,7 @@ export const KEEPSAKE_RELICS: readonly RelicDef[] = [
   keepsake("squirt", "Squirt", "uncommon", { [INK]: { k: "squirt", n: 1 } }),
   keepsake("comb-of-light", "Comb of Light", "uncommon", { [FALL]: { k: "combOfLight", n: 1 } }),
   keepsake("shark-tooth", "Shark Tooth", "uncommon", { [FALL]: { k: "firstStrikerThrough" } }),
-  keepsake("hollow-stone", "Hollow Stone", "rare", { [FALL]: { k: "hollowStone", gulp: 2, huntTimes: 2 } }),
+  keepsake("hollow-stone", "Hollow Stone", "rare", { [FALL]: { k: "hollowStone", gulp: 2 } }),
   keepsake("warm-stone", "Warm Stone", "rare", { [FALL]: { k: "ventMore", n: 1 } }),
   keepsake("lantern-shard", "Lantern Shard", "rare", { [FALL]: { k: "shoalMore", n: 2 } }),
   keepsake("blot", "Blot", "rare", { [FALL]: { k: "blot" } }),

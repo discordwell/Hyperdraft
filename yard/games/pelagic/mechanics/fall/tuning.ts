@@ -16,9 +16,9 @@ export const FALL_TUNING: FallTuning = {
   // 4, 16 #7, LN2075: Vent pays 4 a food; fork F6's other arm is 2.
   vent: 4,
   hunterFeed: { form: "grows", heal: 3 },
-  // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from turn 20 the
-  // hunter's strikes grow 1 as each of her turns starts. The expert's won fights in whole Hard runs end by turn 18 (p99
-  // 12), so a fight played to win never meets it; a fight held without striking does, and ends.
+  // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from turn 20 the hunter
+  // Grows 1 as each of her turns starts. One of the expert's 1,107 fights in whole Hard runs went past turn 20, 99 in 100
+  // were over by turn 13, and the owner's own longest of 35 was 10 (synthesis 3.4).
   late: { from: 20, grow: 1 },
   eel: "gulp",
   inkLine: "oneShot",

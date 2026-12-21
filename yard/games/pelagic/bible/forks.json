@@ -266,7 +266,7 @@
       "id": "keeps-place",
       "from": "synthesis 8.3, 14.3 F14; LN139, LN141",
       "measure": "What Hollow Stone and Lantern Shard add to a run's wins against a card offer's (LN139); the share of a fight's damage dealt by guards with them held (LN141).",
-      "direction": "Hollow Stone with its cost and Lantern Shard as written are kept while what they add stays under a card offer's and the guards' share is no higher with them held.",
+      "direction": "Lantern Shard as written is kept while what it adds stays under a card offer's and the guards' share is no higher with it held; Hollow Stone, with no cost since 2026-12-21, is read beside it.",
       "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
       "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
       "arms": [

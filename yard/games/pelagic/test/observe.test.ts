@@ -219,7 +219,7 @@ describe("the text game's lines", () => {
     expect(fallTell(ev(FALL_EV.flee, 3), words)).toBe("3 kin flee.");
     expect(fallTell(ev(FALL_EV.look, 1), words)).toBe("You look at the top card of your deck.");
     expect(fallTell(ev(FALL_EV.vent, 0), words)).toBeNull();
-    expect(fallTell(ev(FALL_EV.late, 1), words)).toBe("The fight runs long: the hunter's strikes grow 1.");
+    expect(fallTell(ev(FALL_EV.late, 1), words)).toBe("The fight runs long: the hunter Grows 1.");
     expect(fallTell(ev("not the fall's", 1), words)).toBeNull();
   });
 

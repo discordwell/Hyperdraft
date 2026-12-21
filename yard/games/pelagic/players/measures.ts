@@ -211,7 +211,6 @@ const MEASURES: Readonly<Record<string, ForkMeasure>> = {
       "share of runs that end with Heat": share(runs.filter((x) => x.sources.heat > 0).length, runs.length),
     };
   },
-  // F13: Bites a fight; the never-striking player's fights at the turn cap.
   // F14: what Hollow Stone and Lantern Shard add, against a card offer's (LN139); the guards' share with them held (LN141).
   "keeps-place": (r) => {
     const base = runsTagged(r, "run");

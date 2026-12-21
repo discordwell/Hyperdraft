@@ -21,7 +21,7 @@ import { inksOf } from "../state.ts";
 import type { Clause, FallAmount, FallCard, FallState, Follower, Trigger } from "../types.ts";
 import { FALL, FALL_EV, PLAY } from "../types.ts";
 import { cardOf, faceAt, fallKeepsakes, foeOf } from "./data.ts";
-import { enemyOfUid, faceOfFollower, foeSinks, followerDies, join, keywordOf, kinBySize, pickOf, putIn, setAway, sinkTheDead, takeOut, theHunter } from "./floor.ts";
+import { enemyOfUid, faceOfFollower, foeSinks, followerDies, gulpMore, join, keywordOf, kinBySize, pickOf, putIn, setAway, sinkTheDead, takeOut, theHunter } from "./floor.ts";
 import { costOf, pay, payProblem } from "./mana.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -117,12 +117,12 @@ function vent(es: EncSim, s: FallState, at: ClauseAt, n: number): void {
   if (kin > 0 && es.enc.outcome === null) for (const e of es.enc.enemies.filter((x) => foeOf(es.game, x.enemy)?.role === "kin")) hitFoe(es, s, at, e.uid, kin);
 }
 
-/** One follower gulps up to `n` now: it eats and does not rest (Gobble, Settle practised); each bite +1/+1 till the fight ends. */
-function eatNow(es: EncSim, s: FallState, f: Follower, n: number): void {
-  const taken = takeOut(s, n);
+/** One follower gulps up to `n` now (Gobble, Settle practised), as a Gulp follower does as it strikes: it eats and does not rest; each bite +1/+1 till the fight ends. */
+function gulpNow(es: EncSim, s: FallState, f: Follower, n: number): void {
+  const taken = takeOut(s, n + gulpMore(es));
   if (taken === 0) return;
   f.bites += taken;
-  emitMech(es, FALL, FALL_EV.eat, taken, undefined, { block: f.id });
+  emitMech(es, FALL, FALL_EV.gulp, taken, undefined, { block: f.id });
   fireTriggers(es, s, f, "eats");
 }
 
@@ -221,7 +221,7 @@ function doClause(es: EncSim, s: FallState, c: Clause, at: ClauseAt, looked: num
       sinkNow(es, s);
       return;
     case "eat":
-      for (const f of pickOf(es, s, c.who, at.self)) eatNow(es, s, f, c.n);
+      for (const f of pickOf(es, s, c.who, at.self)) gulpNow(es, s, f, c.n);
       return;
     case "double":
       putIn(es, s, s.fall, true);

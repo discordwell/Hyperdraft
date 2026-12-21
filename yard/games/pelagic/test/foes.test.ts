@@ -327,13 +327,10 @@ describe("the hunt's eats under keepsakes", () => {
     expect(fallIn(game, s1).fall).toBe(6);
   });
 
-  it("Hollow Stone: the hunt's Eats take twice as much under its cost, and as written under F14's other arm", () => {
+  it("Hollow Stone gives her followers Gulp and the hunt nothing: an Eat takes what it shows", () => {
     const s0 = fightOf(game, testKey("eats"), PLAIN_DECK, { hp: 60, keepsakes: [idOf("hollow-stone")] });
     const hunter = uidOf(game, s0, "eater");
-    expect(fallIn(game, endTurn(game, s0, "").state).grown[String(hunter)]).toBe(6);
-    const free = tuned(game, { keepsPlace: "free" });
-    const f0 = fightOf(free, testKey("eats"), PLAIN_DECK, { hp: 60, keepsakes: [idOf("hollow-stone")] });
-    expect(fallIn(free, endTurn(free, f0, "").state).grown[String(hunter)]).toBe(3);
+    expect(fallIn(game, endTurn(game, s0, "").state).grown[String(hunter)]).toBe(3);
   });
 });
 

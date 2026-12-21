@@ -41,12 +41,6 @@ const nameOf = (es: EncSim, e: EnemyState): string => e.cast ?? enemyDef(es.game
 
 // ---- the hunt's ops: Eat, Grow, Guard ----------------------------------------------------------------------------------
 
-/** How many times over the hunt's Eats take: Hollow Stone's cost under F14's built arm (8.3), else once. */
-function eatTimes(es: EncSim): number {
-  if (fallTuning(es.game).keepsPlace !== "cost") return 1;
-  return fallKeepsakes(es.game, es.run).reduce((times, k) => (k.k === "hollowStone" ? times * k.huntTimes : times), 1);
-}
-
 /** Blot (8.3): on an inked turn the hunt does not eat. */
 const blotted = (es: EncSim): boolean => inkedNow(es) && fallKeepsakes(es.game, es.run).some((k) => k.k === "blot");
 
@@ -54,7 +48,7 @@ const blotted = (es: EncSim): boolean => inkedNow(es) && fallKeepsakes(es.game, 
 function huntEats(es: EncSim, s: FallState, n: number, by: EnemyUid): void {
   const e = enemyByUid(es, by);
   if (e === null || blotted(es)) return;
-  const took = takeOut(s, n * eatTimes(es));
+  const took = takeOut(s, n);
   if (took <= 0) return;
   const foe = foeData(es, e);
   const feed = fallTuning(es.game).hunterFeed;

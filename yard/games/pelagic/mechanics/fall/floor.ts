@@ -49,6 +49,9 @@ export function gulpOf(es: EncSim, f: Follower): number {
   return Math.max(own, ...fallKeepsakes(es.game, es.run).flatMap((k) => (k.k === "hollowStone" ? [k.gulp] : [])));
 }
 
+/** How much more every gulp of her followers takes (Jawbone): a Gulp follower's as it strikes, and one a card gives. */
+export const gulpMore = (es: EncSim): number => fallKeepsakes(es.game, es.run).reduce((n, k) => n + (k.k === "gulpMore" ? k.n : 0), 0);
+
 /** Its lasting rules at its tier. */
 export const staticsOfFollower = (game: Game, f: Follower): readonly Static[] => faceOfFollower(game, f).statics ?? [];
 
@@ -181,10 +184,9 @@ const leaves = (game: Game, toughness: number, rich: number): number => Math.min
 
 /**
  * One of her followers dies: it leaves the floor, its card goes to the spent pile, and (unless Gape swallowed it) it
- * sinks its printed toughness, at most `deathMost`, and its Rich more, put down by her. Its Rich is its own or one a
- * keepsake gives it (Picked Bones every follower, Glass Bottle the fight's first to die), whichever is larger, as a
- * Gulp a keepsake gives is (`gulpOf`). Its `dies` triggers fire after (`dies` is given them, so the floor does not
- * import the card's play). Emits `sink`.
+ * sinks its printed toughness, at most `deathMost`, and its Rich more, put down by her. A keepsake's "+N Rich" (Picked
+ * Bones for every follower, Glass Bottle for the fight's first to die) adds to its own. Its `dies` triggers fire after
+ * (`dies` is given them, so the floor does not import the card's play). Emits `sink`.
  */
 export function followerDies(es: EncSim, s: FallState, f: Follower, how: "sinks" | "swallowed", dies: (f: Follower) => void = () => {}): void {
   const at = s.followers.findIndex((o) => o.id === f.id);
@@ -194,18 +196,18 @@ export function followerDies(es: EncSim, s: FallState, f: Follower, how: "sinks"
   if (f.card !== null) toDiscard(es, f.card as CardUid);
   s.deaths += 1;
   if (how === "sinks") {
-    const given = fallKeepsakes(es.game, es.run).flatMap((k) => (k.k === "deathsFeed" || (k.k === "firstDeathFeeds" && s.deaths === 1) ? [k.n] : []));
-    const food = leaves(es.game, printed(es.game, f).toughness, Math.max(keywordOf(es.game, f, "rich")?.n ?? 0, ...given));
+    const more = fallKeepsakes(es.game, es.run).reduce((n, k) => n + (k.k === "deathsFeed" || (k.k === "firstDeathFeeds" && s.deaths === 1) ? k.n : 0), 0);
+    const food = leaves(es.game, printed(es.game, f).toughness, (keywordOf(es.game, f, "rich")?.n ?? 0) + more);
     putIn(es, s, food, true);
     emitMech(es, FALL, FALL_EV.sink, food, undefined, { block: f.id, ...(f.card === null ? {} : { card: f.card as CardUid }) });
   } else emitMech(es, FALL, FALL_EV.sink, 0, undefined, { block: f.id });
   dies(f);
 }
 
-/** A foe of the hunt that died sinks its printed toughness (its printed health), at most `deathMost`, and its Rich: its own, or the Rich a card that killed it gives (Nip practised), whichever is larger. */
-export function foeSinks(es: EncSim, s: FallState, uid: EnemyUid, enemy: EnemyId, rich = 0): void {
+/** A foe of the hunt that died sinks its printed toughness (its printed health), at most `deathMost`, and its Rich, `more` of it from the card that killed it (Nip practised). */
+export function foeSinks(es: EncSim, s: FallState, uid: EnemyUid, enemy: EnemyId, more = 0): void {
   const def = es.game.content.enemies[enemy];
-  const food = leaves(es.game, def?.hp ?? 0, Math.max(foeOf(es.game, enemy)?.rich ?? 0, rich));
+  const food = leaves(es.game, def?.hp ?? 0, (foeOf(es.game, enemy)?.rich ?? 0) + more);
   // Crab Claw: what the hunt's dead leave counts as put down by her.
   putIn(es, s, food, fallKeepsakes(es.game, es.run).some((k) => k.k === "theirDeadMine"));
   delete s.grown[String(uid)];

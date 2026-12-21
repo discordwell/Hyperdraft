@@ -210,7 +210,7 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
     case FALL_EV.eat:
       return `${who} eats ${ev.n}.`;
     case FALL_EV.gulp:
-      return `${who} gulps ${ev.n} as it strikes.`;
+      return `${who} gulps ${ev.n}.`;
     case FALL_EV.block:
       return `A kin blocks follower ${ev.n}.`;
     case FALL_EV.strike:
@@ -226,7 +226,7 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
     case FALL_EV.huntEats:
       return `The hunt eats ${ev.n}.`;
     case FALL_EV.late:
-      return `The fight runs long: the hunter's strikes grow ${ev.n}.`;
+      return `The fight runs long: the hunter Grows ${ev.n}.`;
     case FALL_EV.join:
       return `Follower ${ev.n} joins your floor.`;
     case FALL_EV.flee:

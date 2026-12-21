@@ -3,7 +3,8 @@
 // draft-2 9.1 and 9.2). The page gives the shark's numbers (synthesis 9: 24 health, Strike 5 Through, Eat 3, Strike 7
 // Through) and the ring's moves (10: Eat 2, a strike, Guard); every other number is the T3 simulation's case table
 // (round 2's fixer, `foeCase`), as the architect's plan says: a hunter's health its case's at the simulation's 0.8, a
-// kin's its toughness, a kin's strike its power, each foe's moves in the simulation's order, round and round.
+// kin's its toughness, a kin's strike its power, each foe's moves in the simulation's order, round and round. The
+// hunters' strikes were raised once Bold and the Bite were removed (`HUNTER_SPECS`, 2026-12-21).
 //
 // The simulation's words are the fall's: its feed is Eat, its swallow Gape, its lure Beckon, its "at light" At glow,
 // its twice core's `times: 2`. A hunter's `power` is what its strikes come to on the turns it strikes (their mean,
@@ -112,8 +113,9 @@ type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: 
  * The rules unit, 2026-12-21: with Bold and Maren's Bite removed the expert won 49 of 60 Hard runs against 30 of the
  * same 60 before, so the hunters strike harder: Act 1's three hard fights and its boss 1 more on each strike, its
  * first three fights 1 more on their bigger strike, Act 2's hunters 1 more and Act 3's 2 more on each strike (the
- * losses had moved out of Act 3 and back into Act 1 when every hunter struck 1 more). Section 9's Blue Shark keeps its
- * numbers as the example fight plays them.
+ * losses had moved out of Act 3 and back into Act 1 when every hunter struck 1 more). That leaves Hard a little easier
+ * than it was (100 of 150 won, 80 of the same 150 before): they are set again once ink and the draw have changed.
+ * Section 9's Blue Shark keeps its numbers as the example fight plays them.
  *
  * Each fight's hunter: its name, its health, whether it is dark (a lure's or the eye's: its strike shows its number only
  * while the floor glows, promise 24), and its moves in order. Names are the animals the story's scenes show.
