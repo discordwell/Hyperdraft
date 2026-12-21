@@ -8985,5 +8985,21 @@
     },
     "proposed": [],
     "otherReading": "Or an example: \"maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN711",
+    "date": "2026-12-21",
+    "quote": "The enemies stop spawning at the beginning of T7; you don't see a new portal. Once you survive the end of turn a cutscene plays / \"Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch) Jean's finger on enter.\" / T8 you can do whatever; the actions of any remaining spiders change to \"Derealizing\" with an icon (they no longer attack and instead vanish end of turn, if you haven't locked them up first)",
+    "rule": "The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action \"Derealizing\" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own story, cast and world (the SCP wiki's setting): no other game has these people or this ending",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, A4's fixer, G3's art lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action \"Derealizing\" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first."
+    },
+    "proposed": []
   }
 ]
