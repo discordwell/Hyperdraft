@@ -12,8 +12,9 @@
 import { appendFileSync } from "node:fs";
 import type { Action, CardId, GameState } from "@yard/core";
 import { cloneState, createCard, gainPlace, legalAction, newRun, observe, seed, step } from "@yard/core";
-import type { Trial, TrialResult, Trials } from "../src/index.ts";
-import { applyOverrides, botOptions, describeSpec, loadGame, makeBot, parseFlags, publicModel, runTrials, seedsOf, t2Pilot, trialSet, trialsOf, TrialCache } from "../src/index.ts";
+import { applyOverrides, botOptions, describeSpec, loadGame, makeBot, parseFlags, publicModel, seedsOf } from "../src/index.ts";
+import type { Trial, TrialResult, Trials } from "../src/trials.ts";
+import { TrialCache, runTrials, t2Pilot, trialSet, trialsOf } from "../src/trials.ts";
 
 const argv = process.argv.slice(2);
 let rewards = 3;

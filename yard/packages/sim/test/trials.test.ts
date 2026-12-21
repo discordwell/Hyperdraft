@@ -7,8 +7,9 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { LAST_STOP, legalAction, newRun, observe, seed, step } from "@yard/core";
-import type { TrialResult } from "../src/index.ts";
-import { BOT_DEFAULTS, TrialCache, makeBot, meanScore, publicModel, runTrials, sumPlays, t2Pilot, trialSet, trialStart, trialsOf } from "../src/index.ts";
+import { BOT_DEFAULTS, makeBot, publicModel } from "../src/index.ts";
+import type { TrialResult } from "../src/trials.ts";
+import { TrialCache, meanScore, runTrials, sumPlays, t2Pilot, trialSet, trialStart, trialsOf } from "../src/trials.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
 import { game as beast } from "../../../games/beast/content/index.ts";
 
