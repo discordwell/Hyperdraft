@@ -3878,7 +3878,7 @@ Read as:
 
 ### 5.81 Take or skip: a card is worth what it is worth in this deck, at this point of the run (2026-12-21)
 
-Said about 15:35 and 15:50 UTC, in two messages, after the first
+Said about 15:30 and 15:38 UTC, in two messages, after the first
 screen of the player-agents paper (5.80):
 
 > Yeah the thing is, knowing when to take a card is actually kind of a
@@ -3914,3 +3914,26 @@ Read as:
   is a calculation built into the players and measured, not a paper
   alone (5.80). Gulp and Shoals are his example; the class is any
   game's builds (5.3, 5.59).
+
+### 5.82 Pelagic: he does not see why Bold is there (2026-12-21)
+
+Said about 16:20 UTC, with the game's own rules panel pasted:
+
+> for pelagic, I don't quite understand the motivation behind the
+> design of the Bold mechanic.
+
+The panel's text he pasted: "Bold. A turn that costs the hunter no
+health, while a follower of yours that could strike did not eat, makes
+it bolder: its strikes grow by one more each time, and go Through."
+
+Read as:
+
+- **A complaint about Pelagic's rule, and a class**: a rule whose
+  reason the player cannot see from play reads as arbitrary. Bold was
+  built to stop a wait (5.33: no safe place to wait), fires on three
+  conditions at once, and no card makes, reads or pays it. A rule that
+  only punishes, and that no card touches, is a tax and not a mechanic
+  (5.53, 5.59: a previewed penalty must be a priced choice; a count
+  must be explainable after play).
+- He asked why, not for a change. The answer given him names the
+  reason and what could replace it; a change waits for his word.

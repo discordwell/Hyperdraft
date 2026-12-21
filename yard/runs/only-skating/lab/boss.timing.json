@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:boss",
  "game": "only-skating",
- "at": "2026-12-21T06:57:40.221Z",
- "machine": "here",
- "workers": 4,
- "wallSeconds": 282.873,
+ "at": "2026-12-21T14:12:22.301Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 301.649,
  "chunks": {
   "total": 8,
   "played": 8,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 10.28323491699995,
+ "threadSeconds": 13.789727358000004,
  "perChunk": {
-  "mean": 1.2854043646249937,
-  "q1": 0.9373425207499821,
-  "median": 1.3463386255000005,
-  "q3": 1.5410499479999926,
-  "max": 1.8384963329999882
+  "mean": 1.7237159197500005,
+  "q1": 1.3333807330000054,
+  "median": 1.7199418664999975,
+  "q3": 1.9226088012500078,
+  "max": 2.550745333999992
  }
 }
