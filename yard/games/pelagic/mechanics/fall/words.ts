@@ -409,7 +409,7 @@ function drawLine(t: FallTuning): string {
 export function deckSaid(t: FallTuning): string {
   if (t.draw.form === "pick") return `Each turn you see the top ${numberWord(t.draw.shown)} and take one.`;
   const brings = `Each turn brings ${numberWord(t.draw.perTurn)}`;
-  return t.draw.form === "sure" ? `${brings}, and never leaves you without a source, or without a follower or a trick, while one is still here.` : `${brings}.`;
+  return t.draw.form === "sure" ? `${brings}, and you never start one without a source, or without a follower or a trick, while one is still here.` : `${brings}.`;
 }
 
 /** The rule lines the wiki and the text game print, as the tuning plays them: one rule a line, each a sentence or two. */
@@ -431,7 +431,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     ...(t.draw.form === "even" ? [rule("even", "Each time your deck is shuffled, its sources are spread evenly through it, so they come at a steady pace.")] : []),
     rule("draw", drawLine(t)),
     // 2026-12-21, the owner: "Mana screw (and mana flood) aren't fun in MTG. We can kind of force this by fixing the player's draw".
-    ...(t.draw.form === "sure" ? [rule("sure", "The draw never leaves you without a source, or without a follower or a trick, while your deck has one."), rule("sure-top", "Cards you left on top of your deck still come first.")] : []),
+    ...(t.draw.form === "sure" ? [rule("always-a-source", "You never start a turn without a source, or without a follower or a trick, while your deck still has one."), rule("left-on-top", "Cards you left on top of your deck still come first.")] : []),
     rule("deck", "An empty deck takes back the spent pile, shuffled, and a source on the floor stays on the floor."),
     rule("deck-never-loses", "An empty deck never loses a fight."),
     rule("hand", "Your hand is kept from turn to turn."),

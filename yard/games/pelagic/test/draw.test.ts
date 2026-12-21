@@ -59,10 +59,10 @@ describe("F15's standing arm on the pack (2026-12-21, the owner asked the game t
     const said = (id: string) => fall.rulesAt?.(pack).find((r) => r.id === `fall.${id}`)?.text;
     expect(said("opening")).toBe("A fight opens on six cards, two or three of them sources.");
     expect(said("draw")).toBe("You draw two cards as each later turn starts.");
-    expect(said("sure")).toBe("The draw never leaves you without a source, or without a follower or a trick, while your deck has one.");
+    expect(said("always-a-source")).toBe("You never start a turn without a source, or without a follower or a trick, while your deck still has one.");
     expect(said("dealt-again")).toBeUndefined();
     const terms = termsOf(pack).terms;
-    expect(terms.find((x) => x.id === "the-draw")?.short).toBe("Six cards to open a fight, two or three of them sources, then two each turn that never leave you without a source, or without a follower or a trick, while your deck has one.");
+    expect(terms.find((x) => x.id === "the-draw")?.short).toBe("Two cards each turn, and you never start one without a source, or without a follower or a trick, while your deck still has one.");
     expect(terms.some((x) => x.id === "dealt-again")).toBe(false);
   });
 
@@ -217,6 +217,12 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
       const comes = [...window(after), ...unseen(after)].slice(0, 2);
       expect(comes.map((u) => isSource(g, s, u)).sort()).toEqual([false, true]);
     }
+  });
+
+  it("a single card to draw, with nothing in hand, is the source: the ink's bill takes the other", () => {
+    const s = planted(0, (src, sp) => [...sp, ...src], (es) => void (inkIn(g, es.state).owed = { draw: true, health: 0 }));
+    const after = fixed(s);
+    expect(window(after).map((u) => isSource(g, s, u))).toEqual([true]);
   });
 
   it("cards a look left on top come as she left them, though they leave her without a source", () => {
