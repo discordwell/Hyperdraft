@@ -3,8 +3,11 @@
 // nine rules texts were cut mid-sentence and about 70 names were cut with no
 // ellipsis; at 152 by 212 Leap of Logic's text ran under the spend band and
 // seventeen upgraded names lost their "+". The gallery hook draws every card,
-// plain and upgraded, with the client's own Card at both hand sizes and the
-// inspect panel's 1.6 times, and each name, text and "+" must sit whole on its face.
+// plain and upgraded, and each Paired, with the client's own Card at both hand
+// sizes and the inspect panel's 1.6 times, and each name, text and "+" must sit
+// whole on its face, a Paired card's text clear of its PAIRED tab. Regression (the
+// doubled pool's review, 2026-12-20): the gallery drew no upgraded face, and at
+// 120 by 180 Hothead+ and Ricochet+ were cut, and Paired thirteen more.
 
 import { expect, test } from "@playwright/test";
 import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
@@ -27,11 +30,18 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
     for (const c of document.querySelectorAll<HTMLElement>("[data-gallery-card]")) {
       faces++;
       const size = c.closest<HTMLElement>("[data-gallery]")!.dataset["gallery"];
-      const id = `${size} ${c.dataset["galleryCard"]}`;
+      const paired = c.dataset["galleryPaired"] === "true";
+      const id = `${size} ${c.dataset["galleryCard"]}${paired ? " (Paired)" : ""}`;
       const name = c.querySelector<HTMLElement>("[data-card-name]")!;
       const text = c.querySelector<HTMLElement>(".enc-text")!;
       if (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1) cut.push(`${id}: name`);
       if (text.scrollHeight > text.clientHeight + 1) cut.push(`${id}: text`);
+      const tab = paired ? c.querySelector("[data-paired-tab]")?.getBoundingClientRect() : undefined;
+      if (tab !== undefined) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        if ([...range.getClientRects()].some((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom)) cut.push(`${id}: text under the PAIRED tab`);
+      }
       const plus = c.querySelector<HTMLElement>("[data-plus]");
       if (c.dataset["galleryCard"]!.endsWith("+")) {
         const box = c.getBoundingClientRect();
