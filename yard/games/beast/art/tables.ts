@@ -359,7 +359,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     kind: "SCP-914, a huge clockwork machine with a dial of five settings that refines whatever is put in it",
     look: "A huge clockwork machine with exposed brass gears, pulleys, a black belt, a copper spring and two puffs of steam. Two tall green booth doors with barred portholes stand under signs reading INTAKE and OUTPUT. Between them a copper panel holds a winding key and a great brass knob with a red arrow and five settings, Rough, Coarse, 1:1, Fine and Very Fine",
     idle: `ticking, its gears turning in step as the arrow moves across the dial, ${LEFT}`,
-    contact: `lurching toward screen-left as the arrow snaps to Rough, the gears spin and the intake door flies open, ${LEFT}`,
+    contact: `lurching toward screen-left as the arrow snaps to Rough, the gears spin and the output door flies open, ${LEFT}`,
     caged: "jammed in the cage with its gears stopped, the arrow of its dial stuck on Rough and a little steam rising from its booths, sulking",
     fits: "squeezed into a square cage far too small for it",
   }),
