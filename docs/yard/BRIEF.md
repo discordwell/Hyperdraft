@@ -3776,3 +3776,38 @@ Said about 05:55 UTC.
 
 - **Each act's map places one elite one or two steps before the
   midpoint**, where every path meets, **and two after it.**
+
+### 5.77 Pelagic is hosted; the Beast's loudness reads two ways and its upgrades are weak (2026-12-21)
+
+> okay very nice; go ahead and deploy pelagic I'm excited to play it!
+>
+> also for Beast: Something I noticed is, I guess, inconsistency in
+> loudness. It's like sometimes loudness is a good thing, sometimes it
+> isn't. Sometimes you want to play cards and you don't want to put people
+> in the pen. I guess it's fine that loud cards get louder and soft cards
+> get softer but it does seem somewhat weak to have that be an upgrade.
+> Generally for card upgrades, I like it to be something that affects a
+> multiple. Something like Live Stream that gives +1 hype--yeah, giving +2
+> hype would be a bit powerful You're already giving three card upgrades
+> but at the same time, an upgrade where the card has a primary effect and
+> a secondary one, like it deals some damage, and then the upgrade just
+> bumps that a bit isn't very exciting
+
+Said about 06:10 UTC, after playing Pelagic's first-stop build on the
+Mac.
+
+- **Pelagic goes on the site**: his yes to its first hosting.
+- **Loudness in the Beast reads two ways.** Sometimes loud is good and
+  sometimes it is not, and sometimes he wants to play cards without
+  putting a thing in the pen. The player should be able to tell which,
+  before playing the card.
+- **"Louder" or "softer" is a weak upgrade.** Loud cards growing louder
+  and soft ones softer is fine as a rule; as the whole of an upgrade it
+  is not worth taking.
+- **An upgrade should change something that multiplies**: what the
+  card's effect is counted by, not a small bump to a side number.
+  Live Stream's +1 Hype is his example of the kind (+2 would be strong).
+  A card with a main effect and a second one, whose upgrade only nudges
+  one of them, is not exciting.
+- **For every game**: an upgrade is judged by whether a player wants
+  it, not by whether a number went up.
