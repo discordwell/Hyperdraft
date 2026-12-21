@@ -142,13 +142,15 @@ export function spread(es: EncSim, order: readonly CardUid[]): CardUid[] {
 
 /**
  * `even`: once each shuffle, the cards still unseen (under any a look kept on top) are spread (`spread`). At a turn's
- * start an empty deck takes back the spent pile here, so the turn's draw is spread too. Emits the order as a shuffle of
- * the deck, which the screen and the samples read as any shuffle.
+ * start whose draw comes (the ink's bill takes none), an empty deck takes back the spent pile here, a moment before the
+ * draw would, so the turn's draw is spread too. Emits the order as a shuffle of the deck, which the screen and the
+ * samples read as any shuffle.
  */
 export function spreadNow(es: EncSim, s: FallState): void {
   if (fallTuning(es.game).draw.form !== "even") return;
   const piles = es.enc.piles;
-  if (piles.window.length === 0 && piles.unseen.length === 0 && piles.discard.length > 0) shuffleDiscardIntoDraw(es);
+  const draws = es.enc.turn > 0 && inkOf(es)?.owed?.draw !== true;
+  if (draws && piles.window.length === 0 && piles.unseen.length === 0 && piles.discard.length > 0) shuffleDiscardIntoDraw(es);
   if (s.spreadAt === es.enc.shuffles) return;
   s.spreadAt = es.enc.shuffles;
   const order = spread(es, piles.unseen);
