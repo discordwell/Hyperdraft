@@ -10,6 +10,7 @@ import { broadbill, glim } from './hunters.ts'
 import { eye, outlineHull } from './sculpt.ts'
 import { rig, type Rig, type Pose } from './poses.ts'
 import { p, outline, sequence, type Act } from './palette.ts'
+import { pooled, poolKeys, type Pooled } from './pool/index.ts'
 
 function gulper({ body: j, moves, material }: Rig) {
   material.uniforms['water']!.value.set('#41394c').convertLinearToSRGB()
@@ -151,7 +152,7 @@ export function hairyCrab({ body: j, moves }: Rig) {
   }
 }
 
-export const animals = [
+const first = [
   'maren', 'bosun', 'whisk', 'hollis', 'agnes', 'carmine', 'pack_squid', 'gulper', 'isopod',
   'broadbill', 'glim', 'hairy_crab', 'blue_shark', 'jelly', 'thread', 'siphonophore', 'lancetfish', 'rockfish',
   'firefly_squid', 'lanternfish', 'sea_cucumber', 'brittle_star', 'feather_star', 'scale_worm', 'vent_shrimp',
@@ -161,7 +162,9 @@ export const animals = [
   'kit_pigs', 'kit_freed', 'kit_sparks', 'kit_deserter', 'kit_deserter_late',
   'tube_worms', 'scaly_snail', 'limpet'
 ] as const
-export type Animal = typeof animals[number] | 'whale'
+export type Animal = typeof first[number] | Pooled | 'whale'
+/** Every animal with a figure of its own; one of the pool's takes the place of an older one of the same name. */
+export const animals: readonly Animal[] = [...first, ...poolKeys.filter(k => !(first as readonly string[]).includes(k))]
 export const foes: Animal[] = [
   'carmine', 'pack_squid', 'gulper', 'isopod', 'broadbill', 'glim', 'hairy_crab', 'blue_shark',
   'jelly', 'thread', 'siphonophore', 'lancetfish', 'biggest', 'bigfin', 'fangtooth',
@@ -178,9 +181,11 @@ const home: Partial<Record<Animal, Act>> = {
   scaly_snail: 'bottom', limpet: 'bottom', vent_shrimp: 'bottom', tube_worms: 'bottom', scale_worm: 'bottom',
 }
 
-export const homeOf = (id: Animal) => home[id] ?? 'blue'
+export const homeOf = (id: Animal) => pooled[id]?.home ?? home[id] ?? 'blue'
 
 export function model(r: Rig, id: Animal, act: Act, reach = false, torn = act !== 'blue', fighting = false) {
+  const made = pooled[id]
+  if (made) return made.make(r)
   switch (id) {
     case 'lanternfish': lantern(r.body); break
     case 'bigfin': bigfin(r); break
