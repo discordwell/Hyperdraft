@@ -156,7 +156,7 @@ const symbol = (id: string, what: string, more: readonly string[] = []): GameTer
     short: `One of the five symbols: ${what}. Spend a card that shows it to put it on a step that asks for it.`,
     page: [
       "The five symbols are boot, lens, lips, key and book.",
-      "A card shows its symbols down its side.",
+      "A card shows its symbols along its foot.",
       `When you spend the card, each of them goes onto an open step that takes it.`,
       "Playing the card doesn't use its symbols, unless the card has Both.",
       ...more,
@@ -208,6 +208,7 @@ export const terms: GameTerms = {
         "Yours drops by 1 at the end of your turn. An enemy's drops by 1 after the enemies and the Scene have acted.",
         "When you put Exposed on an enemy that had none, it skips its first drop. So 1 Exposed lasts through your next turn.",
         "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so Exposed doesn't change it.",
+        "The number an enemy shows over its head already counts your Exposed.",
       ],
     }),
     row({
@@ -228,7 +229,7 @@ export const terms: GameTerms = {
         "You bleed as your turn starts, before you draw.",
         "Putting Bleeding on something that is already bleeding adds to it.",
         "It is not an attack, so Grit, Exposed and Shaken don't change it.",
-        "It ends when the case does.",
+        "It drops by 1 each time it takes HP. What is left is gone when the case ends.",
       ],
     }),
 
@@ -391,7 +392,7 @@ export const terms: GameTerms = {
     row({
       id: "discard",
       short: "Move a card from your hand to your discard pile. Your whole hand goes there when your turn ends.",
-      page: ["A discarded card is not played and not spent, so it does nothing.", "Pocket cards, and cards an effect keeps, stay in your hand.", "Discarded cards come back when your draw pile runs out and is shuffled again."],
+      page: ["A discarded card is not played and not spent, so it does nothing.", "To use a card's symbols, spend it: drag it into a slot before you end your turn.", "Pocket cards, and cards an effect keeps, stay in your hand.", "Discarded cards come back when your draw pile runs out and is shuffled again."],
     }),
     row({
       id: "discard-pile",
@@ -437,7 +438,7 @@ export const terms: GameTerms = {
     row({
       id: "junk",
       short: "A card you can't play or spend, with no symbols. It takes up a place in your hand.",
-      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "The shop can take some Junk out of your deck, but not the Hangover."],
+      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "A Bruise leaves when the case ends.", "A Chalked Palm leaves when the act's boss case closes. The shop can take it out sooner.", "A Hangover never leaves."],
     }),
 
     // ---- the turn ---------------------------------------------------------------------------------------------------------
@@ -491,7 +492,7 @@ export const terms: GameTerms = {
     }),
     row({
       id: "spend",
-      forms: ["spend", "spends", "spending", "[Ss]pent(?!:)"],
+      forms: ["spend", "spends", "spending", "[Ss]pent(?!:)", "pitch(?:es|ed|ing)?"],
       short: "Put a card in a slot instead of playing it. When you end your turn, its symbols go on the case.",
       page: [
         "Drag a card you won't play into one of the slots. It costs no energy.",
@@ -537,7 +538,8 @@ export const terms: GameTerms = {
       id: "step",
       short: "One part of the case. It asks for symbols, or for somebody to be beaten.",
       page: [
-        "A step shows which symbols it takes and how many it still needs.",
+        "Each circle on a step is one symbol. An empty one still needs its symbol.",
+        "A slash between two symbols means the step takes either one.",
         "What you have put on a step stays there until the case ends.",
         "Only the steps that are open now take symbols. The ones after them open when those are done.",
         "Some steps can be filled either of two ways: with symbols, or by beating somebody.",
@@ -555,7 +557,7 @@ export const terms: GameTerms = {
       id: "defeat",
       name: "Defeat",
       short: "A step that fills when you beat the enemy it names.",
-      page: ["It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do."],
+      page: ["Its sign is a red burst with their face in it.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do."],
     }),
     row({
       id: "held",
@@ -593,9 +595,17 @@ export const terms: GameTerms = {
       short: "Beat everyone in an ordinary case and it closes, steps filled or not. The pay is the same.",
       page: [
         "Everyone means the waves too: when the room is empty, the next wave comes in at once.",
-        "In an elite or a boss case the last wave keeps coming back, so you close those by filling the steps.",
+        "An elite or a boss case stays open until its steps are filled. Clear the room there and, most often, its last wave comes back.",
         `Each time it comes back with no step filled in between, it is stronger: ${lastWave.grit} more Grit and half as much HP again.`,
       ],
+    }),
+    row({
+      id: "odd-rule",
+      name: "Odd rule",
+      kind: "term",
+      forms: ["odd rules?"],
+      short: "A rule that only this fight has. It is written over your hand on the first turn, and by END TURN after that.",
+      page: ["It holds until the case ends.", "Hover over the short line by END TURN, or hold it, to read it in full.", "Most cases have none."],
     }),
     row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", `You heal ${eco.healAfterCase.regular} HP, take the gold, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
@@ -608,7 +618,22 @@ export const terms: GameTerms = {
         "The number is what will really land if you end your turn now. It already counts Grit, Exposed and Shaken, but not your Block.",
         "2×8 means two hits of 8.",
         "A dashed mark with 0 means it won't happen as things stand.",
+        "Some enemies show what stops the move beside it.",
         "Click an enemy to see the moves it makes, in order.",
+      ],
+    }),
+    row({
+      id: "stop-move",
+      name: "What stops a move",
+      kind: "term",
+      forms: ["stops? (?:this|that|his|her|its|the) move"],
+      short: "Some enemies show, beside their move, what stops it: a card with a symbol, or gold. Give it and they do nothing this turn.",
+      page: [
+        "Drag a card with that symbol into the dashed slot, or pick the card and press the slot.",
+        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for Hunch or the Floor.",
+        "If the slot shows a coin, press it to pay that much gold.",
+        "A wild counts as the symbol.",
+        "It stops one move. The next turn they go on with the move after.",
       ],
     }),
     row({
@@ -639,15 +664,15 @@ export const terms: GameTerms = {
       name: "HP you'll lose",
       forms: ["incoming"],
       short: "The number by your heart: the HP you will lose if you end your turn now, after your Block.",
-      page: ["It adds up every hit the enemies and the Scene show.", "It counts your Block as each hit lands.", "It changes as you play, so play a card and look at it again."],
+      page: ["It adds up every hit the enemies and the Scene show, and what the cards left in your hand will do to you.", "It counts your Block as each hit lands.", "It changes as you play, so play a card and look at it again."],
     }),
     row({ id: "hesitate", forms: ["hesitates?"], short: "An enemy that hesitates does nothing on its turn.", page: ["Some cards make an enemy hesitate instead of doing what it showed.", "Only that one move is lost. The next turn it goes on with the move after."] }),
     row({
       id: "rival",
       name: "Red track",
       forms: ["red tracks?", "rivals?", "rival's"],
-      short: "A row of boxes beside the case that enemies fill. When it is full, what it says happens.",
-      page: ["Only the enemies it names fill it, and only when they show Advance.", "Beat them, or make them hesitate, and it stops.", "What happens when it is full happens once. The case goes on.", "In some cases water going down takes boxes off again."],
+      short: "A row of boxes beside the case that enemies fill. When it is full, something happens once.",
+      page: ["Only the enemies it names fill it, and only when they show Advance.", "Beat them, or make them hesitate, and it stops.", "Hover over it, or hold it, to see what happens when it is full.", "Most cases go on after that. If it says the fight ends, the case closes and pays nothing.", "In some cases water going down takes boxes off again."],
     }),
     row({ id: "advance", short: "An enemy's move that fills boxes of the red track.", page: ["The number is how many boxes it fills.", "Beat the enemy before its turn and it fills none."] }),
     row({ id: "trait", short: "Something an enemy is, shown where its statuses are.", page: ["It has no number and never changes.", "It does nothing by itself. A move that spares those who have it says so."] }),
@@ -664,7 +689,7 @@ export const terms: GameTerms = {
         `The map holds ${eco.leadCap}. When another comes, the one with the least time left is gone.`,
         "The symbol on it is the one its steps ask for most.",
         "Each lead can be followed once. Following it takes the day.",
-        "After its last day it goes cold.",
+        "A lead you don't follow goes cold after its last day: it is gone, it comes back harder, or it changes a later case. Its card shows which.",
       ],
     }),
     row({
@@ -735,9 +760,9 @@ export const terms: GameTerms = {
     row({
       id: "elite",
       short: "A harder case, ringed in red on the map. It pays more, and a relic.",
-      page: [`It pays ${pays("elite")} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "Its last wave keeps coming back, so you have to fill the steps.", "Each act has 2 elite leads. On Hard it has 3, and you must follow the first."],
+      page: [`It pays ${pays("elite")} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "One of its steps is to beat the elite, and the others take symbols. You need them all.", "Clear the room before that and, most often, its last wave comes back.", "In Act 1 the elite has more HP each day until day 9. The lead's card shows what it has today and tomorrow.", "Each act has 2 elite leads. On Hard it has 3, and you must follow the first."],
     }),
-    row({ id: "boss", short: `The case on day ${eco.daysPerAct}. It ends the act.`, page: [`The bosses of Acts 1 and 2 pay ${pays("boss")} gold, a choice of 3 relics and a choice of 3 rare cards.`, "Its last wave keeps coming back, so you have to fill the steps.", "Closing the last act's boss case wins the run."] }),
+    row({ id: "boss", short: `The case on day ${eco.daysPerAct}. It ends the act.`, page: [`The bosses of Acts 1 and 2 pay ${pays("boss")} gold, a choice of 3 relics and a choice of 3 rare cards.`, "One of its steps is to beat the boss, and the others take symbols. You need them all.", "Clear the room before that and, most often, its last wave comes back.", "Closing the last act's boss case wins the run."] }),
     row({ id: "cold-open", short: "The case on day 1 of an act. It is chosen for you.", page: ["It pays like any ordinary case.", "In Act 1 it is one of three."] }),
     row({ id: "follow-up", short: "A lead you get by closing another case.", page: [`It joins the map even when there are ${eco.leadCap} leads there already.`, "It stays open its full time from the day it comes."] }),
     row({ id: "hot-tip", short: "Brings an elite lead tomorrow, for one day only.", page: ["Follow it that day or it is gone for the rest of the act.", `If the act has no elite left to come, it pays ${pays("normal")} gold instead.`] }),
@@ -766,7 +791,7 @@ export const terms: GameTerms = {
       ],
       rules: [],
     }),
-    row({ id: "gold", short: `Money for the shop. You start with ${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, an elite ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself."] }),
+    row({ id: "gold", short: `Money for the shop. You start with ${eco.startGold}.`, page: [`An ordinary case pays ${pays("normal")}, an elite ${pays("elite")} and a boss ${pays("boss")}.`, "Beating an enemy pays nothing by itself.", "It buys cards, relics and a card removal at the shop."] }),
     row({ id: "rare-pity", name: "Rare cards", forms: ["rare pity"], short: "Every common card you are offered makes a rare one a little more likely next time.", page: [`Each adds ${eco.rarePity.perCommon / 100}% to the chance.`, "When a rare is offered it starts again.", "The shop's cards don't count."] }),
     row({
       id: "hard",
@@ -792,7 +817,7 @@ export const terms: GameTerms = {
     "t:drunk": ["alcohol", "sober", "intoxicated", "too drunk", "drinking"],
     "t:drink": ["booze", "whiskey", "liquor", "refuse a drink"],
     "t:miss": ["missing", "no damage", "whiff", "why did my attack do nothing"],
-    "t:dead-symbols": ["dead cards", "symbols gone", "symbols missing", "blank card", "no symbols"],
+    "t:dead-symbols": ["dead symbols", "dead cards", "symbols gone", "symbols missing", "blank card", "no symbols"],
     "t:block": ["shield", "armor", "armour", "defend", "defense", "defence", "protect"],
     "t:exhaust": ["one use", "used up", "removed from the fight"],
     "t:both": ["play and spend", "play and spend the same card"],
@@ -820,17 +845,17 @@ export const terms: GameTerms = {
     "t:held": ["wait for the next step", "leftover symbols", "extra symbols", "wasted symbols"],
     "t:optional-step": ["side objective", "bonus step", "side goal"],
     "t:passed": ["kill everyone", "kill all", "clear the room", "kill all enemies"],
-    "t:intent": ["enemy attack", "what will it do", "next move", "icon over their head", "telegraph"],
+    "t:intent": ["red box", "number over his head", "hit me for more", "hit harder", "enemy attack", "what will it do", "next move", "icon over their head", "telegraph"],
     "t:scene": ["room", "fire", "water", "background", "environment"],
     "t:arrives": ["reinforcements", "spawn", "new enemies", "summon"],
     "t:wave": ["reinforcements", "more enemies"],
     "t:incoming": ["damage taken", "heart number", "how much will I lose"],
-    "t:rival": ["meter", "red boxes", "red bar", "timer", "countdown"],
+    "t:rival": ["rival", "the rival", "rival's meter", "meter", "red boxes", "red bar", "timer", "countdown"],
     "t:lead": ["map", "choose a case", "mission board"],
     "t:goes-cold": ["expire", "expires", "deadline", "disappear", "last day"],
     "t:sours": ["came back harder"],
     "t:off-duty": ["break", "camp", "campfire", "rest site"],
-    "t:fence": ["store", "buy", "sell", "merchant", "pawnshop", "prices"],
+    "t:fence": ["the Fence", "fence", "store", "buy", "sell", "merchant", "pawnshop", "prices"],
     "t:removal": ["delete a card", "get rid of a card", "thin my deck", "remove a card from my deck", "remove cards"],
     "t:relic": ["artifact", "trophy", "item", "passive"],
     "t:card-reward": ["skip a card", "new card", "reward", "rewards"],
@@ -838,6 +863,10 @@ export const terms: GameTerms = {
     "t:boss": ["final fight", "end of the act"],
     "t:hard": ["difficulty", "ascension", "harder", "hard mode"],
     "t:gold": ["money", "cash", "dollars"],
+    "t:flee": ["run away", "ran away", "escaped", "got away"],
+    "t:profile": ["save", "saved", "continue", "quit", "come back later"],
+    "t:stop-move": ["dashed slot", "symbol beside an enemy", "coin beside an enemy", "pay an enemy", "bribe"],
+    "t:odd-rule": ["special rule", "words over my hand", "line by end turn"],
     "t:flag": ["notes", "what I learned", "consequence"],
   },
 };

@@ -26,6 +26,11 @@ const TITLES: Readonly<Record<number, string>> = {
 
 /** The rules that lean on another by its number inside a sentence, and what each means by it. */
 const POINTERS: Readonly<Record<number, readonly [string, string]>> = {
+  26: ["Both cards included", "cards you played with Both included"],
+  29: ["Both cards included", "cards you played with Both included"],
+  61: ["its printed result happens once; it may summon enemies, Rewrite steps and set flags", "what it says happens once: an enemy comes in, a step asks for more, a later case changes, or the fight ends and pays nothing"],
+  76: ["at the end of their owner's side's turn: yours at the end of your turn, enemies' after the Scene acts", "at the end of their owner's turn: yours as your turn ends, an enemy's after the Scene acts"],
+  86: ["then arrange them and your window's cards as your new window, in any order", "then put them and the cards you had already seen on top, in any order"],
   126: ["at rule 123's odds after a normal case", "at the odds of a normal case's reward"],
   144: ["never becomes Paired by rule 91", "never becomes Paired"],
   147: ["its own hint symbol by rule 113", "its own hint symbol"],

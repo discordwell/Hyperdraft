@@ -21,9 +21,12 @@ describe("Harrow's terms", () => {
     expect(Object.values(noir.statuses ?? []).map((s) => s.id).filter((id) => compiled.byId.get(id)?.kind !== "status")).toEqual([]);
   });
 
-  it("answer questions and everyday words only on pages that are there", () => {
-    const pages = [...Object.keys(terms.questions ?? {}), ...Object.keys(terms.asks ?? {})];
-    expect(pages.filter((p) => !compiled.byId.has(p.replace(/^t:/, "")))).toEqual([]);
+  it("answer questions and everyday words only on pages that are there", async () => {
+    expect(Object.keys(terms.asks ?? {}).filter((p) => !compiled.byId.has(p.replace(/^t:/, "")))).toEqual([]);
+    // A question may stand on a card's page or a foe's too, one of a later act's included.
+    const file = (await askFor(readManifest("four-dollars")))!;
+    const ids = new Set([...file.pages, ...(file.later ?? [])].map((p) => p.id));
+    expect(Object.keys(terms.questions ?? {}).filter((p) => !ids.has(p))).toEqual([]);
     const words = Object.values(terms.asks ?? {}).flat();
     expect(words.filter((w, i) => words.indexOf(w) !== i && !["reinforcements", "rest site"].includes(w)), "a word brought to two pages").toEqual([]);
   });
