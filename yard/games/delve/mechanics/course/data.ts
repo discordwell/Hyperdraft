@@ -9,7 +9,7 @@ import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../..
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
-import { edgesApart } from "./deals.ts";
+import { edgesApart, onceRule, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -215,17 +215,21 @@ const HIT_WORDS: ReadonlySet<string> = new Set<HitFlag>(["batter", "reach", "str
 
 const mechOf = (def: { readonly mech?: Readonly<Record<string, Json>> } | undefined): Json | undefined => def?.mech?.[COURSE];
 
-/** Parsed card data by card id, worked out once a content's cards. */
+/** Parsed card data by card id, worked out once a content's cards; under Pass It Down a card's words reach the other way about, so its data is kept apart. */
 const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+const passedCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 
-/** A card's course data, or null for one the course does not lay (junk, or data that does not parse). */
+/** A card's course data as this game plays it, or null for one the course does not lay (junk, or data that does not parse). */
 export function cardData(game: Game, card: CardId | string): CourseCardData | null {
-  let m = cardCache.get(game.content.cards);
-  if (m === undefined) cardCache.set(game.content.cards, (m = new Map()));
+  const passed = passesDown(game);
+  const cache = passed ? passedCache : cardCache;
+  let m = cache.get(game.content.cards);
+  if (m === undefined) cache.set(game.content.cards, (m = new Map()));
   let d = m.get(card);
   if (d === undefined) {
     const def = game.content.cards[card as CardId];
     d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
+    if (passed && d !== null) d = passedDown(d);
     m.set(card, d);
   }
   return d;
@@ -266,7 +270,7 @@ export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.ti
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...onceRule(game) };
 }
 
 /** The course's state in the fight on screen. */

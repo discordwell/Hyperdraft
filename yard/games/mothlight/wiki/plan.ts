@@ -71,11 +71,15 @@ function says(change: Change): string {
       return omenSays(change.omen);
   }
 }
-const waits = (act: ActNo): Hidden => ({
-  title: `What waits there in Act ${act}`,
-  lines: [],
-  named: choices.filter((c) => c.act === act).map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
-});
+const waits = (act: ActNo): Hidden => {
+  // The chart lays the act's choices in an order of its own, each as likely to come first.
+  const all = choices.filter((c) => c.act === act);
+  return {
+    title: `What waits there in Act ${act}, 1 in ${all.length} each`,
+    lines: [],
+    named: all.map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
+  };
+};
 
 // ---- the keepers ---------------------------------------------------------------------------------------------------
 

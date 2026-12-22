@@ -410,7 +410,8 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
  * much more. T7 r6 (first-timer 10): the tip said "If you ride on", and ending a turn with an empty line closed in too, as the
  * rules list says ("Every turn you end without landing").
  */
-export const closingWords = (n: number): string => `Every turn you end without landing, they close in and hit you for ${n} more. It doubles each time, and a landing sets it back.`;
+export const closingWords = ({ next, anyway }: Pick<LineView["closing"], "next" | "anyway">): string =>
+  anyway ? `They've had enough of you. Every turn, landed or not, they close in and hit you for ${next} more. It doubles each time.` : `Every turn you end without landing, they close in and hit you for ${next} more. It doubles each time, and a landing sets it back.`;
 
 /**
  * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
@@ -502,7 +503,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
           ))}
         </span>
         <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />
-        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing.next)} />
+        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing)} />
         {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>

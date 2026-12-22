@@ -64,6 +64,23 @@ describe("a stop the map hides", () => {
   });
 });
 
+it("asks the game for the page of each kind of fight by the stop that pays it, so one of them may pay none", () => {
+  const asked = new Set<string>();
+  const plan = corePlan(source, {
+    page: (_draws, _tier, _act, stop) => {
+      asked.add(stop);
+      return stop === "ambush" ? { draws: [] } : {};
+    },
+  });
+  const fights = Object.entries(game.content.map!.kinds).filter(([, k]) => k.does.does === "fight").map(([id]) => id);
+  expect([...asked].sort()).toEqual([...fights, "boss"].sort());
+  const pages = (stop: string): number => {
+    const s = plan.stops.find((x) => x.id === stop)!;
+    return [...(s.offers ?? []), ...(s.hidden ?? []).flatMap((h) => h.offers ?? [])].filter((o) => o.how === "choose" && o.draws.some((d) => d.pool === "cards")).length;
+  };
+  expect([pages("fight") > 0, pages("hard") > 0, pages("hidden")]).toEqual([true, true, 0]);
+});
+
 it("names every boss an act may end with, each as likely", () => {
   // Regression (2026-12-22): one boss of the two in Acts 2 and 3 was named, as standing there every time.
   const plan = corePlan(source, own);
