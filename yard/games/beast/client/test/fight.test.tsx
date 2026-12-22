@@ -28,6 +28,7 @@ import { ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -1068,6 +1069,8 @@ describe("a card's face on the cage", () => {
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
     expect(deadLine({ type: "skill", why: REFUSED.lockEmpty() }).line).toBe(REFUSED.lockEmpty());
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
+    // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
+    expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
     expect(deadLine({ type: "junk", why: null }).never).toBe(true);
   });
 });
