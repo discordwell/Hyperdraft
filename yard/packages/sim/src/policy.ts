@@ -1919,8 +1919,10 @@ function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPol
   if (thing.gives === "gold") return { price: -thing.n / 100 };
   if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
   const x: Features = {};
-  const each = obs.run.deck.flatMap((c) => {
-    const f = workFeatures(game, obs, thing.does, c, rates, shares);
+  // Only a card that may go is one to be rid of: priced on a Junk that never leaves, passing was worth more than any card.
+  const may = thing.does === "remove" ? removableAt(game, obs.run.deck) : null;
+  const each = obs.run.deck.flatMap((c, i) => {
+    const f = may?.[i] === false ? null : workFeatures(game, obs, thing.does, c, rates, shares);
     return f === null ? [] : [{ f, v: dot(p.weights, f) }];
   });
   for (const { f, v } of each.sort((a, b) => b.v - a.v).slice(0, thing.n)) if (v > 0) scaled(f, 1, x);
