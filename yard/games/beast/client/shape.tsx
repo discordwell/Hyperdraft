@@ -70,6 +70,8 @@ export type EndOffer = {
   /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
   readonly caught: readonly number[];
   readonly out: readonly number[];
+  /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (the Thing in the Wall). By uid. */
+  readonly walksIn: readonly number[];
   /** The door clears the room: the fight is won at the press. */
   readonly clears: boolean;
   /**

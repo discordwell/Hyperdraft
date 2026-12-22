@@ -93,7 +93,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const outs = mech.flatMap((e) => outIn(e) ?? []);
   const does = said(mech, CAGE, "burst").length > 0 ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : "none";
   // Who is in the cage as the door is judged: what walks in by itself then too (mechanics/cage/foes).
-  const inside = cage.door.then?.inside ?? cageStateOf(state)?.inCage ?? [];
+  const now = cageStateOf(state)?.inCage ?? [];
+  const inside = cage.door.then?.inside ?? now;
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
@@ -111,6 +112,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     takes,
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
+    walksIn: inside.filter((uid) => !now.includes(uid)),
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },
