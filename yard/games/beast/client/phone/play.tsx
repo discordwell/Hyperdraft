@@ -38,7 +38,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextCard, freeNow, signMarks } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, freeNow, signMarks } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
@@ -308,7 +308,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && <PhoneEnds ends={ends} room={b.cage?.oneHand} {...(b.cage?.next === undefined ? {} : { next: b.cage.next })} risks={(b.cage?.push ?? 0) > 0} free={freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} l={l} held={aim !== null} />
+        b.shownTurn !== null && <PhoneEnds ends={ends} room={b.cage?.oneHand} free={freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} l={l} held={aim !== null} />
       )}
       {picked !== null && b.choice === null && <ReadBand bits={b} card={picked} open={() => setSheet(picked.uid)} close={drop} play={aim === picked.uid ? b.freeAim : null} />}
       {sheetCard !== null && <PhoneSheet room={{ x: 0, y: 0, w: l.size.w, h: l.size.h }} card={sheetCard} uid={sheetCard.uid} o={o} close={() => setSheet(null)} />}
@@ -728,7 +728,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   };
   useEffect(() => stop, []);
   const loud = loudNow(props.o, h);
-  const dead = props.chosen === null && !props.can ? deadLine(h, gameAt(props.o)) : null;
+  const dead = props.chosen === null && !props.can ? deadLine(h) : null;
   const picture = useCardPicture(h.card as string);
   const paper = props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))";
   // On a picture the words and the marks stand on strips of the tab's own paper, where they stand without one.
@@ -847,7 +847,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
   const b = props.bits;
   const room = b.l.phone.band;
   const face = faceOf(props.card, props.card.uid, b.o);
-  const dead = props.card.playable && playsOf(b.m.legal, props.card.uid).length > 0 ? null : deadLine(props.card, gameAt(b.o));
+  const dead = props.card.playable && playsOf(b.m.legal, props.card.uid).length > 0 ? null : deadLine(props.card);
   // A card that can't be played keeps the play's place for WHY?, which opens the wiki on the engine's own reason.
   const r = phoneReadBand(room, props.play !== null || dead !== null);
   const now = dead === null && props.play !== null ? playNow(b.cage, b.pick, b.preview) : null;
@@ -877,7 +877,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
         </ActionButton>
       )}
       {props.play === null && dead !== null && r.play !== null && (
-        <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(whyReason(props.card, gameAt(b.o)), `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
+        <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(whyReason(props.card), `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
           WHY?
         </button>
       )}
@@ -895,7 +895,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
  * plain words), what it does under them; while the pack offers it, HOLD DOOR stacked over it. Each is one control the
  * whole of its room, so a finger finds it; the words of each mark are in its own hold.
  */
-function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly room: CageTurn["cage"]["oneHand"]; readonly next?: CageTurn["cage"]["next"]; readonly risks: boolean; readonly free: number; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
+function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly room: CageTurn["cage"]["oneHand"]; readonly free: number; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
   const press = props.ends.find((x) => x.payload === "press") ?? null;
   const hold = props.ends.find((x) => x.payload === "hold") ?? null;
   const gate = useEndGate();
@@ -904,13 +904,13 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly room: Cage
   const whole = props.l.ends;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
-      {hold !== null && <EndButton o={hold} room={undefined} risks={false} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
-      {press !== null && <EndButton o={press} room={props.room} {...(props.next === undefined ? {} : { next: props.next })} risks={props.risks} free={props.free} r={hold === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
+      {hold !== null && <EndButton o={hold} room={undefined} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
+      {press !== null && <EndButton o={press} room={props.room} free={props.free} r={hold === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
     </div>
   );
 }
 
-function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room: CageTurn["cage"]["oneHand"]; readonly next?: CageTurn["cage"]["next"]; readonly risks: boolean; readonly free: number; readonly r: Rect }) {
+function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room: CageTurn["cage"]["oneHand"]; readonly free: number; readonly r: Rect }) {
   const o = props.o;
   const isPress = o.payload === "press";
   const tip = useTip({ title: o.name, line: `${endLine(o)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun)}`.trim() });
@@ -922,7 +922,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room:
     <ActionButton actionKey={o.key} moveOn={isPress ? "end-turn" : "hold-door"} control={isPress ? CONTROL.endTurn : CONTROL.holdDoor} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
       {isPress ? <DiscFace size={disc} mark="next" /> : <Glyph name="hold" size={Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
-        {props.next === undefined ? <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} /> : <NextCard next={props.next} risks={props.risks} inControl={tall ? "wide" : "narrow"} />}
+        <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} />
         <span className="display" style={{ fontSize: isPress ? 15 : 13, lineHeight: 1, whiteSpace: "nowrap" }}>
           {isPress ? END_TURN_WORDS : HOLD_WORDS}
         </span>
