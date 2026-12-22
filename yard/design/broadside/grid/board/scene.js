@@ -235,7 +235,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       if (!live()) return
       const p = on.get(a.id), big = p?.kind === 'her'
       say('act', a)
-      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q) return; if (d.t === 'hit' && q.kind === 'her') { const n = d.dmg / (q.whole || 1) * 12, at = ship.struck(q, flat(d.cell), { harm: d.dmg > 0, part: d.dmg / (q.whole || 1), over: !!d.who, held: !!d.card && !n }); if (!d.who) { hurt.take(q, at, { n, held: !!d.card, lost: d.lost }); jolt(Math.min(1.2, 0.18 * n)) } }
+      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q) return; if (d.t === 'hit' && q.kind === 'her') { const n = d.dmg / (q.whole || 1) * 12, at = ship.struck(q, d.met ?? flat(d.cell), { harm: d.dmg > 0, part: d.dmg / (q.whole || 1), over: !!d.who, held: !!d.card && !n }); if (!d.who) { hurt.take(q, at, { n, held: !!d.card, lost: d.lost }); jolt(Math.min(1.2, 0.18 * n)) } }
         const from = p && p !== q ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z]
         if (d.t === 'gone') { blows.cut(d.id); if (big && a.lines?.length > 1 && !q.under) ship.room?.(q.at0.x, q.at0.z); if (q.under) q.force = true; else go(q, ...(d.why === 'spent' ? ['spent', {}] : [q.boat ? 'taken' : 'sink', { from, warm: big || p?.side === 'you', much: big && a.lines ? Math.min(1, (a.lines.length - 1) / 4) : 0 }]), q.boat ? -1 : null); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
         else if (!q.act && !q.rides && !['her', 'hulk'].includes(q.kind) && a.do !== 'move') go(q, 'hit', { from }) }) }
@@ -263,7 +263,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         for (const q of a.sides ?? []) void wait(q.f * span).then(() => live() && say('side', q))
         does(span); await wait(span + rest)
       } else if (a.do === 'shot' && a.falls && blows.has(a.falls)) { // told turns ago, and now it is there
-        const hits = a.does.filter((d) => d.to === 'me' && d.cell), { lead, rest } = blows.strike(a.falls, { on: hits.length > 0, at: flat(a.at), she: on.get('me') }); for (const d of a.does) d.f = d.cell ? blows.over(a.falls, ...flat(d.cell)) : 0
+        const hits = a.does.filter((d) => d.to === 'me' && d.cell), { lead, rest, met } = blows.strike(a.falls, { on: hits.length > 0, at: flat(a.at), she: on.get('me') }); for (const d of a.does) d.f = d.cell ? blows.over(a.falls, ...flat(d.cell)) : 0; for (const d of hits) d.met = met
         await wait(lead); if (!live()) return; does(rest); await wait(rest)
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]), hits = a.does.filter((d) => d.t === 'hit' && d.cell), more = list[list.indexOf(a) + 1]?.do === 'shot'

@@ -1,6 +1,6 @@
 // hurt.js: a hit on her, for both ships alike. The ship herself says what it cost her (`struck` in ../organ/her.js and ../her/her.js: where, and which of her lights go out when); what one sees of it over her is here.
 //   It comes in where it was told, and from there her lights burst one after another, STEP apart: six are three times as long and as far as two.
-//   What a gun or a Tug takes breaks on it: the sparks go back the way they came, warm, and no light goes out.
+//   What a gun or a Tug takes breaks on it: it glances off over the ice, the sparks go back the way it came, warm, and no light goes out.
 // All of it is a function of the seconds since it struck and of a seed.
 import * as T from 'three'
 import { clamp, COLD, POOL, rnd, smooth, WARM } from './hulls.js'
@@ -56,6 +56,11 @@ function lands(e, t, w, d, light, at) {
 function held(e, t, w, d, { light, mark }) {
   const f = Math.max(0, 1 - t / 0.30), on = smooth(0, 0.08, t) * (1 - smooth(0.7, 1.9, t)), o = w.clone().add(V(d[0] * 10, 0, d[1] * 10))
   light.glow(o, 26 * k, '#ffffff', 1.4 * f * f); light.glow(o, 60 * k, WARM.lamp, 0.8 * on, { core: 0 }); mark(o.x + d[0] * 46, o.z + d[1] * 46, 84, 62, Math.atan2(d[1], d[0]), POOL, 0, 0, WARM.ice, 0.9 * on)
-  if (!still) { sparks(light, o, d, 0.85, 34, 170, t, e.seed, WARM.lamp, 1.4); sparks(light, o, d, 0.7, 10, 120, t, e.seed + 9, COLD.lamp, 1.2) }
+  if (!still) { sparks(light, o, d, 0.85, 34, 190, t, e.seed, WARM.lamp, 1.6)
+    // what struck glances off: over the ice in one high arc, and there it goes out
+    const T1 = 1.15, a = (rnd(e.seed, 8) - 0.5) * 0.9, c = Math.cos(a), q = Math.sin(a), u = [d[0] * c - d[1] * q, d[0] * q + d[1] * c], way = (s) => V(o.x + u[0] * 200 * s, Math.max(1, o.y + 118 * s * (1 - s) - o.y * s), o.z + u[1] * 200 * s), g = t / T1
+    if (g < 1) { for (let i = 0; i < 6; i++) { const s = g - i * 0.045; if (s <= 0) break; light.streak(way(Math.max(0, s - 0.045)), way(s), (5 - 0.6 * i) * k, COLD.lamp, (1 - i / 6) * (1 - 0.6 * g), 0.8) } light.glow(way(g), 17 * k * (1 - 0.5 * g), COLD.lamp, 1.1 * (1 - 0.6 * g)) } else if (t < T1 + 0.5) { const s = (t - T1) / 0.5; mark(way(1).x, way(1).z, 14 + 30 * s, 14 + 30 * s, 0, POOL, 0, 0, COLD.ice, 1 - s) }
+  }
+  for (const late of [0, 0.16]) { const s = clamp((t - late) / 0.7), r = 26 + 62 * (1 - (1 - s) ** 2), f = (1 - s) * smooth(0, 0.1, t - late); if (f > 0) for (let i = -6, last; i <= 7; i++) { const b = i * 0.17 - 0.085, c = Math.cos(b), q = Math.sin(b), p = V(o.x + (d[0] * c - d[1] * q) * r, 12, o.z + (d[0] * q + d[1] * c) * r); if (last) light.streak(last, p, (still ? 2 : 3.4 - 2 * s) * k, WARM.lamp, f * (1 - Math.abs(b) / 1.3), 1); last = p } } // her side stands: it goes out from there in arcs
   if (e.lost) for (let i = 0; i < 5; i++) puff(w, 17, t - 0.06 - 0.10 * i, 2.8, e.seed + i * 7, 0.8, 0.5)
 }
