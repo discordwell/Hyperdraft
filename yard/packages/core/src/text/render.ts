@@ -242,6 +242,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return `if it is ${subjectCard(cond.has)}`;
     case "stepDone":
       return "if that is how it closed";
+    case "busy":
+      return "if you played more cards this turn than there are enemies";
     case "passed":
       return "if the case was passed by fighting";
     case "piece":

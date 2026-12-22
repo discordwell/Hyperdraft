@@ -27,8 +27,8 @@ export type Way =
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
   | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly count: number; readonly placed: number; readonly missed: boolean };
 
-/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes. */
-export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[] };
+/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` the coin it pays. */
+export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[]; readonly n?: string };
 
 export type TileState = "done" | "open" | "locked";
 
@@ -154,6 +154,8 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+      case "reward":
+        return p.grant.grant === "gold" ? { sym: "coin", faces: [], n: `${p.grant.amount}` } : { sym: partSymbol(p), faces: [] };
       default:
         return { sym: partSymbol(p), faces: [] };
     }
