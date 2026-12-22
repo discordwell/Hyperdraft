@@ -292,9 +292,13 @@ function actOf(body: Body, pose: string, dir: 1 | -1): Act {
   return { lands: sized(all.lands), ...(all.wound ? { wound: sized(all.wound) } : {}), ...(all.past ? { past: sized(all.past) } : {}) };
 }
 
-/** Seconds he takes to go down by his joints, and how far down he is `s` seconds into it: faster and faster, with a small bounce as he lands. */
+/**
+ * Seconds he takes to go down by his joints, and how far down he is `s` seconds into it: faster and faster, with a small
+ * bounce as he lands. The blow has him leaning already as he starts: from upright he stood up straight again before he fell.
+ */
 const FALLS = JOINTED_FALL_MS / 1000;
-export const down = (s: number): number => (s < FALLS ? (s / FALLS) ** 2 : 1 - 0.05 * settle(s - FALLS, 9, 20) * Math.min(1, (s - FALLS) * 30));
+const LEANT = 0.24;
+export const down = (s: number): number => (s < FALLS ? LEANT + (1 - LEANT) * (s / FALLS) ** 1.7 : 1 - 0.05 * settle(s - FALLS, 9, 20) * Math.min(1, (s - FALLS) * 30));
 
 /** A stride: how far a foot goes forward and back and how high it is lifted as it comes (shares of his height), his arms against his legs and his coat after them (radians). */
 const STRIDE = { foot: 0.1, lift: 0.028, arm: 0.1, coat: 0.06 } as const;

@@ -71,7 +71,7 @@ export function rarityName(rarity: string): string {
  * nothing but the metal in the title).
  */
 export function upgradeShows(c: CardFacts): boolean {
-  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head);
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head || c.upgradedSymbols.join() !== c.symbols.join());
 }
 
 /**
@@ -90,7 +90,7 @@ export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boo
 ${picture(c.art, "", "cf-art")}
 <div class="cf-type">${head === null ? esc(c.typeName) : rich(head, roPlay(model, from))}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
 <p class="cf-text">${rich(text, roPlay(model, from))}</p>
-<div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
+<div class="cf-syms">${symbolChips(model, from, upgraded ? c.upgradedSymbols : c.symbols)}</div>
 </article>`;
 }
 

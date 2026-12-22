@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, tradeWorth } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, faceSymbols, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -149,17 +149,25 @@ function countKey(c: Count): string {
       return `statusStacks.${c.status}.${c.target.sel}`;
     case "playedThisTurn":
       return c.only === "drink" ? "playedThisTurn.drink" : "playedThisTurn";
+    case "exhausted":
+      return c.in === "turn" ? "exhausted.turn" : "exhausted";
+    case "dealt":
+      return c.over === true ? "dealt.over" : "dealt";
     default:
       return c.count;
   }
 }
 
 /** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
-const UNREAD: Readonly<Record<string, number>> = { spentThisEncounter: 5, turn: 4, comingIn: 0.6 };
+const UNREAD: Readonly<Record<string, number>> = {
+  spentThisEncounter: 5, turn: 4, comingIn: 0.6, stepsLeft: 2.5, symbolsOnCase: 5, drinksThisEncounter: 2.5, onEnemies: 3, quiet: 0.8, blows: 2, blow: 9,
+  tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, "dealt.over": 6, "exhausted.turn": 1.5,
+};
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? UNREAD[c.count] ?? 1;
+  const n = rates.counts[countKey(c)] ?? UNREAD[countKey(c)] ?? rates.counts[c.count] ?? UNREAD[c.count] ?? 1;
+  return c.count === "statusStacks" ? n / (c.every ?? 1) : n;
 }
 
 function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
@@ -178,6 +186,8 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["paired"] ?? 0.35;
     case "targetDefeated":
       return rates.cond["targetDefeated"] ?? 0.3;
+    case "targetHurt":
+      return 0.4;
     case "targetAboutToAttack": {
       const p = rates.cond["targetAboutToAttack"] ?? 0.6;
       return c.is ? p : 1 - p;
@@ -271,8 +281,11 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       }
       case "draw": {
-        const n = amountOf(op.n, r);
+        // "Until your hand is full" is a number past the hand's cap: a played-out hand has room for about six.
+        const n = Math.min(6, amountOf(op.n, r));
         add(x, "draw", n * mult);
+        // What it draws costs nothing: about the energy a card costs.
+        if (op.free === true) add(x, "energy", n * mult);
         if (own > 0) opened(-n);
         putBack = Math.max(0, putBack - n);
         break;
@@ -345,7 +358,39 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "draw", Math.max(1, op.symbols - 2) * mult);
         break;
       case "hunch":
-        add(x, "fill", mult);
+        // Two wilds, as the case's rules give it.
+        add(x, "fill", 2 * mult);
+        break;
+      case "comeBack":
+        // The card again, this turn or next: the draw it would have taken.
+        add(x, "draw", mult);
+        break;
+      case "takeGrit":
+        // About one man in three has some, and two of it: off him and onto you.
+        add(x, "grit", 0.7 * (op.target.sel === "allEnemies" ? enemies : 1) * mult);
+        add(x, "enemyGrit", -0.7 * (op.target.sel === "allEnemies" ? enemies : 1) * mult);
+        break;
+      case "shakeOff":
+        // You carry about one stack of something, most turns none.
+        add(x, "selfDebuff", -mult);
+        if (op.onto === true) add(x, "debuff", enemies * mult);
+        break;
+      case "bleedNow":
+        // His Bleeding once more: about what a card puts on him.
+        add(x, "dmg", 4 * mult);
+        break;
+      case "soberUp":
+        add(x, "drink", -0.5 * mult);
+        break;
+      case "repeat":
+        effectFeatures(op.effect, mult * amountOf(op.times, r), r, x, at, given);
+        break;
+      case "thisTurn":
+        // Two cards or so are drawn, kept or played after it.
+        if (op.rule === "both") add(x, taught ? "spend" : "misc", 2 * mult);
+        else if (op.rule === "hand") add(x, "draw", 2 * KEPT_SHARE * mult);
+        else if (op.rule === "block") add(x, "block", 3 * mult);
+        else if (!taught) add(x, "misc", 0.4 * mult);
         break;
       case "topdeck":
         if (taught) putBack += op.n;
@@ -420,7 +465,7 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
         bump("count.windowSize", op.n * mult);
         break;
       case "exhaustFromHand":
-        bump("count.exhausted", op.n * mult);
+        bump("count.exhausted", Math.min(4, op.n) * mult);
         break;
       case "drink":
         bump("drinkPlayed", mult);
@@ -454,6 +499,9 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
       case "setPaired":
         // A whole hand is about three cards that were not Paired.
         bump("paired", (op.all === true ? 3 : 1) * mult);
+        break;
+      case "thisTurn":
+        if (op.rule === "paired") bump("paired", 1.5 * mult);
         break;
       case "hunch":
         bump("hunch", mult);
@@ -692,7 +740,8 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates, tuning:
       for (const [k, v] of Object.entries(rates.pays?.["count.exhausted"] ?? {})) add(x, k, v);
     }
     if (face.keywords.includes("pocket") || face.keywords.includes("both")) add(x, "misc", 0.5);
-    for (const s of def.symbols) add(x, s === "wild" ? "wild" : "sym", 1);
+    if (face.keywords.includes("steady")) add(x, "misc", 0.5);
+    for (const s of face.symbols ?? def.symbols) add(x, s === "wild" ? "wild" : "sym", 1);
     if (def.type === "habit") {
       x["habit"] = 1;
       // In play from the turn it is played: about half the encounter's turns, and never its start.
@@ -754,7 +803,7 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
     return { misc: (whole(game, [...deck, { card: def.id, upgraded }]) - whole(game, deck)) * (Math.max(1, deck.length) / Math.max(1, rates.plays)) };
   }
   const x = { ...faceFeatures(def, upgraded, rates, game.content.tuning) };
-  if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
+  for (const s of faceSymbols(def, upgraded ? 1 : 0)) if (s !== "wild") add(x, "symFit", shares[s]);
   if (def.type === "habit" && game.content.tuning.habitInPlayFirst === true && rates.pays !== undefined) ownTextFires(upgraded ? def.upgraded : def.base, rates, x);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
   // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind; last-train
@@ -859,7 +908,7 @@ function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], reli
   for (const c of deck) {
     const def = game.content.cards[c.card as keyof typeof game.content.cards];
     if (def === undefined || def.type === "junk") continue;
-    faces.push({ def, face: c.upgraded ? def.upgraded : def.base, symbols: def.symbols });
+    faces.push({ def, face: c.upgraded ? def.upgraded : def.base, symbols: faceSymbols(def, c.upgraded ? 1 : 0) });
   }
   // What Drunk takes from the deck, from the Drunk its own drinks build; the deck's own passives are read as a deck
   // reads them, with nothing paid on top (no pays: no chain of payoffs).
@@ -1247,7 +1296,7 @@ function scryOf(effect: Effect, rates: PlayRates): number {
 
 /** The cards an effect Exhausts from the hand. */
 function exhaustOf(effect: Effect): number {
-  return effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : op.op === "if" ? (exhaustOf(op.then) + exhaustOf(op.else)) / 2 : 0), 0);
+  return effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? Math.min(4, op.n) : op.op === "if" ? (exhaustOf(op.then) + exhaustOf(op.else)) / 2 : 0), 0);
 }
 
 const optionalMemo = new WeakMap<Game, WeakMap<PlayRates, Features | null>>();

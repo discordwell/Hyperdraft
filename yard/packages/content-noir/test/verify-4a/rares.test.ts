@@ -28,9 +28,9 @@ describe("rare cards", () => {
     expect(my(s, "grit")).toBe(3);
     expect(my(end(s), "grit")).toBe(6);
   });
-  it("Bad Temper+: 4 a turn, and an enemy's status gives it nothing", () => {
+  it("Bad Temper+: 1 for each turn of the case, and an enemy's status gives it nothing", () => {
     const s = end(play(begin("v4_grab", [up("bad_temper")]), 1));
-    expect(my(s, "grit")).toBe(4);
+    expect(my(s, "grit")).toBe(2);
   });
 
   // "Whenever you scry, gain 2 Grit." (2026-12-06)
@@ -72,9 +72,9 @@ describe("rare cards", () => {
   });
 
   // "Each time you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
-  it("Con Artist: Get Under His Skin applies two statuses, so 10 damage (not an attack, so Exposed adds nothing)", () => {
-    let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
-    s = play(play(s, 1), 2, 1);
+  it("Con Artist: two statuses put on one man, so 10 damage (not an attack, so Exposed adds nothing)", () => {
+    let s = begin("v4_two", ["con_artist", "get_under_his_skin", "sweet_talk"]);
+    s = play(play(play(s, 1), 2, 1), 3, 1);
     expect(hp(s, 1)).toBe(190);
     expect(hp(s, 2)).toBe(200);
   });
@@ -198,10 +198,10 @@ describe("rare cards", () => {
     s = end(s, [2, 3]);
     expect(placed(s)).toEqual([5]);
   });
-  it("Smoking Gun+: 12 damage, and with no spends its symbols alone are placed", () => {
+  it("Smoking Gun+: 8 damage for nothing, and with no spends its symbols alone are placed", () => {
     let s = begin("v4_post", [up("smoking_gun")]);
     s = end(play(s, 1, 1));
-    expect(hp(s, 1)).toBe(188);
+    expect(hp(s, 1)).toBe(192);
     expect(placed(s)).toEqual([2]);
   });
 

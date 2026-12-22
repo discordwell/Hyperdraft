@@ -610,7 +610,7 @@ export const SYMBOLS = {
   lips: { family: "symbol", svg: card("lips"), name: "Lips", title: "Lips", line: "Talking." },
   key: { family: "symbol", svg: card("key"), name: "Key", title: "Key", line: "Getting in." },
   book: { family: "symbol", svg: card("book"), name: "Book", title: "Book", line: "Knowing." },
-  wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol." },
+  wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol on a step. Nothing that counts different symbols counts it." },
   // --- a step's pips: one per symbol it asks (ui-v2 D9)
   pip: { family: "step", svg: `<circle cx="12" cy="12" r="7.4" ${S} stroke-width="2.8"/>`, name: "To place", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
   pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
