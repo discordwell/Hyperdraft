@@ -1,0 +1,111 @@
+// What every card's picture is drawn with: a sky, a sea, a light, and things with one lit edge, in the plan's own colours
+// (skin.ts). A picture is 200 by 100. A long text cuts its window to the middle 200 by 72, a short one to the middle 128
+// by 100, and the card's kind stands over the foot of it: what the card is known by belongs in x 36 to 164, y 12 to 74.
+// It is read at 115 px wide, so: one big thing, cropped close, in two or three tones; no line under 1 wide that matters.
+
+import { hashId } from "../../../../packages/shell/src/art/seed.ts";
+import { type Light, lights, type Plan } from "./skin.ts";
+
+export type { Light, Plan } from "./skin.ts";
+type Stop = readonly [at: number, color: string, opacity?: number];
+/** A thing's body and the edge the light puts on it: `from` is how far that edge reaches in, across and down. */
+type Solid = { readonly rim?: string; readonly from?: readonly [number, number]; readonly shade?: readonly [color: string, x: number, y: number]; readonly on?: string };
+
+export type Pen = {
+  readonly c: Light;
+  fill(d: string, color: string, opacity?: number): string;
+  line(d: string, color: string, width: number, opacity?: number, dash?: string): string;
+  /** A colour that runs from one point to another, or out from a point. */
+  lin(x1: number, y1: number, x2: number, y2: number, ...stops: readonly Stop[]): string;
+  rad(x: number, y: number, r: number, ...stops: readonly Stop[]): string;
+  /** A thing with a body. `on` is drawn over it and cut to its shape. */
+  solid(d: string, color: string, o?: Solid): string;
+  inside(d: string, body: string): string;
+  at(x: number, y: number, body: string, turn?: number, size?: number | string): string;
+  /** The whole window from its height to `y`, and the water from there down. */
+  sky(y: number, ...stops: readonly Stop[]): string;
+  sea(y: number, ...stops: readonly Stop[]): string;
+  glow(x: number, y: number, r: number, color?: string, opacity?: number): string;
+  stars(n: number, y: number): string;
+  /** A light lying broken on the water under `x`, from `y` down to `foot`, `wide` at its foot. */
+  glitter(x: number, y: number, foot: number, wide: number, color: string, opacity?: number): string;
+  flame(x: number, y: number, tall: number, colors?: readonly [edge: string, body: string, heart: string]): string;
+  /** Beams out of a point, between two angles (0 is right, 90 down). */
+  rays(x: number, y: number, r: number, n: number, from: number, to: number, color: string, opacity?: number): string;
+  /** Specks: dust, embers, drops. Each is `[x, y, r]`. */
+  specks(at: readonly (readonly [number, number, number])[], color: string, opacity?: number): string;
+};
+
+/** A card's picture: what the pen draws, back to front. */
+export type Picture = (p: Pen) => string;
+
+const r1 = (n: number): string => String(Math.round(n * 10) / 10);
+export const oval = (x: number, y: number, rx: number, ry: number = rx): string => `M${r1(x - rx)} ${r1(y)}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0`;
+/** Billows: circles run together into one shape. */
+export const puffs = (...at: readonly (readonly [number, number, number])[]): string => at.map(([x, y, r]) => oval(x, y, r)).join("");
+/** Smoke, foam, ink: from point to point, clockwise, every step a round billow. `round` over 0.5: the nearer, the fuller. */
+export function billow(at: string, round = 0.56): string {
+  const n = (at.match(/-?[\d.]+/g) ?? []).map(Number), pts = n.flatMap((x, i) => (i % 2 === 0 ? [[x, n[i + 1]!] as const] : []));
+  return `M${pts[0]!.join(" ")}` + [...pts.slice(1), pts[0]!].map(([x, y], i) => { const r = r1(Math.hypot(x - pts[i]![0], y - pts[i]![1]) * round); return `A${r} ${r} 0 0 1 ${x} ${y}`; }).join("") + "Z";
+}
+/** Water thrown up from a point: a finger for each `angle, length, width`, clockwise, with a drop's round end, falling over as it goes. */
+export function splash(x: number, y: number, fingers: string, valley = 0.45): string {
+  const n = (fingers.match(/-?[\d.]+/g) ?? []).map(Number), f = n.flatMap((a, i) => (i % 3 === 0 ? [{ a: (a * Math.PI) / 180, l: n[i + 1]!, w: n[i + 2]! }] : []));
+  const at = (a: number, r: number, side = 0): string => `${r1(x + r * Math.cos(a) - side * Math.sin(a))} ${r1(y + r * Math.sin(a) + side * Math.cos(a) + r * r * 0.0024)}`;
+  return `M${x} ${y}` + f.map(({ a, l, w }, i) => { const next = f[i + 1]; return `Q${at(a, l * 0.55, -w * 0.3)} ${at(a, l, -w)}A${w} ${w} 0 0 1 ${at(a, l, w)}Q${at(a, l * 0.55, w * 0.3)} ${next === undefined ? `${x} ${y}` : at((a + next.a) / 2, Math.min(l, next.l) * valley)}`; }).join("") + "Z";
+}
+/** A spark with four points. */
+export const spark = (x: number, y: number, r: number): string => `M${x} ${r1(y - r)}Q${r1(x + r * 0.12)} ${r1(y - r * 0.12)} ${r1(x + r * 0.8)} ${y}Q${r1(x + r * 0.12)} ${r1(y + r * 0.12)} ${x} ${r1(y + r)}Q${r1(x - r * 0.12)} ${r1(y + r * 0.12)} ${r1(x - r * 0.8)} ${y}Q${r1(x - r * 0.12)} ${r1(y - r * 0.12)} ${x} ${r1(y - r)}Z`;
+const TONGUE = "M0 0C-27-2-32-29-19-47C-13-56-10-62-11-73C-4-69 1-64 3-57C8-66 8-83 0-100C21-87 34-61 30-36C28-13 17 0 0 0Z";
+
+/** Draws one card's picture. Names inside it begin with the card's own, so two pictures can stand in one page. */
+export function drawn(id: string, plan: Plan, paint: Picture): string {
+  const c: Light = lights[plan];
+  let n = 0, s = hashId(id);
+  const roll = (): number => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const name = (): string => `${id}${(n++).toString(36)}`;
+  const alpha = (o: number | undefined, of = "fill"): string => (o === undefined || o === 1 ? "" : ` ${of}-opacity="${o}"`);
+  const stops = (list: readonly Stop[]): string => list.map(([at, color, o]) => `<stop offset="${at}" stop-color="${color}"${alpha(o, "stop")}/>`).join("");
+  let defs = "";
+  const def = (tag: string, attrs: string, body: string): string => { const i = name(); defs += `<${tag} id="${i}"${attrs}>${body}</${tag}>`; return `url(#${i})`; };
+  const p: Pen = {
+    c,
+    fill: (d, color, opacity) => `<path d="${d}" fill="${color}"${alpha(opacity)}/>`,
+    line: (d, color, width, opacity, dash) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"${alpha(opacity, "stroke")}${dash === undefined ? "" : ` stroke-dasharray="${dash}"`}/>`,
+    lin: (x1, y1, x2, y2, ...list) => def("linearGradient", ` gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`, stops(list)),
+    rad: (x, y, r, ...list) => def("radialGradient", ` gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r}"`, stops(list)),
+    solid(d, color, o = {}) {
+      const i = name(), [x, y] = o.from ?? [2, 2], use = (fill: string, dx = 0, dy = 0): string => `<use href="#${i}p" fill="${fill}"${dx === 0 ? "" : ` x="${dx}"`}${dy === 0 ? "" : ` y="${dy}"`}/>`;
+      defs += `<clipPath id="${i}"><path id="${i}p" d="${d}"/></clipPath>`;
+      return `<g clip-path="url(#${i})">${o.shade === undefined ? use(o.rim ?? c.rim) + use(color, x, y) : use(o.shade[0]) + use(color, o.shade[1], o.shade[2]) + p.line(d, o.rim ?? c.rim, 1)}${o.on ?? ""}</g>`;
+    },
+    inside: (d, body) => `<g clip-path="${def("clipPath", "", `<path d="${d}"/>`)}">${body}</g>`,
+    at: (x, y, body, turn, size) => `<g transform="translate(${x} ${y})${turn === undefined || turn === 0 ? "" : ` rotate(${turn})`}${size === undefined ? "" : ` scale(${size})`}">${body}</g>`,
+    sky: (y, ...list) => p.fill(`M0 0H200V${y + 1}H0Z`, p.lin(0, 0, 0, y, ...(list.length > 0 ? list : [[0, c.top], [0.55, c.sky], [0.9, c.low], [1, c.haze]] as const))),
+    sea: (y, ...list) => p.fill(`M0 ${y}H200V100H0Z`, p.lin(0, y, 0, 100, ...(list.length > 0 ? list : [[0, c.low], [0.25, c.sea], [1, c.deep]] as const))),
+    glow: (x, y, r, color = c.glow, opacity = 0.7) => p.fill(oval(x, y, r), p.rad(x, y, r, [0, color, opacity], [0.4, color, Math.round(opacity * 36) / 100], [1, color, 0])),
+    stars(count, y) {
+      let small = "", big = "";
+      for (let i = 0; i < count; i++) { const d = `M${r1(roll() * 200)} ${r1(roll() ** 1.4 * y)}h0`; if (i % 5 === 0) big += d; else small += d; }
+      return p.line(small, c.rim, 1, 0.55) + p.line(big, c.rim, 1.8, 0.9);
+    },
+    glitter(x, y, foot, wide, color, opacity = 0.8) {
+      let d = "";
+      for (let at = y + 1.5, i = 0; at < foot; at += 2.6 + ((at - y) / (foot - y)) * 2.4, i++) { const t = (at - y) / (foot - y), w = wide * (0.3 + 0.7 * t) * (0.45 + 0.55 * roll()), off = (roll() - 0.5) * (wide * (0.3 + 0.7 * t) - w); d += `M${r1(x + off - w / 2)} ${r1(at)}h${r1(w)}`; }
+      return p.line(d, p.lin(0, y, 0, foot, [0, color, opacity], [1, color, opacity * 0.25]), 1.5);
+    },
+    flame(x, y, tall, [edge, body, heart] = [c.warm, c.glow, c.hot]) {
+      const k = tall / 100, tongue = (size: string, color: string, up: number): string => `<path transform="translate(${x} ${r1(y - up * k)}) scale(${size})" d="${TONGUE}" fill="${color}"/>`;
+      return tongue(`${Math.round(k * 1000) / 1000}`, edge, 0) + tongue(`${Math.round(k * 740) / 1000}`, body, 3) + tongue(`${Math.round(k * 420) / 1000}`, heart, 6);
+    },
+    rays(x, y, r, count, from, to, color, opacity = 0.35) {
+      let d = "";
+      const step = (to - from) / count, at = (a: number): string => `${r1(x + r * Math.cos((a * Math.PI) / 180))} ${r1(y + r * Math.sin((a * Math.PI) / 180))}`;
+      for (let i = 0; i < count; i++) { const a = from + step * (i + 0.5), w = step * (0.16 + 0.16 * roll()); d += `M${x} ${y}L${at(a - w)}L${at(a + w)}Z`; }
+      return p.fill(d, p.rad(x, y, r, [0, color, opacity], [1, color, 0]));
+    },
+    specks: (at, color, opacity) => p.fill(puffs(...at), color, opacity),
+  };
+  const body = paint(p);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${body}</svg>`;
+}

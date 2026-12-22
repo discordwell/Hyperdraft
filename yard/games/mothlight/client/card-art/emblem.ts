@@ -1,9 +1,10 @@
-import type { CardDef, Op, OpKind, PlayableCardDef } from "../../../packages/core/src/index.ts";
-import { opsIn } from "../../../packages/core/src/index.ts";
-import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { gold, ink, ivory, palettes, plum, rust, shine, soot } from "./skin-sprites.ts";
+import type { CardDef, Op, OpKind, PlayableCardDef } from "../../../../packages/core/src/index.ts";
+import { opsIn } from "../../../../packages/core/src/index.ts";
+import { hashId, pick } from "../../../../packages/shell/src/art/seed.ts";
+import { gold, ink, ivory, palettes, plum, rust, shine, soot } from "../skin-sprites.ts";
 
-// A little woodcut above the waterline. The face window can shrink vertically to make room for rules.
+// What a card shows until somebody draws it a picture of its own: an emblem read off what it does, a little woodcut above
+// the waterline.
 const shape = (d: string, fill = "url(#silk)") => `<path d="${d}" fill="${fill}"/>`;
 const stroke = (d: string, color = ink, width = 3) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
 const star = (x: number, y: number, r: number, color = shine) =>
@@ -98,7 +99,7 @@ function motif(card: CardDef): [keyof typeof marks, keyof typeof colors] {
   return [typeof hit.amount !== "number" && hit.amount.of.count === "energy" ? "dawn" : "comet", hue];
 }
 
-export function cardArt(card: CardDef): string {
+export function emblem(card: CardDef): string {
   const [mark, hue] = motif(card);
   const [glint, rim, sea, sky] = colors[hue];
   const seed = hashId(card.id);

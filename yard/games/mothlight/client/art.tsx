@@ -1,10 +1,11 @@
+import type { CardDef } from "../../../packages/core/src/index.ts";
 import { poses, sheet } from "./sprites.ts";
 import { Crossing } from "./sea.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
-import { cardArt } from "./card-art.ts";
+import { cardArt } from "./card-art/index.ts";
 import { coins, heart } from "./relic-art/found.ts";
 import { relicArt } from "./relic-art/index.ts";
 
@@ -54,16 +55,13 @@ function coast(key: string) {
     <path fill="${ink}" opacity=".8" d="M0 596L142 580L220 592L326 588L410 600L590 592L790 606L990 588L1200 598V675H0Z"/>`);
 }
 
-const cards = new Map(Object.values(game.content.cards).map(card => {
-  const drawing = cardArt(card);
-  return [`card/${card.id}`, { drawing, url: svgUrl(drawing) }];
-}));
-
+const cards: Readonly<Record<string, CardDef | undefined>> = game.content.cards;
 const names: Readonly<Record<string, { readonly name: string } | undefined>> = game.content.relics;
 
-/** A picture drawn from its key alone: a relic (relic-art/), what a fight pays, a place. */
+/** A picture drawn from its key alone: a card (card-art/), a relic (relic-art/), what a fight pays, a place. */
 function drawing(key: string): string {
-  const [kind, id = ""] = key.split("/");
+  const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
+  if (card !== undefined) return cardArt(card);
   if (kind === "relic") return relicArt(id, names[id]?.name);
   if (key === "found/coins") return coins();
   if (key === "found/heart") return heart();
@@ -75,7 +73,7 @@ const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pic
 
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = key === "title" ? titleSky : (cards.get(key)?.url ?? STILLS[key] ?? drawnOnce.get(key));
+  const known = key === "title" ? titleSky : (STILLS[key] ?? drawnOnce.get(key));
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);
@@ -86,7 +84,7 @@ export const titleSky = svgUrl(coast("title"));
 export const art: ArtTable = {
   picture: pictureOf,
   figure,
-  standIn: key => () => cards.get(key)?.drawing ?? drawing(key),
+  standIn: key => () => drawing(key),
 };
 export const stage: StageTable = {
   renderer: Crossing,
