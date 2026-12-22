@@ -62,9 +62,7 @@ const keyword = (k: Printed): Keyword => {
   const [name, n] = k.toLowerCase().split(" ") as [KeywordName, string | undefined];
   return (n === undefined ? { kw: name } : { kw: name, n: Number(n) }) as Keyword;
 };
-/** A face with its Act's words, which mechanics/fall/words.ts `actWord` reads. */
-export type ActFace = Face & { readonly act?: string };
-const face = (c: ManaCost, side: Side, keywords: readonly Printed[] = [], body?: readonly [number, number]): ActFace => ({
+const face = (c: ManaCost, side: Side, keywords: readonly Printed[] = [], body?: readonly [number, number]): Face => ({
   cost: c,
   ...(body === undefined ? {} : { body: { power: body[0], toughness: body[1] } }),
   keywords: (side.keywords ?? keywords).map(keyword),
