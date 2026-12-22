@@ -312,7 +312,7 @@ export const PROOFS: Proofs = {
     shows: "A Cowhand carriage with a cow aboard is destroyed. At the front, the cow climbs onto the Headbutt behind. At the back, onto the one ahead. Alone, it waits in the cab, and climbs onto the Headbutt laid next.",
     plays: [
       { setup: committee([c("Hand", "cowhand"), c("Head", "headbutt"), ...spare(8)]), script: [end("{Hand}@1,{Head}@2"), now(car(1, null), seen("flatcars.1.cows", 1))] },
-      { setup: fightOf("a1_heelers", { HeelerA: 1, HeelerB: 2 }, [c("Head", "headbutt"), c("Hand", "cowhand"), ...spare(8)]), script: [end("{Head}@1,{Hand}@2"), now(car(2, null), seen("flatcars.0.cows", 1))] },
+      { setup: fightOf("a1_heelers", { HeelerA: 1, HeelerB: 2 }, [...spare(5), c("Head", "headbutt"), c("Hand", "cowhand"), ...spare(8, 6)]), script: [end(), end("{Head}@1,{Hand}@2"), now(car(2, null), seen("flatcars.0.cows", 1))] },
       {
         setup: committee([c("Hand", "cowhand"), ...spare(4), c("Head", "headbutt"), ...spare(9, 5)]),
         script: [end("{Hand}@1"), now(car(1, null), seen("cab", 1)), end("{Head}@2"), now(events(couples("Head", 2), "cows:1@1/Head", ...fires("Head", 2, [], BUTT + 1), loose("Head", 2), "cab:1", "run:0"))],
@@ -424,7 +424,7 @@ export const PROOFS: Proofs = {
       const g = withRoom("a1_heelers", "heeler", "heeler", "heeler");
       const full = healthOf("heeler");
       playedIn(g, {
-        // A Cinder at the back for the Heeler that goes for it, on each turn.
+        // A Cinder at the back for the Heeler that goes for it on turn 2.
         setup: fightOf("a1_heelers", { A: 1, B: 2, C: 3 }, [c("Head", "headbutt"), ...cinders(1), ...spare(3), c("Steam", "blowdown"), c("Card", "headbutt"), ...STRIKE, ...cinders(1, 2), ...spare(5, 4)]),
         script: [end("{Head}@1,{Ash1}@2"), aim(1), play("Steam"), play("Card", "C"), ...strikes("A"), now(foesAre("B", "C")), end("{Ash2}@3"), now(foeHp("B", full), foeHp("C", full - HEADBUTT - BUTT))],
       });

@@ -410,12 +410,14 @@ export type TrainState = {
  *   train is a flatcar short meanwhile (LN286; promise 23).
  * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
+ * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
  */
 export type TrainRun = {
   readonly flatcars: number;
   readonly backCar: "home" | "taken";
   readonly berths: Readonly<Record<string, number | null>>;
   readonly gift?: readonly string[];
+  readonly brought?: number;
 };
 
 // ---- what the train tells ------------------------------------------------------------------------------------------

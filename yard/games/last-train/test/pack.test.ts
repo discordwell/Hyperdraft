@@ -99,7 +99,7 @@ function foeAs(e: EnemyDef, difficulty: Difficulty): readonly string[] {
 // on each hit, so a number that drifts in content/foes.ts fails here by name.
 const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; readonly regular: readonly string[] }>> = {
   yard_bull: { hard: ["58", "hit 6, +1", "drag 1, hit 5, +1", "hit 10, +1"], regular: ["49", "hit 5, +1", "drag 1, hit 4, +1", "hit 9, +1"] },
-  heeler: { hard: ["26", "hit 6, +1", "car:rear 8, +1"], regular: ["22", "hit 5, +1", "car:rear 7, +1"] },
+  heeler: { hard: ["34", "hit 7, +1", "+1", "again", "car:rear 8, +1", "hit 7, +1"], regular: ["29", "hit 6, +1", "+1", "again", "car:rear 7, +1", "hit 6, +1"] },
   rustler: { hard: ["30", "hit 6", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["26", "hit 5", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
   brand_inspector: { hard: ["100", "board:front, +1", "again", "hit 13, +1", "car:mine 15, +1"], regular: ["85", "board:front, +1", "again", "hit 12, +1", "car:mine 14, +1"] },
   hangman: { hard: ["140", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["119", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
@@ -243,7 +243,7 @@ describe("the probe pack", () => {
 
   it("starts two of a kind a move apart, and the Coyotes together", () => {
     const opens = (k: FightKey): string[] => shown(opened(k, "hard")).map((x) => x[1]);
-    expect(opens("a1_heelers")).toEqual(["Snap", "Nip the Heels"]);
+    expect(opens("a1_heelers")).toEqual(["Catch Up", "Snap"]);
     // One Rustler climbs on at once; the other hits first and climbs on a turn later.
     expect(opens("a1_rustlers")).toEqual(["Climb On at the Back", "Ride In Close"]);
     expect(shown(turnOn(opened("a1_rustlers", "hard"))).map((x) => x[1])).toEqual(["Pry the Coupling", "Climb On at the Back"]);

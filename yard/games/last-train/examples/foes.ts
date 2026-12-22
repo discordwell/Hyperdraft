@@ -203,24 +203,19 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "alongside-hits-car",
-    title: "One Heeler snaps at you and the other bites your back carriage: 2 of the bite's 7 meet your Block, and the carriage is destroyed",
+    title: "A Heeler bites your back carriage: 5 of the bite's 8 meet your Block, and the carriage is destroyed",
     teaches: [],
-    // Snap hits you for 5, and Nip the Heels your back carriage for 7. The second Heeler starts a move further on.
-    setup: at("a1_heelers", [deal("Brace1", "brace"), deal("Butt", "headbutt"), ...dealBraces(2, 4)], { HeelerA: 1, HeelerB: 2 }, { shuffles: [["Brace1", "Butt", ...braces(2, 4)], [...braces(2, 4), "Butt"]] }),
+    // Turn 1: the second Heeler snaps at you for 6 and the first catches up. Turn 2: the first, with 1 Strength by then,
+    // bites the back carriage for 8.
+    setup: at("a1_heelers", [deal("Butt", "headbutt"), ...dealBraces(1, 9)], { HeelerA: 1, HeelerB: 2 }),
     script: [
-      play("Brace2"),
-      end(["Brace1", 1], ["Butt", 2]),
-      // 7 Block: the snap takes 5 of it. The bite meets the 2 left, and the 5 that get past fall on the carriage.
-      { afterEnemyTurn: [{ check: "hp", is: 80 }, { check: "pile", pile: "discard", is: [...braces(2, 4), "Butt"] }] },
-      {
-        expect: [
-          events(...couple(["Brace1", 1], ["Butt", 2]), ...fires("Brace1", 1, 0), ...fires("Butt", 2, BUTT_CAR), "loose:0@1/Butt", ...fires("Brace1", 1, 0), "run:1"),
-          onFlatcar(2, null),
-          onFlatcar(1, "brace"),
-          // The first Heeler bites next, at what is your back carriage now.
-          seen("named", [1]),
-        ],
-      },
+      end(["Butt", 1]),
+      { expect: [{ check: "hp", is: 74 }, onFlatcar(1, "headbutt"), seen("named", [1])] },
+      play("Brace5"),
+      end(),
+      // The bite meets the Brace's 5 Block, and the 3 that get past fall on the carriage.
+      { afterEnemyTurn: [{ check: "hp", is: 74 }] },
+      { expect: [events("loose:0@0/Butt", "run:0"), onFlatcar(1, null)] },
     ],
   },
   {
