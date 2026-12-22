@@ -5,12 +5,14 @@ import random
 import re
 import sys
 import types
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import Callable
 
 import pytest
 
 from src.ai.core.fork import fork
 from src.ai.core.port import Action
+from src.engine import faults
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
 
@@ -301,3 +303,16 @@ def test_every_move_says_what_it_is(game, seed):
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
             assert touches(a) or len([b for b in moves if b.kind == a.kind and not touches(b)]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)
+
+
+def test_a_card_of_a_compiled_core_can_be_guarded():
+    """The compiled card class keeps no ``__dict__``, so in the image no card of Nine Fires could be made (2026-12-22)."""
+    @dataclass
+    class Compiled:
+        __slots__ = ("play",)
+        play: Callable
+
+    del Compiled.__slots__
+    card = Compiled(lambda g: None)
+    assert not hasattr(card, "__dict__")
+    assert hasattr(faults.spare(card, "A card").play, "skips")
