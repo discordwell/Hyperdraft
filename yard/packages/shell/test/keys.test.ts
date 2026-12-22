@@ -2,18 +2,20 @@
 // introduction drawn over the fight, W worked the first turn the player had not seen (70 to 54 health) and Ctrl+Z took
 // a play back behind it; under a drawer Ctrl+Z took one back too. Nothing reaches the game, and nothing is undone, while
 // a layer takes the page: the introduction, a drawer, a panel over the page.
+// Then undo's own keys on every machine.
 
 import { describe, expect, it } from "vitest";
 import type { KeyPress } from "../src/app/keys.ts";
 import { pageTakenBy, routeKey } from "../src/app/keys.ts";
+import { undoKey } from "../src/app/machine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
 const withIntro = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
 
 /** A key press as the router reads it; `prevented` says whether the page took its default. */
-function press(key: string, o: { readonly ctrl?: boolean; readonly meta?: boolean } = {}): KeyPress & { prevented: boolean } {
-  const e = { key, repeat: false, metaKey: o.meta === true, altKey: false, ctrlKey: o.ctrl === true, target: null, prevented: false, preventDefault: () => void (e.prevented = true) };
+function press(key: string, o: { readonly ctrl?: boolean; readonly meta?: boolean; readonly shift?: boolean; readonly alt?: boolean } = {}): KeyPress & { prevented: boolean } {
+  const e = { key, repeat: false, metaKey: o.meta === true, altKey: o.alt === true, ctrlKey: o.ctrl === true, shiftKey: o.shift === true, target: null, prevented: false, preventDefault: () => void (e.prevented = true) };
   return e;
 }
 
@@ -88,5 +90,42 @@ describe("a key under a layer that takes the page", () => {
     expect(routeKey(t.store, press("e"))).toBe(false);
     expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(false);
     expect(rev(t)).toBe(r);
+  });
+});
+
+describe("undo's keys", () => {
+  // Regression (BRIEF 5.95's list, R14 item 6): a press with Command held reached nothing, so a Mac's own undo did nothing.
+  it("are Ctrl+Z and Command+Z, with Caps Lock on too", () => {
+    for (const p of [press("z", { ctrl: true }), press("z", { meta: true }), press("Z", { meta: true })]) {
+      const t = played();
+      const r = rev(t);
+      expect(routeKey(t.store, p)).toBe(true);
+      expect(p.prevented).toBe(true);
+      expect(rev(t)).toBe(r + 1);
+      expect(t.store.getSnapshot().shell.undoDepth).toBe(0);
+    }
+  });
+
+  it("do nothing with Shift, with Alt or with both held, and Z alone does nothing", () => {
+    const t = played();
+    const r = rev(t);
+    const all = [press("Z", { ctrl: true, shift: true }), press("z", { meta: true, shift: true }), press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z")];
+    for (const p of all) expect(routeKey(t.store, p)).toBe(false);
+    expect(all.some((p) => p.prevented)).toBe(false);
+    expect(rev(t)).toBe(r);
+  });
+
+  it("leave every other key with Command held to the browser", () => {
+    const t = played();
+    const r = rev(t);
+    for (const k of ["e", "r", "1", " ", "Escape"]) expect(routeKey(t.store, press(k, { meta: true }))).toBe(false);
+    expect(rev(t)).toBe(r);
+  });
+
+  it("are said as the machine has them", () => {
+    expect(undoKey({ platform: "MacIntel" })).toBe("\u2318Z");
+    expect(undoKey({ platform: "iPad" })).toBe("\u2318Z");
+    expect(undoKey({ platform: "Win32" })).toBe("Ctrl+Z");
+    expect(undoKey({ platform: "Linux x86_64" })).toBe("Ctrl+Z");
   });
 });
