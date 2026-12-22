@@ -700,30 +700,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(cuts).toBeGreaterThan(0);
   });
 
-  // 2026-12-22: SCP-079's hits break bars with nothing in the cage and past a door that shuts, where only a burst's did.
-  it("say before the press the bars SCP-079's hits break, whatever the door does, as the press plays it", () => {
-    for (const [bars, chips] of [[2, 'data-door-breaks="2"'], [8, 'data-door-breaks="5"']] as const) {
-      const f = foeFight([{ key: "scp_079", move: "Out." }, "crawler"], [], { bars });
-      const t = turn(f.s);
-      const press = t.ends.find((o) => o.payload === "press")!;
-      const broke = Math.min(5, bars);
-      expect([press.does, press.hits.bars, press.barsLeft, press.hits.afterBlock]).toEqual(["none", broke, bars - broke, 10 - broke]);
-      const line = endLine(press);
-      expect(line).toContain(`SCP-079's hits break ${broke} bars first, one for each point${bars > broke ? `, and ${bars - broke} bars stay up` : ", every bar the cage had"}.`);
-      expect(line).not.toContain("so its bars stay up");
-      expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain(chips);
-      const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
-      expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
-    }
-    // One bar short of what a crawler pushes.
-    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
-    const short = viewOf(foeFight(row)).push - 1;
-    const burst = foeFight(row, [], { bars: short });
-    const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
-    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
-  });
-
   it("count the hits that reach him past his Block, as the press lands them", () => {
     const s0 = fightWithHand([["duck", 5], ["surprise", 5]], { duck: 1 });
     const s = play(s0, "duck");

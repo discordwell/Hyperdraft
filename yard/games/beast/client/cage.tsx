@@ -113,17 +113,14 @@ const barsAfter = (n: number): string => (n > 0 ? `, and ${barsStay(n)}` : ", ev
  * What a burst's things break getting out, before the things' turn, as the press would play it (A4 r3; LN704, LN717,
  * LN719: the preview shows the bars that will break and equals the fight): each hit of a thing that got out breaks a
  * bar for each point first, and the bars past its hits stay up. "Getting out, its hits break 6 bars, and 2 bars stay
- * up." So does each hit of a thing whose rule says it, whatever the door does ("SCP-079's hits break 5 bars first";
- * 2026-12-22). Empty where no hit breaks a bar.
+ * up." Empty for an end that is not a burst.
  */
 export function breaksLine(o: Pick<EndOffer, "does" | "out" | "hits" | "barsLeft">): string {
   const n = o.hits.bars;
-  const others = o.hits.breakers.map((name) => `${name}'s`).join(" and ");
-  // A shut door's `barsLeft` are those it leaves, before the things' turn.
-  if (o.does !== "burst") return n === 0 ? "" : `${others} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${barsAfter(o.does === "shut" ? o.barsLeft - n : o.barsLeft)}.`;
+  if (o.does !== "burst") return "";
   const one = o.out.length === 1;
   if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
-  return `Getting out, ${one ? "its" : "their"} hits${others === "" ? "" : ` and ${others}`} break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${barsAfter(o.barsLeft)}.`;
+  return `Getting out, ${one ? "its" : "their"} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${barsAfter(o.barsLeft)}.`;
 }
 
 /** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`), Cage Match (`brawl`), There, There (`soothe`). */
@@ -823,7 +820,7 @@ const NO_DOOR_TROPHIES: DoorTrophies = { padlock: false };
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   const out: string[] = [];
   if (o.payload === "hold") out.push(`You lean on the door yourself and lose ${o.takes} health, which Block does not stop.`);
-  if (o.does === "none") out.push(o.hits.bars > 0 ? "Nothing is in your cage, so no door takes its bars." : "Nothing is in your cage, so its bars stay up.");
+  if (o.does === "none") out.push("Nothing is in your cage, so its bars stay up.");
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     out.push(o.clears ? line : `${title}. ${line}`);
