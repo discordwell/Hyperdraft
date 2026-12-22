@@ -710,7 +710,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["hold the door", "holding the door", "held door"],
       short: `If the bars are short as your turn ends, you may hold the door: you lose ${doorPrice} health for each bar short, and the door shuts.`,
-      page: [`Holding the door costs ${doorPrice} health for each bar short, which Block does not stop.`, "The door then shuts as if the bars had held.", "It is not offered when it would end the run."],
+      page: [`Holding the door costs ${doorPrice} health for each bar short, which Block does not stop.`, "The door then shuts as if the bars had held.", "It is not offered when it would end the run or keep nobody in."],
       rules: ["cage.short"],
     }),
     row({

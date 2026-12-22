@@ -158,8 +158,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
   // The scare's burst with an arrow going down: Fright coming off the thing.
   mend: { svg: inked(burst(8, 7.8, 4.2, -Math.PI / 2, 9.2, 10.4), PALETTE.pink, 1.4) + line("M18.6 5v14M15.2 15.6l3.4 3.4 3.4-3.4", 2.2), title: "Fright off" },
-  // A nerve in three parts, one of them gone.
-  parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
+  // One of the Doorman's keys, its bow up and its bit down.
+  key: { svg: inked(ellipse(12, 7, 4.6, 4.6), PALETTE.lemon, 1.8) + dot(12, 7, 1.7) + line("M12 11.8v9.4M12.4 16.2h3.8M12.4 20h4.8", 2.4), title: "Key" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   // An hourglass: what is written beside it comes a turn from now.

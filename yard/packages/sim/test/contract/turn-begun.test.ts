@@ -51,7 +51,7 @@ function stored(s: GameState, ...effects: readonly Effect[]): GameState {
   delayed.push(...effects.map((effect) => ({ effect, source, turn: turn + 1 })));
   return to;
 }
-const block = (amount: number): Effect => [{ op: "block", amount, target: { sel: "player" } }];
+const block = (amount: number): Effect => [{ op: "block", amount }];
 
 describe("a module's member once the turn has begun (turnBegun)", () => {
   it("runs once a turn, after the effects stored for it", () => {

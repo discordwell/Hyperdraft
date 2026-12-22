@@ -1,0 +1,57 @@
+// A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`; engine.tsx `goesOn`).
+// Regression (the harness's reader, 2026-12-22): every new build refused the run its player was in the middle of, and the
+// first step of a new run was written over it.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { dealsOf } from "../../../../packages/core/src/index.ts";
+import { openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { game } from "../../content/index.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import client from "../index.tsx";
+import { goesOn } from "../engine.tsx";
+import type { Shape } from "../shape.tsx";
+
+const { engine } = client;
+const EARLIER = "an-earlier-build";
+const now = expectOf(client);
+
+/** The slot as a build with other content left it: a run one step in, the first step still there to undo. */
+function left(variant: string | null, change: (s: GameState) => GameState = (s) => s): string {
+  const fresh = engine.newRun({ seed: 7, difficulty: "hard", variant }, engine.profiles.fresh);
+  const old = (s: GameState): GameState => change({ ...s, contentHash: EARLIER });
+  const key = engine.legal(engine.observe(fresh))[0]!.key;
+  const r = engine.step(fresh, key);
+  if (!r.ok) throw new Error(r.reason);
+  return JSON.stringify({ v: 2, game: client.ns, schema: engine.schema, contentHash: EARLIER, variant, state: old(r.state), profile: null, kept: null, rec: null, undo: { base: old(fresh), keys: [key] } });
+}
+
+describe("a run an earlier build saved", () => {
+  it.each([null, ...dealsOf(game).slice(0, 2).map((d) => d.tuning)])("is opened where it stands, with its undo and its deal (%s)", (variant) => {
+    const o = openEnvelope<Shape>(left(variant), now);
+    if (o.kind !== "ok") throw new Error(`it did not open: ${o.kind === "stale" ? o.why : "no save"}`);
+    const state = o.envelope.state as GameState;
+    expect(state.run).toEqual((JSON.parse(left(variant)) as { state: GameState }).state.run);
+    expect(engine.variantOf(state)).toBe(variant);
+    expect(engine.legal(engine.observe(state)).length).toBeGreaterThan(0);
+    expect(o.envelope.undo?.keys).toHaveLength(1);
+  });
+
+  it("is refused when it holds a card this build has not, or a deal it has not", () => {
+    const gone = left(null, (s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
+    expect(openEnvelope(gone, now).kind).toBe("stale");
+    expect(goesOn((JSON.parse(left(null, (s) => ({ ...s, run: { ...s.run, tuning: "a-deal-gone" as never } }))) as { state: GameState }).state)).toBeNull();
+  });
+
+  // What a newer rule reads may not be in an older fight: shown, it would stop the page at the next press.
+  it("is refused in the middle of a fight that can be shown and not played on", () => {
+    const fight = { ...foeFight([{ key: "fence_walker", in: true }, "monitor"], ["duck"], { bars: 4 }).s, contentHash: EARLIER } as GameState;
+    expect(goesOn(fight)).not.toBeNull();
+    // No list of the turn's doors and bursts, which nothing on the page reads: the burst at the turn's end writes one down.
+    const broken = structuredClone(fight) as unknown as { screen: { enc: { mech: Record<string, { marks?: unknown }> } } };
+    delete broken.screen.enc.mech[CAGE]!.marks;
+    expect(goesOn(broken as unknown as GameState)).toBeNull();
+  });
+});

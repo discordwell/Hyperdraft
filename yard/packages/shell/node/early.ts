@@ -195,7 +195,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**
