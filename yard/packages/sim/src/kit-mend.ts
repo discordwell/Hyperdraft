@@ -44,12 +44,12 @@ export function withLasting(text: string): Mended {
   return { text: `import { lastingValue } from "./lasting.ts";\n${text.replace(EVALUATE, () => outer + inner)}` };
 }
 
-/** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
+/** Files a mend brings that are this checkout's, whatever the build holds; and those the build may have of its own. */
 const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts"] as const;
-const LAID_WHERE_MISSING = "own-table.ts";
+const LAID_WHERE_MISSING = ["own-table.ts", "trials.ts", "honest-sample.ts"] as const;
 
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */
-export const MENDS = ["kit-mend.ts", ...LAID, LAID_WHERE_MISSING] as const;
+export const MENDS = ["kit-mend.ts", ...LAID, ...LAID_WHERE_MISSING] as const;
 
 /**
  * Makes the mends in the build whose yard folder is `yard`. Two commands may do it at once: each file is put in place whole.
@@ -70,6 +70,6 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): voi
     return [name, made.text] as const;
   });
   for (const name of LAID) put(name, readFileSync(join(from, name), "utf8"));
-  if (!existsSync(join(src, LAID_WHERE_MISSING))) put(LAID_WHERE_MISSING, readFileSync(join(from, LAID_WHERE_MISSING), "utf8"));
+  for (const name of LAID_WHERE_MISSING) if (!existsSync(join(src, name))) put(name, readFileSync(join(from, name), "utf8"));
   for (const [name, text] of mended) put(name, text);
 }
