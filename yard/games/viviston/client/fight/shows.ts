@@ -22,8 +22,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // Its shot doubles: the cracks widen by the same step each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
   bosun: () => ({ how: 1 }),
-  // Seven bladders. It drinks what our open wounds bleed.
-  tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 7) }),
+  // Six bladders. It drinks what our open wounds bleed.
+  tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 6) }),
   // A pore for every shot that is coming.
   thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
   // Its own dome is the last of the five.

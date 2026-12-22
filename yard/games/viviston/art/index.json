@@ -251,8 +251,8 @@
   "people": "drawn",
   "web": true,
   "gun": [
-   0.5,
-   0.5
+   0.48,
+   0.55
   ]
  },
  "foe/bailiff": {
@@ -260,8 +260,8 @@
   "h": 584,
   "people": "hollow",
   "gun": [
-   0.5,
-   0.5
+   0.12,
+   0.39
   ]
  },
  "foe/tagalong": {
@@ -278,8 +278,8 @@
   "h": 628,
   "people": "hollow",
   "gun": [
-   0.5,
-   0.5
+   0.3,
+   0.62
   ]
  },
  "foe/wrecker": {
@@ -287,7 +287,7 @@
   "h": 660,
   "people": "hollow",
   "gun": [
-   0.5,
+   0.47,
    0.5
   ]
  },
@@ -296,27 +296,27 @@
   "h": 648,
   "people": "hollow",
   "gun": [
-   0.5,
-   0.5
+   0.55,
+   0.45
   ]
  },
  "foe/fireship": {
-  "w": 1000,
-  "h": 672,
+  "w": 976,
+  "h": 656,
   "people": "drawn",
   "gun": [
-   0.5,
+   0.17,
    0.5
   ]
  },
  "foe/usualChannels": {
-  "w": 1008,
-  "h": 572,
-  "top": 0.0479,
-  "painted": true,
+  "w": 880,
+  "h": 648,
+  "people": "drawn",
+  "web": true,
   "gun": [
-   0.545,
-   0.6
+   0.5,
+   0.5
   ]
  },
  "foe/seenAndNotHeard": {
@@ -330,23 +330,22 @@
   ]
  },
  "foe/ifEveryoneDidThat": {
-  "w": 784,
-  "h": 560,
-  "top": 0.0487,
-  "painted": true,
+  "w": 880,
+  "h": 564,
+  "people": "drawn",
+  "web": true,
   "gun": [
-   0.0732,
-   0.9076
+   0.5,
+   0.5
   ]
  },
  "foe/handsToYourself": {
-  "w": 784,
-  "h": 546,
-  "top": 0.0466,
-  "painted": true,
+  "w": 644,
+  "h": 996,
+  "people": "drawn",
   "gun": [
-   0.0694,
-   0.9056
+   0.5,
+   0.5
   ]
  },
  "hand/maw-open": {
@@ -606,8 +605,8 @@
   "h": 452,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.22,
+   0.42
   ]
  },
  "foe/bosun": {
@@ -616,7 +615,7 @@
   "people": "poured",
   "gun": [
    0.5,
-   0.5
+   0.38
   ]
  },
  "foe/cutter": {
@@ -624,8 +623,8 @@
   "h": 468,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.45,
+   0.56
   ]
  },
  "foe/kettle": {
@@ -633,8 +632,8 @@
   "h": 804,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.36,
+   0.42
   ]
  },
  "foe/loft": {
@@ -642,38 +641,67 @@
   "h": 1000,
   "people": "poured",
   "gun": [
-   0.5,
-   0.5
+   0.6,
+   0.36
   ]
  },
  "foe/pigeon": {
-  "w": 610,
-  "h": 468,
-  "top": 0.0443,
-  "stand": true,
+  "w": 1000,
+  "h": 524,
+  "people": "poured",
   "gun": [
-   0.1022,
-   0.2487
+   0.38,
+   0.55
   ]
  },
  "foe/bouncer": {
-  "w": 784,
-  "h": 560,
-  "top": 0.0494,
-  "painted": true,
+  "w": 1000,
+  "h": 500,
+  "people": "poured",
   "gun": [
-   0.0668,
-   0.838
+   0.2,
+   0.62
   ]
  },
  "foe/tick": {
-  "w": 784,
-  "h": 554,
-  "top": 0.0469,
-  "painted": true,
+  "w": 1000,
+  "h": 548,
+  "people": "hollow",
   "gun": [
-   0.27,
-   0.64
+   0.21,
+   0.44
+  ],
+  "marks": [
+   [
+    0.405,
+    0.46,
+    0.022
+   ],
+   [
+    0.445,
+    0.485,
+    0.034
+   ],
+   [
+    0.505,
+    0.5,
+    0.04
+   ],
+   [
+    0.6,
+    0.455,
+    0.062
+   ],
+   [
+    0.72,
+    0.385,
+    0.066
+   ],
+   [
+    0.865,
+    0.32,
+    0.094
+   ]
   ]
  },
  "foe/pressBoat": {
@@ -827,13 +855,12 @@
   ]
  },
  "foe/turretA": {
-  "w": 784,
-  "h": 664,
-  "top": 0.0492,
-  "painted": true,
+  "w": 1000,
+  "h": 464,
+  "people": "poured",
   "gun": [
-   0.034,
-   0.342
+   0.5,
+   0.5
   ]
  },
  "foe/turretB": {
@@ -867,12 +894,11 @@
   ]
  },
  "foe/knowYourStation": {
-  "w": 784,
-  "h": 554,
-  "top": 0.0456,
-  "painted": true,
+  "w": 1000,
+  "h": 400,
+  "people": "poured",
   "gun": [
-   0.245,
+   0.5,
    0.5
   ]
  },

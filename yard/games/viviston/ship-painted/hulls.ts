@@ -19,7 +19,7 @@ const peopleOf = (kind: string): People => sizeOf(pictureOf(kind))?.people ?? "d
 /** The long ship is too large to drift, and its cells are part of it. */
 const FAST: ReadonlySet<string> = new Set(["everythingInItsPlace", "station"]);
 /** What one ship does that no other of its people does (`trick` in hull-light.ts). */
-const TRICK: Readonly<Record<string, number>> = { greaser: 1, fireship: 2, kettle: 4, bosun: 5 };
+const TRICK: Readonly<Record<string, number>> = { greaser: 1, fireship: 2, picket: 3, kettle: 4, bosun: 5 };
 /** The page draws the ship pointed at last; the long one stays behind its cells all the same. */
 export const inOrder = (hulls: readonly Hull[]): readonly Hull[] => { const long = hulls.findIndex((h) => h.kind === "everythingInItsPlace" && !h.wreck); return long > 0 ? [hulls[long] as Hull, ...hulls.slice(0, long), ...hulls.slice(long + 1)] : hulls; };
 /** Places on a picture, in shares of it: where a ship's line is made fast, and where the line runs into its bound length and out of it to her. */
