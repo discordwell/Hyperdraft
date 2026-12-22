@@ -11,7 +11,7 @@ import type { KitFight, KitRow } from "./kit-row.ts";
 export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Gift = { readonly place: string; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
+type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
@@ -148,7 +148,10 @@ export class RunRecord {
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);
-    if (g === undefined || g.place !== `${place}/${this.fights.length}`) this.gifts.push((g = { place: `${place}/${this.fights.length}`, act: before.run.act, offered: [], names: [], took: [] }));
+    // An offer can stand on two screens running, the last fight's cards and the board after them: with nothing new in it
+    // and no fight between, it is the same one.
+    const same = g !== undefined && g.fights === this.fights.length && (g.place === place || listed.every((x) => g!.offered.includes(x.id)));
+    if (g === undefined || !same) this.gifts.push((g = { place, fights: this.fights.length, act: before.run.act, offered: [], names: [], took: [] }));
     for (const { id, name } of listed)
       if (!g.offered.includes(id)) {
         g.offered.push(id);
