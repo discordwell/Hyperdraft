@@ -1,7 +1,8 @@
 """The draft's opponent at the table: one seat that answers every question of a match.
 
 ``bot.Mind`` finds the few things worth doing; ``Player.surest`` plays each of them on to the end of the match many times,
-on deals of what the seat cannot see (``quick.play_out``), and keeps the one that wins most."""
+on deals of what the seat cannot see (``quick.play_out``), and keeps the one that wins most. Before that ``sure`` looks for
+a win this turn that nothing on the table stops, and after it whether what was chosen leaves the seat dead."""
 from __future__ import annotations
 
 import math
@@ -14,7 +15,7 @@ from src.ai.draft.bot import LEVELS, PASS, Mind, missed, sensible, signature
 from src.engine import draft_core as D
 
 OTHERS = 24         # lines looked at for one that lives
-A_LOOK = 0.4        # seconds a look at what is certain may take
+A_LOOK = 0.3        # seconds a look at what is certain may take
 
 
 def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
@@ -54,7 +55,7 @@ class Player:
             return ("pick", a.options[0])
         mind = Mind(g, self.seat, self.level, self.dice, self.clock)
         certain = self.level.get("certain")
-        if certain and (move := sure.winning(mind.root, self.seat, certain, self.late())) is not None and (
+        if certain and not self.follows(g) and (move := sure.winning(mind.root, self.seat, certain, self.late(mind))) is not None and (
                 D.check_attack(g, move[1]) is None if move[0] == "attack" else move in D.moves(g)):
             self.line = []
             return move
@@ -120,30 +121,35 @@ class Player:
             D.apply(h, move)
         return h
 
+    def now(self, g: D.Game) -> tuple:
+        """What a plan is good for: a new turn, a card seen or one of theirs played makes it think again."""
+        return g.turn, g.peeks[self.seat], len(g.hand[1 - self.seat])
+
+    def follows(self, g: D.Game) -> bool:
+        """Whether the next step of its plan can be played here."""
+        return g.ask.kind == "main" and bool(self.line) and self.mark == self.now(g) and self.line[0] in D.moves(g)
+
     def main(self, g: D.Game, mind: Mind) -> tuple:
-        mark = (g.turn, g.peeks[self.seat], len(g.hand[1 - self.seat]))
-        if self.line and self.mark == mark:
-            legal = D.moves(g)
-            if self.line[0] in legal:
-                return self.line.pop(0)
+        if self.follows(g):
+            return self.line.pop(0)
         line = mind.plan()
         if self.level.get("plays") and "main" in self.level.get("where", "main"):
             few = few_lines(g, line, mind, self.level["lines"])
             line = few[self.surest(g, [way for _, way in few], [v for v, _ in few])][1]
-        self.line, self.mark = land_first(g, self.alive(mind, line)), mark
+        self.line, self.mark = land_first(g, self.alive(mind, line)), self.now(g)
         if not any(m[0] == "land" for m in self.line) and (land := self.spare_land(g)):
             return land
         return self.line.pop(0)
 
-    def late(self) -> Callable[[], bool]:
-        until = self.clock() + A_LOOK
+    def late(self, mind: Mind) -> Callable[[], bool]:
+        until = min(self.clock() + A_LOOK, mind.stop_at)
         return lambda: self.clock() > until
 
     def alive(self, mind: Mind, line: list[tuple]) -> list[tuple]:
         """``line``, or where the other side's next turn is then a sure win, the best one found after which it is not."""
         look = self.level.get("ahead")
         end = next((h for _, way, h in mind.lines if way == line), None)
-        late = self.late()
+        late = self.late(mind)
         if not look or end is None or end.over is not None or not sure.dies(end, self.seat, look, late):
             return line
         met = {signature(end)}
@@ -170,7 +176,7 @@ class Player:
             if other not in tries and D.check_attack(g, other) is None:
                 tries.append(other)
         best = self.choose(g, mind, [("attack", t) for t in tries], 0.1, "attack")
-        look, late = self.level.get("ahead"), self.late()
+        look, late = self.level.get("ahead"), self.late(mind)
 
         def dies(move: tuple) -> Optional[bool]:
             return sure.dies(mind.roll(mind.after(mind.root, move), False), self.seat, look, late)

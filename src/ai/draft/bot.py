@@ -20,7 +20,7 @@ from src.engine import draft_core as D
 #: in the next.
 LEVELS = {
     "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
-             "surely": 9.0, "turns": 40, "certain": 600, "ahead": 400},
+             "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400},
     "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40},
 }
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}

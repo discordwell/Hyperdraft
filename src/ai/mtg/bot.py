@@ -3,6 +3,9 @@
 It thinks in a world dealt from its own seat (``fork_for_seat``) that is played in a rush (``port.rush``): what it does
 resolves, nobody answers, and it stops where it has a choice. Every position is judged by ``worth.value``.
 
+- **A win first** (``_turn``, ``win.line``): when the attack kills them as things lie it goes to the attack; else a line of
+  this turn that wins whatever they block with is looked for and played. When the best line it knows leaves it dead on
+  their next turn, the same search looks for one after which it lives (``win.exposed``).
 - **Its main phases** (``_turn``): a beam over sets of actions. At each step every sensible action (``_moves``: a land
   first, no counterspell or pump thrown away, the best few targets, the largest X) is played in a copy and judged; the
   best few go on. Doing nothing more is always one of the lines, so an action has to earn its place. The best line is

@@ -67,16 +67,22 @@ class Sure:
     def missing(self, g: D.Game) -> float:
         """What is left of their life when everybody attacks into the blocks that stop most."""
         foe = 1 - self.seat
-        if g.step != "main1" or g.turn != self.turn:
+        if g.turn != self.turn or g.ask is None or g.step != "main1" and g.ask.kind != "attack":
             return float(g.life[foe])
         att = [u for u in combat.units(g, D.can_attack(g, self.seat)) if u.p > 0]
         if not att:
             return float(g.life[foe])
-        able = combat.ready_blockers(g, foe)
-        by, on = {u.id: u for u in able}, {u.id: [] for u in att}
-        for b, a in combat.most_stopped(att, able):
+        return float(g.life[foe] - self.through(att, combat.ready_blockers(g, foe))[0])
+
+    @staticmethod
+    def through(att: list[combat.Unit], able: list[combat.Unit]) -> tuple[int, tuple[tuple[str, str], ...]]:
+        """(the damage that the blocks which stop most let through, those blocks)."""
+        laid = combat.most_stopped(att, able)
+        by = {u.id: u for u in able}
+        on: dict[str, list[combat.Unit]] = {u.id: [] for u in att}
+        for b, a in laid:
             on[a].append(by[b])
-        return float(g.life[foe] - sum(combat.fight(a, tuple(on[a.id]))[0] for a in att))
+        return sum(combat.fight(a, tuple(on[a.id]))[0] for a in att), laid
 
     def own(self, g: D.Game) -> list[tuple]:
         """What the seat could answer to its open question."""
@@ -88,11 +94,13 @@ class Sure:
         return [("pick", o) for o in a.options[:14]]
 
     def theirs(self, g: D.Game) -> list[tuple]:
-        """Every answer of the other side, the one that stops most first."""
+        """Every answer of the other side; of the blocks only those that stop most, where even they do not stop enough."""
         a = g.ask
         if a.kind == "block":
-            first = ("block", combat.most_stopped(combat.units(g, g.att), combat.ready_blockers(g, a.seat)))
-            return ([first] if D.check_blocks(g, first[1]) is None else []) + D.blocks(g)[:BLOCKS]
+            dealt, laid = self.through(combat.units(g, g.att), combat.ready_blockers(g, a.seat))
+            if D.check_blocks(g, laid) is not None:
+                return D.blocks(g)[:BLOCKS]
+            return [("block", laid)] + (D.blocks(g)[:BLOCKS] if dealt < g.life[a.seat] else [])
         if a.kind == "main" or a.kind == "respond":
             return [PASS] + D.priority_moves(g, a.seat)
         return [("pick", o) for o in a.options]
@@ -126,6 +134,8 @@ class Sure:
         """The seat's moves of its first main phase after which the attack wins, or None. What leaves the least missing is
         carried on first."""
         met: set[tuple] = set()
+        if g.ask.kind == "main" and self.missing(g) > self.hope(g):
+            return None
         front: list[tuple[float, int, D.Game, list[tuple]]] = [(0.0, 0, g, [])]
         count = 0
         while front and not self.spent():
@@ -159,6 +169,10 @@ class Sure:
                 heapq.heappush(front, (self.missing(c) + 0.3 * len(on) - (FAR if asked else 0.0), count, c, on))
         return None
 
+    def hope(self, g: D.Game) -> int:
+        """About the most that this turn's mana and creatures could take beyond the attack as it stands."""
+        return sum(u.p for u in combat.units(g, D.can_attack(g, self.seat))) + 2 * len(D.sources(g, self.seat)) + 2
+
     def reach(self, g: D.Game) -> int:
         """What the seat could still add once the attack is under way."""
         return TRICKS if any(D.priority_moves(g, self.seat, w) for w in ("attack", "blocks", "stack")) else 0
@@ -177,7 +191,7 @@ def winning(g: D.Game, seat: int, most: int, late: Callable[[], bool]) -> Option
     if a.kind == "main" and g.step == "main1":
         way = look.line(h)
         return None if way is None else way[0] if way else PASS
-    if look.missing(h) > TRICKS + sum(u.p for u in combat.units(h, D.can_attack(h, seat) if a.kind == "attack" else h.att)):
+    if look.missing(h) > (look.reach(h) if a.kind == "attack" else TRICKS + sum(u.p for u in combat.units(h, h.att))):
         return None
     for m in look.own(h):
         if look.holds(look.after(h, m)):
