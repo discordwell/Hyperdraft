@@ -181,7 +181,7 @@ class Seat:
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
                         + f" ({match.ended.cause}).")
         elif self.mine:
-            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(m for m in match.legal(self.seat) if m.kind not in match.rules.asides)}")
+            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{match.rules.listed([m for m in match.legal(self.seat) if m.kind not in match.rules.asides])}")
         else:
             said.append("It is their move. `wait` answers when it is yours.")
         return "\n\n".join(said)

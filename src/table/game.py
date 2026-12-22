@@ -150,6 +150,10 @@ class TableGame:
         """What is different between two boards of one side, in words for an AI, a line each and what matters most first."""
         return telling.changes(before, after)
 
+    def listed(self, moves: Sequence[Action]) -> str:
+        """The moves an AI can make now, one a line: the handle, then the words."""
+        return telling.listed(moves)
+
     def news(self, game: Any) -> bool:
         """Whether the move just made, which turned something up, told so much that a guest's line stops there to be thought over."""
         return True

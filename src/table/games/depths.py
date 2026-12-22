@@ -21,7 +21,9 @@ from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
 LOOK = Effort(beam=10, ends=14, worlds=3, steps=12)  # for the lines that a guest's four seconds are spent on
-AHEAD = 3  # turns of either side that a line is played on for, and judged there
+#: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
+#: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
+AHEAD = 1
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
@@ -341,8 +343,23 @@ class Depths(TableGame):
         said, open_ = [], False
         for m in moves:
             said.append(short(m.id) if open_ and m.kind != "end" else m.label)
-            open_ = open_ or m.chance and m.kind not in ("fire", "end")
+            open_ = open_ or m.chance and (m.kind == "play" or m.kind in ("look", "launch") and bool(m.targets))
         return said
+
+    def listed(self, moves: Sequence[Action]) -> str:
+        """A launch on one line with its depths, and a shot that stays dark on the line of the plain one."""
+        able = [m for m in moves if not m.disabled_reason]
+        ids, said = {m.id for m in able}, {}
+        for m in able:
+            up = " (turns something up)" if m.chance and m.kind not in ("fire", "end") else ""
+            if m.kind == "launch":
+                name, _, rest = m.label.partition(" at ")
+                line = said.setdefault((m.source, m.targets), [name + "".join(rest.partition(" and find ")[1:])])
+                line.append(f"{short(m.id)} {DEPTH_NAMES[int(m.placement[-1])]}{up}")
+            elif not (m.id.endswith(":dark") and m.id.removesuffix(":dark") in ids):
+                dark = f"; {short(m.id)}:dark does it and stays dark (1 Sonar)" if f"{m.id}:dark" in ids else ""
+                said[m.id] = [f"{short(m.id)}  {m.label}{up}{dark}"]
+        return "\n".join(line[0] + (": " + ", ".join(line[1:]) if line[1:] else "") for line in said.values())
 
     def guessed(self, game: DepthsGame, action: Action) -> str:
         return guessed(game.sea, action)
@@ -375,10 +392,12 @@ class Depths(TableGame):
             for id_, names in may.items():
                 names[sea.boats[id_].card.name] += 1
             held.update({h.card.name for h in sea.sides[theirs].hand})
-        odds = lambda names: ", ".join(f"{name} {max(1, round(100 * n / GUESSES))}%" for name, n in sorted(names.items(), key=lambda x: (-x[1], x[0])))
-        said = [f"[{short(shape.id)}] Contact {shape.contact} may be: {odds(may[shape.id])}" for shape in shapes]
+        odds = lambda names, most: ", ".join(f"{name} {max(1, round(100 * n / GUESSES))}%" for name, n in
+                                             sorted(names.items(), key=lambda x: (-x[1], x[0]))[:most])
+        said = [f"[{short(shape.id)}] Contact {shape.contact} " + (f"can only be {next(iter(names))}" if len(names := may[shape.id]) == 1 else
+                                                                   f"may be: {odds(names, 9)}") for shape in shapes]
         if held:
-            said.append(f"They hold {len(game.sea.sides[theirs].hand)} cards. The chance that at least one is in hand: {odds(held)}")
+            said.append(f"They hold {len(game.sea.sides[theirs].hand)} cards you have not seen. Likeliest to be in hand: {odds(held, 8)}")
         return "\n".join(said) or "They hold no card."
 
     def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:

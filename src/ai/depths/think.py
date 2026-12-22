@@ -178,7 +178,7 @@ def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
     theirs.library = [Held(h.id, card) for h, card in zip(theirs.library, pool)]
     theirs.hand = [Held(h.id, card) for h, card in zip(theirs.hand, pool[len(theirs.library):])]
     mine = sea.sides[seat]
-    cards = [h.card for h in mine.library]
+    cards = sorted([h.card for h in mine.library], key=lambda c: c.name)
     rng.shuffle(cards)
     mine.library = [Held(h.id, card) for h, card in zip(mine.library, cards)]
     sea._gather_auras()
@@ -208,7 +208,7 @@ class Thinker:
             return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
         ends = sorted(self._beam(root, late), key=lambda e: -e[0])[:self.effort.ends]
-        if ends[0][2].winner == self.seat:
+        if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
         judged = []
