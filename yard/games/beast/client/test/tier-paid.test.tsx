@@ -57,6 +57,9 @@ function wonIn(key: string, day = 1, during: (es: EncSim) => void = () => {}): G
   return state;
 }
 
+/** A plain fight's room that asks for no optional step, so its cells alone pay. */
+const PLAIN = Object.values(game.content.cases).find((c) => c.tier === "normal" && stepOf(game, c.id) === null)!.id.replace(/^beast_/, "");
+
 function page(state: GameState): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -103,7 +106,7 @@ describe("the reward page after a floor's boss", () => {
 
 describe("the reward page after a plain fight", () => {
   it("draws the cells' pay alone", () => {
-    const state = wonIn("guards");
+    const state = wonIn(PLAIN);
     const paid = engine.observe(state).paid!;
     expect(paid.tier).toBeUndefined();
     expect(paid.pay).toBe(state.run.gold - game.content.economy.startGold);
@@ -130,7 +133,7 @@ describe("the reward page's sum is what the purse gained", () => {
   });
 
   it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
-    const state = wonIn("guards", 1, (es) => {
+    const state = wonIn(PLAIN, 1, (es) => {
       es.run.relics.push(trophyId("donation_box"));
       es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
       const s = es.enc.mech![CAGE] as unknown as CageState;
@@ -156,6 +159,23 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(gained(r.state)).toBeLessThan(gained(won));
     expect(paidAll(paid)).toBe(gained(r.state));
     expect(total(page(r.state), gained(r.state))).toBe(true);
+  });
+
+  // Regression (photographs of a whole run, 2026-12-22): a bonus taken in place of the prize money left its loss on the run
+  // until the next fight, so the Stores' trophy, two stops on, stood beside "BONUS -5 = +-5".
+  it("stands on the fight's own pages alone: the Stores' trophy after it says nothing of it", () => {
+    const won = wonIn("barricade");
+    const offer = engine.legal(engine.observe(won as BeastState)).find((l) => (l.key as string).includes("step:"))!;
+    const r = engine.step(won as BeastState, offer.key);
+    if (!r.ok) throw new Error(r.reason);
+    const state = cloneState(r.state as GameState);
+    state.run.day += 1;
+    state.screen = { screen: "reward", queue: [{ choice: "prizeRelic", options: [trophyId("gift_bag"), trophyId("hard_hat")] }], later: [], followUps: [], bossClosed: false };
+    const o = engine.observe(state as BeastState);
+    expect([o.wonLast, o.paid]).toEqual([null, undefined]);
+    const markup = page(state);
+    expect(markup).toContain("The Stores");
+    expect(markup).not.toContain("data-paid");
   });
 
   // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse

@@ -19,6 +19,8 @@ import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { KEEP } from "../mechanics/course/keepsakes.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
@@ -279,14 +281,14 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   feltboots: { reads: [T.mark] },
   crock: NONE,
   vest: { makes: [T.guard] },
-  hardhat: { reads: [T.dark, T.guard, T.ravenous] },
+  hardhat: { reads: [T.dark, T.guard] },
   saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
   strap: { makes: [T.ore, T.noise], reads: [T.dig] },
   oresack: { makes: [T.ore], reads: [T.arrival] },
   file: { reads: [T.forge, T.edge] },
-  apron: { reads: [T.snap] },
+  apron: { reads: [T.snap, T.wall] },
   pocketmirror: { reads: [T.dark] },
   coldchisel: { status: { term: T.undermined, on: "foes", ways: ["puts"] } },
   hobnails: NONE,
@@ -508,7 +510,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
       page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
-      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone"],
+      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone", "course.frozen"],
     }),
     row({
       id: T.width,
@@ -692,7 +694,7 @@ export const terms: GameTerms = {
         "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
-        "While you carry a Hard Hat, hits from the meadow's dark meet your Guard, and no night thing in the caves is Ravenous.",
+        `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place, and your Guard meets it on the meadow too.`,
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "light.order"],
@@ -765,8 +767,8 @@ export const terms: GameTerms = {
       page: [
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}.`,
         "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. Its page gives the number.",
-        "The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it.",
-        "A wall laid to the left of the hits stands before they land.",
+        "The snap is a hit of its own: it meets her Guard even from the dark, its Rise does not add to it, and a Hard Hat takes nothing off it.",
+        "A wall laid to the left of the hits stands before they land. The Den Mother snaps past any wall, and only Guard meets it.",
         "A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
       ],
       rules: ["course.snaps"],
@@ -798,9 +800,9 @@ export const terms: GameTerms = {
       name: "rime",
       kind: "term",
       forms: ["rime", "frozen", "freezes?", "thaws?"],
-      short: "Some foes freeze the rightmost free blocks of the course for your next turn. A frozen block takes no card.",
-      page: ["Some foes' moves freeze the rightmost free blocks of the course for your next turn.", "A frozen block takes no card.", "When the course is full, blocks under rime stay frozen."],
-      rules: ["course.full"],
+      short: "A foe can freeze blocks of the course for your next turn. A frozen block takes no card.",
+      page: ["A foe can freeze blocks of the course for your next turn: the Thaw freezes the blocks you strike it from.", "A frozen block takes no card.", "A block where something stands does not freeze, and the last free block never does.", "Sand the Blocks thaws every block, and none freezes before your next Work."],
+      rules: ["course.frozen"],
     }),
     row({
       id: T.seam,
@@ -849,12 +851,13 @@ export const terms: GameTerms = {
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
         "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
+        "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
       ],
-      rules: ["course.face", "course.harder-pay", "course.forge"],
+      rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
     }),
     row({
       id: T.forge,
@@ -930,10 +933,12 @@ export const terms: GameTerms = {
       page: [
         "An arrival shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
-        "When the room is cleared, what the noise told and had not brought in never comes.",
+        "When the room is cleared, what the noise told and had not brought in goes on ahead and waits with the act's boss.",
+        "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one heavier instead: by a level for a fight won, by health for a dig on.",
+        "In the boss's fight it steps in front of him at the start of turn 2.",
         "Brace the Door makes what was told come a turn later, and only once.",
       ],
-      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.held-back"],
+      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),
     row({
       id: T.level,
@@ -1000,7 +1005,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Ravenous"],
       short: "In the caves every unlit night thing is Ravenous: each point adds 1 to every hit it makes.",
-      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it, and while you carry a Hard Hat none has it."],
+      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", `No card or keepsake gives it. While you carry a Hard Hat, each hit from the dark deals ${KEEP.hardhat.less} less, as much as Ravenous adds.`],
       rules: ["light.salt"],
     }),
     row({

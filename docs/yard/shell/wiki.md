@@ -1,0 +1,41 @@
+# The rule book inside a game
+
+A game's words live in `yard/games/<id>/wiki/`. The build reads them with the game's own pack, so numbers, cards, trophies and
+foes are never written twice.
+
+| File | What it holds |
+| --- | --- |
+| `terms.ts` | Each rule word: its popout (`short`), its page (`page`), the forms a text may use, what else a player may call it (`asks`) |
+| `index.ts` | The wiki as a whole: how the game differs, what is held back until a run has met it (`foldsFrom` by act, `comesBack` for a boss that rises again) |
+| `questions.ts` | Questions a page leaves to be worked out, each with its answer and the other ways to ask it. **Each has a proof**, a fight played by a test |
+| `examples.ts` | Fights played step by step on a page, each held to the engine |
+| `plan.ts` | Turns the page to plan a run from on. A game on core exports `own`, what its pack leaves out (`{}` where that is nothing). A game with rules of its own exports `plan`, whole |
+
+Leave one out and the rest stands. Delete `plan.ts` and the page and its button are gone.
+
+In the client: `terms`, and `wiki` for what the pages draw with the game's own parts (`WikiParts`: a card's face, why an action
+is refused, which page a tooltip's title leads to). `tutorial` is the first fight's guide: a few steps, each a few words beside
+the thing to touch. It runs once, can be skipped at any step, and Settings can ask for it again.
+
+## Asking
+
+The box answers from the game's own pages at once, with no line to the site. Where the page is the site's, a model answers
+after it from the same pages (`src/server/ask.py`; `HYPERDRAFT_YARD_ASK=off` turns it off, its key stands in the server's
+environment alone). It is told which act the player has reached and says nothing of what is held back.
+
+## The page to plan from
+
+`packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
+core, `page.ts` draws it in the game's skin. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
+a point. What a map hides under one word is one stop, and what it may be lies behind a press.
+
+## Checks
+
+    pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
+    pnpm wiki:build --game <id>        the pages as files
+
+Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, no
+advice, nothing of a surprise in the open.
+
+Whole examples: `games/mothlight/wiki` and `games/delve/wiki`. For one game's own notes: `docs/yard/mothlight/wiki-for-lead.md`,
+`docs/yard/four-dollars/wiki-for-lead.md`.

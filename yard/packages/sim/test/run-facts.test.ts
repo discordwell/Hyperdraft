@@ -120,6 +120,28 @@ describe("a person's run read back", () => {
     expect(on.playedMs).toBe((n + 1) * 1000);
   });
 
+  it("says how often each card was played in each fight, by the choices that played it", async () => {
+    const played: Record<string, number>[] = [];
+    let fight = "";
+    const { text } = madeUp(3000, (s, keys) => {
+      if (s.screen.screen === "encounter" && s.screen.enc.key !== fight) (fight = s.screen.enc.key), played.push({});
+      const [what, uid] = keys[0]!.split(":");
+      if (what === "play") played.at(-1)![cardIn(s, uid!)] = (played.at(-1)![cardIn(s, uid!)] ?? 0) + 1;
+      return { key: keys[0]! };
+    });
+    const f = await read(text);
+    expect(played.length).toBeGreaterThan(1);
+    expect(f.plays).toEqual(played);
+    expect(f.plays).toHaveLength(f.row.fights.length);
+  });
+
+  it("says where a test player begins to stand where this run began, whatever the person's record picked for the first fight", async () => {
+    const f = await read(madeUp(4, (_s, keys) => ({ key: keys[0]! }), true).text);
+    const start = startState(scaffold, { kind: "run", setup: { seed: f.seed, difficulty: f.difficulty as "hard", coldOpen: f.opening! } });
+    expect(f.starter).toEqual(Object.values(start.run.deck).map((c) => String(c.card)));
+    expect(f).toMatchObject({ opening: setup.coldOpen, acts: scaffold.content.acts.length, tuning: null });
+  });
+
   it("gives the relics offered, and the one taken", async () => {
     const file = join(testDir("yard-made-up-pack-"), "pack.ts");
     writeFileSync(

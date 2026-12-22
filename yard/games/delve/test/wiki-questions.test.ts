@@ -13,12 +13,14 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
+import { DIG_ON } from "../mechanics/course/digon.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 // ---- a fight of the pack against foes of the test's own ----------------------------------------------------------------
@@ -174,6 +176,17 @@ class Fight {
   }
   get ore(): CourseRun["ore"] {
     return (this.s.run.mech![COURSE] as unknown as CourseRun).ore;
+  }
+
+  // Dig on, while the face stands open.
+  /** What its button says it gives and costs, or null where it is not offered. */
+  get digOnSays(): { readonly ore: number; readonly health: readonly number[] } | null {
+    const v = observe(this.game, this.s).screen;
+    const h = "hub" in v ? v.hub?.find((x) => x.key === `mech:${COURSE}:${DIG_ON}`) : undefined;
+    return h === undefined ? null : { ore: Number.parseInt(h.gives!, 10), health: [...h.price.matchAll(/\d+/g)].map((m) => Number(m[0])) };
+  }
+  digOn(): this {
+    return this.act(`mech:${COURSE}:${DIG_ON}`);
   }
 
   // The cards the fight offers, once it is won and the forge is left.
@@ -520,7 +533,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
       const rich: Setup = { seam: seam(90) };
@@ -529,7 +542,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(f.hurt()).toBeGreaterThan(0);
       expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
       const once = f.hurt();
-      expect(f.work("burst@1").hurt()).toBe(once);
+      const again = f.work("burst@1").hurt() - once;
+      expect(again).toBeLessThan(once);
+      // As much as laid twice in a fight with no dig at all.
+      const bare = fight(deck, rich).work("burst@1");
+      const first = bare.hurt();
+      expect(bare.work("burst@1").hurt() - first).toBe(again);
     },
   },
   "edge-on-the-face": {
@@ -619,8 +637,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "stop-what-comes": {
-    says: "yes",
-    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it never came; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
+    says: "fact",
+    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it goes on to wait with the boss; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
     play: () => {
       const told = (foe: Foe): Fight => {
         const f = fight(["mattock", "hush", "pick"], { foes: [foe], seam: seam(4) }).work("mattock@3");
@@ -636,7 +654,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       };
       expect(turnsTo("door@1")).toBe(turnsTo("") + 1);
       const cleared = told(FRAIL).work("pick@1");
-      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["neverCame"]]);
+      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["waits"]]);
     },
   },
   "forge-metals": {
@@ -659,6 +677,49 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       // The bluesilver Mattock: no bluesilver raises it, and lake-iron does.
       expect(won({ 2: 99 }).mayRaise("mattock")).toBe(false);
       expect(won({ 3: hard }).raise("mattock").tier("mattock")).toBe(3);
+    },
+  },
+  "dig-on-pays": {
+    says: "fact",
+    shows: "a fight won with no ore dug: each press puts in the pack the ore the button said, and he who then waits has the health it said; past the third it is gone",
+    play: () => {
+      const f = fight(["pick"], { foes: [FRAIL], ore: {} }).work("pick@1");
+      const all = (): number => Object.values(f.ore ?? {}).reduce((a, n) => a + n, 0);
+      let waits: number | null = null;
+      for (let n = 0; n < 3; n++) {
+        const [was, says] = [all(), f.digOnSays!];
+        // The first says who comes, "(36 health)"; each after him, "76 health, not 36".
+        expect([says.health[1] ?? null, says.ore > 0]).toEqual([waits, true]);
+        expect(says.health[0]).toBeGreaterThan(waits ?? 0);
+        waits = says.health[0]!;
+        f.digOn();
+        expect(all() - was).toBe(says.ore);
+      }
+      expect(f.digOnSays).toBeNull();
+    },
+  },
+  "dig-at-an-event": {
+    says: "no",
+    shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
+    play: () => {
+      const [run] = atDigs("well", 1, 1);
+      let s = run!;
+      const from = digPage(s)!.noise;
+      expect(from.then.hp).toBeGreaterThan(from.now.hp);
+      let noise = 0;
+      for (;;) {
+        const page = digPage(s)!;
+        const block = page.blocks.find((b) => b.swing !== null);
+        if (block === undefined) break;
+        const gold = s.run.gold;
+        s = digStep(s, block.swing!.payload).state;
+        noise += block.swing!.noise;
+        if (block.holds?.k === "gold") expect(s.run.gold - gold).toBe(block.holds.n);
+      }
+      const end = digPage(s)!;
+      expect(end.sleepers.every((x) => x.awake)).toBe(true);
+      expect(end.out.noise + noise).toBeGreaterThanOrEqual(from.of);
+      expect(digStep(s, end.out.payload).state.run.hp).toBe(s.run.hp - end.out.hp);
     },
   },
   "skip-pays": {
