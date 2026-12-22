@@ -141,7 +141,7 @@ A humpback swims in a ring under a shoal and blows a curtain of bubbles that the
 
 ## Act 2, the Sparks
 
-**As built** (2026-12-22, `content/foes.ts`, which is what holds). The rules and their sentences are as below; the turns, kin and health below are the ones that stand, and "in the tries" is of the designers' first numbers. What changed, and why: the Seal strikes harder once it is awake, and three times on every other turn, since a floor that had four quiet turns to grow lost nothing to two strikes; the Oarfish strikes harder, since it is short and alone; the Cookiecutters come three on turn 3 and three on turn 5, each 3/1, since four at once went down to one inking of Heat and their hunt was over, and since the smallest guard should be worth one of them; the Blackfish has less health, and its frenzy is its first strike again, with its breath back; the Pram Bug has less health and a weaker second strike. The Swallower stands as it was written.
+**As built** (2026-12-22, `content/foes.ts`, which is what holds). The rules and their sentences are as below; the turns, kin and health below are the ones that stand, and "in the tries" is of the designers' first numbers. What changed, and why: the Seal strikes harder once it is awake, and three times on every other turn, since a floor that had four quiet turns to grow lost nothing to two strikes; the Oarfish strikes harder, since it is short and alone; the Cookiecutters come three on turn 3 and three on turn 5, each 3/1, since four at once went down to one inking of Heat and their hunt was over, and since the smallest guard should be worth one of them; the Blackfish has less health and strikes a little softer on its first two turns, and its frenzy is its first strike again, with its breath back; the Pram Bug has a little less health and a weaker second strike. The Swallower stands as it was written.
 
 What a turn asks was seen by hand on Hard: to wake the Seal, or feed the floor one turn more; to stop feeding at 4 against the Oarfish, and let the big one guard; to spend sources in the ink while the Blackfish is strong; whom to make the biggest, a bait or the third meal that sends the Swallower away; and whether 10 damage is worth a Barrel.
 
@@ -200,10 +200,10 @@ A cookiecutter shark is no longer than your forearm; it sucks itself on to somet
 Blackfish is the sailors' old name for the pilot whale, which sprints down through the dark at up to nine metres a second after something big. The people who measured it called them the cheetahs of the deep sea: one long run, and then there is no breath for another.
 
 - **Kin.** None.
-- **Turns.** rest / light(14), light(7) / light(11), light(6) / light(9), light(4) / light(7), light(3) / light(5), light(2) / light(3), light(2) / light(2) / light(1). These numbers are what lands; it does not grow on turn 1.
-- **Frenzy.** From turn 10, when it has its breath again: light(14), light(7); grows 1.
-- **What it asks.** She puts bodies down on turns 1 and 2 before anything else, gives them up without regret, and then takes her time. Turn 3 shows 11 and 6 to two Coelacanths 7/6. In an ordinary hunt they strike, for 14, and she takes 17. Here they guard, both sink and 4 gets through, because turn 4 brings 13, turn 5 10 and turn 7 only 4: every turn she lasts makes the next one cheaper.
-- **Who shines.** Lifts Bones and cheap bodies, ghosts, walls, and every slow deck once turn 4 is past. Hard for whoever has nothing on the floor on turn 2: it strikes for 21 then.
+- **Turns.** rest / light(13), light(6) / light(11), light(5) / light(9), light(4) / light(7), light(3) / light(5), light(2) / light(3), light(2) / light(2) / light(1). These numbers are what lands; it does not grow on turn 1.
+- **Frenzy.** From turn 10, when it has its breath again: light(13), light(6); grows 1.
+- **What it asks.** She puts bodies down on turns 1 and 2 before anything else, gives them up without regret, and then takes her time. Turn 3 shows 11 and 5 to two Coelacanths 7/6. In an ordinary hunt they strike, for 14, and she takes 16. Here they guard, one sinks and 4 gets through, because turn 4 brings 13, turn 5 10 and turn 7 only 4: every turn she lasts makes the next one cheaper.
+- **Who shines.** Lifts Bones and cheap bodies, ghosts, walls, and every slow deck once turn 4 is past. Hard for whoever has nothing on the floor on turn 2: it strikes for 19 then.
 - **What is seen.** It comes in out of the dark in one long straight line, and the trail of bubbles behind it is shorter each turn, like the numbers of its strikes.
 - **Figure.** A long black body with a round bulging forehead, no beak, a low hooked fin and a pale anchor-shaped mark on the throat. idle on turn 1: small and far off, coming head on. strike: stretched out flat, it crosses the picture from right to left with a white trail behind. Three steps of tiredness: a long trail and a level body; half the trail; no trail, tail hanging, mouth open. hit: the head jerks up.
 - **Engine.** Nothing, once a hunter can have a quiet turn (its turn 1).
@@ -227,7 +227,7 @@ The black swallower takes fish twice as long as itself into a belly that stretch
 
 ### Somebody's Inside (`a2-phronima`, hard)
 
-**Pram Bug**, health 64, family slime. **What it sinks joins it as a 3/3 Barrel.**
+**Pram Bug**, health 68, family slime. **What it sinks joins it as a 3/3 Barrel.**
 
 The pram bug is a clear shrimp-like thing no bigger than the end of your thumb, which hollows out a jelly, moves in, and pushes its young about in the barrel. People like to say that the monster in the film Alien was drawn from it.
 
