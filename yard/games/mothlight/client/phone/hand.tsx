@@ -99,7 +99,7 @@ export function HandCardButton(props: {
   const { card, slot: r } = props;
   const tip = useTip({ title: cardLabel(card), line: card.text });
   return (
-    <div className="ph-slot" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+    <div className="ph-slot" data-tip-through="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
       <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} tip={tip} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>

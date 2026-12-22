@@ -414,7 +414,8 @@ export class Tips {
    * scroll). Anywhere else it closes the popout, and it is swallowed: it presses nothing under it, not even its click
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
-   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each.
+   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
+   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
@@ -426,6 +427,7 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
+    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);

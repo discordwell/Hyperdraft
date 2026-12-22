@@ -172,6 +172,11 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
     expect(open(tips)).toBeNull();
     expect(e.defaultPrevented).toBe(false);
+    // So does a tap on a card the game lets through (`data-tip-through`), which lifts it or begins its drag.
+    tips.touchDown(weak.press, at());
+    tips.touchUp(at());
+    expect(tap(doc, (sel) => (sel === "[data-tip-through]" ? {} : null)).defaultPrevented).toBe(false);
+    expect(open(tips)).toBeNull();
     // A control under the next tap is swallowed as any tap elsewhere is.
     tips.touchDown(weak.press, at());
     tips.touchUp(at());
