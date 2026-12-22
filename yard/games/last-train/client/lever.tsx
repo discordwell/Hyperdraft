@@ -7,6 +7,9 @@
 //   says why, and a press knocks the arm on the strap.
 // - No press moves it while the turn plays, nor until the arm lies home, so a second press in one place only hurries the
 //   turn on (app/App.tsx `mouseGoesOn`): the buttons take no pointer then, and the press lands on the page.
+// - By finger a tap pulls and a hold only reads: the page shows the notch's turn while the finger stays on it, its words
+//   in the bar's place (`onRead`, phone/band.tsx `PhoneNotch`), and lifting it pulls nothing. The tooltip of every other
+//   thing held would stand over the carriages and the plates whose numbers the notch changes.
 // - What the player rests on is told to the page (`onRest`), which shows that notch's turn (ahead.tsx `shownAhead`). A
 //   mouse left where it pressed rests on nothing until it moves.
 //
@@ -235,7 +238,8 @@ const CSS = `
 .lever .notch .price{color:${ink("plum")}}
 .lever .notch[data-notch=wide] .face{fill:${ink("brim")}}
 .lever .notch .tag rect{fill:${ink("plum-deep")};stroke:${ink("bone")};stroke-width:1.6}
-.lever .notch .tag text{fill:${ink("bone")}}
+.lever .notch .tag{color:${ink("bone")}}
+.lever .notch .tag text{fill:currentColor}
 .lever .notch[data-lit]{transform:var(--out)}
 .lever .notch[data-lit] .face{fill:${ink("white")};stroke:${ink("lemon")};stroke-width:5;paint-order:stroke}
 .lever .notch[data-lit][data-notch=wide] .face{fill:${ink("lemon")}}
@@ -253,7 +257,7 @@ const OUT: Readonly<Record<Notch, string>> = { end: "translate(-3px,-1px)", high
 const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
 
 /** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
-const Mark = (props: { readonly name: "energy" | "cinder"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+const Mark = (props: { readonly name: "energy" | "cinder" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
 
 /** A notch's name, squeezed or stretched to its place whatever face the page has. */
 const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
@@ -286,22 +290,30 @@ function Price(props: { readonly x: number; readonly y: number; readonly size: n
   );
 }
 
-/** What the Boiler burns Daisy for, hung on the notch whose end burns it. */
-function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number; readonly wide: boolean }) {
-  const { x, y, size } = props;
-  const w = props.wide ? size * 6 : size * 3.3;
-  const h = props.wide ? size * 1.42 : size * 2.36;
+/**
+ * What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): "burns you 12" in one row or
+ * two, and on a phone, where the words are too small to read, a heart and what it loses.
+ */
+function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number; readonly as: "row" | "rows" | "heart" }) {
+  const { n, x, y, size } = props;
+  const long = (text: string): number => text.length * size * 0.5;
+  const line = (text: string, dx: number, dy: number, w: number = long(text)) => (
+    <text x={x + dx} y={y + dy} fontSize={size} textLength={w} lengthAdjust="spacingAndGlyphs">
+      {text}
+    </text>
+  );
+  const loses = `\u2212${n}`;
+  const heart = size * 0.95;
+  const w = { row: long(`burns you ${n}`), rows: Math.max(long("burns"), long(`you ${n}`)), heart: heart + 2 + long(loses) }[props.as] + 10;
+  const h = props.as === "rows" ? size * 2.3 : size * 1.4;
   return (
-    <g className="tag" data-burns={props.n}>
-      <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={7} />
-      {props.wide ? (
-        <text x={x} y={y + size * 0.34} fontSize={size}>{`burns you ${props.n}`}</text>
-      ) : (
-        <>
-          <text x={x} y={y - size * 0.18} fontSize={size}>burns</text>
-          <text x={x} y={y + size * 0.84} fontSize={size}>{`you ${props.n}`}</text>
-        </>
-      )}
+    <g className="tag" data-burns={n}>
+      <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={6} />
+      {props.as === "row" && line(`burns you ${n}`, 0, size * 0.35)}
+      {props.as === "rows" && line("burns", 0, -size * 0.18)}
+      {props.as === "rows" && line(`you ${n}`, 0, size * 0.84)}
+      {props.as === "heart" && <Mark name="health" x={x - w / 2 + 5} y={y - heart / 2} size={heart} />}
+      {props.as === "heart" && line(loses, heart / 2 + 1, size * 0.35)}
     </g>
   );
 }
@@ -311,7 +323,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
   const { face: f, phone } = props;
   const cinders = phone ? 0 : f.cinders;
   const price = phone ? 19 : 16;
-  const small = phone ? 18.5 : 14;
+  const small = phone ? 17 : 12.5;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
     case "end":
@@ -320,7 +332,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           {f.burns > 0 ? (
             <>
               <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
-              <Burns n={f.burns} x={-137} y={-65} size={phone ? 16.5 : 13} wide />
+              <Burns n={f.burns} x={-137} y={-65} size={phone ? 17 : 13} as={phone ? "heart" : "row"} />
             </>
           ) : (
             <>
@@ -335,7 +347,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
           <Price x={-101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} />
-          {f.burns > 0 && <Burns n={f.burns} x={-73} y={phone ? -74 : -79} size={small} wide={false} />}
+          {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
     case "wide":
@@ -344,7 +356,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           <Name x={-41} y={phone ? -169 : -170} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={phone ? -149 : -150.5} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
           <Price x={-41} y={-129} size={price} energy={f.energy} cinders={cinders} />
-          {f.burns > 0 && <Burns n={f.burns} x={-32} y={phone ? -101 : -104} size={small} wide={false} />}
+          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
   }
@@ -405,6 +417,8 @@ export type LeverProps = {
   /** The notch the page shows the turn of. */
   readonly lit: Notch | null;
   readonly onRest: (notch: Notch, on: boolean) => void;
+  /** The notch a finger is held on, for its words; null as it lifts or slides off. */
+  readonly onRead: (notch: Notch | null) => void;
 };
 
 export function Lever(props: LeverProps) {
@@ -510,7 +524,7 @@ export function Lever(props: LeverProps) {
       {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. */}
       <span aria-hidden="true" style={{ position: "absolute", left: hub.x - LEVER.left * k, top: hub.y - GROUND_TOP * k, width: (LEVER.left + LEVER.right) * k, height: (GROUND_TOP + LEVER.foot) * k }} />
       {NOTCHES.map((n) => (
-        <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
+        <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
       ))}
       {svg(
         <>
@@ -528,8 +542,12 @@ export function Lever(props: LeverProps) {
 /** Where the casting's plain ground ends over the hub: the faces above it take their own presses. */
 const GROUND_TOP = 172;
 
+/** How long a finger rests on a notch before its words come, and from when its lifting pulls nothing (ui/Tip.tsx: a hold). */
+const READS = 220;
+const HELD = 400;
+
 /** One notch: its face, its words and its button. */
-function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onKnock: () => void }) {
+function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onRead: (notch: Notch | null) => void; readonly onKnock: () => void }) {
   const { notch, face: f, phone, live } = props;
   const { k } = props.place;
   const { box, clip } = props.hit;
@@ -539,20 +557,37 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
   const kind = useInputKind();
   const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`, key: f.hotkey });
   const rest = (on: boolean) => (e: PointerEvent) => props.onRest(notch, on && live && props.moved(e));
+  const down = useRef(0);
+  const reads = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hold = (e: PointerEvent): void => {
+    down.current = e.pointerType === "mouse" ? Infinity : e.timeStamp;
+    if (phone && live && !poor && e.pointerType !== "mouse") reads.current = setTimeout(() => props.onRead(notch), READS);
+  };
+  const lift = (): void => {
+    clearTimeout(reads.current);
+    if (phone) props.onRead(null);
+  };
+  useEffect(() => lift, []);
   const id = `lever-window-${phone ? "phone" : "desk"}`;
   return (
     <span
       style={{ display: "contents" }}
       onPointerEnter={rest(true)}
       onPointerMove={rest(true)}
-      onPointerLeave={rest(false)}
+      onPointerLeave={(e) => (rest(false)(e), lift())}
+      onPointerUp={lift}
+      onPointerCancel={lift}
+      onClickCapture={(e) => phone && e.timeStamp - down.current >= HELD && e.stopPropagation()}
       onFocus={(e) => e.target.matches(":focus-visible") && props.onRest(notch, live)}
       onBlur={() => props.onRest(notch, false)}
-      onPointerDown={() => poor && live && props.onKnock()}
+      onPointerDown={(e) => {
+        hold(e);
+        if (poor && live) props.onKnock();
+      }}
     >
       <ActionButton
         actionKey={f.key}
-        tip={tip}
+        tip={phone ? { ...tip, onPointerDown: (e) => (e.pointerType === "mouse" ? tip.onPointerDown(e) : undefined) } : tip}
         {...(poor && kind === "touch" ? { reason: f.why! } : {})}
         control={CONTROLS[notch]}
         {...(notch === "end" ? { moveOn: "end-turn" } : {})}

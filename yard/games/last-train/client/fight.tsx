@@ -57,7 +57,7 @@ import type { LeverPlace } from "./layout.tsx";
 import { INTENT, NUMBER, SLOT, SLOT_WORDS, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim } from "./layout.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { Lever } from "./lever.tsx";
-import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneHand, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
+import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneHand, PhoneNotch, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
 import type { TabCard } from "./phone/band.tsx";
 import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, heldTabLine, playHereLine, touchHandLine } from "./phone/words.tsx";
@@ -706,6 +706,7 @@ export function Fight(props: Props) {
   // What the pointer rests on, and the card held over a carriage (dragged there, or picked and pointed there): the turn
   // the page shows follows them (ahead.tsx `shownAhead`).
   const [rest, setRest] = useState<Rest | null>(null);
+  const [reads, setReads] = useState<Notch | null>(null);
   const [pointedLay, setPointedLay] = useState<number | null>(null);
   const [pointedPlay, setPointedPlay] = useState<ActionKey | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
@@ -1089,8 +1090,10 @@ export function Fight(props: Props) {
           pulled={m.ending ?? null}
           lit={rest?.on === "lever" && rest.turn === enc.turn ? rest.notch : null}
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
+          onRead={setReads}
         />
       )}
+      {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
       {lessons.map((x) => <Ticket key={x.lesson} {...x} {...(phone === null ? {} : { px: 13 })} />)}
       {lessons.length === 0 && phone === null && taught.told.includes("lever") && choice === null && lever.hub.x - 201 * lever.k - (l.hand.x + Math.max(0, ...slots.slice(0, held.hand.length).map((x) => x.x + x.w))) >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}

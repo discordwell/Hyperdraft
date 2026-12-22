@@ -34,7 +34,8 @@ import type { HandCard } from "../table.tsx";
 import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
-import { TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import { BAR_H, TAP, TEXT_LEAST, lineH } from "./rect.tsx";
+import type { NotchFace } from "../lever.tsx";
 import { CHOOSE_LINE } from "./words.tsx";
 
 // ---- what a drop means on a phone ------------------------------------------------------------------------------------
@@ -286,6 +287,20 @@ export function PhoneDetails(props: { readonly room: Rect; readonly rows: readon
       <button type="button" {...tip} data-control="details-close" aria-label="Hide the details" onClick={props.close} style={{ marginLeft: "auto", flex: "none", minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
+    </div>
+  );
+}
+
+/**
+ * What a notch does, while a finger is held on it: over the bar, a strip as wide as the phone, clear of every carriage,
+ * plate and intent, which show that notch's turn meanwhile.
+ */
+export function PhoneNotch(props: { readonly face: NotchFace }) {
+  const { face: f } = props;
+  return (
+    <div data-region="notch" data-words="line" role="status" style={{ position: "absolute", left: 0, right: 0, top: 0, minHeight: BAR_H, boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--paper)", color: "var(--on-paper)", borderBottom: "2px solid var(--game-ink-plum)", padding: "4px 12px 5px", fontSize: 12.5, lineHeight: 1.28, pointerEvents: "none" }}>
+      <b className="display" style={{ fontSize: 14, marginRight: 8, textTransform: "uppercase" }}>{f.title}</b>
+      {f.why === null ? f.line : `${f.why} ${f.line}`}
     </div>
   );
 }
