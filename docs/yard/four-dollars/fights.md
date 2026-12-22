@@ -905,13 +905,13 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
-- **Says:** "One of these is Ashworth. Any card you spend lifts a towel. Enough lens at the tray, and you know which chair." Beside End Turn: "Any card lifts a towel".
-- **Who:** five chairs in a dealt order. The wrong man sits up and stays up, with 70 health. Judge Amory: 14 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: 2 Exposed on you, and his valet's 12. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn. The Barber, 104, *gets up*, stands at the first chair with his razor: 18 on T2, and 5 more every turn.
-- **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel. Once you have him the rest go home, and you *Serve the papers*, boot or lips 8, exhibits filling it. He steps out of the chair into the mirrors with lather on his face, and two Faceless Guests step out, one a turn. Then *Past the striped pole*, boot or key 4.
+- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel." Beside End Turn: "Any card lifts a towel".
+- **Who:** five chairs, dealt in any order, and the shoes that stick out say who is in each: buckled shoes, hobnailed boots, crocodile with the price still on, red sandals, gray spats. Nobody says so. The man nearest you gets up at the end of every turn, his face over his chair the turn before. Judge Amory: 11 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: 2 Exposed on you, and his valet's 10. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn, so wake him first. The Barber, 95, *gets up*, stands at the first chair with his razor: 18 on T2, and 5 more every turn.
+- **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel, or wait till he gets up. Then *Serve the papers*, boot or lips 8, exhibits filling it: he goes into the mirrors with lather on his face. Then *Past the striped pole*, boot or key 3. The others go on getting up.
 - **Pays:** 22 to 30 gold and a card.
-- **Breaks:** guessing when you could look. Pay three to know, or gamble a card at a time.
-- **Best:** a card you have no other use for at a towel, and the lens at the tray. **Wrong:** lift all five: three angry men and a blessing.
-- **Cost** 10 · **Needs** hidden things; silences; gets up
+- **Breaks:** guessing when you could look. The room tells you everything, and says none of it.
+- **Best:** the bishop and the gray spats on the first turn, two cards. **Wrong:** wait for him while the judge, the commissioner and the store get out of their chairs.
+- **Cost** 12 · **Needs** places dealt; silences; gets up; a picture under a towel for each
 - **Built** 2026-12-22. With a razor nobody could hit, half your cards had nothing to do and a careful player lost 1. With the Barber on his feet: 15 played carefully (12 fights, half of them 8 or less), 16 one turn ahead (6), 25 blind (10, three of them lost), in five turns, nearly always by the steps.
 
 ### Midpoint (with The Reading Room)
@@ -1047,7 +1047,7 @@ The old colliery office · a room of its own, `case/forty_men_at_the_pay_window`
 
 *The drowned of 1889 want their last week's wages, and they get up until they are paid.*
 
-- **Says:** "Two symbols pay a man. One, if he's down." When money is in: "15 gold is a symbol."
+- **Says:** "Two symbols pay a man. One, if he's down. 15 gold is a symbol." Beside End Turn: "Half price if he's down".
 - **Who:** three drowned miners at the window, 44 each, and each swings for 10 from T2. Three more in line behind them: one steps up as one is paid. Put one down, and he is up two turns later, whole.
 - **Asks:** *Pay six men*, book or key 2 each, or 1 while he is down. A paid man tips his cap and walks into the lake.
 - **Pays:** 10 gold, a card, the pay book of 1889, which is an exhibit, and the last man leaves his lamp: a candle for the kit. With all of them on the floor nobody is paid, and neither are you.

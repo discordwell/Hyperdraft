@@ -115,6 +115,11 @@ export const act3Look: ActLook = {
     man_in_gray: "torpedo",
     man_on_the_lid: "usher",
     hired_mourner: "usher",
+    // Five Chairs: each under his towel, by his own shoes (Ashworth's are the gray spats).
+    buckled_shoes: "masked_guest",
+    hobnailed_boots: "masked_guest",
+    crocodile_shoes: "masked_guest",
+    red_sandals: "masked_guest",
     man_under_a_towel: "masked_guest",
     judge_amory: "butler",
     commissioner_haig: "captain_royce",

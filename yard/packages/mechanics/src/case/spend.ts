@@ -284,7 +284,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       const pays = s.def.payroll;
       const take = pays === undefined ? p.take : oneOf(p.take);
       const n = takeSize(take);
-      const worth = pays !== undefined && n > 0 && lying(es).some((d) => d.enemy.enemy === pays.enemy) ? pays.down : n;
+      const worth = n > 0 ? countsFor(es, pays, n) : n;
       const had = s.placed;
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
@@ -294,7 +294,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       if (n > 0) workStep(es, s.key);
       if (n > 0) provoke(es, { reach: s.key });
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
-      if (pays !== undefined) for (let due = paidBy(pays, s.placed) - paidBy(pays, had); due > 0; due--) payOff(es, pays);
+      payThoseDue(es, pays, had, s.placed);
       settle(es);
       // A payroll takes one symbol at a time: the next may be worth more, or less.
       if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
@@ -349,8 +349,13 @@ function oneOf(take: Take): Take {
   return take.symbols.length > 0 ? { symbols: take.symbols.slice(0, 1), wilds: 0 } : { symbols: [], wilds: Math.min(1, take.wilds) };
 }
 
-/** How many a payroll has paid off with so many symbols on it. */
-const paidBy = (p: Payroll, placed: number): number => Math.floor(placed / p.each);
+/** What one symbol, or the money for one, counts on a step: more on a payroll while one of its people lies beaten. */
+export const countsFor = (es: EncSim, p: Payroll | undefined, n: number): number => (p !== undefined && lying(es).some((d) => d.enemy.enemy === p.enemy) ? p.down : n);
+
+/** Everybody paid off by what a payroll's step went up by, one after another. */
+export function payThoseDue(es: EncSim, p: Payroll | undefined, had: number, placed: number): void {
+  if (p !== undefined) for (let due = Math.floor(placed / p.each) - Math.floor(had / p.each); due > 0; due--) payOff(es, p);
+}
 
 /** Sends one of a payroll's people home for good, whoever lies beaten first, then the one at the front; the next in line steps up. */
 function payOff(es: EncSim, p: Payroll): void {
