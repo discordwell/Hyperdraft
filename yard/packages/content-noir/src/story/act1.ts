@@ -114,7 +114,7 @@ export const act1Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    // No passed: nobody to fight.
+    // No passed: only the steps close it.
     case: TAR_STREET, speaker: "bust/lottie", knows: ["flats", "laundry"],
     picture: { cracked: "close/fire" },
     cracked: ["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."],

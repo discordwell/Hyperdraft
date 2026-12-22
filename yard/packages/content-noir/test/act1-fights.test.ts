@@ -184,6 +184,10 @@ describe("Cuffed to the Witness", () => {
     const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);
     const free = play(noir, s, duck!);
     expect(see(free).spendLimit).toBe(2);
+    // The lead's player, 2026-12-22, on Hard: "the caption at the spend slots goes on saying 'Each card you play spends the
+    // next'", and it cost 31 health.
+    const short = (x: GameState) => (see(x).mech as unknown as { case: { says: { short: string } } }).case.says.short;
+    expect([short(s), short(free)]).toEqual(["Each card you play spends the next", "The cuffs are off: spend as you like"]);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });
@@ -846,11 +850,12 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   });
 
   it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
-    const s = at("night_court", GUMSHOES);
-    const up = (x: GameState) => legalActions(noir, x).some((a) => a.t === "playCard" && a.target === enc(x).enemies[0]!.uid);
+    const s = at("night_court", ["jab", "jab", "jab", ...GUMSHOES]);
+    const up = (x: GameState) => legalActions(noir, x).some(({ action: a }) => a.t === "play" && a.target === enc(x).enemies[0]!.uid);
     expect(up(s)).toBe(false);
     expect(see(s).enemies[0]!.traits?.map((t) => t.name)).toEqual(["The sergeant is watching"]);
-    expect(see(fill(s, "junes_story")).enemies[0]!.traits ?? []).toEqual([]);
+    const told = edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === "junes_story") { st.placed = 9; st.filled = true; } });
+    expect([up(told), see(told).enemies[0]!.traits ?? []]).toEqual([true, []]);
   });
 
   it("The Shell Game: his take is the pay, 6 less every turn", () => {

@@ -1380,9 +1380,11 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Paddy Wagon | 8.8 and 7 gold (1.6) | 3.1 and 12 gold (1.1) | 2.5 and 11 gold (2.6) |
 | Coffee in the Jungle | 11.1 (5.7) | 5.7 | 3.7 (4.0) |
 | Dips on the Trolley | 3.9 and 15 gold (12.2) | 0.1 and 10 gold | 0.1 and 9 gold (5.4) |
-| Big Sal | 17.9 | 6.9 | 7.6 |
-| The Peacoat | 19.6 | 13.8 | 2.8 |
-| The Professor | 20.6, one in eight lost | 13.0 | 18.1 |
+| Big Sal | 14.0 | 4.4 | 5.6 |
+| The Peacoat | 13.6 | 10.6 | 4.2 |
+| The Professor | 16.0, one in fourteen lost | 9.9 | 6.8 |
+
+The three elites were counted again, 14 fights a row, once a case ended with its man.
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2's five cut cases are out of the deal too (2026-12-22): the beat with the board empty, and no other time. The three that stayed are in the act's pool. The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 

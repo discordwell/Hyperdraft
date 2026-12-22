@@ -43,7 +43,7 @@ describe("rule 183: which steps are open", () => {
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["goon", "big_sal"]);
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal"]]]);
     expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 0 of 4${SENDS}`);
-    expect(lines(s)).toContain("    [now]  3. Defeat Big Sal: Defeat Big Sal");
+    expect(lines(s)).toContain("    [now]  3. Defeat Big Sal: Defeat Big Sal. When it fills, everybody else runs and the case closes.");
     s = end(noir, s, inHand(s, ["case_file", "gumshoe"]));
     expect(lines(s)).toContain(`    [now]  2. The ledger: 4 of lens or book, 3 of 4${SENDS}`);
     // The ledger fills while Sal stands; the beat stays open on him alone.

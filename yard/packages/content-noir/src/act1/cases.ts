@@ -103,13 +103,19 @@ export const ninthStreet: CaseDef = {
  * door draws the fire (rule 139). It no longer grows with the turn's number.
  */
 // A hand without Block pays; no person in it, so the calendar (rule 185) does not size it.
-const fire = action("fire", "Smoke", [damage(6, { target: player })], "flame");
-const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(10, { target: player })], "flame");
+const SMOKE = 6;
+const FLAMES = 10;
+const fire = action("fire", "Smoke", [damage(SMOKE, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(FLAMES, { target: player })], "flame");
 
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
-  opening: null,
+  // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
+  shut: true,
+  mech: says(`You can't beat a fire. It hits you for ${SMOKE} every turn, ${FLAMES} once her door is open, until Lottie is out.`, "It burns you until Lottie is out"),
+  // From behind the door: who is left in there if he goes.
+  opening: { who: { by: "person", person: LOTTIE }, says: "Who's out there? I can't see my own hands!" },
   people: [],
   enemies: [],
   waves: [],
