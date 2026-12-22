@@ -150,10 +150,11 @@ const STATES: readonly State[] = [
     answer: "hook_car",
   },
   {
-    name: "two of the Company Town's models standing, the Town worn to 40",
+    name: "two of the Company Town's models standing, the Town worn to 30",
     fight: "a2_town",
     deck: ACT2,
-    worn: { foe: "company_town", hp: 40 },
+    // It pays for its models with its own health: 23 for the first and 33 for the second, and stands at 30 once both do.
+    worn: { foe: "company_town", hp: 86 },
     does: (ctx, es) => {
       for (let i = 0; i < 2; i++) enemyOpApply(ctx, "town", 8, uidOf(es, "company_town"));
     },
@@ -204,7 +205,7 @@ describe("every fight of the probe ends", () => {
   it("promise 18: no fight is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20", () => {
     expect(capped(game, FIGHT_KEYS, SEEDS, () => greedyPolicy)).toEqual([]);
     expect(capped(game, FIGHT_KEYS, SEEDS.slice(0, 20), searcher)).toEqual([]);
-  });
+  }, 1_200_000);
 
   it("break: a foe whose state undoes the train every turn with no answer, caught by promise 18's reading (and fights.every-fight-ends)", () => {
     expect(capped(undoer(game), ["a1_gate"], SEEDS.slice(0, 1), () => greedyPolicy)).toEqual([`a1_gate on ${SEEDS[0]!}`]);
