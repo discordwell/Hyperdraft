@@ -131,5 +131,8 @@ export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof pre
   return turn;
 }
 
+/** The move a foe's head shows with the row laid, as the page draws it. */
+export const headOf = (f: FoeFight, foe = f.foes[0]!, payload = f.payload) => endTurnPlan(f.game, f.s, payload)!.actors.find((a) => (a.uid as number | null) === foe)!.intent;
+
 /** What the page is told of the foes' questions: a foe's entry in the course's view. */
 export const stateOfFoe = (s: GameState, uid: number, game: Game = pack) => courseIn(s, game).foes?.[String(uid)];

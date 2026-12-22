@@ -37,6 +37,8 @@ export type FoeCtx = {
   readonly strike: (amount: number, flags?: readonly string[]) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
+  /** Its Rise now. */
+  readonly rise: number;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named. */
@@ -60,6 +62,10 @@ export type WorkDone = {
  * always.
  */
 export type Foe = {
+  /** Its question in one sentence with its number, as the foe's tip and its wiki page say it. */
+  readonly says?: (hard: boolean) => string;
+  /** What its wiki page says after that: where, when, and what meets it. */
+  readonly facts?: readonly string[];
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** A turn of Wren's has started, the fight's first too, and the course is as she will lay on it. */

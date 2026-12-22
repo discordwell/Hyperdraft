@@ -6,18 +6,26 @@ import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
 import { COURSE } from "../../types.ts";
+import { RISE } from "../../../content/statuses.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { hound } from "./hound.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = {};
+export const FOES: { readonly [key: string]: Foe } = { hound };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
+
+/** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says?.(hard) ?? null;
+
+/** What a kind of foe's wiki page says of its question (foe.ts `says`, `facts`); none for one that asks none. */
+export const factsOf = (enemy: string): readonly string[] => [saysOf(enemy, false) ?? [], FOES[keyOf(enemy)]?.facts ?? []].flat();
 
 const patternOf = (es: EncSim, e: EnemyState) => enemyDef(es.game.content, e.enemy).pattern;
 
@@ -84,6 +92,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = fa
         return sum + lands(evalAmount(es, now.amount, by)) * evalAmount(es, now.times, by);
       }, 0);
     },
+    rise: e?.statuses[RISE] ?? 0,
     show: (name) => {
       if (e !== null) showAction(es, e.uid, moveNamed(es, e, name).id);
     },
