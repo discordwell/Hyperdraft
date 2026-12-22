@@ -1,149 +1,124 @@
-"""ETHOS-7, SUBROUTINE-α and the ETHOS cards with an ability, as data; and Scrap Salvo, which the ETHOS deck holds.
-
-The numbers are the old definitions' (src/cards/clankers/CLAN/clan_ethos.py, and clan_bulwark.py for Scrap
-Salvo); each effect is what the core runs and what `rules_text` prints. Bulwark Frame and Endurance Frame,
-ETHOS cards with no ability, are in common.py.
-"""
+"""ETHOS-7: the scalpel. Programs set each other off, a needle goes past the parts to the chassis, and what comes off
+a robot ends up in ETHOS's own hand."""
 from __future__ import annotations
 
-from src.engine.clankers_core import (
-    ABSORBS,
-    ACTIVATED,
-    ADD_ON,
-    ARMOR_KEYWORD,
-    CHASSIS,
-    CORE,
-    DEAL_DAMAGE,
-    DEAL_WEAPON_DAMAGE,
-    DESTROYED,
-    DISCOUNT,
-    DRAW,
-    ENTERS,
-    GAIN_COMPUTE,
-    HOST,
-    HOST_ATTACKS,
-    IF_HOST_DAMAGE,
-    IF_IN_HEAP,
-    IF_PLAYED,
-    INTEGRITY,
-    LOCK_ADD_ONS,
-    MAY_SCRAP_TOP,
-    NEXT_DISCOUNT,
-    PLAY_TRANSIENT,
-    POWER,
-    PRICE,
-    READY_ADD_ON,
-    RECLAIM,
-    REMOVE_DAMAGE,
-    RESOLVES,
-    RETICULATE,
-    RETURN_TO_HAND,
-    SCRAP_COST,
-    SCRAP_FROM_HAND,
-    SCRAP_HEAP,
-    SCRY,
-    SELF,
-    SELF_MOBILE,
-    START_OF_BOOT,
-    START_OF_REASSEMBLE,
-    STATIC,
-    STRUCTURE,
-    THIS_ATTACHED,
-    TRANSIENT,
-    UNTIL_END_OF_TURN,
-    WEAPON,
-    YOURS,
-    Card,
-    Check,
-    Condition,
-    Cost,
-    Effect,
-    Keyword,
-    Target,
-)
+from src.cards.clankers.CLAN.data.kit import every_robot, maker, my_robots, their_robots
+from src.engine import clankers_core as C
 
-ETHOS = "ethos"
-
-A_TRANSIENT = Condition(kind=TRANSIENT)
-YOUR_CHASSIS = Target((CHASSIS,))
-CHASSIS_OR_CORE = Target((CHASSIS, CORE), whose="any")
-TRANSIENT_IN_HEAP = Target((TRANSIENT,), zone=SCRAP_HEAP)
-GROWS_THIS_TURN = Effect(PLAY_TRANSIENT, POWER, 1, applies=SELF, duration=UNTIL_END_OF_TURN)
+_ = maker("ethos")
+chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
+    "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _chassis(name: str, cost: int, power: int, integrity: int, weapon_slots: int, add_on_slots: int,
-             *effects: Effect, keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, CHASSIS, ETHOS, cost=cost, power=power, integrity=integrity, weapon_slots=weapon_slots,
-                add_on_slots=add_on_slots, keywords=keywords, effects=effects)
+def _second_program(s, i, r, p, card):
+    if s.seats[i].programs == 2:
+        C.draw(s, i, 1)
+        s.seats[i].compute += 1
 
 
-def _weapon(name: str, cost: int, power_bonus: int, *effects: Effect, keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, WEAPON, ETHOS, cost=cost, power_bonus=power_bonus, slot_cost=1, keywords=keywords,
-                effects=effects)
+def _back_options(s, q):
+    seat, seen, out = s.seats[q.seat], set(), []
+    for x in seat.spent:
+        c = s.names[x]
+        if c.name not in seen:
+            seen.add(c.name)
+            out.append((x, f"{q.by}: take {c.name} back to your hand"))
+    return out
 
 
-def _add_on(name: str, cost: int, power_bonus: int, integrity_bonus: int, *effects: Effect,
-            keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, ADD_ON, ETHOS, cost=cost, power_bonus=power_bonus, integrity_bonus=integrity_bonus,
-                keywords=keywords, effects=effects)
+def _back_do(s, q, pick):
+    seat = s.seats[q.seat]
+    seat.spent.remove(pick)
+    seat.hand.append(pick)
+    seat.known |= {pick}
 
 
-def _other(name: str, kind: str, cost: int, *effects: Effect, archetype: str = ETHOS,
-           keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, kind, archetype, cost=cost, keywords=keywords, effects=effects)
+C.ASKS["take back"] = C.Asking("Take a program back to your hand", _back_options, _back_do)
+
+
+def _lock(s, i, target):
+    r = C.find(s, target)[1]
+    r.ready, r.stuck = False, True
+
+
+def _collect(s, i, target):
+    j, r = C.find(s, target)
+    C.to_hand(s, i, C.take_off(s, j, r, r.parts[-1]))
+
+
+def _may_attack(s, i, target):
+    r = C.find(s, target)[1]
+    r.quick = r.ready = True
+    r.turn += 2
+
+
+def _salvo(s, i, target):
+    j, r = C.find(s, target)
+    C.strike(s, j, r, 4)
+
+
+def _loop(s, i, target):
+    C.draw(s, i, 3 if s.seats[i].programs >= 3 else 1)
+
+
+def _this_turn(n):
+    def on(s, i, r, p, card):
+        r.turn += n
+    return on
 
 
 CARDS = (
-    # Cores
-    Card("ETHOS-7", CORE, ETHOS, core_integrity=22, effects=(
-        Effect(PRICE, DISCOUNT, 1, applies=YOURS, condition=Condition(kind=TRANSIENT, first_each_turn=True),
-               floor=0),)),
-    Card("SUBROUTINE-α", CORE, ETHOS, core_integrity=24, effects=(
-        Effect(START_OF_REASSEMBLE, SCRAP_FROM_HAND, then=GAIN_COMPUTE, then_n=2),)),
-    # Chassis
-    _chassis("Subroutine Core", 3, 2, 4, 1, 3, GROWS_THIS_TURN),
-    _chassis("Loop Engine", 5, 4, 5, 1, 3, Effect(START_OF_REASSEMBLE, DRAW, 1, check=Check(IF_PLAYED, TRANSIENT))),
-    _chassis("Heuristic Sentry", 2, 1, 3, 1, 2, Effect(ENTERS, SCRAP_FROM_HAND, then=DRAW, then_n=1)),
-    _chassis("Long-Memory Husk", 4, 2, 6, 1, 4, keywords=(Keyword(RECLAIM, 2),)),
-    _chassis("Recursive Sentinel", 5, 3, 5, 2, 3, GROWS_THIS_TURN),
-    _chassis("Containment Scribe", 3, 2, 4, 1, 3, Effect(PLAY_TRANSIENT, SCRY, 1)),
-    # Weapons
-    _weapon("Logic Lance", 2, 3, Effect(THIS_ATTACHED, SCRY, 1)),
-    _weapon("Memory Blade", 3, 3,
-            Effect(HOST_ATTACKS, MAY_SCRAP_TOP, condition=A_TRANSIENT, then=DRAW, then_n=1)),
-    _weapon("Recursion Hook", 4, 3, Effect(DESTROYED, RETURN_TO_HAND, condition=A_TRANSIENT)),
-    _weapon("Subroutine Driver", 2, 2, keywords=(Keyword(RECLAIM, 1),)),
-    _weapon("Heuristic Lance", 3, 3, GROWS_THIS_TURN),
-    _weapon("Decoder Spike", 1, 1,
-            Effect(PLAY_TRANSIENT, DRAW, 1, condition=Condition(kind=TRANSIENT, first_each_turn=True))),
-    _weapon("Cipher Rotor", 4, 3, keywords=(Keyword(SELF_MOBILE),)),
-    _weapon("Containment Lance", 4, 5, Effect(HOST_ATTACKS, LOCK_ADD_ONS)),
-    # Add-ons
-    _add_on("Containment Lattice", 2, 0, 2, keywords=(Keyword(ARMOR_KEYWORD, 2),)),
-    _add_on("Heuristic Layer", 2, 0, 1, Effect(PLAY_TRANSIENT, DRAW, 1, once_each_turn=True)),
-    _add_on("Logic Buffer", 3, 0, 3, keywords=(Keyword(ARMOR_KEYWORD, 3),)),
-    _add_on("Subroutine Dampener", 1, 0, 1,
-            Effect(PLAY_TRANSIENT, INTEGRITY, 1, applies=HOST, duration=UNTIL_END_OF_TURN)),
-    _add_on("Recursive Tape", 4, 1, 3, Effect(DESTROYED, DRAW, 2)),
-    _add_on("Soft-Cycle Ridge", 3, 0, 2, Effect(ABSORBS, DRAW, 1), keywords=(Keyword(ARMOR_KEYWORD, 2),)),
-    _add_on("Cooldown Harness", 2, 0, 2, Effect(START_OF_BOOT, READY_ADD_ON)),
-    _add_on("Patient Frame", 3, 0, 4, Effect(STATIC, POWER, 2, applies=HOST, check=Check(IF_HOST_DAMAGE, n=4))),
-    _add_on("Memory Buffer", 2, 0, 2,
-            Effect(ACTIVATED, RETURN_TO_HAND, cost=Cost(compute=2, exhaust_self=True), targets=(TRANSIENT_IN_HEAP,))),
-    # Transients
-    _other("Heuristic Loop", TRANSIENT, 2,
-           Effect(RESOLVES, DRAW, 2, check=Check(IF_IN_HEAP, TRANSIENT, 3), instead=3)),
-    _other("Reroute Power", TRANSIENT, 1,
-           Effect(RESOLVES, DEAL_WEAPON_DAMAGE, targets=(YOUR_CHASSIS, CHASSIS_OR_CORE))),
-    _other("Garbage Collector", TRANSIENT, 3, Effect(RESOLVES, RETURN_TO_HAND, targets=(TRANSIENT_IN_HEAP,))),
-    _other("Diagnostic Sweep", TRANSIENT, 2, Effect(RESOLVES, SCRY, 3)),
-    _other("Subroutine Cascade", TRANSIENT, 4, Effect(RESOLVES, DRAW, 3),
-           Effect(RESOLVES, NEXT_DISCOUNT, 2, condition=A_TRANSIENT, floor=0)),
-    _other("Patch", TRANSIENT, 1, Effect(RESOLVES, REMOVE_DAMAGE, targets=(YOUR_CHASSIS,))),
-    # In CLAN_ethos (3 of its 4 deck copies); the old definition is in the BULWARK file, archetype neutral.
-    _other("Scrap Salvo", TRANSIENT, 2, Effect(PRICE, SCRAP_COST, 3),
-           Effect(RESOLVES, DEAL_DAMAGE, 3, targets=(CHASSIS_OR_CORE,)), archetype="neutral"),
-    # Structures
-    _other("Recursive Observatory", STRUCTURE, 3, keywords=(Keyword(RETICULATE),)),
-    _other("Compute Trickle", STRUCTURE, 3, Effect(START_OF_BOOT, GAIN_COMPUTE, 1)),
+    C.Card("ETHOS-7", C.CORE, "ethos", text="When you run your second program in a turn, draw a card and get 1 compute.",
+           on={"program": _second_program}),
+    # chassis
+    chassis("Heuristic Sentry", 1, 1, 2, 1, "When you build it, draw a card.",
+            on={"build": lambda s, i, r, p: C.draw(s, i, 1)}),
+    chassis("Bulwark Frame", 2, 2, 4, 3),
+    chassis("Subroutine Core", 3, 2, 6, 2, "+2 power this turn each time you run a program.",
+            on={"program": _this_turn(2)}),
+    chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 1.",
+            on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 1, "Containment Scribe")}),
+    chassis("Loop Engine", 4, 3, 7, 2, "At the end of your turn, take a program you ran back to your hand.",
+            on={"end": lambda s, i, r, p: C.ask(s, i, "take back", "Loop Engine")}),
+    chassis("Recursive Sentinel", 5, 3, 8, 3, "The first program you run each turn runs twice.", on={"twice": True}),
+    chassis("Endurance Frame", 9, 6, 9, 3, "Costs 1 less for each program you have run this match.",
+            on={"price": lambda s, i: -len(s.seats[i].spent)}),
+    # weapons
+    weapon("Decoder Spike", 1, 1, 2, "The first program you run each turn: draw a card.",
+           on={"program": lambda s, i, r, p, card: C.draw(s, i, 1) if s.seats[i].programs == 1 else None}),
+    weapon("Logic Lance", 2, 3, 1, "Its robot hits the chassis, past every part on it.", needle=True),
+    weapon("Heuristic Lance", 2, 2, 1, "+1 power for good each time you run a program.",
+           on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
+    weapon("Cipher Rotor", 3, 4, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
+    # armour and gadgets
+    armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
+           "attack or block.", on={"shuts": True}, keeps="gone"),
+    armour("Soft-Cycle Ridge", 2, 0, 6, "When it comes off, draw a card.",
+           on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
+    gadget("Logic Buffer", 3, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),
+    gadget("Cooldown Harness", 1, 0, 3, "You keep up to 3 unused compute for your next turn.",
+           on={"end": lambda s, i, r, p: setattr(s.seats[i], "saved", min(3, s.seats[i].compute))}),
+    # programs and machines
+    program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop),
+    program("Patch", 1, "Repair a robot of yours completely.", lambda s, i, t: C.repair(s, C.find(s, t)[1]),
+            lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)]),
+    program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
+            my_robots),
+    program("Scrap Salvo", 2, "Hit a robot for 4, from the outside in.", _salvo, every_robot),
+    program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock, their_robots),
+    program("Garbage Collector", 2, "Take the outermost part of a robot into your hand.", _collect,
+            lambda s, i: [r.id for _, r in C.robots(s) if r.parts]),
+    program("Subroutine Cascade", 3, "Draw 3 cards.", lambda s, i, t: C.draw(s, i, 3)),
+    machine("Compute Trickle", 3, "You have 2 more compute each turn.", income=2),
+)
+
+DECKS = (
+    C.DeckList("ethos", "Ethos", "ETHOS-7", "Programs that set each other off, and a needle past the armour.",
+               "Subroutine Core", (
+        *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
+        *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",
+        *["Logic Lance"] * 2, *["Heuristic Lance"] * 3, *["Cipher Rotor"] * 2, "Containment Lattice",
+        "Containment Lattice", *["Soft-Cycle Ridge"] * 1, *["Logic Buffer"] * 2, "Cooldown Harness",
+        *["Heuristic Loop"] * 2, "Patch", *["Reroute Power"] * 1, *["Scrap Salvo"] * 2, "Diagnostic Sweep",
+        *["Garbage Collector"] * 2, "Subroutine Cascade")),
 )

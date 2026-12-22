@@ -10,9 +10,7 @@ Shapes
 ------
 An attack is a tuple of ``(attacker id, defender id)`` pairs, the defender being
 the defending player's id or a planeswalker's id. A block assignment is a tuple
-of ``(blocker id, attacker id)`` pairs; the blockers of one attacker are in
-declaration order, which is the order the engine assigns that attacker's damage
-in (``CombatManager._deal_combat_damage``). ``resolve`` takes legal declarations
+of ``(blocker id, attacker id)`` pairs. ``resolve`` takes legal declarations
 (``attack_is_legal``, ``blocks_are_legal``).
 
 ``resolve``: the engine's combat, step by step
@@ -23,11 +21,11 @@ in (``CombatManager._deal_combat_damage``). ``resolve`` takes legal declarations
    each still on the battlefield with power above 0:
 
    - an unblocked attacker deals its power to its defender;
-   - a blocked attacker with trample gives each blocker still alive, in order,
-     lethal damage (toughness minus damage marked, at most 1 with deathtouch)
-     and the rest to its defender; without trample it splits its power evenly
-     among its blockers still alive, the remainder to the first, and deals
-     nothing when none is alive;
+   - a blocked attacker divides its power among its blockers still alive as the
+     engine does (``divide_damage``): lethal damage (toughness minus damage
+     marked, at most 1 with deathtouch) to those worth most together, and with
+     trample, once all of them have it, the rest to its defender; without
+     trample it deals nothing when none is alive;
    - a blocker deals its power to its attacker if that attacker is alive.
 
    Damage to a player lowers life. Damage to a planeswalker lowers loyalty, to
@@ -59,9 +57,6 @@ a planeswalker's death are settled.
 Where the engine departs from the Comprehensive Rules, the model follows the
 engine (a change to the engine then shows in the differential test):
 
-- Several blockers share an attacker's damage evenly, the remainder to the
-  first in declaration order (``combat.py`` ``_get_attacker_damage_assignment``).
-  CR 510.1c lets the attacking player divide it as they choose.
 - Deathtouch raises the damage marked to the creature's toughness when the
   damage is dealt (``pipeline/handlers/damage.py``), so the creature dies at the
   next check as a lethal-damage death. CR 704.5h destroys it as a deathtouch
@@ -95,8 +90,8 @@ survivor does not count, since it is gone at end of turn):
   loyalty or more;
 - units equal in every field but id are interchangeable: one assignment of
   them is tried;
-- an attacker without trample orders its blockers only by which one is first
-  (the one that takes the remainder);
+- the order an attacker's blockers are declared in is not searched: its
+  controller divides the damage;
 - a group of blockers on an attacker is dropped when a group of some of the
   same blockers does as well for the defender on that attacker: the attacker
   dies if it died, the dead blockers are some of the others', and the life and
@@ -125,8 +120,7 @@ the attack that sends fewer creatures, then to the earlier one. Its pruning
 (``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
 as well: ``score(o, attacker) == -score(o, defender)``.
 
-The bot scores combat with the evaluation's combat part (``features.CombatScore``, its deck plan's weights);
-``default_score`` is that score with every weight 1, which the tests use.
+The bot scores combat with ``worth.Score``; ``default_score`` is the plain one the tests use.
 """
 from __future__ import annotations
 
@@ -138,9 +132,10 @@ from functools import cached_property, lru_cache
 from typing import Callable, Iterator, Optional
 
 from src.ai.core.planner import WIN
-from src.engine.mana import ManaCost
+from src.engine.combat import divide_damage
 from src.engine.planeswalker import get_loyalty, is_planeswalker
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+from src.engine.warp import is_warp_pending
 
 KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "deathtouch", "lifelink",
                       "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
@@ -169,11 +164,13 @@ class Unit:
     keywords: frozenset         # those of KEYWORDS it has
     can_attack: bool            # CombatManager._can_attack for its controller, now
     can_block: bool             # in CombatManager._get_legal_blockers of its controller, now
-    value: float                # what losing it costs (``features.unit_value``)
+    value: float                # what losing it costs (``worth.creature``)
     attacks_next_turn: bool = True  # no defender and no "can't attack": it may attack on its controller's turn
     lizard: bool = False        # a Lizard: its attack sets off its seat's pings
     ping: int = 0               # damage it deals the defending player when its seat attacks with a Lizard
     stops_gain: bool = False    # no player gains life while it is on the battlefield
+    later: Optional[tuple] = None   # (power, toughness) on the next turn, when they differ from now
+    leaves: bool = False        # no creature of its controller's by the next turn (warped, or a land for this turn only)
 
     @cached_property
     def fighter(self) -> tuple:
@@ -184,7 +181,7 @@ class Unit:
     def kind(self) -> tuple:
         """Everything but its id: units of one kind are interchangeable."""
         return (self.fighter, self.value, self.can_attack, self.can_block, self.attacks_next_turn, self.lizard,
-                self.ping, self.stops_gain)
+                self.ping, self.stops_gain, self.later, self.leaves)
 
 
 @dataclass(frozen=True)
@@ -239,9 +236,8 @@ Score = Callable[[Outcome, str], float]
 # ---------------------------------------------------------------------------
 
 def snapshot_of(game, attacking_seat: str) -> Snapshot:
-    """The combat as the engine reads it now, with ``attacking_seat`` attacking. A unit's ``value`` is the
-    evaluation's (``features.unit_value``)."""
-    from src.ai.mtg.features import unit_value
+    """The combat as the engine reads it now, with ``attacking_seat`` attacking."""
+    from src.ai.mtg import worth
 
     state = game.state
     combat = game.combat_manager
@@ -249,6 +245,7 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
     legal_blockers = {pid: set(combat._get_legal_blockers(pid)) for pid in state.players}
     declared = bool(combat.combat_state.attackers)  # this combat's attack, and its triggers, are behind us
     units, walkers = [], []
+    animated = worth.lands_animated(state)
     for oid in state.zones["battlefield"].objects:
         obj = state.objects[oid]
         if is_creature(obj, state):
@@ -261,11 +258,13 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
                 keywords=frozenset(keywords),
                 can_attack=combat._can_attack(oid, obj.controller),
                 can_block=oid in legal_blockers[obj.controller],
-                value=unit_value(power, toughness, frozenset(keywords), _mana_value(obj)),
+                value=worth.creature(obj, power, toughness, frozenset(keywords), state, oid in animated),
                 attacks_next_turn=not (has_ability(obj, "defender", state) or has_ability(obj, "cant_attack", state)),
                 lizard="Lizard" in obj.characteristics.subtypes,
                 ping=_ping_left(state, obj, attacking_seat, declared),
                 stops_gain=obj.name in STOPS_LIFE_GAIN,
+                later=worth.after_this_turn(obj, power, toughness),
+                leaves=oid in animated or is_warp_pending(obj),
             ))
         elif is_planeswalker(obj):
             walkers.append((oid, obj.controller, get_loyalty(obj)))
@@ -283,11 +282,6 @@ def _ping_left(state, obj, attacking_seat: str, declared: bool) -> int:
         if declared or fired:
             return 0
     return ping
-
-
-def _mana_value(obj) -> int:
-    cost = obj.characteristics.mana_cost
-    return ManaCost.parse(cost).mana_value if cost else 0
 
 
 # ---------------------------------------------------------------------------
@@ -417,12 +411,7 @@ def _fight(attacker: tuple, player: Optional[str], blockers: tuple) -> _Fight:
         if members[0] and alive[0] and me.power > 0:
             if len(units) > 1:
                 standing = [i for i in range(1, len(units)) if alive[i]]
-                if "trample" in me.keywords:
-                    assignments = _trample(me, standing, units, damage)
-                elif standing:
-                    assignments = _even_split(standing, me.power)
-                else:
-                    assignments = []
+                assignments = _divide(me, standing, units, damage)
             else:
                 assignments = [(-1, me.power)]
             for to, amount in assignments:
@@ -456,27 +445,19 @@ def _fight(attacker: tuple, player: Optional[str], blockers: tuple) -> _Fight:
     )
 
 
-def _even_split(blockers: list, power: int) -> list:
-    """``_get_attacker_damage_assignment``: all to a lone blocker, else even, the remainder to the first."""
-    if len(blockers) == 1:
-        return [(blockers[0], power)]
-    share, remainder = divmod(power, len(blockers))
-    return [(b, share + (remainder if i == 0 else 0)) for i, b in enumerate(blockers)]
-
-
-def _trample(attacker: Unit, blockers: list, units: list, damage: list) -> list:
-    """``_trample_assignment``: lethal to each blocker in order, the rest to the defender (-1)."""
-    left, out = attacker.power, []
-    for b in blockers:
-        lethal = max(0, units[b].toughness - damage[b])
-        if "deathtouch" in attacker.keywords:
-            lethal = min(lethal, 1)
-        amount = min(lethal, left)
-        out.append((b, amount))
-        left -= amount
-    if left > 0:
-        out.append((-1, left))
-    return out
+def _divide(attacker: Unit, blockers: list, units: list, damage: list) -> list:
+    """``CombatManager._damage_among`` with no order chosen: (blocker, amount) pairs, -1 being the defender."""
+    lethal = [max(0, units[b].toughness - damage[b]) for b in blockers]
+    if "deathtouch" in attacker.keywords:
+        lethal = [min(need, 1) for need in lethal]
+    worth = [0 if "indestructible" in units[b].keywords else max(0, units[b].power) + units[b].toughness for b in blockers]
+    amounts = divide_damage(attacker.power, list(zip(lethal, worth)))
+    spare = attacker.power - sum(amounts)
+    if "trample" in attacker.keywords:
+        return [*zip(blockers, amounts), (-1, spare)]
+    if amounts:
+        amounts[0] += spare
+    return list(zip(blockers, amounts))
 
 
 def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int = 0,
@@ -578,11 +559,11 @@ def life_value(life: int) -> float:
 
 
 def default_score(outcome: Outcome, seat: str) -> float:
-    """How good ``outcome`` is for ``seat``: ``features.CombatScore`` with every weight 1.
+    """How good ``outcome`` is for ``seat``.
 
     ``WIN`` (the planner's) when the opponent has lost and ``seat`` has not, ``-WIN`` the other
     way, 0 when both have. Otherwise, the value of ``seat``'s surviving creatures less the
-    opponent's (a unit's ``value``, ``features.unit_value`` in a snapshot of a game), the same for
+    opponent's (a unit's ``value``), the same for
     planeswalkers (``WALKER_BASE`` plus ``WALKER_LOYALTY`` per loyalty), plus
     ``life_value(own life) − life_value(their life)``. The life term is small far from 0 and
     steep near it: the race-clock idea of ``docs/draft-door/games/mtg.md`` §2 (who is the
@@ -878,60 +859,39 @@ class _BlockSolver:
                 counts = Counter(multiset)
                 if any(counts[k] > pool[k] for k in counts):
                     continue
-                for types in _orderings(multiset, unit):
-                    fight = _fight(unit.fighter, player, tuple(fighter_of[k] for k in types))
-                    used, dead = [0] * self.width, [0] * self.width
-                    for k in types:
-                        used[k] += 1
-                    for i in fight.dead:
-                        if i:
-                            dead[types[i - 1]] += 1
-                    loss = {seat: d1 + d2 for seat, d1, d2 in fight.life}
-                    gain = {seat: (g1, g2) for seat, g1, g2 in fight.gain}
-                    d_gain = gain.get(snapshot.defender, (0, 0))
-                    a_gain = tuple(x + y for x, y in zip(gain.get(snapshot.attacker, (0, 0)), fight.walker_link))
-                    attacker_dies = 0 in fight.dead
-                    groups.append(_Group(
-                        types=types, counts=tuple(sorted(counts.items())), used=tuple(used), dead=tuple(dead),
-                        attacker_dies=attacker_dies,
-                        defender_life=loss.get(snapshot.defender, 0) + sum(d_gain),
-                        attacker_life=loss.get(snapshot.attacker, 0) + sum(a_gain),
-                        loyalty=-sum(fight.walker), chump=any(dead) and not attacker_dies, fight=fight,
-                        defender_loss=loss.get(snapshot.defender, 0), defender_gain=d_gain, attacker_gain=a_gain,
-                        stopper=unit.stops_gain or any(stoppers[k] for k in types),
-                    ))
-        # Groups come smallest first, so a group is only ever dominated by one already kept,
-        # or (with the same blockers in another order) displaces one.
+                fight = _fight(unit.fighter, player, tuple(fighter_of[k] for k in multiset))
+                used, dead = [0] * self.width, [0] * self.width
+                for k in multiset:
+                    used[k] += 1
+                for i in fight.dead:
+                    if i:
+                        dead[multiset[i - 1]] += 1
+                loss = {seat: d1 + d2 for seat, d1, d2 in fight.life}
+                gain = {seat: (g1, g2) for seat, g1, g2 in fight.gain}
+                d_gain = gain.get(snapshot.defender, (0, 0))
+                a_gain = tuple(x + y for x, y in zip(gain.get(snapshot.attacker, (0, 0)), fight.walker_link))
+                attacker_dies = 0 in fight.dead
+                groups.append(_Group(
+                    types=multiset, counts=tuple(sorted(counts.items())), used=tuple(used), dead=tuple(dead),
+                    attacker_dies=attacker_dies,
+                    defender_life=loss.get(snapshot.defender, 0) + sum(d_gain),
+                    attacker_life=loss.get(snapshot.attacker, 0) + sum(a_gain),
+                    loyalty=-sum(fight.walker), chump=any(dead) and not attacker_dies, fight=fight,
+                    defender_loss=loss.get(snapshot.defender, 0), defender_gain=d_gain, attacker_gain=a_gain,
+                    stopper=unit.stops_gain or any(stoppers[k] for k in multiset),
+                ))
+        # Groups come smallest first, so a group is only ever dominated by one already kept.
         stepwise = bool(snapshot.stoppers)
         kept: list = []
         for g in groups:
             if any(_dominates(h, g, stepwise) for h in kept):
                 continue
-            kept = [h for h in kept if not (h.used == g.used and _dominates(g, h, stepwise))]
             kept.append(g)
         return kept
 
 
 def _danger(unit: Unit) -> int:
     return max(0, unit.power) * (2 if "double_strike" in unit.keywords else 1)
-
-
-def _orderings(multiset: tuple, attacker: Unit) -> Iterator[tuple]:
-    """The declaration orders worth trying for these blocker types: every distinct order for a
-    trampler; otherwise only which type is first matters, and only when the split leaves a remainder."""
-    if len(multiset) <= 1:
-        yield multiset
-        return
-    if "trample" in attacker.keywords:
-        yield from sorted(set(itertools.permutations(multiset)))
-        return
-    if max(0, attacker.power) % len(multiset) == 0:
-        yield multiset
-        return
-    for first in sorted(set(multiset)):
-        rest = list(multiset)
-        rest.remove(first)
-        yield (first, *rest)
 
 
 def _dominates(h: _Group, g: _Group, stepwise: bool = False) -> bool:
@@ -1155,11 +1115,14 @@ def _next_turn(snapshot: Snapshot, attacks: Attack, outcome: Outcome) -> Snapsho
     for u in snapshot.units:
         if u.id in outcome.dead:
             continue
+        power, toughness = u.later or (u.power, u.toughness)
         if u.seat == snapshot.defender:
-            units.append(replace(u, damage=0, can_attack=u.attacks_next_turn))
+            attacks_too, blocks_too = u.attacks_next_turn and not u.leaves, u.can_block
         else:
-            untapped = u.can_block and (u.id not in attacked or "vigilance" in u.keywords)
-            units.append(replace(u, damage=0, can_attack=False, can_block=untapped))
+            attacks_too = False
+            blocks_too = u.can_block and not u.leaves and (u.id not in attacked or "vigilance" in u.keywords)
+        units.append(replace(u, power=power, toughness=toughness, later=None, damage=0, can_attack=attacks_too,
+                             can_block=blocks_too))
     loyalty = dict(outcome.loyalty)
     walkers = tuple((pw, seat, loyalty[pw]) for pw, seat, _ in snapshot.planeswalkers if pw not in outcome.dead)
     return Snapshot(attacker=snapshot.defender, defender=snapshot.attacker, units=tuple(units),

@@ -27,6 +27,10 @@ class DuelGame:
 
     duel: Duel
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "DuelGame":
+        return DuelGame(self.duel.copy(), [dict(p) for p in self.plays], self._core_world_seat)
 
 
 def move_id(move: Move) -> str:

@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { leftMatches } from './memory';
+import { keepPicked, lastPicked, leftMatches } from './memory';
 import type { GameModule } from './module';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
@@ -34,9 +34,14 @@ export default function DoorPage() {
 
 function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const go = useNavigate();
-  const [you, setYou] = useState(served.first.you);
-  const [foe, setFoe] = useState(served.first.foe);
-  const [level, setLevel] = useState<Level>('regular');
+  const [was] = useState(() => {
+    const last = lastPicked(game.id);
+    const there = (deck: string) => served.decks.some((d) => d.id === deck);
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'regular' };
+  });
+  const [you, setYou] = useState(was.you);
+  const [foe, setFoe] = useState(was.foe);
+  const [level, setLevel] = useState<Level>(was.level);
   const [guest, setGuest] = useState<Who | null>(null);
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   const left = leftMatches()[game.id];
@@ -54,6 +59,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const play = () => {
     setState('busy');
+    keepPicked(game.id, { you, foe, level });
     server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined }).then((page) => go(playOf(page.id)), () => setState('failed'));
   };
   const { Picture, DoorTop } = game;
