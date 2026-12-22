@@ -31,6 +31,7 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
+import { p } from "../skin/palette.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
@@ -646,6 +647,46 @@ const MET: Readonly<Record<string, string>> = {
   "a3-walkers": "kit_pigs",
 };
 
+/** The cords of the ghost net: a slack mesh hung from two points, torn at one side and ragged at its foot. */
+const CORDS = ((): { readonly mesh: string; readonly rope: string; readonly floats: readonly (readonly [number, number])[] } => {
+  const at = (u: number, v: number): readonly [number, number] => [
+    18 + 264 * u + 9 * v * Math.sin(5 * v + 2.2 * u) - 26 * v * (u - 0.5),
+    16 + 30 * Math.sin(Math.PI * u) + 6 * u + v * (142 + 20 * Math.sin(6.5 * u + 0.6)),
+  ];
+  const point = (u: number, v: number) => at(u, v).map((n) => n.toFixed(1)).join(" ");
+  const torn = (u: number, v: number) => ((u - 0.8) / 0.15) ** 2 + ((v - 0.62) / 0.24) ** 2 < 1;
+  const [across, down, fine] = [11, 7, 6];
+  let mesh = "";
+  for (const way of [1, -1])
+    for (let k = -down; k <= across + down; k++) {
+      let drawing = false;
+      for (let i = 0; i <= down * fine; i++) {
+        const v = i / (down * fine);
+        const u = (k + (way * i) / fine) / across;
+        const here = u >= 0 && u <= 1 && !torn(u, v) && v < 0.88 + 0.12 * Math.sin(k * 2.4);
+        if (here) mesh += `${drawing ? "L" : "M"}${point(u, v)}`;
+        drawing = here;
+      }
+    }
+  const along = Array.from({ length: 25 }, (_, i) => i / 24);
+  return { mesh, rope: along.map((u, i) => `${i === 0 ? "M" : "L"}${point(u, 0)}`).join(""), floats: [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map((u) => at(u, 0)) };
+})();
+
+/** The old net the fish of The Ghost Net hang in, over their picture. */
+function GhostNet() {
+  return (
+    <svg viewBox="0 0 300 200" preserveAspectRatio="none" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <path d={CORDS.mesh} stroke={p.ink} strokeOpacity={0.55} strokeWidth={2.6} transform="translate(0.8 1.2)" />
+      <path d={CORDS.mesh} stroke={p.cream} strokeWidth={1.3} />
+      <path d={CORDS.rope} stroke={p.ink} strokeOpacity={0.6} strokeWidth={5} />
+      <path d={CORDS.rope} stroke={p.cream} strokeWidth={3} />
+      {CORDS.floats.map(([x, y]) => (
+        <ellipse key={x} cx={x} cy={y} rx={7} ry={4.6} fill={p.drift} stroke={p.ink} strokeWidth={1.2} />
+      ))}
+    </svg>
+  );
+}
+
 /**
  * An Unknown (screens.json "Event"): a picture, a line or two, and two or three ways, each saying on its button what it
  * costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows each
@@ -670,8 +711,9 @@ export function Unknown(props: Props) {
       {now !== null && (
         <div className="row" style={{ gap: l.gap * 1.5, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", width: "100%", maxWidth: wide ? 1120 : 880 }}>
           {met !== undefined && (
-            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", position: "relative" }}>
               <Art artKey={ART.card(met)} w={2 * tall} h={tall} fit="cover" />
+              {now?.piece === "a1-net" && <GhostNet />}
             </span>
           )}
           <div className="col" style={{ gap: l.gap, alignItems: now.step === null ? "stretch" : "center", minWidth: 0, flex: "1 1 auto", maxWidth: wide ? 620 : 520 }}>
