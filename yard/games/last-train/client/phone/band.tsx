@@ -22,9 +22,9 @@ import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { useWhyNot } from "../wiki.tsx";
+import { CardOf, useWhyNot } from "../wiki.tsx";
 import type { Shape } from "../shape.tsx";
-import { CONTROL, DROP, VALUE, ZONE } from "../shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
@@ -150,6 +150,7 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
       <span className="display" style={{ flex: 1, minWidth: 0, fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
         {t.card.name}
       </span>
+      <CardOf face={faceOf(t.card)} />
     </>
   );
   const attrs = { "data-card-uid": String(t.card.uid), "data-card-zone": ZONE.hand, "data-tab": "", ...(t.says === null ? {} : saysAttrs(t.says)) };

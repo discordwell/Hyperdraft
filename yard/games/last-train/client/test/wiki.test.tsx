@@ -63,6 +63,18 @@ describe("the cards in the wiki", () => {
     const c = pageObs(model)!.inner.run.deck[0]!;
     expect(upgradesFor(faceOf(c))?.map((f) => f.tier)).toEqual(Array.from({ length: topTier(game) - c.tier }, (_, i) => c.tier + 1 + i));
   });
+
+  // Regression (2026-12-22, found holding a tab in the built game on a phone): a card drawn small named its card to
+  // nobody, so held it said neither its own words nor what it becomes (LN528).
+  it("are named where a card is drawn small: a phone's tab, and a carriage on both forms", () => {
+    const small = (markup: string, from: RegExp): (string | undefined)[] =>
+      [...markup.matchAll(from)].map((m) => attr(/<span[^>]* data-card-small="[^>]*>/.exec(markup.slice(m.index))?.[0] ?? "", "data-card"));
+    const phone = onPhone("fight-aboard", PHONES[1]!, "touch");
+    const hand = presentedHand(phone.model)!.hand.map((c) => c.name);
+    expect(hand.length).toBeGreaterThan(0);
+    expect(small(phone.markup, /<button[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
+    for (const drawn of [phone, drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk")]) expect(small(drawn.markup, /<span[^>]* data-card-zone="car:/g)).toEqual(["Brace"]);
+  });
 });
 
 describe("a thing's wiki page", () => {
