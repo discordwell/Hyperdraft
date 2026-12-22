@@ -40,6 +40,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Result
 from src.ai.mtg import port as P
+from src.ai.mtg import quick
 from src.ai.mtg import registry
 from src.ai.mtg.hand import PLACING, HandPort, person, sit
 from src.ai.mtg.stops import step_name
@@ -176,6 +177,9 @@ class MagicTable(TableGame):
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The bot's line, its attack and its blocks put forward one creature at a time as a person does it."""
         return [tuple(step for a in line for step in _by_hand(a)) for line in super().lines(game, seat, deck, seconds, seed)]
+
+    def play_out(self, game: Any, seat: str, seed: int) -> float:
+        return quick.play_out(game, seat, seed)
 
     def during(self, game: Any, seat: str) -> list[Happening]:
         return (getattr(game, _TOLD, None) or {}).pop(seat, [])

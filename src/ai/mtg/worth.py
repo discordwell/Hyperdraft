@@ -1,5 +1,5 @@
 """What a Magic position is worth to a seat. Everything is in one currency: a 2/2 is about 4, a card nobody has seen
-about 2.4, a point of life 0.3 at 20 and 2 at 3.
+about 2.4, a point of life 0.4 at 20 and 2 at 3.
 
 ``value(game, seat)`` is what ``seat`` has less what the other has:
 
@@ -36,8 +36,9 @@ LAND_AT = (4.5, 4.5, 4.0, 3.2, 2.2, 1.4, 0.8, 0.5, 0.3)     # what the first, se
 LAND_HELD = 0.75        # a land in hand, of what it will be worth in play
 LOOKED = 0.4            # what each further card looked at adds to the one taken
 WALKER = 3.0            # a planeswalker, beside a point for each loyalty
+WARPED = 0.92           # a card its warp has exiled or will, of what it is worth in hand
 OF_BODY = 0.5          # a creature in hand, of what it is worth in play
-LIFE_SCALE, LIFE_DECAY, LIFE_LINEAR = 22.0, 7.0, 0.1
+LIFE_SCALE, LIFE_DECAY, LIFE_LINEAR = 22.0, 7.0, 0.2
 
 # Keyword worth on top of power and toughness (CR 702): evasion and combat tricks, about a point each.
 KEYWORD_VALUE = {"flying": 1.5, "reach": 0.5, "first_strike": 1.0, "deathtouch": 1.5, "lifelink": 1.0,
@@ -148,7 +149,7 @@ def creature(obj: Any, power: int, toughness: int, keywords: frozenset, state: A
     if animated:
         return 2.0      # a land
     if is_warp_pending(obj):
-        return 0.85 * in_hand(obj)
+        return WARPED * in_hand(obj)
     p, t = _for_this_turn(obj)
     if has_ability(obj, "defender", state):
         p += 0.6 * (power - p)
@@ -330,7 +331,7 @@ def _held(game: Any, eye: Eye, lands: int, makers: Counter) -> float:
     for oid in state.zones["exile"].objects:
         obj = state.objects[oid]
         if obj.owner == seat and getattr(obj.state, "_warp_exiled_on_turn", None) is not None:
-            worth += 0.85 * in_hand(obj)
+            worth += WARPED * in_hand(obj)
     cards.sort(reverse=True)
     too_many = max(0, len(cards) + land_cards - 7)
     return worth + sum(cards) - (sum(cards[-too_many:]) if too_many and cards else 0.0)
@@ -341,7 +342,7 @@ def open_mana(game: Any, eye: Eye) -> float:
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
     armed = bool(state.zones[f"hand_{foe}"].objects)
-    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.9}
+    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
     ready = []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
@@ -356,11 +357,12 @@ def open_mana(game: Any, eye: Eye) -> float:
     if not ready:
         return 0.0
     mana = len(game.mana_system.get_untapped_mana_sources(seat))
-    total = 0.0
+    total, share = 0.0, 1.0
     for each, size, cost, obj in sorted(ready, key=lambda r: (-r[0], r[1])):
         if size <= mana and game.mana_system.can_cast(seat, cost, for_card=obj):
-            total += each
+            total += each * share
             mana -= size
+            share *= 0.4        # a second answer in one turn is seldom wanted
     return total
 
 
