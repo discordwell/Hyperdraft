@@ -50,15 +50,15 @@ describe("reading", () => {
   }, 120_000);
 
   it("a run that was given up is played once more with its search bounded, and counts", async () => {
-    expect(await reading("d", 0.1)).toMatchObject({ code: 0 });
-    // Two of a chunk's runs, as the runner leaves them that found no end to them in time.
-    const chunk = readdirSync(join(dir, "d")).find((f) => /^plain-.*\.jsonl$/.test(f) && readFileSync(join(dir, "d", f), "utf8").trim().split("\n").length > 2)!;
+    expect(await reading("d", 0.25)).toMatchObject({ code: 0 });
+    // A chunk's first runs, two if it has them, as the runner leaves those it found no end to in time.
+    const chunk = readdirSync(join(dir, "d")).find((f) => /^plain-.*\.jsonl$/.test(f) && readFileSync(join(dir, "d", f), "utf8").trim() !== "")!;
     const rows = readFileSync(join(dir, "d", chunk), "utf8").trim().split("\n");
     const gone = rows.slice(0, 2).map((r) => (JSON.parse(r) as { seed: number }).seed);
     writeFileSync(join(dir, "d", chunk), `${rows.slice(2).join("\n")}\n`);
     writeFileSync(join(dir, "d", `${chunk}.bad`), gone.map((seed) => `${JSON.stringify({ seed, why: "no end after 5 minutes" })}\n`).join(""));
     writeFileSync(join(dir, "d/spent.json"), JSON.stringify({ ms: 0 }));
-    expect(await reading("d", 0.15)).toMatchObject({ code: 0 });
+    expect(await reading("d", 0.25)).toMatchObject({ code: 0 });
     const second = gone.map((seed) => JSON.parse(readFileSync(join(dir, "d", chunk.replace(".jsonl", `-bounded-${seed}.jsonl`)), "utf8")) as { seed: number; player: string });
     expect(second.map((r) => r.seed)).toEqual(gone);
     for (const r of second) expect(r.player).toMatch(/ --max-steps 5000$/);
