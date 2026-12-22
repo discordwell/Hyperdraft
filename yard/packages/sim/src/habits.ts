@@ -12,7 +12,7 @@
 //
 //   rest  makes cards better at about 82 of 100 rests of a run, heals more often the more it is hurt, never at full health
 //         (on a board, where the player under it takes a day off to rest or study: which of the two)
-//   hard  takes the hard fight at 86 of 100 such forks, however hurt (on a board: a harder lead)
+//   hard  takes the hard fight at 86 of 100 such forks, however hurt (on a board: a hard lead, on the last day it is open)
 //   gift  takes every gift that may be left, each time, and never hands one back
 //   pass  passes 15, 29 and 47 of 100 card rewards in acts 1, 2 and 3, and takes the card the player under it likes best
 //         from the others
@@ -144,11 +144,16 @@ function forkAt(game: Game, obs: Observation): Crossing | null {
   return crossing("hard", ...split(obs.legal.filter((l) => l.action.t === "travel"), isHard));
 }
 
-/** A day on a board of leads: its harder leads, and every other way to spend it. A module's act ends no day and is in neither. */
+/**
+ * A day on a board of leads on which a hard lead goes for good unless it is followed: its hard leads, and every other way
+ * to spend the day. On a map a hard fight not taken is behind the player; a lead left alone is there again tomorrow, so on
+ * the days before its last, when to go in is the player's own choice. A module's act ends no day and is in neither side.
+ */
 function leadAt(game: Game, obs: Observation): Crossing | null {
   if (obs.screen.view !== "board") return null;
   const harder = hardLeads(game, obs);
-  return crossing("hard", ...split(obs.legal.filter((l) => l.action.t !== "mech"), ({ action }) => action.t === "follow" && harder.has(action.lead)));
+  const goes = obs.screen.leads.some((l) => harder.has(l.lead) && l.goesCold?.cold !== "never" && (l.lastDay <= obs.run.day || l.pushedOutNext));
+  return goes ? crossing("hard", ...split(obs.legal.filter((l) => l.action.t !== "mech"), ({ action }) => action.t === "follow" && harder.has(action.lead))) : null;
 }
 
 /** A number in [0, 1) for a choice, always the same for the same choice. */

@@ -93,19 +93,21 @@ describe("--habits full: rests and hard fights", () => {
     expect(pick(stubMap, onMap(stubMap, "fight", ["elite", "elite"], 0.1), "--bot greedy --habits full")).toMatch(/^travel:/);
   });
 
-  it("on a board of leads, takes a harder lead as a hard fight, and heals or studies on the days off the player under it takes", () => {
+  it("on a board of leads, takes a hard lead on the last day it is open, and heals or studies on the days off the player under it takes", () => {
     let board: GameState | null = null;
     play(stub, player(stub, "--bot greedy"), 1, (s) => {
       const keys: string[] = observe(stub, s).legal.map((l) => l.key);
       if (keys.includes("follow:scaffold_elite") && keys.includes("offDuty:rest")) board ??= s;
     });
+    /** The board with its hard lead open for so many days after today. On Hard the act's first never goes: the board makes the player follow it in the end. */
+    const open = (s: GameState, days: number, difficulty: GameState["run"]["difficulty"] = "regular"): GameState => ({ ...s, run: { ...s.run, difficulty, leads: s.run.leads.map((l) => (l.lead === "scaffold_elite" ? { ...l, lastDay: s.run.day + days } : l)) } });
     /** Takes the first of `wants` that is legal. */
     const wants = (...keys: string[]): Bot => ({ name: "wants", reset: () => {}, decide: (obs) => ({ key: (keys.flatMap((k) => obs.legal.filter((l) => l.key === k))[0] ?? obs.legal[0]!).key, steps: 0, search: null }) });
-    const days = (under: Bot): Record<string, number> => {
+    const days = (under: Bot, left = 0, difficulty?: "hard"): Record<string, number> => {
       const bot = new HabitBot(stub, under, "full", { make: () => under });
       const count: Record<string, number> = {};
       for (let i = 0; i < 4 * N; i++) {
-        const s = withGold(board!, i);
+        const s = open(withGold(board!, i), left, difficulty);
         const key = decide(bot, stub, { ...s, run: { ...s.run, hp: Math.floor(0.4 * s.run.maxHp) } });
         count[key] = (count[key] ?? 0) + 1;
       }
@@ -113,10 +115,14 @@ describe("--habits full: rests and hard fights", () => {
     };
     const { "follow:scaffold_elite": hard = 0, "offDuty:rest": heal = 0, "offDuty:study": study = 0, ...others } = days(wants("offDuty:rest"));
     expect([hard, near(hard, 0.86, 4 * N), heal, near(heal, 0.25, heal + study), others]).toEqual([hard, true, heal, true, {}]);
+    // A lead that is there again tomorrow is no fork: the player under it goes in when it likes, or not today.
+    expect(days(wants("follow:scaffold_elite"), 1)).toEqual({ "follow:scaffold_elite": 4 * N });
+    expect(Object.keys(days(wants("follow:scaffold_second", "follow:scaffold_third"), 1))).not.toContain("follow:scaffold_elite");
+    expect(Object.keys(days(wants("follow:scaffold_second", "follow:scaffold_third"), 0, "hard"))).not.toContain("follow:scaffold_elite");
     // The same on a build from before a lead said it is harder: the act's list of them says it there.
     const silent = (under: Bot): Bot => ({ ...under, name: under.name, reset: () => {}, decide: (obs, model) => under.decide({ ...obs, screen: obs.screen.view === "board" ? { ...obs.screen, leads: obs.screen.leads.map(({ harder: _, ...l }) => l) } : obs.screen }, model) });
     const old = Array.from({ length: N }, (_, i) => {
-      const s = withGold(board!, i);
+      const s = open(withGold(board!, i), 0);
       return decide(silent(new HabitBot(stub, wants("offDuty:rest"), "full", { make: () => wants("offDuty:rest") })), stub, s);
     }).filter((k) => k === "follow:scaffold_elite").length;
     expect([old, near(old, 0.86)]).toEqual([old, true]);
