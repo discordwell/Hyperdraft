@@ -699,6 +699,16 @@ def test_a_spell_whose_targets_are_all_gone_does_nothing_at_all():
     assert match.board()["you"]["life"] == 20
 
 
+def test_of_two_legends_with_one_name_the_player_keeps_the_one_they_choose():
+    """The newest stayed, unasked: a second Gran-Gran sent the one that could have attacked to the graveyard (as-printed, 2026-12-22)."""
+    match = table({"board": ["Island", "Gran-Gran"], "hand": ["Gran-Gran"]}, {})
+    ready = match.board()["you"]["creatures"]
+    do(match, "Cast Gran-Gran")
+    assert match.board()["ask"]["prompt"] == "You may have only one Gran-Gran: choose which stays"
+    do(match, "Choose your Gran-Gran (1 of 2)")
+    assert match.board()["you"]["creatures"] == ready and "Attack them with Gran-Gran" in labels(match)
+
+
 def test_what_jeskai_revelation_returns_takes_no_damage_in_the_hand():
     match = table({"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Demon Wall"]})
     do(match, "Cast Jeskai Revelation on their Demon Wall")

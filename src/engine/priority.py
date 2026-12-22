@@ -5064,7 +5064,7 @@ class PrioritySystem:
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
-            legend_events = check_legend_rule_sbas(self.state, self.pipeline)
+            legend_events = check_legend_rule_sbas(self.state, self.pipeline, ask=True)
             if legend_events:
                 found_sba = True
 
