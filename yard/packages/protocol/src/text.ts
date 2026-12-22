@@ -612,10 +612,12 @@ function reward(v: RewardView, w: Words): string[] {
 function fence(v: FenceView, w: Words): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   const card = (c: FenceCardView, only: string) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  // The card on the same tray, which comes with it (content `FenceDef.trays`).
+  const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${cardHead(c.with)}${rarityOf(c.with)}: ${c.with.text}`]);
   return [
     `${w.dayOffName.fence}:`,
-    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
-    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
+    ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : ""), ...beside(c.slot)]),
+    ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`, ...beside(r)]),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),

@@ -9,6 +9,7 @@ import {
   actRulesOf,
   boardAction,
   boardActions,
+  cardsBeside,
   cardsForSale,
   choosingAt,
   createLog,
@@ -128,7 +129,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
           break;
         }
         case "fence":
-          lay({ sale: [...cardsForSale(screen.stock).map((c) => `c:${c.slot.offer.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
+          lay({ sale: [...[...cardsForSale(screen.stock).map((c) => c.slot.offer), ...cardsBeside(screen.stock)].map((c) => `c:${c.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
           fenceAction(sim, { t: "leaveFence" });
           break;
         case "study":

@@ -683,8 +683,9 @@ export type RewardRoll =
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 /** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
-/** `full`: what it would cost, where it is sold at half price. */
-export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. `with`: the card on its tray, which comes with it (content `FenceDef.trays`). */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
+export type FenceRelic = { readonly relic: RelicId; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
 
 export type FenceStock = {
   cards: FenceCard[];
@@ -693,7 +694,7 @@ export type FenceStock = {
    * is on both shelves. Absent where the game's Fence has none, and in a save written before there was one.
    */
   secondShelf?: FenceCard[];
-  relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
+  relics: FenceRelic[];
   readonly removalPrice: number;
   removalUsed: boolean;
 };

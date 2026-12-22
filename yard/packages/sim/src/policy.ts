@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
 import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1877,17 +1877,20 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       });
     }
     case "fence": {
+      // The card on the same tray comes too (content `FenceDef.trays`): what it does for the deck is part of the buy.
+      const beside = (item: { readonly with?: CardFaceView }, x: Features): Features =>
+        item.with === undefined ? x : scaled(gainFeatures(game, obs.run.deck.length + 1, obs.run.day, item.with.card, item.with.upgraded, rates, shares), 1, x);
       return obs.legal.map((legal) => {
         const a = legal.action;
         if (a.t === "buyCard") {
           // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
           const item = cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot;
-          return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares) };
+          return { legal, x: item === undefined ? { unknown: 1 } : beside(item, buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares)) };
         }
         if (a.t === "buyRelic") {
           const item = screen.relics.find((r) => r.relic === a.relic && !r.sold);
           const def = game.content.relics[a.relic];
-          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates) };
+          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : beside(item, buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates)) };
         }
         if (a.t === "removeCard") {
           const card = obs.run.deck.find((c) => c.uid === a.card);

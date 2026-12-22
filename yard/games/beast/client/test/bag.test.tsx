@@ -78,6 +78,7 @@ describe("the bag's figures", () => {
     expect([10, 25, 28].map((n) => bagCount(bag(n)))).toEqual(["10/25", "25/25", "28 +3"]);
     expect([10, 24, 25, 28].map((n) => bagStep(bag(n), 1))).toEqual(["10 → 11 of 25 free", "24 → 25 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3 → +4"]);
     expect([22, 25, 26, 28].map((n) => bagStep(bag(n), -1))).toEqual(["22 → 21 of 25 free", "25 → 24 of 25 free", "Doorman's hits +1 → +0", "Doorman's hits +3 → +2"]);
+    expect([[18, 0], [24, 2], [28, 0], [28, 2]].map(([n, by]) => bagStep(bag(n!), by!))).toEqual(["18 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3", "Doorman's hits +3 → +5"]);
     expect(bagStepLong(bag(28), 1)).toBe("28 cards, 25 free. Doorman's hits +3 → +4");
   });
 
