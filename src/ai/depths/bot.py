@@ -26,7 +26,7 @@ class Level:
 
 
 LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6), 1.0),
-          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=1500, sight=3000), 3.0)}
+          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000), 3.0)}
 
 
 class Bot:
@@ -49,7 +49,7 @@ class Bot:
         return port.action(sea, move)
 
     def _turn(self, sea: C.Sea) -> list[C.Move]:
-        soon, late, last = self._late(0.2), self._late(0.8), self._late()
+        soon, late, last = self._late(0.3), self._late(0.8), self._late()
         sure = self.thinker.sure(sea, soon) if self.level.effort.wins else None
         return [sure] if sure is not None else self.thinker.turn(sea, late, last)
 
