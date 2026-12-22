@@ -38,5 +38,6 @@ The table tells the chance that each unread card is a monster, by what the thiev
 
 - Money saved up scores nothing for either side.
 - As thieves with 2 cards or fewer, a break-in without a way to look first can lose the match at once. One match in five ends with a crew burned out, against the Black Files one in three.
+- The Night Shift holds two Amnestic Broadcasts, the Black Files one: it burns 1 card and 1 more for each break-in of your last turn, up to 3. End a turn of break-ins with four cards, also when you are far ahead.
 - What the Rewritten Report brings back lies face up: it is no lie, go and take it again.
 - As guards near 6 points: they will open anything hot. Lay the lie first, then the monster.
