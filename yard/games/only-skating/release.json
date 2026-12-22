@@ -1,14 +1,14 @@
 {
- "commit": "d82c6f8a196ccdf8e9227eb5b4b914ec0723b728",
+ "commit": "1def3f257907ba15712634913c6eeb26494bf09c",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-22T20:39:12Z",
+ "moved": "2026-12-22T20:49:11Z",
  "news": {
-  "said": "The Hat pays 20 for every win",
-  "at": "2026-12-22T20:39:12Z"
+  "said": "The Hat pays 40 for every win",
+  "at": "2026-12-22T20:49:11Z"
  }
 }
