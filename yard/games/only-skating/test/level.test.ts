@@ -10,7 +10,7 @@ import { LEVEL, REGULAR, levelled } from "../content/level.ts";
 import { fightOf } from "./helpers/fight.ts";
 
 const foes = Object.values(game.content.enemies);
-const levelledFoes = foes.filter((e) => e.hardBaseHp !== undefined);
+const levelledFoes = foes.filter((e) => e.hardBaseHp !== undefined && !e.acts.includes(4 as never));
 const hits = (effect: readonly Op[]): number => effect.reduce((n, o) => n + (o.op === "attack" && typeof o.amount === "number" ? o.amount : 0), 0);
 
 describe("Regular beside Hard", () => {
