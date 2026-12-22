@@ -37,6 +37,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   gust: { count: () => 1, pushes: 3 },
   hook: { count: () => 1, holds: 2 },
   shutter: { takes: 2 },
+  deep: { wide: 3, holds: 2 }, // while it stands on a bay: when she crushes a foe, nobody so near to it moves for two turns (the lead, 2026-12-22: a card that makes the crushing bigger and not safer)
   anchor: { now: 1 }, winch: { now: 1, pulls: 3 }, // done at once, and no bay holds them
   tug: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 },
 }
@@ -126,7 +127,7 @@ function reach(s, f, n, by, at = midOf(f)) {
   say({ t: 'hit', by, to: fid(f), dmg: f.took >= size ? size : 0, stopped: 0, n, took: f.took, size, cell: at })
   if (f.took >= size) gone(s, f, 'destroyed')
 }
-function gone(s, f, why) { s.foes = s.foes.filter((q) => q !== f); say({ t: 'gone', id: fid(f), at: midOf(f), why }) }
+function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); say({ t: 'gone', id: fid(f), at: midOf(f), why, ...more }) }
 function sunk(s, p, why = 'destroyed') { // a small ship of hers, or a torpedo
   const list = p.kind === 'torpedo' ? 'torps' : 'boats'; s[list] = s[list].filter((q) => q !== p)
   say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why })
@@ -389,7 +390,12 @@ function wake(s, was) { const now = B.nums(her(s)); for (const n of was) if (!no
 function under(s, nums) {
   const on = (x, y) => nums.includes(y * W + x)
   for (const p of s.torps.slice()) if (on(p.x, p.y)) { say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: 3, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= 3; if (s.lights <= 0) s.over = 'lost' }
-  for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) gone(s, f, 'crushed')
+  const low = s.bays.some((c) => c?.card === 'deep') && CARDS.deep
+  for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
+    const near = low ? s.foes.filter((q) => q !== f && FOES[q.kind].go && cellsOf(q).some(([x, y]) => cellsOf(f).some(([a, b]) => Math.max(Math.abs(x - a), Math.abs(y - b)) <= low.wide))) : []
+    for (const q of near) q.held = low.holds
+    gone(s, f, 'crushed', low && { wide: low.wide, held: near.map((q) => ({ id: fid(q), at: midOf(q) })) }); for (const q of near) say({ t: 'state', id: fid(q), is: 'held' })
+  }
   for (const p of s.boats) if (on(p.x, p.y)) { const g = grid(s); for (let r = 1; r < 9; r++) { const to = D.map(([dx, dy]) => [p.x + dx * r, p.y + dy * r]).find(([x, y]) => IN(x, y) && !g[y * W + x]); if (to) { [p.x, p.y] = to; say({ t: 'shove', id: `s${p.id}`, at: to, by: 'me' }); break } } }
 }
 /** One bay looks out along its rows, near to far. The moment anything of theirs is there it goes off: at the first thing, or in a full side at all of them. */

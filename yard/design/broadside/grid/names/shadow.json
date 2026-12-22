@@ -48,6 +48,7 @@
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
     "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
+    "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, nobody within three spaces of it moves for two turns.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
     "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe three spaces toward her. It cannot move this turn.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "Takes two hits for its bay. That bay cannot fire.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
@@ -83,7 +84,7 @@
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
     { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
-    { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. Gust breaks them on each other." },
+    { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. With a Deep Note one crushing holds the next." },
     { "id": "weight", "name": "Dead Weight", "text": "No guns at all. Winch them into her shadow, or drop the Anchor and come round on top of them. Each Anchor falls once." }
   ],
   "lessons": [
