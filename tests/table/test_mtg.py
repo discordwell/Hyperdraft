@@ -94,6 +94,15 @@ def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
 
 
+def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Llanowar Elves"]})
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    said = next(s for s in match.steps if s.label == "No blocks")
+    assert said.board["foe"]["life"] == 20 and len(said.board["combat"]["lanes"]) == 1
+    assert next(s for s in match.steps if s.kind == "damage").board["foe"]["life"] == 17
+
+
 # ---------------------------------------------------------------------------
 # Cards that do what they print
 # ---------------------------------------------------------------------------
@@ -271,3 +280,14 @@ def test_a_land_too_many_is_not_tapped():
     match = table({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {})
     do(match, "Cast Bear Cub")
     assert "Cast Llanowar Elves" in labels(match)
+
+
+def test_a_creature_tapped_for_what_another_adds_still_gives_its_own_mana():
+    match = table({"board": ["Forest", "Swamp", "Swamp"], "hand": ["Badgermole Cub", "Llanowar Elves"]}, {})
+    do(match, "Cast Badgermole Cub")
+    board = match.board()
+    awake = next(i for i, land in enumerate(board["you"]["lands"]) if not board["cards"][land].get("tapped"))
+    do(match, f"Choose your Swamp ({awake} of 2)")
+    do(match, "Cast Llanowar Elves")
+    assert names(match, "you", "creatures") == ["Badgermole Cub", "Llanowar Elves", "Swamp"]
+    assert match.board()["you"]["pool"] == {"B": 1}, "the {G} the Cub adds paid for the Elves, and the Swamp's own {B} is left"
