@@ -8,6 +8,7 @@ import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { bigMoth } from "./big_moth.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
@@ -17,6 +18,7 @@ import { vents } from "./vents.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  big_moth: bigMoth,
   copy,
   patient,
   specimen,
