@@ -122,7 +122,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   take_cover: (t) => {
     const { s, uid } = one("eyes", "take_cover", t);
-    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block"));
+    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block") + [0, 3][t]!);
   },
   read_rules: (t) => {
     const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });
@@ -248,16 +248,16 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
   },
   behind: (t) => {
+    // Twenty bars: 10 more Block, or a Block for each at its better face, and every bar still up.
     const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));
     const after = play(s, uid).state;
-    const down = Math.floor((20 * num("behind", t, "behind")) / 100);
-    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20 - down, down]);
+    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20, num("behind", t, "block") + [10, 20][t]!]);
   },
   check_locks: (t) => {
     const { s, uid } = one("eyes_alone", "check_locks", t, (_es, c) => void c.cells.push(...[1, 2].map((heads) => ({ heads, kinds: ["moth"], classes: ["safe" as const], row: 0, hundred: false }))), { filler: 10 });
     const after = play(s, uid).state;
     const draws = 1 + 2 * num("check_locks", t, "drawByCells");
-    expect([hand(after) - hand(s) + 1, cageIn(after).bars]).toEqual([draws, draws * num("check_locks", t, "barsByDrew")]);
+    expect([hand(after) - hand(s) + 1, cageIn(after).bars]).toEqual([draws, draws * num("check_locks", t, t === 0 ? "barsByDrew" : "barsByDrawn")]);
   },
   scaffolding: (t) => {
     const { s, uid } = one("eyes", "scaffolding", t);
