@@ -403,9 +403,10 @@ const holding = (keepsakes: readonly string[], hunt: string, deck: readonly stri
   planted(kept, deal(kept, hunt, deck, { keepsakes: keepsakes.map(idOf) }), kinds, fall);
 /** Her round alone on a copy (no hunt's turn after it), with these orders. */
 const roundAlone = (s: GameState, payload: string): GameState => edit(kept, s, (es) => hooksOf(kept).turnEnd(es, fallOf(es)!, { payload, heard: [] }));
-/** Her turn's start alone on a copy. */
+/** Her next turn's start alone on a copy. */
 const startAlone = (s: GameState, change: (f: FallState) => void = () => {}): GameState =>
   edit(kept, s, (es) => {
+    es.enc.turn += 1;
     change(fallOf(es)!);
     hooksOf(kept).turnStart(es, fallOf(es)!);
   });
