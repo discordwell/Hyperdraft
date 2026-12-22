@@ -150,7 +150,7 @@ class Port:
         return not doors or doors[0] not in s.shut
 
     def _play(self, s: Site, m: tuple, side: int, make: Any) -> Action:
-        c, card = m[1], s.cards[m[1]]
+        cards, c, card = s.cards, m[1], s.cards[m[1]]
         more: dict[str, Any] = {"source": f"k{c}", "chance": card.key in TURNS_UP}
         name = card.name
         if len(m) == 2:
@@ -161,7 +161,9 @@ class Port:
         if card.key == "sideways":
             doors = s.cells[t[0]].doors
             d = doors[len(doors) - 1 - t[1]]
-            return make(f"{name}: into {place_name(t[0])}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+            past = "the closed door" if s.hidden_from(side, d) else cards[d].name
+            nth = f", {t[1] + 1} from the inside" if len(doors) > 1 else ""
+            return make(f"{name}: into {place_name(t[0])} past {past}{nth}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
         if card.key in ("injury", "briefcase"):
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
