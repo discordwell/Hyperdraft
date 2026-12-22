@@ -236,7 +236,8 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
     card of your library goes onto the battlefield tapped if it is a land you
     choose to put there, else into your hand."""
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
+        # A token enters by OBJECT_CREATED, a card by ZONE_CHANGE.
+        if event.type not in (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED):
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False

@@ -164,7 +164,12 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     elif obj.zone == ZoneType.GRAVEYARD and (again := game.priority_system._get_harmonize_cost(obj)) is not None:
         out.update(cost=again.to_string(), printed=printed.mana_cost)
     if is_creature(obj, state) or CardType.CREATURE in printed.types:
-        out.update(power=get_power(obj, state), toughness=get_toughness(obj, state), base=None if printed.power is None else [printed.power, printed.toughness])
+        # Off the battlefield the engine keeps the counters a creature died with, for what still asks how large it was; the card has none.
+        size = [get_power(obj, state), get_toughness(obj, state)]
+        base = None if printed.power is None else [printed.power, printed.toughness]
+        if base is not None and obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+            size = base
+        out.update(power=size[0], toughness=size[1], base=base)
     if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
