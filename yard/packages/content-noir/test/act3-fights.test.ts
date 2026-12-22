@@ -137,7 +137,7 @@ describe("Strand at My Door", () => {
 
 describe("the Undertaker", () => {
   it("hits on Hard for what his line says on Hard", () => {
-    for (const [difficulty, hit] of [["regular", 10], ["hard", 12]] as const) {
+    for (const [difficulty, hit] of [["regular", 10], ["hard", 11]] as const) {
       const v = seen(start("the_undertaker", PUNCH, [], 900, [], difficulty));
       expect((v.mech!["case"] as { says: { line: string } }).says.line).toContain(`He hits for ${hit},`);
       expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: hit });

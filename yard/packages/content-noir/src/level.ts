@@ -20,13 +20,13 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1.1, hit: 1.1, asks: 1.25 },
-    hard: { hp: 1.4, hit: 1.25, asks: 1.3 },
-    boss: { hp: 1.35, hit: 1.15, asks: 1.25 },
+    ordinary: { hp: 1, hit: 1, asks: 1.2 },
+    hard: { hp: 1.3, hit: 1.15, asks: 1.25 },
+    boss: { hp: 1.3, hit: 1.1, asks: 1.25 },
   },
   3: {
-    ordinary: { hp: 1.4, hit: 1.2, asks: 1.35 },
-    hard: { hp: 1.7, hit: 1.3, asks: 1.35 },
+    ordinary: { hp: 1.25, hit: 1.1, asks: 1.3 },
+    hard: { hp: 1.6, hit: 1.25, asks: 1.35 },
     boss: { hp: 1.6, hit: 1.3, asks: 1.3 },
   },
 };
@@ -40,21 +40,25 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 0, waveEarlier: 1 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
-const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 8, 3: 12 };
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 7, 3: 12 };
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.6;
 
 /** People with a level of their own, over their row's. */
-const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">>>> = {
+export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & { readonly meanwhile?: number }>> = {
   // The line that is read before the first card says what he hits for, 8 for each you owe.
   mr_pope: { hit: 1 },
   // To be kept alive, or not to be hit at all.
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 },
-  // What they gather up as they go does the rest.
-  soldier_dace: { hit: 1.1 }, vail: { hit: 1.15 },
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
+  // What they gather up as they go, or who comes to them, does the rest.
+  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.15 }, mayor_hale_special: { hp: 1.15, hit: 1 }, amos_crale: { hp: 1.2 },
+  // She takes your health herself; her men need not.
+  orderly: { hp: 1, hit: 1 },
+  // Alone at the end, or slow to start: a deck has time for them.
+  benny_lusk: { hp: 1.5, hit: 1.3 }, gus: { hp: 1.5, hit: 1.3 }, mayor_hale: { hp: 1.5, hit: 1.25 }, graves: { hit: 1.4 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.2, hit: 1.6 }, ashworth_at_the_top: { hit: 1.6 },
 };
@@ -96,10 +100,10 @@ function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0
 /** One of an act's people at the act's level on Hard; on Regular he is as he is printed. */
 export function levelled(e: EnemyDef, act: 2 | 3): EnemyDef {
   const who = whoOf(e);
-  const { hp, hit } = { ...LEVEL[act][who], ...MEN[e.id] };
+  const { hp, hit, meanwhile } = { ...LEVEL[act][who], meanwhile: who === "hard" ? MEANWHILE[act] : 0, ...MEN[e.id] };
   // HARD gives a hard case's man and a boss a tenth more; the table's figure is the whole of it.
   const whole = who === "ordinary" ? times(e.hp, hp) : Math.max(1, Math.round((e.hp * hp * 10000) / HARD.eliteBossHp));
-  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, who === "hard" ? MEANWHILE[act] : 0) };
+  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, meanwhile) };
 }
 
 /**
@@ -114,17 +118,22 @@ function askingMore<T>(x: T, k: number): T {
   return Object.fromEntries(Object.entries(x).map(([key, y]) => [key, askingMore(y as unknown, k)])) as T;
 }
 
-/** Cases with a level of their own, over their row's; `grows` too. */
-const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
+const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
+
+/** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
-  // Two diggers that hit harder each turn, and a page that is full on the third: turns are dear there as it is.
-  down_number_nine: { asks: 1.1, grows: { days: [2, 9], healthBps: [10000, 15000] } }, on_the_book: { asks: 1.1, grows: { days: [2, 9], healthBps: [10000, 16000] } },
-  the_wire_chief: { asks: 1.15 },
+  // Full rooms: a turn more in them costs a third of your health.
+  rosa_hears_things: { asks: 1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.1 }, nobody_move: { asks: 1.15 },
+  down_number_nine: { asks: 1.1, grows: from(10000, 15000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
+  the_leagues_free_clinic: { asks: 1 }, the_lamplighters_round: { asks: 1.1, grows: from(10000, 11000) }, forty_men_at_the_pay_window: { asks: 1.1 }, the_undertaker: { asks: 1.15 },
+  // A strong deck is through these before anybody has swung twice.
+  the_powder_shed: { asks: 1.4 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },
   // The last fight before each boss comes by itself, to whoever is left: it is no harder than it was.
-  union_hall_the_last_rally: { asks: 1.15, grows: { days: [2, 9], healthBps: [10000, 15000] } }, the_reading_room: { asks: 1.15, grows: { days: [2, 9], healthBps: [7500, 7500] } },
+  union_hall_the_last_rally: { asks: 1.15, grows: from(10000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
