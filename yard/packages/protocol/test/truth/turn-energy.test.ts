@@ -40,10 +40,10 @@ function energySet(blocks: readonly EventBlock[]): number | null {
 }
 
 /** Ends the turn with nothing spent; the next turn's start, or null when the encounter ends first. */
-function nextStart(s: GameState): { readonly set: number | null; readonly before: number } | null {
+function nextStart(s: GameState): { readonly set: number | null; readonly before: number; readonly state: GameState } | null {
   const r = act(noir, s, spendAction([]));
   if (r.state.screen.screen !== "encounter" || enc(r.state).turn === enc(s).turn) return null;
-  return { set: energySet(r.events), before: enc(s).player.energy };
+  return { set: energySet(r.events), before: enc(s).player.energy, state: r.state };
 }
 
 describe("rule 13: the screen's energy per turn is what the next turn starts with", () => {
@@ -64,11 +64,15 @@ describe("rule 13: the screen's energy per turn is what the next turn starts wit
             if (next !== null) {
               checked++;
               if (v.energyPerTurn > 3) raised++;
+              // The Bailiff's move ties a tag on a relic before the next turn starts, and that relic is off: his chip says which,
+              // and the energy a turn changes on the screen with the tag, not before it.
+              const tags = v.enemies.some((e) => e.intent?.parts.some((p) => p.part === "tag") === true);
+              const per = tags ? screen(noir, next.state).energyPerTurn : v.energyPerTurn;
               // Under energyCarry the turn gains its energy on top of what rule 17 kept, which the screen shows too.
-              const want = (v.energyCarry ?? 0) + v.energyPerTurn;
+              const want = (v.energyCarry ?? 0) + per;
               if (v.energyCarry !== null && v.energyCarry > 0) carried++;
               const got = next.set ?? (v.energyCarry ?? 0);
-              if (got !== want) bad.push(`seed ${7100 + i} turn ${v.turn}: shown ${v.energyPerTurn} (+${v.energyCarry ?? 0} kept), started with ${got}`);
+              if (got !== want) bad.push(`seed ${7100 + i} turn ${v.turn}: shown ${per} (+${v.energyCarry ?? 0} kept), started with ${got}`);
             }
           }
           const res = step(noir, s, randomAction(r, legalActions(noir, s)).action, { events: false });

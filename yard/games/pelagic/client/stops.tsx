@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
-import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
+import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -403,7 +403,7 @@ export function Reward(props: Props) {
   const choice = o.screen.choice;
   const card = choice.choice === "card";
   const takes = card ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
-  const offers = card ? [] : keepsakeOffers(m, choice.options);
+  const offers = keepsakeOffers(m, relicsOffered(choice));
   // SKIP a card, or LEAVE a keepsake where it may be left (a boss's may not).
   const on = card ? keyWhere(m.legal, (a) => a.t === "skipCard") : keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
@@ -430,7 +430,7 @@ export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null || o.screen.view !== "reward" || o.screen.choice.choice === "card") return null;
-  const offers = keepsakeOffers(m, o.screen.choice.options);
+  const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
   const drawn = new Set<string>(offers.flatMap((r) => (r.key === null ? [] : [r.key])));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
   if (leave !== null) drawn.add(leave);

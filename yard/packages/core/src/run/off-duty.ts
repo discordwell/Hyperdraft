@@ -64,8 +64,9 @@ function upgradable(game: Game, run: RunState): CardInstance[] {
  */
 export const practisable = (def: CardDef): boolean => def.type !== "junk" && def.basic !== true && def.oneForm !== true;
 
-/** The cards of the deck this work can be done to. */
-export function workable(game: Game, run: RunState, does: DeckWork): CardInstance[] {
+/** The cards of the deck this work can be done to, or of those named (`of`). */
+export function workable(game: Game, run: RunState, does: DeckWork, of?: readonly CardUid[]): CardInstance[] {
+  if (of !== undefined) return workable(game, run, does).filter((c) => of.includes(c.uid));
   if (does === "remove") return removable(game, run);
   return does === "copy" ? deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk") : upgradable(game, run);
 }
@@ -78,7 +79,7 @@ export function studyActions(game: Game, state: GameState): Action[] {
   if (screen.screen !== "study") return [];
   if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
   const does = screen.does ?? "upgrade";
-  const out: Action[] = screen.left > 0 ? workable(game, state.run, does).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
+  const out: Action[] = screen.left > 0 ? workable(game, state.run, does, screen.of).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
   return out;
 }
@@ -92,9 +93,9 @@ function studyDone(sim: Sim): void {
 }
 
 /** Work a case paid. */
-function doWork(sim: Sim, does: DeckWork, uid: CardUid): void {
+function doWork(sim: Sim, does: DeckWork, uid: CardUid, of?: readonly CardUid[]): void {
   const run = sim.state.run;
-  if (!workable(sim.game, run, does).some((c) => c.uid === uid)) throw new Error(`${does} cannot be done to card ${uid}`);
+  if (!workable(sim.game, run, does, of).some((c) => c.uid === uid)) throw new Error(`${does} cannot be done to card ${uid}`);
   if (does === "upgrade") return raiseTier(sim, uid);
   if (does === "remove") {
     delete run.deck[uid];
@@ -119,10 +120,10 @@ export function studyAction(sim: Sim, action: Action): void {
     const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
     if (action.t === "finishStudy") return studyDone(sim);
     if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
-    doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card);
+    doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen.of);
     settleRun(sim, "card");
     screen.left -= 1;
-    if (screen.left === 0 || workable(game, state.run, does).length === 0) studyDone(sim);
+    if (screen.left === 0 || workable(game, state.run, does, screen.of).length === 0) studyDone(sim);
     return;
   }
   if (action.t === "finishStudy") {
@@ -154,6 +155,13 @@ export function raiseTier(sim: Sim, uid: CardUid): void {
     run.deck[c.uid] = { ...c, tier };
     sim.log.emit({ e: "cardUpgraded", card: c.uid });
   }
+}
+
+/** Makes one card of the deck better for good, where it still can be. */
+export function practise(sim: Sim, uid: CardUid): void {
+  const card = sim.state.run.deck[uid];
+  if (card === undefined || card.lifetime !== "run" || card.tier >= topTier(sim.game) || !practisable(cardDef(sim.game.content, card.card))) return;
+  raiseTier(sim, uid);
 }
 
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */

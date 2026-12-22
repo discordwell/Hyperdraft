@@ -8,6 +8,8 @@ import type { Fight, FightLead } from "../fight.ts";
 import { breakwaterLight } from "./breakwater-light.ts";
 import { electionNight } from "./election-night.ts";
 import { goingUp } from "./going-up.ts";
+import { knockThreeTimes } from "./knock-three-times.ts";
+import { lastBox } from "./last-box.ts";
 import { mayorsSpecial } from "./mayors-special.ts";
 import { nobodyMove } from "./nobody-move.ts";
 import { onTheBook } from "./on-the-book.ts";
@@ -15,9 +17,11 @@ import { oneOfEach } from "./one-of-each.ts";
 import { otherDetective } from "./other-detective.ts";
 import { powderShed } from "./powder-shed.ts";
 import { soldierDace } from "./soldier-dace.ts";
+import { wireChief } from "./wire-chief.ts";
 import { womenAtTheGate } from "./women-at-the-gate.ts";
+import { yesOrNo } from "./yes-or-no.ts";
 
-export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight];
+export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight, wireChief, knockThreeTimes, yesOrNo, lastBox];
 
 const leads: readonly FightLead[] = act2Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

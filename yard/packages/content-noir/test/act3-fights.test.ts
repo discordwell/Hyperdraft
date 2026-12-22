@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, observe, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
@@ -18,8 +18,8 @@ const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ o
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = []): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular"): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -39,7 +39,7 @@ const seen = (s: GameState) => {
 
 describe("people who get up again", () => {
   it("lie still for your next two turns, then stand at their old places with half their health, and swing at the end of that turn", () => {
-    let s = sweep(start("stop_press"));
+    let s = sweep(start("two_drunks_swinging_act3"));
     const before = seen(s);
     expect(before.enemies).toEqual([]);
     expect(before.down?.map((d) => [d.name, d.up, d.hp])).toEqual([["Usher", 4, 23], ["Usher", 4, 23]]);
@@ -58,7 +58,7 @@ describe("people who get up again", () => {
   });
 
   it("an ordinary case closes the moment everybody is down at once with nobody left to come", () => {
-    let s = start("stop_press");
+    let s = start("two_drunks_swinging_act3");
     // Every room he meets goes down in a card; the case still waits for the last people to have come.
     let turns = 0;
     while (s.screen.screen === "encounter") {
@@ -86,10 +86,12 @@ describe("people who get up again", () => {
 });
 
 describe("the Wrong Husband", () => {
-  it("feels on both what lands on one, and two put down leave a widow and no pay", () => {
+  it("feels on both what lands on one, and two put down leave a widow, the wrong one to beat all the same, and no pay", () => {
     let s = punch(start("the_wrong_husband", PUNCH), 1);
     expect(seen(s).enemies.map((e) => e.hp)).toEqual([40, 40]);
     s = punch(s, 2);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Wrong One"]);
+    s = punch(punch(pitch(s, 0), 3), 3);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
     expect(s.run.gold).toBe(0);
     expect(s.run.favors ?? []).toEqual([]);
@@ -134,6 +136,14 @@ describe("Strand at My Door", () => {
 });
 
 describe("the Undertaker", () => {
+  it("hits on Hard for what his line says on Hard", () => {
+    for (const [difficulty, hit] of [["regular", 10], ["hard", 11]] as const) {
+      const v = seen(start("the_undertaker", PUNCH, [], 900, [], difficulty));
+      expect((v.mech!["case"] as { says: { line: string } }).says.line).toContain(`He hits for ${hit},`);
+      expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: hit });
+    }
+  });
+
   it("hits harder for every man beaten in the room", () => {
     const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
     let s = start("the_undertaker", PUNCH);
@@ -314,5 +324,270 @@ describe("Act 3's elites", () => {
     expect(s.screen.screen).not.toBe("encounter");
     expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[2]));
     expect(s.run.gold).toBe(0);
+  });
+});
+
+describe("Act 3's rooms", () => {
+  const EXHAUST = card("test_exhaust", ["boot"], { cost: 0, keywords: ["exhaust"], effect: [{ op: "block", amount: 1 }] } as unknown as ReturnType<typeof face>);
+  const LENS = card("test_lens", ["lens"], { cost: 0, keywords: [], effect: [{ op: "block", amount: 1 }] } as unknown as ReturnType<typeof face>);
+  const cards = game.content.cards as unknown as Record<string, CardDef>;
+  cards[EXHAUST.id] = EXHAUST;
+  cards[LENS.id] = LENS;
+  const intentOf = (s: GameState, i = 0): string | undefined => seen(s).enemies[i]?.intent?.name;
+
+  it("the Dead Letter Office: an Exhausted card is back in hand next turn, and the postmaster hits harder for it", () => {
+    let s = start("dead_letter_office", EXHAUST);
+    expect(seen(s).hand.map((c) => c.name)).toContain("Burn the Letter");
+    const gone = seen(s).hand.filter((c) => c.card === EXHAUST.id).slice(0, 2).map((c) => c.uid);
+    for (const uid of gone) s = act(s, `play:${uid}`);
+    s = act(s, "endTurn:");
+    expect(seen(s).hand.map((c) => c.uid)).toEqual(expect.arrayContaining(gone));
+    const t = seen(s).enemies[0]!.traits!.find((x) => x.id === "returned")!;
+    expect(t.n).toBe(2);
+    const hp = s.run.hp;
+    const { amount } = (noir.content.enemies as unknown as Record<string, { pattern: { actions: { effect: { op: string; amount: number }[] }[] } }>)["dedrick_loom"]!.pattern.actions[0]!.effect[0]!;
+    const sorter = (noir.content.enemies as unknown as Record<string, { pattern: { actions: { effect: { op: string; amount: number }[] }[] } }>)["night_sorter"]!.pattern.actions[0]!.effect[0]!;
+    const each = Number(/(\d+) harder/.exec(t.says)![1]);
+    s = act(s, "endTurn:");
+    expect(hp - s.run.hp).toBe(amount + each + sorter.amount);
+  });
+
+  it("Lindauer's: a lens holds the nearest where she stands, and one left alone comes to arm's length and swings", () => {
+    let s = start("after_hours_at_lindauers", LENS);
+    const offs = (x: GameState) => seen(x).enemies.slice(0, 3).map((e) => e.traits!.find((t) => t.id === "steps_off")!.n);
+    expect(offs(s)).toEqual([2, 2, 2]);
+    s = pitch(s, 1);
+    expect(offs(s)).toEqual([2, 1, 1]);
+    s = act(s, "endTurn:");
+    expect(offs(s)).toEqual([1, 0, 0]);
+    const hp = s.run.hp;
+    s = pitch(s, 2);
+    expect(s.run.hp).toBe(hp);
+    expect(offs(s)).toEqual([0, 0, 0]);
+    expect(intentOf(s)).toBe("Has You by the Lapels");
+  });
+
+  it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {
+    let s = start("the_funhouse", NOTHING, [], 60);
+    for (let t = 1; t < 3; t++) s = act(s, "endTurn:");
+    const his = seen(s).enemies[0]!.hp;
+    const blow = 60 - s.run.hp;
+    expect(blow).toBeGreaterThan(0);
+    const swing = seen(s).incoming.total;
+    const mine = s.run.hp;
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBe(Math.min(his, s.run.maxHp));
+    expect(seen(s).enemies[0]!.hp).toBe(mine - swing);
+  });
+
+  it("the Free Clinic: a pint is a symbol, each dearer than the last, and never your last health", () => {
+    let s = start("the_leagues_free_clinic", NOTHING, [], 17);
+    s = act(s, "mech:case:buy:out_the_back");
+    expect(s.run.hp).toBe(12);
+    s = act(s, "mech:case:buy:the_cold_room");
+    expect(s.run.hp).toBe(4);
+    expect(legalAction(game, s, "mech:case:buy:the_cold_room")).toBeNull();
+    const rows = seen(s).beats.flatMap((b) => b.steps.map((x) => x.placed));
+    expect(rows).toEqual([0, 1, 1]);
+  });
+
+  it("Around the Block: after the third turn the street is as it was, the case is not, and they have more Grit", () => {
+    let s = start("around_the_block", PUNCH, [], 200);
+    const first = seen(s).hand.map((c) => c.uid);
+    s = punch(s, seen(s).enemies[0]!.uid);
+    s = pitch(s, 1);
+    const filled = seen(s).beats.flatMap((b) => b.steps.map((x) => x.placed)).reduce((a, b) => a + b, 0);
+    expect(filled).toBeGreaterThan(0);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBeLessThan(200);
+    s = act(s, "endTurn:");
+    expect(seen(s).turn).toBe(4);
+    expect(s.run.hp).toBe(200);
+    expect(seen(s).enemies.map((e) => [e.hp === e.maxHp, e.statuses.grit])).toEqual(Array.from({ length: 4 }, () => [true, 2]));
+    expect(seen(s).hand.map((c) => c.uid)).toEqual(first);
+    expect(seen(s).beats.flatMap((b) => b.steps.map((x) => x.placed)).reduce((a, b) => a + b, 0)).toBe(filled);
+  });
+
+  /** All your energy on the lid, then two cards. */
+  const push = (s: GameState): GameState => {
+    for (;;) {
+      const buy = legalActions(game, s).find((x) => x.key.startsWith("mech:case:buy:"));
+      if (buy === undefined) return pitch(s, 2);
+      s = act(s, buy.key);
+      if (s.screen.screen !== "encounter") return s;
+    }
+  };
+
+  it("Ten Cards: ten in hand and no more, what you keep you keep, the man put down takes six off the nails, and only the steps open the lid", () => {
+    let s = start("ten_cards", SWEEP);
+    expect(seen(s).hand.length).toBe(10);
+    expect(seen(s).unseenCount).toBe(0);
+    const asks = (x: GameState) => seen(x).beats[0]!.steps[0]!.size!;
+    const before = asks(s);
+    s = sweep(s);
+    expect(asks(s)).toBe(before - 6);
+    expect(s.screen.screen).toBe("encounter");
+    const hp = s.run.hp;
+    s = act(s, "endTurn:");
+    expect([seen(s).hand.length, s.run.hp]).toEqual([9, hp]);
+    s = act(s, "endTurn:");
+    expect([seen(s).hand.length, s.run.hp]).toEqual([9, hp - 8]);
+    while (s.screen.screen === "encounter") s = push(s);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
+  });
+
+  it("Ten Cards: one of the cards still in your hand is made better, and none of the others can be", () => {
+    let s = sweep(start("ten_cards", SWEEP));
+    let held: number[] = [];
+    while (s.screen.screen === "encounter") {
+      held = seen(s).hand.map((c) => c.uid);
+      s = push(s);
+    }
+    for (let i = 0; i < 8 && s.screen.screen !== "study"; i++) {
+      const l = legalActions(game, s);
+      s = act(s, (l.find((x) => /skip|pass|leave|none/i.test(x.key)) ?? l[0]!).key);
+    }
+    expect(s.screen.screen).toBe("study");
+    const picks = legalActions(game, s).flatMap((x) => (x.action.t === "upgrade" ? [x.action.card] : []));
+    expect(held).toEqual(expect.arrayContaining(picks));
+    expect(picks.length).toBeGreaterThanOrEqual(held.length - 2);
+    expect(picks.length).toBeLessThan(10);
+  });
+
+  it("the Wake: five hold your five dearest; one answered gives his back, free, and stands, and one more of the row stands every turn", () => {
+    let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : SWEEP).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+    const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
+    expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    // A lens for the second of them.
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
+    expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBe(900);
+    expect(swings(s)).toEqual([true, true, false, false, false]);
+    for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
+    expect(swings(s)).toEqual([true, true, true, false, false]);
+  });
+
+  it("Lot Thirty-One: a card pays what it costs until the lot is sold, and its own symbols after", () => {
+    const shows = (x: GameState) => seen(x).hand[0]!.symbols;
+    expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
+    let s = start("lot_thirty_one", HEAVY);
+    expect(shows(s)).toEqual(["wild", "wild"]);
+    s = pitch(s, 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    s = act(s, "endTurn:");
+    expect(shows(s)).toEqual(["boot"]);
+    // What was paid over the price went nowhere.
+    expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
+  });
+
+  it("Five Chairs: any card lifts a towel, the tray finds him whoever has been woken, and the rest go home", () => {
+    const find = (x: GameState): GameState => { while (!seen(x).beats[0]!.steps[0]!.filled) x = pitch(x, 1); return x; };
+    const names = (x: GameState) => seen(x).enemies.map((e) => e.name);
+    let s = find(start("five_chairs", SWEEP));
+    expect(names(s)).toEqual(["The Barber", "Alderman Ashworth"]);
+    s = start("five_chairs", SWEEP);
+    const answer = legalActions(game, s).find((l) => l.action.t === "answer")!;
+    s = act(s, answer.key);
+    // Whoever sat up, he sits where the towel was; only Ashworth sends the rest home.
+    const [barber, up, ...towels] = names(s);
+    expect([barber, up === "Man Under a Towel"]).toEqual(["The Barber", false]);
+    expect(towels).toEqual(Array.from({ length: up === "Alderman Ashworth" ? 0 : 4 }, () => "Man Under a Towel"));
+    expect(names(find(s))).toContain("Alderman Ashworth");
+    expect(names(find(s))).not.toContain("Man Under a Towel");
+  });
+
+  it("Five Chairs: what you bring that fills symbols before the first turn finds him too", () => {
+    const s = start("five_chairs", SWEEP, [], 900, [relicId("float")]);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Barber", "Alderman Ashworth"]);
+  });
+
+  it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {
+    const plays = (x: GameState) => legalActions(game, x).filter((l) => l.action.t === "play");
+    const s = act(start("the_midnight_reading", SWEEP), "endTurn:");
+    expect(plays(s).length).toBe(seen(s).hand.length - 1);
+    expect(legalActions(game, s).some((l) => l.key === `endTurn:${seen(s).hand[0]!.uid}`)).toBe(true);
+    const after = act(act(s, plays(s)[0]!.key), "endTurn:");
+    expect(plays(after).length).toBe(seen(after).hand.length - 2);
+  });
+
+  it("the Client Wants to Go: left alone they take him, the case pays money and no card, and he stands beside Ashworth at the end", () => {
+    let s = start("the_client_wants_to_go", SWEEP);
+    for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
+    expect(s.run.gold).toBeGreaterThanOrEqual(75);
+    expect(s.run.flags).toContain("lund_went");
+  });
+
+  it("the Toll: a gate a turn however much is spent, and the card he is paid with is out of the deck for good", () => {
+    let s = pitch(start("the_toll_on_hill_road", SWEEP), 2);
+    expect(seen(s).beats.map((b) => b.steps[0]!.filled)).toEqual([true, false, false, false, false]);
+    const cards = Object.keys(s.run.deck).length;
+    const paid = legalActions(game, s).find((l) => l.action.t === "answer")!;
+    expect(paid.action).toMatchObject({ t: "answer", card: seen(s).hand.map((c) => c.uid).find((u) => u === (paid.action as { card: number }).card) });
+    s = act(s, paid.key);
+    for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = pitch(s, 2);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(Object.keys(s.run.deck).length).toBe(cards - 1);
+  });
+
+  it("Walk Tuesday Home: they swing at him until you hit one; your Block is his; when he goes down nobody pays", () => {
+    let s = act(start("walk_tuesday_home", HEAVY), "endTurn:");
+    const tuesday = (x: GameState) => seen(x).enemies.find((e) => e.name === "Old Tuesday")!;
+    const hp = tuesday(s).hp;
+    s = act(s, "endTurn:");
+    expect([s.run.hp, tuesday(s).hp < hp]).toEqual([900, true]);
+    s = punch(s, seen(s).enemies.find((e) => e.name.startsWith("Lamplighter"))!.uid);
+    expect([seen(s).block, tuesday(s).block]).toEqual([0, 5]);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBeLessThan(900);
+    for (let t = 0; t < 12 && s.screen.screen === "encounter"; t++) s = act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
+    expect([s.run.gold, s.run.flags.includes("tuesday_taken" as FlagId)]).toEqual([0, true]);
+  });
+
+  it("Grudge Night: a case closed by beating everybody sends a man, and he brings his money", () => {
+    // Two whatever the run did.
+    let s = start("grudge_night", SWEEP);
+    expect(seen(s).enemies.length).toBe(2);
+    s = sweep(s);
+    expect([s.run.lastEncounter?.way, s.run.gold, s.run.byFists]).toEqual(["passed", 18, 1]);
+    // One closed by its steps is held against nobody.
+    let t = start("the_toll_on_hill_road", SWEEP);
+    for (let i = 0; i < 9 && t.screen.screen === "encounter"; i++) t = pitch(t, 2);
+    expect(t.run.byFists).toBeUndefined();
+  });
+
+  it("Five at Table: whoever does two things is alive; the dead named close the case, and somebody living takes his money with him", () => {
+    let s = start("five_at_table", SWEEP);
+    s = { ...s, run: { ...s.run, gold: 100 } };
+    for (let t = 0; t < 3; t++) s = act(s, "endTurn:");
+    const alive = seen(s).enemies.filter((e) => e.traits?.some((x) => x.id === "alive")).map((e) => e.uid);
+    const say = (x: GameState, uid: number) => act(x, legalActions(game, x).find((l) => l.action.t === "answer" && l.action.enemy === uid)!.key);
+    // By the fourth turn both of the living have shown it.
+    expect(alive.length).toBe(2);
+    const wrong = say(s, alive[0]!);
+    expect([wrong.run.gold, seen(wrong).beats[0]!.steps[0]!.goals.length, seen(wrong).enemies.length]).toEqual([85, 1, 4]);
+    for (const uid of seen(s).enemies.map((e) => e.uid).filter((u) => !alive.includes(u))) {
+      if (!legalActions(game, s).some((l) => l.action.t === "answer")) s = act(s, "endTurn:");
+      s = say(s, uid);
+    }
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(s.run.gold).toBe(150);
+  });
+});
+
+describe("the Dead Cart", () => {
+  it("takes whoever is down as your turn ends, for good and for gold, while its driver is up, and nobody once he is down", () => {
+    const s = start("the_dead_cart_act3", PUNCH);
+    const uid = (x: GameState, enemy: string): number => seen(x).enemies.find((e) => e.enemy === enemy)!.uid;
+    const gent = act(punch(s, uid(s, "masked_guest")), "endTurn:");
+    expect(gent.run.gold).toBe(10);
+    expect(seen(gent).down).toBeUndefined();
+    expect(seen(gent).enemies.map((e) => e.enemy)).not.toContain("masked_guest");
+    const both = act(punch(punch(s, uid(s, "lamplighter")), uid(s, "masked_guest")), "endTurn:");
+    expect(both.run.gold).toBe(0);
+    expect(seen(both).down?.map((d) => d.enemy)).toContain("masked_guest");
   });
 });

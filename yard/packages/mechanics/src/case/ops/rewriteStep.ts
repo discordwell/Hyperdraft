@@ -8,6 +8,9 @@ import { goesByName, caseSteps, enemyByUid, enemyDef, midSentence, progressSteps
 import { rewriteStep as rewrite } from "../progress.ts";
 import { describeStep } from "../text.ts";
 
+/** "1 more", "1 fewer". */
+const asked = (n: number): string => (n < 0 ? `${-n} fewer` : `${n} more`);
+
 export const rewriteStep: OpModule<"rewriteStep"> = {
   execute(op, ctx, es) {
     rewrite(es, op.step, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
@@ -16,7 +19,7 @@ export const rewriteStep: OpModule<"rewriteStep"> = {
     if (wordsOf(tc.game).rewriteBy === "name") return byName(op, tc);
     const which = op.step.step === "own" ? "its case's step" : `step ${stepNumber(tc, op.step.key)}`;
     if ("goals" in op.to) return `rewrite ${which} to ${describeStep(tc.game, op.to)}`;
-    return `${which} asks ${op.to.grow} more${op.to.orDefeat === true ? ", or defeat this enemy" : ""}`;
+    return `${which} asks ${asked(op.to.grow)}${op.to.orDefeat === true ? ", or defeat this enemy" : ""}`;
   },
 };
 
@@ -35,7 +38,7 @@ function byName(op: RewriteStepOp, tc: TextCtx): string {
     if (now !== null && now.name === op.to.name) return op.to.goals.every((g) => g.goal === "symbols") ? `${which} now asks ${asks}` : `${which} is now ${asks}`;
     return `${which} turns into "${op.to.name}" (${asks})`;
   }
-  return `${which} asks ${op.to.grow} more${op.to.orDefeat === true ? `, or defeat ${actorName(tc)}` : ""}`;
+  return `${which} asks ${asked(op.to.grow)}${op.to.orDefeat === true ? `, or defeat ${actorName(tc)}` : ""}`;
 }
 
 /** The step the Rewrite aims at as it stands: in an encounter, the case being played's; outside one, as stepNumber finds it. */

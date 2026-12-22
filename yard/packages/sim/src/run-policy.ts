@@ -15,10 +15,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Game, Observation, Sym } from "@yard/core";
-import { facesTaken } from "@yard/core";
+import { facesTaken, relicsOffered } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn, workFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -207,6 +207,12 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
     return obs.legal.map((legal) => {
       const a = legal.action;
+      // Work a prize or a case paid: the card it does most for, and none where it would do harm.
+      if (a.t === "removeCard" || a.t === "copyCard") {
+        const on = obs.run.deck.find((c) => c.uid === a.card);
+        const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares);
+        return { legal, score: x === null ? -1 : dot(w, x) };
+      }
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
@@ -253,7 +259,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
 /** A relic's text as the screen offering it prints it. */
 function relicText(obs: Observation, relic: string): string {
   const s = obs.screen;
-  if (s.view === "reward" && s.choice.choice !== "card") return s.choice.options.find((o) => o.relic === relic)?.text ?? "";
+  if (s.view === "reward") return relicsOffered(s.choice).find((o) => o.relic === relic)?.text ?? "";
   if (s.view === "fence") return s.relics.find((r) => r.relic === relic)?.text ?? "";
   return "";
 }
