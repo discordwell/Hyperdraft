@@ -23,7 +23,7 @@ def _glean(g, me, m, t):
 
 
 minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: You may take a card back from your hearth. If you do, burn a card.",
-       "kamigawa/solemn_wayfarer", target="own:stone", may="Take nothing back", play=_glean,
+       "kamigawa/solemn_wayfarer", target="own:stone", may="Take nothing", play=_glean,
        chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
 
 
