@@ -17,6 +17,7 @@ import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
+import { toldAtOnce } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
@@ -177,6 +178,15 @@ export class Session {
   /** The newest day's telling: the close scene and the office's passages (null before the first day turns). */
   told(): Told | null {
     return this.toldNow?.told ?? null;
+  }
+
+  /**
+   * Whether the newest close has anything on it: words, a found thing, a lead, or the receipt of a case with no reward
+   * screen. Regression (a player's log, 2026-12-22): Act 2's boss closed on his empty hall, "no word and no button".
+   */
+  closeSays(): boolean {
+    const scene = this.told()?.scene ?? null;
+    return scene !== null && (scene.lines.length > 0 || scene.answer !== undefined || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
   }
 
   /**
