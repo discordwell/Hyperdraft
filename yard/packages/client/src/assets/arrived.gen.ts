@@ -18,8 +18,45 @@ export const POSES: Readonly<Record<string, readonly string[]>> = {
   well_wisher: ["idle"],
 };
 /** Those who only stand by and are painted. */
-export const PEOPLE: readonly string[] = ["mr_pryce","mrs_sabo","young_wife"];
+export const PEOPLE: readonly string[] = [
+  "mr_pryce",
+  "mrs_sabo",
+  "young_wife",
+];
 /** Whose face there is, painted or cut from the standing painting (`bust.<name>`). */
-export const FACES: readonly string[] = ["bandsman","cap","captain_royce","captain_strake","committee_lady","dominic","major_dix_farrell","mr_pope","mr_pryce","mr_thorne","mrs_sabo","mrs_van_alst","special","striker","the_conductor","well_wisher","young_wife"];
+export const FACES: readonly string[] = [
+  "bandsman",
+  "cap",
+  "captain_royce",
+  "captain_strake",
+  "committee_lady",
+  "dominic",
+  "major_dix_farrell",
+  "mr_pope",
+  "mr_pryce",
+  "mr_thorne",
+  "mrs_sabo",
+  "mrs_van_alst",
+  "special",
+  "striker",
+  "the_conductor",
+  "well_wisher",
+  "young_wife",
+];
 /** Of these paintings, the ones with a 3D body: whose own he stands in, not the one he borrowed. */
-export const BODIES: readonly string[] = ["char.cap.idle","char.captain_strake.idle","char.dominic.idle","char.mr_pope.idle","char.special.idle","char.striker.idle","char.the_conductor.idle"];
+export const BODIES: readonly string[] = [
+  "char.bandsman.idle",
+  "char.cap.idle",
+  "char.captain_royce.idle",
+  "char.captain_strake.idle",
+  "char.committee_lady.idle",
+  "char.dominic.idle",
+  "char.major_dix_farrell.idle",
+  "char.mr_pope.idle",
+  "char.special.idle",
+  "char.striker.idle",
+  "char.the_conductor.idle",
+  "char.well_wisher.idle",
+  "person.mrs_sabo",
+  "person.young_wife",
+];
