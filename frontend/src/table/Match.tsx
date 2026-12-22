@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
 import { table as server, type TableError } from './api';
 import { End } from './End';
-import { Connect, Said } from './Guest';
+import { Connect, guestWords, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
@@ -138,7 +138,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
               onIntro={() => setPanel('intro')}
             />
           )}
-          {empty && <Connect guest={page.guest!} onLeave={() => go(doorOf(game.id))} />}
+          {empty && <Connect words={guestWords(page.guest!.code)} onLeave={() => go(doorOf(game.id))} />}
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End

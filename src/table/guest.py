@@ -8,7 +8,7 @@ from __future__ import annotations
 import secrets
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from math import comb
 from pathlib import Path
 from typing import Any, Optional
@@ -58,6 +58,12 @@ class Guest:
 
     def kept(self) -> dict[str, Any]:
         return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}
+
+    @classmethod
+    def of(cls, kept: dict[str, Any]) -> "Guest":
+        """As it was ``kept``, by whichever build."""
+        known = {f.name for f in fields(cls)}
+        return cls(**{name: value for name, value in kept.items() if name in known})
 
 
 def chapters(game: str, page: str) -> dict[str, str]:
