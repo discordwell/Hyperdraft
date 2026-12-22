@@ -20,6 +20,7 @@ import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { mechEnemyOpText } from "./mechanic.ts";
+import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
@@ -103,16 +104,18 @@ export type PartsAt = {
   readonly now: EncSim | null;
 };
 
-/** The parts of `effect` as they would come out at `at`. */
+/** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
   const out: PartView[] = [];
-  for (const op of effect) {
-    if (op.op === "if") out.push(...partsOf(at, evalCondition(at.es, op.cond, at.ctx) ? op.then : op.else));
+  const walk = walkMove(at.es, at.ctx, effect);
+  effect.forEach((op, i) => {
+    const here = { ...at, es: walk(i) };
+    if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
     else {
-      const p = partOf(at, op);
+      const p = partOf(here, op);
       if (p !== null) out.push(p);
     }
-  }
+  });
   return out;
 }
 

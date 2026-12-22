@@ -19,7 +19,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a tuning control shown; the game plays" },
+  side: { is: "advice", why: "a tuning control shown; the game plays" },
   stages: ["G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.tuning-selector"],
   reads: ["facts"],

@@ -20,6 +20,8 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { CONTROL, VALUE, ZONE } from "../shape.tsx";
 import { cardFrame } from "../skin.tsx";
+import type { LeftChip } from "../left.tsx";
+import { LeftChips } from "../left.tsx";
 import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD, TAB_PIP, phoneHandSlots } from "./fight.tsx";
@@ -27,7 +29,7 @@ import { TAP, lineH } from "./rect.tsx";
 import { HAND_SAYS, useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
-export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced };
+export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly firing: boolean };
 
 /** The ghost a tab's drag carries: a small card, standing over the finger so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 123 } as const;
@@ -84,6 +86,11 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
       <span className="display" style={{ fontSize: props.px, lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>
         {item.faced.face.title}
       </span>
+      {item.chips.length > 0 && (
+        <span style={{ position: "absolute", right: 1, bottom: 1, display: "flex", gap: 2, pointerEvents: "none" }}>
+          <LeftChips chips={item.chips} u={0.6} />
+        </span>
+      )}
       <CardOf face={item.faced.face} />
     </div>
   );
@@ -96,7 +103,7 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     <div data-zone={ZONE.hand} style={{ ...at(props.l.hand), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", zIndex: "var(--z-live)" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {props.hand.map((h, i) => (
-          <Tab key={h.uid} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} aimed={props.aim === h.uid} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
+          <Tab key={h.uid} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
         ))}
       </div>
     </div>
