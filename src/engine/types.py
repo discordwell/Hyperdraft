@@ -725,14 +725,19 @@ class EventStatus(Enum):
     PREVENTED = auto()    # Cancelled
 
 
-@dataclass
+@dataclass(eq=False)
 class Event:
+    """Something that happens, or a question put to the QUERY interceptors. An event is itself and equal to no other.
+
+    ``id`` is empty unless the maker gives one: a game asks its interceptors thousands of questions a move, and an id
+    for each cost a third of Magic's time.
+    """
     type: EventType
     payload: dict = field(default_factory=dict)
     source: Optional[str] = None      # Object ID that caused this
     controller: Optional[str] = None  # Player ID who controls source
     status: EventStatus = EventStatus.RESOLVING
-    id: str = field(default_factory=new_id)
+    id: str = ""
     timestamp: int = 0
 
     def copy(self) -> 'Event':
@@ -742,7 +747,6 @@ class Event:
             source=self.source,
             controller=self.controller,
             status=self.status,
-            id=new_id(),
             timestamp=self.timestamp
         )
 
@@ -808,6 +812,69 @@ class Interceptor:
     # ``handler``.
     effect_fn: Optional[Callable[['Event', 'GameState'], list['Event']]] = None
     description: str = ""
+
+
+class Interceptors(dict):
+    """A game's interceptors by id, and the same ones by priority, oldest first.
+
+    Every event reads one priority three times over and every read of a creature's power reads the queries, so the
+    lists are kept between changes of the table. Stamp an interceptor before putting it in: the lists are sorted when
+    they are made.
+    """
+
+    __slots__ = ("_by_priority",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._by_priority = None
+
+    def of(self, priority: InterceptorPriority) -> list['Interceptor']:
+        """Those of ``priority`` by timestamp. The list is the table's own: do not change it."""
+        lists = self._by_priority
+        if lists is None:
+            lists = {p: [] for p in InterceptorPriority}
+            for interceptor in sorted(self.values(), key=lambda i: i.timestamp):
+                lists[interceptor.priority].append(interceptor)
+            self._by_priority = lists
+        return lists[priority]
+
+    def __setitem__(self, key, value):
+        self._by_priority = None
+        super().__setitem__(key, value)
+
+    def __delitem__(self, key):
+        self._by_priority = None
+        super().__delitem__(key)
+
+    def pop(self, *args):
+        self._by_priority = None
+        return super().pop(*args)
+
+    def popitem(self):
+        self._by_priority = None
+        return super().popitem()
+
+    def clear(self):
+        self._by_priority = None
+        super().clear()
+
+    def update(self, *args, **kwargs):
+        self._by_priority = None
+        super().update(*args, **kwargs)
+
+    def setdefault(self, key, default=None):
+        self._by_priority = None
+        return super().setdefault(key, default)
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+    def __reduce_ex__(self, protocol):
+        return Interceptors, (), dict(self)
+
+    def __setstate__(self, table):
+        dict.update(self, table)
 
 
 # =============================================================================
@@ -1597,7 +1664,7 @@ class GameState:
     players: dict[str, Player] = field(default_factory=dict)
     objects: dict[str, GameObject] = field(default_factory=dict)
     zones: dict[str, Zone] = field(default_factory=dict)
-    interceptors: dict[str, Interceptor] = field(default_factory=dict)
+    interceptors: Interceptors = field(default_factory=Interceptors)
     options: 'GameOptions' = field(default_factory=lambda: GameOptions())
     # CR 603.2 trigger queue. Triggers accumulate here when they fire but
     # haven't been put on the stack yet (i.e. between the triggering event

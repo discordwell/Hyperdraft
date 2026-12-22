@@ -238,6 +238,14 @@ class Floor:
         f.winner, f.cause, f.count, f.log = self.winner, self.cause, self.count, None
         return f
 
+    def copied(self) -> "Floor":
+        """A whole copy, for the table and the tools: what the last move did, and whose guess this is, come along."""
+        f = self.copy()
+        f.log = None if self.log is None else list(self.log)
+        if hasattr(self, "_core_world_seat"):
+            f._core_world_seat = self._core_world_seat
+        return f
+
     def key(self) -> tuple:
         return (self.seats[0].key(), self.seats[1].key(), self.phase, tuple(self.extra), tuple(self.sent),
                 tuple(self.blocks.items()), self.fought, self.day, tuple(self.tape[self.day:self.day + TAPE_SHOWN]))
