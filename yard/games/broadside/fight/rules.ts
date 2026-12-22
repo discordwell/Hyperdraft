@@ -5,8 +5,9 @@
 import { abeam, ahead, beside, bit, crosses, type Drive, drive, newDrive, norm, pathOf, r3, RAD, rim, type Side, SIDES, sideOf } from "./geo.ts";
 import { begin } from "./begin.ts";
 import { K } from "./numbers.ts";
+import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
 import { bearing, chase, covers, inWake, PARTS, plot, tow } from "./plot.ts";
-import type { Due, Ev, Fight, Foe, Gun, Kind, Load, Mine, Wake } from "./state.ts";
+import type { Due, Ev, Fight, Foe, Gun, Item, Kind, Load, Mine, Wake } from "./state.ts";
 import type { AtFight, Kit } from "./verbs.ts";
 import { pocket } from "../rules/fight-door.ts";
 import type { FightSetup } from "../rules/fight-door.ts";
@@ -25,6 +26,7 @@ export type FightBook = {
   kit(id: string, level: number): Kit;
   /** How much tougher drivers are and how much harder they hit, by act. */
   readonly acts: readonly { readonly hull: number; readonly hits: number }[];
+  readonly clipboard: Clipboard;
 };
 
 /** What fires at what, and from where. */
@@ -407,6 +409,7 @@ export function rulesOf(book: FightBook) {
         const gap = Math.abs(across) - kindOf(f).r;
         if (gap > reachOf[side]) continue;
         passed.add(f.id);
+        if (s.item.who === f.id && s.item.side === side && gap <= K.CLOSE) pays(s, ev, at(k));
         const from = { x: f.x, y: f.y };
         const wall = between(s, x, y, f.x, f.y, f);
         const shot: Shot = { gap, reach: reachOf[side], close: gap <= K.CLOSE, run: k * b.ds, count, helm: s.helm.n, bx: x, by: y };
@@ -437,10 +440,18 @@ export function rulesOf(book: FightBook) {
     me.len = stopped ? K.SLOW : Math.max(K.SLOW, p.len);
     own.path = pathOf(b, last);
     own.swing = stopped ? 0 : p.swing;
+    if (s.hp > 0 && doneBy(s.item, b, last)) pays(s, ev, at(last));
     letGo(s, ev, at(b.n));
     frontAndBack(s, ev, b, last, count, at(b.n));
     for (const side of SIDES) unload(s, side);
     if (count >= 3) s.more += rule(s, "parade");
+  }
+  /** The examiner's item is done: it pays at once what a fight can hold, and the rest when the fight is won. */
+  function pays(s: Fight, ev: Ev[], e: Stamp): void {
+    if (s.item.done !== "open") return;
+    s.item.done = "yes";
+    ev.push({ ...e, t: "test", id: s.item.kind, done: true });
+    tongue.run(hands(s), s.item.pay);
   }
   /** What she towed lies beside her now. */
   function letGo(s: Fight, ev: Ev[], e: Stamp): void {
@@ -651,6 +662,10 @@ export function rulesOf(book: FightBook) {
       driveFoe(s, f, part >= 0 ? PARTS[part]! : drive(HERS, f.x, f.y, f.h, f.plan.len, f.plan.turn), ev, act);
     }
     if (settle(s, ev, act)) return;
+    if (s.item.done === "open" && (s.turn >= s.item.last || (s.item.kind === "pass" && ![...s.foes, ...s.due].some((f) => f.id === s.item.who)))) {
+      s.item.done = "no";
+      ev.push({ t: "test", id: s.item.kind, done: false, at: 1, act });
+    }
     nextTurn(s);
   }
 
@@ -694,6 +709,21 @@ export function rulesOf(book: FightBook) {
   // -------------------------------------------------------------------------
   // Beginning, acting, foretelling.
 
+  /** What is on the clipboard today. */
+  function clip(s: Fight, setup: FightSetup, rank: Rank): Item {
+    const look = { act: setup.act, hull: setup.hull, hullMax: setup.hullMax, gold: 0, deck: setup.deck, artifacts: setup.artifacts.map((h) => h.id) };
+    const from = <T>(xs: readonly T[]): T => xs[Math.floor(rand(s) * xs.length)] as T;
+    const pay = from(book.clipboard.pays[rank].filter((p) => tongue.worth(p, look) >= 1));
+    const rest = { last: book.clipboard.last[rank], pay, worth: tongue.worth(pay, look), done: "open" as const };
+    // Only a driver with guns on its sides is a price to pass door to door.
+    const whom = s.foes.filter((f) => !kindOf(f).chain && kindOf(f).guns.some((u) => u.side === "port"));
+    const kind = from(["spot", "cones", "line", ...(whom.length > 0 ? ["pass" as const] : [])] as const);
+    const them = from(whom);
+    if (kind === "pass" && them) return { kind, x: 0, y: 0, h: 0, who: them.id, driver: them.kind, side: rand(s) < 0.5 ? "port" : "starboard", ...rest };
+    const share = ([lo, hi]: readonly [number, number]): number => lo + rand(s) * (hi - lo);
+    return { kind, x: r3(share(K.ITEM.x) * K.A), y: r3(share(K.ITEM.y) * K.B), h: Math.floor(rand(s) * 5) * 30 - 60, ...rest };
+  }
+
   function start(setup: FightSetup): Fight {
     const group = book.groups[setup.group];
     const tough = book.acts[setup.act - 1]?.hull ?? 1;
@@ -703,7 +733,7 @@ export function rulesOf(book: FightBook) {
       ports: { port: [], starboard: [], bow: [], stern: [] }, drill: 0, top: K.TOP, more: 0, skin: 0,
       cards: Object.fromEntries(setup.deck.map((c) => [c.uid, { ...c }])), draw: [], hand: [], gone: [], out: [],
       arts: setup.artifacts.map((h) => h.id), artifacts: setup.artifacts.map((h) => ({ ...h, counts: { ...h.counts } })), rules: { ...setup.rules },
-      foes: [], due: [], wakes: [], mines: [], n: 0, foesMax: 0, earned: [],
+      foes: [], due: [], wakes: [], mines: [], item: { kind: "spot", x: 0, y: 0, h: 0, last: 0, pay: [], worth: 0, done: "no" }, n: 0, foesMax: 0, earned: [],
     };
     const mirror = rand(s) < 0.5 ? -1 : 1;
     const driver = (kind: string, x: number, y: number, h: number): Foe => {
@@ -721,6 +751,7 @@ export function rulesOf(book: FightBook) {
       else s.foes.push(f);
     });
     s.draw = shuffled(s, setup.deck.map((c) => c.uid));
+    s.item = clip(s, setup, group?.rank ?? "fight");
     deal(s, s.rules["hand"] ?? 5);
     moment(s, "fightBegun");
     moment(s, "turnBegun");
@@ -733,7 +764,7 @@ export function rulesOf(book: FightBook) {
     ...s, me: { ...s.me }, plan: { ...s.plan }, helm: { ...s.helm },
     ports: { port: loads(s.ports.port), starboard: loads(s.ports.starboard), bow: loads(s.ports.bow), stern: loads(s.ports.stern) },
     draw: [...s.draw], hand: [...s.hand], gone: [...s.gone], out: [...s.out], artifacts: s.artifacts.map((h) => ({ ...h, counts: { ...h.counts } })),
-    foes: s.foes.map((f) => ({ ...f, plan: { ...f.plan } })), wakes: [...s.wakes], mines: [...s.mines], earned: [...s.earned],
+    foes: s.foes.map((f) => ({ ...f, plan: { ...f.plan } })), wakes: [...s.wakes], mines: [...s.mines], item: { ...s.item }, earned: [...s.earned],
   });
 
   const nameOf = (s: Fight, uid: string): string => { const c = s.cards[uid] as CardInDeck; return tongue.name(c.id); };
@@ -777,6 +808,13 @@ export function rulesOf(book: FightBook) {
         // No minus nought: a key is written one way.
         if (c.len !== s.plan.len || c.turn !== s.plan.turn) keys.add(`sail:${c.len}:${c.turn + 0}`);
       }
+    }
+    // The course a hand would draw to the examiner's item.
+    if (s.item.done === "open" && s.item.kind !== "pass") {
+      const to = goal(s, s.item);
+      const way = bendTo(s.me, to.x, to.y);
+      const c = clamp(s, way.len, way.turn);
+      if (doneBy(s.item, drive(TRY, s.me.x, s.me.y, s.me.h, c.len, c.turn), TRY.n)) keys.add(`sail:${c.len}:${c.turn + 0}`);
     }
     if (s.helm.skid === 1) for (const w of [-135, -90, -45, 0, 45, 90, 135]) if (w !== s.plan.swing) keys.add(`swing:${w}`);
     const same = new Set<string>();
@@ -845,7 +883,10 @@ export function rulesOf(book: FightBook) {
   /** What the player may see: all of it but the order of the draw pile and the dice. */
   const see = (s: Fight): Fight => ({ ...s, rng: 0, draw: [...s.draw].sort() });
 
-  return { K, aims, room, used, fits, steers, reach, most, clamp, track, endOf, drift, sideOf, kitOf, kindOf, bite, start, legal, read, step, forecast, over, guess, see, copy, plot: (s: Fight) => plot(s, kinds, { reach, most }) };
+  /** What waits to be paid when the fight is won, in points of hull. */
+  const owed = (s: Fight): number => (s.earned.length === 0 ? 0 : tongue.worth(s.earned, { act: s.act, hull: s.hp, hullMax: s.max, gold: 0, deck: Object.values(s.cards), artifacts: s.arts }));
+
+  return { K, owed, aims, room, used, fits, steers, reach, most, clamp, track, endOf, drift, sideOf, kitOf, kindOf, bite, start, legal, read, step, forecast, over, guess, see, copy, plot: (s: Fight) => plot(s, kinds, { reach, most }) };
 }
 
 export type FightRules = ReturnType<typeof rulesOf>;

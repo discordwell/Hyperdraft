@@ -132,18 +132,18 @@ export class Paint extends T.Mesh {
   }
   // ---- the plan of a turn
   /** where a ship will go. who: 'you' | 'them'; body: half its width, painted as the lane it will fill */
-  course(pts, who = 'you', { body = 1.7, k = 1, grip = who === 'you' } = {}) {
+  course(pts, who = 'you', { body = 1.7, k = 1, grip = who === 'you', color = PAINT.them } = {}) {
     const e = pts[pts.length - 1], you = who === 'you', L = offset(pts, -body), R = offset(pts, body)
-    this.fill([...L, ...R.slice().reverse()], { color: you ? PAINT.youDeep : PAINT.them, k: 0.20 * k })
+    this.fill([...L, ...R.slice().reverse()], { color: you ? PAINT.youDeep : color, k: 0.20 * k })
     if (you) { for (const q of [L, R]) this.stroke(q, { w: 0.07, color: PAINT.you, k: 0.75 * k }); this.stroke(pts, { w: body * 0.42, style: 'chevron', period: 1.5, color: PAINT.you, k: 1.0 * k }) }
-    else { this.stroke(pts, { w: Math.min(0.62, body * 0.42), style: 'teeth', period: 1.25, color: PAINT.them, k: 1.15 * k }); for (const q of [L, R]) this.stroke(q, { w: 0.05, style: 'dash', period: 0.8, color: PAINT.themSoft, k: 0.8 * k }) }
+    else { this.stroke(pts, { w: Math.min(0.62, body * 0.42), style: 'teeth', period: 1.25, color, k: 1.15 * k }); for (const q of [L, R]) this.stroke(q, { w: 0.05, style: 'dash', period: 0.8, color, k: 0.8 * k }) }
     if (grip) { this.glow(e[0], e[1], 1.6, { color: PAINT.you, k: 0.7 * k }); this.fill(ring(0.62, 28, e[0], e[1]), { color: '#ffffff', k: 0.35 * k }); this.fill(ring(0.34, 20, e[0], e[1]), { color: '#ffffff', k: 1.3 * k }) }
     return this
   }
   /** where a ship will be: its own outline, like a parking bay painted to fit. Yours: a full line and bay corners. Theirs: dashes and hatching */
-  ghost(outline, x, z, a, who = 'you', { k = 1, bay = true } = {}) {
+  ghost(outline, x, z, a, who = 'you', { k = 1, bay = true, color = PAINT.them } = {}) {
     const you = who === 'you'; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9
-    for (const o of outline) { const q = put(o, x, z, a); if (you) { this.fill(q, { color: PAINT.youDeep, k: 0.34 * k }); this.stroke(q, { w: 0.1, color: PAINT.you, k: 1.05 * k, shut: true }) } else { this.fill(q, { style: 'hatch', color: PAINT.them, k: 0.55 * k, period: 1.0 }); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5) this.stroke([a, b], { w: 0.09, style: 'dash', period: 0.8, color: PAINT.them, k: 1.15 * k }) }) } for (const p of o) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]) } }
+    for (const o of outline) { const q = put(o, x, z, a); if (you) { this.fill(q, { color: PAINT.youDeep, k: 0.34 * k }); this.stroke(q, { w: 0.1, color: PAINT.you, k: 1.05 * k, shut: true }) } else { this.fill(q, { style: 'hatch', color, k: 0.55 * k, period: 1.0 }); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5) this.stroke([a, b], { w: 0.09, style: 'dash', period: 0.8, color, k: 1.15 * k }) }) } for (const p of o) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]) } }
     if (you && bay) { const m = 0.65, c = 1.3; for (const [sx, sz, X, Z] of [[1, 1, x1 + m, z1 + m], [1, -1, x1 + m, z0 - m], [-1, 1, x0 - m, z1 + m], [-1, -1, x0 - m, z0 - m]]) this.stroke(put([[X - sx * c, Z], [X, Z], [X, Z - sz * c]], x, z, a), { w: 0.1, color: PAINT.white, k: 0.9 * k }) }
     return this
   }

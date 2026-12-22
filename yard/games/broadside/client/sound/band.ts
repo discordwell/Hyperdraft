@@ -131,8 +131,8 @@ export const upright = (ctx: BaseAudioContext, n: number): AudioBuffer =>
   cut(ctx, `upright${n}`, 2.5, (d, rng) => {
     const f = hz(n);
     for (let k = 1; k <= 10; k++) ring(d, f * k * (1 + 0.0004 * k * k), (1.15 * Math.sin(k * 0.62)) / k ** 1.15, 2.6 / k ** 0.75, k === 1 ? 0 : 0.3 * k);
-    puff(d, rng, 0.7, 0.012, 420);
-    ease(d, 0.007, 0.9);
+    puff(d, rng, 0.4, 0.012, 420);
+    ease(d, 0.011, 0.9);
   });
 
 /** A guitar with the side of the hand on it. */
@@ -311,18 +311,27 @@ export const bird = (ctx: BaseAudioContext, kind: 0 | 1 | 2 | 3): AudioBuffer =>
 /** A place in the room to play from: some distance to the left or right, dry and in the hall. */
 export type Seat = { readonly to: AudioNode; readonly loud: Map<number, GainNode> };
 
+/** Where a bed is drawn: into what, and how much of its end is played first, for its beginning to follow on from. */
+export type Stage = { readonly ctx: BaseAudioContext; readonly lead: number };
+
 export class Band {
   readonly ctx: BaseAudioContext;
   readonly secs: number;
   readonly rng: Rng;
   readonly out: GainNode;
   readonly hall: AudioNode;
+  /** How far a moment of the bed is moved to be drawn: past the lead-in, and into it. */
+  private readonly shifts: readonly number[];
+  private readonly until: number;
   private readonly score: { readonly at: number; readonly play: () => void }[] = [];
 
   /** `loud`: the whole bed's gain. `hall`: how much of the room is heard, and which. */
-  constructor(ctx: BaseAudioContext, seed: number, secs: number, loud: number, hall: { readonly kind: "hall" | "street" | "tiles"; readonly wet: number }) {
+  constructor(on: Stage, seed: number, secs: number, loud: number, hall: { readonly kind: "hall" | "street" | "tiles"; readonly wet: number }) {
+    const { ctx, lead } = on;
     this.ctx = ctx;
     this.secs = secs;
+    this.shifts = [lead - secs, lead];
+    this.until = secs + lead;
     this.rng = dice(seed);
     this.out = ctx.createGain();
     this.out.gain.value = loud;
@@ -330,14 +339,18 @@ export class Band {
     const room = ctx.createConvolver();
     room.buffer = roomOf(ctx, hall.kind, 2);
     const wet = ctx.createGain();
-    // The room's own tail cannot be played from before the beginning, so it breathes out before the end.
-    line(wet.gain, [[0, 0], [0.7, hall.wet], [secs - 1.6, hall.wet], [secs, 0]]);
+    wet.gain.value = hall.wet;
+    // With no lead-in the room's own tail is cut at the end, so the room breathes out before it.
+    if (lead === 0) line(wet.gain, [[0, 0], [0.7, hall.wet], [secs - 1.6, hall.wet], [secs, 0]]);
     room.connect(wet).connect(this.out);
     this.hall = room;
   }
 
   between(a: number, b: number): number {
     return a + this.rng() * (b - a);
+  }
+  pick<T>(list: readonly T[]): T {
+    return list[Math.floor(this.rng() * list.length)]!;
   }
   chance(p: number): boolean {
     return this.rng() < p;
@@ -368,12 +381,23 @@ export class Band {
     return { to: through === undefined ? p : through(p), loud: new Map() };
   }
 
+  /** A seat that goes by, from place to place. */
+  passing(places: Points, dry: number, wet: number): Seat {
+    const p = this.ctx.createStereoPanner();
+    p.connect(this.gain(dry, this.out));
+    p.connect(this.gain(wet, this.hall));
+    for (const by of this.shifts) if (places.at(-1)![0] + by > 0) line(p.pan, places.map(([t, v]) => [t + by, v] as const));
+    return { to: p, loud: new Map() };
+  }
+
   /** A slow swell on a seat, that comes round whole: `times` in the length of the bed. */
   sway(seat: Seat, times: number, depth: number): Seat {
     const g = this.gain(1, seat.to);
     const o = this.ctx.createOscillator();
     o.frequency.value = times / this.secs;
-    o.connect(this.gain(depth, g.gain as unknown as AudioNode));
+    const much = this.gain(depth);
+    o.connect(much);
+    much.connect(g.gain);
     o.start(0);
     return { to: g, loud: new Map() };
   }
@@ -381,22 +405,27 @@ export class Band {
   /** A note at a time; what of it lies past the end is heard at the beginning. */
   note(buf: AudioBuffer, at: number, loud: number, seat: Seat, rate = 1): void {
     const t = ((at % this.secs) + this.secs) % this.secs;
-    const step = Math.max(1, Math.round(loud * 16));
+    const step = Math.max(1, Math.round(loud * 24));
     let g = seat.loud.get(step);
     if (g === undefined) {
-      g = this.gain(step / 16, seat.to);
+      g = this.gain(step / 24, seat.to);
       seat.loud.set(step, g);
     }
     const to = g;
-    const start = (when: number, from: number) => {
-      const s = this.ctx.createBufferSource();
-      s.buffer = buf;
-      s.playbackRate.value = rate;
-      s.connect(to);
-      s.start(when, from * rate);
-    };
-    this.score.push({ at: t, play: () => start(t, 0) });
-    if (t + buf.duration / rate > this.secs) this.score.push({ at: 0, play: () => start(0, this.secs - t) });
+    for (const by of this.shifts) {
+      const when = t + by;
+      if (when + buf.duration / rate <= 0 || when >= this.until) continue;
+      this.score.push({
+        at: Math.max(0, when),
+        play: () => {
+          const s = this.ctx.createBufferSource();
+          s.buffer = buf;
+          s.playbackRate.value = rate;
+          s.connect(to);
+          s.start(Math.max(0, when), Math.max(0, -when) * rate);
+        },
+      });
+    }
   }
 
   /** A round record held under a line of loudness, from a random place in it. The line may cross the join. */
@@ -404,28 +433,33 @@ export class Band {
     const skip = this.rng() * buf.duration;
     const from = points[0]![0];
     const until = points.at(-1)![0];
-    const start = (shift: number) => {
-      const moved = (p: Points): Points => p.map(([t, v]) => [t + shift, v] as const);
-      const g = this.gain(0, seat.to);
-      line(g.gain, moved(points));
-      let to: AudioNode = g;
-      if (colour !== undefined) {
-        const f = this.filter(colour.type, colour.points[0]![1], colour.q, g);
-        line(f.frequency, moved(colour.points));
-        to = f;
-      }
-      const s = this.ctx.createBufferSource();
-      s.buffer = buf;
-      s.loop = true;
-      s.playbackRate.value = rate;
-      s.connect(to);
-      const at = from + shift;
-      // Where the record has got to by now, so that the two halves of a held note are one note.
-      s.start(Math.max(0, at), (skip + Math.max(0, -at) * rate) % buf.duration);
-      s.stop(Math.min(this.secs, until + shift + 0.05));
-    };
-    this.score.push({ at: Math.max(0, from), play: () => start(0) });
-    if (until > this.secs) this.score.push({ at: 0, play: () => start(-this.secs) });
+    // A line that crosses the join is heard on both sides of it, whichever side it was written on.
+    for (const by of [this.shifts[0]! - this.secs, ...this.shifts, this.shifts[1]! + this.secs]) {
+      const start = from + by;
+      if (until + by <= 0 || start >= this.until) continue;
+      this.score.push({
+        at: Math.max(0, start),
+        play: () => {
+          const moved = (p: Points): Points => p.map(([t, v]) => [t + by, v] as const);
+          const g = this.gain(0, seat.to);
+          line(g.gain, moved(points));
+          let to: AudioNode = g;
+          if (colour !== undefined) {
+            const f = this.filter(colour.type, colour.points[0]![1], colour.q, g);
+            line(f.frequency, moved(colour.points));
+            to = f;
+          }
+          const s = this.ctx.createBufferSource();
+          s.buffer = buf;
+          s.loop = true;
+          s.playbackRate.value = rate;
+          s.connect(to);
+          // Where the record has got to by now, so that the two halves of a held note are one note.
+          s.start(Math.max(0, start), (skip + Math.max(0, -start) * rate) % buf.duration);
+          s.stop(until + by + 0.05);
+        },
+      });
+    }
   }
 
   /**
@@ -442,12 +476,11 @@ export class Band {
       if (had === undefined) pages.set(page, [n.play]);
       else had.push(n.play);
     }
-    const stops = ctx instanceof OfflineAudioContext && typeof ctx.suspend === "function";
     for (const [page, plays] of pages) {
       const play = () => {
         for (const p of plays) p();
       };
-      if (page === 0 || !stops) play();
+      if (page === 0 || !stops(ctx)) play();
       else
         void ctx.suspend(page * every).then(() => {
           play();
@@ -456,3 +489,9 @@ export class Band {
     }
   }
 }
+
+/** Whether a context can be held while something is made ready (Firefox's cannot). */
+export const stops = (ctx: BaseAudioContext): ctx is OfflineAudioContext => ctx instanceof OfflineAudioContext && typeof ctx.suspend === "function";
+
+/** The rate a bed is worked out at. */
+export const BED_RATE = RATE;

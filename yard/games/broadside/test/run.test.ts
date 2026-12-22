@@ -214,7 +214,7 @@ describe("a shop", () => {
     let next = 0;
     wander(1, (x) => {
       const p = pageOf(x);
-      if (x.path.length > after.path.length && "at" in p && p.at === "shop" && p.removal) return void (next = p.removal.price), "stop";
+      if ((x.act > after.act || x.path.length > after.path.length) && "at" in p && p.at === "shop" && p.removal) return void (next = p.removal.price), "stop";
       return undefined;
     }, "win", press(after, "leave"));
     expect(next).toBeGreaterThan(page.removal.price);
@@ -344,7 +344,7 @@ describe("artifacts", () => {
   const holding = (s: RunState, id: string): RunState => ({ ...s, artifacts: [{ id, counts: {} }] });
 
   test("act when their moment comes, and bend the numbers the pages show", () => {
-    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hull <= 60 && (s.place as { rank: string }).rank === "fight");
+    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hullMax - s.hull >= 10 && (s.place as { rank: string }).rank === "fight");
     expect(press(holding(fight, "surgeon"), "f:win").hull - fight.hull).toBe(4);
 
     const shop = find((_, page) => "at" in page && page.at === "shop");

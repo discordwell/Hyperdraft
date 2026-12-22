@@ -2,6 +2,7 @@
 // first, and spread their guns over those places. They never know what you will steer.
 
 import { abeam, ahead, beside, bit, type Drive, drive, newDrive, norm, r3, RAD, rim } from "./geo.ts";
+import { goal } from "./item.ts";
 import { K } from "./numbers.ts";
 import type { Fight, Foe, Gun, Kind, Plan } from "./state.ts";
 
@@ -9,9 +10,11 @@ import type { Fight, Foe, Gun, Kind, Plan } from "./state.ts";
 const FAN: readonly (readonly [0 | 1 | 2, number, number])[] = [[1, 0, 2], [1, 0.55, 1], [1, -0.55, 1], [1, 1, 1], [1, -1, 1], [2, 0, 1], [2, 0.6, 0.8], [2, -0.6, 0.8], [2, 1, 0.6], [2, -1, 0.6], [0, 0, 1], [0, 0.7, 0.8], [0, -0.7, 0.8]];
 const BENDS = [0, 0.35, -0.35, 0.7, -0.7, 1, -1];
 const N = FAN.length;
-const GX = new Float64Array(N);
-const GY = new Float64Array(N);
-const SEEN = new Uint8Array(N);
+// One place more: the examiner's item, while it can be reached.
+const GX = new Float64Array(N + 1);
+const GY = new Float64Array(N + 1);
+const SEEN = new Uint8Array(N + 1);
+let places = N;
 const MINE = newDrive();
 const HERS = newDrive();
 /** The parts of a long ship as it is towed round its course; the first is its head. */
@@ -57,6 +60,9 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
     GY[i] = b.y[b.n]!;
   });
   SEEN.fill(0);
+  const to = goal(s, s.item);
+  places = s.item.done === "open" && s.item.kind !== "pass" && Math.hypot(to.x - s.me.x, to.y - s.me.y) <= r.hi + 1 ? N + 1 : N;
+  [GX[N], GY[N]] = [to.x, to.y];
   const kindOf = (f: Foe): Kind => kinds[f.kind] as Kind;
   const chain = s.foes.filter((f) => kindOf(f).chain);
   chain.forEach((f, i) => void (f.open = !kindOf(f).shuts || i === 0 || (i + s.turn) % 2 === 0 ? 1 : 0));
@@ -100,7 +106,7 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
     const b = drive(HERS, f.x, f.y, f.h, plan.len, plan.turn);
     done.set(f.id, { x: b.x[b.n]!, y: b.y[b.n]! });
     if (lead) tow(b, chain);
-    for (let i = 0; i < N; i++) if (SEEN[i] === 0 && hits(b, i)) SEEN[i] = 1;
+    for (let i = 0; i < places; i++) if (SEEN[i] === 0 && hits(b, i)) SEEN[i] = 1;
   }
 }
 
@@ -120,7 +126,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
   const out = rim(ex, ey);
   if (out > 0.85) v -= (out - 0.85) * 25;
   if (chain) tow(b, chain);
-  if (k.wish !== "cut" && k.wish !== "park") for (let i = 0; i < N; i++) if (hits(b, i)) v += FAN[i]![2] * (SEEN[i] === 1 ? 0.6 : 3);
+  if (k.wish !== "cut" && k.wish !== "park") for (let i = 0; i < places; i++) if (hits(b, i)) v += (FAN[i]?.[2] ?? K.WATCH) * (SEEN[i] === 1 ? 0.6 : 3);
   if (k.wish === "point") v += 4 * facing - Math.abs(d - want) * (want > 5 ? 0.5 : 0.9);
   else if (k.wish === "pass") v += (d > 5 ? 3 * facing : 0) - Math.abs(d - want) * 0.9 + 1.5 * Math.abs(g.c * ec + g.s * es);
   else if (k.wish === "cut") {

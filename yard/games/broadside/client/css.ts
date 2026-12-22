@@ -69,7 +69,7 @@ export const CSS = `
 .bs-cost[data-fresh="true"] { background: var(--game-mint); }
 .bs-card-name { flex: 1; min-width: 0; padding: 0 calc(var(--w) * 0.05) 0 calc(var(--w) * 0.045); font-family: var(--font-display); font-weight: 700; line-height: calc(var(--w) * 0.185); white-space: nowrap; overflow: hidden; }
 .bs-scene { width: 100%; height: calc(var(--w) * 0.48); flex: none; }
-.bs-card-text { flex: 1; min-height: 0; padding: 2px calc(var(--w) * 0.055); display: grid; align-content: center; text-align: center; font-family: var(--font-body); font-weight: 600; line-height: 1.17; overflow: hidden; }
+.bs-card-text { flex: 1; min-height: 0; padding: 2px calc(var(--w) * 0.055) calc(var(--w) * 0.03); display: grid; align-content: center; text-align: center; font-family: var(--font-body); font-weight: 600; line-height: 1.17; overflow: hidden; }
 .bs-line { display: block; text-wrap: balance; }
 .bs-line + .bs-line { margin-top: 0.2em; }
 .bs-card[data-small="true"] .bs-card-text { font-family: var(--font-display); line-height: 1.1; }

@@ -154,7 +154,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       )}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
-      <footer className="bs-corner"><Undo />{props.corner}</footer>
+      <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );
 }

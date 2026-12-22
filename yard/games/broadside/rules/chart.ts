@@ -71,8 +71,8 @@ function drawPaths(d: Die): Node[] {
 
 /**
  * Lays one kind right across the chart, so that every path meets it exactly once: a whole row at first, then parts of
- * it moved a row on wherever the ways beyond them let that be, until no fork leads to that kind both ways. False when
- * it cannot be laid here.
+ * it moved a row on wherever the ways beyond them let that be, until no fork leads to that kind both ways and the ways
+ * differ in when they meet it. False when it cannot be laid here.
  */
 function layAcross(d: Die, nodes: readonly Node[], kind: Laid, first: number, last: number): boolean {
   const free = (n: Node): boolean => !n.fixed && n.row >= first && n.row <= last;
@@ -81,7 +81,7 @@ function layAcross(d: Die, nodes: readonly Node[], kind: Laid, first: number, la
   let line = new Set(pick(d, rows));
   for (let tries = 0; tries < 12; tries++) {
     const forks = nodes.filter((n) => n.next.length > 1 && n.next.every((y) => line.has(y)));
-    if (forks.length === 0 && tries > 1) {
+    if (forks.length === 0 && new Set([...line].map((n) => n.row)).size > 1) {
       for (const n of line) [n.kind, n.fixed] = [kind, true];
       return true;
     }

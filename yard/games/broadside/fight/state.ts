@@ -74,6 +74,22 @@ export type Mine = { readonly x: number; readonly y: number; readonly hit: numbe
 /** What lies along the way you drove: `p` is x, y, x, y; `lay` the cards in it, with what they had when they were laid. */
 export type Wake = { readonly id: number; readonly p: readonly number[]; readonly lay: readonly { readonly c: string; readonly w: number; readonly n: number; readonly r: number }[]; readonly wide?: 1 };
 
+/** The item on the examiner's clipboard. `h` is the way through it. */
+export type Item = {
+  readonly kind: "spot" | "cones" | "line" | "pass";
+  readonly x: number; readonly y: number; readonly h: number;
+  /** For a pass: which driver, its kind, and with which of your sides. */
+  readonly who?: string;
+  readonly driver?: string;
+  readonly side?: "port" | "starboard";
+  /** The last turn it can be done in. */
+  readonly last: number;
+  readonly pay: readonly Use[];
+  /** What the pay is worth, in points of hull. */
+  readonly worth: number;
+  done: "open" | "yes" | "no";
+};
+
 export type Fight = {
   readonly fight: string;
   readonly act: number;
@@ -107,6 +123,7 @@ export type Fight = {
   due: Due[];
   wakes: Wake[];
   mines: Mine[];
+  item: Item;
   /** The number of the next thing that needs one. */
   n: number;
   readonly foesMax: number;
@@ -117,7 +134,7 @@ export type Fight = {
 export type Ev = {
   readonly t:
     | "sail" | "pass" | "ram" | "hit" | "dies" | "burn" | "drill" | "push" | "crash" | "boom" | "mine" | "mute" | "hook" | "towed" | "stop" | "smoked" | "miss"
-    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover";
+    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test";
   readonly at?: number;
   readonly act?: number;
   readonly by?: string;
@@ -135,6 +152,8 @@ export type Ev = {
   readonly close?: boolean;
   /** It aims at you, so it is hit double. */
   readonly aims?: boolean;
+  /** Of the examiner's item: whether it was done, or can no longer be. */
+  readonly done?: boolean;
   readonly tar?: boolean;
   readonly again?: 1;
   readonly answer?: 1;

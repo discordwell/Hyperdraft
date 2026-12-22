@@ -24,3 +24,10 @@ Drivers
 - A Big Rig is a long ship of three. Its danger is touch, so the painted sweep of its trailers is the whole of its plan; wreck the cab and the trailers are left.
 - One long ship a fight: `chain` is every part on the road, in order.
 - What a driver does is said by `tellOf` from its data, with the hits it has in that act and at that difficulty.
+
+The examiner's item
+- One a fight, drawn with its place and its pay when the fight begins: a parking spot to end in, two cones to drive between, a line to end at and not cross, a driver to pass door to door with the named side. What it pays and until which turn is `content/clipboard.ts`.
+- The drivers know the place too: while you can get there this turn, they aim at it more than at the place you would drift to (`WATCH`). So the pay stands where somebody is looking, and somebody who looks at you is hit double.
+- It asks for a place, never a facing: a drive has a length and a bend, which can end anywhere but not anyhow.
+- `legal` lists the one even bend that leads there, so that a player that samples courses finds it as a hand does.
+- Measured with a small search on 115 fights: it does the item in 41, misses it in 27, and in 47 has won before it got there. In 17 of the 41 a driver aimed at it as it did so.

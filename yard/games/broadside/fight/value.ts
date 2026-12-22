@@ -3,6 +3,7 @@
 
 import { abeam, beside, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
 import { K } from "./numbers.ts";
+import { goal } from "./item.ts";
 import { bearing, covers, PARTS, tow } from "./plot.ts";
 import type { FightRules } from "./rules.ts";
 import type { Act } from "./rules.ts";
@@ -17,8 +18,8 @@ const SHIP = 6;
 export function value(R: FightRules, s: Fight): number {
   const end = R.over(s);
   if (end === "lost") return -1000;
-  if (end === "won") return 1000 + s.hp;
-  let v = s.hp + s.skin * 0.8;
+  if (end === "won") return 1000 + s.hp + R.owed(s);
+  let v = s.hp + s.skin * 0.8 + R.owed(s) + hope(s);
   for (const f of s.due) v -= f.hp * HULL + SHIP;
   for (const f of s.foes) {
     let burnt = 0;
@@ -73,6 +74,14 @@ export function value(R: FightRules, s: Fight): number {
   }
   if (s.foes.length > 0) v -= (soon * 2 + (sum / s.foes.length) * 2) * 1.5;
   return r3(v + best);
+}
+
+/** What the examiner's item is worth while it is still to be done: more the nearer it is and the longer it waits. */
+function hope(s: Fight): number {
+  const i = s.item;
+  if (i.done !== "open") return 0;
+  const to = i.kind === "pass" ? (s.foes.find((f) => f.id === i.who) ?? s.me) : goal(s, i);
+  return i.worth * 0.6 * Math.max(0, 1 - Math.hypot(to.x - s.me.x, to.y - s.me.y) / 6 / (i.last - s.turn + 2));
 }
 
 /** A turn in a player's words, for the bench to tell one plan from another. */
