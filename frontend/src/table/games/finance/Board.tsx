@@ -11,7 +11,7 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { drawn, list, num, type Card, type FinanceBoard } from './types';
+import { drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
 import { endMove } from './words';
 
@@ -83,7 +83,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   // What is held is drawn beside the board, not in it, and must be as large there.
   useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
   const then = play.preview?.board as FinanceBoard | undefined;
-  const rate = Math.min(3, num(then?.tape?.[0]?.rate) ?? board.tape[0]?.rate ?? 1);
+  const rate = Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());

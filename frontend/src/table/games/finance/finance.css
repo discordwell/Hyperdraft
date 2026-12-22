@@ -51,6 +51,8 @@
 .fi-flag[data-today] .fi-flag-cloth { width: calc(150 * var(--u)); height: calc(98 * var(--u)); border-top-color: #2b3a86; }
 .fi-flag[data-today] b { font-size: calc(56 * var(--u)); }
 .fi-flag[data-today] .fi-weather { width: calc(66 * var(--u)); height: calc(66 * var(--u)); }
+.fi-flag-cloth s { position: absolute; right: 5%; top: 10%; color: #a3242a; font: 700 calc(17 * var(--u)) / 1 var(--t-display); }
+.fi-pays em { position: absolute; z-index: 2; left: 50%; top: calc(100% - 3 * var(--u)); padding: 1px 4px 2px; border-radius: 4px; background: var(--ink-dark); color: var(--cream); font: 700 calc(11 * var(--u)) / 1 var(--t-display); white-space: nowrap; transform: translateX(-50%); }
 .fi-flag-slips { display: flex; gap: calc(6 * var(--u)); margin-top: calc(-6 * var(--u)); }
 .fi-pays { position: relative; --slip: calc(38 * var(--u)); }
 .fi-pays .fi-slip { aspect-ratio: 1.25; width: calc(50 * var(--u)); }
@@ -311,7 +313,7 @@ button.fi-pin { cursor: pointer; }
   .fi-flag-slips { gap: 2px; margin-top: -3px; }
   .fi-pays .fi-slip { width: calc(32 * var(--u)); } .fi-pays .fi-slip b { font-size: calc(14 * var(--u)); }
   .fi-pays[data-who=foe] .fi-slip { width: calc(25 * var(--u)); } .fi-pays[data-who=foe] .fi-slip b { font-size: calc(11 * var(--u)); }
-  .fi-pays[data-who]::before { height: 3px; }
+  .fi-pays[data-who]::before { height: 3px; } .fi-pays em { font-size: 9px; } .fi-flag-cloth s { font-size: 11px; right: 3%; }
   .fi-pays .fi-star { left: calc(50% - 11px); width: 22px; height: 22px; bottom: -17px; }
   .fi-banner[data-who=you] { left: calc(7 * var(--u)); top: 44%; width: calc(46 * var(--u)); }
   .fi-banner[data-who=foe] { right: calc(6 * var(--u)); top: calc(8 * var(--u)); width: calc(44 * var(--u)); }
@@ -357,7 +359,7 @@ button.fi-pin { cursor: pointer; }
   .fi-sum { display: none; }
   .fi-slip-button { pointer-events: none; } /* too small for a finger: the Trader itself is brought to the pump or the coin */
   .fi-force { bottom: calc(17 * var(--u)); font-size: calc(18 * var(--u)); }
-  .fi-opening { gap: 12px; align-content: start; padding-top: 24px; } .fi-opening h2 { font-size: 19px; } .fi .fi-first { width: calc(31vw - 8px); } .fi-opening > div { gap: 14px 12px; }
+  .fi-opening { gap: 12px; align-content: start; padding-top: 84px; } .fi-opening h2 { font-size: 19px; } .fi .fi-first { width: calc(31vw - 8px); } .fi-opening > div { gap: 14px 12px; }
   .fi[data-phase=deal] .fi-controls { bottom: 24px; }
   .fi-sprung { width: 190px; } .fi-ask .t-choice-one { width: 40vw; }
 }
