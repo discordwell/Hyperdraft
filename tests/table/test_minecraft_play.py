@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.minecraft import bot, port
+from src.ai.minecraft import bot, port, win
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
 
@@ -19,16 +19,17 @@ def position(decks, turn, mine, theirs, pieces, torch) -> C.World:
     w.turn, w.me, w.torch = turn, ME, list(torch)
     for seat, side in ((ME, mine), (FOE, theirs)):
         s = w.seats[seat]
-        s.hp, s.mats, s.depth, s.out = side["hp"], list(side["mats"]), list(side["depth"]), side.get("out")
+        s.hp, s.mats, s.depth, s.out, s.oil = side["hp"], list(side["mats"]), list(side["depth"]), side.get("out"), side.get("oil", 0)
         deck = [*s.hand, *s.library]
         s.hand = [deck.pop(next(i for i, c in enumerate(deck) if w.names[c] == name)) for name in side["hand"]]
         s.library = tuple(deck)
     for seat, name, place, hp, tired in pieces:
         m = C.raise_token(w, seat, name, place)
         m.hp, m.fresh, m.tired = hp, False, tired
-    for name in mine.get("gear", ()):
-        w.names[name] = name
-        C.wear(w, ME, name)
+    for seat, side in ((ME, mine), (FOE, theirs)):
+        for name in side.get("gear", ()):
+            w.names[f"{seat}{name}"] = name
+            C.wear(w, seat, f"{seat}{name}")
     w.ask = None
     return w
 
@@ -63,6 +64,42 @@ def test_hard_lives_when_it_can(name):
             c = bot._next_turn(w, ME, deal)
             bot.answer(c)
             assert c.over != FOE
+
+
+def test_hard_takes_a_win_that_lies_on_the_table():
+    """Hard's own turn, 2026-12-22: it struck with what stood there and kept the Blood Moon and the Phantom in its hand."""
+    for k in range(3):
+        w = position(
+            ("raider", "raider"), 8,
+            dict(hp=20, mats=[1, 0, 0, 2, 1], depth=[2, 1, 3], hand=["Blood Moon", "Blood Moon", "Skeleton Archer", "Phantom"]),
+            dict(hp=11, mats=[0, 1, 1, 1, 1], depth=[1, 2, 3], hand=["Monster Spawner", "Blood Moon", "Creeper Ambush"], out=1),
+            [(FOE, "Skeleton Archer", "lane2", 2, True), (FOE, "Wither", "lane2", 5, True), (ME, "Ravager", "lane1", 6, False),
+             (FOE, "Torch", "sq8", 1, False), (ME, "Hollowed Villager", "lane1", 2, False), (FOE, "Spider", "foe0", 3, False)],
+            (False, False, False))
+        next(m for m in w.pieces.values() if m.card.name == "Ravager").atk = 6  # it has grown
+        for act in bot.plan(w, ME, bot.LEVELS["hard"], random.Random(k)):
+            C.apply(w, act)
+        assert w.over == ME
+
+
+def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
+    """Hard's own turn, 2026-12-22: nine health, their diamond sword and two small mobs in the forest, and it went mining there
+    with nobody on guard."""
+    for k in range(3):
+        w = position(
+            ("compleated", "miner"), 15,
+            dict(hp=9, mats=[0, 0, 1, 1, 0], depth=[2, 3, 3], hand=[
+                "Phyrexian Crusader", "Glissa, the Traitor", "Sheoldred, the Whispering One", "Vorinclex, Voice of Hunger", "Putrefy",
+                "Glissa, the Traitor", "Carnophage", "Compleated Villager", "Phyrexian Walker", "Phyrexian Arena"]),
+            dict(hp=6, mats=[8, 3, 5, 11, 1], depth=[3, 3, 3], hand=["Diamond Armor", "Ender Dragon", "Warden", "Shulker Sentry"], out=2,
+                 gear=["Diamond Sword", "Diamond Armor", "Iron Pickaxe"]),
+            [(FOE, "Bed", "sq7", 6, False), (FOE, "Allay Courier", "lane0", 1, True), (FOE, "Shulker Sentry", "lane0", 1, True),
+             (ME, "Sheoldred, the Whispering One", "foe1", 5, False), (FOE, "Steve's Helper", "lane0", 3, True), (FOE, "Torch", "sq3", 1, False),
+             (ME, "Atraxa, Grand Unifier", "lane2", 3, False), (ME, "Compleated Steve", "foe2", 3, False), (FOE, "Torch", "sq5", 1, False)],
+            (True, True, True))
+        for act in bot.plan(w, ME, bot.LEVELS["hard"], random.Random(k)):
+            C.apply(w, act)
+        assert w.over is None and win.winning(win.seen(w, ME), 20000) is None
 
 
 def test_what_a_blow_does_can_be_told_apart_when_a_name_has_a_comma():
