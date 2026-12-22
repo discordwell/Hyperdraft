@@ -32,7 +32,7 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { choicesAt, nightsAt, spentWords } from "../bunk.tsx";
+import { choicesAt, nightsAt, openNight, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
@@ -315,15 +315,37 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(pageOf(store)).not.toContain('data-region="night-list"');
       store.send({ kind: "local", msg: { t: "night", open: work } });
       const open = pageOf(store);
-      // A card burned is picked first, as every card taken out of the deck is; a press spends Keld's night on a card.
+      // A card is picked first for both: a press on the list spends nothing.
       for (const p of picks) {
-        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
-        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
+        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(false);
+        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(true);
       }
       expect(open).toContain(`data-control="${WAY_BACK}"`);
       expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
+    }
+  });
+
+  // Regression (the kit's lead, 2026-12-22): one press on a card of Keld's list spent the night, where the fire beside it
+  // picks a card first and asks for a second act.
+  it("picks a card of Keld's at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box]) {
+      const store = bunk();
+      const picks = nightsAt(store.obs())!.cards.sit;
+      const [first, second] = picks as readonly [(typeof picks)[number], (typeof picks)[number]];
+      const page = () => (box === BOX ? pageOf(store, box) : renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })))));
+      store.send({ kind: "local", msg: openNight("sit") });
+      for (const p of [first, second]) {
+        store.send({ kind: "local", msg: pickNight(p.card.uid as unknown as number) });
+        const open = page();
+        expect(store.obs()!.inner.run.deck.find((c) => c.uid === p.card.uid)?.tier, `${box.form}: nothing is raised yet`).toBe(p.card.tier);
+        expect(picks.filter((q) => open.includes(`data-action-key="${html(q.key)}"`)), `${box.form}: the raise of the one picked`).toEqual([p]);
+        expect(tagsWithAttr(open, "data-pane-tier").map((t) => Number(/data-pane-tier="(\d+)"/.exec(t)![1])), `${box.form}: before and after`).toEqual([p.card.tier, p.to.tier]);
+      }
+      expect(slice.cancel!({ ...slice.init(), night: "sit", nightPick: 1 })).toMatchObject({ night: null, nightPick: null });
     }
   });
 

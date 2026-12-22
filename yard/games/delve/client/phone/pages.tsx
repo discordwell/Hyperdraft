@@ -250,6 +250,9 @@ export const WAY = { w: 76, h: 76 } as const;
 /** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
 export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
 
+/** The room the arrow takes between a card picked from Keld's list and its raise, on a phone. */
+const PICKED_ARROW = 28;
+
 /** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
 export const ALIKE_H = 24;
 
@@ -655,18 +658,42 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
 /**
  * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
  * them Keld's cards in one row, each at the read face or as tall as the room lets it be over the tag that counts it
- * (`ALIKE_H`), scrolling where they are wider.
+ * (`ALIKE_H`), scrolling where they are wider. A card picked takes the row's place: as it is, its raise with `picked`'s room
+ * round it as a button, and what it will read beside them.
  */
-export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
+export function phoneNightLayout(size: Size, need: { readonly cards: number; readonly picked?: { readonly pad: number; readonly label: number } }): Page & { readonly face: Size; readonly scrolls: boolean } {
   const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
   const head = TAP + 8;
   const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
+  const headParts: Part[] = [
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+  ];
+  if (need.picked !== undefined) {
+    const { pad, label } = need.picked;
+    const h = Math.min(READ_FACE_MOST.h, row.h - 2 * pad - label);
+    const face: Size = { w: Math.floor(h / 1.4), h };
+    const raise: Size = { w: face.w + 2 * pad, h: h + 2 * pad + label };
+    const words = Math.min(280, row.w - face.w - PICKED_ARROW - raise.w - 12);
+    const x = Math.round(row.x + (row.w - face.w - PICKED_ARROW - raise.w - 12 - words) / 2);
+    return {
+      size,
+      parts: [
+        part("night list", "area", room),
+        ...headParts,
+        part("now", "explain", { x, y: row.y + pad, ...face }, { in: "night list", px: 13 }),
+        part("raise", "control", { x: x + face.w + PICKED_ARROW, y: row.y, ...raise }, { in: "night list", px: 14 }),
+        part("will read", "words", { x: x + face.w + PICKED_ARROW + raise.w + 12, y: row.y, w: words, h: raise.h }, { in: "night list", px: 14 }),
+      ],
+      face,
+      scrolls: false,
+    };
+  }
   const h = Math.min(READ_FACE_MOST.h, row.h - 6 - ALIKE_H - 2);
   const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
   const parts: Part[] = [
     part("night list", "area", room),
-    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
-    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    ...headParts,
     part("row", "area", row, { in: "night list" }),
   ];
   const fit = Math.floor((row.w + 12) / (face.w + 12));

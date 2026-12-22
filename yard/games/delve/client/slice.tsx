@@ -147,7 +147,7 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false };
-  if ((l.night ?? null) !== null) return { ...l, night: null };
+  if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
 
@@ -167,6 +167,7 @@ export const slice: Slice<Shape> = {
     rested: i.local.rested,
     spent: i.local.spent ?? null,
     night: i.local.night ?? null,
+    nightPick: i.local.nightPick ?? null,
     peek: i.local.peek ?? null,
     hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
@@ -189,7 +190,7 @@ export const slice: Slice<Shape> = {
       case "removing":
         return { ...local, removing: msg.open };
       case "night":
-        return { ...local, night: msg.open };
+        return { ...local, night: msg.open, nightPick: msg.pick ?? null };
     }
   },
   // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
@@ -240,6 +241,7 @@ export const slice: Slice<Shape> = {
       rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
       spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
       night: null,
+      nightPick: null,
       peek: null,
       hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,
