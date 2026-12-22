@@ -142,8 +142,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
   "a1-mackerel": { name: "Snake Mackerel", health: 24,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
-    turns: [[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(8), light(4), light(4)], [rest("Dive")], [heavy(9), light(4), light(4)], [rest("Dive")]],
-    frenzy: [[heavy(9), light(5), light(4)], [rest("Dive")]] },
+    turns: [[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(8), light(4), light(4), light(3)], [rest("Dive")], [heavy(9), light(5), light(4), light(3)], [rest("Dive")]],
+    frenzy: [[heavy(9), light(5), light(4), light(3)], [rest("Dive")]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 34, how: "reach",
     turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2), light(2)], [heavy(8), light(2), light(2)], [light(4, "sting"), light(3), light(2)], [heavy(8)], [light(4, "sting"), light(2)]],
@@ -164,8 +164,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 32,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2)], [heavy(8), light(2)], [light(4), light(3), light(2)], [heavy(8), light(2)], [light(4), light(3)]],
-    frenzy: [[light(4), heavy(7)]] },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(3)], [heavy(8), light(2)], [light(4), light(3), light(2)], [heavy(8), light(3)], [light(4), light(3)]],
+    frenzy: [[light(4), light(2), heavy(7)]] },
   // Two strikes a turn, so two guards.
   "boss-1": { name: "Broadbill", health: 62,
     turns: [[grow(1)], [light(4), light(2)], [light(4), light(3)], [heavy(10), light(2)], [light(5), light(3)], [heavy(12, "through")]],
