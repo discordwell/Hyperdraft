@@ -21,16 +21,19 @@ const health = (left: number, of: number) => (left * 2 > of ? 'good' : left * 4 
 
 /** Hit Points as a bar and a number. What a previewed move would take is cut out of the bar, and the number says what is left. */
 function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
-  const { preview, bind } = usePlay<PokemonBoard>();
+  const { preview, bind, aimed, board } = usePlay<PokemonBoard>();
   const change = preview?.change(`${id}.hp_left`) ?? null;
   const dies = preview?.fate(id)?.kind === 'dies';
   const hp = card.hp ?? left;
   const then = dies ? 0 : change && typeof change.to === 'number' ? change.to : null;
+  // A coin or a choice still decides: from what the attack may leave to what it does at least.
+  const by = change?.unsure && aimed?.kind === 'attack' && aimed.targets.includes(id) ? board.cards[board.you.active ?? '']?.attacks?.[Number(aimed.id.split('|')[1])] : undefined;
+  const range = by && by.now !== undefined && by.now_most !== undefined && by.now_most > by.now ? `${Math.max(0, left - by.now_most)}–${Math.max(0, left - by.now)}` : '?';
   const low = then === null ? left : Math.min(left, then);
   return (
     <div className="pk-hp" data-health={health(left, hp)} data-change={then !== null && then !== left ? (then < left ? 'bad' : 'good') : change?.unsure ? 'unsure' : undefined}
       aria-label={`${left} of ${hp} HP`}>
-      <b ref={bind(`hp:${id}`)}>{then !== null && then !== left ? then : change?.unsure ? '?' : left}</b>
+      <b ref={bind(`hp:${id}`)}>{then !== null && then !== left ? then : change?.unsure ? range : left}</b>
       <span className="pk-hp-bar"><i data-cut="" style={{ width: `${share(left, hp)}%` }} /><i style={{ width: `${share(low, hp)}%` }} /></span>
       {(card.prizes ?? 1) > 1 && <span className="pk-worth" title={`Worth ${card.prizes} Prize cards`}>{Array.from({ length: card.prizes! }, (_, i) => <i key={i} />)}</span>}
     </div>

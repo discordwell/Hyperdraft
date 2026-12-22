@@ -215,7 +215,7 @@ export default defineGame<PokemonBoard>({
       card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
       card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
     ].filter(Boolean).join('\n'),
-    terms: [card.ability ? 'Ability' : '', (card.prizes ?? 1) > 1 ? 'ex' : '', card.ace_spec ? 'ACE SPEC' : '', card.weakness ? 'Weakness' : ''].filter(Boolean),
+    terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   intro: [
     {
