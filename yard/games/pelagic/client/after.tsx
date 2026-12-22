@@ -3,7 +3,7 @@
 // the turn (turn.tsx `afterOf`) and said in the tooltip of the thing it is about, on a hover, a hold or a focus.
 // Where she falls in the hunt's turn the run ends there: only the turn's end is said, and her fall.
 
-import type { After } from "./shape.tsx";
+import type { After, StrikeRef } from "./shape.tsx";
 
 /** Whether the run ends in the hunt's turn: only the turn's end is drawn then (the hunt's turn after her fall never comes). */
 export const falls = (a: After): boolean => a.hp === 0;
@@ -37,11 +37,11 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   return parts.length === 0 ? null : `If you end the turn now, it ${parts.join(" and ")}.${hunter ? "" : " A kin's wounds wear off as your next turn starts."}`;
 }
 
-/** Maren's numbers in words, for her plate's tooltip; `bill`, the ink's bill in health as her next turn starts (0: none). */
-export function heroLine(a: After, hpNow: number, bill: number): string {
+/** Maren's numbers in words, for her plate's tooltip. */
+export function heroLine(a: After): string {
   const doubt = doubtLine(a);
   if (falls(a)) return `If you end the turn now, the hunt's strikes take the last of your health.${doubt === null ? "" : ` ${doubt}`}`;
-  return `If you end the turn now, you start your next turn at ${a.hp} health${bill > 0 ? `, the ink's ${bill} paid` : ""}.${doubt === null ? "" : ` ${doubt}`}`;
+  return `If you end the turn now, you start your next turn at ${a.hp} health.${doubt === null ? "" : ` ${doubt}`}`;
 }
 
 /** The fall's numbers in words, for its tooltip; null where END TURN leaves it as it is. */
@@ -51,11 +51,11 @@ export function fallLine(a: After, now: number): string | null {
 }
 
 /** A shown strike's numbers in words, for its guard chip's tooltip; null where it lands nothing. */
-export function reachLine(a: After, foe: number, followerName: (id: number) => string): string | null {
-  const h = a.hunt.find((x) => x.foe === foe);
-  if (h === undefined || h.hits === 0 || falls(a)) return null;
+export function reachLine(a: After, ref: StrikeRef, followerName: (id: number) => string): string | null {
+  const h = a.hunt.find((x) => x.ref === ref);
+  if (h === undefined || h.lands === 0 || falls(a)) return null;
   const guards = h.guards.map((g) => `${followerName(g.follower)} takes ${g.takes}`);
-  return `If you end the turn now, it strikes for ${h.hits}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
+  return `If you end the turn now, it strikes for ${h.lands}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
 }
 
 /** A tooltip's line with the forecast's sentence after it, where there is one. */

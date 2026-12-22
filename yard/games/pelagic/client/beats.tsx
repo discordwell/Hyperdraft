@@ -36,7 +36,6 @@ const MS = {
   land: { on: 340, off: 300 },
   die: { on: 90, off: 0 },
   shed: { on: 0, off: 0 },
-  tend: { on: 260, off: 160 },
   hunt: { on: 60, off: 0 },
   wind: { on: 520, off: 0 },
   struck: { on: 260, off: 280 },
@@ -220,8 +219,6 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
         case FALL_EV.eat:
         case FALL_EV.gulp:
           return id === undefined ? [] : [own(lv, "eat", FIG.follower(id), { n: e.n })];
-        case FALL_EV.tend:
-          return id === undefined ? [] : [own(lv, "tend", FIG.follower(id), { n: e.n })];
         case FALL_EV.guard:
           return id === undefined || foe === undefined ? [] : [own(lv, "struck", FIG.follower(id), { to: FIG.foe(foe), n: e.n })];
         case FALL_EV.huntEats:

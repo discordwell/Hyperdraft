@@ -2,16 +2,15 @@
 // the end of the turn being set, as Last Train's and delve's engines wrap theirs (the T7 engine unit, round 1,
 // 2026-12-20; the contract is shape.tsx, the page that explains it the run's run/results/T7/r1/p0/architect.md).
 //
-// Pelagic's turn ends with a payload of orders (mechanics/types.ts `FallPayload`): each follower's order, the ink, the
-// cards spent at the hand's limit. The page sets it a part at a time, so the payload being set is this
+// Pelagic's turn ends with a payload of orders (mechanics/types.ts `FallPayload`): each follower's order and the cards
+// given up at the hand's limit. The page sets it a part at a time, so the payload being set is this
 // engine's state beside the pack's (`PgState.draft`), with the spend step (`spending`). Every change to it is a key of the
-// client's own (`order:`, `ink:`, `spend:`): a
-// step that changes nothing of the pack's, recorded, replayed and undone as any step. END TURN is the pack's own
+// client's own (`order:`, `spend:`): a step that changes nothing of the pack's, recorded, replayed and undone as any step. END TURN is the pack's own
 // `endTurn:<payload of the draft>`. The module's `problem` is the one rule for what may be set (B5.29-page-says): a key
 // is offered and taken only when the module takes the draft it makes (turn.tsx `turnKeys`), so `legal` and `step` agree
 // and a recorded run replays through the readers (shell node/replay.ts).
 //
-// Each follower stays where the player put it (`redraft`), through the turn's plays and into the next turn, while it still
+// Each follower stays where the player put it (turn.tsx `redraft`), through the turn's plays and into the next turn, while it still
 // stands and may still act there; where it may not, it waits, and so does one that has just joined. The game gives no
 // order of its own (the owner, 2026-12-21: the game never acts for the player). A client step's log
 // is one empty block labelled with its key: nothing replays (the presented view is the pack's), and the narration says
@@ -22,14 +21,13 @@ import { NEW_PROFILE, SCHEMA, contentHash, foldPlayerEvents, gameForRun, legalAc
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { handExtra } from "../mechanics/fall/hand.ts";
-import { fallTierWord } from "../mechanics/fall/words.ts";
+import { strikeName } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
-import { payloadText } from "../mechanics/types.ts";
-import type { ClientKey, Kept, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
+import type { FallPayload, StrikeRef } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
+import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
-import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, planned, played, problemIn, quiet, sameFight, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
+import { NO_DRAFT, extraIn, gangOf, newest, onTurn, orderOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -41,30 +39,6 @@ const END = "endTurn:";
 const clientAction = (key: ClientKey): PgAction => ({ t: "client", key });
 const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : null);
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
-
-// ---- the draft across a step of the pack's -------------------------------------------------------------------------
-
-/**
- * The draft after a step of the pack's, on `inner`: null where no draft lives (off a fight, the hunt's turn). With no
- * draft before (a fight opens), every follower waits. Else each order of `prev` on a follower that still stands and that
- * the module still takes stays; where the food no longer lasts for every eater, the last to join gives up its order
- * first; a follower left with none waits; the ink stays while the module takes it. Nothing is spent: the spend step names that.
- */
-export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
-  if (!drafting(inner)) return null;
-  const es = quiet(inner);
-  const fs = fallOf(es);
-  if (prev === null || fs === null) return NO_DRAFT;
-  const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
-  const joined = new Map(fs.followers.map((f) => [f.id, f.joined]));
-  let kept = prev.orders.filter((o) => joined.has(o.follower) && takes([o])).sort((a, b) => joined.get(a.follower)! - joined.get(b.follower)!);
-  while (kept.length > 0 && !takes(kept)) {
-    const eater = kept.findLastIndex((o) => o.kind === "e" || o.kind === "g");
-    kept = kept.filter((_, i) => i !== (eater === -1 ? kept.length - 1 : eater));
-  }
-  const d: FallPayload = { ...NO_DRAFT, orders: kept.sort((a, b) => a.follower - b.follower) };
-  return prev.ink && problemIn(es, { ...d, ink: true }) === null ? { ...d, ink: true } : d;
-}
 
 /** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
 const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), spending: false });
@@ -90,14 +64,14 @@ const handOf = (o: Observation): number[] => (o.screen.view === "encounter" ? o.
 /**
  * The legal actions, read off the observation. Off a turn, the pack's own and the settings between fights (core lists
  * them outside `legal`; each has its control, ask T4-settings-client). On a turn, the pack's plays (none in the spend
- * step), END TURN in place of every end of the turn the pack lists, and the client's own keys (`turnKeys`).
+ * step), END TURN in place of every end of the turn the pack lists, where the module takes one now, and the client's own keys (`turnKeys`).
  */
 function legalOf(o: PgObs): Legal<Shape>[] {
   const t = o.turn;
   const settings = (o.gang?.settings ?? []).map((s) => settingLegal(s.key as string as ActionKey, s.by));
   if (t === null) return [...o.legal.map(packLegal), ...settings];
   const plays = t.spend?.open === true ? [] : o.legal.filter((l) => l.action.t !== "endTurn").map(packLegal);
-  return [...plays, keyLegal(t.end.key), ...turnKeys(t, handOf(o)).map(keyLegal)];
+  return [...plays, ...(t.end.why === null ? [keyLegal(t.end.key)] : []), ...turnKeys(t, handOf(o)).map(keyLegal)];
 }
 
 // ---- the steps -----------------------------------------------------------------------------------------------------
@@ -130,22 +104,20 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   switch (k.t) {
     case "order":
       return { ...s, draft: withOrder(d, k.follower, k.order) };
-    case "ink":
-      return { ...s, draft: { ...d, ink: k.on } };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), handExtra(quiet(s.inner))) } };
+      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner), d)) } };
     case "spendBack":
       return { ...s, spending: false, draft: { ...d, spend: [] } };
     case "spend":
-      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, handExtra(quiet(s.inner))) } };
+      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, extraIn(quiet(s.inner), d)) } };
   }
 }
 
-/** A step of the pack's: its state, the draft carried on (`redraft`), an ink for its own turn alone, no spend step. */
+/** A step of the pack's: its state, the draft carried on (`redraft`), no spend step. */
 function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const r = step(played(s.inner), s.inner, a);
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
-  const carried = s.draft !== null && sameFight(s.inner, r.state) ? { ...s.draft, spend: [], ink: s.draft.ink && a.t !== "endTurn" } : null;
+  const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   return { ok: true, state: { inner: r.state, draft: redraft(carried, r.state), spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
 }
 
@@ -157,6 +129,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
   const t = turnKeysOf(s.inner, s);
   const k = readKey(key);
   if (t !== null) {
+    if (key === t.end.key && t.end.why !== null) return { ok: false, reason: t.end.why };
     if (key === t.end.key) return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) });
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
@@ -170,14 +143,14 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
 
 // ---- the names -----------------------------------------------------------------------------------------------------
 
-const VERB = { s: "strikes", g: "guards", e: "eats", t: "tends", w: "waits" } as const;
+const VERB = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" } as const;
 
 /** A follower by the name the floor shows it under. */
 const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.followers.find((f) => f.id === id)?.name ?? "A follower";
 
 /** A shown strike by whose it is. */
-function strikeName(o: Observation, ref: StrikeRef): string {
-  if (ref === "h") return "the hunter's strike";
+function strikeSaid(o: Observation, ref: StrikeRef): string {
+  if (typeof ref === "string") return strikeName(ref);
   const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === ref) : undefined;
   return e === undefined ? "a kin's strike" : `${e.cast ?? e.name}'s strike`;
 }
@@ -188,9 +161,7 @@ const handName = (o: Observation, uid: number): string => (o.screen.view === "en
 function clientName(o: PgObs, k: ClientKey): string {
   switch (k.t) {
     case "order":
-      return `${followerName(o, k.follower)} ${VERB[k.order.kind]}${k.order.kind === "g" && k.order.guards !== undefined ? ` ${strikeName(o, k.order.guards)}` : ""}`;
-    case "ink":
-      return k.on ? "Ink" : "Don't ink";
+      return `${followerName(o, k.follower)} ${VERB[k.order.kind]}${k.order.guards === undefined ? "" : `${k.order.kind === "g" ? "" : " and guards"} ${strikeSaid(o, k.order.guards)}`}`;
     case "spendOpen":
       return "End turn";
     case "spendBack":
@@ -207,8 +178,7 @@ function nameOf(o: PgObs, key: ActionKey): string {
   if (k !== null) return clientName(o, k);
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
-  // A plain card is named by its name alone, as its face is (cards.tsx `faceOf`): "Play Nip", not "Play Nip (plain)".
-  return spokenName(o, key).replaceAll(` (${fallTierWord(0)})`, "");
+  return spokenName(o, key);
 }
 
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */
@@ -223,9 +193,7 @@ function draftLines(log: Log<GameEvent>, before: PgObs): string[] {
 
 /**
  * The client keys that turn the draft into `target` and end the turn on it, each taken by the module when its turn
- * comes: every follower whose order changes; where an order is not yet taken (the food goes first to the
- * eaters before it), that follower waits first and takes it once the rest stand; the ink off, then the ink on;
- * the spend step's cards; then END TURN. An order the module would take alike (a follower
+ * comes: every follower whose order changes, the spend step's cards, then END TURN. An order the module would take alike (a follower
  * not named waits) is left as it stands, so the end may name what the target leaves out.
  */
 function turnRoute(start: PgState, target: FallPayload): { readonly keys: readonly ActionKey[]; readonly state: PgState } {
@@ -238,19 +206,12 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
     out.push(key);
     return true;
   };
-  const setOrder = (id: number, kind: Order["kind"], guards?: StrikeRef): boolean => take(KEY.order(id, guards === undefined ? { kind } : { kind, guards }));
   if (q.spending) take(KEY.spendBack);
-  const fs = q.inner.screen.screen === "encounter" ? fallOf(quiet(q.inner)) : null;
-  const want = (id: number) => orderOf(target, id);
-  const changed = (fs?.followers ?? []).map((f) => f.id).filter((id) => q.draft !== null && (want(id).kind !== orderOf(q.draft, id).kind || (want(id).guards ?? null) !== (orderOf(q.draft, id).guards ?? null)));
-  const later: number[] = [];
-  for (const id of changed) if (!setOrder(id, want(id).kind, want(id).guards)) later.push(id);
-  for (const id of later) setOrder(id, "w");
-  for (const id of later) setOrder(id, want(id).kind, want(id).guards);
+  const want = (id: number): OrderChoice => orderOf(target, id);
+  const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
+  for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  if (d().ink && !target.ink) take(KEY.ink(false));
-  if (!d().ink && target.ink) take(KEY.ink(true));
-  if (handExtra(quiet(q.inner)) > 0) {
+  if (extraIn(quiet(q.inner), d()) > 0) {
     take(KEY.spendOpen);
     for (const c of d().spend) if (!target.spend.includes(c)) take(KEY.spend(c));
     for (const c of target.spend) if (!d().spend.includes(c)) take(KEY.spend(c));
@@ -292,6 +253,8 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
  * test/undo.test.tsx). One that draws after it still reveals, and is kept.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace"]);
+/** What she does by herself in a fight: a follower's Act, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
+const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|ink|stones):/.test(a.payload);
 /** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
 function revealed(e: GameEvent): Kept | null {
   switch (e.e) {
@@ -322,7 +285,7 @@ export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
   if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "runEnded")) return "turn";
   let why: Kept | null = null;
   walk(blocks, (e) => (why = revealed(e)) !== null);
-  return why ?? (UNDOABLE.has(a.action.t) ? null : a.action.t === "endTurn" ? "turn" : "step");
+  return why ?? (UNDOABLE.has(a.action.t) || inFight(a.action) ? null : a.action.t === "endTurn" ? "turn" : "step");
 }
 
 /**
@@ -368,7 +331,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
-  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),
+  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t) || inFight(packOf(a)!),
   // A change of the draft shows nothing hidden: undo takes it back. The pack's steps keep the template's rule.
   undoable: (a, log) => keptBy(a, packBlocks(log)) === null,
   undoSpan,
@@ -396,8 +359,7 @@ export const engine: Engine<Shape> = {
     afterRun: (p, s) => profileAfterRun(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, its plays as the pack's
-  // keys, then each change of the draft, the ink, the spend step's cards, and END TURN. Every
-  // other key is the pack's own. `enter` holds a pack's state with every follower waiting (the generated sweep's start).
+  // keys, then each change of the draft, the spend step's cards, and END TURN. Every other key is the pack's own. `enter` holds a pack's state with every follower waiting (the generated sweep's start).
   pack: {
     state: (s) => s.inner,
     route,

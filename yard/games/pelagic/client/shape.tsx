@@ -7,10 +7,9 @@
 //
 // The shape in one paragraph. The client is the shell (packages/shell/src/game.ts) over the chassis with Pelagic's
 // pack (../content/index.ts), as the client template is. Its engine wraps the pack's state (`PgState.inner`) with the
-// end of the turn being set (`draft`: each follower's order, ink, the cards spent), as Last Train's and delve's clients
-// wrap theirs with the cards marked to lay. Every change of the draft is a key of the client's own (`order:`, `ink:`,
-// `spend:`), so each has a control on
-// the page drawn now (the frames runner's rule, packages/shell/gfx/run.ts `controlsMissing`), undo takes it back, and
+// end of the turn being set (`draft`: each follower's order, the cards given up), as Last Train's and delve's clients
+// wrap theirs with the cards marked to lay. Every change of the draft is a key of the client's own (`order:`, `spend:`),
+// so each has a control on the page drawn now (the frames runner's rule, packages/shell/gfx/run.ts `controlsMissing`), undo takes it back, and
 // the run's record replays it. END TURN is the pack's own `endTurn:<payload>` of the draft (mechanics/types.ts
 // `payloadText`). The observation adds the turn as the screen draws it (`PgObs.turn`): the draft, what each follower
 // may be ordered, and the round's outcome as core's `endTurnPlan` reads the draft (the preview, LN2061d), so the page
@@ -20,25 +19,29 @@
 // Rule for every unit: a test reads what the content declares, never a fixed content. T5 (the probes) tunes cards and
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
-import type { Action, CardFaceView, GameEvent, GameState, HubView, MechEvent, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { Body, FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
-import type { StrikePart, StrikerAhead } from "../mechanics/fall/round.ts";
-import type { InkView } from "../mechanics/ink/observe.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StrikeRef } from "../mechanics/types.ts";
+import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { parsePayload, payloadText } from "../mechanics/types.ts";
 
-export type { Body, CardKind, Colour, FallPayload, FallView, StrikePart, FollowerView, InkView, KinBlock, KinView, ManaCost, OrderKind, StrikeRef };
+export type { Body, CardKind, Colour, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
 // ---- the client's own keys (engine.tsx reads them; every other key is the pack's) ------------------------------------
 
-/** An order a follower may be given in the draft: its kind and, for a guard, the shown strike it stands against. */
+/** An order a follower may be given in the draft: its kind and the shown strike it stands against, a guard's or, beside a strike or a meal, that of one that can still guard. */
 export type OrderChoice = { readonly kind: OrderKind; readonly guards?: StrikeRef };
 
+/** An order as every key, place and letter of the page names it: `s`, `r`, `g>h2`, `s>h`. */
+export const orderText = (o: OrderChoice): string => `${o.kind}${o.guards === undefined ? "" : `>${o.guards}`}`;
+
+/** A strike's name read back: `h`, `h2`, a kin's uid. */
+export const strikeRef = (x: string): StrikeRef => (x.startsWith("h") ? (x as StrikeRef) : Number(x));
+
 export const KEY = {
-  /** Sets one follower's order in the draft: `order:3:s`, `order:5:g>h`, `order:5:g>12`. */
-  order: (follower: number, o: OrderChoice) => `order:${follower}:${o.kind}${o.kind === "g" && o.guards !== undefined ? `>${o.guards}` : ""}` as ActionKey,
-  ink: (on: boolean) => (on ? "ink:on" : "ink:off") as ActionKey,
+  /** Sets one follower's order in the draft: `order:3:s`, `order:3:r`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
+  order: (follower: number, o: OrderChoice) => `order:${follower}:${orderText(o)}` as ActionKey,
   /** Opens the spend step (the hand above its limit as END TURN is pressed, 3.2 step 6), and backs out of it. */
   spendOpen: "spend:open" as ActionKey,
   spendBack: "spend:back" as ActionKey,
@@ -50,7 +53,6 @@ export const KEY = {
 
 export type ClientKey =
   | { readonly t: "order"; readonly follower: number; readonly order: OrderChoice }
-  | { readonly t: "ink"; readonly on: boolean }
   | { readonly t: "spendOpen" }
   | { readonly t: "spendBack" }
   | { readonly t: "spend"; readonly card: number };
@@ -59,15 +61,15 @@ export type ClientKey =
 export function readKey(key: string): ClientKey | null {
   if (key === KEY.spendOpen) return { t: "spendOpen" };
   if (key === KEY.spendBack) return { t: "spendBack" };
-  if (key === "ink:on" || key === "ink:off") return { t: "ink", on: key === "ink:on" };
   const spend = /^spend:([0-9]+)$/.exec(key);
   if (spend !== null) return { t: "spend", card: Number(spend[1]) };
-  const order = /^order:([0-9]+):([sgetw])(?:>(h|[0-9]+))?$/.exec(key);
+  const order = /^order:([0-9]+):([sgerw])(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
   if (order === null) return null;
   const kind = order[2] as OrderKind;
   const g = order[3];
-  if ((kind === "g") !== (g !== undefined)) return null;
-  return { t: "order", follower: Number(order[1]), order: g === undefined ? { kind } : { kind, guards: g === "h" ? "h" : Number(g) } };
+  // A guard names its strike; one that rises or waits names none.
+  if (g === undefined ? kind === "g" : kind === "r" || kind === "w") return null;
+  return { t: "order", follower: Number(order[1]), order: g === undefined ? { kind } : { kind, guards: strikeRef(g) } };
 }
 
 /** The draft a payload string makes, or null when the module refuses its form (mechanics/types.ts `parsePayload`). */
@@ -100,51 +102,36 @@ export type PgEvent = GameEvent;
 // ---- what a player may see (engine.tsx `observe`; turn.tsx builds `turn`) -----------------------------------------------
 
 /**
- * The round's outcome for the draft, as core's `endTurnPlan(game, inner, payloadText(draft))` reads it: every field
- * read from the plan's own events (`mech`, each with its `about`; mechanics/types.ts `FALL_EV`, `INK_EV`) and its
- * totals, never worked out again here. A field the plan does not give is absent from the page, not guessed.
+ * What END TURN does with the draft, read from the engine's own run of it on a copy (mechanics/fall/ahead.ts, by turn.tsx
+ * `outcomeOf`), never worked out again here.
  */
 export type Outcome = {
-  /** The plan's own public events of this end of the turn, in order: what the page's claims (`data-says`) are read against. */
-  readonly events: readonly MechEvent[];
-  /** Each follower that eats (`eat`, `gulp`), by id, and its bites. */
-  readonly eats: readonly { readonly follower: number; readonly bites: number }[];
-  /** The kin's blocks (`block`): kin uid against striker id. */
-  readonly blocks: readonly { readonly kin: number; readonly striker: number }[];
-  /** What the hunter loses in her turn: strikes that reach it (`strike`). */
-  readonly hunter: number;
-  /**
-   * What dies and sinks (`sink`): followers by id, foes by uid, at the turn's end and in the hunt's turn after it (a guard
-   * a strike kills dies there; the slice's p1 fixer, 2026-12-20: guards died with no word before END TURN).
-   */
-  readonly dies: { readonly followers: readonly number[]; readonly foes: readonly number[] };
-  /** What the hunt eats from the fall in its turn (`hunt-eats`), in bites, or 0: each bite a kin's +1/+1. */
+  /** Everything that happens, in order, each with its cause: her end of the turn, and from `hunt` on the hunt's turn (null: the fight is over before it). */
+  readonly told: readonly Told[];
+  readonly hunt: number | null;
+  /** What the hunt eats from the fall in its turn, in food. */
   readonly huntEats: number;
-  /**
-   * Each follower a Beckon strike nobody guards pulls in front of it in the hunt's turn, by id (a `guard` on a follower
-   * with no guard order; mechanics/fall/block.ts). The preview named its death and never the pull (T7 r2's
-   * looker-rules 12).
-   */
+  /** Each follower a Beckon strike pulls in front of it in the hunt's turn, whatever she had told it. */
   readonly pulled: readonly number[];
-  /** What reaches Maren in the hunt's turn (the plan's `total`, `afterBlock`, `unknown`): halved when inked. */
-  readonly maren: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
   /** Each strike the hunt shows, and what becomes of it. */
   readonly strikes: readonly StrikeAhead[];
   /** Each striker as it strikes, by follower id: its power and toughness with what it eats first, and the parts of its strike. */
   readonly strikers: Readonly<Record<number, StrikerAhead>>;
+  /** What her followers' Sting takes as her next turn starts, past all the rest here, and who sinks of it. */
+  readonly stings: readonly StingAhead[];
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
   readonly after: After;
 };
 
 /**
- * A strike the hunt shows this turn, a hit at a time, and what becomes of it. `comes`: false where its kin is dead or
- * held by then, or it misses. `lands`: what is left of all its hits after the ink, before any guard.
+ * A strike the hunt shows this turn and what becomes of it; a hunter that strikes twice shows two (`h`, `h2`). `amount`:
+ * as it shows now. `comes`: false where its foe is dead or held by then, or it misses. `lands`: as it comes, before any
+ * guard.
  */
 export type StrikeAhead = {
   readonly ref: StrikeRef;
   readonly foe: number;
   readonly amount: number;
-  readonly times: number;
   readonly flags: readonly string[];
   readonly comes: boolean;
   readonly lands: number;
@@ -153,9 +140,8 @@ export type StrikeAhead = {
 };
 
 /**
- * What END TURN does to each figure standing now, read on core's forecast's own run of the turn's end and the hunt's
- * turn (`forecastTurn`'s events, and its copy as each part leaves it; turn.tsx `afterOf`), never from a list of the
- * rules: so it says what the engine does whatever the rules become. The owner, 2026-12-21: "these sorts of games are
+ * What END TURN does to each figure standing now, read off the engine's own run of the turn's end and the hunt's turn
+ * (what it tells, and the state as it leaves it; turn.tsx `afterOf`), never from a list of the rules: so it says what the engine does whatever the rules become. The owner, 2026-12-21: "these sorts of games are
  * better when they give precise combat calculations"; the page draws each number on the figure it is about (fight.tsx).
  */
 export type After = {
@@ -163,28 +149,27 @@ export type After = {
   readonly followers: Readonly<Record<number, FollowerAfter>>;
   /** Each foe on the board now, by uid. */
   readonly foes: Readonly<Record<number, FoeAfter>>;
-  /** Maren's health as her next turn starts: after the hunt's turn, and with the ink's bill paid (never below 1 by the bill). 0: she falls. */
+  /** Maren's health as the hunt's turn ends. 0: she falls. */
   readonly hp: number;
-  /** The fall as her next turn starts: after the hunt's turn and what her followers that lived through it eat or vent (Survive). */
+  /** The fall as the hunt's turn ends. */
   readonly fall: number;
-  /** Each foe that strikes at Maren in the hunt's turn, in the order they act. */
+  /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**
    * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to a follower free to be
-   * pulled in front of it (`FollowerAfter.doubt`), and to the fall. False where the ink stops every strike, dark or not.
-   * A card drawn in the turn changes no number here, so it is no doubt.
+   * pulled in front of it (`FollowerAfter.doubt`), and to the fall. A card drawn in the turn changes no number here, so it is no doubt.
    */
   readonly hidden: boolean;
 };
 
 export type FollowerAfter = {
-  /** Its power and toughness as her turn ends, all it ate in them; null where it does not live to then. */
+  /** Its power and toughness by then, all it ate in them (as it last stood, where the hunt's turn sinks it); null where it does not live through her turn's end, or leaves the floor. */
   readonly body: Body | null;
   /** What its strike carries past the kin that blocks it, to the hunter (Through). */
   readonly past: number;
-  /** Its strike as it lands, everything that changes it counted (what it eats first, Shoal and the rest): on the kin that blocks it (its uid) or the hunter (`h`). Null: it strikes nothing. */
+  /** Its first strike as it lands, everything that changes it counted (what it eats first, Shoal and the rest): on the kin that blocks it (its uid) or the hunter (`h`). Null: it strikes nothing. */
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
-  /** What it eats, its Gulp's included: at the turn's end, and as her next turn starts where it says Survive. */
+  /** What it eats, its Gulp's included. */
   readonly eats: number;
   /** The damage it takes: from a kin that blocks it, and guarding in the hunt's turn. */
   readonly takes: number;
@@ -195,32 +180,31 @@ export type FollowerAfter = {
 };
 
 export type FoeAfter = {
-  /** The health it loses in both parts, and the hunter's to a Vent as her next turn starts (Survive). */
+  /** The health it loses in both parts. */
   readonly loses: number;
   /** Its health as the hunt's turn leaves it (0 when it dies; a kin's wounds wear off as her next turn starts). */
   readonly hp: number;
   /** Where it dies, or not (a kin that flees as the hunter dies does not). */
   readonly dies: "end" | "hunt" | null;
-  /** What it eats from the fall in the hunt's turn: a kin grows +1/+1 a bite. */
+  /** What it eats from the fall in the hunt's turn: it grows by as much. */
   readonly eats: number;
 };
 
-/** A foe's strikes at Maren in the hunt's turn: what they were, what is left of them after the ink, what reaches her health, and who guards and takes what. */
-export type HuntStrike = { readonly foe: number; readonly hits: number; readonly lands: number; readonly reaches: number; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
+/** A strike at Maren in the hunt's turn: which of those shown it is, how hard it comes, what reaches her health, and who guards and takes what. */
+export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
 
 /** A way a follower may act: the order, its key where it may take it now, and the module's why where it may not. */
 export type Way = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };
 
 /**
- * The turn as the fight page draws it, while `draft` is set: the draft, each follower's ways to act, the ink's
- * control, the spend step, END TURN's key and the outcome. `why` strings are the module's own words
+ * The turn as the fight page draws it, while `draft` is set: the draft, each follower's ways to act,
+ * the spend step, END TURN's key and the outcome. `why` strings are the module's own words
  * (its `problem` for the payload with that change), never the client's.
  */
 export type TurnView = {
   readonly draft: FallPayload;
   /** Each follower's ways to act, by follower id. */
   readonly choices: Readonly<Record<number, readonly Way[]>>;
-  readonly ink: { readonly on: boolean; readonly key: ActionKey | null; readonly why: string | null };
   /**
    * What the kin do if END TURN is pressed on the draft: who blocks whom, and why (the module's own `kinBlocks`; the
    * owner, 2026-12-21: what a foe will do in answer to the player is seen before he commits).
@@ -228,32 +212,33 @@ export type TurnView = {
   readonly blocks: readonly KinBlock[];
   /** The spend step: open, how many must go, and the cards marked (the newest first unless she picks). Null: none needed. */
   readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[] } | null;
-  /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. */
-  readonly end: { readonly key: ActionKey; readonly name: string };
+  /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
+  readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;
 };
 
 /**
- * The basic sources and the button between fights (LN2005, LN2006, LN2030; ask T4-settings-client): the settings with
- * their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its
- * control), the button's act (`hub`, `mech:fall:button`) and its one line (`HubView.gives`).
+ * What is in her hand over the water: a fish and the order it would take where it is, or a card, an Act, an ink or a
+ * source by the key that would be sent where it is. One question is asked of both, turn.tsx `ahead`.
  */
-export type GangView = {
-  readonly settings: readonly SettingView[];
-  readonly button: HubView | null;
-  /**
-   * The button's answer for the deck as it stands, in the module's words (mechanics/fall/button.ts `answerSentence`: "5
-   * sources: 3 Glow, 2 Drift, for a curve of 2.4"), before the press and after it, when the button is no longer offered
-   * (LN2030; the slice's p1 lookers, 2026-12-20: the strip said only totals, and nothing once pressed).
-   */
-  readonly answer: string;
-  /**
-   * The answer's sources by colour, most first, as the strip draws them at rest: a colour's mark and its count, the
-   * sentence behind the button's tip. The sentence at rest put the intro's and the Unknown's pages over their word
-   * budget (pnpm gfx, the slice's p1 fixer, 2026-12-20).
-   */
-  readonly answerSources: readonly { readonly colour: Colour; readonly n: number }[];
+export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey };
+
+/** What a key does before the turn ends: everything told, and the fight right after it. Its `draws` stand-in cards are never shown or named. */
+export type Now = {
+  readonly told: readonly Told[];
+  readonly fall: FallView;
+  readonly hp: number;
+  readonly foes: Readonly<Record<number, { readonly hp: number; readonly max: number }>>;
+  /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
+  readonly unknown: { readonly draws: number; readonly from: number | null };
+  readonly won: boolean;
 };
+
+/** The turn as it would stand with what is held let go: the draft, the kin's answer to it, what END TURN would then do, and for a key what it does at once. */
+export type Ahead = { readonly draft: FallPayload; readonly blocks: readonly KinBlock[]; readonly outcome: Outcome | null; readonly now: Now | null };
+
+/** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control), and her sources in words, which follow her deck by themselves (mechanics/fall/button.ts `sourcesLine`). */
+export type GangView = { readonly settings: readonly SettingView[]; readonly sources: string };
 
 /** The pack's observation, and the client's readings beside it. `turn` and `gang` are null where they do not apply. */
 export type PgObs = Observation & {
@@ -268,13 +253,19 @@ export type PgView = View;
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
+/** A hand card picked up, and what has been said of it so far: its way in, the foe and the things named. */
+export type HandHeld = { readonly card: number; readonly way: PlayWay; readonly foe: number | null; readonly things: readonly Thing[] };
+
 /**
  * What a view holds before an action: a hand card picked up and waiting for its target (a click on the card, then on
- * the target: LN503, LN2061c); how many pictures of the scenes the run plays now the player has gone on from; and
+ * the target: LN503, LN2061c); the cards given to Maren's arms for an ink that takes more than one; the follower whose
+ * Act waits for what it names; how many pictures of the scenes the run plays now the player has gone on from; and
  * whether the shop's clean-out shows the deck (LN539: shown on a click, with a way back that removes nothing).
  */
 export type Local = {
-  readonly aim: number | null;
+  readonly hand: HandHeld | null;
+  readonly arms: readonly number[];
+  readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
   readonly scene: number;
@@ -292,7 +283,7 @@ export type Local = {
  */
 export type Kept = "draw" | "look" | "shuffle" | "intent" | "arrive" | "turn" | "step";
 export type Msg =
-  | { readonly t: "aim"; readonly card: number }
+  | { readonly t: "hand"; readonly held: HandHeld }
   | { readonly t: "drop" }
   | { readonly t: "pick"; readonly follower: number | null }
   | { readonly t: "scene" }
@@ -327,12 +318,11 @@ export type Shape = {
 /** The observation a page draws: the one presented now, else the newest. Every view reads this, never `obs` alone. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): PgObs | null => m.shown ?? m.obs;
 
-/** The fight's and the ink's views on a fight page, or null off one. */
-export function mechOf(o: Observation | null): { readonly fall: FallView; readonly ink: InkView } | null {
+/** The fight's own view on a fight page, or null off one. */
+export function mechOf(o: Observation | null): { readonly fall: FallView } | null {
   if (o === null || o.screen.view !== "encounter") return null;
-  const mech = (o.screen as { readonly mech?: Readonly<Record<string, unknown>> }).mech;
-  if (mech === undefined || mech["fall"] === undefined || mech["ink"] === undefined) return null;
-  return { fall: mech["fall"] as FallView, ink: mech["ink"] as InkView };
+  const fall = (o.screen as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.["fall"];
+  return fall === undefined ? null : { fall: fall as FallView };
 }
 
 // ---- a card's face (cards.tsx) ------------------------------------------------------------------------------------------
@@ -428,11 +418,24 @@ export const THING = {
 export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall" } as const;
 
 /**
- * `data-drop`: where a drag lands. `stage` takes a card with no target (a source, a follower, an untargeted trick);
- * `e<uid>` a card aimed at that foe; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed's
- * ways, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
+ * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
+ * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
+ * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
+ * `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
+ * band, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
-export const DROP = { stage: "stage", foe: (uid: number) => `e${uid}`, place: (o: OrderChoice) => `place:${o.kind}${o.kind === "g" ? `>${o.guards}` : ""}` } as const;
+export const DROP = {
+  stage: "stage",
+  maren: "maren",
+  foe: (uid: number) => `e${uid}`,
+  follower: (id: number) => `f${id}`,
+  source: (uid: number) => `s${uid}`,
+  card: (uid: number) => `c${uid}`,
+  way: (w: "whole" | "young") => `way:${w}`,
+  pearl: (c: Colour) => `pearl:${c}`,
+  act: "act",
+  place: (o: OrderChoice) => `place:${orderText(o)}`,
+} as const;
 
 /**
  * `data-control`: the fight's controls. `follower:<id>` is the follower itself, picked up by a drag, a tap or a key;
@@ -441,13 +444,11 @@ export const DROP = { stage: "stage", foe: (uid: number) => `e${uid}`, place: (o
  */
 export const CONTROL = {
   endTurn: "end-turn",
-  ink: "ink",
   math: "math",
   follower: (id: number) => `follower:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
   spend: (card: number) => `spend:${card}`,
   spendBack: "spend-back",
-  button: "button",
   setting: (key: string) => `setting:${key}`,
   removal: "removal",
   back: "back",
@@ -466,8 +467,6 @@ export const VALUE = {
   putDown: "putDown",
   mana: (c: Colour) => `mana:${c}`,
   manaNow: "manaNow",
-  /** What the next ink costs, on its button before the press (the owner, 2026-12-21: abilities show their price). */
-  inkPrice: "ink:price",
   handLimit: "handLimit",
   power: (follower: number) => `f${follower}:power`,
   toughness: (follower: number) => `f${follower}:toughness`,
@@ -486,7 +485,7 @@ export const VALUE = {
   foeLoses: (uid: number) => `e${uid}:loses`,
   foeEats: (uid: number) => `e${uid}:eats`,
   foeAfter: (uid: number) => `e${uid}:after`,
-  reaches: (uid: number) => `e${uid}:reaches`,
+  reaches: (ref: StrikeRef) => `${typeof ref === "string" ? ref : `e${ref}`}:reaches`,
   hpAfter: "hp:after",
   fallAfter: "fall:after",
   sources: (c: Colour) => `sources:${c}`,
@@ -537,7 +536,6 @@ export type FightLayout = {
   readonly hand: Rect;
   readonly piles: Rect | null;
   readonly sources: Rect;
-  readonly ink: Rect;
   readonly undo: Rect;
   readonly endTurn: Rect;
   readonly verdict: Rect | null;

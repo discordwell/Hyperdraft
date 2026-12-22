@@ -6,14 +6,14 @@
 //   pack play:<uid>, no target      drag the hand card onto the stage              fight.tsx (or Enter, once focused)
 //   pack play:<uid>:e<uid>          drag the hand card onto the foe                fight.tsx (or press the card, then
 //                                                                                  the foe's plate or figure; LN2061c)
-//   order:<id>:s|e|t|w|g>…         drag the follower to its place in the water    board/water.tsx (or press it, then the
+//   order:<id>:s|e|r|w|g>…         drag the follower to its place in the water    board/water.tsx (or press it, then the
 //                                                                                  place; or its number, then a letter)
-//   ink:on|off                      press the toggle                               fight.tsx `InkButton`
+//   pack mech:fall:stones:…         press the button of those colours              fight.tsx `Stones`
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
 //   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
 //   every other action              press the control that carries its key         the look's choice, the run page,
-//                                                                                  the stops, a setting, the button
+//                                                                                  the stops, a setting
 //                                                                                  (at the cleaners with the clean-out
 //                                                                                  open: BACK first)
 //
@@ -40,8 +40,6 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
     switch (c.t) {
       case "order":
         return { kind: "drag", from: sel.control(CONTROL.follower(c.follower)), to: sel.drop(DROP.place(c.order)) };
-      case "ink":
-        return { kind: "click", at: sel.control(CONTROL.ink) };
       case "spendOpen":
         return { kind: "click", at: sel.control(CONTROL.endTurn) };
       case "spendBack":

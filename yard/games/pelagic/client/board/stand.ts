@@ -128,11 +128,14 @@ export type LaneWay = { readonly lane: Lane; readonly way: Way; readonly wide: n
 /** How wide a strike runs, by what is left of it: a bigger one is plainly bigger. */
 export const width = (n: number, rows: number): number => Math.min(18 + n * 4.6, rows > 4 ? 40 : 58);
 
+/** Whether a strike is the hunter's: its first of the round, or one after it. */
+export const byHunter = (ref: StrikeRef): boolean => typeof ref === "string";
+
 export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m: Measure, hunter: Size): ReadonlyMap<StrikeRef, LaneWay> {
   const list = lanes
     .map((lane) => {
-      const p = lane.ref === "h" ? null : at.get(lane.foe);
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const p = byHunter(lane.ref) ? null : at.get(lane.foe);
+      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 + 44 * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -143,9 +146,9 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
       const ey = m.maren.y + (m.phone ? -14 : 8) + (row - (rows - 1) / 2) * gap;
       const E = { x: m.maren.x + 130 - ((ey - m.maren.y) / 100) ** 2 * 26, y: ey };
       const d = S.x - E.x;
-      const falls = lane.ref === "h" ? 74 : 0;
+      const falls = byHunter(lane.ref) ? 74 : 0;
       const way = swimway(S, { x: S.x - d * 0.34, y: S.y + falls }, { x: E.x + d * 0.42, y: E.y }, E);
-      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount * lane.times, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 3 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
+      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 3 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
     }),
   );
 }
@@ -161,10 +164,10 @@ export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { 
   return { x: q.x, y: q.y + rank, s, rot: Math.atan2(-q.dy, -q.dx) };
 }
 
-/** Those that eat or tend, round the heap: each on the side it was dropped, the first nearest. */
+/** Those that eat, round the heap: each on the side it was dropped, the first nearest. */
 export function atTable(fish: readonly Fish[], spots: Spots, m: Measure): ReadonlyMap<number, Pt & { readonly side: 1 | -1 }> {
   const sides: Record<"1" | "-1", Fish[]> = { "-1": [], 1: [] };
-  const list = fish.filter((f) => f.order.kind === "e" || f.order.kind === "t").sort((a, b) => (spots.get(a.id)?.at ?? 0) - (spots.get(b.id)?.at ?? 0));
+  const list = fish.filter((f) => f.order.kind === "e").sort((a, b) => (spots.get(a.id)?.at ?? 0) - (spots.get(b.id)?.at ?? 0));
   for (const f of list) {
     let side: 1 | -1 = spots.get(f.id)?.side ?? 1;
     if (sides[`${side}`].length >= (side < 0 ? 2 : 4)) side = side === 1 ? -1 : 1;

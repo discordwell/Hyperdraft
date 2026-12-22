@@ -1,7 +1,9 @@
 // Pelagic's slice of the shell's store (packages/shell/src/game.ts `Slice`; the T7 engine unit, round 1, 2026-12-20; the
 // contract is shape.tsx `Local`, `Msg`, `Model`). What a view holds before an action and never sends to the engine:
-// - `aim`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c). A
-//   step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
+// - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c), with
+//   what it names so far. A step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
+// - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last;
+// - `act`: the follower whose Act waits for what it names;
 // - `scene`: how many pictures of the scenes the run plays now the player has gone on from, none again after a step;
 // - `removal`: the shop's clean-out shows the deck, opened by a click, and left by the way back or Escape with nothing
 //   removed and nothing paid (LN539, LN2064b). A step closes it.
@@ -16,7 +18,7 @@ import type { Slice } from "../../../packages/shell/src/game.ts";
 import { keptBy } from "./engine.tsx";
 import type { Kept, Local, Model, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, pick: null, scene: 0, removal: false, kept: null };
+const NONE: Local = { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null };
 
 /** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
 export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
@@ -24,20 +26,23 @@ export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
   return why ?? was;
 }
 
-/** Escape (`Slice.cancel`): the card picked up goes, else the clean-out's list closes; null when nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim !== null || l.pick !== null ? { ...l, aim: null, pick: null } : l.removal ? { ...l, removal: false } : null);
+/** What she holds, let go. */
+const LET_GO = { hand: null, act: null, pick: null } as const;
+
+/** Escape (`Slice.cancel`): what is picked up goes, then the cards in her arms, else the clean-out's list closes; null when nothing is held. */
+export const cancel = (l: Local): Local | null => (l.hand !== null || l.act !== null || l.pick !== null ? { ...l, ...LET_GO } : l.arms.length > 0 ? { ...l, arms: [] } : l.removal ? { ...l, removal: false } : null);
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, local: i.local, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
-      case "aim":
-        return { ...local, aim: msg.card, pick: null };
+      case "hand":
+        return { ...local, ...LET_GO, hand: msg.held };
       case "drop":
-        return { ...local, aim: null, pick: null };
+        return { ...local, ...LET_GO };
       case "pick":
-        return { ...local, aim: null, pick: msg.follower };
+        return { ...local, ...LET_GO, pick: msg.follower };
       case "scene":
         return { ...local, scene: local.scene + 1 };
       case "removal":
@@ -46,6 +51,9 @@ export const slice: Slice<Shape> = {
   },
   // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
   onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])) }),
-  onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
+  onSettle: (obs, local) => {
+    const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
+    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((c) => held.includes(c)) };
+  },
   cancel,
 };

@@ -65,22 +65,6 @@ export function order(s: Scene): Actor[] {
 const shifted = (way: Way, d: number): Way => ({ len: way.len, pts: way.pts.map((q) => ({ ...q, x: q.x - q.dy * d, y: q.y + q.dx * d })) });
 
 /** A lane's current, one hit wide or a stream for each of its hits. */
-function stream(g: G, s: Scene, way: Way, hits: number, w: number, act: Act, kind: "strike", s0: number, s1: number, o: Parameters<typeof current>[8]): void {
-  const n = Math.min(3, Math.max(1, hits));
-  for (let i = 0; i < n; i++) {
-    const off = n === 1 ? 0 : (i - (n - 1) / 2) * w * 0.62;
-    const wide = n === 1 ? w : w * 0.56;
-    current(g, n === 1 ? way : shifted(way, off), s0, s1, wide * 0.5, wide, LOOKS[act][kind], s.clock + i * 0.21, o);
-  }
-}
-
-/** Her ink in a strike's way: it goes out from her and opens there. `k`: how far it is on, 0 to 1. */
-function inked(g: G, s: Scene, at: Pt, r: number, k: number, alpha: number, seed: number): void {
-  const u = late(clamp(k * 1.15));
-  const from = { x: s.m.maren.x + 60, y: s.m.maren.y + 20 };
-  inkCloud(g, lerp(from.x, at.x, u), lerp(from.y, at.y, u), r * (0.35 + 0.65 * smooth(0.55, 1, k)), s.clock, clamp(k * 3) * alpha, seed);
-}
-
 export function paintUnder(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock, mood } = s;
   const lean: Pt | null = s.hand;
@@ -109,7 +93,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   // toys, 2026-12-21: found before anything is touched).
   const zone = s.places.get("s");
   const attackers = b.fish.filter((f) => f.order.kind === "s").length;
-  const feeds = b.fish.filter((f) => f.order.kind === "e" || f.order.kind === "t").length;
+  const feeds = b.fish.filter((f) => f.order.kind === "e").length;
   if (b.hunter !== null) threads(g, m.zone, { x: m.hunter.x - 190, y: m.hunter.y + 14 }, clock, zone?.lit ?? 0);
   for (const p of s.places.values()) {
     if (p.order === "g") continue;
@@ -125,7 +109,6 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   for (const l of rows) {
     const { way, lane, wide } = l.way;
     const L = LOOKS[act][lane.hidden ? "dark" : "strike"];
-    const kind = "strike";
     const open = clamp(l.open);
     const stop = clamp(l.stop, 20, way.len);
     const blunt = l.guarded && stop < way.len - 12;
@@ -140,23 +123,9 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     // The rehearsal's swells on it now (rehearse.ts).
     const swells = s.swells(lane.ref).map((u) => u * way.len);
     const spent = s.past.struck.has(lane.foe);
-    const before = width(lane.amount * lane.times, l.way.rows);
-    if (b.ink === "stops") {
-      // Her ink fills the water before her: every strike goes into it and does not come out.
-      stillWater(g, way, stop + 60, way.len - 6, wide * 0.92, L, open);
-      stream(g, s, way, lane.times, before, act, kind, 0, stop, { blunt: true, alpha: open, surge: l.surge, swells });
-      inked(g, s, along(way, stop), 54 + before * 0.5, l.ink, open, l.way.row);
-      continue;
-    }
     stillWater(g, way, blunt ? stop + 60 : 20, way.len - 6, wide * 0.92, L, blunt ? open : clamp(1 - l.open) * (spent ? 0 : 0.8));
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
-    const thin = way.len * 0.46;
-    if (b.ink === "halves" && clamp(l.ink) > 0.03) {
-      const at = Math.min(thin, stop);
-      stream(g, s, way, lane.times, before, act, kind, 0, at, { blunt: true, alpha: open, surge: l.surge >= 0 && l.surge < at ? l.surge : -1, swells });
-      if (stop > at + 20) stream(g, s, way, lane.times, lane.lands > 0 ? width(lane.lands, l.way.rows) : 0, act, kind, at, stop, { blunt, alpha: lane.lands > 0 ? open : 0, surge: l.surge > at ? l.surge : -1, swells, quiet });
-      inked(g, s, along(way, at), 34 + before * 0.4, l.ink, open * 0.9, l.way.row);
-    } else stream(g, s, way, lane.times, wide, act, kind, 0, stop, { blunt, alpha: open, surge: l.surge, swells, quiet });
+    current(g, way, 0, stop, wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: l.surge, swells, quiet });
     if (blunt) {
       bowWave(g, way, stop + 4, wide, L, clock, open);
       // Through: what the guards do not stop runs on to her.
@@ -166,7 +135,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
     if (p.lit > 0.02) pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
-    else if (b.planning && b.ink !== "stops") {
+    else if (b.planning) {
       const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
       if (l !== undefined && !l.guarded && l.live) {
         const open = clamp(l.open);
@@ -237,10 +206,10 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   }
 
   // The two green buttons of the seabed (the owner, 2026-12-21: "when you drag your fish down you see two green buttons,
-  // e.g. one for eat and one for the food-creation ability"), under the fish that is held over them.
+  // e.g. one for eat and one for the food-creation ability"), under the fish that is held over them. The second is Act's.
   if (mood.down > 0.02 && mood.two && s.hand !== null) for (const kind of ["eat", "tend"] as const) {
     const q = seabedButton(s, kind);
-    greenButton(g, q.x, q.y, q.r, kind, s.hand.order.kind === (kind === "eat" ? "e" : "t") ? 1 : 0, clock, clamp(mood.down));
+    greenButton(g, q.x, q.y, q.r, kind, kind === "eat" && s.hand.order.kind === "e" ? 1 : 0, clock, clamp(mood.down));
   }
 
   // The shade under the heap, and under the fish in the hand.
@@ -261,7 +230,6 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
 
   // The half of each line's turn that is behind its catch.
   for (const r of s.ropes.values()) turn(g, s, r, false);
-  for (const k of b.kin) if (k.grabbed) grab(g, s, k.fig, false);
 }
 
 function turn(g: G, s: Scene, r: Rope, before: boolean): void {
@@ -274,13 +242,6 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
 }
 
 /** A kin she has Grabbed: her own arm round it. */
-function grab(g: G, s: Scene, id: FigureId, before: boolean): void {
-  const c = s.actor(id);
-  if (c === undefined || c.gone) return;
-  const q = s.collar(c);
-  noose(g, q.x, q.y, q.rx * 1.3, q.ry * 1.05, c.rot, 10, before, "hers", 1);
-}
-
 // ---- over them ----------------------------------------------------------------------------------------------------------------
 
 /** Maren's own arm across the water: out to what it is thrown at, held there, and back. */
@@ -317,7 +278,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock, mood } = s;
   for (const l of s.lanes.values()) {
     const { way, lane } = l.way;
-    if (!l.live || lane.reaches <= 0 || lane.hidden || b.ink === "stops") continue;
+    if (!l.live || lane.reaches <= 0 || lane.hidden) continue;
     const e = way.pts[way.pts.length - 1]!;
     sting(g, e.x - 2, e.y, Math.PI, 15 + Math.min(16, lane.reaches) * 2.4, WATER.onHer, clock + l.way.row, clamp(l.open) * (l.guarded ? clamp(l.past) : smooth(way.len - 60, way.len - 6, l.stop)));
   }
@@ -331,7 +292,6 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     cast(g, s, r);
     turn(g, s, r, true);
   }
-  for (const k of b.kin) if (k.grabbed) grab(g, s, k.fig, true);
   whips(g, s);
 
   for (const a of s.actors.values()) {
@@ -356,16 +316,6 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   }
 
   s.pearls.forEach((p) => pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha)));
-  // What a tender will put down falls and falls.
-  for (const f of b.fish) if (f.order.kind === "t" && !s.past.tended.has(f.id)) {
-    const c = s.actor(f.fig);
-    if (c === undefined) continue;
-    for (let i = 0; i < 2; i++) {
-      const t = s.calm ? 0.5 : (clock * 0.42 + i * 0.5) % 1;
-      const q = heapAt(i, 2, 11);
-      pearl(g, lerp(c.x + (i === 1 ? 10 : -10), m.food.x + q.x * 1.4, t), lerp(c.y + c.h * 0.1, m.food.y - 40, t ** 1.5) - 16 * Math.sin(Math.PI * t), 10.5, i, Math.sin(Math.PI * t), true);
-    }
-  }
   // A Beckon: the lane's own pull, round the fish it drags in front of her.
   for (const f of b.fish) if (f.pulled !== null && !s.calm) {
     const c = s.actor(f.fig);

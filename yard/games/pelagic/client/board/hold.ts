@@ -1,15 +1,14 @@
 // A fish in the hand and what it would do where it is (the owner, 2026-12-21: "I place my guys in the box, and the
 // defenders move to block them"; "when you drag your fish down you see two green buttons"): over the attack zone it
-// attacks, behind Maren it waits, in a strike's way it guards, over the seabed it eats, or tends on the other button. The
+// attacks, behind Maren it waits, in a strike's way it guards, over the seabed it eats. The
 // places meet: over a gap the last one stands until another is nearer, so nothing on the stage flinches as she crosses.
 
 import type { OrderChoice } from "../shape.tsx";
+import { sameOrder } from "../turn.tsx";
 import type { Fish } from "./board.ts";
 import type { Pt } from "./measure.ts";
 import { nearWay, ofZone } from "./measure.ts";
 import type { Scene } from "./scene.ts";
-
-export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null);
 
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
@@ -31,10 +30,7 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null): { re
   }
   const side = p.x < m.food.x ? -1 : 1;
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
-  const eats = may({ kind: "e" });
-  const tends = may({ kind: "t" });
-  const middle = m.food.x + (cur?.kind === "e" ? 18 : cur?.kind === "t" ? -18 : 0);
-  put({ kind: eats && tends ? (p.x < middle ? "e" : "t") : tends ? "t" : "e" }, down);
+  put({ kind: "e" }, down);
   const best = list.sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side } : null;

@@ -21,7 +21,7 @@ import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
-import { COLOURS } from "../mechanics/types.ts";
+import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -35,8 +35,8 @@ import { orderOf, sameOrder } from "./turn.tsx";
 /** Numbers the pages draw that shape.tsx's `VALUE` does not name: the deck's size, the piles, a choice's count. */
 export const FIELD = { deck: "deck", draw: "draw", discard: "discard", choiceLeft: "choice-left", leftBehind: "left-behind", restHeal: "rest-heal" } as const;
 
-/** A flag of a strike (core AttackOp `flags`, `through`, `atGlow:…`) as the glyph that marks it (shape.tsx GLYPHS). */
-const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", beckon: "beckon", gape: "gape", atGlow: "at-glow" };
+/** A flag of a strike (core AttackOp `flags`) as the glyph that marks it (shape.tsx GLYPHS). */
+const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", beckon: "beckon", gape: "gape" };
 
 /**
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
@@ -46,8 +46,8 @@ const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly cou
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
- * a strike's number and how many times, its Twice when it strikes more than once, and each of its marks (Through,
- * Beckon, Gape, At glow); an Eat and a Grow with their number, a Wait; a Call with how many come; a status by its id;
+ * a strike's number and how many times, and each of its marks (Through,
+ * Beckon, Gape); an Eat and a Grow with their number, a Wait; a Call with how many come; a status by its id;
  * anything else the hidden mark. Read off the observation's parts, never off the fight's chips.
  */
 export function heldChips(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number }[] {
@@ -57,7 +57,7 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
         const g = FLAG_GLYPH[f.split(":")[0]!];
         return g === undefined ? [] : [{ glyph: g, n: null, times: 1 }];
       });
-      return [{ glyph: "strike", n: p.perHit, times: p.hits }, ...(p.hits > 1 ? [{ glyph: "twice", n: null, times: 1 }] : []), ...marks];
+      return [{ glyph: "strike", n: p.perHit, times: p.hits }, ...marks];
     }
     case "mech": {
       const m = MECH_GLYPH[p.ev];
@@ -84,7 +84,7 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
  * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
  * each to the turn the engine plays.
  */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
@@ -122,7 +122,7 @@ export const facts: FactsTable<Shape> = {
     const mech = mechOf(o);
     if (mech !== null) {
       const f = mech.fall;
-      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.inkPrice]: mech.ink.next.health });
+      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit });
       // Each colour's mana in the pool, and how many laid sources give it.
       for (const c of COLOURS) Object.assign(t, { [VALUE.mana(c)]: f.mana[c], [VALUE.sources(c)]: f.sources.filter((s) => s.colours.includes(c)).length });
       for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.plate.power, [VALUE.toughness(x.id)]: x.plate.toughness });
@@ -232,13 +232,13 @@ export function withHand(s: GameState, n: number): GameState {
   return out;
 }
 
-/** A fight's state with statuses set, as a frame of what the pack seldom deals at once: Inked and Away on Maren, the foes' own. */
+/** A fight's state with statuses set, as a frame of what the pack seldom deals at once: Stung on both sides, the foes' own. */
 function withStatuses(s: GameState): GameState {
   const out = structuredClone(s);
   if (out.screen.screen !== "encounter") return out;
   const enc = out.screen.enc;
-  enc.player.statuses = { ...enc.player.statuses, inked: 1, away: 1 } as typeof enc.player.statuses;
-  enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, grown: 2 + k, dazzled: k === 0 ? 1 : 0, grabbed: k === 1 ? 1 : 0 } as typeof e.statuses));
+  enc.player.statuses = { ...enc.player.statuses, stung: 2 } as typeof enc.player.statuses;
+  enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, grown: 2 + k, dazzled: k === 0 ? 1 : 0, stung: k === 1 ? 2 : 0 } as typeof e.statuses));
   return out;
 }
 
@@ -287,6 +287,9 @@ function policyKey(s: PgState, met: ReadonlySet<string>): ActionKey | null {
       const t = o.turn;
       if (t === null) return legal[0]?.key ?? null;
       if (t.spend?.open === true) return t.end.key;
+      // Her stones' colours come before anything else (the engine lists nothing beside them).
+      const stones = legal.find((l) => l.key.startsWith(`mech:${FALL}:stones:`))?.key;
+      if (stones !== undefined) return stones;
       const plays = legal.filter((l) => packOf(l)?.t === "play");
       const play = plays.find((l) => (packOf(l) as { readonly target: unknown }).target === null) ?? plays[0];
       return play?.key ?? proposedKey(o) ?? t.end.key;
@@ -298,7 +301,7 @@ function policyKey(s: PgState, met: ReadonlySet<string>): ActionKey | null {
       const rest = met.has("study") ? (off("rest") ?? off("study")) : (off("study") ?? off("rest"));
       if (rest !== undefined) return rest;
       const way = legal.find((l) => /^mech:[^:]+:(way|out):/.test(l.key));
-      return way?.key ?? legal.find((l) => packOf(l) !== null && packOf(l)!.t !== "setting" && !/^mech:[^:]+:button$/.test(l.key))?.key ?? null;
+      return way?.key ?? legal.find((l) => packOf(l) !== null && packOf(l)!.t !== "setting")?.key ?? null;
     }
     case "reward":
       return first("takeCard") ?? first("takeRelic") ?? first("skipCard") ?? first("leaveRelic") ?? legal[0]?.key ?? null;
@@ -500,11 +503,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           push("fight-orders", busy);
           push("fight-pick", at, [`pick:${(mechOf(o)?.fall.followers ?? [])[0]!.id}`]);
         }
-        if (t.ink.key !== null && !t.ink.on) push("fight-ink", go(at, t.ink.key));
-        // A card with more than one foe to go to, picked up (`aim:<uid>`): its foes ringed for a press.
+        // A card with more than one foe to go to, picked up (`hand:<uid>`): its foes ringed for a press.
         const aimed = legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && a.target !== null ? [a.card as number] : []; });
         const many = aimed.find((c) => aimed.filter((x) => x === c).length > 1);
-        if (many !== undefined) push("fight-aim", at, [`aim:${many}`]);
+        if (many !== undefined) push("fight-aim", at, [`hand:${many}`]);
         // The turn's end with a follower set to strike, held where the blows land at each motion level.
         if (!has("fight-strike-light") && t.draft.orders.some((x) => x.kind === "s") && t.end.key.startsWith("endTurn:"))
           for (const level of LEVELS) push(`fight-strike-${level}`, at, [`${MOMENT_TAG}:${t.end.key}`, `${MOTION_TAG}:${level}`]);
@@ -616,18 +618,18 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   return out;
 }
 
-/** A tag's value (`aim:12` gives "12"), or undefined. */
+/** A tag's value (`hand:12` gives "12"), or undefined. */
 const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
 export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `aim:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
+  // `hand:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
-    const aim = tagValue(tags, "aim");
-    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
+    const card = tagValue(tags, "hand");
+    if (card !== undefined) send({ kind: "local", msg: { t: "hand", held: { card: Number(card), way: { way: "whole" }, foe: null, things: [] } } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
     for (let k = Number(tagValue(tags, "scene") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });

@@ -24,13 +24,13 @@ import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "../after.tsx";
 import { bodyLine, kinLine } from "../body.tsx";
-import type { GlyphName, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
+import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
 import { TERM, besideLanes, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import { BLOCK_WHY } from "../../mechanics/fall/observe.ts";
+import { sameOrder } from "../turn.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
-import { sameOrder } from "./hold.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter } from "./measure.ts";
@@ -38,7 +38,7 @@ import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { fishSize, guardSpot, hunterSize, kinSize, restOf } from "./stand.ts";
+import { byHunter, fishSize, guardSpot, hunterSize, kinSize, restOf } from "./stand.ts";
 
 const order = (word: string, term: string) => ({ word, term, line: () => termShort(term) });
 /** Each thing a fish may be put to do: the place's word, and its term's own sentence (LN2087). */
@@ -46,17 +46,12 @@ export const ORDER: Readonly<Record<OrderChoice["kind"], ReturnType<typeof order
   s: order("Attack", TERM.strike),
   g: order("Guard", TERM.guard),
   e: order("Eat", TERM.eat),
-  t: order("Tend", TERM.tendOrder),
+  r: order("Rise", TERM.rise),
   w: order("Wait", TERM.wait),
 };
 
-/** The fish held now, as the live store says it: whose, and the order it would take. */
-export function useHeld(): { readonly follower: number; readonly order: OrderChoice } | null {
-  const said = useSyncExternalStore(live.subscribe, live.held, () => "");
-  if (said === "") return null;
-  const [id, kind, guards] = said.split("|") as [string, OrderChoice["kind"], string];
-  return { follower: Number(id), order: kind === "g" ? { kind, guards: guards === "h" ? "h" : Number(guards) } : { kind } };
-}
+/** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
+export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
 export const useMath = (): boolean => useSyncExternalStore(live.subscribe, live.mathOn, live.mathOn);
 
 type Props = {
@@ -144,7 +139,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly k: number
 }
 
 /** A player's statuses, on its life: each its mark and its count, read in the life's own words. */
-function Held(props: { readonly fig: string; readonly statuses: Partial<Statuses>; readonly size: number }) {
+function HeldMarks(props: { readonly fig: string; readonly statuses: Partial<Statuses>; readonly size: number }) {
   return (
     <>
       {statusChips(props.statuses as Statuses).map((c) => (
@@ -158,7 +153,7 @@ function Held(props: { readonly fig: string; readonly statuses: Partial<Statuses
 }
 
 /** Small marks beside a creature's numbers: what holds it now. */
-const marksOf = (k: Kin): readonly GlyphName[] => [...(k.dazzled ? (["dazzled"] as const) : []), ...(k.grabbed ? (["grabbed"] as const) : [])];
+const marksOf = (k: Kin): readonly GlyphName[] => [...(k.dazzled ? (["dazzled"] as const) : [])];
 
 // ---- the hand on a fish ----------------------------------------------------------------------------------------------------
 
@@ -281,7 +276,7 @@ export function Water(props: Props) {
     live.carry(p);
     // The seabed and a lane are small and soon full: a press there puts the fish there, whoever stands in it already.
     const small = live.scene?.hand?.order.kind ?? "w";
-    const crowdedPlace = small === "e" || small === "t" || small === "g";
+    const crowdedPlace = small === "e" || small === "g";
     const other = crowdedPlace ? undefined : latest.current.board.fish.find((f) => {
       const a = live.scene?.actor(f.fig);
       const pad = e.pointerType === "mouse" ? 4 : 14;
@@ -385,7 +380,7 @@ export function Water(props: Props) {
 
 const scaled = (r: Rect, k: number): Rect => ({ x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k });
 
-/** Every place a fish can be put now, in units: the attack zone, behind Maren, the seabed's two halves (or all of it for the one way there), a spot in each lane. */
+/** Every place a fish can be put now, in units: the attack zone, behind Maren, the seabed, a spot in each lane. */
 function placesOf(b: Board, m: Measure, ways: readonly LaneWay[], rest: Rest): { readonly drop: string; readonly order: OrderChoice; readonly rect: Rect }[] {
   const box = (cx: number, cy: number, w: number, h: number): Rect => ({ x: cx - w / 2, y: cy - h / 2, w, h });
   const out: { drop: string; order: OrderChoice; rect: Rect }[] = [];
@@ -393,9 +388,8 @@ function placesOf(b: Board, m: Measure, ways: readonly LaneWay[], rest: Rest): {
   add({ kind: "s" }, { x: m.zone.l, y: m.zone.t, w: m.zone.r - m.zone.l, h: m.zone.b - m.zone.t });
   add({ kind: "w" }, box(m.wait.x - 10, m.wait.y, m.wait.rx * 1.5, m.wait.ry * 1.7));
   add({ kind: "e" }, box(m.food.x - 116, m.food.y - 14, 200, 92));
-  add({ kind: "t" }, box(m.food.x + 116, m.food.y - 14, 200, 92));
   for (const w of ways) if (!w.lane.hidden) {
-    const n = b.fish.filter((f) => (f.pulled ?? (f.order.kind === "g" ? f.order.guards : null)) === w.lane.ref && rest.figures.has(f.fig)).length;
+    const n = b.fish.filter((f) => (f.pulled ?? f.order.guards ?? null) === w.lane.ref && rest.figures.has(f.fig)).length;
     const q = guardSpot(w, n, n + 1, m);
     add({ kind: "g", guards: w.lane.ref }, box(q.x, q.y, 130, w.rows > 4 ? 40 : 64));
   }
@@ -444,7 +438,7 @@ const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, paddi
 function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
   const { f, k } = props;
   const tap = props.phone ? PHONE.tap : 34;
-  const line = [bodyLine(f.view), f.fresh ? "It joined this turn, so it may only guard or wait." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const tip = besides(useTip({ title: f.name, line }, { page: followerPage(f.view.kind) }), {
     onPointerDown: props.onDown,
     onPointerEnter: (e) => e.pointerType === "mouse" && live.hover(f.id),
@@ -506,7 +500,7 @@ function KinAnchor(props: AnchorProps & { readonly kin: Kin; readonly name: (id:
   const said = (id: string): string => ` ${statusLine(id)}`;
   const next = x.does === "hidden" ? " Its next move is hidden." : x.foe.intent === null ? "" : ` Next: ${x.foe.intent.text}.`;
   const line = withLine(
-    `A kin, ${bodyLine(x.view)} ${x.view.stings ? `It stings: ${termShort(TERM.stings).toLowerCase()} ` : ""}${kinLine({ ...x.view, blocks: x.holds === null ? null : { striker: x.holds.fish, why: x.holds.why } }, props.name)}${x.dazzled ? said("dazzled") : ""}${x.grabbed ? said("grabbed") : ""}${next}`,
+    `A kin, ${bodyLine(x.view)} ${x.view.threads > 0 ? `Threads: ${termShort(TERM.threads)} ` : ""}${kinLine({ ...x.view, blocks: x.holds === null ? null : { striker: x.holds.fish, why: x.holds.why } }, props.name)}${x.dazzled ? said("dazzled") : ""}${next}`,
     after === null ? null : [reachLine(after, x.uid, (id) => props.name(id)), foeLine(after, x.uid, false)].filter((q) => q !== null).join(" ") || null,
   );
   const size = kinSize(x);
@@ -520,42 +514,38 @@ function HunterAnchor(props: AnchorProps) {
   const after = b.outcome?.after ?? null;
   const next = h.does === "hidden" ? " Its next move is hidden." : h.foe.intent === null ? "" : ` Next: ${h.foe.intent.text}.`;
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
-  const line = withLine(`${termShort(TERM.hunter)} Health ${h.hp} of ${h.max}.${next}`, after === null ? null : [reachLine(after, h.uid, (id) => names.get(id) ?? "A follower"), foeLine(after, h.uid, true)].filter((q) => q !== null).join(" ") || null);
+  const line = withLine(`${termShort(TERM.hunter)} Health ${h.hp} of ${h.max}.${next}`, after === null ? null : [...b.lanes.filter((l) => l.foe === h.uid).map((l) => reachLine(after, l.ref, (id) => names.get(id) ?? "A follower")), foeLine(after, h.uid, true)].filter((q) => q !== null).join(" ") || null);
   const size = hunterSize(b);
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={line} w={size.w * 0.9 * u.k} h={size.h * 0.9 * u.k} pin={props.pin} k={u.k} aimed={props.aimed.has(h.uid)} aim={aimOn(props, h.uid)} />;
 }
 
-const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", atGlow: "at-glow" };
+const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape" };
 
 /**
  * A lane's numbers: at the foe that throws it, what the strike is (always for the hunter's; for a kin only where it is not
- * the power on its plate), with its words as marks; at Maren's end what of it lands on her, with MATH on. Under her ink
- * the strike says what it was and what is left of it.
+ * the power on its plate), with its words as marks; at Maren's end what of it lands on her, with MATH on.
  */
 function LaneNumbers(props: { readonly way: LaneWay; readonly k: number; readonly size: number; readonly small: number; readonly math: boolean; readonly board: Board; readonly name: (id: number) => string }) {
   const { way: w, k, board: b } = props;
   const { lane } = w;
   const after = b.outcome?.after ?? null;
   const kin = b.kin.find((x) => x.uid === lane.foe);
-  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : withLine(termShort(TERM.strikeIntent), after === null ? null : reachLine(after, lane.foe, props.name));
+  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : withLine(termShort(TERM.strikeIntent), after === null ? null : reachLine(after, lane.ref, props.name));
   const tip = useTip({ title: lane.hidden ? "A dark strike" : "Strike", line }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
-  const from = along(w.way, lane.ref === "h" ? 46 : 34);
+  const from = along(w.way, byHunter(lane.ref) ? 46 : 34);
   const end = along(w.way, w.way.len - 46);
-  const total = lane.amount * lane.times;
   const flags = lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
-  const cut = b.ink !== null && !lane.hidden && lane.lands !== total;
-  const says = lane.ref === "h" || lane.hidden || lane.times > 1 || flags.length > 0 || cut || (kin !== undefined && kin.view.now.power !== lane.amount);
+  const says = byHunter(lane.ref) || lane.hidden || flags.length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };
-  const big = lane.ref === "h" ? props.size * 1.16 : props.small;
+  const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
-      {says && (lane.comes || lane.hidden || cut) && (
+      {says && (lane.comes || lane.hidden) && (
         <span {...tip} style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
             {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (
               <>
-                <span data-strike-of={String(lane.ref)} style={cut ? { textDecoration: "line-through", opacity: 0.75 } : {}}>{lane.times > 1 ? `${lane.times}×${lane.amount}` : lane.amount}</span>
-                {cut && <span style={{ marginLeft: 3 }}>{lane.lands}</span>}
+                <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
                 {flags.map((g) => <Glyph key={g} name={g} size={Math.round(big * 0.86)} />)}
               </>
             )}
@@ -564,7 +554,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly k: number; readonl
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && (
         <span style={{ ...stop, pointerEvents: "none", transform: placed(end, k) }}>
-          <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.foe)}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
+          <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
         </span>
       )}
     </div>
@@ -612,7 +602,7 @@ function FishMath(props: { readonly f: Fish; readonly at: (key: string) => Pin |
 export function partsOf(f: Pick<Fish, "parts" | "view">): readonly { readonly n: number; readonly word: string }[] {
   const power = f.parts.find((x) => x.by === "power")?.n ?? 0;
   const now = f.view.plate.power;
-  const WORD = { shoal: "Shoal", shark: "Lantern Shark", keepsake: "keepsake" } as const;
+  const WORD = { shoal: "Shoal", first: "first" } as const;
   return [
     { n: Math.min(now, power), word: "" },
     ...(power > now ? [{ n: power - now, word: "eaten" }] : []),
@@ -645,12 +635,12 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
 function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u: Measure }) {
   const { board: b, u } = props;
   const a = b.outcome?.after ?? null;
-  const { hp, max, after, bill } = b.maren;
+  const { hp, max, after } = b.maren;
   const statuses = props.m.view?.encounter?.statuses ?? {};
   const said = statusChips(statuses as Statuses).map((c) => ` ${c.tip}`).join("");
-  const tip = useTip({ title: "Maren", line: withLine(`Health ${hp} of ${max}. The hunt's strikes that pass your guards reach you.${said}`, a === null ? null : heroLine(a, hp, bill)) });
+  const tip = useTip({ title: "Maren", line: withLine(`Health ${hp} of ${max}. The hunt's strikes that pass your guards reach you.${said}`, a === null ? null : heroLine(a)) });
   const size = letter(u, 27, 15);
-  return <Life fig={FIG.hero} at={u.marenBar} k={u.k} now={hp} after={after} most={max} hers doubt={b.doubt} size={size} tip={tip as unknown as Record<string, unknown>}><Held fig={FIG.hero} statuses={statuses} size={Math.round(size * 0.7)} /></Life>;
+  return <Life fig={FIG.hero} at={u.marenBar} k={u.k} now={hp} after={after} most={max} hers doubt={b.doubt} size={size} tip={tip as unknown as Record<string, unknown>}><HeldMarks fig={FIG.hero} statuses={statuses} size={Math.round(size * 0.7)} /></Life>;
 }
 
 function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
@@ -663,7 +653,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const kx = u.hunterBar.x * u.k;
   return (
     <>
-      <Life fig={h.fig} at={u.hunterBar} k={u.k} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} size={size} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={h.foe.statuses} size={Math.round(size * 0.7)} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} k={u.k} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} size={size} tip={tip as unknown as Record<string, unknown>}><HeldMarks fig={h.fig} statuses={h.foe.statuses} size={Math.round(size * 0.7)} /></Life>
       {chips.length > 0 && (
         <div role="group" data-intent-of={h.fig} aria-label="Intent" style={{ position: "absolute", left: kx, top: u.hunterBar.y * u.k + size * 0.95, transform: "translateX(-50%)", display: "flex", gap: 6, pointerEvents: "auto", zIndex: 3 }}>
           {chips.map((c, i) => <IntentChipView key={i} chip={c} u={u.phone ? 0.72 : 0.86} />)}

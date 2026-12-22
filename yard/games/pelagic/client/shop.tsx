@@ -8,7 +8,7 @@
 // The frames runner holds every legal action's control on the page drawn at rest: a removal's is reached through the
 // clean-out, and with the deck open everything else through BACK (gestures.tsx, the shell's `via`; LN2089).
 
-import type { CardView, FenceView } from "../../../packages/core/src/index.ts";
+import type { FenceView } from "../../../packages/core/src/index.ts";
 import { onMap } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -21,7 +21,6 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/terms.ts";
-import { heldAsAnswered } from "../mechanics/fall/button.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, othersOf, stopLayout } from "./stops.tsx";
@@ -64,19 +63,14 @@ export const CLEAN_OUT = {
 } as const satisfies Readonly<Record<string, Parameters<Send<Shape>>[0]>>;
 
 /**
- * Whether taking card `uid` out of `deck` leaves nothing to do here, so the visit ends with it (core run/fence.ts
- * `leaveIfOneWay`: on a map, nothing left that can be paid for and no module's act listed). The clean-out says so before
- * it is pressed (ask beast T5-shop-remove-ends: the visit ended with no word, the player meaning to buy after).
- * Pelagic's one act at the cleaners is the fall's button, listed while the deck's basics differ from its answer
- * (mechanics/fall/gang.ts `buttonOffer`, `atFence`): the card taken out changes the answer, so whether a removal ends
- * the visit is each card's own. Regression (T7 stops unit, 2026-12-20): the template's rule left the button out, and said
- * "Ends your visit" where the visit went on with the button still listed.
+ * Whether taking a card out leaves nothing to do here, so the visit ends with it (core run/fence.ts `leaveIfOneWay`: on a
+ * map, nothing left that can be paid for). The clean-out says so before it is pressed (ask beast T5-shop-remove-ends: the
+ * visit ended with no word, the player meaning to buy after).
  */
-export function removalEnds(f: FenceView, gold: number, deck: readonly CardView[], uid: number): boolean {
+export function removalEnds(f: FenceView, gold: number): boolean {
   if (f.removalUsed || !(onMap(game) || game.content.oneWay === "on")) return false;
   const left = gold - f.removalPrice;
-  if (f.cards.some((c) => !c.sold && c.price <= left) || f.relics.some((r) => !r.sold && r.price <= left)) return false;
-  return heldAsAnswered(game, deck.filter((c) => c.uid !== uid));
+  return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
 
 /**
@@ -102,15 +96,13 @@ export function Shop(props: Props) {
   const f = o.screen;
   const removes = m.legal.flatMap((l) => (l.action.t === "pack" && l.action.action.t === "removeCard" ? [{ key: l.key, uid: l.action.action.card as number }] : []));
   const open = m.local.removal && removes.length > 0;
-  // Whether each removal ends the visit, and whether every one does (what the clean-out says before it is pressed).
-  const ends = new Set(removes.filter((r) => removalEnds(f, o.run.gold, o.run.deck, r.uid)).map((r) => r.uid));
-  const page: Page = { ...props, f, removes, ends, endsAll: removes.length > 0 && ends.size === removes.length };
+  const page: Page = { ...props, f, removes, ends: removes.length > 0 && removalEnds(f, o.run.gold) };
   return open ? <CleanOut {...page} /> : <Stock {...page} />;
 }
 
 /** A removal listed now: its key, and the uid of the card it takes out. */
 type Removal = { readonly key: ActionKey; readonly uid: number };
-type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[]; readonly ends: ReadonlySet<number>; readonly endsAll: boolean };
+type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[]; readonly ends: boolean };
 
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
@@ -143,7 +135,7 @@ function Stock(props: Page) {
           ))}
         </div>
       )}
-      <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.endsAll} send={props.send} box={props.box} />
+      <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.ends} send={props.send} box={props.box} />
     </StopPage>
   );
 }
@@ -216,7 +208,7 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
   const f = props.f;
   const can = props.removes.length > 0;
   const ends = can && props.ends;
-  const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends), { page: THING.term(TERM.cleanOut) });
+  const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends), { page: THING.term(TERM.cleaners) });
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
   if (f.removalUsed) return null;
   return (
@@ -233,8 +225,7 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
 
 /**
  * The clean-out, open: the cards of the deck it can take out, each the button that does, under its price; and BACK,
- * which shuts the list with nothing removed and nothing paid (LN2064b). Where some removals end the visit and some do
- * not, each that does says so under its card.
+ * which shuts the list with nothing removed and nothing paid (LN2064b).
  */
 function CleanOut(props: Page) {
   const m = props.model;
@@ -244,8 +235,7 @@ function CleanOut(props: Page) {
   const byUid = new Map(props.removes.map((r) => [r.uid, r.key] as const));
   const cards = o.run.deck.flatMap((c) => {
     const key = byUid.get(c.uid);
-    const under = !props.endsAll && props.ends.has(c.uid) ? <span data-removal-ends="true">{SHOP_WORDS.ends}</span> : undefined;
-    return key === undefined ? [] : [{ face: c, uid: c.uid, key, tip: SHOP_WORDS.removeCard(c.name, f.removalPrice), ...(under === undefined ? {} : { under }) }];
+    return key === undefined ? [] : [{ face: c, uid: c.uid, key, tip: SHOP_WORDS.removeCard(c.name, f.removalPrice) }];
   });
   const backTip = useTip(SHOP_WORDS.backTip);
   const foot = (
@@ -254,7 +244,7 @@ function CleanOut(props: Page) {
     </UiButton>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.endsAll} kept={f.kept ?? []} box={props.box} />}>
+    <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.ends} kept={f.kept ?? []} box={props.box} />}>
       <Offered zone="remove" size={l.card} gap={l.gap} cards={cards} />
     </StopPage>
   );
@@ -263,7 +253,7 @@ function CleanOut(props: Page) {
 /** The open clean-out's title: what to do, its price, whether it ends the visit, and the cards it never takes. */
 function CleanOutTitle(props: { readonly n: number; readonly on: readonly ActionKey[]; readonly ends: boolean; readonly kept: readonly string[]; readonly box: DesignBox }) {
   return (
-    <Title word={SHOP_WORDS.cleanOutTitle} thing={THING.term(TERM.cleanOut)} box={props.box}>
+    <Title word={SHOP_WORDS.cleanOutTitle} thing={THING.term(TERM.cleaners)} box={props.box}>
       <span className="row" style={{ gap: 10, alignItems: "center", justifyContent: "center" }}>
         <span>{SHOP_WORDS.pick}</span>
         <Price n={props.n} on={props.on} />

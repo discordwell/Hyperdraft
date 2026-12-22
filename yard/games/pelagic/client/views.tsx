@@ -1,7 +1,7 @@
 // Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
 // ending either way, the map's drawer, and a scene or the ending's pictures drawn over a page. The fight is fight.tsx's;
 // the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, shop.tsx); the Gang page,
-// its strip and its drawer are gang.tsx's; the bar is bar.tsx's.
+// its drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
 // picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop's kind ahead
@@ -27,7 +27,7 @@ import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, 
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { GANG_DRAWER, GangDrawer, GangStrip, stripHeight, stripOn } from "./gang.tsx";
+import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
@@ -109,19 +109,18 @@ const keyUnder = (w: number): number => (w >= 640 ? 40 : 72);
 const SCROLL_BAR = 16;
 
 /**
- * The run page's parts, in the body: the map; the key to its marks beside it on a desk (on a phone it stands at the
- * map's foot, inside the box that scrolls); and the Gang strip's band under both, `strip` high (none when null).
+ * The run page's parts, in the body: the map, and the key to its marks beside it on a desk (on a phone it stands at the
+ * map's foot, inside the box that scrolls).
  */
-export function runLayout(box: DesignBox, body: Rect, strip: number | null): { readonly map: Rect; readonly key: Rect | null; readonly gang: Rect | null } {
+export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; readonly key: Rect | null } {
   const phone = box.form === "phone";
   const pad = phone ? PHONE.edge : 16;
   const gap = phone ? PHONE.gap : 12;
   const keyW = 168;
-  const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad - (strip === null ? 0 : strip + gap) };
+  const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad };
   return {
     map: { ...top, w: phone ? top.w : top.w - keyW - gap },
     key: phone ? null : { x: top.x + top.w - keyW, y: top.y, w: keyW, h: top.h },
-    gang: strip === null ? null : { x: top.x, y: top.y + top.h + gap, w: top.w, h: strip },
   };
 }
 
@@ -158,18 +157,13 @@ function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<s
   );
 }
 
-/**
- * The run page: the bar; the slope's map with the stops open now; the key to its marks; and, between fights, the Gang
- * strip, where basic sources are added and taken out and the button is pressed (LN2005, LN2006, LN2030), unless the
- * Gang page is open over it and draws the strip itself (gang.tsx `stripOn`).
- */
+/** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
   const layer = layerOf(props.model);
   const body = bodyOf(props.dress, props.box, o);
-  const gang = stripOn(props.model);
-  const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h }, gang === null ? null : stripHeight(props.box));
+  const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h });
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
@@ -178,11 +172,6 @@ function Run(props: Dressed) {
         {layer.map !== undefined && l.key !== null && (
           <div style={{ ...at(l.key), display: "flex", alignItems: "center", justifyContent: "center" }}>
             <MapKey map={layer.map} />
-          </div>
-        )}
-        {gang !== null && l.gang !== null && (
-          <div data-region="gang-strip" style={{ ...at(l.gang), display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <GangStrip gang={gang} send={props.send} box={props.box} />
           </div>
         )}
       </div>

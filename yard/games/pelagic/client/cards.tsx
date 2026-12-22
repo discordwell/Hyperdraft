@@ -1,7 +1,7 @@
 // A card's face as Pelagic's client draws it (the T7 fight unit, round 1, 2026-12-20; asks T4-card-head, T7-face-head;
 // LN2052, LN2064a). Core's face carries no cost (Pelagic has no energy: `CardFaceView.cost` is null) and a head in words
 // ("1 mana + 1 Drift, 2/3 follower"). The head the skin draws (its cost as the colours' marks, LN2052) is read here from
-// the pack's own card data at the face's tier (the fall's `costOf`, `faceAt`), never parsed from the words, and rides on
+// the pack's own card data at the face's tier (the fall's `faceAt`), never parsed from the words, and rides on
 // the shell's face as `PgFace` until the shell's face has a field for it (ask T7-face-head).
 
 import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/index.ts";
@@ -9,8 +9,6 @@ import { cardLabel, mechCardHead, mechCardText, tierMark } from "../../../packag
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardOf, faceAt } from "../mechanics/fall/data.ts";
-import { costOf } from "../mechanics/fall/mana.ts";
-import { fallTuning } from "../mechanics/fall/tuning.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -18,8 +16,8 @@ import { ART } from "./shape.tsx";
 const ORDER: readonly Colour[] = ["glow", "drift", "heat"];
 
 /**
- * A card's head at a tier, from the pack's data: its kind, a follower's body, and its cost under the tuning (F8's
- * scalers), a source's none. `words` is the module's own head (core `mechCardHead`), its tooltip. Null for a card the
+ * A card's head at a tier, from the pack's data: its kind, a follower's body, and its cost, a source's
+ * none. `words` is the module's own head (core `mechCardHead`), its tooltip. Null for a card the
  * fall does not play (a junk card).
  */
 export function headOf(card: string, tier: number): CardHead | null {
@@ -27,8 +25,9 @@ export function headOf(card: string, tier: number): CardHead | null {
   const fc = cardOf(game, card as CardId);
   if (def === undefined || fc === null) return null;
   const words = mechCardHead(game, def, tier) ?? def.name;
-  const body = fc.kind === "follower" ? (faceAt(game, fc, tier).body ?? null) : null;
-  return { words, cost: fc.kind === "source" ? null : costOf(fc, tier, fallTuning(game)), kind: fc.kind, body: body === null ? null : { power: body.power, toughness: body.toughness } };
+  const face = faceAt(fc, tier);
+  const body = fc.kind === "follower" ? (face.body ?? null) : null;
+  return { words, cost: fc.kind === "source" ? null : face.cost, kind: fc.kind, body: body === null ? null : { power: body.power, toughness: body.toughness } };
 }
 
 /** The colours of a cost, one entry a pip, in the game's order: what the skin draws one mark each for (LN2088). */
@@ -40,7 +39,7 @@ export function pipsOf(cost: ManaCost): readonly Colour[] {
 export function coloursOf(card: string): readonly Colour[] {
   const fc = cardOf(game, card as CardId);
   if (fc === null) return [];
-  if (fc.kind === "source") return ORDER.filter((c) => fc.source?.colours.includes(c) === true);
+  if (fc.kind === "source") return ORDER.filter((c) => fc.colours.includes(c));
   const pips = fc.faces[0].cost.pips;
   return ORDER.filter((c) => (pips[c] ?? 0) > 0);
 }

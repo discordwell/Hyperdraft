@@ -275,6 +275,11 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
 
+/** The flag that keeps how hard the strike that comes now is, before any guard. */
+const COMES = "turn.comes";
+/** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
+const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
+
 /** A strike of `n` meets one guard. Returns what goes on past it. */
 function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, o: { readonly through: number | null; readonly gape: boolean; readonly threads: number }): number {
   const kin = isKin(es, e);
@@ -286,7 +291,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const back = powerOf(es, s, g);
   const takes = Math.max(0, n - shell);
   oneThing(es, s, () => {
-    tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause });
+    tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause, strike: strikeOf(es, s, e.uid) });
     g.damage += takes;
     hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
@@ -337,10 +342,11 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     }
   }
   n = Math.max(0, n - weakBy(s, e.uid));
+  s.flags[COMES] = n;
   const misses = s.flags["turn.miss"] ?? 0;
   if (misses > 0) {
     s.flags["turn.miss"] = misses - 1;
-    tell(es, s, FALL_EV.missed, 0, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
+    tell(es, s, FALL_EV.missed, 0, { who: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
     return { pass: 0, block: true, amount: 0 };
   }
   const amount = n;
@@ -365,5 +371,5 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
-  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy) });
+  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
 }

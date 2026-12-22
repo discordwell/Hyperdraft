@@ -1,6 +1,6 @@
 // The fight's page (packages/shell/src/game.ts `Views.fight`), over the water the game's own stage draws (board/stage.tsx):
 // the run bar; the water's numbers and everything in it that can be taken hold of (board/water.tsx); the hand with its
-// limit and its piles; the sources and the mana; the ink, UNDO, MATH and END TURN, and beside END TURN what this turn
+// limit and its piles; the sources and the mana; UNDO, MATH and END TURN, and beside END TURN what this turn
 // comes to when it wins or kills. Words at rest are few (BRIEF 5.4), their meaning in tooltips.
 //
 // A card is dragged onto the water, or onto its foe; one with a foe is also picked up by a press and then its foe pressed,
@@ -20,14 +20,14 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { COLOUR_WORD } from "../mechanics/types.ts";
+import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
+import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
 import type { Board } from "./board/board.ts";
@@ -39,7 +39,7 @@ import { Water, useHeld, useMath } from "./board/water.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { UndoControl } from "./undo.tsx";
-import type { Colour, FallView, FightLayout, GlyphName, InkView, Msg, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FightLayout, GlyphName, Msg, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { costRoom } from "./skin.tsx";
@@ -50,13 +50,32 @@ type Play = { readonly key: ActionKey; readonly target: number | null };
 
 // ---- the plays of the hand ---------------------------------------------------------------------------------------------
 
-/** The plays of a hand card now: each legal play's key and its foe (null: none). */
+/**
+ * The plays of a hand card now: at each foe (null: none), the one way of playing it there. A card with several ways at one
+ * foe has none until the hand asks which (play.ts): the page never picks for her. One exception, since a guest paid young
+ * is the lesser of two: where all the ways but one are young, the other is the play.
+ */
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): Play[] {
-  return legal.flatMap((l) => {
+  const at = new Map<number | null, { readonly key: ActionKey; readonly young: boolean }[]>();
+  for (const l of legal) {
     const a = packOf(l);
-    return a?.t === "play" && (a.card as number) === uid ? [{ key: l.key, target: a.target === null ? null : (a.target as number) }] : [];
+    if (a?.t !== "play" || (a.card as number) !== uid) continue;
+    const target = a.target === null ? null : (a.target as number);
+    const how = parseHow(a.how ?? "");
+    at.set(target, [...(at.get(target) ?? []), { key: l.key, young: !isRefused(how) && how.way.way === "young" }]);
+  }
+  return [...at].flatMap(([target, ways]) => {
+    const whole = ways.filter((w) => !w.young);
+    const one = whole.length > 0 ? whole : ways;
+    return one.length === 1 ? [{ key: one[0]!.key, target }] : [];
   });
 }
+
+/** Whether a card can be played now, and in more ways than this page can ask about yet. */
+const manyWays = (legal: readonly Legal<Shape>[], uid: number): boolean => legal.some((l) => { const a = packOf(l); return a?.t === "play" && (a.card as number) === uid; }) && playsOf(legal, uid).length === 0;
+
+/** A card picked up whole, on no foe, with nothing named. */
+const pickedUp = (card: number): Msg => ({ t: "hand", held: { card, way: { way: "whole" }, foe: null, things: [] } });
 
 /** Whether a card's plays are each at a foe: a press picks it up, and its foe is pressed next. */
 export const aims = (plays: readonly { readonly target: number | null }[]): boolean => plays.length > 0 && plays.every((x) => x.target !== null);
@@ -75,7 +94,7 @@ export function freePlay(plays: readonly Play[]): ActionKey | null {
  */
 export function pressCard(plays: readonly Play[], aim: number | null, uid: number): Msg | null {
   if (plays.length === 0) return null;
-  return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
+  return aim === uid ? { t: "drop" } : pickedUp(uid);
 }
 
 /** A card with a foe, when one foe is all it can go to: its one play, which Enter makes at once and a drop on the stage makes. */
@@ -102,7 +121,7 @@ export function playAt(plays: readonly Play[], target: string | null): ActionKey
 export function dropCard(plays: readonly Play[], card: number, target: string | null): Input<Msg> | null {
   const key = playAt(plays, target);
   if (key !== null) return { kind: "act", key };
-  return target === DROP.stage && aims(plays) ? { kind: "local", msg: { t: "aim", card } } : null;
+  return target === DROP.stage && aims(plays) ? { kind: "local", msg: pickedUp(card) } : null;
 }
 
 /** What a hand card's play does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
@@ -287,51 +306,6 @@ function SourceToken(props: { readonly card: number; readonly colours: readonly 
   );
 }
 
-/** What the next ink does and costs, in the toggle's words: "halves the hunt's strikes and costs your next draw". */
-export function nextInkSaid(ink: InkView): string {
-  const does = !ink.cut.side ? "halves what reaches you" : ink.cut.stop ? "stops the hunt's strikes" : "halves the hunt's strikes";
-  const b = ink.next;
-  const cost = !b.draw && b.health <= 0 ? "costs nothing" : b.draw ? `costs your next draw${b.health > 0 ? ` and ${b.health} health` : ""}` : `costs ${b.health} health`;
-  return `${does} and ${cost}`;
-}
-
-/**
- * INK, a button of hers with its price on it (the owner, 2026-12-21: an ability of hers shows its price): pressed, it is
- * on, and her cloud stands in the water before every strike it will meet (board/draw.ts); pressed again, it is off. The
- * first of a fight is free.
- */
-function InkButton(props: { readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly ink: InkView | null }) {
-  const { ink, on, rect } = props;
-  const price = ink?.next.health ?? null;
-  const said = `${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink ${nextInkSaid(ink)}.`}`;
-  const tip = useTip({ title: "Ink", line: props.actionKey === null && props.why !== null ? `${said} ${props.why}` : said }, { page: THING.term(TERM.ink) });
-  const small = Math.max(PHONE.text, Math.round(rect.h * 0.26));
-  const style: CSSProperties = { ...at(rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: small, fontWeight: 800, ...(on ? PLATE.inked : {}) };
-  const face = (
-    <>
-      <Glyph name="ink" size={Math.round(rect.h * 0.46)} />
-      {price === 0 && <span data-words="ink-free">FREE</span>}
-      {price !== null && price > 0 && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-          −<span data-value-of={VALUE.inkPrice}>{price}</span>
-          <Glyph name="health" size={Math.round(small * 0.9)} />
-        </span>
-      )}
-    </>
-  );
-  if (props.actionKey === null)
-    return (
-      <span {...tip} role="img" aria-label="Ink" data-on={on ? "" : undefined} style={{ ...style, opacity: 0.6 }}>
-        {face}
-      </span>
-    );
-  return (
-    <ActionButton actionKey={props.actionKey} control={CONTROL.ink} tip={tip} attrs={{ "aria-pressed": String(on), ...(on ? { "data-on": "" } : {}) }} style={style}>
-      {face}
-    </ActionButton>
-  );
-}
-
 /** MATH: the working of every number, on the water, on or off (the owner, 2026-12-21: "if we have a detailed combat overlay, there should be a toggle for it"). */
 function MathToggle(props: { readonly rect: Rect; readonly phone: boolean }) {
   const on = useMath();
@@ -341,6 +315,32 @@ function MathToggle(props: { readonly rect: Rect; readonly phone: boolean }) {
     <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...at(rect), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: props.phone ? 13 : 15, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--ink)" } : { opacity: 0.86 }) }}>
       MATH
     </button>
+  );
+}
+
+/**
+ * Her mana stones' colours, asked before anything else in a fight of Act 2 or 3: a button for each choice the engine
+ * lists, each a bead for each stone. Plain until the stones are drawn (stones.tsx).
+ */
+function Stones(props: { readonly legal: readonly Legal<Shape>[]; readonly n: number; readonly style: CSSProperties; readonly tap: number }) {
+  const ways = props.legal.flatMap((l) => {
+    const a = packOf(l);
+    const act = a?.t === "mech" && a.id === FALL ? parseAct(a.payload) : null;
+    return act === null || isRefused(act) || act.act !== "stones" ? [] : [{ key: l.key, colours: act.colours }];
+  });
+  return (
+    <div data-region="stones" className="row display" style={{ ...props.style, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
+      <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
+        {props.n === 1 ? "YOUR STONE" : "YOUR STONES"}
+      </span>
+      {ways.map((w) => (
+        <ActionButton key={w.key} actionKey={w.key} control={`stones-${w.colours.join("-")}`} style={{ minHeight: props.tap, minWidth: props.tap, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+          {w.colours.map((c, i) => (
+            <Glyph key={i} name={c} size={22} />
+          ))}
+        </ActionButton>
+      ))}
+    </div>
   );
 }
 
@@ -391,14 +391,17 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
   return { w: Math.round(h * 0.71), h };
 }
 
+/** Why a card of several ways goes back to the hand: this page cannot ask which yet (play.ts will). */
+const MANY_WAYS = "It can be played in several ways, and this page cannot ask you which yet.";
+
 /**
  * A card with a foe, picked up by a press and then played on its foe; with one foe to go to, Enter plays it at once. A
  * card no play takes is marked `aria-disabled`, never `disabled`: a disabled button takes no tap, so a finger never saw
  * its face, and the keys never reached it (the slice's integrator, 2026-12-20: the shell's hand.spec touched Bosun and no
  * peek opened). Its press picks nothing up (`pick` reads its plays).
  */
-function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (props.card.why ?? "It can't be played now.") : props.aimed ? "Now pick its foe, or press it again to put it back." : "Drag it onto its foe, or pick it up and then pick its foe." }, { page: THING.card(props.card.card) });
+function AimButton(props: { readonly card: HandCard; readonly why: string; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? props.why : props.aimed ? "Now pick its foe, or press it again to put it back." : "Drag it onto its foe, or pick it up and then pick its foe." }, { page: THING.card(props.card.card) });
   if (props.one !== null)
     return (
       <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
@@ -507,7 +510,7 @@ export function Fight(props: Props) {
   const hands = presentedHand(m);
   const board = boardOf(m, held);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
-  const { fall, ink } = mechOf(o)!;
+  const { fall } = mechOf(o)!;
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
@@ -518,7 +521,7 @@ export function Fight(props: Props) {
   const legalKeys = new Set(m.legal.map((x) => x.key as string));
   const legalKey = (k: ActionKey | null | undefined): ActionKey | null => (k !== null && k !== undefined && legalKeys.has(k) ? k : null);
   const spending = t?.spend?.open === true;
-  const aim = m.local.aim;
+  const aim = m.local.hand?.card ?? null;
   const aimPlays = aim === null ? [] : playsOf(m.legal, aim);
   const aimName = aim === null ? "" : (hands.hand.find((x) => x.uid === aim)?.name ?? "the card");
   // A card with no foe, picked up by a press: the water plays it (LN503).
@@ -617,17 +620,15 @@ export function Fight(props: Props) {
           aimed={new Set(heldFor.flatMap((k) => (k.target === null ? [] : [k.target])))}
           aim={aim === null ? null : { name: aimName, keys: new Map(aimPlays.flatMap((k) => (k.target === null ? [] : [[k.target, k.key] as const]))) }}
         />
-        {fall.glowing && <Count glyph="glowing" thing={THING.term(TERM.glowing)} n={null} title="The floor glows" line="A dark hunter's strike can be read while your floor glows." size={cornerSize} style={corner} />}
-        {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={cornerSize} style={{ ...corner, top: l.math.y + l.math.h + (fall.glowing ? 40 : 6) }}>+</Count>}
-        {fall.rivalSources !== null && <Count glyph="source" n={fall.rivalSources} title="The rival's sources" line={`What it can pay each turn.${fall.rivalHand === null ? "" : ` Its hand: ${fall.rivalHand.join(", ")}.`}`} size={cornerSize} style={{ position: "absolute", left: l.stage.x + l.stage.w - 70, top: l.stage.y + 6, ...CHIP, padding: "2px 6px" }} />}
+        {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={cornerSize} style={corner}>+</Count>}
       </div>
-      {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen" }} lines={[{ by: null, text: "Dealt again" }]} style={{ position: "absolute", left: l.math.x + l.math.w + 12, top: l.stage.y + 8 }} />}
       <MathToggle rect={l.math} phone={phone} />
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "6px 12px", fontSize: "var(--fs-lg)" }}>
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
         </span>
       )}
+      {fall.stones.wait && !board.playing && <Stones legal={m.legal} n={fall.stones.n} style={{ ...promptPlace(l, phone), ...CHIP }} tap={tap} />}
       {spending && t?.spend !== null && t?.spend !== undefined && (
         <div data-region="spend" className="row display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
           <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
@@ -643,7 +644,6 @@ export function Fight(props: Props) {
       {/* ---- the right column */}
       <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
-      <InkButton on={t === null ? board.ink !== null : t.ink.on} actionKey={spending ? null : legalKey(t?.ink.key)} why={t?.ink.why ?? null} rect={l.ink} ink={ink} />
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />
       <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>
         {done !== null ? (
@@ -651,7 +651,7 @@ export function Fight(props: Props) {
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} reason={end === null ? (looking ? "Take one of the cards first." : "Not now.") : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
+          <EndTurnButton actionKey={end} reason={end === null ? (looking ? "Take one of the cards first." : (t?.end.why ?? "Not now.")) : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
         )}
       </div>
 
@@ -682,7 +682,7 @@ export function Fight(props: Props) {
           const underName = spine && sight === 0 ? spineName(cf.title, r.spine ? r.inSight : r.w, r.w) : null;
           // On a phone a card rests as its head: its cost, its name and the top of its picture; the rest of it is under the
           // band's edge.
-          const face = <Card face={cf} w={r.w} h={phone ? PHONE_CARD_H : r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!spine && !phone} selected={aim === h.uid || marked} spine={spine} inSight={sight} onPointerDown={plays.length > 0 ? dragCard(h.uid) : undefined} />;
+          const face = <Card face={cf} w={r.w} h={phone ? PHONE_CARD_H : r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable && !manyWays(m.legal, h.uid)} kindWord={false} tips={!spine && !phone} selected={aim === h.uid || marked} spine={spine} inSight={sight} onPointerDown={plays.length > 0 ? dragCard(h.uid) : undefined} />;
           const one = soleTargetPlay(plays);
           const free = plays.length > 0 && !aims(plays) ? freePlay(plays) : null;
           const control = spending ? (
@@ -698,7 +698,7 @@ export function Fight(props: Props) {
               {face}
             </ActionButton>
           ) : (
-            <AimButton card={h} plays={plays.length} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+            <AimButton card={h} why={manyWays(m.legal, h.uid) ? MANY_WAYS : (h.why ?? "It can't be played now.")} plays={plays.length} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
               {face}
             </AimButton>
           );
@@ -725,7 +725,7 @@ export function Fight(props: Props) {
                 if (e.detail === 0 || (!spine && !phone) || !touched.current || aim === h.uid) return;
                 e.preventDefault();
                 e.stopPropagation();
-                send({ kind: "local", msg: { t: "aim", card: h.uid } });
+                send({ kind: "local", msg: pickedUp(h.uid) });
               }}
             >
               {control}
@@ -742,11 +742,11 @@ export function Fight(props: Props) {
 }
 
 /** The letter each place in the water is named by for a fish taken by its number; `g` again is the next strike. */
-const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", t: "t", g: "g" };
+const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", r: "r", g: "g" };
 
 /**
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
- * waits, E eats, T tends, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one
+ * waits, E eats, R rises, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one
  * result). With none taken: E ends the turn, M turns MATH.
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {

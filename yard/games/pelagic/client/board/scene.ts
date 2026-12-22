@@ -94,7 +94,7 @@ export class Actor implements Moving {
 }
 
 export type Rope = Moving & { readonly kin: number; fish: number; t: number; on: boolean; wave: number; phase: number; taut: number; ring: number; snap: number; bend: number; at: number; back: boolean; from: Pt | null; tip: Pt | null; w: number };
-export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean; ink: number };
+export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean };
 export type RunNow = Moving & { open: number; n: number; free: boolean; way: Way | null; end: Pt | null; from: number | null };
 export type Place = Moving & { key: string; order: OrderChoice["kind"]; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
@@ -140,7 +140,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, met: new Set<number>(), struck: new Set<number>(), fed: new Set<FigureId>(), tended: new Set<number>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, met: new Set<number>(), struck: new Set<number>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   readonly nudge: { id: number | null; k: number; met: Pt | null } = { id: null, k: 0, met: null };
   /** When a hand was last on the stage; a new player's first turn stirs a fish if none comes. */
@@ -197,7 +197,7 @@ export class Scene {
     if (turned) {
       this.past.attack = false;
       this.past.hunt = false;
-      for (const s of [this.past.met, this.past.struck, this.past.fed, this.past.tended, this.past.dead, this.past.felled]) s.clear();
+      for (const s of [this.past.met, this.past.struck, this.past.fed, this.past.dead, this.past.felled]) s.clear();
       this.timers = [];
       for (const a of this.actors.values()) {
         a.play = null;
@@ -261,7 +261,7 @@ export class Scene {
         }
       } else {
         const l = this.lanes.get(q.ref);
-        if (l === undefined || b.ink === "stops") continue;
+        if (l === undefined) continue;
         const p = along(l.way.way, l.stop);
         const first = b.fish.filter((f) => postOf(b, f)?.ref === q.ref).sort((x, y) => postOf(b, x)!.j - postOf(b, y)!.j);
         first.forEach((f, i) => this.hand?.id !== f.id && this.after(i * 0.06, () => shove(this.actor(f.fig), f.dies === "hunt" ? -380 : -70)));
@@ -460,15 +460,10 @@ export class Scene {
       case "status": {
         const a = this.actor(b.who);
         if (a === undefined) return;
-        // What she does to a foe comes from her: her arm goes out and stays round one that is Grabbed; light bursts on one that is Dazzled.
-        if (b.glyph === "grabbed" && b.delta > 0) {
-          this.whip(b.who, 0, 0.2, 0.3);
-          this.after(this.calm ? 0 : 0.2, () => this.thrown(a, -0.5));
-        } else {
-          a.swell = b.delta > 0 ? 0.16 : -0.1;
-          this.ring(a.x, a.y, a.w * 0.5);
-          if (b.glyph === "dazzled" && b.delta > 0) this.burst(a.x + a.f * a.w * 0.2, a.y - a.h * 0.2, WATER.theirs, 18, 240);
-        }
+        a.swell = b.delta > 0 ? 0.16 : -0.1;
+        this.ring(a.x, a.y, a.w * 0.5);
+        // Light bursts on one that is Dazzled.
+        if (b.glyph === "dazzled" && b.delta > 0) this.burst(a.x + a.f * a.w * 0.2, a.y - a.h * 0.2, WATER.theirs, 18, 240);
         return;
       }
       case "guard": {
@@ -579,15 +574,6 @@ export class Scene {
         this.past.hunt = true;
         this.past.attack = true;
         return;
-      case "tend": {
-        const id = ofFish(b.who);
-        if (id !== null) this.past.tended.add(id);
-        for (let i = 0; i < n; i++) this.after(this.calm ? 0 : i * 0.1, () => {
-          a.swell = -0.12;
-          this.shed(a.x, a.y - 6, 1);
-        });
-        return;
-      }
       case "wind": {
         // It goes home first if it has been away defending, draws back, then the blow runs down its lane.
         const uid = ofFoe(b.who);
@@ -786,7 +772,7 @@ export class Scene {
     const ways = laneWays(b.lanes, at, m, hunterSize(b));
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
-      if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false, ink: 0 });
+      if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false });
       else was.way = way;
     }
     for (const [ref, l] of this.lanes) if (!ways.has(ref) && (l.open < 0.03 || this.calm)) this.lanes.delete(ref);
@@ -888,14 +874,13 @@ export class Scene {
           }
         }
       }
-      if (kind === "e" || kind === "t") {
+      if (kind === "e") {
         const s = table.get(f.id);
         if (s !== undefined) {
-          Object.assign(g, mine ? {} : { x: s.x, y: s.y }, { f: kind === "e" ? -s.side : 1, z: 6 });
+          Object.assign(g, mine ? {} : { x: s.x, y: s.y }, { f: -s.side, z: 6 });
           const peck = this.calm ? 0 : 0.1 * Math.sin(this.clock * 4.4 + c.seed);
-          g.rot = kind === "e" ? (mine ? (c.x < m.food.x ? 1 : -1) : -s.side) * (0.52 + peck) : (this.calm ? 0 : 0.1 * Math.sin(this.clock * 2 + c.seed));
+          g.rot = (mine ? (c.x < m.food.x ? 1 : -1) : -s.side) * (0.52 + peck);
           if (mine) g.f = c.x < m.food.x ? 1 : -1;
-          if (!mine && kind === "t") g.y -= 14;
         }
       }
       if (mine && hand !== null) {
@@ -904,7 +889,7 @@ export class Scene {
         g.x = hand.x;
         g.y = hand.y;
         // Over the two green buttons it hangs above the one it would be let go on, so its picture is read (a stranger could not, 2026-12-22).
-        if (this.mood.two && (kind === "e" || kind === "t")) {
+        if (this.mood.two && kind === "e") {
           g.y -= 66 * clamp(this.mood.down);
           g.beside = true;
         }
@@ -939,7 +924,7 @@ export class Scene {
       }
       // What it eats this turn is on it already, and stays when it has eaten.
       if (f.ate > 0) g.s *= 1 + 0.05 * Math.min(4, f.ate);
-      g.s *= this.big(f.view.bites);
+      g.s *= this.big(f.view.growth);
       this.hung(c, g);
       c.goal = g;
     }
@@ -984,7 +969,7 @@ export class Scene {
         g.beside = this.lanes.size > 4;
         g.x += sway(3.1, 4);
       } else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
-      else if (k.grabbed) g.rot = -0.12 + sway(2.4, 0.05);
+      else if (k.dazzled) g.rot = -0.12 + sway(2.4, 0.05);
       // Whoever could still defend watches the fish in the hand.
       if (hand !== null && k.view.canBlock && holding === undefined && !doomed && k.does !== "strike" && this.fish(hand.id)?.fresh !== true) {
         g.rot -= clamp((hand.y - g.y) / 900, -0.3, 0.3) * 0.8;
@@ -998,7 +983,7 @@ export class Scene {
         g.rot += holding !== undefined ? -0.22 : strikes ? -0.12 : -0.9;
         g.y += sway(1.6, 4);
       }
-      g.s *= this.big(k.view.bites);
+      g.s *= this.big(k.view.growth);
       if (k.ate > 0) g.s *= 1 + 0.04 * Math.min(4, k.ate);
       this.hung(c, g);
       c.goal = g;
@@ -1228,12 +1213,11 @@ export class Scene {
       const guards = b.fish.filter((f) => postOf(b, f)?.ref === ref && hand?.id !== f.id).map((f) => ({ f, j: postOf(b, f)!.j })).sort((x, y) => x.j - y.j);
       const inHand = hand !== null && sameKind(hand.order, "g") && hand.order.guards === ref;
       const first = guards.length === 0 && !inHand ? undefined : this.nearest(l, [...guards.map((g) => g.f.fig), ...(inHand ? [FIG.follower(hand.id)] : [])]);
-      const to = b.ink === "stops" ? way.len * 0.62 : first === undefined ? way.len : clamp(reachX(way, first.x + first.w * 0.46), 40, way.len);
+      const to = first === undefined ? way.len : clamp(reachX(way, first.x + first.w * 0.46), 40, way.len);
       follow(l, "stop", to, 16, dt);
       l.guarded = first !== undefined;
       // Through: what is left of it runs on past them.
-      follow(l, "past", l.guarded && lane.reaches > 0 && b.ink !== "stops" ? 1 : 0, 10, dt);
-      follow(l, "ink", b.ink === null || lane.hidden ? 0 : 1, 7, dt);
+      follow(l, "past", l.guarded && lane.reaches > 0 ? 1 : 0, 10, dt);
     }
 
     // Each clear run at the hunter. An attacker someone will hold goes for him too, until the line snaps on and cuts it off.
@@ -1388,7 +1372,7 @@ export class Scene {
     const list: P[] = [
       { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" },
       { key: "w", order: "w", cx: m.wait.x, cy: m.wait.y, rx: m.wait.rx, ry: m.wait.ry, square: 2.6, ok: f !== undefined && (hand !== null || f.order.kind !== "w"), over: on?.kind === "w" },
-      { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: may({ kind: "e" }) || may({ kind: "t" }), over: on?.kind === "e" || on?.kind === "t" },
+      { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: may({ kind: "e" }), over: on?.kind === "e" },
     ];
     for (const [ref, l] of this.lanes) {
       if (l.way.lane.hidden) continue;
@@ -1406,7 +1390,8 @@ export class Scene {
     }
     for (const k of [...this.places.keys()]) if (!list.some((s) => s.key === k)) this.places.delete(k);
     follow(this.mood, "hold", hand !== null ? 1 : 0, 10, dt);
-    const two = hand !== null && may({ kind: "e" }) && may({ kind: "t" });
+    // The seabed's second button, beside Eat, is Act's (CLIENT.md 3.6): shut until a fish's Act is played from it.
+    const two = false;
     follow(this.mood, "down", two && hand !== null ? (hand.stuck ? 1 : 0) + (hand.stuck ? 0 : 1) * smooth(m.bed.t - 250, m.bed.t - 90, hand.y) * smooth(m.bed.r + 200, m.bed.r - 60, hand.x) : 0, 13, dt, 0.72);
     this.mood.two = two;
     follow(this.mood, "quake", 0, this.calm ? 60 : 8, dt);

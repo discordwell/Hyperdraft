@@ -16,6 +16,8 @@ import { game } from "../../content/index.ts";
 import manifest from "../../game.json" with { type: "json" };
 import { terms } from "../../wiki/terms.ts";
 import { printedFaceOf } from "../cards.tsx";
+import { BEDS } from "../../audio/beds.ts";
+import { MADE_HERE, audio } from "../../audio/table.ts";
 import { CREDITS } from "../credits.ts";
 import { hardLine } from "../hard.ts";
 import client, { words } from "../index.tsx";
@@ -140,11 +142,11 @@ describe("the title and the forms", () => {
 });
 
 describe("the credits", () => {
-  it("credit each of the bible's credits/ strings and each bed, and nothing else", () => {
+  it("credit each of the bible's credits/ strings and each bed taken from elsewhere, and nothing else", () => {
     const lines = (story.strings ?? []).filter((s) => s.path.startsWith("credits/"));
-    const table = new URL("../../audio/table.ts", import.meta.url);
-    expect(existsSync(table)).toBe(false);
-    expect(CREDITS.flatMap((p) => p.lines).length).toBe(lines.length);
+    const taken = audio.beds.filter((b) => b.author !== MADE_HERE);
+    expect(audio.beds.length).toBe(BEDS.length);
+    expect(CREDITS.flatMap((p) => p.lines).length).toBe(lines.length + taken.length);
     expect(words.credits).toBe(CREDITS);
   });
 });

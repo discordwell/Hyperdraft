@@ -3,7 +3,7 @@
 // elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
 // this is made again from the observation.
 
-import type { OrderChoice } from "../shape.tsx";
+import type { Held, OrderChoice } from "../shape.tsx";
 import type { Board } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
@@ -11,6 +11,7 @@ import { livePins } from "./pins.ts";
 import { placeAt, refused, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
+import { sameOrder } from "../turn.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
 
@@ -46,10 +47,20 @@ class Live {
     for (const fn of [...this.pages]) fn();
   }
 
-  /** The fish in the hand and the order it would take, as one word: the page is drawn again only when it changes. */
-  held = (): string => {
+  private card: Held | null = null;
+  private fish: Held | null = null;
+  /** The hand's page says what it holds over the water, or that it holds nothing: a card, by the key it would send where it is. */
+  hold(h: Held | null): void {
+    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key)) return;
+    this.card = h;
+    this.told();
+  }
+  /** What is in the hand and what it would do where it is, the same object while that is unchanged: the page is drawn again only when it changes. */
+  held = (): Held | null => {
     const h = this.scene?.hand ?? null;
-    return h === null ? "" : `${h.id}|${h.order.kind}|${h.order.guards ?? ""}`;
+    if (h === null) this.fish = null;
+    else if (this.fish?.t !== "fish" || this.fish.follower !== h.id || !sameOrder(this.fish.order, h.order)) this.fish = { t: "fish", follower: h.id, order: h.order };
+    return this.fish ?? this.card;
   };
   mathOn = (): boolean => this.math;
   setMath(on: boolean): void {
@@ -88,6 +99,7 @@ class Live {
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
+    this.card = null;
     this.spots.clear();
   }
 
@@ -162,10 +174,10 @@ class Live {
     const s = this.scene;
     const h = s?.hand ?? null;
     if (s === null || h === null) return;
-    const p = [...s.places.values()].find((q) => (order.kind === "g" ? q.key === `g>${order.guards}` : order.kind === "e" || order.kind === "t" ? q.key === "bed" : q.key === order.kind));
+    const p = [...s.places.values()].find((q) => (order.kind === "g" ? q.key === `g>${order.guards}` : order.kind === "e" ? q.key === "bed" : q.key === order.kind));
     h.order = order;
     if (p !== undefined && !(h.order.kind === "s" && s.fish(h.id)?.order.kind === "s")) {
-      h.x = p.cx + (order.kind === "e" ? -90 : order.kind === "t" ? 90 : 0);
+      h.x = p.cx + (order.kind === "e" ? -90 : 0);
       h.y = p.cy;
     }
     this.told();

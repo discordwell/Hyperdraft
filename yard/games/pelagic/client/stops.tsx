@@ -3,7 +3,7 @@
 // page routes to them (views.tsx `route`); these pages read the presented observation alone.
 //
 // The frame: the run bar; under it the page's body, a column that scrolls (with the shell's cue while more is below),
-// its title first and the Gang strip last (the basic sources and the button, gang.tsx; ask T4-settings-client); and the
+// its title first; and the
 // foot, the controls that move the run on (SKIP, LEAVE, DONE), always in sight. On a phone held on its side every part
 // is sized to the box (`stopLayout`): a few cards stand whole in the body, every control a finger's size (LN2009).
 //
@@ -33,7 +33,6 @@ import { FALL } from "../mechanics/types.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
-import { GangStrip, stripOn } from "./gang.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, DEPTH_OF_ACT, THING, VALUE, pageObs } from "./shape.tsx";
 
@@ -129,14 +128,12 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
 const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
 /**
- * A stop's page: the bar, the body that scrolls (its title, what the page offers, the Gang strip), and the foot. The
- * strip is drawn while the gang lists its settings and its drawer is closed (gang.tsx `stripOn`).
+ * A stop's page: the bar, the body that scrolls (its title, what the page offers), and the foot.
  */
 export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
-  const gang = stripOn(props.m);
   return (
     <>
       <RunBar m={props.m} box={props.box} send={props.send} />
@@ -146,7 +143,6 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
             {props.children}
-            {gang !== null && <GangStrip gang={gang} send={props.send} box={props.box} />}
           </div>
         </div>
         <ScrollMore list={list} name={props.region} />
@@ -223,17 +219,15 @@ export function keyWhere(legal: readonly Legal<Shape>[], is: (a: Action) => bool
   return null;
 }
 
-/** The keys the Gang strip draws (or its drawer, while it is open over the page): its settings and its button. */
+/** The settings between fights, which are the gang's own page's: no other page draws them. */
 export function gangKeys(o: PgObs | null): ReadonlySet<string> {
-  const g = o?.gang ?? null;
-  if (g === null) return new Set();
-  return new Set([...g.settings.map((s) => s.key as string), ...(g.button === null ? [] : [g.button.key as string])]);
+  return new Set((o?.gang?.settings ?? []).map((s) => s.key as string));
 }
 
-/** The legal keys a page draws no control of its own for, and the strip does not draw: each gets one in the foot. */
+/** The legal keys a page draws no control of its own for, and the gang's page does not either: each gets one in the foot. */
 export function othersOf(m: Model, drawn: ReadonlySet<string>): readonly ActionKey[] {
-  const strip = gangKeys(pageObs(m));
-  return m.legal.map((l) => l.key).filter((k) => !drawn.has(k) && !strip.has(k));
+  const gang = gangKeys(pageObs(m));
+  return m.legal.map((l) => l.key).filter((k) => !drawn.has(k) && !gang.has(k));
 }
 
 /** An action's control by the engine's own name for it. */
