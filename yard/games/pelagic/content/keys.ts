@@ -27,7 +27,7 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light",
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
 /** The kinds of kin. */
-export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet"] as const;
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel"] as const;
 
 /**
  * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts
@@ -50,9 +50,14 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "a2-first-teeth", act: 2, tier: "normal", family: "jaws" },
   { key: "a2-first-cold", act: 2, tier: "normal", family: "flashes" },
   { key: "a2-seal", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-oarfish", act: 2, tier: "normal", family: "eye" },
+  { key: "a2-cookies", act: 2, tier: "normal", family: "teeth" },
+  { key: "a2-blackfish", act: 2, tier: "normal", family: "teeth" },
   { key: "a2-fangtooth", act: 2, tier: "elite", family: "jaws" },
   { key: "a2-red", act: 2, tier: "elite", family: "lure" },
   { key: "a2-giant", act: 2, tier: "elite", family: "eye" },
+  { key: "a2-swallower", act: 2, tier: "elite", family: "jaws" },
+  { key: "a2-phronima", act: 2, tier: "elite", family: "slime" },
   { key: "a3-first-slime", act: 3, tier: "normal", family: "slime" },
   { key: "a3-first-shells", act: 3, tier: "normal", family: "legs" },
   { key: "a3-first-frozen", act: 3, tier: "normal", family: "flashes" },
