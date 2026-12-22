@@ -95,12 +95,11 @@ describe("how loud a card is now", () => {
     expect(loud(after)).toBe(5);
   });
 
-  it("beside three Kennel Dogs a loud card wears the Loud it lands with, and a quiet one none", () => {
+  it("beside three Kennel Dogs a loud card wears the Loud printed on it: the barking is no part of it", () => {
     const s = room([["encore", 0], ...REST], "a3_dogs");
     const loud = (k: KindKey): number | null => loudNow(engine.observe(s), { card: kindId(k), tier: 0, uid: uidOf(s, k) } as never);
-    expect([loud("encore"), loud("duck")]).toEqual([6, null]);
-    // A phone's hand draws the number alone.
-    expect(pageOf(s)).toContain("(6 now)");
+    expect([loud("encore"), loud("duck")]).toEqual([3, null]);
+    expect(pageOf(s)).not.toContain("now)");
   });
 
   it("Jumble Sale's prompt says its Loud and its draw after each card given", () => {
