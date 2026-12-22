@@ -193,7 +193,7 @@ describe("4. Cards made in a fight", () => {
     expect(page(flew).exhausted.map((c) => c.name)).toEqual(["Firefly"]);
     const swarm = play(flew, "play:1");
     expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 2);
-    expect(says(swarm, "Firefly")).toBe(`Deal ${nums("firefly")[0]! + nums("swarm+")[0]!} damage. Burns.`);
+    expect(says(swarm, "Firefly")).toBe(`Deal ${nums("firefly")[0]! + nums("swarm+")[0]!} damage. Burns. Gone when your turn ends.`);
     const full = fight(["draw", ...FILL].slice(1));
     for (let k = 0; k < 4; k++) enc(full).piles.hand.push({ ...enc(full).piles.hand[0]! });
     expect(hand(full)).toHaveLength(9);

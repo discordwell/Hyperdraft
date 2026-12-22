@@ -56,7 +56,7 @@ export const relics = [
   relic("lamp", "Salt Lamp", "uncommon", "Whenever you gain Flame, every foe gets 3 Bleeding.", [on("flame", [status("bleeding", 3, "allEnemies")])]),
   relic("doublewick", "Double Wick", "rare", "2 energy counts as 1.", [rule("asOne", 2)]),
   relic("reading", "Reading Lamp", "rare", "Cards you take while your lantern is lit come upgraded.", [rule("reading")], true),
-  relic("line", "Sounding Line", "rare", "Whenever a card marks a foe, gain 2 Flame.", [on("marked", [grit(2)])]),
+  relic("line", "Sounding Line", "rare", "For each kind of mark a card puts on a foe, gain 2 Flame.", [on("marked", [grit(2)])]),
   relic("dial", "Moon Dial", "rare", "Each turn, the first thing you set for next turn happens now as well.", [rule("dial")]),
   relic("fireflyjar", "Firefly Jar", "rare", "Each turn starts with a Firefly in your hand.", [turnStart([firefly])]),
   relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 17 }), cards(2, atLeast(own("deck"), 25))]),
