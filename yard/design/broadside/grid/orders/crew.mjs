@@ -18,10 +18,10 @@ export function fill(text, e) {
 }
 const complete = (text, e) => [...text.matchAll(/\{(\w+)\}/g)].every(([, k]) => e[k === 'Side' ? 'side' : k] !== undefined)
 
-export const freshMemory = () => ({ run: 1, opened: false, fight: [], said: {}, letters: 0, out: 0, last: {}, full: {} })
+export const freshMemory = () => ({ run: 1, opened: false, fight: [], said: {}, ever: {}, letters: 0, out: 0, last: {}, full: {} })
 
 export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }) {
-  let m = memory
+  let m = { ...freshMemory(), ...memory }
   const pages = Object.fromEntries(book.pages.map((p) => [p.id, { ...p, who: p.to }]))
   const under = new Map()            // orders given and not yet done, for `other` and for the lights
   let now = null, waiting = null     // the line on show, and one event that would like to be next
@@ -31,7 +31,7 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
     if (e.e === 'report') return (words.reports[e.id]?.says ?? []).map((l, i) => ({ l, key: `${e.id}.${i}` }))
     const o = orderOf(e.id); if (!o) return []
     const own = (o[e.e] ?? []).map((l, i) => ({ l, key: `${e.id}.${e.e}.${i}` }))
-    if (e.e === 'done' && o.first && !m.said[`${e.id}.first`]) return [{ l: { ...o.first, if: { first: true } }, key: `${e.id}.first` }]
+    if (e.e === 'done' && o.first && !m.ever[`${e.id}.first`]) return [{ l: { ...o.first, if: { first: true } }, key: `${e.id}.first` }]
     return own
   }
 
@@ -57,12 +57,12 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
     return was
   }
 
-  const fits = (cond, e, key) => Object.entries(cond ?? {}).every(([k, v]) => (k === 'first' ? !m.said[key] : k === 'side' ? e.side === v : !!e[k] === v))
+  const fits = (cond, e, key) => Object.entries(cond ?? {}).every(([k, v]) => (k === 'first' ? !m.ever[key] : k === 'side' ? e.side === v : !!e[k] === v))
 
   /** The words for an event, now. Null when there are none left to say in this fight. */
   function choose(e) {
     if (e.e === 'given' && !m.opened) return { who: 'hale', text: words.opening[(m.run - 1) % words.opening.length], key: 'opening', plus: 4 }
-    if (e.e === 'begun' && e.id === 'send' && m.said['send.begun.0'] && !m.fight.includes('letter') && m.letters < words.orders.send.series.length)
+    if (e.e === 'begun' && e.id === 'send' && m.ever['send.begun.0'] && !m.fight.includes('letter') && m.letters < words.orders.send.series.length)
       return { who: 'kit', text: words.orders.send.series[m.letters], key: 'letter', plus: 1 }
     const who = e.e === 'report' ? words.reports[e.id]?.who : orderOf(e.id)?.who
     const all = linesOf(e).map(({ l, key }) => (typeof l === 'string' ? { who, text: l, key } : { who: l.who ?? who, text: l.says, if: l.if, key }))
@@ -78,6 +78,7 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
 
   function say(e, line, at) {
     m.fight.push(line.key); m.said[line.key] = (m.said[line.key] ?? 0) + 1
+    if (line.if?.first) m.ever[line.key] = 1
     if (line.key === 'opening') m.opened = true
     if (line.key === 'letter') m.letters++
     const says = fill(line.text, e), person = words.people[line.who]
@@ -119,7 +120,8 @@ export function makeCrew({ words, book = { pages: [] }, memory = freshMemory() }
     },
     skip() { now = null; waiting = null },
     newFight() { now = null; waiting = null; under.clear(); m.fight = []; m.last = {}; m.full = {}; m.out = 0 },
-    newRun() { m = { ...freshMemory(), run: m.run + 1 }; now = null; waiting = null; under.clear() },
+    /** Another captain. What was said for the first time stays said, and the name on her bow is read on from where it was. */
+    newRun() { m = { ...freshMemory(), run: m.run + 1, ever: m.ever, letters: m.letters }; now = null; waiting = null; under.clear() },
     under: () => [...under.values()],
     showing: () => now,
     memory: () => structuredClone(m),

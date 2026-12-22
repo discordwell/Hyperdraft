@@ -64,6 +64,11 @@ test('the name on her bow is read a letter a fight, in order, and whole at the e
   for (let f = 0; f < 14; f++) { for (let k = 0; k < 3; k++) { const { line } = crew.hear([{ e: 'begun', id: 'send' }], (t += 9000)); if (line && words.orders.send.series.includes(line.says)) read.push(line.says) } crew.newFight() }
   assert.deepEqual(read, words.orders.send.series)
 })
+test('what is said for the first time is said once, in all runs', () => {
+  const crew = makeCrew({ words, book }), heard = []
+  for (let run = 0; run < 4; run++) { for (let f = 0; f < 3; f++) { heard.push(...fight(crew, run * 7 + f, 12).map((l) => l.says)); crew.newFight() } crew.newRun() }
+  for (const o of Object.values(words.orders)) for (const l of [...o.given, ...o.begun, ...o.done]) if (l.if?.first) assert.equal(heard.filter((h) => h === l.says).length, 1, l.says)
+})
 test('memory is plain data, and a crew that wakes with it goes on where it was', () => {
   const a = makeCrew({ words, book }); fight(a, 3, 10); a.newFight()
   const b = makeCrew({ words, book, memory: JSON.parse(JSON.stringify(a.memory())) })
