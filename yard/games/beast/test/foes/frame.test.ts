@@ -326,7 +326,7 @@ describe("where an aimed card lands", () => {
 
 describe("its card and its hit", () => {
   it("a card it shuts is refused with its reason, and a hit at once is met by his Block", () => {
-    table["eyes"] = { says, shuts: (_x, card) => (card.uid === undefined ? null : "the Eyes are on it"), pulls: (x) => x.strikeFlat(9) };
+    table["eyes"] = { says, shuts: () => "the Eyes are on it", pulls: (x) => x.strikeFlat(9) };
     const f = foeFight(["eyes", "monitor"], ["found_you"]);
     expect(() => playIn(f, 0, 0)).toThrow("not legal");
     const es = read(f.s, f.game);

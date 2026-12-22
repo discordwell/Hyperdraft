@@ -11,9 +11,11 @@ import { BACK_MS, drags, refit } from "./drag.ts";
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
- * so it covers no more than its place; null where it keeps the size it was lifted at.
+ * so it covers no more than its place; null where it keeps the size it was lifted at. `brief`: the card in the hand is
+ * drawn with no words (Card `brief`), where it is lifted that small. `clear`: over which drops it is seen through, so it
+ * never hides what it is about to land on.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean }) {
   const store = props.store ?? drags;
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
   const size = held === null ? null : (props.sizeAt?.(held) ?? null);
@@ -24,13 +26,13 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
-          <Card face={face} w={s.w} h={s.h} kindWord={false} />
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: props.clear?.(s.over) === true ? 0.45 : 1, transition: "opacity .12s" }}>
+          <Card face={face} w={s.w} h={s.h} kindWord={false} brief={props.brief} />
         </div>
       )}
       {back !== null && backFace !== null && (
         <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", opacity: 0, transition: `opacity ${BACK_MS}ms` }}>
-          <Card face={backFace} w={back.w} h={back.h} kindWord={false} />
+          <Card face={backFace} w={back.w} h={back.h} kindWord={false} brief={props.brief} />
         </div>
       )}
     </>

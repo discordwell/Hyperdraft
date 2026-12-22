@@ -189,11 +189,10 @@ export type TodayOp =
    */
   | { readonly op: "edgeTier"; readonly count: typeof EDGES }
   /**
-   * Raise the Fold (round 5, round 6; synthesis 2.4, 6.1, promise 28): while it stands on the course, not flat, every
-   * wall mends `foldSteps` times the Fold's own M more and strikes `who` for what it mends; `count` is the kind it
-   * reads (`wall`) and `from` the wall its count pays from (2: steps 0, 1, 3, 6 for 1 to 4 walls). A drystone wall built
-   * to its right while it stands strikes at once (the tuning's `foldFresh`). One Fold counts, the largest; it grows by
-   * nothing (`SpikeData.grows` 0).
+   * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-22): while it stands on the course, not flat, each card laid
+   * next to a wall gives it `foldGives` times the Fold's own M, and the walls hit `who` for the health cards give them;
+   * `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
+   * walls). It grows by nothing (`SpikeData.grows` 0).
    */
   | { readonly op: "foldMend"; readonly who: Who; readonly count: FeedKind; readonly from: number }
   /** `n` ore is shaken loose into the pack: ore dug, not the seam's (Struck Lode, Shake Loose, Hammer and Gad). */
@@ -501,7 +500,7 @@ export type Built = {
   flat: boolean;
   /**
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
-   * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldSteps`), so its `n` stays 0. Keld's
+   * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldGives`), so its `n` stays 0. Keld's
    * Mark's (2026-12-22), the tiers it has given every edge this fight. Counting Stones' cards counted since the last that
    * fired more (`countLaid`). 0 for anything else.
    */
@@ -549,6 +548,10 @@ export type CourseState = {
   readonly litAlways: boolean;
   /** Foes that have shied, by EnemyUid: each shies once (2.11). */
   shied: number[];
+  /** 2026-12-22 (Fault Line, passon.ts): Cracks a fallen foe left with no other standing, for the first to come in, and the card that passes them on. */
+  adrift?: { readonly n: number; readonly by: number };
+  /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
+  atWork?: true;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -624,7 +627,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
+    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */
@@ -1017,6 +1020,7 @@ export const COURSE_EVENTS = {
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
+  passedOn: "the Cracks of a foe that fell went on to another (n: how many; about: the card that passes them on, and the foe that has them now)",
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
   rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",
@@ -1051,6 +1055,8 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
+  /** Health past its level's: what she dug on for (`Wait.more`). */
+  readonly more?: number;
   /** The room it waited in (`WaitRoom`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
   readonly waited?: WaitRoom;
 };
@@ -1058,8 +1064,8 @@ export type Told = {
 /** Where one waits for her (noise/waits.ts): with the act's boss, or in the next fight she walks into. */
 export type WaitRoom = "boss" | "next";
 
-/** One that waits for her in a room ahead: its kind, and the level it was told at or has grown to. */
-export type Wait = { readonly kind: string; readonly level: number };
+/** One that waits for her in a room ahead: its kind, the level it was told at or has grown to, and its health past that level's (each dig on's). */
+export type Wait = { readonly kind: string; readonly level: number; readonly more?: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
@@ -1154,8 +1160,8 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The levels he who waits with the boss already gains each time she digs on. */
-  readonly digOnLevels: number;
+  /** The health each dig on gives him who waits with the boss, by place: at one fight the first, the second, and so on. */
+  readonly digOnHealth: readonly (readonly number[])[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   /**
@@ -1164,13 +1170,7 @@ export type CourseTuning = {
    */
   readonly wallOffers: number;
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
-  /**
-   * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step
-   * ("whole", as decided since T5 r9), for its own base mend ("base", arm strike-base, decided in T5 r8), or not at all
-   * ("none", round 6's reading).
-   */
-  readonly foldFresh: "whole" | "base" | "none";
-  /** The Fold's steps for its counted walls k: "rising" k(k+1)/2 (as decided), "square" k*k (arm fold-squares). */
+  /** What the Fold gives for k, one and its counted walls: "rising" k(k+1)/2 (as decided), "square" k*k (arm fold-squares). */
   readonly foldShape: "rising" | "square";
   /** While a Fold stands, Topple hits for the walls' health times (1 + this times the walls thrown): 0 as decided (arm topple-fold: 1). */
   readonly toppleFold: number;
