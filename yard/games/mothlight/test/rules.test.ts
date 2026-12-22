@@ -268,9 +268,14 @@ describe("5. Burning", () => {
     expect(page(play(must, "chooseCard:2")).block).toBe(bare + each);
     const may = play(fight(["moult+", "soot", "fold"]), "play:1");
     expect(legal(may)).toContain("doneChoosing");
-    expect(page(play(may, "doneChoosing")).block).toBe(bare);
     expect(page(play(may, "chooseCard:2", "chooseCard:3")).block).toBe(bare + 2 * each);
-    expect(page(play(fight(["moult"]), "play:1")).block).toBe(bare);
+    expect(legal(play(may, "doneChoosing"))).toContain("endTurn:");
+  });
+
+  // A run whose deck had burned down to one Moult blocked every blow with it and could be neither won nor lost (2026-12-22).
+  it("gives Moult's Block for a card burned now, and none for burning nothing", () => {
+    expect(page(play(fight(["moult+", "soot", "fold"]), "play:1", "doneChoosing")).block).toBe(0);
+    expect(page(play(fight(["moult"]), "play:1")).block).toBe(0);
   });
 
   it("does a burned card's own words however it burns, the count first, then relics, then Powers", () => {
