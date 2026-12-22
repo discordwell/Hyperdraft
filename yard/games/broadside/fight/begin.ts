@@ -3,7 +3,7 @@
 
 import { course, newDrive, norm, r3, RAD } from "./geo.ts";
 import { K } from "./numbers.ts";
-import { PARTS, tow } from "./plot.ts";
+import { answers, PARTS, tow } from "./plot.ts";
 import type { Due, Fight, Foe, Kind } from "./state.ts";
 import type { Begin } from "../rules/types.ts";
 
@@ -75,6 +75,6 @@ export function begin(s: Fight, begins: readonly Begin[], by: Beginner): void {
   if (!late && (s.rules["quiet"] ?? 0) === 0) return;
   for (const f of s.foes) {
     f.mute = MUTE;
-    if (late && by.kind(f).wish !== "follow") f.plan = { len: 1, turn: 0 };
+    if (late && !answers(by.kind(f))) f.plan = { len: 1, turn: 0 };
   }
 }

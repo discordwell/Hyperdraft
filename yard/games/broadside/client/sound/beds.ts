@@ -144,7 +144,7 @@ export function streets(on: Stage, boss: boolean): void {
       const c = round[bar % 8]!;
       for (let x = 0; x < 4; x += 0.5) b.note(beat(ctx, x % 1 === 0 ? "tick" : "tock"), (bar * 4 + lean(x)) * q, x % 2 === 0 ? 0.26 : 0.17, blink);
       for (const x of bar % 4 === 3 ? [0, 1.5, 2, 3, 3.5] : [0, 2.5]) b.note(beat(ctx, "hull"), (bar * 4 + lean(x)) * q, x === 0 ? 0.62 : 0.4, drum);
-      if (bar % 2 === 1) for (const x of [2, 2.5]) for (const n of [c.bass + 12, c.bass + 19]) b.note(growl(ctx, n, x === 2 ? 0.2 : 0.5), (bar * 4 + lean(x)) * q, 0.34, brass);
+      if ([1, 3, 6, 9, 11, 13].includes(bar % 16) || (bar % 16 === 15 && bar > 20)) for (const x of bar % 3 === 0 ? [1, 1.5] : [2, 2.5]) for (const n of [c.bass + 12, c.bass + 19]) b.note(growl(ctx, n, x % 1 === 0 ? 0.2 : 0.5), (bar * 4 + lean(x)) * q, 0.34, brass);
       if (bar % 8 >= 4) for (let k = 0; k < 6; k++) if (b.chance(0.75)) b.note(celesta(ctx, [77, 81, 84, 86][(k * 3 + bar) % 4]!), (bar + k / 6) * BAR, 0.2, toy);
     }
   }
@@ -271,7 +271,7 @@ const AGAIN: Line = [
   [-1, 2, 60, 0.5], [-1, 2.5, 65, 0.5], [0, 0, 69, 2], [0, 2, 72, 1], [1, 0, 77, 3], [2, 0, 74, 2], [2, 2, 70, 1], [3, 0, 69, 1.5], [3, 1.5, 67, 1.5],
   [4, 0, 65, 1], [4, 1, 70, 1], [4, 2, 74, 1], [5, 0, 79, 3], [6, 0, 77, 1.5], [6, 1.5, 74, 1.5], [7, 0, 72, 3],
   [8, 0, 81, 5], [9, 2, 79, 1], [10, 0, 77, 2], [10, 2, 74, 1], [11, 0, 81, 3],
-  [12, 0, 82, 1.5], [12, 1.5, 81, 1.5], [13, 0, 77, 1.5], [13, 1.5, 74, 1.5], [14, 0, 72, 2], [14, 2, 69, 1], [15, 0, 67, 2], [15, 2, 64, 1], [16, 0, 65, 6],
+  [12, 0, 82, 1.5], [12, 1.5, 81, 1.5], [13, 0, 77, 1.5], [13, 1.5, 74, 1.5], [14, 0, 72, 2], [14, 2, 69, 1], [15, 0, 67, 2], [15, 2, 62, 1], [16, 0, 65, 6],
 ];
 const SEA = [F, F, Bb, Bb, Gm, Gm, C, C, F, Dm, Eb, Eb, Bb, Gm, FA, C] as const;
 const HUM = [Dm, Dm, Bb, Bb, Gm, FA, Eb, C] as const;

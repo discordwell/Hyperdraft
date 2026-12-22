@@ -166,7 +166,9 @@ export const DRIVERS = {
   /** Nasal, twice, in a hurry. */
   courier: { blows: [[0, 0.07, [74]], [0.115, 0.09, [74]]], big: 0.02, nasal: 1.4, gun: 0.12, ms: 900, level: -8 },
   /** A Sunday driver's: the two notes people call a neighbour with, and sorry to bother you. */
-  wagon: { blows: [[0, 0.13, [72], 0.8], [0.22, 0.26, [69], 0.6]], big: 0.24, soft: 0.8, gun: 0.3, ms: 1400, level: -7 },
+  sunday: { blows: [[0, 0.13, [72], 0.8], [0.22, 0.26, [69], 0.6]], big: 0.24, soft: 0.8, gun: 0.3, ms: 1400, level: -7 },
+  /** A bicycle's bell, and a horn he found. */
+  paper: { blows: [[0.3, 0.09, [81], 0.8]], big: 0, nasal: 0.9, gun: 0.16, ms: 1200, level: -8 },
   /** Ah-OO-gah. */
   camper: { blows: [[0, 0.95, [65]]], big: 0.2, nasal: 0.5, gun: 0.5, ms: 2100, level: -5, bend: (at) => [[at, -1300], [at + 0.17, -1050], [at + 0.3, -20], [at + 0.42, 0], [at + 0.68, 30], [at + 0.98, -1500]] },
   /** A rubber bulb, squeezed twice. */
@@ -179,6 +181,8 @@ export const DRIVERS = {
   trailer: { blows: [[0, 0.12, [84], 0.8], [0.09, 0.16, [79], 0.7], [0.2, 0.11, [81], 0.9]], big: 0, nasal: 1.8, gun: 0.1, ms: 900, level: -10, bend: (at, off) => [[at, -500], [at + 0.05, 40], [off, 90], [off + 0.04, -700]] },
   /** Air, and a lot of it. */
   rig: { blows: [[0, 0.24, [46, 53, 58, 62]], [0.4, 1.15, [46, 53, 58, 62]]], big: 0.75, gun: 0.9, ms: 3400, level: -2, bend: (at, off) => [[at, -420], [at + 0.13, -10], [off, -14], [off + 0.16, -520]] },
+  /** What the rig pulls has one of its own, for backing up. */
+  load: { blows: [[0, 0.34, [41, 48]]], big: 0.7, soft: 0.3, gun: 0.7, ms: 2000, level: -5 },
   /** The house on the truck: somebody rings the bell first. */
   house: { blows: [[0.85, 1.25, [41, 48, 53, 57]]], big: 0.85, gun: 0.95, ms: 3900, level: -2 },
   /** Chrome, three notes, and the last one is held for the cameras. */
@@ -204,6 +208,7 @@ function call(b: Bench, who: Driver, at: number, loud: number, to: AudioNode): v
     if (c.gun > 0) gun(b, from + 0.01, c.gun, mix(0.2, 0.75, c.gun), b.gain(l, here));
   }
   if (who === "house") for (const [t, f] of [[0, hz(81)], [0.36, hz(77)]] as const) b.play(struck(b, { freq: f, ratios: [1, 2, 3.01, 4.2], ring: 1.6, secs: 1.5, hard: 0.35 }), at + t, b.gain(0.5, here));
+  if (who === "paper") for (let i = 0; i < 9; i++) b.play(struck(b, { freq: hz(i % 2 === 0 ? 93 : 96), ratios: [1, 2.71, 5.1], ring: 0.5, secs: 0.5, hard: 0.5 }), at + i * 0.034 + (i > 4 ? 0.06 : 0), b.gain(0.32, here));
   if (who === "milk") for (let i = 0; i < 7; i++) b.play(struck(b, { freq: b.between(1900, 3300), ratios: [1, 2.3, 4.1], ring: 0.22, secs: 0.25, hard: 0.6 }), at + 0.02 + b.between(0, 0.5), b.gain(b.between(0.05, 0.2), here));
   if (who === "gloria") for (const [i, n] of [84, 89, 93, 96].entries()) b.play(struck(b, { freq: hz(n), ratios: [1, 2.76, 5.4], ring: 1.1, secs: 1, hard: 0.3 }), at + 0.3 + i * 0.045, b.gain(0.1, here));
 }

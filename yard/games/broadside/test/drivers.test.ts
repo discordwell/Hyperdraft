@@ -99,3 +99,20 @@ test("a shove that cannot go on is a crash, harder the more was left, and goes o
   expect(harm(rig.events, "f0", "crash")).toBeGreaterThan(0);
   expect(rig.events.some((e) => e.t === "push")).toBe(false);
 });
+
+test("a slick turns their own drive into a crash, and fuel makes that a fire", () => {
+  // It crosses the road you came by; its friend stands where it would slide to.
+  const s = road([{ kind: "courier", x: 3, y: 3.4, h: -90, len: 5, plan: { len: 5, turn: 0 } }, { kind: "milk", x: 3, y: -3, h: 0, plan: { len: 0, turn: 0 } }], ["slick", "fuel"]);
+  const plain = act(s, "sail:7:0", "end");
+  const slid = act(s, "sail:7:0", "load:c0:stern", "load:c1:port", "end");
+  expect(plain.events.some((e) => e.t === "crash")).toBe(false);
+  expect(slid.events.some((e) => e.t === "crash" && e.to === "f0" && e.from === "f1")).toBe(true);
+  for (const f of slid.state.foes) expect([f.id, f.hp < 60, f.burn > 0]).toEqual([f.id, true, true]);
+});
+
+test("Fake Left makes them aim where the course ended then, wherever you go after", () => {
+  const s = road([{ kind: "courier", x: 6, y: -4, h: 150 }, { kind: "courier", x: 7, y: 4, h: 200 }], ["decoy"]);
+  const lured = act(s, "sail:5:40", "helm:c0").state;
+  expect(fight.aims(lured).size).toBeGreaterThan(0);
+  expect(fight.aims(act(lured, "sail:5:-40").state).size).toBe(0);
+});

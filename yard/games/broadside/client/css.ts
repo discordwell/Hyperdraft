@@ -1,5 +1,7 @@
 // How the pages are laid out and drawn. Colours and typefaces come from `theme.ts` alone, by their variables.
 
+import { FACE } from "./board/face.tsx";
+
 const CUT = (c: string): string => `polygon(0 0, calc(100% - ${c}) 0, 100% ${c}, 100% 100%, ${c} 100%, 0 calc(100% - ${c}))`;
 
 export const CSS = `
@@ -354,4 +356,6 @@ export const CSS = `
 .bs[data-form="phone"] .bs-coming { display: grid; font-size: 15px; white-space: normal; max-width: 86px; }
 .bs[data-form="phone"] .bs-coming small { font-size: 12px; }
 .bs[data-form="phone"] .bs-choose { font-size: 18px; }
-`;
+.bs[data-form="phone"][data-page="fight"] .bs-undo small { white-space: normal; line-height: 1; }
+.bs[data-page="fight"] button.bs-undo { padding-left: 10px; padding-right: 8px; }
+${FACE}`;

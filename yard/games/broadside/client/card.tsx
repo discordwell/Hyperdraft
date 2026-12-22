@@ -93,7 +93,7 @@ export type FaceProps = {
 };
 
 /** A card's words, a sentence a line, with the marks of the last upgrade kept. */
-function linesOf(spans: readonly Span[]): Span[][] {
+export function linesOf(spans: readonly Span[]): Span[][] {
   const lines: Span[][] = [[]];
   for (const { text, changed } of spans) {
     text.split(/(?<=\.) /).forEach((piece, i) => {

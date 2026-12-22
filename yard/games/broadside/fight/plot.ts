@@ -49,6 +49,17 @@ export function chase(f: Foe, k: Kind, x: number, y: number): Plan {
   return { len: r3(len), turn: Math.round(Math.max(-k.turn, Math.min(k.turn, turn))) + 0 };
 }
 
+/** Whether a driver has no course of its own: it answers the one you draw. */
+export const answers = (k: Kind): boolean => k.wish === "follow" || k.wish === "copy";
+/** The course of a driver when you drive this one and end there. */
+export function answer(f: Foe, k: Kind, end: { readonly x: number; readonly y: number }, mine: { readonly len: number; readonly turn: number }): Plan {
+  if (k.wish === "follow") return chase(f, k, end.x, end.y);
+  if (k.wish === "copy") return { len: Math.max(k.run[0], Math.min(k.run[1], mine.len)), turn: mine.turn };
+  return f.plan;
+}
+/** Whether a driver never looks where it goes. */
+export const blind = (k: Kind): boolean => answers(k) || k.wish === "on";
+
 /** The courses a driver can take at a length: even bends, or the lanes it can be in by the end of it. */
 function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
   if (!k.lanes) return BENDS.map((q) => ({ len, turn: Math.round(q * (k.turn + (most - len) * 14)) + 0 }));
@@ -61,19 +72,20 @@ function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
   return K.LANES.filter((y) => Math.abs(y - f.y) < 3.3).map((y) => ({ ...on, turn: bendFor((y - f.y) * (away ? -1 : 1), len) }));
 }
 
-export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Wheel): void {
+/** `at`: they aim again in the middle of a turn, all at one place, and what is shut stays shut. */
+export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Wheel, at?: { readonly x: number; readonly y: number; readonly h: number }): void {
   const straight = drive(MINE, s.me.x, s.me.y, s.me.h, s.me.len, 0);
-  const g = { x: straight.x[straight.n]!, y: straight.y[straight.n]!, c: straight.c[straight.n]!, s: straight.s[straight.n]! };
+  const g = at ? { x: at.x, y: at.y, c: Math.cos(at.h), s: Math.sin(at.h) } : { x: straight.x[straight.n]!, y: straight.y[straight.n]!, c: straight.c[straight.n]!, s: straight.s[straight.n]! };
   const r = wheel.reach(s);
   FAN.forEach(([l, q], i) => {
     const len = l === 0 ? r.lo : l === 1 ? s.me.len : r.hi;
     const b = drive(MINE, s.me.x, s.me.y, s.me.h, len, q * wheel.most(s, len));
-    GX[i] = b.x[b.n]!;
-    GY[i] = b.y[b.n]!;
+    GX[i] = at ? at.x : b.x[b.n]!;
+    GY[i] = at ? at.y : b.y[b.n]!;
   });
   SEEN.fill(0);
   const to = goal(s, s.item);
-  places = s.item.done === "open" && s.item.kind !== "pass" && Math.hypot(to.x - s.me.x, to.y - s.me.y) <= r.hi + 1 ? N + 1 : N;
+  places = !at && s.item.done === "open" && s.item.kind !== "pass" && Math.hypot(to.x - s.me.x, to.y - s.me.y) <= r.hi + 1 ? N + 1 : N;
   [GX[N], GY[N]] = [to.x, to.y];
   const kindOf = (f: Foe): Kind => kinds[f.kind] as Kind;
   const chain = s.foes.filter((f) => kindOf(f).chain);
@@ -81,7 +93,7 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
   const done = new Map<string, { x: number; y: number }>();
   for (const f of s.foes) {
     const k = kindOf(f);
-    f.mute = k.swaps ? bit(s.turn % 2 === 1 ? "starboard" : "port") : 0;
+    if (!at) f.mute = k.swaps ? bit(s.turn % 2 === 1 ? "starboard" : "port") : 0;
     if (k.chain && f !== chain[0]) {
       f.plan = { len: 0, turn: 0 };
       continue;
@@ -91,8 +103,8 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
       done.set(f.id, { x: f.x, y: f.y });
       continue;
     }
-    if (k.wish === "follow") {
-      f.plan = chase(f, k, g.x, g.y);
+    if (answers(k)) {
+      f.plan = answer(f, k, g, s.plan);
       continue;
     }
     const lead = k.chain !== undefined;

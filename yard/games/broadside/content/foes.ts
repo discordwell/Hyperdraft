@@ -25,6 +25,8 @@ export const FOES = {
   // The Freeway: traffic, in lanes, off one end of the road and in at the other. What is wrecked stays in its lane.
   // Looks at its phone: where it is next turn, and the turn after, is known. Shove it, and it lives in another lane.
   phone: { hull: 24, r: 0.8, run: [7, 7], turn: 0, wish: "on", lanes: true, guns: [{ side: "touch", hit: 15 }] },
+  // Will not be passed: it drives what you drive, turn for turn, so whoever steers you steers it as well. Into a wreck, say.
+  hog: { hull: 26, r: 0.8, run: [2, 8], turn: 270, wish: "copy", guns: [{ side: "port", reach: 2.6, hit: 10 }, { side: "starboard", reach: 2.6, hit: 10 }] },
 
   bus: { hull: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 12 }] },
   trailer: { hull: 26, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 7 }, { side: "starboard", reach: 2.6, hit: 7 }] },
@@ -51,6 +53,9 @@ const jam = { foes: ["rig", "load", "load", "sunday", "milk", "courier"], at: [[
 // Traffic to cross: the lanes are never all full, and the one who comes to meet you has to cross them too.
 const dial = { foes: ["phone", "phone", "paper", "phone"], at: [[-10.4, -1.5, 0], [-2, 1.5, 0], [8.5, -3, 180], [-9, 4.5, 0, 2]] } as const satisfies Rows;
 
+// Two ships to steer with one wheel: the slow and the straight are what to put the other one into.
+const after = { foes: ["hog", "sunday", "phone", "courier"], at: [[-3.1, 2.7, 0], [2.6, 2.6, 180], [-10.6, -4.5, 0], [11.2, -1, 180, 2]] } as const satisfies Rows;
+
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
@@ -67,7 +72,7 @@ export const GROUPS = {
 
   // Until these roads have drivers of their own, they have those of the first, tougher.
   dial: { act: 2, rank: "fight", soft: true, ...dial },
-  roundTwo: { act: 2, rank: "fight", ...milk },
+  after: { act: 2, rank: "fight", soft: true, ...after },
   pairTwo: { act: 2, rank: "fight", ...wide },
   picketTwo: { act: 2, rank: "hard", ...rush },
   tailTwo: { act: 2, rank: "hard", ...jam },

@@ -82,6 +82,23 @@ export const FIGHT_WORDS: FightWords = {
   heavy: (n) => `Stays. Everything you shove goes ${n} farther`,
   save: (by) => `Stays. What your bumpers stop is added to your next honk${by === 1 ? "" : `, ${times(by)}`}`,
   stare: (n) => `Draw ${many(n, "card")} for each driver that aims at you`,
+  more: {
+    aims: (n, alone) => (alone ? `Hits for ${n} for each driver that aims at you` : `${n} more for each driver that aims at you`),
+    loaded: (n, alone) => (alone ? `Hits for ${n} for each card loaded in your ship` : `${n} more for each card loaded in your ship`),
+    aboard: (n, alone) => (alone ? `Hits for ${n} for each card loaded in your ship or at the wheel` : `${n} more for each card loaded in your ship or at the wheel`),
+    speed: (n, alone) => (alone ? `Hits for ${n} for each space it is about to drive` : `${n} more for each space it is about to drive`),
+  },
+  through: (all) => (all ? "So does it hit every ship behind that one" : "So does it hit the next ship behind that one"),
+  hold: (by, alone) => `${alone ? "It keeps" : "This side keeps"} quiet the turn you load it. The next turn everything on this side hits ${harder(by)}`,
+  slick: (n) => `Off the back: a ship that touches it cannot steer, slides straight on for ${n} and crashes into what is there`,
+  lasts: () => "It stays on the road for the fight",
+  halt: () => "It stops there",
+  haze: () => "Stays. A burning ship hits you for 1 less for each burn on it",
+  glare: (n) => `Where your drive ends, every driver that aims at you burns ${n}`,
+  fuel: (n, wide) => `Stays. A crash burns ${wide ? `every ship within ${K.NEAR} of it` : "both ships"} for ${n}`,
+  decoy: () => "Every driver aims again, at the place where your course ends now",
+  recall: (n) => (n === 1 ? "Take back the last card you spent there" : `Take back the last ${n} cards you spent there`),
+  renew: () => "If the examiner's item is done or missed, there is a new one",
   bumper: (n) => `Bumper ${n}`,
   grow: (n) => `Grows by ${n} each turn`,
   burn: (n) => `Burn ${n}`,
@@ -143,7 +160,8 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
-  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end",
+  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end, unless it is the last one left",
+  copies: (most) => `Drives the way you drive: as far, up to ${most}, and with the same bend. It looks only at you, and what gets in its way it crashes into. That takes ${K.CRASH} off both for each space it had left`,
   on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,
 };
 
@@ -358,6 +376,8 @@ export const BOARD_WORDS = {
   aims: "aims at you",
   tar: "stopped",
   burn: (n: number) => `Takes ${n} when it sets off, then 1 less each turn`,
+  /** What stands for the rest of the fight. */
+  signs: { drill: (n: number) => `Your honks hit ${n} harder`, pile: (n: number) => `Crashes hit ${n} harder for each space`, skin: (n: number) => `Bumpers all round: they stop ${n}`, saved: (n: number) => `Your next honk hits ${n} harder` },
   /** Hits that no card made. */
   from: { small: "Your small horns", ram: "Crash", crash: "Crash", mine: "Cones and bottles", fire: "Fire", spark: "Fire" },
 } as const;

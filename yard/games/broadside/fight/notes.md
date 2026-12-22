@@ -46,4 +46,15 @@ The Freeway and the Coast Road (branch `broadside/roads`)
 - Each road has a rule of the ground, and its drivers are made for it. The Freeway: lanes, traffic off one end and in at the other, wrecks that stay (`ACTS[].wrecks`). A driver that keeps lanes changes them without turning (`merge` in `geo.ts`), so its course reads at a glance.
 - A wreck is a plain disc with the driver's id. It stops everybody alike, takes a shove like a ship and passes one on, and is gone when it is rammed with a prow. So where you wreck somebody is a choice.
 - On the Phone goes seven spaces straight, every turn, and hits the first thing in its lane. It is harmless to whoever crosses in time, and a weapon for whoever shoves something into its lane.
+- The last one left that drives off the end does not come back. Before that rule a lone phone driver was chased for ten turns.
+- Lane Hog drives your course from where it stands. Straight on it stays where it is beside you, so it is beaten by bends, by braking behind it and by what stands in its way. It crashes into things because it looks only at you.
+- `players/fair.ts` counts the seeds in which a first turn hurts whatever free course is driven. It has to say 0. (`tail` and `picketThree`, older line-ups, say 10 of 40.)
 - A new driver is one property that the rules read. No rule knows a driver's name.
+
+The pool, first batch (eleven)
+- What a hit can count is one list (`Count`): aimers, cards loaded, its own speed. A new count is a line in `count()`, a line in the words and a verb.
+- The road build's reason to live through two turns is Heat Haze: a driver that burns hits you for less, so a fire on whoever aims at you is the shield. It asks for fire and does nothing without.
+- Oil Leak gives the shoving build crashes in the drivers' turn and takes away the rest of the course they had shown; Fuel Leak gives the road build a use for crashes.
+- Fake Left aims everybody at the end of the course as it is drawn when the card is spent. Leave, or stay with Game of Chicken loaded and Rubberneck in hand.
+- Forgot Something never takes back another of itself, or two of them would play for ever.
+- Bottled Up lets a whole side go quiet, small horns too: a turn is its price.

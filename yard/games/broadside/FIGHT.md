@@ -20,13 +20,15 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 
 - `f.plan.lane`: the course is a change of lanes, so it bends one way and back and ends facing as it began. Draw every course with `course(b, at, plan)` from `geo.ts`, never with `drive`.
 - `s.blocks` are the wrecks that stay, `{ id, kind, r, x, y, h }`. The `id` is the driver's own, so its ship is what lies there. They stop whoever drives into them (`crash` or `ram` with `from` or `to` the wreck), a shove moves them (`push`), a prow clears them (`dies`).
-- `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull.
+- `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull. With `done: true` it was the last one left and does not come back.
+- `fight.wayOf(foe)` is the course a driver has planned, as places on the road. A Lane Hog's changes with every drag, as a Tailgater's does.
 
 ## What each body must show
 
 One line for whoever draws the ships. Until then a plain one stands in (`client/board/look/standins.js`).
 
 - **On the Phone**: a lit telephone as big as its wheelhouse, held up in front, and a driver whose head hangs over it. The bow is dented and mended with tape: it will not stop, it cannot see you, and its front is what hurts.
+- **Lane Hog**: mirrors as large as doors, turned to you, with your green ship in them, and a driver who looks at you and never at the road. It should be clear that its wheel turns with yours.
 
 ## The examiner's item
 
@@ -39,3 +41,10 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - `crash`: `to` is what slid (or `me`), `from` what it hit (none at the rim), `n` the spaces that were left, `x, y` where. One shove can give several, each after the `push` of the ship before it: play them in their order, one knock after the other.
 - `spin`: `to` faces `h` now, and its course with it.
 - `s.pile` is what every crash does more for each space, `s.saved` what the bumpers kept for the next honk: both worth a small sign when they are not 0.
+
+## The pool grows (cards, first batch)
+
+- A card at the wheel may change what stands on the road before the turn ends: Fake Left gives every driver a new `plan`, Extra Credit a new `item`. Draw both again after every act, not only after a turn.
+- In the drivers' turn a slick gives a `push` and perhaps a `crash` right after that driver's `sail`. `burn` events carry `card: "glare"` or `"fuel"` when no honk lit them.
+- A side with Bottled Up in it gives a `pass` and no `hit` the turn it is loaded: it is quiet on purpose.
+- `s.helm.went` holds the cards spent at the wheel this turn, in order; Forgot Something takes from its end.

@@ -25,12 +25,15 @@ test("a wreck stays on the Freeway: it stops whoever drives into it, a shove sen
 });
 
 test("traffic that drives off one end is at the other the next turn", () => {
-  const s = road([{ kind: "phone", x: 9, y: 1.5, plan: { len: 7, turn: 0 } }], [], "dial");
+  const alone = road([{ kind: "phone", x: 9, y: 1.5, plan: { len: 7, turn: 0 } }], [], "dial");
+  const s = { ...alone, foes: [...alone.foes, { ...alone.foes[0]!, id: "f1", kind: "sunday", x: 0, y: 5, plan: still }] };
   const gone = act({ ...s, me: { ...s.me, x: -6, y: -3 } }, "end");
   expect(gone.events.some((e) => e.t === "leaves" && e.to === "f0")).toBe(true);
   expect(fight.over(gone.state)).toBe(null);
-  expect(gone.state.foes).toMatchObject([{ kind: "phone", hp: 60 }]);
-  expect(gone.state.foes[0]!.x).toBeLessThan(-6);
+  expect(gone.state.foes.at(-1)).toMatchObject({ kind: "phone", hp: 60 });
+  expect(gone.state.foes.at(-1)!.x).toBeLessThan(-6);
+  // The last one left does not come back.
+  expect(fight.over(act({ ...alone, me: { ...s.me, x: -6, y: -3 } }, "end").state)).toBe("won");
 });
 
 test("a driver on the phone runs into whoever stands in the way, friend or wreck", () => {
@@ -38,4 +41,17 @@ test("a driver on the phone runs into whoever stands in the way, friend or wreck
   const { events } = act({ ...s, me: { ...s.me, y: -4 } }, "end");
   expect(harm(events, "f1")).toBeGreaterThan(0);
   expect(harm(events, "f0", "crash")).toBeGreaterThan(0);
+});
+
+test("a lane hog drives the course you draw, and crashes into what you steer it at", () => {
+  const s = road([{ kind: "hog", x: 0, y: 3, len: 5 }, { kind: "sunday", x: 5, y: 3, plan: still }], ["gun"], "dial");
+  const at = { ...s, me: { ...s.me, y: -3 } };
+  const bent = act(at, "sail:4:-60").state;
+  expect(bent.foes[0]!.plan).toEqual({ len: 4, turn: -60 });
+  const past = act(bent, "end");
+  expect(past.state.foes[0]!.h).toBeCloseTo(past.state.me.h, 0);
+  expect(harm(past.events, "f0", "crash")).toBe(0);
+  const into = act(at, "sail:7:0", "end").events;
+  expect(harm(into, "f0", "crash")).toBeGreaterThan(0);
+  expect(harm(into, "f1", "crash")).toBeGreaterThan(0);
 });

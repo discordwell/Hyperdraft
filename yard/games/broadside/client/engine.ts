@@ -9,6 +9,7 @@ import { book, run, tongue } from "../content/game.ts";
 import { ACT_NAMES, GROUP_NAMES, ODD_NAMES, STOP_NAMES } from "../content/names.ts";
 import { NUMBERS } from "../content/numbers.ts";
 import { ODD } from "../content/shop.ts";
+import { VOICE_NAMES } from "../content/voices.ts";
 import { BUTTONS, DOCK_WORDS, EVENT_WORDS, FIGHT_PAGE, LOG_WORDS, PICK_WORDS } from "../content/words.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
@@ -149,6 +150,8 @@ function told(e: PageEvent): string | null {
       return LOG_WORDS.fight(groupName(e.group));
     case "fightWon":
       return LOG_WORDS.won(groupName(e.group));
+    case "voice":
+      return `${(VOICE_NAMES as Readonly<Record<string, string>>)[e.who] ?? e.who}: ${e.says}`;
     default:
       return null;
   }

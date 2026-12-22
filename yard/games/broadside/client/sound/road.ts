@@ -352,11 +352,11 @@ const stamp =
   };
 
 const coins =
-  (many: number): Draw =>
+  (many: number, from = 0.005, loud = 1): Draw =>
   (b) => {
-    const out = b.gain(1);
+    const out = b.gain(loud);
     out.connect(b.room("tiles", 0.1));
-    let t = 0.005;
+    let t = from;
     for (let i = 0; i < many; i++) {
       const f = b.pick([hz(101), hz(105), hz(108), hz(110)]) * b.between(0.985, 1.015);
       const l = b.between(0.45, 0.9);
@@ -419,6 +419,9 @@ const press: Draw = (b) => {
   strike(b, 0.028, 0.3, { freq: 700, ratios: [1, 2.3], ring: 0.03, secs: 0.05, hard: 0.4 });
 };
 
+/** Not there: a horn with a hand over it. */
+const no: Draw = (b) => pip(b, 0, 0.07, [53, 54], 0.8, 0.35, b.filter("lowpass", 620, 0.7));
+
 /** The way is clear. The small horns say the first half of the oldest joke there is, and the big ones the rest. */
 const won: Draw = (b, take) => {
   const out = b.gain(0.6, b.strain(1.5));
@@ -436,6 +439,8 @@ const won: Draw = (b, take) => {
     }
     gun(b, at, 0.8, 0.6, out);
   }
+  // A fight won is paid at once.
+  coins(6, 0.01 + start + beat + 0.62, 0.5)(b, take);
 };
 
 /** You are towed: the horn sags, and a tow truck comes backwards for you. */
@@ -480,6 +485,7 @@ export const ROAD = {
   wheel: { bus: "effects", takes: 2, ms: 900, level: -9, draw: wheel },
   card: { bus: "ui", takes: 4, ms: 130, level: -6, draw: card },
   press: { bus: "ui", takes: 2, ms: 130, level: -6, draw: press },
+  no: { bus: "ui", takes: 2, ms: 260, level: -9, draw: no },
   signal: { bus: "ui", takes: 2, ms: 160, level: -4, draw: signal },
   undo: { bus: "ui", takes: 1, ms: 380, level: -13, draw: undo },
   green: { bus: "ui", takes: 1, ms: 1300, level: 0, draw: green },

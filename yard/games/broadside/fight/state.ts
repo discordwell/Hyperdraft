@@ -9,8 +9,8 @@ export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It
 /** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
 export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
 
-/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `on`: nor does it: it goes straight on and never looks. Both run into what is in the way. */
-export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "on";
+/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `copy`: nor does it: it drives the course you drive, from where it is. `on`: nor does it: it goes straight on. These three never look where they go, and run into what is in the way. */
+export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "copy" | "on";
 
 /** A driver, as data. */
 export type Kind = {
@@ -63,6 +63,8 @@ export type Foe = {
   tar?: number;
   /** How many times harder. */
   tarBy?: number;
+  /** The turn in which it was made to stop. */
+  halted?: number;
   /** Towed on this side, while you drive. */
   towed?: Side;
 };
@@ -106,7 +108,7 @@ export type Fight = {
   /** The course drawn: length, bend, and how far she swings at its end. */
   plan: { len: number; turn: number; swing: number };
   /** What went to the wheel this turn; `n` counts the cards. */
-  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1 };
+  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** The cards, in the order they went. */ went: string[] };
   ports: Record<Side, Load[]>;
   /** What every honk does more, this fight. */
   drill: number;
@@ -162,7 +164,7 @@ export type Ev = {
   readonly close?: boolean;
   /** It aims at you, so it is hit double. */
   readonly aims?: boolean;
-  /** Of the examiner's item: whether it was done, or can no longer be. */
+  /** Of the examiner's item: whether it was done, or can no longer be. Of one that leaves: whether for good. */
   readonly done?: boolean;
   readonly tar?: boolean;
   readonly again?: 1;
