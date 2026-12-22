@@ -1,8 +1,8 @@
-// The blows that belong to one card: every rare, and the four cards a run starts with. blows.ts names them (`OWN`) and
+// The blows that belong to one card: every rare, the four cards a run starts with and the Firefly. blows.ts names them (`OWN`) and
 // says how long each takes to come; strikes.ts draws every other card by its plan.
 
 import type { Cut, Gift, Look, P } from "./strikes.ts";
-import { C, beam, burning, burst, clamp, crest, drip, fade, flames, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
+import { C, beam, burning, burst, clamp, crest, drip, fade, flames, flock, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
 
 const TAU = Math.PI * 2;
 const { sin, cos, min, max } = Math;
@@ -262,27 +262,30 @@ export const OWNS: Readonly<Record<string, Own>> = {
       lasts: 560,
     },
   },
-  // Moth Swarm: all of them.
-  moth_swarm: {
+  // The Firefly: out of the lantern in a loop of its own, never the same one twice running, and a small pop of light.
+  moth_firefly: {
     strike: {
       come(c, u) {
-        const m = mark(c), n = c.k === 0 ? 34 : 20;
-        for (let i = 0; i < n; i++) {
-          const a: P = [c.from[0] - 0.9 - 1.6 * rnd(i, 1), c.from[1] + 2.6 * (rnd(i, 2) - 0.35)], v = soft(clamp(u * 1.35 - rnd(i, 3) * 0.35)), lift = 1.4 * (rnd(i + c.k, 4) - 0.4), p = over(a, m, v, lift), q = over(a, m, min(1, v + 0.03), lift);
-          moth(c, p[0], p[1] + 0.05 * sin(u * 20 + i), 0.24 + 0.16 * rnd(i, 5), heading(p, q) - Math.PI / 2, 0.95 * min(1, v * 8), i, i % 3 ? C.silk : i % 2 ? C.dust : C.gold);
-        }
-        shine(c, over(c.from, m, soft(u), 0.3), 2.2, 0.8, C.silk);
+        const m = mark(c), way = Math.floor(c.spots.time * 3) % 2 ? 1 : -1;
+        const fly = (v: number): P => { const [px, py] = over(c.from, m, soft(v), 0.35), a = v * TAU, r = 0.42 * sin(v * Math.PI); return [px + r * sin(a), py + way * r * (1 - cos(a)) * 0.6]; };
+        c.pen.band(trail(16, (q) => fly(max(0, u - 0.4 * (1 - q)))), (q) => 0.05 * q, C.gold, (q) => 0.9 * q);
+        const p = fly(u), q = fly(min(1, u + 0.04));
+        moth(c, p[0], p[1], 0.4, heading(p, q) - Math.PI / 2, 0.9, 1, C.silk);
+        c.pen.put("orb", p[0], p[1], 0.24, 0.24, 0, C.gold, 1);
+        shine(c, p, 1.5, 0.9, C.gold);
       },
       land(c, ms) {
-        const m = mark(c), p = ms / 460;
-        for (let i = 0; i < 12; i++) { const a = rnd(i, 6 + c.k) * TAU, r = 0.2 + 1.2 * out(p); moth(c, m[0] + cos(a) * r, m[1] + sin(a) * r + 0.4 * p, 0.28, a - Math.PI / 2, fade(p), i, i % 2 ? C.silk : C.dust); }
-        slash(c, m, 1, c.k * 1.9, ms, C.white);
-        burst(c, m, ms, 0.7, C.silk);
-        shine(c, m, 2.1, fade(ms / 260), C.silk);
+        const m = mark(c), p = ms / 320;
+        burst(c, m, ms, 0.42 + 0.5 * min(1, c.amount / 20), C.gold);
+        c.pen.put("ring", m[0], m[1], 0.4 + 0.8 * out(p), 0.4 + 0.8 * out(p), 0, C.warm, 0.7 * fade(p), 1, 0.05);
+        scatter(c, "dot", m, ms, { n: 9, far: 0.6, size: 0.09, tint: C.gold, fall: 0.5, life: 480 });
+        shine(c, m, 1.7, fade(ms / 280), C.gold);
       },
-      lasts: 520,
+      lasts: 480,
     },
   },
+  // Moth Swarm: all of them.
+  moth_swarm: { gift(c, ms) { flock(c, ms, 30, 1.15); } },
   // Dawn Chorus: a line of them against the light; then a streak of morning for every card that comes.
   moth_chorus: {
     gift(c, ms) {
