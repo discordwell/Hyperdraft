@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/core.ts";
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
-import { held } from "../../../packages/wiki/src/plan/held.ts";
-import { planFaults } from "../../../packages/wiki/src/plan/plan.ts";
+import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
+import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { oneHandPays } from "../wiki/parts.ts";
@@ -41,6 +41,8 @@ describe("the plan of a run", () => {
     const gives = plan.stops.find((s) => s.id === "hard")!.gives!;
     expect(gives.some((g) => g.includes("goes on ahead to the front gate"))).toBe(true);
     expect(gives).toContain(`${stand} Hard fights stand in the three acts and one way passes ${least} to ${most} of them, so at least ${stand - most} go on ahead.`);
+    // And at the last boss, where another reader looked for them the same day.
+    expect(plan.stops.find((s) => s.id === "boss")!.gives).toContain(`${stand} Hard fights stand before the last boss. The ones you went past, ${stand - most} to ${stand - least} of them, wait at the front gate and join his fight.`);
   });
 
   // Regression (the same reader): every Unknown was given a choice of cards, and these rooms' own prizes stood nowhere.
@@ -49,6 +51,26 @@ describe("the plan of a run", () => {
     expect(odd.gives!.join(" ")).toMatch(/one hand long.* no other prize money or cards/);
     const shut = odd.hidden!.flatMap((h) => h.lines);
     for (const c of ONE_HAND.flat()) expect(shut).toContain(`${game.content.cases[c]!.name}: one hand long. ${oneHandPays(game, c)}`);
+  });
+
+  // Regression (2026-12-22): every Unknown was counted as a fight that shows its cards, and most are one hand long and show none.
+  it("counts a page of cards at an Unknown as often as the maps have a fight there, and deals none in a room one hand long", () => {
+    const hand = new Set(ONE_HAND.flat().map((c) => game.content.cases[c]!.name));
+    const cards = plan.stops.find((s) => s.id === "odd")!.offers!.filter((o) => o.draws.some((d) => d.pool === "cards"));
+    const at = (act: number): number => cards.find((o) => o.acts === undefined || o.acts.includes(act))!.chance!;
+    // Act 1 has no act before it, so its own maps tell the share. In the others more are fights: a run whose last Unknown was one hand long is owed no such room as the act opens.
+    const fights = plan.acts[0]!.hidden!.find((h) => h.title === "What stands behind Unknown")!.who!.filter((w) => !hand.has(w.name)).reduce((n, w) => n + w.chance, 0);
+    expect(Math.abs(at(1) - fights)).toBeLessThan(0.08);
+    for (const act of [2, 3]) expect(at(act)).toBeGreaterThan(at(1));
+    // A run's first Unknown is always one hand long (content/map.ts `PLAN.some`, `apart`).
+    const [first, ...rest] = usualRoute(plan);
+    const stop = first!.indexOf("odd");
+    const pick = rolls(1);
+    for (let run = 0; run < 12; run++) {
+      const dealt = deal(run, [first!, ...rest], (n) => Math.floor(pick() * n));
+      expect(dealt[1 + stop]!.free).toEqual([]);
+      expect(dealt[1]!.free.length).toBeGreaterThan(0);
+    }
   });
 
   it("agrees with ten thousand runs down the usual way", () => {
