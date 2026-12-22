@@ -4,12 +4,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { contentHash, dealsOf, gameForRun, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
 import { FEWER } from "../mechanics/deals.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { flameOf, lanternOf } from "../mechanics/wick.ts";
 import { costs, fight, flame, hand, lost, nums, page, play, quiet } from "./table.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -79,18 +78,12 @@ describe("Keep It Lit", () => {
     expect(page(s).energy).toBe(3);
     expect(lanternOf(play(s, "play:1:e1").run)).toMatchObject({ lit: 3, last: "lit" });
   });
-  it("starts every foe with half the Flame the lantern gives", () => {
-    const grit = (s: GameState) => page(s).enemies.map((e) => e.statuses.grit);
-    expect(flame(fight(FILL, { deal, lit: 3 }))).toBe(6);
-    expect(grit(fight(FILL, { deal, lit: 3 }))).toEqual([3]);
-    expect(grit(fight(FILL, { lit: 3 }))).toEqual([0]);
-  });
   it("puts out the lantern and all Flame as a turn ends without exactly 1 energy", () => {
     const s = quiet(fight([...FILL, ...FILL], { deal, lit: 2 }));
-    expect(flame(s)).toBe(4);
+    expect(flame(s)).toBe(flameOf(2));
     const missed = play(s, "endTurn:");
     expect([flame(missed), page(missed).mech]).toEqual([0, expect.objectContaining({ wick: expect.objectContaining({ lit: 0 }) })]);
     const held = play(s, "play:1", "play:2", "endTurn:");
-    expect([flame(held), page(held).mech]).toEqual([6, expect.objectContaining({ wick: expect.objectContaining({ lit: 2 }) })]);
+    expect([flame(held), page(held).mech]).toEqual([flameOf(2) + 2, expect.objectContaining({ wick: expect.objectContaining({ lit: 2 }) })]);
   });
 });

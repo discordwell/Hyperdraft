@@ -1,15 +1,6 @@
 // The outline somebody waits in until his body has come: a dark shape cut from his own body, so on a slow line the first
 // seconds of a fight show the people who are in it and nobody else. The build traces one from every body that stands
-// (scripts/made-bodies.ts) and writes them into the page, a hundred or two bytes each (scripts/first-scene.ts).
-
-declare const __OUTLINES__: Readonly<Record<string, string>> | undefined;
-/** The packed outline of each body somebody stands in, by its painting's name, as the build traced them: at first those a new run opens on. */
-const OUTLINES: Record<string, string> = typeof __OUTLINES__ === "undefined" ? {} : { ...__OUTLINES__ };
-/** The others', once they have come (shared/assets/rest.ts). */
-export const addOutlines = (more: Readonly<Record<string, string>>): void => void Object.assign(OUTLINES, more);
-
-/** The outline of whoever stands in a painting, and the gaps in it; none where he has no body. */
-export const outlineOf = (file: string): readonly Loop[] => (OUTLINES[file] === undefined ? [] : unpackLoops(OUTLINES[file]));
+// (scripts/made-bodies.ts) and writes them into the page, a hundred or two bytes each (made.ts).
 
 /** A closed line, in his painting's pixels from its top left, x then y. */
 export type Loop = readonly (readonly [number, number])[];

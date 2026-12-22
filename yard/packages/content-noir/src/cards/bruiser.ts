@@ -44,7 +44,7 @@ const backAlley = (times: number): Trigger => ({ on: "enemyAttacked", when: null
 // The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
 const shortFuse: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(6, { target: allEnemies })] };
-const shorterFuse: Trigger = { ...shortFuse, effect: [damage(perGrit(2), { target: allEnemies })] };
+const shorterFuse: Trigger = { ...shortFuse, effect: [damage(perGrit(3), { target: allEnemies })] };
 // Form F2: only a spent card that shows a boot (a wild counts, rule 2) pays, so a deck that gives up its own punches gains.
 const workingStiff: Trigger = { on: "cardSpent", when: { cond: "subjectHas", has: "boot" }, effect: [gainGrit(2)] };
 const floorGrit: Trigger = { on: "floor", when: null, effect: [gainGrit(2)] };
@@ -65,7 +65,7 @@ export const bruiserCards: readonly CardDef[] = [
     // rule 65's own; spent it banks the Grit the next one counts, Spit on Your Hands' model. Flat 15 was the census's
     // first damage dead end.
     base: { ...face(2, [damage(perGrit(3, 15))]), spent: [gainGrit(1)] },
-    upgraded: { ...face(2, [damage(perGrit(3, 15)), ifDefeated([damage({ base: 0, per: 1, of: { count: "dealt", over: true } }, { target: allEnemies })])]), spent: [gainGrit(1)] },
+    upgraded: { ...face(2, [damage(perGrit(3, 18)), ifDefeated([damage({ base: 0, per: 1, of: { count: "dealt", over: true } }, { target: allEnemies })])]), spent: [gainGrit(1)] },
   },
   {
     id: cardId("spit_on_your_hands"), name: "Spit on Your Hands", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "key"],
@@ -90,7 +90,7 @@ export const bruiserCards: readonly CardDef[] = [
   {
     id: cardId("iron_jaw"), name: "Iron Jaw", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["key"],
     base: face(1, [block(perGrit(3, 4))]),
-    upgraded: face(1, [block(perGrit(3, 4)), { op: "if", cond: atLeast(grit, 4), then: [gainEnergy(1)], else: [] }]),
+    upgraded: face(1, [block(perGrit(3, 6)), { op: "if", cond: atLeast(grit, 4), then: [gainEnergy(1)], else: [] }]),
   },
   {
     id: cardId("mean_drunk"), name: "Mean Drunk", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["lips"],

@@ -492,8 +492,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
-        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
+        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }

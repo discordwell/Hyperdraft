@@ -1365,6 +1365,22 @@ describe("a wave that waits for the cleared room", () => {
     }
     throw new Error("no course of two cards fells both eels and leaves the third standing");
   });
+
+  // As asked on 2026-12-22: "who waits is seen at the row's edge from turn one, and the turn before they come in is told."
+  it("says by when it comes in all the same, where the fight says so", () => {
+    const words = (s: DelveState) => {
+      const page = render(s);
+      expect(tagsWith(page, { "data-waiting": "wave0" })).toHaveLength(1);
+      return [", or at the end of the next turn, with", "It comes in at the end of this turn, once the foes have acted"].map((x) => page.includes(html(x)));
+    };
+    for (const n of [12, 301]) {
+      const first = frame(`encounter-delve_fight_${n}`);
+      expect([n, words(first)]).toEqual([n, [true, false]]);
+      const r = engine.step(first, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      expect([n, words(r.state)]).toEqual([n, [false, true]]);
+    }
+  });
 });
 
 describe("a foe waiting past the light", () => {

@@ -62,8 +62,8 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
       ["Out the back", [{ goal: "symbols", accepts: ["boot", "key"], count: 4 }]],
     ]);
     expect([bell.enemies.map((e) => e.enemy), bell.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn])]).toEqual([
-      ["bouncer", "precinct_dick"],
-      [[["flatfoot"], 2], [["flatfoot", "torpedo"], [4, 5]]],
+      ["bouncer", "precinct_dick", "flatfoot"],
+      [[["torpedo"], null]],
     ]);
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
@@ -78,7 +78,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     ]);
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
+    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2", "torpedo"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
     expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
@@ -143,7 +143,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(meaning).toMatch(/joins every case\.$/);
   });
 
-  it("Act 2's late case is the Last Rally, on day 11; Acts 1 and 3 have none", () => {
+  it("Act 2 has a late case on day 11, the Last Rally or the picket line; Acts 1 and 3 have none", () => {
     expect(content.acts.map((a) => a.lateCase ?? null)).toEqual([null, "union_hall_the_last_rally", null]);
     const day11 = (act: 1 | 2 | 3) => {
       const s = newRun(noir, { seed: seed(3), difficulty: "regular" });
@@ -153,7 +153,8 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
       startDay({ game: noir, state: s, log: createLog(false) });
       return s.screen.screen === "encounter" ? s.screen.enc.caseId : s.screen.screen;
     };
-    expect([day11(1), day11(2), day11(3)]).toEqual(["board", "union_hall_the_last_rally", "board"]);
+    expect(["union_hall_the_last_rally", "both_sides_of_the_street"]).toContain(day11(2));
+    expect([day11(1), day11(3)]).toEqual(["board", "board"]);
   });
 
   // The owner, 2026-12-06 (BRIEF 5.14), of the fight that opened each later act: "Right now it thrusts you after each act

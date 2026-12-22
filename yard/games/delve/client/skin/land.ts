@@ -17,10 +17,10 @@ export function groundAt(r: Raster, u: number, v: number, step = BLOCK) {
   return { x: step*Math.round((a-z*5/8)/step), z: step*Math.round(z/step) };
 }
 
-export function lampPost(r: Raster, x: number, y: number, z: number, u = 1) {
+export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit = true) {
   r.box(x-u,y,z-u,2*u,8*u,2*u,I.oak,"grain");
   for (const j of [7,15]) r.box(x-4*u,y+j*u,z-4*u,8*u,2*u,8*u,I.brass,"steel");
-  r.box(x-3*u,y+9*u,z-3*u,6*u,6*u,6*u,I.lamp,"glass");
+  r.box(x-3*u,y+9*u,z-3*u,6*u,6*u,6*u,lit ? I.lamp : I.slateDeep,"glass");
   r.box(x-2*u,y+17*u,z-2*u,4*u,2*u,4*u,I.peat,"steel");
   for (const a of [-3,2]) for (const b of [-3,2])
     r.box(x+a*u,y+9*u,z+b*u,u,6*u,u,I.wood,"grain");
@@ -178,6 +178,10 @@ export function gate(r: Raster, x: number, y: number, z: number, u: number) {
   for (let i=0;i<3;i++) r.box(x-24*u,y+(-6+2*i)*u,z+(-18+6*i)*u,48*u,2*u,6*u,I.stone,"bed",-2,i);
 }
 
+/** The hall's back wall on a stage `w` by `h` cells: the middle of the King's door, how far up its foot is, and from one bay to the next. Each bay but the door's is a niche. */
+export const BAY = 60;
+export const hallWall = (w: number, h: number) => ({ from: Math.round(w*.39), foot: Math.floor(h*.44) });
+
 function hall(r: Raster) {
   const {w,h}=r;
   r.fill(0,0,w,h,GROUND.hall.sky);
@@ -186,9 +190,9 @@ function hall(r: Raster) {
     for (let j=0;j<h;j+=12) r.box(x,j,z,16,12,16,GROUND.hall.far,"rock",-3,noise(j,a));
   }
   r.layer();
-  const from= Math.round(w*.39);
+  const { from, foot } = hallWall(w, h);
   for (let i=-5;i<6;i++) {
-    const {x,z}=groundAt(r,from+i*60,Math.floor(h*.44),1);
+    const {x,z}=groundAt(r,from+i*BAY,foot,1);
     if (!i) gate(r,x,0,z,1);
     else {
       // A single crown marks the King's door. The other bays are deep,
@@ -204,14 +208,36 @@ function hall(r: Raster) {
   }
 }
 
-export function court(r: Raster, p: Place, depth = 5) {
-  const g=GROUND[p];
-  const n = Math.ceil(r.w/24)+4;
-  const posts = [.02,.255,.945].map((f,i) => {
+/** Which of the room's three lamps burn, from Wren's side; how far each lights the floor; and the lamp she wears, where she stands on the stage (cells from its left and up from its foot). */
+export type Lamps = { readonly burning: number; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number } };
+
+/** Where the three stand, and the light they throw on whatever is drawn after them. */
+function lamps(r: Raster, ground: string, depth: number, { burning, reach = 34 }: Lamps) {
+  const at = [.02,.255,.945].map((f,i) => {
     const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
     return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
   });
-  for (const {x,y,z} of posts) r.lamp(x,y+12,z,34);
+  at.forEach(({x,y,z}, i) => { if (i < burning) r.lamp(x,y+12,z,reach); });
+  return () => at.forEach(({x,y,z}, i) => {
+    r.box(x-6,0,z-6,12,y,12,ground,"bed",-2,x);
+    lampPost(r,x,y,z,1,i < burning);
+  });
+}
+/** The hall's lamps with nothing else of it, to stand before what is drawn at its back wall. */
+export function posts(w: number, h: number, lit: Lamps): Raster {
+  const r = land(w,h);
+  lamps(r,GROUND.hall.course,5,lit)();
+  return r;
+}
+
+export function court(r: Raster, p: Place, depth = 5, lit: Lamps = { burning: 3 }) {
+  const g=GROUND[p], { hers } = lit;
+  const n = Math.ceil(r.w/24)+4;
+  const stand = lamps(r,g.course,depth,lit);
+  if (hers !== undefined) {
+    const {x,z} = groundAt(r,hers.u,hers.v,1);
+    r.lamp(x,16,z,44);
+  }
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), x=i*12,z=j*12, seed=noise(i,j,2);
     const back = k===depth;
@@ -239,10 +265,7 @@ export function court(r: Raster, p: Place, depth = 5) {
       for (let b=0;b<3;b++) r.box(x+2+b*3,0,z+3,3,3+noise(i,b)%6,3,ink,p==="salt"?"glass":"leaf",-2,b);
     }
   }
-  for (const {x,y,z} of posts) {
-    r.box(x-6,0,z-6,12,y,12,g.course,"bed",-2,x);
-    lampPost(r,x,y,z);
-  }
+  stand();
   r.contact();
 }
 
@@ -264,13 +287,13 @@ function cutStone(r: Raster) {
 }
 
 /** A place's room for a fight; `yard` with the Mason's cut stone in it. */
-export function room(place: Place, w: number, h: number, yard = false): Raster {
+export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps): Raster {
   const r=land(w,h);
   if (place==="fell") meadow(r);
   else if (place==="salt") salt(r);
   else hall(r);
   r.contact().layer();
-  court(r,place);
+  court(r,place,5,lamps);
   if (yard) cutStone(r);
   return r;
 }

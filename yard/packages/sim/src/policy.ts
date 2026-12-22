@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
+import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, kindPools, LAST_STOP, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1387,7 +1387,6 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
   const left = Math.max(0, game.content.economy.daysPerAct - b.day);
   const actShare = b.day / Math.max(1, game.content.economy.daysPerAct);
   const urgency = b.offDutyLeft / Math.max(1, left + 1);
-  const hpFrac = b.maxHp === 0 ? 0 : b.hp / b.maxHp;
   let study: Features | null = null;
   let fence: Features | null = null;
   let relic: Features | null = null;
@@ -1420,10 +1419,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
-        x["restBase"] = 1;
-        const heal = Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
-        add(x, "rest", heal / Math.max(1, b.maxHp));
-        add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
+        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000))), 1, x);
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
@@ -1460,7 +1456,11 @@ function meanLoss(rates: PlayRates, tier: string): number {
 function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
   const def = game.content.map?.kinds[s.kind];
   if (def === undefined || s.kind === LAST_STOP) return { x: {}, hp };
-  return doesFeatures(game, b, def.does, s.row, rows, hp, p, s.offers ?? []);
+  const at = doesFeatures(game, b, def.does, s.row, rows, hp, p, s.offers ?? []);
+  // What a side road holds is won with this stop's fight and shown by name (core `Detour.holds`): weighed as that relic is.
+  const held = s.holds === undefined || s.been !== undefined || b.relics.includes(s.holds) ? undefined : game.content.relics[s.holds];
+  // Into features of its own: `doesFeatures` may answer with a constant (STOP_ACT).
+  return held === undefined ? at : { x: scaled(relicFeatures(held, b.deck.length, p.rates, 0, game), 1, scaled(at.x, 1)), hp: at.hp };
 }
 
 /**
@@ -1469,6 +1469,19 @@ function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], ro
  * spends by coming to the stop whichever it takes.
  */
 export const STOP_ACT: Features = { restBase: 1, study: 1 };
+
+/**
+ * One of them that heals (core `HubOffer.heals`; mothlight's warm bed): the rest it is taken in place of, for the health
+ * it gives and the gold it asks. As a Study it lost to every rest worth taking, and no run slept in one (2026-12-22).
+ */
+export function healActFeatures(run: Pick<Observation["run"], "hp" | "maxHp">, heals: HubHeal): Features {
+  return { ...restFeatures(run, heals.hp), price: heals.gold / 100 };
+}
+
+/** A rest that gives `heal` health to a run that stands at `hp`. */
+function restFeatures({ hp, maxHp }: { readonly hp: number; readonly maxHp: number }, heal: number): Features {
+  return { restBase: 1, rest: heal / Math.max(1, maxHp), restLow: Math.max(0, 0.5 - hp / Math.max(1, maxHp)) * 10 };
+}
 
 /**
  * stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers; a
@@ -1498,10 +1511,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     }
     case "rest": {
       const heal = Math.min(b.maxHp - hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
-      x["restBase"] = 1;
-      add(x, "rest", heal / Math.max(1, b.maxHp));
-      add(x, "restLow", Math.max(0, 0.5 - hp / Math.max(1, b.maxHp)) * 10);
-      return { x, hp: hp + heal };
+      return { x: restFeatures(at, heal), hp: hp + heal };
     }
     case "study":
       x["study"] = 1;
@@ -1971,8 +1981,10 @@ function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPol
   if (thing.gives === "gold") return { price: -thing.n / 100 };
   if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
   const x: Features = {};
-  const each = obs.run.deck.flatMap((c) => {
-    const f = workFeatures(game, obs, thing.does, c, rates, shares);
+  // Only a card that may go is one to be rid of: priced on a Junk that never leaves, passing was worth more than any card.
+  const may = thing.does === "remove" ? removableAt(game, obs.run.deck) : null;
+  const each = obs.run.deck.flatMap((c, i) => {
+    const f = may?.[i] === false ? null : workFeatures(game, obs, thing.does, c, rates, shares);
     return f === null ? [] : [{ f, v: dot(p.weights, f) }];
   });
   for (const { f, v } of each.sort((a, b) => b.v - a.v).slice(0, thing.n)) if (v > 0) scaled(f, 1, x);

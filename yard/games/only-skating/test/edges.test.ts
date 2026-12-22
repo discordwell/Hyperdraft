@@ -79,10 +79,10 @@ const hpOf = (s: GameState): number => s.run.hp;
 const blockOf = (game: Game, s: GameState): number => read(game, s).enc.player.block;
 const listed = (game: Game, s: GameState): string[] => legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload] : []));
 
-/** Her gods' run state: these session blessings, each awake, their debts let go. */
-const awake =
+/** Her gods' run state: these blessings, their debts let go. */
+const paid =
   (...ids: Blessing["id"][]) =>
-  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1, awake: true })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
+  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1 })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
 
 // ---- the turn's counts start again each turn ---------------------------------------------------------------------------------
 
@@ -212,12 +212,12 @@ describe("the parts and blessings the ride reads", () => {
   });
 
   it("Foresight gives a Grip at every turn's start, and under Loophole they close in two turns late", () => {
-    const sight = fightOf(G, FX.wall, STARTER, { debt: awake("foresight") });
+    const sight = fightOf(G, FX.wall, STARTER, { debt: paid("foresight") });
     const grip = lineIn(G, sight).grip;
     expect(lineIn(G, endTurn(G, sight, "ride").state).grip).toBe(grip + (DEBT_TUNING.blessings.foresight?.["grip"] ?? 0));
     const late = DEBT_TUNING.blessings.loophole?.["late"] ?? 0;
     const t = lineTuning(G);
-    let s = fightOf(G, FX.wall, STARTER, { debt: awake("loophole") });
+    let s = fightOf(G, FX.wall, STARTER, { debt: paid("loophole") });
     const hits: number[] = [];
     for (let i = 0; i < late + 2; i++) {
       hits.push(closingHit(read(G, s), lineIn(G, s)));

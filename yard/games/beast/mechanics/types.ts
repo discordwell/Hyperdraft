@@ -56,17 +56,12 @@ export const CLASSES: readonly ThingClass[] = ["safe", "euclid", "keter"];
  * lands this much harder. The cage writes the count, at each turn's start, for every move of the turn before, a move a
  * prize took included (LN249: the writer is the cage, because core's `hesitate` skips the whole move and any count
  * operation in it).
- *
- * A4 r3 (the act-one author, 2026-12-21; LN703, LN716: each famous SCP keeps what it is known for as its rule in the
- * fight): `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
- * lands that much harder; a card's Loud frightens it without looking.
  */
 export type ThingData = {
   readonly push: number;
   readonly cls: ThingClass;
   readonly hides?: true;
   readonly counts?: number;
-  readonly shy?: number;
   /**
    * A4 r3 (the act-three author, 2026-12-21; LN699, LN711): a figure of the front gate's scripted fight that is no thing
    * of it (the door of SCP-3125's room, the terminal, the portal). The cage never reads it (port.ts `things`): no noise
@@ -91,6 +86,11 @@ export type ThingData = {
   readonly parts?: number;
   /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
   readonly bag?: number;
+  /**
+   * Each burst lets it out with half as much nerve left as the burst before (tuning.ts `burstFright`), so no deck goes
+   * round with it (2026-12-22). Both the Doorman's forms.
+   */
+  readonly wanes?: true;
 };
 
 
@@ -116,10 +116,11 @@ export type GateData = {
  * Where the front gate's chain stands (cage/gate.ts): `one` the Doorman alone; `two` his second form; `door` the open
  * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
- * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it.
+ * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it. `hits`: his
+ * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`).
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number };
+export type GateState = { stage: GateStage; since: number; hits?: true };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
@@ -149,8 +150,8 @@ export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly s
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
 /** A rung of a one-hand room: reached by so many shut in, or by shutting in the thing of this enemy id, and what it pays. */
 export type Rung = { readonly at: number | string; readonly pays: RungPay };
-/** A room one hand long (cage/one-hand.ts): its rungs, all asking how many or all asking which. */
-export type OneHand = { readonly rungs: readonly Rung[] };
+/** A room one hand long (cage/one-hand.ts): the bars that stand in the cage as he walks in, and its rungs, all asking how many or all asking which. */
+export type OneHand = { readonly bars: number; readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -437,8 +438,8 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * of the Fright on it is gone at its move, and it hides again either way), both built at A4 (2026-12-19).
  *
  * `swing` (the Hard tuning, 2026-12-22; the Doorman): said after a move's hits, where none of them got past his Block or
- * his bars the door swings back on the thing, and it takes n Fright, never the last point of its nerve (index.ts
- * `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
+ * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
+ * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
  * blow a turn later still.
  */
@@ -663,8 +664,11 @@ export type CageState = {
   opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
-  /** In a room one hand long (`CaseData.oneHand`), the trophies each rung shows, by content id, drawn as he walked in: none for a rung that pays another thing. */
-  oneHand?: { readonly trophies: readonly (readonly string[])[] };
+  /**
+   * In a room one hand long (`CaseData.oneHand`): the trophies each rung shows, by content id, drawn as he walked in (none
+   * for a rung that pays another thing), and the things a card of his has woken, by uid.
+   */
+  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**
@@ -715,11 +719,11 @@ export type ThingView = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  /** Its data's `shy` (SCP-096), where it has it. */
-  readonly shy?: number;
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
   readonly parts?: number;
+  /** Its data's `wanes` (the Doorman), where it has it. */
+  readonly wanes?: true;
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;
@@ -850,9 +854,11 @@ export type CageEvent =
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
   | "step"
-  // A4 r3 (the act-one author): a card aimed at a `still` thing (it cannot move while looked at), and at a `shy` one (it
-  // saw its face looked at; `n` what its count rose by).
+  // A card aimed at SCP-173, which cannot move while he looks at it, and the first one aimed at SCP-096, which saw him look
+  // (cage/foes/scp_173.ts, scp_096.ts).
   | "watched" | "faced"
+  // SCP-035 fell off whoever ran in (cage/foes/scp_035.ts; 2026-12-22).
+  | "fell"
   // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); he goes
   // into SCP-3125's room (LN697); a turn of the script (`n` its turn, LN699, LN711); spiders derealized (`n` of them).
   | "unlocked" | "entered" | "script" | "derealized"
@@ -878,7 +884,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
-  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "part", "back", "gone", "sign",
 ];
 
@@ -907,8 +913,8 @@ export type FoeState = {
   with?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
-  /** He is looking at it, and that alone holds back the move it shows (cage/foes/scp_173.ts): it makes it once he looks away. */
-  watched?: true;
+  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), or it fell off whoever ran in, and that move is gone (scp_035.ts). */
+  lostBy?: "watched" | "fell";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */

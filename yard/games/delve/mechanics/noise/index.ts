@@ -633,7 +633,8 @@ export const noise: Mechanic = {
     return out;
   },
   // Who is on his way and not in (HG, LN38; T5 r10 looker-first-timer F2: the screen said "The last of them are in: beat the
-  // 1 standing" beside "A Lake Eel ... is coming"). The same count as a won fight's `neverCame`.
+  // 1 standing" beside "A Lake Eel ... is coming"), so it says the room must be cleared before one more comes in. The same
+  // count as a won fight's `neverCame`.
   coming: (_es, s) => {
     const n = st(s);
     return n.told.length + (n.owed === null ? 0 : 1);

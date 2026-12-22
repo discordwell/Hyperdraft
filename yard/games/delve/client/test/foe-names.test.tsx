@@ -68,6 +68,7 @@ const HERS_FIRST = [
   new RegExp(`^.+ shakes a light out of (${KIND})'s sack\\.$`),
   new RegExp(`^The \\d+ ore (${KIND}) carried (?:is|are) yours\\.$`),
   new RegExp(`^The block (${KIND}) carried is yours again next turn\\.$`),
+  new RegExp(`^.+ on block \\d+ hits (${KIND})\\.$`),
 ];
 const LEADS = new RegExp(`^(${KIND})`);
 /** The foe a line about one names, null for a line that names none and may; any other line that does not name it fails. */
@@ -228,7 +229,7 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
 
   // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
   it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
-    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, lowers: true, past: true };
+    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, ring: true, nears: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, topples: true, lowers: true, past: true };
     const ONS: readonly FoeSign["on"][] = [{ block: 0 }, { block: 0, to: 2 }, { card: 5 }, { light: 6 }, { foe: 1 }, { foe: 2 }];
     for (const kind of Object.keys(KINDS) as FoeSign["kind"][])
       for (const on of ONS)

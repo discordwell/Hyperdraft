@@ -21,15 +21,18 @@ import { noneSleeps } from "../helpers/course-fixture.ts";
 /** The deck of that run, its Clear the Rubble a fourth Brace. */
 const DECK: readonly (readonly [KindKey, number])[] = [
   ["pick", 1], ["pick", 1], ["pick", 1], ["mattock", 2], ["chisel", 1], ["brace", 1], ["brace", 1], ["brace", 1],
-  ["brace", 1], ["wall", 1], ["lamp", 1], ["lightroom", 1], ["glowworm", 1], ["moonstone", 1], ["anvil", 1], ["hurdle", 1],
+  ["brace", 1], ["wall", 1], ["lamp", 1], ["lightroom", 1], ["glowworm", 1], ["moonstone", 1], ["anvil", 1], ["hurdle", 1], ["rampart", 1],
 ];
 
 type Stood = { readonly kind: KindKey; readonly at: number; readonly health: number };
 
-/** What stood on the course on that run's turn 5: where (-1, beside it) and its health. Block 2 is free. */
+/**
+ * What stood on the course on that run's turn 5: where (-1, beside it) and its health. Block 2 is free. Its Gate Hurdle is
+ * a Rampart here: a hurdle strikes for its health when a card beside it hits, since 2026-12-22, and nothing stands still then.
+ */
 const STOOD: readonly Stood[] = [
   { kind: "glowworm", at: -1, health: 0 }, { kind: "lightroom", at: -1, health: 0 }, { kind: "lamp", at: -1, health: 0 },
-  { kind: "moonstone", at: 0, health: 0 }, { kind: "wall", at: 1, health: 175 }, { kind: "hurdle", at: 3, health: 179 },
+  { kind: "moonstone", at: 0, health: 0 }, { kind: "wall", at: 1, health: 175 }, { kind: "rampart", at: 3, health: 179 },
 ];
 const FREE = 2;
 

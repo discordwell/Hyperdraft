@@ -72,9 +72,9 @@ function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
   // From the start in small steps: what he throws leaves his hand on its way.
   const act = (at: number): Act => ({ name, began: 0, at, to: AIM, blows: { landed: 0, of: 0, next: 0 } });
   him.root.rotation.y = 0;
-  him.animate(0, 0, 0, null, room);
-  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), room);
-  him.animate(1, 0, 0, act(shot.at), room);
+  him.animate(0, 0, 0, null, null, room);
+  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), null, room);
+  him.animate(1, 0, 0, act(shot.at), null, room);
   // What flies is drawn on the picture by hand (paint.ts), where it hides nobody's face.
   for (const one of him.root.children) if (one instanceof THREE.Mesh) one.visible = false;
   him.root.rotation.y = -face * shot.turn;
@@ -175,7 +175,7 @@ async function open(): Promise<Studio> {
   const set = timed("set", () => {
     const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
     light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
-    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19 and are never shut in a fight.
+    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
     const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
     for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
     gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);

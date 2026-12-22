@@ -5,6 +5,7 @@
 import type { EncSim, StepKey, StepState } from "@yard/core";
 import { openSteps, stepSize, workStep } from "@yard/core";
 import { roomOf } from "./rooms/rule.ts";
+import { countsFor, payThoseDue } from "./spend.ts";
 
 const PREFIX = "buy:";
 
@@ -61,8 +62,10 @@ export function buy(es: EncSim, payload: string): void {
     run.hp -= sale.price;
     log.emit({ e: "hp", unit: { unit: "player" }, delta: -sale.price, after: run.hp, cause: "damage" });
   }
-  s.placed += 1;
+  const had = s.placed;
+  s.placed = Math.min(stepSize(s.def) ?? 0, had + countsFor(es, s.def.payroll, 1));
   enc.turnState.placed = true;
-  log.emit({ e: "placed", step: s.key, optional: false, n: 1, after: s.placed });
+  log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
   workStep(es, s.key);
+  payThoseDue(es, s.def.payroll, had, s.placed);
 }

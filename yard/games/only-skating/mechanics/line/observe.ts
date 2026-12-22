@@ -17,10 +17,12 @@ import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim,
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { featsInput, lineOf } from "../state.ts";
+import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
+import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
+import { takesNow } from "./company.ts";
 import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
@@ -110,7 +112,7 @@ function sumWords(l: Landing): string {
   for (const i of l.items) {
     const times = i.words.trim().startsWith("×");
     if (i.what === "seven20") seven20 = true;
-    else if (open && (i.what === "tricks" || i.what === "plain" || i.what === "spin" || i.what === "codex" || (i.what === "part" && !times))) {
+    else if (open && (i.what === "tricks" || i.what === "plain" || i.what === "spin" || (i.what === "part" && !times))) {
       sum = i.what === "tricks" ? i.n : i.what === "spin" ? sum * i.n : sum + i.n;
       sums.push(i.words.trim());
     } else if (i.what === "mark" || i.what === "sand") {
@@ -144,11 +146,21 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
+  words.push(...yoursWords(es, s, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
+}
+
+/** What the Bailiffs on her side add once a landing has settled, while a foe is left for them to hit. */
+function yoursWords(es: EncSim, s: LineState, landing: Landing, settled: Settlement): string[] {
+  const paying = settled.letGo.map((d) => d.debt);
+  const left = es.enc.enemies.some((e) => e.hp > 0 && !landing.fells.includes(e.uid) && !bailiffsStanding(es).some((b) => paying.includes(b.debt) && b.uid === e.uid));
+  const mine = left ? yoursHits(es, barLanded(es, s.bar), paying).filter((b) => b.hits > 0) : [];
+  const n = mine.reduce((a, b) => a + b.hits, 0);
+  return mine.length === 0 ? [] : [mine.length === 1 ? `${capitalize(godName(mine[0]!.god))}'s Bailiff hits for ${n} more.` : `Your ${mine.length} Bailiffs hit for ${n} more.`];
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
@@ -346,6 +358,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
+    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, free: [...s.company.stamped, ...s.company.free], put: s.company.put.length, takes: takesNow(es) },
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];

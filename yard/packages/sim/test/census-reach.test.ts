@@ -45,5 +45,5 @@ describe("the fire census", () => {
     const runsAlone = census(0);
     expect(Object.keys(withSampled()).sort()).toEqual(Object.keys(runsAlone).sort());
     for (const [list, ids] of Object.entries(runsAlone)) expect(withSampled()[list], list).toEqual(ids);
-  }, 120_000);
+  });
 });

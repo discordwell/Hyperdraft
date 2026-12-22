@@ -34,21 +34,23 @@ export type FoeCtx = {
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[], /** A wall of hers, by its uid, that does not meet it. */ mined?: number) => void;
+  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[]) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
   /** Its Rise now. */
   readonly rise: number;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
-  /** Makes a move now, the one it shows or the one named. */
-  readonly make: (move?: string) => void;
+  /** Makes a move now, the one it shows or the one named; the walls of `unmet`, by their uids, do not meet its hits. */
+  readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
   /** Brings the blow of the move it shows down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
   readonly strikeWall: (uid: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
+  /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
+  readonly topple: (onto: FoeRef) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

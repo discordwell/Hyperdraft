@@ -30,8 +30,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over.
-    case "shell": return said(told.done, "stops") > 0 ? "shut" : null;
+    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    case "shell": {
+      const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
+      const shut = broke + said(told.done, "stops") > 0;
+      return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
+    }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
     case "climber": return told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
@@ -106,6 +110,29 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
+export const STONE_FROM = "stone-from";
+/**
+ * The King's own moves (2026-12-22): each is a thing of its own, read without words. He calls the rows, puts out the hall's lamps, strikes, and brings his staff down on the whole course; and he goes
+ * down on one knee. Each beat only names what he is about: his blows and what comes of them have beats of their own.
+ */
+export const KING_CALLS = "king-calls";
+export const KING_DARKENS = "king-darkens";
+export const KING_STRIKES = "king-strikes";
+export const KING_CRASHES = "king-crashes";
+export const KING_KNEELS = "king-kneels";
+/**
+ * A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise
+ * that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how
+ * tall he is himself, and a slab. A phone keeps one height for every foe and has room over their heads, so there he is all of
+ * his; on a desk his marks are under the run bar by a hair on the most slabs.
+ */
+export const KING_STANDS = { body: { desk: .88, phone: 1 }, slab: .038, most: 4, each: 4 } as const;
+export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));
+/** How far the head of a King so tall (`body`) is over the height the page keeps for him, as a share of it, on so many slabs. */
+export const kingOver = (body: number, slabs: number): number => body+slabs*KING_STANDS.slab-1;
+/** A Hall Miner goes over backward onto the King behind him. */
+export const TOPPLES = "topples";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */

@@ -30,8 +30,8 @@ import { startEncounter } from "./engine/encounter.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -56,8 +56,8 @@ import { fightsLeft } from "./run/worn.ts";
 import { callerAct, callerNow, wayWords } from "./run/callers.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
-import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
-import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
+import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
+import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -464,9 +464,12 @@ export type EncounterView = {
   /**
    * Rule 13: the energy each of your turns starts with, as the rules stand for you now: the economy's 3 plus the
    * energyPerTurn statics in force (Gin Mill's 1), never below 0. Under energyCarry (V34e) a turn gains this on top of
-   * what rule 17 kept (`energyCarry`). The screen's "3/3" is `energy` over this.
+   * what rule 17 kept (`energyCarry`), as it does where a fight has one store of it (mechanic.ts `keepsEnergy`), and
+   * there only the statics count: 0. The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** One store of energy for the whole fight: `energyPerTurn` is what a turn adds to it, not what it starts with. */
+  readonly oneStore?: true;
   /** Rule 80: the drinks in you now. */
   readonly drunk: number;
   /** Rules 81, 165-172: what your Drunk does: its chances, the debuff, the refusal at the cap, and the next turn's. */
@@ -505,9 +508,10 @@ export type EncounterView = {
   /**
    * Rule 181, the fist: in an ordinary case once its last wave is in, how many
    * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
-   * only once the last wave is in). It shows state, never time.
+   * only once the last wave is in). It shows state, never time. `coming` and
+   * `onFall`: who a module still brings in (mechanic.ts, the hooks of those names).
    */
-  readonly fightThrough: { readonly standing: number; readonly coming?: number } | null;
+  readonly fightThrough: { readonly standing: number; readonly coming?: number; readonly onFall?: number } | null;
   /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
@@ -572,7 +576,7 @@ export type EncounterView = {
   readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
-  /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
+  /** V34e: the energy you would keep if you ended your turn now, or null where a turn's end takes it all. */
   readonly energyCarry: number | null;
   /**
    * Rule 154: what the coming enemy turn will do to you if you end your turn
@@ -651,8 +655,10 @@ export type BoardView = {
    * when one may, or none is left.
    */
   readonly offDutyNot: string | null;
-  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
+  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows, with the leads that have to be followed on the days between. */
   readonly offDutyUsable: number;
+  /** The leads that cost a day off if followed today: fewer could still be taken after than now. */
+  readonly offDutyLosers: readonly LeadId[];
   /**
    * Rule 110: the HP Rest would heal today (30% of max HP rounded down, no more than is missing; 0 at full HP), whether
    * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
@@ -742,7 +748,7 @@ export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId;
 }
 
 /** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, `instead`, one of the choices of the stop stood on, and `leave`, one that may be left (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true; readonly leave?: { readonly worth: number } };
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly heals?: HubHeal };
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
@@ -1255,8 +1261,8 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
-  const coming = mechComing(es);
-  return coming > 0 ? { standing: enc.enemies.length, coming } : { standing: enc.enemies.length };
+  const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
+  return { standing: enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -1478,7 +1484,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     turn: enc.turn,
     energy: enc.player.energy,
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
-    energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
+    energyPerTurn: Math.max(0, (mechKeepsEnergy(es) ? 0 : game.content.economy.energy) + staticTotal(es, "energyPerTurn")),
+    ...(mechKeepsEnergy(es) ? { oneStore: true as const } : {}),
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
     spendLimit: spendLimit(es),
@@ -1556,7 +1563,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,
     plays: playsView(game, enc.turnState.played),
-    energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
+    energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
     incoming: {
       total: fc.hits,
@@ -1628,7 +1635,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
       // A run on a map (run/map.ts) goes on along its paths, shown in `run.map`: its board has no leads and no days off.
-      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
+      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, offDutyLosers: [], restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
       return {
         view: "board",
         ...hubView(game, state),
@@ -1637,6 +1644,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
+        offDutyLosers: offDutyLosers(game, state),
         restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         ahead: aheadView(game, run),
@@ -1790,10 +1798,11 @@ function payingView(es: EncSim): Pick<EncounterView, "paying"> {
   const kase = paidAs(es.game, es.run, caseDef(es.game.content, es.enc.caseId), es.enc.job);
   const now = wayPaid(es);
   if (now === null) return {};
-  const ways = rewardsOf(es.game, es.run, kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
+  const counted = kase.pays!.some((w) => w.counts !== undefined);
+  const ways = rewardsOf(es.game, es.run, counted ? { ...kase, pays: waysNow(es) as NonNullable<typeof kase.pays> } : kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
   const byDeed = kase.pays!.some((w) => w.when.some((c) => c.cond === "stepDone" || (c.cond === "compare" && c.of.count === "deed")));
-  // One way to pay is said on the lead and has nothing to choose in here.
-  if (ways.length < 2) return {};
+  // One way to pay is said on the lead and has nothing to choose in here, unless what it comes to moves with the fight.
+  if (ways.length < 2 && !counted) return {};
   return { paying: { now: ways[kase.pays!.findIndex((w) => w.says === now.says)]!, ways, ...(byDeed ? { byDeed } : {}) } };
 }
 
@@ -1811,7 +1820,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
  */
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
-  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }) }));
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }), ...(h.offer.heals === undefined ? {} : { heals: h.offer.heals }) }));
   const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }

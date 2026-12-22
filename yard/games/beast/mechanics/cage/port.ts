@@ -9,8 +9,8 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, resume, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
@@ -39,7 +39,7 @@ export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; rea
 /** The move a thing shows, or undefined for none and for one it loses. */
 const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
 const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
-const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.watched === true;
+const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.lostBy === "watched";
 
 function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
@@ -64,16 +64,40 @@ function sizedNow(es: EncSim, e: EnemyState, as: FoeAttack): { readonly amount: 
 
 /**
  * All a move of a thing's would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
- * draws it): 0 for a move that does not hit, and for a move it loses. Prize Nobody Asked For+ turns it into Fright.
+ * draws it), and `more` harder for what it will have counted by then: 0 for a move that does not hit, and for a move it
+ * loses. Prize Nobody Asked For+ turns it into Fright.
  */
-function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined): number {
+function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more = 0): number {
   let sum = 0;
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number") continue;
     const { amount, times } = sizedNow(es, e, { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] });
-    sum += computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
+    sum += computeHit(amount + more, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
+}
+
+/**
+ * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, with its count,
+ * Cornered and Starstruck in it and what it counts at each turn's start until then; `n`, as its wind-up is written, made
+ * harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21 with a count of 4 on her,
+ * and hit for 25; the Doorman winds up too, who counts and looks into the bag.
+ */
+export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined) return n;
+  const counts = (thingDataOf(es.game, e.enemy)?.counts ?? 0) * turns;
+  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
+}
+
+/** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
+function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  if (pattern.then.kind !== "cycle") return 0;
+  const cursor = structuredClone(e.cursor);
+  let id: ActionId | null = null;
+  for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
+  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more);
 }
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
@@ -90,9 +114,9 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
-    ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
+    ...(d.wanes === undefined ? {} : { wanes: d.wanes }),
     hit,
     times,
     // A move only his look holds back is still its own to lose (cage/foes/scp_173.ts).

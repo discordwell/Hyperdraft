@@ -15,6 +15,7 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { buildClient } from "../../packages/shell/bin/build.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
+import { reasonOf } from "./reason.ts";
 
 /** `site`: the folder of the site's build, or null where only the tree itself builds, and then `why`. */
 export type SiteBuilt = { readonly site: string | null; readonly why: string | null; /** The game's own files that no commit would hold. */ readonly lacking: readonly string[] };
@@ -25,7 +26,7 @@ const run = (cmd: string, args: readonly string[], cwd: string, env: NodeJS.Proc
   return { ok: r.status === 0, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
 const must = (r: Ran, what: string): string => {
-  if (!r.ok) throw new Error(`${what}: ${`${r.err}\n${r.out}`.trim().split("\n").slice(-3).join(" / ")}`);
+  if (!r.ok) throw new Error(`${what}: ${reasonOf(`${r.err}\n${r.out}`, 3)}`);
   return r.out.trim();
 };
 

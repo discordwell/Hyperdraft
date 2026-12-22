@@ -49,13 +49,14 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
+import { mechHidesIntent, mechTurnAhead, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
-import { nobodyComes } from "../run/worn.ts";
+import { isAbout, nobodyComes } from "../run/worn.ts";
+import { caseHere } from "../run/jobs.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -66,7 +67,7 @@ const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
-  if (nobodyComes(es.game, es.run)) return 0;
+  if (nobodyComes(es.game, es.run) && !isAbout(caseHere(es), op.enemy)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
@@ -217,6 +218,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
+    // As much health missing as he really lacks, so a move that heals him (Bishop Carrow's) does here what it will do.
+    state.run.maxHp += UNHURT - state.run.hp;
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -322,6 +325,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     if (sim.enc.outcome === null) {
       const later = encSim({ game: sim.game, state: cloneState(sim.state), log: quiet });
       decayStatuses(later, "player");
+      mechTurnAhead(later);
       for (const e of sim.enc.enemies) {
         const entry = enemies.get(e.uid);
         if (entry !== undefined && entry.justIn) {

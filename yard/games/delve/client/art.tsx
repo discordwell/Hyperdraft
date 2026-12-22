@@ -72,6 +72,8 @@ export const art: ArtTable = {
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
+    // A card's still not drawn yet: nothing, over the ground its window has meanwhile (card.tsx `STILL_CSS`).
+    if (key.startsWith("card/")) return (size) => svg(size, "");
     if (key === "hero" || key.startsWith("enemy/")) return size => figure(key).svg(size, "xMidYMax meet");
     const place = placeOfKey(key);
     if (place !== null) return backdrop(place);

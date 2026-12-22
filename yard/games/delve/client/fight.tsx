@@ -579,7 +579,9 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
   // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
   // the rest of the Work does to it once in (A4 carry, 2026-12-19; ADDENDUM 10 item 4).
   if (t.from === "cleared") {
-    if (!clears) return `It comes in once every foe in the room has fallen, with ${t.hp} health.`;
+    // "Next turn" is the last it can wait for: a turn sooner the fight's own tell says so.
+    const latest = t.within === undefined ? "" : t.within === 2 ? ", or at the end of the next turn" : `, or within ${t.within} turns`;
+    if (!clears) return `It comes in once every foe in the room has fallen${latest}, with ${t.hp} health.`;
     const then = `This Work fells every foe in the room, so it comes in then, with ${t.hp} health`;
     if (came === null || came.struck === 0) return `${then}.`;
     if (came.flees === true) return FLEES_LINE;
@@ -1347,7 +1349,8 @@ export function Fight(props: Props) {
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid));
         const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
-        const cut = cutOf(course?.foes.find((x) => x.uid === uid));
+        const own = course?.foes.find((x) => x.uid === uid);
+        const cut = cutOf(own, plate.maxHp);
         const drawn = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
@@ -1357,7 +1360,7 @@ export function Fight(props: Props) {
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
-            {cut.part === undefined ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
+            {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}

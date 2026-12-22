@@ -164,7 +164,7 @@ Fire Escape|Block, and the hand waits for tomorrow
 Roundhouse|hits the room, pitches as Block
 Burn the Letter|three cards, once
 Clipping|puts a card back for free Block
-Run For It|big Block, once
+Run For It|big Block now, an energy tomorrow
 Burned Bridges|big hit for a pitch less
 Clear Your Head|throw cards out for energy
 Lucky Break|two wilds at the foot

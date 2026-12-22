@@ -57,6 +57,9 @@ let guarded: { readonly first: PressAt; drawn: number } | null = null;
 /** Whether a finger's press is that second one, for what a tap does with no click: it opens the words under it as it lifts (ui/Tip.tsx). */
 export const isGuarded = (next: PressAt): boolean => guarded !== null && isAgain(guarded.first, next, guarded.drawn);
 
+/** Whether a press at `at` where the last guarded one was made does nothing: what a machine that presses at once waits out (page.ts `ShellHooks.pressable`). */
+export const isGuarding = (at: number): boolean => guarded !== null && isGuarded({ ...guarded.first, at });
+
 /** Says when the page's next two frames begin: the first draws what a press has just changed, and by the second it stands on the screen. */
 function nextFrames(then: (at: number) => void): void {
   const frame = (globalThis as { requestAnimationFrame?: (f: () => void) => number }).requestAnimationFrame;

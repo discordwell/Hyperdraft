@@ -144,6 +144,19 @@ describe("the walls' and stones' marks before Work", () => {
     expect(stood).not.toContain("Drystone Wall has 0 health");
   });
 
+  it("a Turf Wall beside a card that hits says before Work the hit it deals and what is left of it, and the press leaves it so", () => {
+    const { s, hand } = bear(["pick", "brace"], [["turf", 2, 40]], 0, 500);
+    expect(render(act(s, KEY.lay(hand[1]!, 1)))).not.toContain("In this Work it hits");
+    const laid = act(s, KEY.lay(hand[0]!, 1));
+    const page = render(laid);
+    expect(page).toContain("In this Work it hits for 40.");
+    expect(page).toContain("Turf Wall has 25 health. The hit takes 20 from it.");
+    // And over the wall itself (2026-12-22: the foe's number and the wall's went down, and nothing at the wall said why); a card that hits nobody puts nothing there.
+    const mark = (x: string): string | undefined => /data-glyph="hit".*?<span>(\d+)<\/span>/.exec(x.split("data-marks-at=").find((row) => row.startsWith('"2"')) ?? "")?.[1];
+    expect([mark(page), mark(render(act(s, KEY.lay(hand[1]!, 1))))]).toEqual(["40", undefined]);
+    expect(foe(act(laid, KEY.work)).hp).toBe(500 - 5 - 40);
+  });
+
   it("each wall a Rob the Walls takes from says before Work what it is left with and what the hit takes, and the press leaves it so", () => {
     // 5 mends to 10 and is left with the 5 it has now, so its number alone would say nothing.
     const { s, hand } = bear(["behindwall"], [["wall", 0, 20], ["wall", 1, 5]], 0, 500);

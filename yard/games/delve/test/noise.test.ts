@@ -732,6 +732,12 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
 describe("the noise's words", () => {
   const tell = (ev: string, n: number, by = "noise") => noise.tell!({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
 
+  // Regression (T4 round 3): a rule named the meadow by the last story's word. (2026-12-22: the tell it also quoted is
+  // gone: who sleeps by the seam is seen there from the first turn.)
+  it("no rule names a place by the last story's word", () => {
+    for (const r of noise.rules) expect(r.text, r.id).not.toMatch(/\bthe (?:fell|salt|hall)\b/i);
+  });
+
   it("tells its events in the story's words, and leaves the course's to the course", () => {
     expect([tell("marked", 1), tell("arrived", 1), tell("arrived", 3), tell("neverCame", 1), tell("waits", 2)]).toEqual([
       "The dark heard you.",

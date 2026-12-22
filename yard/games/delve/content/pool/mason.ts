@@ -26,14 +26,18 @@ export const MASON_KINDS = {
   // last wall hit once more. Its own M first, so it is a card with no wall to throw.
   topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "topple", who: "front", again: LIFT }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
+  // 2026-12-22: and the wall a strike is laid beside, for its health: of 44 runs of wall decks none of the 20 with no Fold
+  // won, since a deck's strikes knew nothing of its walls. It gives back at most two for each health it gains, so what
+  // makes it hit hard is the health heaped on it (Staggered Stones, Raise a Course), and it stands lower for the foes.
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1), mend: s(1), fall: "flat" } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
-  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`).
+  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
+  // Turf Wall does (2026-12-22), so a strike between the two takes from both.
   hurdle: {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
@@ -52,8 +56,9 @@ export const MASON_KINDS = {
   rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "rebuild", n: [1, 1, 2, 3, 4] }] } },
   // Every wall standing gains 2M at the card's own tier (S17). The decided draft read each wall's own mend ("own", M at
   // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
-  // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
-  raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
+  // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions). A common since 2026-12-22: it is
+  // what a Turf Wall's hits are paid from, and 6 of 39 wall decks with no Fold held it or Staggered Stones.
+  raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
   // The mason's blow at common (S18; 2026-12-22: it was Behind the Wall and gave Guard for the wall's health): the walls
   // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
   // and a Raise a Course or Staggered Stones before it, and it climbs.

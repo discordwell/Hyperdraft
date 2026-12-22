@@ -8,7 +8,7 @@ import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, 
 import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
-import type { Behaviour } from "./behaviour.ts";
+import type { Behaviour, Called } from "./behaviour.ts";
 import { describeEnemy, movesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
@@ -200,7 +200,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
   return out;
 }
 
-function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: string | undefined): EnemyFacts {
+function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: Called | undefined): EnemyFacts {
   const behaviour = describeEnemy(game, def, called);
   const itc = withVoice({ game, combat: null }, "it");
   const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));

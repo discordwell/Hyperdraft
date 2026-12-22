@@ -701,7 +701,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "dig-at-an-event": {
-    says: "no",
+    says: "fact",
     shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
     play: () => {
       const [run] = atDigs("well", 1, 1);
@@ -741,17 +741,17 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     shows: "a common of tier 3 pays for a common of the Trader's alone, which comes at tier 3; a starting card pays for it with gold and never without; a keepsake, a card no fight gives and a card taken out each cost gold",
     play: () => {
-      const s = atTrader(["hone", "raisecourse"], 999);
+      const s = atTrader(["hone", "staggered"], 999);
       const trades = (at: GameState, from: KindKey) => legalActions(game, at).flatMap(({ action: a }) => (a.t === "tradeCard" && at.run.deck[a.give]!.card === kindId(from) ? [a] : []));
       const rarity = (k: KindKey) => { const d = game.content.cards[kindId(k)]!; return d.type === "junk" ? null : d.rarity; };
       expect([rarity("wedge"), rarity("hone")]).toEqual(["common", "common"]);
-      expect(rarity("raisecourse")).toBe("uncommon");
+      expect(rarity("staggered")).toBe("uncommon");
       expect(trades(s, "wedge").map((a) => a.card)).toEqual([kindId("hone")]);
       const got = after(s, trades(s, "wedge")[0]!);
       expect(cardsOf(got)).toEqual([...without(cardsOf(s), `${kindId("wedge")}@3`), `${kindId("hone")}@3`].sort());
       expect(got.run.gold).toBe(s.run.gold);
       expect(after(s, trades(s, "pick")[0]!).run.gold).toBeLessThan(s.run.gold);
-      const poor = atTrader(["hone", "raisecourse"], 0);
+      const poor = atTrader(["hone", "staggered"], 0);
       expect([trades(poor, "pick").length, trades(poor, "wedge").length]).toEqual([0, 1]);
       for (const t of ["buyRelic", "buyCard", "removeCard"] as const) {
         const one = legalActions(game, s).find((l) => l.action.t === t)!;

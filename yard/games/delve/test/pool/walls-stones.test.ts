@@ -143,6 +143,8 @@ describe("the faces at stone", () => {
     ["counting", "Stays on its block. It counts the cards you lay to its right: every fourth fires twice. It counts as a Cairn. Width 1."],
     ["throughstone", "Wall 10, +5 each fire. It counts as a Cairn. At 0 health it breaks. Width 1."],
     ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
+    ["turf", "Wall 5, +5 each fire. At 0 health it lies flat. When a card beside it hits, it hits the front foe for its health and loses half of it. Width 1."],
+    ["hurdle", "Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. At 0 health it breaks. When a card beside it hits, it hits the front foe for its health and loses half of it. Width 1."],
     ["staggered", "From left to right, each wall after the first gains the health of the wall before it, and 5 more. Width 1."],
     ["buttress", "Stays on its block. Each hit a wall to its right takes hits that foe back for 10. Width 1."],
     ["gatepost", "Stays on its block. Walls to its right gain 2 health at each Work and meet every hit: none batters them or reaches past them. Width 1."],
@@ -324,6 +326,57 @@ describe("with Raise the Fold standing, every wall hits the front foe for all a 
     const hand = read(b.next).enc.piles.hand.map((h) => h.uid);
     expect([b.health(0), b.health(3) === null, b.events("rebuilt")]).toEqual([null, false, [1, 1, 1]]);
     expect(thrown.map((u) => hand.filter((h) => h === u).length)).toEqual([1, 1, 1]);
+  });
+});
+
+describe("Turf Wall and Gate Hurdle: a card beside one that hits has it hit for its health, and half of that is gone", () => {
+  /** What the row deals with `kind` standing on block 2 at 40, past what it deals with a wall there that only stands. */
+  const more = (row: readonly Put[], kind: KindKey = "turf", standing: readonly Put[] = []): number[] => {
+    const [own, bare] = [kind, "wall" as const].map((k) => press(row, { on: "fx_three", standing: [[k, 2, { health: 40 }], ...standing] }).hurt);
+    return own!.map((n, i) => n - bare![i]!);
+  };
+  /** The health a wall of `h` is left with once it has struck. */
+  const left = (h: number): number => h - Math.floor(h / 2);
+
+  it.each(["turf", "hurdle"] as const)("%s: struck from its left before it gains, from its right after, and from both sides twice", (k) => {
+    const before = press([["pick", 1]], { standing: [[k, 2, { health: 40 }]] });
+    expect([more([["pick", 1]], k)[0], before.health(2), before.events("robbed")]).toEqual([40, 20 + M(1), [20]]);
+    const after = press([["pick", 3]], { standing: [[k, 2, { health: 40 }]] });
+    expect([more([["pick", 3]], k)[0], after.health(2)]).toEqual([40 + M(1), left(40 + M(1))]);
+    const both = press([["pick", 1], ["pick", 3]], { standing: [[k, 2, { health: 40 }]] });
+    expect([more([["pick", 1], ["pick", 3]], k)[0], both.health(2)]).toEqual([40 + 20 + M(1), left(20 + M(1))]);
+  });
+
+  it("a card that hits no foe, and one a block away, leave it whole", () => {
+    for (const row of [[["brace", 1]], [["pick", 0]], [["pick", 4]]] as const) {
+      expect([row[0][0], more(row), press(row, { standing: [["turf", 2, { health: 40 }]] }).health(2)]).toEqual([row[0][0], [0, 0, 0], 40 + M(1)]);
+    }
+  });
+
+  it("laid flat it hits for nothing, and a wall of 1 hits for 1 and stands", () => {
+    const flat = press([["pick", 1]], { standing: [["turf", 2, { health: 1 }]], before: (_es, c) => Object.assign(c.built[0]!, { health: 0, flat: true }) });
+    expect([flat.events("robbed"), flat.health(2)]).toEqual([[], M(1)]);
+    const one = press([["pick", 1]], { standing: [["turf", 2, { health: 1 }]] });
+    expect([one.hurt[0]! - flat.hurt[0]!, one.health(2)]).toEqual([1, 1 + M(1)]);
+  });
+
+  it("a strike between two of them has both hit, and again each time it fires", () => {
+    const two: readonly Put[] = [["turf", 0, { health: 40 }], ["hurdle", 2, { health: 40 }]];
+    const alone = press([["pick", 1]]).hurt[0]!;
+    expect(press([["pick", 1]], { standing: two }).hurt[0]).toBe(alone + 40 + M(1) + 40);
+    // Swing Through fires it twice, and half is gone before its second.
+    expect(more([["swing", 0], ["pick", 1]], "hurdle")[0]).toBe(40 + 20);
+  });
+
+  it("the card after a Cast the Light has it hit every foe", () => {
+    expect(more([["cast", 0], ["pick", 1]])).toEqual([40, 40, 40]);
+  });
+
+  it("beside a Raise the Fold it hits for the health the card gives it, and then for all it has", () => {
+    const b = press([["pick", 1]], { standing: [["turf", 2, { health: 40 }], ["fold", 5, { health: 40 }]] });
+    const plain = press([["pick", 1]], { standing: [["wall", 2, { health: 40 }], ["fold", 5, { health: 40 }]] });
+    const given = plain.health(2)! - 40 - M(1);
+    expect([given > 0, b.hurt[0]! - plain.hurt[0]!, b.health(2)]).toEqual([true, 40 + given, left(40 + given) + M(1)]);
   });
 });
 
