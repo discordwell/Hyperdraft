@@ -1,4 +1,4 @@
-"""Hearthstone on the table: nine classes, and a hearth that burns cards into mana."""
+"""Nine Fires on the table (its id stays ``hearthstone``, which it grew out of): nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
 import random
@@ -38,7 +38,8 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
 
 
 class Hearthstone(TableGame):
-    id, name, port, hand = "hearthstone", "Hearthstone", PORT, HAND
+    # owner 2026-12-22, on its name: "Nine Fires is a good name."
+    id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
