@@ -111,7 +111,15 @@ export function pictureFates(w: Written, p: Played): PictureFate {
   }
   const shows = new Set([...met.keys(), ...p.standingPictures].map(folderOf));
   const rest = w.pictures.all.filter((x) => x.here).map((x) => x.name).filter((x) => !unused.has(x) && !met.has(x) && !p.standingPictures.has(x));
-  const canvas = (x: string): boolean => named.has(x) || !shows.has(folderOf(x));
+  // A thing's pose by its folder and its last piece, `char/.attack`. Where the rules name many things of a kind whose
+  // picture no page held, a canvas draws that kind, by whatever name the client gives the others.
+  const kindOf = (x: string): string => folderOf(x) + /[.-][^.-]*$|$/.exec(x.slice(x.lastIndexOf("/") + 1).replace(/\.\w+$/, ""))![0];
+  const kinds = new Map<string, { all: number; canvas: number }>();
+  for (const { name } of w.pictures.all) {
+    const k = kinds.get(kindOf(name)) ?? { all: 0, canvas: 0 };
+    kinds.set(kindOf(name), { all: k.all + 1, canvas: k.canvas + (named.has(name) && rest.includes(name) ? 1 : 0) });
+  }
+  const canvas = (x: string): boolean => named.has(x) || !shows.has(folderOf(x)) || kinds.get(kindOf(x))!.canvas >= kinds.get(kindOf(x))!.all * LIKELY;
   return { unused: [...unused], noRun: rest.filter((x) => !canvas(x)), unseen: rest.filter(canvas), met, standing: p.standingPictures, away: w.pictures.all.filter((x) => !x.here).length };
 }
 
@@ -180,9 +188,22 @@ export const adviceOf = (id: string, w: Pick<Written, "lines" | "unused" | "pict
   return `${w.unused.length === 0 ? count(pictures, "picture") : pictures === 0 ? lines : `${lines} and ${count(pictures, "picture")}`} ${w.unused.length + pictures === 1 ? "is" : "are"} used by no code: pnpm yard met --game ${id}`;
 };
 
+/** How much of each folder no code uses: a story half unused is lost among all the rest of a game's words. */
+function foldersSaid(w: Written): string {
+  const topOf = (l: Line): string => (l.file.includes("/") ? l.file.slice(0, l.file.indexOf("/") + 1) : l.file);
+  const counted = (lines: readonly Line[]): Map<string, number> => {
+    const n = new Map<string, number>();
+    for (const l of lines) n.set(topOf(l), (n.get(topOf(l)) ?? 0) + 1);
+    return n;
+  };
+  const all = counted(w.lines);
+  return [...counted(w.unused)].sort((a, b) => b[1] - a[1]).map(([top, n]) => `${top} ${n} of ${all.get(top)!}`).join(", ");
+}
+
 /** The first part: what no code uses. */
 export function unusedSaid(title: string, w: Written): string[] {
   const out = [`${title}: ${count(w.lines.length, "written line")} and ${count(w.pictures.all.length, "picture")}`, "", `USED BY NO CODE: ${count(w.unused.length, "line")}, ${count(w.pictures.unused.length, "picture")}`];
+  if (w.unused.length > 0) out.push(`  by folder: ${foldersSaid(w)}`);
   out.push(...rowed(rowsOf(w.unused, w.lines), 30));
   if (w.pictures.unused.length > 0) out.push(`  pictures: ${pictured(w.pictures.unused.map((x) => x.file))}`);
   const apart = (lines: readonly Line[], what: string): void => {
@@ -195,7 +216,13 @@ export function unusedSaid(title: string, w: Written): string[] {
 }
 
 /** Something somebody says: a sentence of the story, not a name, a rule's words or a button's. */
-const isSaid = (l: Line): boolean => /[.?!…]["'”’)]*$/.test(l.text) && !/^(?:client|wiki|mechanics|fight)\/(?!intro)|(?:^|\/)words\.tsx?$/.test(l.file) && !/(?:^|\.)(?:name|title|text|rule|rules|label|tip|short|does|asks)(?:\[\])?$/i.test(partsOf(l.key).join(".")) && !/\{\w*\}/.test(l.text);
+const isSaid = (l: Line): boolean => {
+  const field = partsOf(l.key).at(-1)!.replace(/\[.*$/, "");
+  if (!/[.?!…]["'”’)]*$/.test(l.text) || /\{\w*\}/.test(l.text)) return false;
+  if (/^(?:client|wiki|mechanics|fight)\/(?!intro)|(?:^|\/)words\.tsx?$/.test(l.file) || /^(?:name|title|rule|rules|label|tip|short|does|asks)$/i.test(field)) return false;
+  // What a story `says` is somebody's words, and what a card or a foe `says` is its rules.
+  return /^(?:story|bible)\//.test(l.file) || !/^(?:text|says)$/.test(field);
+};
 
 const SELDOM = 1 / 50;
 const WORN = 0.9;
