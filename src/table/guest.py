@@ -299,12 +299,14 @@ class Seat:
         """The other side has moved: go on with the line that waited for that, if its answer left things as they were foreseen."""
         if not self.mine and self.match.ended is None:  # somebody else has gone on with it
             return [], None
-        line, last = self.rest, self.match.seen[self.seat][-1]
+        line, (*_, before, last) = self.rest, self.match.seen[self.seat]
         self.rest = []
         if not line or self.match.ended is not None:
             return [], None
         if last.by != "foe" or last.kind not in self.match.rules.lets:
             return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
+        if last.board and before.board and not self.match.rules.goes_on(before.board, last.board):
+            return [], "that turned something up: look again before the rest"
         return self.make(line)
 
     def note(self, text: str) -> None:
