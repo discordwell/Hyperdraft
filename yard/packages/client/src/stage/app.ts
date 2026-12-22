@@ -17,6 +17,8 @@ import type { Object3D } from "three";
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
 import { IN_CAR } from "../assets/cast.ts";
 import { Car } from "./car.ts";
+// Of what the library's renderer would load by itself a stage uses the filters alone: nothing on it is pressed or read out.
+import "pixi.js/filters";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -298,7 +300,7 @@ export class StageApp {
     try {
       const app = new Application();
       // No ticker: the stage renders itself when its picture changes (see the header).
-      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
+      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false, manageImports: false });
       return new StageApp(app, deps, size);
     } catch {
       return null;

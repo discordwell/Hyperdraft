@@ -34,7 +34,7 @@ export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("telegraphed"), name: "Telegraphed", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
     base: face(2, [damage(12), ifAttacking([block(12)])]),
-    upgraded: face(2, [damage(12), block({ base: 0, per: 1, of: { count: "blow", target: chosen } })]),
+    upgraded: face(2, [damage(14), block({ base: 0, per: 1, of: { count: "blow", target: chosen } })]),
   },
   {
     id: cardId("bar_brawl"), name: "Bar Brawl", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lips"],

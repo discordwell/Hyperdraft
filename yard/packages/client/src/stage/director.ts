@@ -282,7 +282,7 @@ export type Rig = {
   /** The catalog id: "augie", an enemy id, or a person id. */
   id: string;
   role: string;
-  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "idle" for everyone else. */
+  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" for one who sits to wait, "idle" for everyone else. */
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
@@ -639,6 +639,7 @@ export class Director {
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
       this.lay(e.uid, e.down === true, known ? t : null);
       this.darken(e.uid, e.dark === true, known ? t : null);
+      if (e.sits !== undefined) this.seat(e.uid, e.sits, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -1795,7 +1796,8 @@ export class Director {
     // When it comes into its rest painting: later than `back` through a recover painting.
     let home = back;
     if (h.through > 0) {
-      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      // A man hit in his chair is rocked in it: his flinch is painted on his feet.
+      const hurt = v.rest === "seated" && !h.kill ? v.rest : h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
       v.pose.cut(t, hurt);
       // A kill holds the painting into the fall (`hp`): no way back to rest.
       if (!h.kill) home = this.backToRest(v, hurt, back);
@@ -2160,6 +2162,18 @@ export class Director {
     if (t === null || this.reduced || this.snapped) return void (r.value.place(value), r.pool.place(pool));
     r.value.to(t, BEAM_MS, value, ease.inOut);
     r.pool.to(t, BEAM_MS, pool, ease.inOut);
+  }
+
+  /** He sits down to wait, or gets up to act (scene.ts `sits`). `t` null: at once. In the middle of an act he does so after it. */
+  private seat(uid: number, sits: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    const rest = sits ? "seated" : "idle";
+    if (r === undefined || r.rest === rest) return;
+    const from = r.rest;
+    r.rest = rest;
+    if (r.pose.final() !== from) return;
+    if (t === null || this.reduced || this.snapped) return void r.pose.place(rest);
+    r.pose.cut(Math.max(t, r.pose.lastAt()), rest, this.blendMs(r, from, rest));
   }
 
   /** Somebody who lay beaten gets to his feet. */
