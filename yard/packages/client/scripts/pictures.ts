@@ -8,8 +8,8 @@
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { SMALL_NAME } from "../src/shared/assets/carried.ts";
-import { rowOf } from "../src/shared/assets/shapes.ts";
+import { FACE_NAME, FACE_SIDE, SMALL_NAME } from "../src/shared/assets/carried.ts";
+import { rowOf } from "../src/shared/assets/tables.ts";
 import { copySize, shapeOf, wholeShape } from "../src/stage/shape.ts";
 import type { Press } from "./press.ts";
 import { openPress } from "./press.ts";
@@ -42,11 +42,12 @@ export type Picture = { readonly stem: string; readonly file: string; readonly a
 
 /**
  * Puts every picture into `out` by its own name, pressed to its served width, and beside each card's and
- * face's its small copy (small-copy.ts). Returns the files' new names, what each is
+ * face's its small copy, and beside whoever's face is cut from his figure (`heads`, by the figure's id: heads.ts HEADS) that
+ * face alone (small-copy.ts). Returns the files' new names, what each is
  * called in a build (`made`, by its new name: the painting's hash and how it was pressed, so the same painting keeps its
  * name whichever browser pressed it), and a line for the log. `press` is opened only when something is not in the cache yet.
  */
-export async function placePictures(pictures: readonly Picture[], out: string, cache: string, press: () => Promise<Press | null>): Promise<{ readonly files: Readonly<Record<string, string>>; readonly made: Readonly<Record<string, string>>; readonly said: string }> {
+export async function placePictures(pictures: readonly Picture[], out: string, cache: string, heads: Readonly<Record<string, readonly [number, number, number]>>, press: () => Promise<Press | null>): Promise<{ readonly files: Readonly<Record<string, string>>; readonly made: Readonly<Record<string, string>>; readonly said: string }> {
   mkdirSync(cache, { recursive: true });
   const files: Record<string, string> = {};
   const made: Record<string, string> = {};
@@ -57,18 +58,22 @@ export async function placePictures(pictures: readonly Picture[], out: string, c
   await each(pictures, 6, async ({ stem, file, at: src }) => {
     const bytes = readFileSync(src);
     const size = sizeOf(bytes);
-    /** The painting `w` wide, pressed once and kept; null with no browser on this machine. */
-    const copy = async (w: number, quality: number): Promise<string | null> => {
-      const h = Math.round((size!.h * w) / size!.w);
-      const kept = join(cache, `${sha(bytes).slice(0, 24)}-${w}x${h}-${Math.round(quality * 100)}.webp`);
+    /** What is made of the painting, once, and kept under `as`; null with no browser on this machine. */
+    const once = async (as: string, make: (p: Press) => Promise<Buffer>): Promise<string | null> => {
+      const kept = join(cache, `${sha(bytes).slice(0, 24)}-${as}.webp`);
       if (!existsSync(kept)) {
         const p = await press();
         if (p === null) return null;
         const tmp = `${kept}.${process.pid}`;
-        writeFileSync(tmp, await p.shrink(src, w, h, quality));
+        writeFileSync(tmp, await make(p));
         renameSync(tmp, kept);
       }
       return kept;
+    };
+    /** The painting `w` wide. */
+    const copy = (w: number, quality: number): Promise<string | null> => {
+      const h = Math.round((size!.h * w) / size!.w);
+      return once(`${w}x${h}-${Math.round(quality * 100)}`, (p) => p.shrink(src, w, h, quality));
     };
     const put = (name: string, from: string, to: string, by: string) => {
       copyFileSync(from, join(out, to));
@@ -90,6 +95,10 @@ export async function placePictures(pictures: readonly Picture[], out: string, c
     const less = size === null ? null : smallWidth(stem, size.w, size.h);
     const small = less === null ? null : await copy(less, qualityOf(stem));
     if (small !== null) put(`${stem}.${SMALL_NAME}`, small, `${stem}.${SMALL_NAME}.webp`, sha(basename(small)));
+    const head = /^char\.([^.]+)\.idle$/.exec(stem)?.[1];
+    const [x, y, r] = (head === undefined ? undefined : heads[head]) ?? [0, 0, 0];
+    const face = size === null || r === 0 ? null : await once(`face-${x}-${y}-${r}-${FACE_SIDE}`, (p) => p.cut(src, x * size.w, y * size.h, 4 * r * size.h, FACE_SIDE, qualityOf("bust.")));
+    if (face !== null) put(`${stem}.${FACE_NAME}`, face, `${stem}.${FACE_NAME}.webp`, sha(basename(face)));
   });
   const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
   const said = `${pressed} of ${pictures.length} pictures pressed to the size they are drawn (${mb(was)} to ${mb(is)})${plain.length === 0 ? "" : `; no browser on this machine to press the other ${plain.length}, so they went in as they are: ${plain.slice(0, 6).join(", ")}${plain.length > 6 ? " and more" : ""}`}`;
@@ -148,7 +157,7 @@ export async function writeTables(pictures: readonly Picture[], into: string, pr
       const a = await p.alpha(file, copySize);
       return rowOf(shapeOf((i) => a.alpha[i]!, a.w, a.h) ?? wholeShape(a.w, a.h));
     },
-    (rows) => `import type { Row } from "./shapes.ts";\n\nexport const SHAPES: Readonly<Record<string, Row>> = {\n${[...rows].map(([k, v]) => `  ${JSON.stringify(k)}: [${v.join(", ")}],`).join("\n")}\n};\n`,
+    (rows) => `import type { Row } from "./tables.ts";\n\nexport const SHAPES: Readonly<Record<string, Row>> = {\n${[...rows].map(([k, v]) => `  ${JSON.stringify(k)}: [${v.join(", ")}],`).join("\n")}\n};\n`,
   );
   return said.join("; ");
 }

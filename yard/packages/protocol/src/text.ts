@@ -303,7 +303,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
-    ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
+    ...(uses("energy") ? [v.oneStore === true ? `Energy ${v.energy}, and a turn adds ${v.energyPerTurn === 0 ? "none" : v.energyPerTurn}` : `Energy ${v.energy}/${v.energyPerTurn}`] : []),
     ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
@@ -376,7 +376,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
-  if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
+  if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
@@ -563,13 +563,13 @@ function callerLines(v: BoardView): string[] {
 }
 
 function board(v: BoardView, w: Words): string[] {
-  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
-  // names none.
-  const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today. A game with
+  // no days off names none.
+  const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
-  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
+  if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
   // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
   // fix, each by its day and name, the boss's last.
   if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);

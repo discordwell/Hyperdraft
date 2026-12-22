@@ -45,8 +45,9 @@ function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
  * step long done; a Defeat takes no symbols, so "the step he last put symbols
  * on" never moved him there). While a step that takes symbols is open, he stays
  * at the step he last put symbols on, and his next spend moves him.
+ * `over`: the steps of the beat before that nobody filled, where the room goes on without them.
  */
-export function openNextBeat(es: EncSim, was: number): void {
+export function openNextBeat(es: EncSim, was: number, over: readonly StepKey[] = []): void {
   const { enc } = es;
   const open = openBeatIndex(enc.progress.beats);
   if (enc.outcome !== null || open === -1) return;
@@ -66,7 +67,7 @@ export function openNextBeat(es: EncSim, was: number): void {
   if (enc.outcome !== null) return;
   const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
-  es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
+  es.log.emit({ e: "beatOpened", beat: open, ...(over.length === 0 ? {} : { over }), augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
 }
 
 /** A beat's onOpen, as the case's own effect, on a stack of its own so an effect it interrupts resumes after it. */

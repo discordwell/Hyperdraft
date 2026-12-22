@@ -70,5 +70,5 @@ describe("an enemy just in (rule 54)", () => {
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(seen).toBeGreaterThan(20);
-  }, 240_000);
+  });
 });

@@ -73,6 +73,8 @@ const ROOT = "ctx ?? rootContext(game, root, params, counter);";
 /** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
 export function withClockAtRoot(text: string): Mended {
   if (text.includes("clocked(")) return { text };
+  // The clock ends a turn to see what the next one brings. An engine from before a game's modules had payloads ends it by other arguments.
+  if (!text.includes("payloadsOf")) return { why: "its engine ends a turn another way" };
   if (!once(text, ROOT)) return { why: "its searchTurn is not written as the mend expects" };
   return { text: `import { clocked } from "./clock.ts";\n${text.replace(ROOT, () => "ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));")}` };
 }
