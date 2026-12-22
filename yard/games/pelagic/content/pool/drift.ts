@@ -36,7 +36,7 @@ export const DRIFT: Cards = {
 
   "tripod-fish": follower({
     name: "Tripod Fish", animal: "tripod fish", rarity: "common", step: 3, builds: ["gulp", "vent"], starts: true,
-    cost: cost(1, "drift"), body: [1, 2],
+    cost: cost(1, "drift"), body: [1, 3],
     plain: {
       text: "When food drops, it gulps 1 of it.",
       rule: ["drops: gulp(me,1)"],
@@ -102,21 +102,6 @@ export const DRIFT: Cards = {
       rule: ["joins: look(3,spend=1,grow=1)"],
     },
     fact: "Walks on its toes, and swims by beating its arms.",
-  }),
-
-  undertow: trick({
-    name: "Undertow", rarity: "common", step: 2, builds: ["rise", "ink"],
-    cost: cost(0, "drift"),
-    plain: {
-      text: "Take a follower back to your hand. It costs 2 less this turn.",
-      rule: ["cast: lift(aim,off=2)"],
-      ask: one("mine"),
-    },
-    practised: {
-      text: "Take any number of followers back to your hand. They cost 1 less this turn.",
-      rule: ["cast: lift_many(off=1)"],
-      ask: anyOf("mine"),
-    },
   }),
 
   "stir-the-silt": trick({

@@ -107,6 +107,21 @@ export const NONE: Cards = {
     fact: "Older than the dinosaurs, and in no hurry.",
   }),
 
+  undertow: trick({
+    name: "Undertow", rarity: "common", step: 2, builds: ["rise", "ink"],
+    cost: cost(0),
+    plain: {
+      text: "Take a follower back to your hand. It costs 2 less this turn.",
+      rule: ["cast: lift(aim,off=2)"],
+      ask: one("mine"),
+    },
+    practised: {
+      text: "Take any number of followers back to your hand. They cost 1 less this turn.",
+      rule: ["cast: lift_many(off=1)"],
+      ask: anyOf("mine"),
+    },
+  }),
+
   "carry-stones": trick({
     name: "Carry Stones", rarity: "common", step: 3, builds: ["ink", "vent"],
     cost: cost(1),

@@ -51,7 +51,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
 
   // ---- up and back again
   // The first follower you take back each turn costs 1 less to cast. (Undertow takes 2 off by itself.)
-  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 1 + (4 - 2 - 1) }]],
+  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 - 1 }]],
   // When a follower goes back to your hand, drop 1 food.
   "egg-case": [[{ floor: ["rockfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["rockfish"] }), { food: 1 }]],
   // When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card. (The second Spawning Run costs 0.)
