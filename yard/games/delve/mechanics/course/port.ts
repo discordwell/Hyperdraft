@@ -9,7 +9,6 @@ import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
-import { credit } from "./tally.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
@@ -136,10 +135,8 @@ export function coursePort(es: EncSim): WorkPort {
       const deal = (): void => {
         out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
       };
-      const had = e.hp + e.block;
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
-      credit(es, card, foe, had - e.hp - e.block);
       return out satisfies Dealt;
     },
     guard: (amount) => {

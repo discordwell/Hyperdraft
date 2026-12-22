@@ -27,7 +27,6 @@ import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
-import { openTally } from "./tally.ts";
 import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
@@ -718,7 +717,6 @@ export const course: Mechanic = {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
-      delete c.tally;
       countFallen(es, c);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
@@ -744,7 +742,6 @@ export const course: Mechanic = {
         shy(es, c, r.t);
       };
       const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
-      openTally(c, laid);
       work(c, laid, { ...port, built }, r);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
