@@ -7,24 +7,11 @@
 // No three here: the beats read the table too. test/foe-acts.test.ts holds every sign to a row.
 
 import type { SignKind } from "../../mechanics/types.ts";
+import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
+import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
-
-/** How a thing stands in the middle of an act: nothing named is as it stands at rest. */
-export type FoePose = {
-  /** How far into its own blow its limbs are, 0 to 1. */
-  readonly attack?: number;
-  /** How far from its place, right and up, in its own heights. */
-  readonly across?: number;
-  readonly up?: number;
-  /** Turned about its height, and tipped to the left on its foot, in radians. */
-  readonly spin?: number;
-  readonly tip?: number;
-  /** How tall and how wide, 1 as it stands; its foot stays on the floor. */
-  readonly tall?: number;
-  readonly wide?: number;
-};
 
 /** Whom the act is aimed at, from the thing's place in its own heights: right is positive, him at the left end. */
 export type Aimed = { readonly across: number; readonly up: number; readonly tall: number };
@@ -39,20 +26,6 @@ export type FoeAct = {
 };
 
 const { sin, cos, PI, max, min } = Math;
-/** 0 before `from`, 1 after `to`, eased between. */
-const ease = (t: number, from: number, to: number): number => {
-  const u = min(1, max(0, (t - from) / (to - from)));
-  return u * u * (3 - 2 * u);
-};
-/** Up to 1 at `top` and back to 0 at `to`, from `from`. */
-const swell = (t: number, from: number, top: number, to: number): number => ease(t, from, top) * (1 - ease(t, top, to));
-/** Out by `there`, held until `leaves`, back by `home`. */
-const trip = (t: number, from: number, there: number, leaves: number, home: number): number => ease(t, from, there) * (1 - ease(t, leaves, home));
-/** A leap `high` between two moments, along the arc a thing thrown takes. */
-const leap = (t: number, from: number, to: number, high: number): number => {
-  const u = (t - from) / (to - from);
-  return u <= 0 || u >= 1 ? 0 : 4 * high * u * (1 - u);
-};
 /** How far short of the one it goes for it stops. */
 const short = (to: Aimed | null, by: number, none: number): number => (to === null ? none : to.across - Math.sign(to.across) * min(by, Math.abs(to.across)));
 
@@ -110,7 +83,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   // The Rat Swarm swells at the card he played, past its new size and back to it.
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
-  // The Wrong Copy does his scare back at him, from where it stands: up on its toes, arms out, a step at him.
+  // The Wrong Copy does the card he aimed at another after him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
   // A Lab Rat shakes its head clean.
   forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
@@ -143,6 +116,11 @@ function gulp(t: number): FoePose {
   return { tip: -0.2 * swell(t, 0, 150, L) + 0.12 * swell(t, 200, L, 460), attack: trip(t, 40, 180, L, 440), tall: 1 + 0.16 * swell(t, 0, 180, L) - 0.18 * swell(t, L - 40, 420, 700), wide: 1 + 0.3 * swell(t, L - 60, 420, 700) };
 }
 
+/** The move of a thing whose nerve is gone: it runs into the cage as its kind of body does (foe-bodies.ts `runs`), for as long as the stage takes it there. */
+export const FLEES = "flees";
+/** As long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
+export const FLEES_MS = 1160;
+
 /** The move of a thing that another's act touches: it starts back as that lands, and shakes it off. */
 export const ANSWERS = "answers";
 const answers: FoeAct = {
@@ -152,6 +130,9 @@ const answers: FoeAct = {
 
 /** SCP-914 on any setting but 1:1. */
 const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
+
+/** A stance each kind of body has its own of. */
+const ofItsBody = (): FoePose => ({});
 
 /**
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
@@ -170,6 +151,8 @@ export const STANCES = {
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
   // The Clerk snaps his stapler, up on his toes over the desk, while there is a card left in the hand to cut for.
   snaps: (t: number): FoePose => ({ attack: (0.3 + 0.3 * Math.max(0, sin(t / 110)) ** 3) * ease(t, 0, 260), tall: 1 + 0.05 * ease(t, 0, 260), tip: 0.09 * ease(t, 0, 260) + 0.02 * sin(t / 220), up: 0.02 * Math.max(0, sin(t / 110)) ** 3 }),
+  // The Wrong Copy has him in its eye, up on its toes with its arms half out, and sways a beat behind him, while there is a card in his hand to copy.
+  apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
@@ -236,10 +219,23 @@ export const STANCES = {
   bends: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320) }),
   // What cowers in a heap is up out of it, over him, its eyes open.
   looms: (t: number): FoePose => ({ attack: 0.4 * ease(t, 0, 320), tip: -0.06 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), tall: 1 + 0.06 * ease(t, 0, 320) }),
+  // O-5 gives an order, her arm half out and every camera of hers on him; and before the shutters her arm is straight out
+  // at the switch, and nothing of her moves (o5.ts).
+  orders: (t: number): FoePose => ({ attack: 0.6 * ease(t, 0, 320), tip: 0.05 * ease(t, 0, 320) }),
+  switches: (t: number): FoePose => ({ attack: ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320) }),
   // What reaches has its arms drawn right back.
   draws: (t: number): FoePose => ({ attack: -0.9 * ease(t, 0, 320), tip: -0.12 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320) }),
+
+  // ---- behind a door, the first, the second and the rest to go down (2026-12-22): each kind of body its own way (foe-bodies.ts `shut`).
+  shut: ofItsBody,
+  shut_2: ofItsBody,
+  shut_3: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
+const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
+export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
+/** How the `k`th thing behind one door stands. */
+export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /**
  * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
  * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
@@ -256,7 +252,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "Every Door at Once": "winds",
 };
 /**
- * How each common thing stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
+ * How each common thing, and O-5, stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
  * of body. By the move's name where two of its blows start from different places.
  */
 export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
@@ -293,8 +289,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   quiet: "looms",
   copy: "cocks",
   patient: "cocks",
+  director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
-/** The posture a thing has before a move of its own that will hit him; null for one that has none (the Hard rooms' and the bosses'). */
+/** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
 export function readyFor(key: string, move: string): Stance | null {
   const row = READY[key];
   return row === undefined ? null : typeof row === "string" ? row : (row[move] ?? null);
@@ -303,15 +300,16 @@ export function readyFor(key: string, move: string): Stance | null {
 export type Way = { readonly so: Stance; readonly on: boolean; readonly into: number; readonly ms: number };
 /**
  * The pose of a thing that stands every way of `ways` at once, `blow` of the way into its blow on him, 0 to 1: it strikes
- * out of how it stood. Null where it stands as it was built.
+ * out of how it stood. `body`: its kind of body. Null where it stands as it was built.
  */
-export function standing(ways: readonly Way[], blow: number): FoePose | null {
+export function standing(ways: readonly Way[], blow: number, body: BodyKind = "stands"): FoePose | null {
   if (ways.length === 0) return null;
-  const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1 };
+  const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 };
   for (const { so, on, into, ms } of ways) {
-    const pose: FoePose = STANCES[so](on ? ms : 1000), part = (on ? 1 : into) * (1 - blow);
-    for (const k of ["attack", "across", "up", "spin", "tip"] as const) out[k] += (pose[k] ?? 0) * part;
-    for (const k of ["tall", "wide"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
+    const t = on ? ms : 1000, nth = (SHUT as readonly Stance[]).indexOf(so);
+    const pose: FoePose = nth < 0 ? STANCES[so](t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
+    for (const k of ["attack", "across", "up", "spin", "tip", "down"] as const) out[k] += (pose[k] ?? 0) * part;
+    for (const k of ["tall", "wide", "eyes"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
   }
   return { ...out, attack: out.attack + blow };
 }

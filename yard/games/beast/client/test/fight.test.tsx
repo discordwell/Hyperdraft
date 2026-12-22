@@ -50,7 +50,7 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -1011,7 +1011,8 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  it("says each SCP's rule on its hover", () => {
+  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
+    expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
     for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
       const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;

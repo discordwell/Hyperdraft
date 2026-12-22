@@ -61,7 +61,7 @@ function oneHandPart(game: Game, rungs: readonly Rung[]): OwnPart {
   return {
     title: "One hand",
     lines: [
-      "You play one hand, and the room is over. Everything here is asleep and hits you only if it bursts out of your cage. End your turn with the cage empty, and you walk on and lose nothing.",
+      "You play one hand, and the room is over. Everything here is asleep until a card of yours frightens it; noise wakes nothing. As the door shuts, the hardest of those awake outside your cage hits you once. Leave them all asleep, and you walk on and lose nothing.",
       `Shut in ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
     ],
   };

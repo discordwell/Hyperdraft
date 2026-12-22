@@ -55,6 +55,8 @@ describe("an enemy just in (rule 54)", () => {
           for (const e of justIn) {
             const later = next?.enemies.find((x) => x.uid === e.uid);
             if (later === undefined || e.intent === null) continue;
+            // The Breakwater Light's lamp comes round to him as your turn starts, and a man it dazzles loses his move.
+            if (later.intent?.hesitate === true && next!.case.id === "the_breakwater_light") continue;
             if (later.justIn) bad.push(`${at}: ${e.name} ${e.uid} is still just in a turn later`);
             if (later.intent?.action !== e.intent.action) bad.push(`${at}: ${e.name} ${e.uid} showed ${e.intent.action}, then ${later.intent?.action ?? "nothing"}`);
           }
@@ -68,5 +70,5 @@ describe("an enemy just in (rule 54)", () => {
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(seen).toBeGreaterThan(20);
-  }, 240_000);
+  });
 });

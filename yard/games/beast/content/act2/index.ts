@@ -203,7 +203,10 @@ function caseOf(p: Piece): CaseDef {
   const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
-  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+  // In a room one hand long each opens on its first move that hits: what he wakes there hits him, and the Head of the
+  // Table's first only calls a clerk.
+  const past = (k: ActTwoThingKey): number => (p.oneHand === undefined ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
+  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null, ...(past(k) > 0 ? { skip: past(k) } : {}) });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {

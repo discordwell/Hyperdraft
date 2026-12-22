@@ -69,11 +69,12 @@ export type TipExtra = { readonly key: string; readonly node: ReactNode };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
- * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests.
+ * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests;
+ * each part by itself, for a step called "Where he threw the key" that asks for "3 of lens or lips" names no key.
  */
 function checkWords(w: TipWords): void {
   if (!import.meta.env.DEV) return;
-  const text = `${w.title} ${w.line} ${w.math ?? ""}`;
+  const text = [w.title, w.line, w.math ?? ""].join(" / ");
   if (/\brules? \d/i.test(text)) throw new Error(`a tooltip names a rule: "${text}"`);
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }

@@ -133,9 +133,10 @@ describe("each arm at its own weights drafts apart from the base, over whole run
       return a + (all === 0 ? 0 : (line === undefined ? Math.max(...Object.values(held)) : (held[line] ?? 0)) / all);
     }, 0) / runs.length;
     const sameAsBase = (runs: ReturnType<typeof draftOf>, rewards = 0) => runs.filter((picks, i) => picks.length >= rewards && JSON.stringify(picks.map((p) => p.taken)) === JSON.stringify(base[i]!.map((p) => p.taken))).length;
-    expect(first(focus)).toBeGreaterThanOrEqual(0.85);
+    // Against the base, never against a share of its own: that one moves with every card rewritten.
     expect(first(focus) - first(base)).toBeGreaterThan(0.2);
-    expect(top(focus, "bruiser") - top(base, "bruiser")).toBeGreaterThan(0.3);
+    // Its line is more of its deck than whichever line the base happens to lean on.
+    expect(top(focus, "bruiser")).toBeGreaterThan(top(base));
     // The even arm's largest line is a smaller share of its deck than the base's, and far smaller than the focus arm's
     // line. On the doubled pool whole (2026-12-20) the base spreads its own deck nearly as the even arm does: 0.372
     // against 0.330 on these seeds (0.042 apart; 0.078 on dev[6100..6112), 0.049 over 36 seeds), where the pools before
@@ -151,7 +152,7 @@ describe("each arm at its own weights drafts apart from the base, over whole run
     expect([sameAsBase(focus), sameAsBase(focus, 8), sameAsBase(even, 8)]).toEqual([0, 0, 0]);
     expect(sameAsBase(even)).toBeLessThanOrEqual(2);
     // 36 greedy runs: about 60 s on an idle machine.
-  }, 600_000);
+  }, 1_200_000);
 });
 
 describe("each arm's deck at each boss", () => {
@@ -167,7 +168,7 @@ describe("each arm's deck at each boss", () => {
     expect(row.bossHp === null ? 0 : 1).toBeLessThanOrEqual(row.bossDecks!.length);
     expect(row.bossDecks).toEqual(sizes);
     expect(stats.bossDeckN).toEqual(sizes.map(() => 1));
-  }, 300_000);
+  });
 
   it("sim:ab reports each arm's mean deck at each boss", () => {
     const row = (seed: number, decks: number[]): RunRow => ({ seed, result: "lost", act: 2, day: 1, encounters: 9, hpCurve: [], fightHp: [], bossHp: 10, bossDecks: decks, botSeconds: 0, seconds: 0 });

@@ -15,7 +15,6 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { look } from "./art.tsx";
 import { OreCount } from "./bar.tsx";
 import type { Find } from "../content/digs.ts";
@@ -24,6 +23,7 @@ import type { DigBlock, DigSleeper, DigView, EventPage } from "./event.ts";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
+import { Named, namedIn } from "./named.tsx";
 import type { Place, Shape } from "./shape.tsx";
 import { keepsakeArt } from "./shape.tsx";
 import { SIDE } from "./skin/digface.ts";
@@ -83,7 +83,7 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
   // Who goes on to the next fight, and how heavy he is there.
-  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `comes into your next fight on turn ${NOISE_TUNING.waitTurn} with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
+  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `stands in your next fight from its first turn, with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
   const heard = `The swing makes ${s.noise} noise.`;
   if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
   if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };
@@ -234,7 +234,7 @@ function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h:
 /** The keepsake a chest held. */
 function Found(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
   const { got, size } = props;
-  const tip = useTip({ title: got.name, line: got.text });
+  const tip = useTip({ title: got.name, line: got.text, ...namedIn(got.text) });
   return (
     <span {...tip} data-dig-got={got.relic} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <Art artKey={keepsakeArt(got.relic)} w={size} h={size} fit="contain" />
@@ -319,7 +319,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
           {ev.name}
         </h2>
         <p data-words="story" style={{ margin: 0, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.32 }}>
-          {props.story}
+          <Named text={props.story} story />
         </p>
         <Noise noise={noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}

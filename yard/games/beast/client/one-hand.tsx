@@ -11,17 +11,31 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
-import type { CageView, PlayPreview } from "./shape.tsx";
+import type { CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It's asleep. It hits nobody unless it bursts out of the cage.";
-/** Over a sleeper's head in place of its next move, which it will not make. */
-export const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
-export const sleeps = (cage: CageView | null, uid: number): boolean => cage?.oneHand?.asleep.includes(uid) === true;
+const ASLEEP_LINE = "It's asleep. It hits nobody unless a card of yours frightens it. Noise doesn't.";
+const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
+const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
+const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
+const NOTHING: Intent = { chips: [], unread: false };
+/** The room as the page draws it now; `going`: who has woken this moment and is on the way into the cage (table.tsx `roomNow`). */
+export type RoomNow = Room & { readonly going?: readonly number[] };
+export const sleeps = (room: RoomNow | undefined, uid: number): boolean => room?.asleep.includes(uid) === true;
+/**
+ * Over a thing here in place of its next move, for as long as it will not make it; null for one whose own sign says it, as
+ * in any fight. With a card held, `then` is the room once it is played and `move` its move then, where that changes it: so
+ * a card says whom it wakes before he lets it go.
+ */
+export function idleSign(room: RoomNow | undefined, uid: number, then: Room | undefined, move: ThingAfter["move"]): Intent | null {
+  if (move?.intent?.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0) === true) return null;
+  const signIn = (r: Room | undefined): Intent | null => (r?.asleep.includes(uid) === true ? ASLEEP : r?.behind.includes(uid) === true ? BEHIND : null);
+  return signIn(then) ?? signIn(room) ?? (room?.going?.includes(uid) === true ? NOTHING : null);
+}
 
 /** A sign's words: what to do for it and what it pays, and each trophy's own. */
 export function rungTip(r: Rung, name: string | null): TipWords {
@@ -36,11 +50,11 @@ type Plays = readonly (PlayPreview | null)[];
 /** Whether the nth sign is his as the cage stands, or would be by the card he holds, wherever he lets it go. */
 const stateOf = (r: Rung, i: number, plays: Plays): "lit" | "held" | "off" => (r.now !== undefined ? "lit" : plays.length > 0 && plays.every((p) => p?.oneHand?.rungs[i]?.now !== undefined) ? "held" : "off");
 
-/** The signs as rows of what a tap on a phone's cage lists, and on a thing: that it sleeps, and on what. */
+/** The signs as rows of what a tap on a phone's cage lists, and on a thing: whether it sleeps, and on what. */
 export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.heads !== undefined).map((r) => rungTip(r, null));
-export function sleepRows(cage: CageView | null, uid: number, name: string): readonly TipWords[] {
-  const r = cage?.oneHand?.rungs.find((x) => x.on === uid);
-  return [...(sleeps(cage, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : []), ...(r === undefined ? [] : [rungTip(r, name)])];
+export function sleepRows(room: RoomNow | undefined, uid: number, name: string): readonly TipWords[] {
+  const r = room?.rungs.find((x) => x.on === uid);
+  return [...(sleeps(room, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : room?.behind.includes(uid) === true ? [{ title: "Awake", line: BEHIND_LINE }] : []), ...(r === undefined ? [] : [rungTip(r, name)])];
 }
 
 /** What a sign pays, drawn: its prize money, a card made better, a card taken out, or the trophies themselves. */

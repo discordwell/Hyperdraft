@@ -39,7 +39,7 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId, actThreeWaits } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, actThreeWaits } from "./things.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
@@ -106,6 +106,11 @@ export type Piece = {
   readonly hitFirst?: 1 | 2;
   /** How many turns each of them waits so before its own order, front first, where they do not all begin on turn two. */
   readonly waits?: readonly (0 | 1 | 2)[];
+  /**
+   * For two of a kind: the first makes its first move twice, and the second starts a move ahead in its order (core
+   * `EnemySlot.skip`), so one hits on turn one and both on turn two.
+   */
+  readonly twoOnTwo?: true;
   /** The waves after it, "in order": each comes in by its way once the room is clear. */
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
@@ -148,8 +153,10 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
   // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
-  // 2026-12-22, later: the second waits on turn one, so their hits come one at a time for three turns: 9, 9, 14.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hitFirst: 1, people: [RUTH_BEHIND] },
+  // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
+  // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
+  // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
@@ -287,6 +294,12 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
+  const opens = (k: Foe, i: number): Partial<EnemySlot> => {
+    const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
+    if (turns > 0) return { opensWith: actThreeWaits(k, turns) };
+    if (p.twoOnTwo !== true) return {};
+    return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
+  };
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
   const own: CaseData = {
@@ -309,10 +322,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values()] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map((k, i): EnemySlot => {
-      const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
-      return turns === 0 ? slot(k) : { ...slot(k), opensWith: actThreeWaits(k, turns) };
-    }),
+    enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
     scene: { name: s.title, pattern: null },
     beats: [],

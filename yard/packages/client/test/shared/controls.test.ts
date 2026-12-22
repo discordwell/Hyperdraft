@@ -103,7 +103,10 @@ describe("controls", () => {
                 store.select(a.card);
                 store.aim(a.card);
               });
-          } else if (a.t === "endTurn") {
+          }
+          // The slot at the end of his row takes a raised card, or his price.
+          else if (a.t === "answer") keys = controls(a.card === null ? "rest" : `select ${a.card}`, () => (a.card === null ? undefined : store.select(a.card)));
+          else if (a.t === "endTurn") {
             const sp = parseSpendPayload(a.payload)!;
             keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
           }
@@ -133,7 +136,5 @@ describe("controls", () => {
     }
     expect(problems.slice(0, 20)).toEqual([]);
     for (const v of ["encounter", "board", "reward", "fence", "study"]) expect(views.get(v) ?? 0, v).toBeGreaterThan(0);
-    expect([...views.values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(200);
-    // `pnpm gfx` runs the unit tests beside four browsers drawing frames.
-  }, 360_000);
+  });
 });

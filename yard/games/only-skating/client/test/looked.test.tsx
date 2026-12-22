@@ -49,7 +49,7 @@ import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { sumWords } from "../line.tsx";
-import { debtMeans } from "../offer.tsx";
+import { DEBT_MEANS } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -57,7 +57,8 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, ow
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
-import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
+import { lossLine, viewsOf } from "../views.tsx";
+import { PART_TILE } from "../shop.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -97,7 +98,7 @@ const lay = (s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[])
 const handUid = (_g: unknown, s: GameState, k: CardKey): number => uidInHand(s, k);
 const fightOf = (key: string, deck: readonly CardKey[], opts: Parameters<typeof fightIn>[3] = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
 const troopers = (opts: Parameters<typeof fightIn>[3] = {}): GameState => fightOf(fight("a1-first-boots"), STARTER, opts);
-/** The troopers while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers while she owes the Carver: his Bailiff walks in on the first turn. */
 const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => owingRun(r, [blessingOfGod("spin")]) });
 
 const frame = (id: string): GameState => script().frames.find((f) => f.id === id)!.save as GameState;
@@ -116,7 +117,6 @@ describe("a moment of the gods", () => {
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
     expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
-    expect(saidAt(at(mech(DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
@@ -124,7 +124,7 @@ describe("a moment of the gods", () => {
     expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said, answer: null }).said).toBeNull();
   });
 
-  it("is laid on the let-go's own cue in a 720 that ends the fight, before the page cuts", () => {
+  it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
     // The Carver's debt, his Bailiff standing beside one Captain at 1 health; four spins on the bar from tricks that score,
     // so the 720 fells the Captain, the debt goes and its Bailiff with it, and the fight is over.
     const spin = tricksOf("spin").find((k) => (lineData(k)?.points[0] ?? 0) > 0)!;
@@ -155,7 +155,7 @@ describe("a moment of the gods", () => {
     const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
     expect(cut).toBeGreaterThan(0);
     expect(seen.slice(0, cut)).toContain("letGo");
-    expect(seen[cut - 1]).toBe("letGo");
+    expect(seen[cut - 1]).toBe("turned");
     expect(seen[cut]).toBeNull();
   });
 
@@ -303,8 +303,7 @@ describe("the debt's price", () => {
   // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of what a debt does.
   // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
-    const arm = engine.observe(owing()).gods.arm;
-    const means = debtMeans(arm);
+    const means = DEBT_MEANS;
     for (const id of ["stash", "rest-offer"]) {
       const m = page(frame(id));
       const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
@@ -320,7 +319,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "Land 4 spins in one line." }], letGo: 0, seen: [], yours: [], line: null })!.tip).toContain(means);
   });
 });
 
@@ -358,15 +357,23 @@ describe("the pages between fights", () => {
   });
 
   // Rules 3, screen 1: PATCHWORK DECK read "PATCHWOR" at the cart.
-  it("set every part's name so its longest word stands whole in its tile", () => {
-    for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
-      const longest = Math.max(...r.name.split(/\s+/).map((x) => x.length));
-      expect(longest * DISPLAY_EM * partNamePx(r.name), r.name).toBeLessThanOrEqual(PART_TILE.text);
+  it("set every part's name so its longest word stands whole in its tile, its price beside it", () => {
+    // The widest a capital of the display face runs, in ems with its tracking, in the Arial it falls back to.
+    const em = 0.74;
+    const price = 60;
+    for (const [form, room] of [["desk", 1024 - 32], ["phone", 844 - 100]] as const) {
+      const t = PART_TILE[form];
+      const text = Math.min(t.most, (room - 2 * 14) / 3) - 2 * t.pad - t.art - t.gap - price;
+      for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
+        // A line may break after a hyphen.
+        const longest = Math.max(...r.name.split(/\s+|(?<=-)/).map((x) => x.length));
+        expect(longest * em * t.name, `${form}: ${r.name}`).toBeLessThanOrEqual(text);
+      }
     }
     const shop = page(frame("shop"));
     const names = tagsWith(shop, "data-part-name");
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n.tag).toMatch(/font-size:\d+px/);
+    for (const n of names) expect(n.tag).toContain(`font-size:${PART_TILE.desk.name}px`);
   });
 
   // First-timer 13: a Stash after a fight on a one-way road read as that fight's reward.

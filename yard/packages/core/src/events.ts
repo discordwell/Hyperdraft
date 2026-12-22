@@ -23,7 +23,7 @@ export type TriggerSource =
   | { readonly src: "enemy"; readonly enemy: EnemyUid };
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
-export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean; readonly lost?: true };
+export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean; readonly lost?: true; readonly over?: true };
 /** Rule 183: one beat of the case track as the fold sees it. */
 export type TrackBeat = { readonly steps: readonly TrackStep[] };
 
@@ -36,12 +36,13 @@ export type EncounterWay = "cracked" | "passed" | "unpaid";
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
 /** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
-export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "rack" | "gone";
+export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "rack" | "taken" | "gone";
 
 export type GameEvent =
   // Cards
   /** `index` is the position in the destination zone after the move. */
-  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number }
+  /** `by`: who takes it, or who had it (zone "taken"). */
+  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number; readonly by?: EnemyUid }
   /** Rule 19: the discard pile became the draw pile in this order, top first. */
   /** `from`: the whole deck as the encounter starts (rule 95), or the discard pile (rule 19). */
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
@@ -137,14 +138,15 @@ export type GameEvent =
    * speaker is gone. `leaves`: the bystanders whose `until` is this step, who leave the picture now (rule 184). `lost`: it
    * was somebody's life, and it was not filled in time (StepDef `life`).
    */
-  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly lost?: true; readonly line?: Line; readonly leaves?: readonly PersonId[] }
+  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly lost?: true; /** The other steps of its beat, which now ask nothing more (BeatDef `any`). */ readonly over?: readonly StepKey[]; readonly line?: Line; readonly leaves?: readonly PersonId[] }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   /**
    * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2
    * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
    * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
+   * `over`: what was left of the beat before it, where a room goes on without it (mechanics case/rooms/act2/lines.ts).
    */
-  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
+  | { readonly e: "beatOpened"; readonly beat: number; readonly over?: readonly StepKey[]; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
   /** `page`: a page you owe on, not a race (content RivalDef `page`); `after` null once it is torn out. */
@@ -163,10 +165,12 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
+  /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */
+  | { readonly e: "relicWorn"; readonly relic: RelicId }
   /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
   | { readonly e: "piece"; readonly piece: KitPiece; readonly replaced: KitPiece | null }
   /** Rule 190: a case's find the kit did not take; its 15 gold follows as a `gold` event in the same block. */
-  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId }
+  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId | "caller" }
   /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
   | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }

@@ -3,7 +3,7 @@
 // Owed, by id: past-nerve, push-by-class, panic-duck, loud-everything, run-in, door-shuts, empty-keeps, hold-door,
 // hold-not-offered, burst, burst-odd (half an odd nerve, rounded down), cornered-twice (played twice: a second burst
 // beside what the first left), tenant-burst (the owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut,
-// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-bursts, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
+// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
@@ -567,6 +567,18 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsB"),
       end(),
       { expect: [events("shut:2", "taken:12", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-wakes",
+    title: "A card that frightens the guard asleep in Feeding Time wakes him: left out, he hits once for his 6, and the three his noise reached sleep on",
+    teaches: [],
+    setup: fight(FEEDING, [card("SurpriseA", "surprise")], { enemies: FOUR_ASLEEP }),
+    script: [
+      play("SurpriseA", "Guard"),
+      { expect: [...thing(2, { inCage: false }), seen("oneHand.asleep", [1, 2, 4]), seen("oneHand.behind", [])] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 64 }, { check: "gold", is: 0 }] },
     ],
   },
   {

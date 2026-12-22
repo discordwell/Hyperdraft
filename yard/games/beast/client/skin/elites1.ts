@@ -500,6 +500,11 @@ function littleBear(kit: Kit) {
     button(eye, s < 0 ? ink : mustard, s < 0 ? cream : cocoa, s < 0 ? 5.3 : 8.1);
     eye.rotation.y = s * .36;
     move((time, attack, hit) => { eye.rotation.z = s * (.6 + .22 * sin(time * 6) + attack * 2 + hit * 3); });
+    // Asleep, a stitch where each button is.
+    const shut = joint(head, s * 14, s < 0 ? 3 : 0, 17.4);
+    shut.rotation.y = s * .36;
+    kit.line(shut, cocoa, [0, 0, 0], 13);
+    kit.lids(eye, shut);
     const leg = joint(chest, s * 11, -10);
     leg.ball(s < 0 ? mustard : rose, s * 2, -8, 4, 11, 10, 13);
     leg.ball(s < 0 ? cream : cocoa, s * 2, -8, 13, 7.7, 7, 5);

@@ -46,7 +46,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 const ADDED_FOES: ReadonlySet<string> = new Set(
   ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
-const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
@@ -478,6 +478,11 @@ describe("the skin", () => {
     expect(baseline - ROUND.cap).toBeGreaterThanOrEqual(0.05);
     expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
     expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
+  });
+
+  // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
+  it("prints a card's rules in the rounded face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
   });
 });
 

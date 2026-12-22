@@ -28,7 +28,7 @@ describe("cards with part 4 vocabulary", () => {
   // "Deal 5 damage once for each card you played this turn."
   it("Combination after two cards hits twice; its text in hand shows the number", () => {
     let s = play(play(begin("v4_post", ["f_none", "f_none", "combination"]), 1), 2);
-    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 5 damage twice.");
+    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 5 damage twice (once for each card you played this turn).");
     s = play(s, 3, 1);
     expect(hp(s, 1)).toBe(190);
   });
@@ -66,9 +66,9 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_frail_steps", ["throw_him_out"]), 1, 1);
     expect(placed(s)).toEqual([1, 0, 0]);
   });
-  it("Throw Him Out+ on a survivor: 18 damage, no Fill", () => {
+  it("Throw Him Out+ on a survivor: 14 damage, no Fill", () => {
     const s = play(begin("v4_frail_steps", [up("throw_him_out")]), 1, 2);
-    expect(hp(s, 2)).toBe(182);
+    expect(hp(s, 2)).toBe(186);
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
@@ -108,7 +108,7 @@ describe("cards with part 4 vocabulary", () => {
     expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([3, 187]);
   });
 
-  // "Deal 3 damage twice, plus once for each Paired card in your hand." (2026-12-06)
+  // "Deal 3 damage twice, and again for each Paired card in your hand." (2026-12-06)
   it("Jimmy first in a hand of four Paired cards: 2 + 4 hits of 3", () => {
     const s = begin("v4_post", ["jimmy", "f_lips", "f_lips", "f_key", "f_key"]);
     expect(paired(s)).toEqual([1, 2, 3, 4, 5]);
@@ -149,17 +149,16 @@ describe("cards with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust."
-  it("Marked Bill played Paired: 1 energy and Exhausted; played unpaired: nothing", () => {
+  // "Pocket. Paired: gain 2 energy. Exhaust."
+  it("Marked Bill played Paired: 2 energy and Exhausted; played unpaired: nothing", () => {
     const s = play(begin("v4_post", ["marked_bill", "f_key"]), 1);
-    expect([energy(s), exhausted(s).includes(1)]).toEqual([4, true]);
+    expect([energy(s), exhausted(s).includes(1)]).toEqual([5, true]);
     const t = play(begin("v4_post", ["f_none", "f_none", "f_none", "f_none", "marked_bill"]), 5);
     expect(paired(begin("v4_post", ["f_none", "f_none", "f_none", "f_none", "marked_bill"]))).toEqual([]);
     expect(energy(t)).toBe(3);
   });
-  it("Marked Bill spent: 6 cards next turn, and it goes to the discard pile; unspent it stays (Pocket)", () => {
+  it("Marked Bill spent goes to the discard pile; unspent it stays (Pocket)", () => {
     const s = end(begin("v4_post", ["marked_bill", "f_key"]), [1]);
-    expect(hand(s).length).toBe(6);
     expect(exhausted(s)).not.toContain(1);
     const t = end(begin("v4_post", ["f_none", "marked_bill"]));
     expect(hand(t)[0]).toBe(2);
@@ -213,7 +212,7 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(end(begin("v4_post", ["loose_thread"], { pad: PAD12 }), [1])).length).toBe(7);
   });
 
-  // "Deal 4 damage once, plus once for each different symbol among the other cards in your hand." (2026-12-06)
+  // "Deal 4 damage, and again for each different symbol among the other cards in your hand." (2026-12-06)
   it("Theory with boot, lens, lips, key in hand: 5 hits of 4", () => {
     expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(180);
   });
@@ -271,21 +270,14 @@ describe("cards with part 4 vocabulary", () => {
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
-  // "Gain 5 Block. Next turn, gain 5 Block."
-  it("Fire Escape: 5 Block now and 5 next turn; the screen shows the stored effect", () => {
-    let s = play(begin("v4_biter", ["fire_escape"], { hp: 70 }), 1);
+  // "Gain 5 Block. The cards left in your hand stay when this turn ends."
+  it("Fire Escape: 5 Block, and next turn the hand it kept with five more", () => {
+    const s = play(begin("v4_post", ["fire_escape", "jab"]), 1);
     expect(block(s)).toBe(5);
-    expect(view(s).nextTurn).toEqual(["Next turn: gain 5 Block"]);
-    s = end(s);
-    expect(block(s)).toBe(5);
-    s = end(s);
-    expect(s.run.hp).toBe(70);
-  });
-  it("Fire Escape+: 7 and 7", () => {
-    let s = play(begin("v4_post", [up("fire_escape")]), 1);
-    expect(block(s)).toBe(7);
-    s = end(s);
-    expect(block(s)).toBe(7);
+    const held = view(s).hand.map((c) => c.uid);
+    const next = view(end(s)).hand.map((c) => c.uid);
+    expect(next.slice(0, held.length)).toEqual(held);
+    expect(next.length).toBe(held.length + 5);
   });
 
   // "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."
@@ -414,9 +406,8 @@ describe("cards from the random third", () => {
   it("Follow the Trail with no window draws nothing", () => {
     expect(hand(play(begin("v4_post", ["follow_the_trail"], { pad: PAD12 }), 1)).length).toBe(4);
   });
-  it("Haymaker 15, upgraded 20", () => {
-    expect(hp(play(begin("v4_post", ["haymaker"]), 1, 1), 1)).toBe(185);
-    expect(hp(play(begin("v4_post", [up("haymaker")]), 1, 1), 1)).toBe(180);
+  it.each([["haymaker", 185], [up("haymaker"), 182]] as const)("Haymaker %o leaves %i", (card, left) => {
+    expect(hp(play(begin("v4_post", [card]), 1, 1), 1)).toBe(left);
   });
   it("Inside Man: 7 Block; Paired also 1 energy back", () => {
     expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([7, 2]);
@@ -434,8 +425,8 @@ describe("cards from the random third", () => {
     const s = play(begin("v4_steps", ["sacramental_wine"]), 1);
     expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 1, "done", "done", 0, true]);
   });
-  it("Sacramental Wine+ gives 2 energy", () => {
-    expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(5);
+  it("Sacramental Wine+ gives 1 energy", () => {
+    expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(4);
   });
   it("Shot of Rye: 1 energy and Drunk 1; spent it adds nothing", () => {
     const s = play(begin("v4_post", ["shot_of_rye"]), 1);

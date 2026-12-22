@@ -31,6 +31,7 @@ import {
   shopOnlyCards,
   shelfParts,
   starterTier,
+  thingSaid,
   tierMark,
   topTier,
   withVoice,
@@ -47,9 +48,9 @@ import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
-import { BOSS, eachKind, stopGroups } from "./core-stops.ts";
+import { BOSS, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
-import { numberWord, shareWords } from "./core-words.ts";
+import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
 import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
@@ -96,6 +97,11 @@ export type OwnPlan = {
   readonly opens?: readonly Offer[];
   /** What the page keeps shut of an act beside core's, by the act's number. */
   readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
+  /**
+   * The run as it stands late in its last act, where the module's rule of what it still offers (core `offersRelic`) reads
+   * what he holds by then: Delve!'s ore, which a forge still takes. Absent: the run as it starts.
+   */
+  readonly late?: (run: RunState) => RunState;
   /** What the odds take for granted beside the page's own line. */
   readonly taken?: string;
   /** How the test plays the module's part of a run (core-deal.ts). */
@@ -145,9 +151,6 @@ function cardSteps(game: Game): readonly string[] {
     return i === 0 ? "As found" : `${capitalize(upgradeWord(game).done)}${i === 1 ? "" : ` ${numberWord(i)} times`}`;
   });
 }
-
-/** A game's own word for making a card better, where its core has one ("practise", "practised"). */
-const upgradeWord = (game: Game): { readonly act: string; readonly done: string } => (wordsOf(game) as { readonly upgrade?: { readonly act: string; readonly done: string } }).upgrade ?? { act: "upgrade", done: "upgraded" };
 
 const starts = (n: number): string => `You start with ${numberWord(n)}.`;
 
@@ -337,7 +340,7 @@ function byEnding(r: Reader, def: CaseDef): string[] {
   const w = wordsOf(r.game);
   const paid = (way: PayWay): string => {
     const { min, max } = typeof way.gold === "number" ? { min: way.gold, max: way.gold } : way.gold;
-    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.card ? ["a page of cards"] : [])];
+    const things = [...(max > 0 ? [`${min === max ? min : `${min} to ${max}`} ${moneyWord(w)}`] : []), ...(way.relic === true ? ["a common relic"] : []), ...(way.card ? ["a page of cards"] : [])];
     const owes = way.owes === undefined ? [] : [`${core.favorDef(r.game.content, way.owes).name} owes you one`];
     return [things.length === 0 && owes.length === 0 ? "nothing" : andList(things), ...owes].filter((x) => x !== "").join(", and ");
   };
@@ -480,9 +483,16 @@ function partnerPool(game: Game): Pool {
 }
 
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
-function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
+function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
-  const poolOf = (from: readonly RelicDef[]): Pool => ({ leaves: "owned", holds: from.map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
+  const waits = waitsFor(game, own.late?.(run) ?? run);
+  const poolOf = (from: readonly RelicDef[]): Pool => ({
+    leaves: "owned",
+    holds: from.map((d) => {
+      const atLast = waits(d.id);
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+    }),
+  });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true))));
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
@@ -607,7 +617,11 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
       return { ...base, gives: [`${capitalize(ways.length === 2 ? ways.join(", or ") : orList(ways))}.`, ...(does.acts === undefined ? [] : [`Or ${does.acts}.`])], ...(does.of.includes("fence") ? { offers: shopOffers(r) } : {}) };
     }
     case "prize": {
-      const money = (does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(wordsOf(game))}.`] : [];
+      const w = wordsOf(game);
+      const money = [
+        ...((does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(w)}.`] : []),
+        ...(does.oneOf === undefined ? [] : [`Shows ${does.oneOf.shows} of these, and you take one: ${orList(does.oneOf.of.map((t) => thingSaid(t, w)))}.`]),
+      ];
       const offers: Offer[] = [
         ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: relicDraws(r, POOL.prize, 1, POOL.found, does.relics!) }] : []),
         ...(does.card === undefined ? [] : [pageDraws(r, does.card)].map((draws) => ({ how: "choose" as const, draws, ...comes(game, draws) }))),
@@ -773,7 +787,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const eco = game.content.economy;
   const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
   if (mechOfferWeight(game, run) !== null && own.page === undefined) throw new Error(`${game.content.name}'s module weighs the cards of a page (core Mechanic.offerWeight), and its wiki/plan.ts does not say how (OwnPlan.page)`);
-  const { pools, rarity } = poolsOf(game, own);
+  const { pools, rarity } = poolsOf(game, run, own);
   const pity = eco.rarePity;
   const luck: Luck | null = pity.start === 0 && pity.perCommon === 0 ? null : { raises: "rare", from: "common", start: pity.start / 100, adds: { common: pity.perCommon / 100 } };
   const r: Reader = { source, folds: Math.min(foldsFrom(game, source.foldsFrom), lastAct(game)), own, game, run, pools, rarity, luck };
