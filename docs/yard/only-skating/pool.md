@@ -103,7 +103,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Energy Drink** | none | common | 0, joins no line | Pay 10 coin to gain 2 energy and draw 1 card. | Pocket | Coin buys a bigger turn. | the price in coin |
 | **Hospital Flip** | flip | common | 0, two flips, +12 | Wipe out. | Land: this is back in your hand next turn. | A big free trick that the next turn pays for. | `wipe` |
 | **Drop In** | none | common | 0, joins no line | Draw 3 cards. Wipe out. | and gain 1 energy | Cards now for a fall now. | `wipe` |
-| **Let It Ride** | Hands | common | 1, a hand trick, +6, Block 3 | Ride: add 1 to the multiplier for each ride on this line. | two hand tricks | Every turn she stays up is worth more. | `mult` |
+| **Let It Ride** | Hands | common | 1, a hand trick, +8 | Ride: add 1 to the multiplier for each ride on this line. | two hand tricks | Every turn she stays up is worth more. | `mult` |
 | **Tough Crowd** | spin | common | 1, a spin, +3 | +3 to the line, plus 5 for each foe standing. | a spin for each foe standing, not one | Reads the room. Good against four, poor against a boss. | `foes` |
 | **Hung Up** | grind | common | 1, a grind, +4, Block 4 | This stays in the line when you land. | this and the trick before it stay | A landing no longer starts you from nothing. | `stays` |
 | **Slam Section** | none | uncommon | Style, 1 | When you wipe out, draw 2 cards and gain 1 energy. | and the fall takes no health | Falling is how the deck draws. | `wipeOut` |
@@ -131,14 +131,14 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Curl Up** | Hands | common | 0, a hand trick, +1 | Discard your hand to gain 6 Block for each card. | and your Block does not fall next turn | Gives up the turn and lives. | the price in hand |
+| **Curl Up** | Hands | common | 0, a hand trick | Discard your hand to gain 6 Block for each card. | and your Block lasts through your next turn | Gives up the turn and lives. | the price in hand |
 | **Loose Board** | none | uncommon | Style, 1 | When you wipe out, the foe with the least health takes 8 for each trick in the line. | every foe does | The board goes flying, and it hits somebody. | `wipeOut` |
 | **Lunch Money** | flip | common | 1, a flip, +6 | When this fells a foe, gain 10 coin. | and this is back in your hand next turn | Lands for the last blow, not the biggest. | `coin` |
 | **Crowd Surf** | Hands | rare | Style, 1 | At the start of your turn, put a hand trick on the bar for each foe standing. | and add 3 to the line for each | Being outnumbered is the engine. | `foes` |
 | **Rail Burn** | grind | common | 1, a grind, +4, Block 4 | Ride: lose 2 health and put two grinds on the bar. | and a hand trick | The rail gets longer while she stands on it. |  |
 | **Look, No Hands** | flip | common | 0, a flip, +3 | Spend 1 Grip to gain 1 energy. | Spend all your Grip, 1 energy for each. | Safety for speed. |  |
-| **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | While this is in the line, when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
-| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
+| **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | In the line: when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
+| **Tre Flip** | flip | common | 1, a flip, +5 | In the line: every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
 | **Muscle Memory** | none | rare | Style, 1 | The first time you shuffle your deck each turn, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
 | **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 6 coin for each kind on the bar. | 5 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
@@ -149,19 +149,19 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Hurricane** | grind | uncommon | 2, two grinds and a spin, +5, Block 8 | Ride: put a spin on the bar for each grind on it. | three grinds | Sitting on the rail winds up the spin. |  |
-| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Ride: gain 6 Block for each ride on this line. | and put a grind on the bar for each | Block that keeps up with closing in. | `ridden` |
+| **Hurricane** | grind | uncommon | 2, two grinds and a spin, Block 10 | Ride: put a spin on the bar for each grind on it. | three grinds | Sitting on the rail winds up the spin. |  |
+| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Ride: gain 6 Block for each ride on this line. | two grinds | Block that keeps up with closing in. | `ridden` |
 | **Caveman** | grind | uncommon | 1, a grind, +4, Block 4 | Spend all your Block to add 1 to the multiplier for every 6. | costs 0 | The wall becomes the multiplier. This is the grinds' own. | the price in Block |
 | **Timber** | grind | uncommon | 1, a grind, +3, Block 6 | Spend all your Block. Every foe loses that much health. | 1.5 times that much | Drops the wall on everyone and keeps the line. | the price in Block |
 | **It's All a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
 | **Jersey Barrier** | grind | uncommon | 1, a grind, +2, Block 3 | Double your Block. | and your Block does not fall next turn | Pays more the more you hold. |  |
 | **Method** | Hands | uncommon | 1, a hand trick, +0 | Spend all your Grip to put a spin on the bar for each one. | and add 3 to the line for each | Grip becomes a 720. |  |
-| **Break a Leg** | Hands | uncommon | 0, a hand trick, +3 | Lose 4 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
+| **Break a Leg** | Hands | uncommon | 0, a hand trick | Lose 3 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
 | **Roast Beef** | Hands | common | 1, a hand trick, +5 | Gain 1 Grip for each hand trick on the bar. | for each symbol on the bar | Grip that grows with the hands. |  |
-| **Kick Out** | Hands | uncommon | 1, a hand trick, +5 | While this is in the line, when a foe hits you, land the line on it. | Land: this is back in your hand next turn. | Riding on is an attack too. | `land` |
-| **Chicken** | Hands | rare | 1, a hand trick, +4 | While this is in the line, when a foe hits you, it loses its next turn. | two hand tricks | One hit buys a quiet turn. They blink first. | `flinch` |
+| **Kick Out** | Hands | uncommon | 1, two hand tricks | Ride: when a foe hits you, land on it. | Land: this is back in hand next turn. | Riding on is an attack too. | `land` |
+| **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: when a foe hits you, it loses its next turn. | two hand tricks | One hit buys a quiet turn. They blink first. | `flinch` |
 | **Stunt Double** | none | rare | Style, 1 | When a foe hits you, the last trick in your line happens again. | costs 0 | They play your best trick for you. |  |
-| **No Comply** | flip | uncommon | 1, a flip, +3 | While this is in the line, you can't wipe out. | and nothing comes off the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
+| **No Comply** | flip | uncommon | 1, a flip, +3 | In the line: you can't wipe out. | and nothing comes off the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
 | **Bomb the Hill** | none | uncommon | 1, plain, +5 | Ride: gain 1 energy next turn for each ride on this line. | and draw 1 card for each | The longer she rides, the bigger the turn after. | `ridden` |
 
 ### Landing 5, the end of the first shelf
@@ -180,7 +180,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight. | each yes brings another Bailiff (it does not Snap) | More now, and a hit that doubles every turn he stands. |  |
 | **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
-| **Full Send** | spin | uncommon | 0, a spin, +4 | Spend all your energy to put a spin on the bar and add 4 to the line for each one. | Pocket | What spare energy is for. | the price in energy |
+| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each one. | Pocket | What spare energy is for. | the price in energy |
 
 ### Landing 6, the second shelf, with 7 and 8
 
@@ -203,10 +203,10 @@ The last three tables went in as one landing.
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Where Am I?** | spin | uncommon | 1, a spin, +2 | Draw 1 card for every two spins on the bar. | for each spin | The more she turns, the more she draws. |  |
-| **On a Roll** | spin | uncommon | 1, a spin, +4 | Put one more spin on the bar for each landing this fight. | Land: this is back in your hand next turn. | Small landings add up to a 720. |  |
+| **On a Roll** | spin | uncommon | 0, a spin | Put one more spin on the bar for each landing this fight. | Land: this is back in hand next turn. | Small landings add up to a 720. |  |
 | **Broken Record** | spin | rare | 1, a spin, +3 | This stays in the line when you land. Land: double its points. | Land: triple its points. | Every landing leaves it bigger. | `stays` |
-| **Ledge Hog** | grind | uncommon | 1, a grind, +2, Block 4 | Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
-| **Eat It** | Hands | common | 1, a hand trick, +4 | While this is in the line, when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
+| **Ledge Hog** | grind | uncommon | 1, a grind, +2, Block 4 | Turn the whole bar into grinds and add 1 to the multiplier for each. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
+| **Eat It** | Hands | common | 1, a hand trick, +4 | In the line: when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
 | **Gazelle Flip** | flip | uncommon | 4, two flips and a spin, +14 | Costs 1 less for each kind on the bar. | for each symbol on the bar | A big trick that mixing pays for. |  |
 | **Impossible** | flip | rare | 4, two flips, +20 | Costs 1 less for each trick in the line. | costs 3 | The trick that comes last in a long turn. |  |
 

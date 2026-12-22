@@ -60,6 +60,9 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 160, h: 186 } as const;
 /** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
 export const HAND_WORDS = 14;
+/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
+export const PICTURE_LEAST = 47;
+export const HAND_WORDS_LEAST = 11;
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;

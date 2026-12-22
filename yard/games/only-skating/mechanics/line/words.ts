@@ -24,7 +24,7 @@ import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
-import { ACTS, COUNTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
+import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
@@ -40,8 +40,8 @@ const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block. */
-function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null): string[] {
+/** The trick's sentences: its points (with a reader that pays points, or what its first clause adds for each thing it counts, `plus`), its symbols, and a reader that pays Block, said with the Block the card gives (`block`). */
+function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader">, tier: number, n: number, plus: Do | null, block: number): string[] {
   const r: Reader | undefined = d.reader;
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
@@ -52,7 +52,7 @@ function trickSentences(arm: Arm, d: Pick<CardLine, "kind" | "symbols" | "reader
   else if (n !== 0) out.push(`+${n} to the line.`);
   const symbols = symbolWords(d.symbols[at(tier)], d.kind);
   if (symbols !== "") out.push(`${capitalize(symbols)}.`);
-  if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${shareOf(per, countSaid("grindBlock", arm))}.` : `Gain ${figure(per)} Block ${countSaid(r.count, arm)}.`);
+  if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${shareOf(per, countSaid("grindBlock", arm))}.` : block > 0 ? `Gain ${figure(block)} Block, plus ${figure(per)} ${countSaid(r.count, arm)}.` : `Gain ${figure(per)} Block ${countSaid(r.count, arm)}.`);
   return out;
 }
 
@@ -62,7 +62,9 @@ const actClause = (act: CardAct, n: number): string => ACTS[act].say(n, "", { ac
 const isAct = (ev: string): ev is CardAct => (CARD_ACTS as readonly string[]).includes(ev);
 
 /** The sentences of a card's clauses: what it does as it is played (`now`), or what it does later. */
-const fxSentences = (fx: readonly Clause[], now: boolean, style: boolean, arm: Arm): string[] => fx.filter((c) => (c.on === "play") === now).map((c) => clauseWords(c, style, arm));
+const fxSentences = (fx: readonly Clause[], now: boolean, arm: Arm): string[] => fx.filter((c) => (c.on === "play") === now).map((c) => (!now && fx.some((x) => x.on === "play" && sameDone(x, c)) ? capitalize(`${MOMENTS[c.on].trick}the same again.`) : clauseWords(c, false, arm)));
+/** Whether two clauses do the same, for nothing paid: the later of them says no more than when ("Ride: the same again."). */
+const sameDone = (a: Clause, b: Clause): boolean => a.spend === undefined && b.spend === undefined && JSON.stringify(a.do) === JSON.stringify(b.do);
 
 /** The points a face adds to the line, or null for one that joins none. */
 function pointsOf(face: CardFace): number | null {
@@ -86,17 +88,21 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
-  // A card act is said after the face's other operations ("Gain 6 Block. Your Block does not fall ..."): it acts on a
+  // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts through your next turn."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
+  // A reader's Block and the card's own are one sentence.
+  const own = d.reader?.pays === "block" && d.reader.count !== "grindBlock" ? (face.effect as readonly Op[]).find((op) => op.op === "block" && typeof op.amount === "number") : undefined;
   for (const op of face.effect as readonly Op[]) {
+    if (op === own) continue;
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(arm, d, tier, op.n + more, plus));
+        out.push(...trickSentences(arm, d, tier, op.n + more, plus, own?.op === "block" ? (own.amount as number) : 0));
         continue;
       }
       if (op.ev === "fx") {
-        out.push(...fxSentences(fx, true, false, arm));
+        // What the points beside it have counted is said once: "plus 4 for each card left in hand ... Gain 2 Block for each too."
+        out.push(...fxSentences(fx, true, arm).map((x) => (plus === null ? x : x.replace(perSaid(plus, arm), "for each too"))));
         continue;
       }
       if (isAct(op.ev)) {
@@ -110,7 +116,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
     }
     out.push(effectText(tc, [op], face));
   }
-  out.push(...acts, ...fxSentences(fx, false, false, arm));
+  out.push(...acts, ...fxSentences(fx, false, arm));
   // Where the card goes is said first (B5.29-look-alike): past "+N to the line." two flips open alike, "A flip.", and
   // one that exhausts or stays in hand would read as the other until its last word. Core's keywords in core's words.
   const kept = [...(face.keywords.includes("both") ? ["Both."] : []), ...(face.keywords.includes("pocket") ? ["Pocket."] : [])];
@@ -181,7 +187,7 @@ function godTrickRules(): MechRule[] {
   const n = GOD_TRICK_NAME;
   return [
     { id: "line.lead", text: "A kind leads the bar with four symbols or more, and more than any other kind. A ride gets the god trick of the kind that leads, and no other." },
-    { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block does not fall at the start of your next turn.` },
+    { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block lasts through your next turn.` },
     {
       id: "line.dead-hang",
       text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
@@ -197,7 +203,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
   const kinds = andList(KINDS.map((k) => KIND_WORD[k].many));
   return [
     { id: "line.trick", text: `Playing a card deals nothing. It adds its points to the line. A trick also puts its symbols on the bar: ${kinds}. A card with no symbol is plain.` },
-    { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it.` },
+    { id: "line.words", text: `What a card says after "Ride:" happens each time you ride with it in the line. What it says after "Land:" happens when you land it. What it says after "In the line:" holds for as long as it is in the line.` },
     { id: "line.style", text: `A ${STYLE} is not a trick and joins no line. It stays in play until the fight ends, and does what it says each time.` },
     { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, you can only ride on." },
     {

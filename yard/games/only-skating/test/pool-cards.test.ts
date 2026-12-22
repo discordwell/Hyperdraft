@@ -49,8 +49,8 @@ describe("the pool's words", () => {
     ).toMatchInlineSnapshot(`
       [
         [
-          "+3 to the line, plus 4 for each card left in your hand. A hand trick.",
-          "+3 to the line, plus 4 for each card left in your hand. A hand trick. Gain 2 Block for each card left in your hand.",
+          "+3 to the line, plus 4 for each card left in hand. A hand trick.",
+          "+3 to the line, plus 4 for each card left in hand. A hand trick. Gain 2 Block for each too.",
         ],
         [
           "+3 to the line, plus 5 for each foe standing. A spin.",
@@ -62,7 +62,7 @@ describe("the pool's words", () => {
         ],
         [
           "+12 to the line. Two flips. Wipe out.",
-          "+12 to the line. Two flips. Wipe out. Land: this is back in your hand next turn.",
+          "+12 to the line. Two flips. Wipe out. Land: this is back in hand next turn.",
         ],
         [
           "Draw 3 cards and wipe out.",
@@ -70,7 +70,7 @@ describe("the pool's words", () => {
         ],
         [
           "Style. When you wipe out, draw 2 cards and gain 1 energy.",
-          "Style. When you wipe out, draw 2 cards and gain 1 energy. Wiping out takes no health from you.",
+          "Style. When you wipe out, draw 2 cards and gain 1 energy. Wiping out costs no health.",
         ],
         [
           "Pay 10 coin to gain 2 energy and draw 1 card.",
@@ -81,8 +81,8 @@ describe("the pool's words", () => {
           "Pay all your coin to add 1 to the multiplier for every 10.",
         ],
         [
-          "+6 to the line. A hand trick. Gain 3 Block. Ride: add 1 to the multiplier for each ride on this line.",
-          "+6 to the line. Two hand tricks. Gain 3 Block. Ride: add 1 to the multiplier for each ride on this line.",
+          "+8 to the line. A hand trick. Ride: add 1 to the multiplier for each ride on this line.",
+          "+8 to the line. Two hand tricks. Ride: add 1 to the multiplier for each ride on this line.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. This stays in the line when you land.",
@@ -94,7 +94,7 @@ describe("the pool's words", () => {
         ],
         [
           "+6 to the line. Two hand tricks. Land the line on every foe. Your turn goes on.",
-          "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each foe it hits. Your turn goes on.",
+          "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each. Your turn goes on.",
         ],
         [
           "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
@@ -105,24 +105,24 @@ describe("the pool's words", () => {
           "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
         ],
         [
-          "Pay 10 coin to halve what every foe deals until your next turn.",
-          "Pocket. Pay 10 coin to halve what every foe deals until your next turn.",
+          "Pay 10 coin to halve their hits until your next turn.",
+          "Pocket. Pay 10 coin to halve their hits until your next turn.",
         ],
         [
           "+3 to the line. A grind. Gain 4 Block for each foe standing.",
-          "+3 to the line. A grind. Gain 4 Block for each foe standing. Ride: gain 4 Block for each foe standing.",
+          "+3 to the line. A grind. Gain 4 Block for each foe standing. Ride: the same again.",
         ],
         [
-          "Style. The first time you shuffle your deck each turn, gain 2 energy.",
-          "Style. The first time you shuffle your deck each turn, gain 2 energy and draw 2 cards.",
+          "Style. On your first shuffle each turn, gain 2 energy.",
+          "Style. On your first shuffle each turn, gain 2 energy and draw 2 cards.",
         ],
         [
           "Put a Kickflip in your hand for this fight.",
           "Put two Kickflips in your hand for this fight.",
         ],
         [
-          "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in your hand.",
-          "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in your hand.",
+          "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in hand.",
+          "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in hand.",
         ],
         [
           "Style. When you land, your next line starts with 3 points for each landing this fight.",
@@ -137,56 +137,56 @@ describe("the pool's words", () => {
           "Style. When you ride on, every foe loses 6 health for each trick in the line.",
         ],
         [
-          "+1 to the line. A hand trick. Discard your hand to gain 6 Block for each card.",
-          "+1 to the line. A hand trick. Discard your hand to gain 6 Block for each card. Your Block does not fall at the start of your next turn.",
+          "A hand trick. Discard your hand to gain 6 Block for each card.",
+          "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts through your next turn.",
         ],
         [
-          "Style. When you wipe out, the foe with the least health takes 8 for each trick in the line.",
+          "Style. When you wipe out, the foe on least health takes 8 for each trick in the line.",
           "Style. When you wipe out, every foe takes 8 for each trick in the line.",
         ],
         [
           "+6 to the line. A flip. When this fells a foe, gain 10 coin.",
-          "+6 to the line. A flip. When this fells a foe, gain 10 coin and this is back in your hand next turn.",
+          "+6 to the line. A flip. When this fells a foe, gain 10 coin and this is back in hand next turn.",
         ],
         [
           "Snap. +6 to the line. Gain 6 coin for each kind on the bar.",
           "Snap. +6 to the line. Gain 5 coin for each symbol on the bar.",
         ],
         [
-          "Style. At the start of your turn, put a hand trick on the bar for each foe standing.",
-          "Style. At the start of your turn, put a hand trick on the bar and add 3 to the line for each foe standing.",
+          "Style. Each turn, put a hand trick on the bar for each foe standing.",
+          "Style. Each turn, put a hand trick on the bar and add 3 to the line for each foe standing.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. Ride: lose 2 health and put two grinds on the bar.",
           "+4 to the line. A grind. Gain 4 Block. Ride: lose 2 health and put two grinds and a hand trick on the bar.",
         ],
         [
-          "+3 to the line. A grind and a hand trick. Gain 4 Block. While this is in the line, when you spend a Grip, gain 6 Block.",
-          "+3 to the line. A grind and two hand tricks. Gain 4 Block. While this is in the line, when you spend a Grip, gain 6 Block.",
+          "+3 to the line. A grind and a hand trick. Gain 4 Block. In the line: when you spend a Grip, gain 6 Block.",
+          "+3 to the line. A grind and two hand tricks. Gain 4 Block. In the line: when you spend a Grip, gain 6 Block.",
         ],
         [
           "+3 to the line. A flip. Spend 1 Grip to gain 1 energy.",
           "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each one.",
         ],
         [
-          "+5 to the line. A flip. While this is in the line, every third trick in a turn puts two spins on the bar.",
-          "+5 to the line. A flip. While this is in the line, every third trick in a turn puts a spin on the bar for each flip on it.",
+          "+5 to the line. A flip. In the line: every third trick in a turn puts two spins on the bar.",
+          "+5 to the line. A flip. In the line: every third trick in a turn puts a spin on the bar for each flip on it.",
         ],
         [
           "+4 to the line. A hand trick. Land: everything but this stays in the line.",
           "+4 to the line. A hand trick. Land: everything but this stays in the line.",
         ],
         [
-          "Style. The first time you shuffle your deck each turn, double everything on the bar.",
-          "Style. The first time you shuffle your deck each turn, double everything on the bar.",
+          "Style. On your first shuffle each turn, double everything on the bar.",
+          "Style. On your first shuffle each turn, double everything on the bar.",
         ],
         [
-          "+5 to the line. Two grinds and a spin. Gain 8 Block. Ride: put a spin on the bar for each grind on it.",
-          "+5 to the line. Three grinds and a spin. Gain 8 Block. Ride: put a spin on the bar for each grind on it.",
+          "Two grinds and a spin. Gain 10 Block. Ride: put a spin on the bar for each grind on it.",
+          "Three grinds and a spin. Gain 10 Block. Ride: put a spin on the bar for each grind on it.",
         ],
         [
           "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
-          "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block and put a grind on the bar for each ride on this line.",
+          "+3 to the line. Two grinds. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
@@ -202,35 +202,35 @@ describe("the pool's words", () => {
         ],
         [
           "+2 to the line. A grind. Gain 3 Block. Double your Block.",
-          "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block does not fall at the start of your next turn.",
+          "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts through your next turn.",
         ],
         [
           "A hand trick. Spend all your Grip to put a spin on the bar for each one.",
           "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each one.",
         ],
         [
-          "+3 to the line. A hand trick. Lose 4 health. Add 1 to the multiplier for each hand trick on the bar.",
-          "+3 to the line. Two hand tricks. Lose 4 health. Add 1 to the multiplier for each hand trick on the bar.",
+          "A hand trick. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
+          "Two hand tricks. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
         ],
         [
           "+5 to the line. A hand trick. Gain 1 Grip for each hand trick on the bar.",
           "+5 to the line. A hand trick. Gain 1 Grip for each symbol on the bar.",
         ],
         [
-          "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it.",
-          "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it. Land: this is back in your hand next turn.",
+          "Two hand tricks. Ride: when a foe hits you, land on it.",
+          "Two hand tricks. Ride: when a foe hits you, land on it. Land: this is back in hand next turn.",
         ],
         [
-          "+4 to the line. A hand trick. While this is in the line, when a foe hits you, it loses its next turn.",
-          "+4 to the line. Two hand tricks. While this is in the line, when a foe hits you, it loses its next turn.",
+          "+4 to the line. A hand trick. Ride: when a foe hits you, it loses its next turn.",
+          "+4 to the line. Two hand tricks. Ride: when a foe hits you, it loses its next turn.",
         ],
         [
           "Style. When a foe hits you, the last trick in your line happens again.",
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "+3 to the line. A flip. While this is in the line, you can't wipe out.",
-          "+3 to the line. A flip. While this is in the line, you can't wipe out and nothing comes off the bar.",
+          "+3 to the line. A flip. In the line: you can't wipe out.",
+          "+3 to the line. A flip. In the line: you can't wipe out and nothing comes off the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
@@ -241,7 +241,7 @@ describe("the pool's words", () => {
           "Gain 1 energy for each kind on the bar and lose one of each.",
         ],
         [
-          "Style. When you lose a symbol from the bar, the foe with the least health takes 8.",
+          "Style. When you lose a symbol from the bar, the foe on least health takes 8.",
           "Style. When you lose a symbol from the bar, every foe takes 8.",
         ],
         [
@@ -249,8 +249,8 @@ describe("the pool's words", () => {
           "Style. When you lose a symbol from the bar, draw 1 more card next turn.",
         ],
         [
-          "Style. At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar.",
-          "Style. At the start of your turn, if nothing got through to you last turn, put two of each kind you are missing on the bar.",
+          "Style. Each turn, if no hit got through last turn, put one of each missing kind on the bar.",
+          "Style. Each turn, if no hit got through last turn, put two of each missing kind on the bar.",
         ],
         [
           "+4 to the line. A flip. Draw 1 card for every 5 Block you hold.",
@@ -265,20 +265,20 @@ describe("the pool's words", () => {
           "+3 to the line. A grind. Gain 5 Block. Snap up to three cards from your hand.",
         ],
         [
-          "+3 to the line. A hand trick. Land: gain 1 energy next turn for each card left in your hand.",
-          "+3 to the line. A hand trick. Ride or land: gain 1 energy next turn for each card left in your hand.",
+          "+3 to the line. A hand trick. Land: gain 1 energy next turn for each card left in hand.",
+          "+3 to the line. A hand trick. Ride or land: gain 1 energy next turn for each card left in hand.",
         ],
         [
-          "+4 to the line. A spin. Spend all your energy to put a spin on the bar and add 4 to the line for each one.",
-          "Pocket. +4 to the line. A spin. Spend all your energy to put a spin on the bar and add 4 to the line for each one.",
+          "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
+          "Pocket. A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
         ],
         [
           "Style. When you lose health, put two spins on the bar.",
           "Style. When you lose health, put two spins on the bar.",
         ],
         [
-          "Style. At the start of your turn, lose 3 health and gain 2 energy.",
-          "Style. At the start of your turn, lose 3 health, gain 2 energy and draw 1 card.",
+          "Style. Each turn, lose 3 health and gain 2 energy.",
+          "Style. Each turn, lose 3 health, gain 2 energy and draw 1 card.",
         ],
         [
           "+5 to the line. A flip. Land: every foe loses 6 health for each foe standing.",
@@ -293,20 +293,20 @@ describe("the pool's words", () => {
           "+8 to the line. Two spins. Ride: wipe out and add 15 to the line.",
         ],
         [
-          "+6 to the line. A flip. Put a flip on the bar for each card left in your hand.",
-          "+6 to the line. A flip. Put two flips on the bar for each card left in your hand.",
+          "+6 to the line. A flip. Put a flip on the bar for each card left in hand.",
+          "+6 to the line. A flip. Put two flips on the bar for each card left in hand.",
         ],
         [
           "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
           "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
         ],
         [
-          "Style. At the start of your turn, put two flips on the bar for each Style you have in play.",
-          "Style. At the start of your turn, put two flips on the bar for each Style you have in play.",
+          "Style. Each turn, put two flips on the bar for each Style in play.",
+          "Style. Each turn, put two flips on the bar for each Style in play.",
         ],
         [
-          "+2 to the line. A flip. Do the trick before it again for each Style you have in play.",
-          "+2 to the line. A flip. Do the trick before it again for each Style you have in play.",
+          "+2 to the line. A flip. Do the trick before it again for each Style in play.",
+          "+2 to the line. A flip. Do the trick before it again for each Style in play.",
         ],
         [
           "A flip. Spend 2 Grip to do the trick before it again.",
@@ -317,8 +317,8 @@ describe("the pool's words", () => {
           "+5 to the line. A spin. When you land a 720, gain 5 coin for each spin on the bar.",
         ],
         [
-          "Style. When you land, gain 3 Block for each card left in your hand.",
-          "Style. When you land or ride on, gain 3 Block for each card left in your hand.",
+          "Style. When you land, gain 3 Block for each card left in hand.",
+          "Style. When you land or ride on, gain 3 Block for each card left in hand.",
         ],
         [
           "+5 to the line for each symbol on the bar and empty the bar.",
@@ -329,20 +329,20 @@ describe("the pool's words", () => {
           "+2 to the line. A spin. Draw 1 card for each spin on the bar.",
         ],
         [
-          "+4 to the line. A spin. Put a spin on the bar for each landing this fight.",
-          "+4 to the line. A spin. Put a spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
+          "A spin. Put a spin on the bar for each landing this fight.",
+          "A spin. Put a spin on the bar for each landing this fight. Land: this is back in hand next turn.",
         ],
         [
           "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
           "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
         ],
         [
-          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar.",
-          "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar.",
+          "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
+          "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
         ],
         [
-          "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 2 more cards next turn.",
-          "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 2 more cards next turn.",
+          "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
+          "+4 to the line. A hand trick. In the line: when you lose health, gain 1 Grip and draw 2 more cards next turn.",
         ],
         [
           "+14 to the line. Two flips and a spin. Costs 1 less for each kind on the bar.",
@@ -353,16 +353,16 @@ describe("the pool's words", () => {
           "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
         ],
         [
-          "Style. When you land a 720, halve what every foe deals until your next turn.",
-          "Style. When you land a 720, halve what every foe deals until your next turn.",
+          "Style. When you land a 720, halve their hits until your next turn.",
+          "Style. When you land a 720, halve their hits until your next turn.",
         ],
         [
           "Style. When you lose health, gain twice that much coin.",
           "Style. When you lose health, gain twice that much coin.",
         ],
         [
-          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4 health.",
-          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 3 health for each kind on the bar.",
+          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4.",
+          "Snap. +3 to the line. A grind. Gain 4 Block. Heal 3 for each kind on the bar.",
         ],
         [
           "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the points of the trick before it.",
@@ -377,8 +377,8 @@ describe("the pool's words", () => {
           "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
         ],
         [
-          "+10 to the line. A hand trick, a spin, a grind and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
-          "+10 to the line. Two hand tricks, two spins, two grinds and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
+          "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing awake.",
         ],
         [
           "+5 to the line. Put one of each kind this spot favours on the bar.",
@@ -680,13 +680,9 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     // Three grinds and a spin: three more spins, then a spin and a grind decay.
     expect(line(ride(played(["five_o", "hurricane"]))).bar).toMatchObject({ spin: 3, grind: 2 });
   });
-  it("Axle Stall: 6 Block as she rides for each ride on the line, this one with them; fixed, a grind for each too", () => {
-    const fired = (fixed: readonly CardKey[] = []): readonly number[] => {
-      const once = ride(played(["axle_stall"], "dummy", fixed));
-      return mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.fired).map((e) => e.n);
-    };
-    expect(fired()).toEqual([12]);
-    expect(fired(["axle_stall"])).toEqual([12 + 2]);
+  it("Axle Stall: 6 Block as she rides for each ride on the line, this one with them", () => {
+    const once = ride(played(["axle_stall"]));
+    expect(mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.fired).map((e) => e.n)).toEqual([12]);
   });
   it("a ride counts whether it hurt or not, and a landing starts the count again", () => {
     const s = ride(withBlock(played(["ollie"]), 99));
@@ -716,10 +712,10 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     expect([line(s).bar.spin, line(s).grip]).toEqual([4, 0]);
     expect(line(cast(grip(at(["method"], "dummy", ["method"]), 3), "method").state).trickPoints).toBe(12);
   });
-  it("Break a Leg: 4 health for 1 on the multiplier a hand trick up there", () => {
+  it("Break a Leg: 3 health for 1 on the multiplier a hand trick up there", () => {
     const s = playAll(at(["hang_on", "break_a_leg"]), ["hang_on"]);
     const after = cast(s, "break_a_leg").state;
-    expect([line(after).mult, hp(s) - hp(after)]).toEqual([3, 4]);
+    expect([line(after).mult, hp(s) - hp(after)]).toEqual([3, 3]);
   });
   it("Roast Beef: a Grip for each hand trick on the bar; fixed, for each symbol", () => {
     // Its own hand trick gives one as ever, and counts.
@@ -828,12 +824,12 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const s = (fixed: readonly CardKey[] = []): GameState => cast(at(keys, "dummy", fixed), "hold_my_drink").state;
     expect([energy(land(s())) - usual, energy(ride(grip(s(), 5))) - usual, energy(ride(grip(s(["hold_my_drink"]), 5))) - usual]).toEqual([2, 0, 2]);
   });
-  it("Full Send: all her energy, a spin for each; fixed, 4 points for each too", () => {
+  it("Full Send: all her energy, a spin and 6 points for each", () => {
     const s = edit(game, at(["full_send"]), (es) => void (es.enc.player.energy = 3));
     const after = cast(s, "full_send").state;
     expect([energy(after), line(after).bar.spin]).toEqual([0, 4]);
     const f = edit(game, at(["full_send"], "dummy", ["full_send"]), (es) => void (es.enc.player.energy = 3));
-    expect(line(cast(f, "full_send").state).trickPoints).toBe(16);
+    expect(line(cast(f, "full_send").state).trickPoints).toBe(18);
   });
   it("Seeing Stars: each wound is two spins", () => {
     expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(2);
@@ -955,7 +951,7 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   });
   it("Whiplash Claim: two coin for each health lost", () => {
     const paid = (): number => gold(played(["whiplash_claim", "break_a_leg"])) - 100;
-    expect(paid()).toBe(8);
+    expect(paid()).toBe(6);
   });
   it("Salad Grind: 4 health back, once; fixed, 3 for each kind", () => {
     const hurt = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => edit(game, at(keys, "dummy", fixed), (es) => void (es.run.hp -= 20));
