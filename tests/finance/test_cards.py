@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards.finance.floor import DECKS, MONOPOLY
+from src.cards.finance.floor import DECKS, MONOPOLY, TOO_BIG
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
 from tests.finance.table import at, attack, capital, do, hand, size, table
@@ -91,7 +91,7 @@ def test_bull_calf():
 def test_golden_calf():
     f = table(["Golden Calf", ("Fox", 1), "Weasel"], [("Hare", 1)])
     fox, hare = CARDS["Fox"], CARDS["Hare"]
-    assert size(f, "Fox") == (fox.attack + 2, fox.health + 1)
+    assert size(f, "Fox") == (fox.attack + 2, fox.health + 2)
     assert size(f, "Weasel") == (CARDS["Weasel"].attack, CARDS["Weasel"].health)
     assert size(f, "Hare") == (hare.attack + 1, hare.health)
 
@@ -131,14 +131,6 @@ def test_rocket_boots():
     assert p.credit == CARDS["Weasel"].credit + CARDS["Rocket Boots"].credit and f.can_attack(p)
 
 
-def test_treadmill():
-    f = table([("Fox", 2)], hand=["Treadmill"], tape=[0, 0, 0, 0])
-    do(f, "play", "Treadmill", "Fox")
-    do(f, "end")
-    do(f, "end")
-    assert at(f, "Fox").debt == 0
-
-
 def test_golden_parachute():
     f = table([("Fox", 2)], hand=["Golden Parachute", "Forced Sale"], library=["Hare", "Dove"])
     do(f, "play", "Golden Parachute", "Fox")
@@ -150,6 +142,15 @@ def test_bailout():
     f = table([("Fox", 2), ("Unicorn", 6)], hand=["Bailout"])
     do(f, "play", "Bailout")
     assert f.seats[0].debt == 0 and capital(f) == (30, 30)
+
+
+def test_too_big_to_fail():
+    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG - 1)], ["Dove"], tape=[3, 2, 1, 1])
+    assert (f.rate(0), f.rate(1)) == (3, 2)
+    do(f, "borrow", "Unicorn", 1)
+    assert (f.rate(0), f.rate(1)) == (0, 2)
+    do(f, "end")
+    assert capital(f)[0] == 30
 
 
 def test_buyout():
@@ -214,7 +215,7 @@ def test_compound_interest():
     f = table(["Compound Interest"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
     do(f, "end")
     do(f, "end")
-    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 0
+    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 1 and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
@@ -278,7 +279,7 @@ def test_cash_cow():
 def test_golden_goose_and_fat_cat(debt):
     f = table(["Golden Goose", "Fat Cat", ("Fox", debt)], library=["Hare"], tape=[0, 1, 1, 1])
     do(f, "end")
-    assert hand(f) == ([] if debt else ["Hare"]) and capital(f)[0] == (30 if debt else 32)
+    assert hand(f) == ([] if debt else ["Hare"]) and capital(f)[0] == (30 if debt else 33)
 
 
 def test_hawk():

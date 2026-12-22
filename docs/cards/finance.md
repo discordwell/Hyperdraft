@@ -6,7 +6,7 @@ The rules live in `src/engine/finance_core.py`, the cards and decks in `src/card
 
 ## The rules
 
-**Start.** 40 Capital each, five cards, and one more for whoever goes second. Before the first turn you may swap any of your cards, once.
+**Start.** 40 Capital each, five cards, and two more for whoever goes second. Before the first turn you may swap any of your cards, once.
 
 **Your turn.** Your Cash fills up: 1 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
 
@@ -40,9 +40,9 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 
 | Deck | Wants |
 |---|---|
-| **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and Bailout or a Golden Parachute makes the bill go away. |
+| **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and past 8 Debt it is Too Big to Fail and pays nothing at all. |
 | **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, and has a card for every Trader that owes. |
-| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 55 Capital a Monopoly wins on the spot. |
+| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 50 Capital a Monopoly wins on the spot. |
 | **Vulture Fund** | Deaths, its own above all. Every body that falls draws a card, bites the rival or feeds a Vulture, and the Debt of the dead lands on somebody else. |
 | **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
 | **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |

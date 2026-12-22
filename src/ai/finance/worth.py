@@ -29,7 +29,7 @@ WEIGHTS = Weights()
 
 # What the words of a card that stays are worth beyond its numbers, in Cash.
 JUDGED = {
-    "Dove": 0.9, "Stag": 1.2, "Golden Calf": 1.4, "Charging Bull": 0.6,
+    "Dove": 0.9, "Stag": 1.2, "Golden Calf": 1.4, "Charging Bull": 0.6, "Too Big to Fail": 2.0,
     "Bear Cub": 0.6, "Weasel": 0.3, "Grizzly": 1.2, "Compound Interest": 2.2, "Bear Market": 3.0,
     "Squirrel": 1.3, "Cash Cow": 1.8, "Golden Goose": 2.0, "Fat Cat": 1.1, "Hawk": 0.4, "Landlord": 0.6,
     "Trust Fund": 3.0, "Monopoly": 2.5, "Piggy Bank": 1.0,
@@ -97,12 +97,12 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
         to_pay = 0.0
         if f.active == seat and f.phase != "over":
             to_pay = f.rate(seat) * debt
-            soon = f.rate(seat, f.day + 1)
+            day = f.day + 1
         else:
-            soon = f.rate(seat, f.bill_day(seat))
+            day = f.bill_day(seat)
         c = c - to_pay
         if c > 0:
-            after = c - w.tomorrow * soon * debt - w.due * 0.3 * debt
+            after = c - w.tomorrow * f.rate(seat, day) * debt - w.due * 0.3 * debt
             return v + (capital_worth(c, w) if after >= c else _between(c, after, w))
     return v + capital_worth(int(c), w)
 

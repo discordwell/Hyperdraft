@@ -145,10 +145,10 @@ _trader("Bull Calf", 2, 1, 3, 2, "Each Debt on it is +1 Health too.", BULL, (TRA
 
 
 def _calf_aura(f, me, p):
-    return (1, 1) if p.debt and p.seat == me.seat and p is not me else (0, 0)
+    return (1, 2) if p.debt and p.seat == me.seat and p is not me else (0, 0)
 
 
-_trader("Golden Calf", 3, 2, 4, 1, "Your other Traders with Debt have +1/+1.", BULL, aura=_calf_aura)
+_trader("Golden Calf", 3, 2, 4, 1, "Your other Traders with Debt have +1/+2.", BULL, aura=_calf_aura)
 _trader("Dove", 2, 2, 3, 1, "Your Rate is 1 lower.", BULL, rate=lambda f, me, seat: -1 if seat == me.seat else 0)
 
 
@@ -177,13 +177,11 @@ def _moon(f, me, aims):
     f.indebt(p, p.debt, cash=True)
 
 
-_order("To the Moon", 1, "Double the Debt on a Trader of yours. You get the Cash.", _moon, BULL,
+_order("To the Moon", 2, "Double the Debt on a Trader of yours. You get the Cash.", _moon, BULL,
        aim=_aim("mine", lambda f, p: p.debt > 0))
 
 
-_gear("Rocket Boots", 1, 0, 0, 2, "", BULL, (FAST,))
-_gear("Treadmill", 1, 0, 1, 1, "When your turn starts, 2 Debt comes off its wearer for nothing.", BULL,
-      turn_start=lambda f, me: f.clear(me, 2))
+_gear("Rocket Boots", 2, 0, 0, 3, "", BULL, (FAST,))
 _gear("Golden Parachute", 2, 1, 1, 1, "When its wearer dies, you do not pay its Debt and you draw 2 cards.", BULL, (DEFAULTS,),
       dies=lambda f, me, debt: f.draw(me.seat, 2))
 
@@ -194,6 +192,11 @@ def _bailout(f, me, aims):
 
 
 _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
+
+
+TOO_BIG = 8
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
+         rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
 def _buyout(f, me, aims):
@@ -287,11 +290,10 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 def _compound(f, me):
     for p in f.seats[_foe(me)].floor:
-        if p.debt:
-            f.indebt(p, 1)
+        f.indebt(p, 1)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their Traders with Debt gets 1 more, and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, each of their Traders gets 1 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders have 1 less Attack.", BEAR,
          aura=lambda f, me, p: (-1, 0) if p.seat != me.seat else (0, 0))
@@ -323,7 +325,7 @@ _order("Rate Hike", 0, "Until your next turn the Rate is 2 higher.", _hike, BEAR
 
 # ---------------------------------------------------------------- Old Money: owe nothing
 
-_trader("Squirrel", 1, 1, 1, 0, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
+_trader("Squirrel", 1, 1, 2, 0, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
         turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1))
 
 
@@ -347,10 +349,10 @@ _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", C
         turn_start=lambda f, me: f.cash(me.seat, 1))
 _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, draw a card.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.draw(me.seat))
-_trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 2 Capital.", CAT,
-        turn_end=lambda f, me: None if _owes(f, me.seat) else f.gain(me.seat, 2, me.id))
+_trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 3 Capital.", CAT,
+        turn_end=lambda f, me: None if _owes(f, me.seat) else f.gain(me.seat, 3, me.id))
 _trader("Hawk", 4, 4, 3, 1, "The Rate is 1 higher.", CAT, (SLIPS,), rate=lambda f, me, seat: 1)
-_trader("Landlord", 4, 3, 6, 1, "What they pay on their Debt, you gain.", CAT,
+_trader("Landlord", 3, 2, 5, 1, "What they pay on their Debt, you gain.", CAT,
         paid=lambda f, me, seat, n: f.gain(me.seat, n, me.id) if seat != me.seat else None)
 _fixture("Trust Fund", 2, "Your Traders without Debt have +1/+1.", CAT,
          aura=lambda f, me, p: (1, 1) if p.seat == me.seat and not p.debt else (0, 0))
@@ -373,7 +375,7 @@ def _monopoly(f, me):
         f.win(me.seat, "Monopoly")
 
 
-MONOPOLY = 55
+MONOPOLY = 50
 _fixture("Monopoly", 3, f"When your turn starts and you have {MONOPOLY} Capital or more, you win.", CAT, turn_start=_monopoly)
 
 # ---------------------------------------------------------------- Vulture Fund: your dead pay
@@ -656,8 +658,8 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt and no Ca
 
 DECKS: dict[str, dict[str, int]] = {
     "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Treadmill": 1, "Golden Parachute": 2, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1},
+                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
                   "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
