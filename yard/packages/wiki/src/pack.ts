@@ -67,6 +67,13 @@ export type PackWikiData = {
    * asks; the page in the game has a foe's once a run has come as far as its act (ask.ts `foldsFrom`).
    */
   readonly foldsFrom?: number;
+  /**
+   * The foes that come back as others when they fall, where that is a surprise: the id of the trait that tells of it, and
+   * by such a foe's id those it comes back as. The page in the game says nothing of it before it has happened to the player
+   * (ask.ts; registry.ts `MetPage`): a foe that stands in no fight of its own has its page once it has stood, and the
+   * one that turns into it has the trait's line once every one of them has.
+   */
+  readonly comesBack?: ComesBack;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -99,6 +106,9 @@ export type PackWikiData = {
    */
   readonly drawn?: "client" | "glyphs";
 };
+
+/** `PackWikiData.comesBack`: the trait's id, and by a foe's id the foes it comes back as. */
+export type ComesBack = { readonly trait: string; readonly as: Readonly<Record<string, readonly string[]>> };
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
 export type PackGame = { readonly title: string; readonly hook?: string; readonly game: Game };
@@ -269,6 +279,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
+    ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
   };
 }
 
