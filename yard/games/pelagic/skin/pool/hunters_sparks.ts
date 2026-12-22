@@ -166,8 +166,8 @@ function hoodedSeal({ body, moves }: Rig) {
   line.wear(trunk)
   const fins = [1, -1].map(s => {
     const fin = body.joint(), blade = fin.joint()
-    blade.fin(face, soft([[5, 5], [-8, 6], [-24, 1], [-35, -7], [-37, -14], [-28, -17], [-12, -13], [3, -7]]), 0, 4)
-    for (let i = 0; i < 4; i++) tooth(blade, [-34 + i * 4.4, -8 - i * 2.4, 1], [-42 + i * 4.2, -14 - i * 2.8, 1], 1.7, p.pupil)
+    blade.fin(face, soft([[6, 6], [-9, 7], [-28, 2], [-42, -7], [-45, -15], [-34, -19], [-14, -14], [4, -8]]), 0, 4)
+    for (let i = 0; i < 4; i++) tooth(blade, [-42 + i * 4.6, -10 - i * 2.4, 1], [-50 + i * 4.4, -16 - i * 2.8, 1], 1.7, p.pupil)
     return { fin, blade, s }
   })
   const oars = [1, -1].map(s => {
@@ -232,8 +232,8 @@ function hoodedSeal({ body, moves }: Rig) {
     // It hangs behind whatever the head does.
     balloon.rotation.z = .3 + .13 * sin(t * 1.7 - 1) + 1.15 * strike - .35 * coil - .7 * recoil
     for (const { fin, blade, s } of fins) {
-      line.put(fin, 40, -high(.27) * .5, s * high(.27) * .84)
-      blade.rotation.set(s * (.5 + .3 * doze), 0, lerp(.42 + .1 * sin(sway + s), -.75 + .14 * sin(t * 1.4 + s) - .9 * strike + .5 * coil, wake) + .6 * recoil)
+      line.put(fin, 40, -high(.27) * .72, s * high(.27) * .7)
+      blade.rotation.set(s * (.5 + .3 * doze), 0, lerp(.8 + .14 * sin(sway + s), .62 + .16 * sin(t * 1.4 + s) - 1.1 * strike + .7 * coil, wake) + .6 * recoil)
     }
     for (const { oar, blade, s } of oars) {
       line.put(oar, long - 3)
@@ -301,11 +301,11 @@ function oarfish({ body, moves }: Rig) {
     const way = (u: number) => {
       const front = 1 - ease(u, .16, .5)
       return (.1 + .74 * sin(2 * PI * (1.2 * u + .02)) * (1 - .8 * strike * front)) * (1 - .3 * strike) + .1 * sin(u * 9 - t * 1.3) * live * (.3 + u) + .04 * breath
-        + front * (1.25 * coil * cos(u * 9) - .1 * strike) + .45 * recoil * sin(u * 11 + 1) - .7 * sink * u
+        + front * (1.25 * coil * cos(u * 9) - .5 * strike * cos(u * 7)) + .45 * recoil * sin(u * 11 + 1) - .7 * sink * u
     }
     // It is flat: where it bends it leans, and you see how thin it is.
     const roll = (u: number) => .62 * sin(2 * PI * (1.2 * u + .27) + .2 * sin(t * .8)) * ease(u, .05, .3)
-    line.lay(138 + 50 * strike - 34 * coil - 8 * recoil, 8 + 8 * coil - 8 * strike, way, { roll })
+    line.lay(138 + 66 * strike - 34 * coil - 8 * recoil, 8 + 10 * coil - 20 * strike, way, { roll, taut: 1 + .1 * strike })
     parts.forEach((part, i) => {
       const off = min(1, max(0, gone - (bands - 1 - i)))
       part.visible = off < .995
@@ -322,9 +322,11 @@ function oarfish({ body, moves }: Rig) {
       part.position.set(middle.x - 24 * ease(off, 0, .5) - adrift.x, middle.y - 90 * off ** 1.3 - adrift.y, middle.z - adrift.z)
     })
     line.put(head, 0)
-    head.rotateZ(-.1 - way(0) * .55 + .3 * coil - .06 * strike + .35 * recoil)
-    jaw.position.x = 13 + 9 * strike
-    jaw.rotation.z = -.16 - .3 * strike - .3 * recoil
+    head.rotateZ(-.1 - way(0) * .55 + .3 * coil + .16 * strike + .35 * recoil)
+    // The mouth is a pipe, and shoots out of the face.
+    jaw.position.x = 13 + 15 * strike
+    jaw.scale.set(1 + .5 * strike, 1 + .55 * strike, 1 + .4 * strike)
+    jaw.rotation.z = -.16 - .1 * strike - .3 * recoil
     crest.forEach((rays, i) => {
       rays.rotation.z = .02 + .05 * sin(t * 1.6 - i * .9) * live + .3 * coil + (.5 + .2 * i) * strike + (.8 - .2 * i) * recoil + .5 * sink
     })
@@ -345,7 +347,7 @@ const cookiecutter = (small: boolean) => ({ body, moves }: Rig) => {
   const run = (from: number, to: number, count: number, knot: (u: number) => Knot) => Array.from({ length: count + 1 }, (_, i) => knot(lerp(from, to, i / count)))
   trunk.tube(coat, run(0, 1, 18, u => [-u * long, 0, 0, high(u), high(u) * .95]), 0, under, 1)
   trunk.tube(collar, run(.045, .195, 6, u => { const end = u < .05 || u > .19 ? .97 : 1.035; return [-u * long, 0, 0, high(u) * end, high(u) * end * .95] }), 0, undefined, 1)
-  trunk.tube(glow, run(.2, .84, 11, u => { const r = high(u), end = min(1, .4 + min(u - .2, .84 - u) * 9); return [-u * long, -r * .56, r * .1, r * .5 * end, r * .86 * end] }), 1, undefined, 1)
+  trunk.tube(glow, run(.2, .84, 11, u => { const r = high(u), end = min(1, .4 + min(u - .2, .84 - u) * 9); return [-u * long, -r * .56, r * ('parts' in trunk ? .7 : .1), r * .5 * end, r * .86 * end] }), 1, undefined, 1)
   // Its small fins sit far back, and the tail is a paddle.
   const web = '#6d4b4a'
   for (const [u, h] of [[.66, 1], [.82, .9]] as const) trunk.fin(web, soft([[8, -3], [2, 9], [-7, 15], [-14, 14], [-12, 6], [-13, -3]].map(([x, y]): XY => [-u * long + x! * k * h, high(u) + (y! - 1) * k * h])), 0, 3 * k)
@@ -387,14 +389,15 @@ const cookiecutter = (small: boolean) => ({ body, moves }: Rig) => {
     far.oval('#a9ffc4', s * 12, 0, 3, 5.6, 5.6, 2, 0, 1)
   }
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
-    const live = 1 - sink, away = small ? n : 0, here = 1 - ease(away, 0, .5)
+    const live = 1 - sink, away = small ? min(1, max(0, n)) : 0, here = 1 - ease(away, 0, .5)
     // It goes in straight; once its lips are on, it turns round itself and is done.
     const go = ease(strike, 0, .74), turn = ease(strike, .74, 1) * (small ? 2 * PI : 1.15)
-    line.lay(16 + (small ? 40 : 34) * go - 16 * coil - 8 * recoil, 2 * breath, u => (.2 - .72 * u) * (1 - go) + .3 * coil * (u - .3) + recoil * (.7 - 1.5 * u) - .6 * sink * u, {
-      yaw: u => (.42 * sin(t * (small ? 3.6 : 2.2) - u * 3.2) * live * (.12 + u) + .75 * coil * u) * (1 - .8 * go), roll: u => turn * (1 - .3 * u) + .5 * recoil
+    // Between bites the big one hangs in the water with its head up; the small ones are always on their way.
+    line.lay((small ? 16 : -6) + (small ? 40 : 56) * go - 16 * coil - 8 * recoil, 2 * breath + (small ? 0 : 34 * (1 - go)), u => (small ? .2 - .72 * u : 1.02 - 1.15 * u) * (1 - go) + coil * (small ? .3 * u - .09 : .5 - 1.3 * u) + recoil * (.7 - 1.5 * u) - .6 * sink * u, {
+      yaw: u => (.42 * sin(t * (small ? 3.6 : 2.2) - u * 3.2) * live * (.12 + u) + (small ? .75 : .3) * coil * u) * (1 - .8 * go), roll: u => turn * (1 - .3 * u) + .5 * recoil
     })
     line.put(head, 0)
-    head.rotateZ(.05 + .2 * go + .1 * coil + .3 * recoil)
+    head.rotateZ((small ? .05 : -.62 + .57 * go) + .2 * go + .1 * coil + .3 * recoil)
     snout.rotation.z = .06 + (small ? .1 : .32) * go
     mouth.rotation.set(0, -.62 + .2 * go, small ? .04 : -.16 + .24 * go)
     const open = small ? 1 + .05 * sin(t * 3) + .24 * go - .14 * recoil : .96 + .04 * breath + .5 * go - .24 * coil - .3 * recoil
@@ -723,7 +726,8 @@ function barrel({ body, moves, material }: Rig) {
   const edge: XY[] = [[41, 15], [28, 23], [12, 27.4], [4, 36], [-8, 35], [-14, 24], [-28, 16], [-40, 8], [-54, 21], [-66, 26], [-61, 9], [-58, 0], [-61, -9], [-66, -26], [-54, -21], [-40, -8], [-26, -17], [-8, -25.4], [12, -27.4], [28, -23], [41, -15]]
   shell.tube(clear, soft(edge).slice(0, -2).map(([x, y]): Knot => [x, y, 0, 1.6]), 1, undefined, 1)
   if ('parts' in shell) shell.fin(blend(gloom, clear, .12), soft(edge), -2, .5, 1)
-  shell.tube(clear, Array.from({ length: 15 }, (_, i): Knot => { const a = 2 * PI * i / 14; return [41, 15 * cos(a), 11 * sin(a), 2.4] }), 0, undefined, 1)
+  const hole = shell.joint(41, 0)
+  hole.tube(clear, Array.from({ length: 15 }, (_, i): Knot => { const a = 2 * PI * i / 14; return [0, 15 * cos(a), 11 * sin(a), 2.4] }), 0, undefined, 1)
   for (const x of [22, 0, -22]) shell.tube(clear, [-.42, -.2, 0, .2, .42].map((k): Knot => { const r = radius(x); return [x - 3 * cos(k * PI), r * sin(k * PI), r * .74 * cos(k * PI), 1.1 * cos(k * PI) + .1] }), 1, undefined, 3)
   const walls = glaze(material, shell, () => {
     const side = Array.from({ length: 13 }, (_, i) => { const x = lerp(-44, 41, i / 12); return new T.Vector2(max(.5, i === 12 ? 15 : radius(x)), x) })
@@ -735,11 +739,12 @@ function barrel({ body, moves, material }: Rig) {
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }: Told) => {
     const live = 1 - sink
     // The skin has no will of its own. The eyes go first, and it is pushed along after them.
-    who.position.set(3 * sin(t * .7) * live + 20 * strike - 14 * coil - 18 * recoil, 2.4 * sin(t * 1.1 + 1) * live, 0)
-    who.scale.setScalar(1 + .16 * coil + .12 * strike - .2 * recoil)
-    shell.scale.set(1 + .14 * strike - .1 * coil - .16 * recoil, 1 + .03 * breath - .12 * strike + .08 * coil + .14 * recoil, 1)
+    who.position.set(3 * sin(t * .7) * live + 38 * strike - 14 * coil - 18 * recoil, 2.4 * sin(t * 1.1 + 1) * live - 2 * strike, 6 * strike)
+    who.scale.setScalar(1 + .16 * coil + .44 * strike - .2 * recoil)
+    shell.scale.set(1 + .2 * strike - .1 * coil - .16 * recoil, 1 + .03 * breath - .2 * strike + .08 * coil + .14 * recoil, 1)
+    hole.scale.set(1, 1 + .8 * strike - .14 * coil - .2 * recoil, 1 + .7 * strike)
     walls(sink)
-    body.rotation.set(.1 * sin(t * .6) * live, -.34 + .12 * strike, .1 * sin(t * .75) * live + .2 * coil - .2 * strike + .5 * recoil - .8 * sink)
+    body.rotation.set(.1 * sin(t * .6) * live, -.34 + .12 * strike, .1 * sin(t * .75) * live + .2 * coil - .34 * strike + .5 * recoil - .8 * sink)
     body.position.set(22 * strike - 12 * coil - 10 * recoil - 60 * leave, 3 * sin(t * .75 + 1) * live - 24 * sink, 24)
     body.scale.set(1, 1, 1)
   })
