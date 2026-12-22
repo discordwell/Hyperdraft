@@ -577,7 +577,7 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     const line = await text(page, '[data-region=room9] [data-room9-line]');
     check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
-    await page.locator("[data-control=room9-next]").click();
+    await page.locator("[data-control=statement]").click();
     const over = await text(page, "[data-region=over], .run-screen");
     // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
     // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
