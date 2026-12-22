@@ -89,6 +89,7 @@ function less(cost: ManaCost, n: number): ManaCost {
   }
   return { generic, pips };
 }
+export const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 /** What the whole card costs now, every "costs less" counted; `young`: what it costs to cast it young. */
 export function costNow(es: EncSim, s: FallState, uid: number, young = false): ManaCost {
   const card = cardByUid(es, uid);

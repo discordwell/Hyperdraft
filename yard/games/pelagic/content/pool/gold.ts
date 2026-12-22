@@ -1,7 +1,7 @@
 // The cards of two colours: each is a bridge between two ways to build a deck.
 
 import type { Cards } from "./form.ts";
-import { anyOf, cost, follower, maybe, one, trick } from "./form.ts";
+import { anyOf, cost, follower, maybe, one, some, trick } from "./form.ts";
 
 export const GOLD: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -374,14 +374,14 @@ export const GOLD: Cards = {
     name: "Upwelling", rarity: "rare", step: 5, builds: ["rise", "ink"],
     cost: cost(2, "glow", "drift"),
     plain: {
-      text: "Take any number of followers back to your hand. Gain 1 mana of any colour for each.",
-      rule: ["cast: mana(lift_many())"],
-      ask: anyOf("mine"),
+      text: "Take any number of followers back to your hand. For each, gain as much mana of any colour as it costs.",
+      rule: ["cast: upwell()"],
+      ask: some("mine", 1, "any"),
     },
     practised: {
-      text: "Take any number of followers back to your hand. For each, gain 1 mana of any colour and draw a card.",
-      rule: ["cast: k=lift_many(); mana(k); draw(k)"],
-      ask: anyOf("mine"),
+      text: "Take any number of followers back to your hand. For each, gain as much mana of any colour as it costs, and draw a card.",
+      rule: ["cast: upwell(draws=1)"],
+      ask: some("mine", 1, "any"),
     },
   }),
 
@@ -403,12 +403,12 @@ export const GOLD: Cards = {
     name: "Firefly Squid", animal: "firefly squid", rarity: "rare", step: 5, builds: ["rise", "bones", "shoal"],
     cost: cost(2, "glow", "drift"), body: [2, 2],
     plain: {
-      text: "When it joins, every follower in your spent pile that costs 2 or less joins too. As your turn ends, they all sink.",
-      rule: ["joins: raise_small(2,0)", "ends: sink_raised()"],
-    },
-    practised: {
       text: "When it joins, every follower in your spent pile that costs 2 or less joins too, Quick. As your turn ends, they all sink.",
       rule: ["joins: raise_small(2,1)", "ends: sink_raised()"],
+    },
+    practised: {
+      text: "When it joins, and as each of your turns starts, every follower in your spent pile that costs 2 or less joins too, Quick. As your turn ends, they all sink.",
+      rule: ["joins: raise_small(2,1)", "starts: raise_small(2,1)", "ends: sink_raised()"],
     },
     fact: "Comes ashore in its thousands to spawn, glows blue, and dies.",
   }),
@@ -430,12 +430,12 @@ export const GOLD: Cards = {
     name: "Lion's Mane", animal: "lion's mane", rarity: "rare", step: 5, builds: ["sting"],
     cost: cost(2, "glow", "heat"), body: [2, 5],
     plain: {
-      text: "When it joins, each foe is Stung 2. Sting on foes no longer wears off.",
-      rule: ["joins: sting(foes,2)", "static stingstays: 1"],
-    },
-    practised: {
       text: "When it joins, each foe is Stung 2. Sting on foes no longer wears off, and grows 1 each turn.",
       rule: ["joins: sting(foes,2)", "static stingstays: 2"],
+    },
+    practised: {
+      text: "When it joins, each foe is Stung 2. Sting on foes no longer wears off, and grows 1 each turn, even after it has left your floor.",
+      rule: ["joins: sting(foes,2); stings_stay(2)"],
     },
     fact: "Arms longer than a blue whale, and a sting that works after it is dead.",
   }),
@@ -448,7 +448,7 @@ export const GOLD: Cards = {
       rule: ["joins: takekin(0)"],
     },
     practised: {
-      text: "Young 5. When it joins, every Stung or Dazzled kin joins you, Quick.",
+      text: "Young 5. When it joins, every Stung or Dazzled kin joins you and strikes now.",
       rule: ["joins: takekin(1)"],
     },
     fact: "Eyes as big as a dinner plate, to see a whale coming in the dark.",

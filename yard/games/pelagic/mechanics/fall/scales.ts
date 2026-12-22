@@ -20,7 +20,7 @@ const SAYS: Readonly<Record<string, string>> = {
   joined: "joined this turn", sunk: "of yours sank this turn", sunkany: "sank this turn", lifted: "went back to your hand this turn", tricks: "tricks this turn", cards: "cards played this turn",
   drawn: "cards drawn this turn", laid: "sources laid this turn", vented: "Vents this turn", burned: "food burned this turn", eaten: "food eaten this turn", dropcount: "times food dropped this turn",
   mydropped: "food you dropped this turn", struckcount: "strikes of yours this turn", inkedturn: "inks this turn", lastjoined: "joined last turn", inks: "inks this fight", inkcards: "cards inked this fight",
-  mysunk: "of yours sank this fight", allsunk: "sank this fight", played: "times played this fight", stood: "turns it has stood", food: "food in the fall", sources: "sources", heat: "Heat sources",
+  mysunk: "of yours sank this fight", allsunk: "sank this fight", burnedfight: "food burned this fight", played: "times played this fight", stood: "turns it has stood", food: "food in the fall", sources: "sources", heat: "Heat sources",
   yours: "followers", room: "places free", unspent: "mana unspent",
 };
 const NOBODY: Cause = { by: "rule", key: "count" };
@@ -81,12 +81,11 @@ export function countsRead(game: Game, rule: readonly string[], hears: (when: st
 /** What a line grows with that no count holds: the power of the one it reads, how many she names for it, what its event brings. */
 const BY_HAND: readonly (readonly [RegExp, string])[] = [
   [/\b(?:pw|th)\(/, "power of one creature"],
-  [/\b(?:down|lift_many)\(/, "followers you name"],
+  [/\b(?:down|lift_many|upwell)\(/, "followers you name"],
   [/\b(?:eat|sink)sources\(/, "sources you name"],
   [/\blook\([^)]*grow=/, "followers it turns up"],
   [/\bguests\(/, "guests it carries"],
   [/^static keywords\b/, "keywords your other followers have"],
-  [/\bsmoker=/, "food burned before it"],
   [/\bgr\(|\ballgrown\b/, "what your followers have grown"],
   [/^static guard_(?:each|all)\b/, "other guards"],
   [/\bburnednow\b|^vents.*\bn\b/, "food burned at once"],

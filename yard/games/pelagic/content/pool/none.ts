@@ -261,7 +261,7 @@ export const NONE: Cards = {
       rule: ["keep: firstagain=1"],
     },
     practised: {
-      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick you hold.",
+      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick in your arms.",
       rule: ["keep: firstagain=held"],
     },
   }),
@@ -305,7 +305,7 @@ export const NONE: Cards = {
       rule: ["cast: alltricks(0)"],
     },
     practised: {
-      text: "Take every trick in your spent pile back to your hand. The next one you play costs nothing.",
+      text: "Take every trick in your spent pile back to your hand. The next trick you play that costs mana costs nothing.",
       rule: ["cast: alltricks(1)"],
     },
   }),
