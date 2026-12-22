@@ -8,6 +8,8 @@ import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Life, Sign } from './marks';
 import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { Share, Suspects } from './Suspects';
+import { useLeaving } from './useLeaving';
 import { SAYS } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
@@ -42,15 +44,16 @@ export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: n
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
 
 /** What a break-in would meet and what it stakes, over the curtain before the match is spent. */
-function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
+function Stake({ cell, card, phone }: { cell: Cell; card: Card | undefined; phone: boolean }) {
   const { board } = usePlay<Scp>(), burns = cell.lie_burns ?? 0, hand = board.you.hand_size;
-  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small></span>;
+  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small>{!phone && <small><Share unseen={board.unseen} /></small>}</span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
       <small>If it is a lie</small>
       <Life cards={hand} burning={Math.min(burns, hand)} />
       <b><Sign is="burn" />{burns}{burns > hand && <em>you lose</em>}</b>
+      {!phone && !known(card) && <Suspects unseen={board.unseen} heat={cell.heat} mine={false} />}
     </span>
   );
 }
@@ -81,6 +84,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
   const monster = sees && card.kind === 'monster';
   const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
+  const worked = useLeaving(table.beat?.kind === 'back' && table.beat.place === cell.place ? String(table.beat.tape) : null, 1900); // it outlasts its beat, to be read while they go on
   const tomorrow = guards && monster && !card.nights && typeof heat === 'number' && heat >= (card.need ?? 0); // hot enough, and laid this turn
   return (
     <>
@@ -96,9 +100,10 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>
         )}
-        {breaking && <Stake cell={cell} card={card} />}
+        {breaking && <Stake cell={cell} card={card} phone={s.phone} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span></span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>

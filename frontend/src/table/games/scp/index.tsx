@@ -2,6 +2,7 @@ import { defineGame } from '../../module';
 import { Table } from './Board';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
+import { Story } from './Story';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
 import './scp.css';
@@ -26,6 +27,7 @@ export default defineGame<Scp>({
   },
   Board: Table,
   Face,
+  Story,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, Painting, Pile, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
+import { Face } from './Face';
 import { Sign } from './marks';
 import { box, spot, unit, type Rect, type Site } from './plan';
 import { SAYS } from './words';
@@ -97,6 +98,13 @@ function Deck({ s }: { s: Site }) {
   );
 }
 
+/** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
+function PlayIt({ id }: { id: string }) {
+  const { hold, by, table } = usePlay<Scp>();
+  const move = hold?.source === id && by === 'tap' ? table.moves.find((m) => m.source === id && m.kind === 'play' && m.placement === null && !m.targets.length && m.why_not === null) : undefined;
+  return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
+}
+
 /** A few words by the button: what ending the turn leaves unused, and how long the match can still last. */
 function Reminder() {
   const { board, table } = usePlay<Scp>(), { actions, side } = board.you;
@@ -115,7 +123,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       <Tokens s={s} onFlame={flame} />
       <Purse s={s} />
       {(!guards || s.phone) && <Deck s={s} />}
-      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7} /></div>
+      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" /><PlayIt id={c.id} /></>}</Hand></div>
       {!away && (
         <div className="scp-controls" style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />

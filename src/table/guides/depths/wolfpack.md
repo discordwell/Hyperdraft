@@ -20,7 +20,7 @@ Hammerhead at a 1 hull boat sends the rest of its damage into the Flagship, wher
 
 Coastal Raider hits for 4 from the Surface, and is seen there. Rise, fire, and dive again next turn.
 
-Wolfpack Doctrine comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay it.
+Wolfpack Doctrine comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay its 3 Torpedoes.
 
 ## Traps
 

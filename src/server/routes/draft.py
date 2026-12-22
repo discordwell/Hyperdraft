@@ -53,9 +53,10 @@ def _load(run_id: str) -> Drafting:
         if not _ID.fullmatch(run_id) or not path.is_file():
             raise HTTPException(status_code=404, detail="This draft is over and gone.")
         try:
-            drafting = Drafting(Run(**json.loads(path.read_text())))
+            drafting = Drafting(Run.of(json.loads(path.read_text())))
         except (Refused, TypeError):
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
+        _save(drafting.run)     # with its packs, when it was begun before they were kept
         _open[run_id] = drafting
         while len(_open) > 200:
             _open.popitem(last=False)
@@ -73,8 +74,11 @@ async def _settle(drafting: Drafting) -> None:
             run.matches.pop()
             await asyncio.to_thread(_save, run)
         else:
-            over = seated.match.ended
-            if over is not None:
+            over = seated.now.ended
+            if over is not None and seated.match.broke:      # nobody lost it: it is dealt again
+                run.matches.pop()
+                await asyncio.to_thread(_save, run)
+            elif over is not None:
                 await asyncio.to_thread(drafting.ended, over.winner == seated.match.you)
                 await asyncio.to_thread(_save, run)
 

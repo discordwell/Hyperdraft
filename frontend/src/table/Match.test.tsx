@@ -53,6 +53,7 @@ let sent: { path: string; body: { move?: string } }[];
 let first: Page | number;
 let preview: Preview;
 let moved: Page;
+let again: object;
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
@@ -61,11 +62,12 @@ beforeEach(() => {
   first = page([step(0, board())]);
   preview = { ok: true, sure: true, board: board({}, { units: [] }) };
   moved = page([step(1, board({}, { units: [] }))], { moves: [MOVES[2]] });
+  again = { ...page([step(0, board())]), id: 'm2' };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const path = url.replace(/^\/api\/table/, '').replace(/\?.*/, '');
     if (init?.method !== 'POST') return typeof first === 'number' ? new Response(JSON.stringify({ detail: 'This match is over and gone.' }), { status: first }) : new Response(JSON.stringify(first));
     sent.push({ path, body: JSON.parse(init.body as string) });
-    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : path.endsWith('/again') ? { ...page([step(0, board())]), id: 'm2' } : moved));
+    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : path.endsWith('/again') ? again : moved));
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -827,6 +829,26 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
   });
 
+  // It lay in Magic over the hand at every attack, with "End turn" in it, and "End turn" beside it (2026-12-22).
+  it('does not ask for a move whose button has gone from the corner to the board', async () => {
+    const Beside = () => {
+      const { table } = usePlay();
+      return <><Small />{table.moves.some((m) => m.kind === 'strike') && table.moves.filter((m) => m.kind === 'end_turn').map((m) => <MoveButton key={m.id} move={m}>Not yet</MoveButton>)}</>;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Beside, endMove: (list) => list.find((m) => m.kind === 'strike') ?? list.find((m) => m.kind === 'end_turn') } as typeof small);
+    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    moved = page([step(1, board())], { moves: [move('strike', { kind: 'strike' }), MOVES[2]] });
+    await sit('Rock');
+    const table = document.querySelector('.t-board')!;
+    under(table);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await screen.findByText('Not yet');
+    await act(() => new Promise((r) => setTimeout(r, 700)));
+    expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
+  });
+
   it('does not ask for moves whose cards only come up a moment later', async () => {
     const Late = () => {
       const [up, setUp] = useState(false);
@@ -868,6 +890,25 @@ describe('a match in the page', () => {
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+  });
+
+  it.each([
+    [{ ...page([step(0, board())]), id: 'm2' }, 'the new match'],
+    [{ game: 'small', run: 'r1' }, 'the draft it belongs to'],
+  ])('deals the same decks again when the game has changed too much for the match to go on', async (dealt, where) => {
+    first = 410;
+    again = dealt;
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}>
+        <Routes>
+          <Route path="/play/m1" element={<MatchPage />} />
+          <Route path="/play/m2" element={<p>the new match</p>} />
+          <Route path="/draft/small/run/r1" element={<p>the draft it belongs to</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Deal the same decks again' }));
+    expect(await screen.findByText(where)).toBeInTheDocument();
   });
 
   it('says so when the match is gone', async () => {
