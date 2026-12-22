@@ -4,7 +4,7 @@
 
 import type { EncSim, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, dealHit, emitMech, enemyByUid, enemyDef } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, CourseState, FoeAsk, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
+import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
@@ -89,8 +89,8 @@ export function foesEnter(es: EncSim, c: CourseState): void {
 /** Wren's turn starts: every foe standing takes its place on the course as it now is. */
 export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
 
-/** Whether any foe stops this hit, whichever foe it was for. */
-const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
+/** Whether any foe stops this hit, whichever foe it was for: asked of each hit in the Work, and of a hit back in the foes' turn (index.ts `afterHit`). */
+export const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
   es.enc.enemies.some((e) => {
     const a = asked(es, c, e.uid);
@@ -190,9 +190,9 @@ export function shutBy(c: CourseState, block: number): FoeRef | null {
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */
-export function askOf(es: EncSim, c: CourseState, uid: FoeRef): FoeAsk | Record<string, never> {
+export function askOf(c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
   const me = c.foes?.[uid];
   if (me === undefined) return {};
   const { own: _own, ...seen } = me;
-  return { ...seen, tip: FOES[me.ask]!.tip(es.run.difficulty === "hard") };
+  return seen;
 }

@@ -5,15 +5,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { addEnemy, arrivalOrigin, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
-import type { Foe as Whole } from "../mechanics/course/foes/foe.ts";
+import type { Foe } from "../mechanics/course/foes/foe.ts";
 import { FOES } from "../mechanics/course/foes/index.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, shown, stateOfFoe } from "./helpers/foe-fight.ts";
 
-type Foe = Omit<Whole, "tip">;
-const TIP = "It asks for the test.";
-const table = FOES as Record<string, Whole>;
+const table = FOES as Record<string, Foe>;
 const was = { ...table };
 afterEach(() => {
   for (const k of Object.keys(table)) if (was[k] === undefined) delete table[k];
@@ -22,7 +20,7 @@ afterEach(() => {
 
 /** A hod-carrier with a question of the test's, making a blow of 11 this turn. */
 const asks = (foe: Foe, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
-  table["hod"] = { ...foe, tip: () => TIP };
+  table["hod"] = foe;
   return foeFight([{ key: "hod", move: "Tip the Hod", ...(stilled === undefined ? {} : { stilled }) }, ...more], row);
 };
 
@@ -106,8 +104,6 @@ describe("a foe's hooks", () => {
     expect(turn.hits.map(([on]) => f.foes.indexOf(on)), "the Pick on block 2 strikes nobody, Hail strikes both twice").toEqual([0, 0, 1, 0, 1]);
     expect(turn.signs.map((s) => [s.kind, "card" in s.on && f.uids.indexOf(s.on.card as never)])).toEqual([["stops", 1]]);
     expect(turns.length, "once for the turn that starts, in the copy and in the fight").toBeGreaterThan(0);
-    const v = observe(game, f.s).screen;
-    expect(v.view === "encounter" && (v.mech!["course"] as unknown as { foes: { tip?: string }[] }).foes[0]!.tip, "what it asks, in words").toBe(TIP);
   });
 
   it("a foe that comes in has its state at once, one of an older save as the next turn starts, and it goes as the foe falls", () => {

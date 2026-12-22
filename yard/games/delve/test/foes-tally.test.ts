@@ -14,7 +14,7 @@ import { foeFight, press } from "./helpers/foe-fight.ts";
 const table = FOES as Record<string, Foe>;
 const was = table["hod"];
 let tally: readonly Tallied[] = [];
-beforeAll(() => void (table["hod"] = { tip: () => "", counted: (_x, done) => void (tally = done.tally) }));
+beforeAll(() => void (table["hod"] = { counted: (_x, done) => void (tally = done.tally) } as Foe));
 beforeEach(() => void (tally = []));
 afterAll(() => void (was === undefined ? delete table["hod"] : (table["hod"] = was)));
 

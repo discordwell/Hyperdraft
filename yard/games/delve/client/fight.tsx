@@ -536,8 +536,8 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
  * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
  */
-export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks?: string): TipWords {
-  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves, asks);
+export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): TipWords {
+  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves);
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
@@ -1268,8 +1268,6 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }) };
   });
   const named = namedFirst(marksAll);
-  /** What a foe asks of the row, in words, if it asks anything (course/foes). */
-  const asks = (uid: number) => course?.foes.find((x) => x.uid === uid)?.tip;
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
     const uid = e.uid as unknown as number;
@@ -1278,7 +1276,7 @@ export function Fight(props: Props) {
     // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F8).
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
-    const shown = foePlate(e, now, e.enemy === VILLAIN, guard, asks(uid));
+    const shown = foePlate(e, now, e.enemy === VILLAIN, guard);
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
   };
@@ -1316,7 +1314,7 @@ export function Fight(props: Props) {
         const foeAfter = changed || (next?.bite ?? 0) > 0 ? next : null;
         const phoneTag = phone !== null && changed ? next : null;
         const called = foeNameIn(m, e);
-        const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, asks(uid));
+        const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves);
         const rows = phone === null ? [] : chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn));
         return (
           <FoeParts key={uid} figure={fig}>

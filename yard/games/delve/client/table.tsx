@@ -1085,12 +1085,11 @@ export const heroSaid = (hp: number, maxHp: number): { readonly title: string; r
 /**
  * A foe's words, on its figure's hover and its plate's: who it is, its health, what it will do, the move named once
  * (`intentLine`), and its moves in order where the game shows them, lit or in the dark, the next one named while it can
- * be read (`movesLine`; ask T3-moves-order). `asks`: what a foe with a question of its own asks (2026-12-22,
- * `CourseView.foes` `tip`), first.
+ * be read (`movesLine`; ask T3-moves-order).
  */
-export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = ""): { readonly title: string; readonly line: string } {
+export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): { readonly title: string; readonly line: string } {
   const next = hidden ? nextOf(moves) : undefined;
-  return { title: name, line: [asks, `It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
 }
 
 /**
@@ -1147,12 +1146,12 @@ export function plateScale(w: number, hp: number, max: number): number {
  * shell's `PlateModel.tip`; ask T7-plate-tip: the plate said only "Health 16 of 16.", so a player who hovered the plate
  * never read the order).
  */
-export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0, asks?: string): PlateModel {
+export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
   // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
   const page = foePage(e.enemy);
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves, asks).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------

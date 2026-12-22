@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter, foesReady } from "./foes/index.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter, foesReady, stopped } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -278,7 +278,7 @@ function afterHit(es: EncSim, s: Json): void {
   // felled so does no more: core's attack stops at the hit under way.
   const by = due.walls[0]?.by;
   if (by === undefined) return;
-  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, back.amount);
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) if (!stopped(es, c, back)) coursePort(es).hit(back.card, by, back.amount);
 }
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
@@ -515,7 +515,7 @@ function observe(es: EncSim, s: Json): Json {
       night: isNight(es.game, e.enemy),
       snaps: snapsOf(es.game, e.enemy),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
-      ...askOf(es, c, e.uid),
+      ...askOf(c, e.uid),
     })),
     example: example(es, c),
   };

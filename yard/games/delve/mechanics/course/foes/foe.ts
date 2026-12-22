@@ -44,10 +44,6 @@ export type WorkDone = {
  * asked while it has none (`FoeCtx.move` null). The rest are what it is, and are asked always.
  */
 export type Foe = {
-  /** Its question in a line or two, word for word as the design has it: on its hover, in the text game and on its page. */
-  readonly tip: (hard: boolean) => string;
-  /** Its page's further lines in the wiki: what the tip has no room for. */
-  readonly page?: readonly string[];
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */
