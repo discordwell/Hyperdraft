@@ -4,10 +4,12 @@
 //   foes and fights stand folded away until a reader asks, as Act 3's do in every wiki.
 // - `comesBack`: and each shape one of those bosses rises as. The boss's own page says that it comes back from the start,
 //   as its plate does; a shape's page, with its health and moves, opens once it has stood in front of the player.
+// - `differ`: the front page's word on what this game does that others do not.
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { game } from "../content/index.ts";
+import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { enemyParts } from "./foes.ts";
 
@@ -17,4 +19,44 @@ const comesBack: ComesBack = Object.fromEntries(
   ),
 );
 
-export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, own: { enemyParts } };
+const { economy: eco, tuning } = game.content;
+const { spark } = WICK_TUNING;
+
+const differ: PackWikiData["differ"] = {
+  lede: "Mothlight is a roguelike deckbuilder. You play Pip, a moth with a lantern, and cross a dark sea to light its three beacons.",
+  standard: [
+    `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. When you end your turn, your hand goes to your discard pile.`,
+    "Foes show what they will do before they act. Block takes a hit before you do.",
+    "A won fight pays gold and a card. Hard fights and beacons pay a relic as well.",
+    "There are three acts, each with a boss at its end. If you lose all your health the run is over.",
+  ],
+  different: [
+    {
+      title: "The last energy is worth keeping",
+      text: `End a turn with exactly 1 energy left and you gain ${spark} Flame. Each Flame adds 1 damage to every hit for the rest of the fight.`,
+      rules: ["wick.spark"],
+    },
+    {
+      title: "Your lantern remembers how you won",
+      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame for each light. Win any other way and they all go out.`,
+      rules: ["wick.carry"],
+    },
+    {
+      title: "Cards burn",
+      text: "Some cards burn when you play them and some burn others. A burned card is gone for this fight and back in your deck for the next, and many cards do more for each one burned.",
+      rules: [],
+    },
+    {
+      title: "Foes answer you",
+      text: "Most foes have a rule of their own, on a mark under them: one steps in front of your first attack, another hits harder for each energy you hold.",
+      rules: [],
+    },
+    {
+      title: "The sea is dark",
+      text: "The chart shows every stop from the start. Only a lit lantern shows what waits in the dark water.",
+      rules: [],
+    },
+  ],
+};
+
+export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, differ, own: { enemyParts } };

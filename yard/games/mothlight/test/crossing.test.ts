@@ -62,17 +62,17 @@ it("says in the hand what a card then does: its damage, its Block, its cost", ()
     if (!/for each|plus|equal/.test(now)) expect(lost(after)[0]! - lost(s)[0]!, `${def.name}${up}: ${text}`).toBe(blows);
     const block = [...now.matchAll(/gain (\d+) Block/gi)].reduce((n, [, b]) => n + Number(b), 0);
     if (block > 0) expect(page(after).block - page(s).block, `${def.name}${up}: ${text}`).toBe(block);
-    if (!/energy/.test(now) && !page(after).pending) expect(page(s).energy - page(after).energy, def.name + up).toBe(costs(s, def.name));
+    if (!/energy/.test(/burns, .*Burns\.$/.test(text) ? text : now) && !page(after).pending) expect(page(s).energy - page(after).energy, def.name + up).toBe(costs(s, def.name));
   }
 });
 
 it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
-  const open = fight(["anchor", "pilot", "fold"], { relics: ["jar"] });
+  const open = fight(["anchor", "pilot", "fold"], { relics: ["jar", "star"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
   const lit = play(open, "play:1", "play:2:e1");
-  expect(page(lit)).toMatchObject({ energy: 1, block: nums("anchor")[0], statuses: { grit: nums("pilot")[2] } });
+  expect(page(lit)).toMatchObject({ energy: 1, block: 2 * nums("anchor")[0]!, statuses: { grit: nums("anchor")[1]! + nums("pilot")[2]! } });
   const banked = play(open, "play:1", "play:3", "endTurn:");
-  expect(page(banked)).toMatchObject({ energy: 4, statuses: { grit: 2 } });
+  expect(page(banked)).toMatchObject({ energy: 5, statuses: { grit: nums("anchor")[1]! + 2 } });
   // The Block of Cocoon and of the light cover the ten damage.
   expect(banked.run.hp).toBe(open.run.hp);
 });
@@ -95,10 +95,10 @@ it("uses Block already built and the Block on Breakwater itself, without consumi
 });
 
 it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb the hit", () => {
-  const open = fight(["anchor", "wall", "fold"], { relics: ["clock"] });
+  const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"] });
   const next = play(open, "play:1", "play:2", "play:3", "endTurn:");
-  // From two cards, and from the light.
-  expect(lost(next)).toEqual([6 + nums("wall")[0]! + nums("anchor")[0]!]);
+  // From two cards, and from Flame twice.
+  expect(lost(next)).toEqual([6 + nums("wall")[0]! + 2 * nums("anchor")[0]!]);
   expect(next.run.hp).toBe(open.run.hp);
 });
 
@@ -108,7 +108,8 @@ it("counts the cards chosen for Moult before resolving, including Soot, and allo
   expect(page(play(pending, "doneChoosing")).block).toBe(bare);
   const one = play(pending, "chooseCard:2", "doneChoosing");
   expect(page(one).block).toBe(bare + each);
-  expect(page(play(one, "endTurn:")).energy).toBe(3);
+  expect(page(play(pending, "doneChoosing", "endTurn:")).energy).toBe(3);
+  expect(page(play(one, "endTurn:")).energy).toBe(4);
   const two = play(pending, "chooseCard:2", "chooseCard:3", "doneChoosing");
   expect(page(two)).toMatchObject({ block: bare + 2 * each, exhausted: [{ name: "Soot" }, { name: "First Light" }] });
   expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage.`);
@@ -141,7 +142,7 @@ it("keeps what stays through a redraw, and draws the card put on top first", () 
 it("Hush stops one attack while Dusk Oil comes due, then both are spent", () => {
   const open = fight(["dusk", "hush"], { relics: ["clock"] });
   const before = play(open, "play:1", "play:2:e1");
-  expect(page(before)).toMatchObject({ energy: 2, nextTurn: ["Next turn, gain 2 energy."] });
+  expect(page(before)).toMatchObject({ energy: 3, nextTurn: ["Next turn, gain 2 energy."] });
   expect(page(before).enemies[0]!.intent?.hesitate).toBe(true);
   const next = play(before, "endTurn:");
   expect(next.run.hp).toBe(open.run.hp);

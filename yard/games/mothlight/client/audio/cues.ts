@@ -58,7 +58,7 @@ const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as 
 
 /**
  * A hit of yours. Its stuff is the card's plan's; its pitch falls with its size (three semitones for each doubling past
- * eight) and climbs with the turn and through a card of many hits; its last hit is the one that lands. A hit no card
+ * eight, an octave at most) and climbs with the turn and through a card of many hits; its last hit is the one that lands. A hit no card
  * struck comes in rows (one for each card drawn, say): each is lighter and higher than the one before.
  */
 function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
@@ -76,7 +76,7 @@ function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const last = k === hits.length - 1;
   const plan = PLAN.get(play.label) ?? "first";
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, 0.7 * k);
-  const rate = Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8)));
+  const rate = Math.max(0.5, Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8))));
   const through = e.amount - e.absorbed;
   if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
   const gain = last ? 0 : -Math.min(5, 1.5 + 0.5 * k);
