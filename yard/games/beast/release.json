@@ -1,14 +1,14 @@
 {
- "commit": "2868436722f64c9a3bbe02cc4aa917651998995b",
+ "commit": "5061fb0752b66f905b79b5dc009e6b1d41ebc98b",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T12:33:14Z",
+ "moved": "2026-12-22T12:54:41Z",
  "news": {
-  "said": "Fuller cells show more cards",
-  "at": "2026-12-22T12:33:14Z"
+  "said": "Act 1's things have tricks now",
+  "at": "2026-12-22T12:54:41Z"
  }
 }
