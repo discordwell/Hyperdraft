@@ -6,9 +6,10 @@
 //
 //   1. What an end killed with its advance left running is stopped, and so is what the stage left running in its lane
 //      (L83); a preview, a shell or an earlier round's process is named and left alone.
-//   2. The stage's diff is read (guard.ts). What only the session can grant (a path its lanes do not hold, a check file, a
-//      pin) waits for the session; a key goes back to the stage; the rest is advice, named.
-//   3. The trunk is fetched and merged into the lane. Where the stage changed what a person plays, `yard playable` runs at
+//   2. The trunk is fetched and merged into the lane, and the stage's diff is read against it (guard.ts). What only the
+//      session can grant (a path its lanes do not hold, a check file, a pin) waits for the session; a key goes back to the
+//      stage; the rest is advice, named.
+//   3. Where the stage changed what a person plays, `yard playable` runs at
 //      the merged head. A finding the trunk had before the merge is not this stage's: it lands, and is named.
 //   4. The trunk fast-forwards under a local lock, and is pushed. A rejected push is fetched, merged and tried again. A
 //      push has a time limit and fault codes of its own (push.ts); before one that carries pictures the art store's token
@@ -723,28 +724,28 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
   if (left !== null && left.stopped.length > 0) lines.push(`stopped ${left.stopped.length} process${left.stopped.length > 1 ? "es" : ""} a killed stage end left running (${[...new Set(left.stopped.map((p) => p.why))].join("; ")})`);
   await closeProcesses(c, held, lanes, a.game, lines);
 
-  // 2. The lane, and the stage's diff.
+  // 2. The lane as its round left it.
   const on = currentBranch(wt);
   if (on !== held.branch) return machine({ code: "lane.branch", path: held.primary, message: `the ${held.primary} lane is on ${on ?? "a detached head"}, not ${held.branch}` });
   if (L.gitTry(wt, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) return machine({ code: "lane.merging", path: held.primary, message: "the lane is in the middle of a merge" });
   const dirty: Fault[] = lanes.flatMap((l) => L.dirtyFiles(c.worktrees[l]).map((f) => ({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint, so it is outside the stage's paths or was written after its round was committed" })));
-  const at = L.sha(wt, "HEAD")!;
-  const base = L.metTrunk(a.repo, c, at);
-  const diff = guard({ repo: a.repo, base, head: at, stage: a.stage, game: a.game, lanes });
-  if (dirty.length + diff.outside.length > 0) return { ...said, state: "outside", faults: [...diff.outside, ...dirty] };
-  if (diff.private.length > 0) return { ...said, state: "private", faults: diff.private };
-  const advice = [...diff.advice, ...keptFaults(a.repo, base, at, a.stage, a.game, runDir), ...unlistedFaults(runDir, a.stage)];
-  if (diff.checkFiles.length > 0) lines.push(`${a.stage} changes ${diff.checkFiles.length} check file${diff.checkFiles.length > 1 ? "s" : ""} (a harness: stage)`);
+  if (dirty.length > 0) return { ...said, state: "outside", faults: dirty };
 
   const limit = c.push?.limit ?? L.PUSH_LIMIT;
   const tries = c.push?.tries ?? L.PUSH_TRIES;
   for (let attempt = 1; ; attempt++) {
     if (attempt > tries + 2) return machine({ code: "trunk.busy", path: c.trunk, message: `the trunk moved under ${a.stage} ${attempt - 1} times while it merged` });
-    // 3. The trunk into the lane; the game, tried at the merged head.
+    // 3. The trunk into the lane, with any path it has granted since; the stage's diff; the game, tried at the merged head.
     const trunkBefore = L.sha(a.repo, c.trunk)!;
     const fault = await trunkIntoLane(a, c, wt, limit, lines);
     if (fault !== null) return fault.code === "merge.conflict" ? { ...said, state: "conflict", fault } : machine(fault);
     const head = L.sha(wt, "HEAD")!;
+    const base = L.metTrunk(a.repo, c, head);
+    const diff = guard({ repo: a.repo, base, head, stage: a.stage, game: a.game, lanes });
+    if (diff.outside.length > 0) return { ...said, state: "outside", faults: diff.outside };
+    if (diff.private.length > 0) return { ...said, state: "private", faults: diff.private };
+    const advice = [...diff.advice, ...keptFaults(a.repo, base, head, a.stage, a.game, runDir), ...unlistedFaults(runDir, a.stage)];
+    if (attempt === 1 && diff.checkFiles.length > 0) lines.push(`${a.stage} changes ${diff.checkFiles.length} check file${diff.checkFiles.length > 1 ? "s" : ""} (a harness: stage)`);
     // What the client draws from outside the yard, as the merged tree names it: the game does not build without it.
     const cones = holdCones(wt, a.game, held.primary);
     if (cones !== null) return machine(cones);

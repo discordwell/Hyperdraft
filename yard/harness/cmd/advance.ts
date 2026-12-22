@@ -1092,6 +1092,7 @@ async function endRound(at: At, id: StageId): Promise<boolean> {
     // Asked again once its gap has passed by the run's clock: two advances in a row change nothing.
     if (held !== null && Date.parse(o.now) - Date.parse(held.at) < MACHINE_READ_GAP_MS) return false;
   }
+  const before = st.hold === OUTSIDE_HOLD ? readHeld(dir, id, round) : null;
   st.hold = null;
   const results = st.work.map((_, p) => resultOf(dir, id, round, p));
   results.forEach((res, i) => res.decisions.forEach((d, j) => t.decide(id, d.kind, d.what, d.alternative, d.evidence, d.overrule, `result|${id}|r${round}|${i}|${j}`)));
@@ -1161,7 +1162,8 @@ async function endRound(at: At, id: StageId): Promise<boolean> {
       st.hold = e.state === "outside" ? OUTSIDE_HOLD : MACHINE_HOLD;
       const held: HeldEnd = { head: laneStateOf(a) === "held" ? sha(whereStage(a), "HEAD") : null, faults: faults.map((f) => ({ code: f.code, path: scrub(f.path), message: scrub(f.message) })), at: t.at };
       writeFileSync(heldFile(dir, id, round), `${JSON.stringify(held, null, 2)}\n`);
-      return true;
+      // Held for the same again: nothing moved, and nothing is asked until something does.
+      return before === null || JSON.stringify(before.faults) !== JSON.stringify(held.faults);
     }
   }
 }

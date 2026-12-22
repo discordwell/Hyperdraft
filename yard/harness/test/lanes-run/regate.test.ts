@@ -45,6 +45,7 @@ describe("a stage held at its end by a fault of the harness", () => {
     await expect(run.advance({ regate: { stage: "T1", why: WHY } })).rejects.toThrow(/T1 is done at round 1: only a round its last end opened, before it is launched, is taken back/);
     expect(digest(run.dir)).toBe(before);
 
+    run.hours += 1;
     const regate = { stage: "T2", why: WHY };
     const out = await run.advance({ regate });
     expect(out.lines[0]).toBe(`T2 ended again by hand: ${WHY}: round 1 is asked again whether the game can be played through, with no round spent`);

@@ -934,19 +934,19 @@ the stage's work only; a reading names the run folder.
 1. Stop what the stage left running in its lane (L83). A process that is not
    the stage's (a preview served from outside the lane) is named with the line
    that stops it, and runs on.
-2. Read the diff. Outside the stage's declared paths, a check file, a game's
-   release pin (2.4) or a file in no checkpoint: the stage waits for the
+2. Fetch, merge the trunk into the lane, and read the stage's diff against it.
+   Outside the stage's declared paths, a check file, a game's release pin (2.4)
+   or a file in no checkpoint: the stage waits for the
    session, which alone grants a path, with no round, its work on its branch. A
    key or a token: a fix round takes it out, and none becomes a commit, since a
    checkpoint refuses one. The rest is said and lands: a source file shrunk by
    more than half with no stated reason (P11), a change to a result the owner
    said stands, a document amended for no finding it names, a late-note row left
    out (1.4).
-3. Fetch, merge the trunk into the lane, and ask whether the game can be played
-   through at the merged head (2.6), when the stage changed anything a person
-   plays. What the test leaves in the lane is the test's: a process is stopped,
-   a tracked file it changed is written back, a file it wrote is removed. A
-   finding the trunk had before the stage merged is not the stage's: the stage
+3. Ask whether the game can be played through at the merged head (2.6), when the
+   stage changed anything a person plays. What the test leaves in the lane is
+   the test's: a process is stopped, a tracked file it changed is written back,
+   a file it wrote is removed. A finding the trunk had before the stage merged is not the stage's: the stage
    lands, and it is filed as the trunk's. Then the stage's checks of what must
    not be public.
 4. Fast-forward `main` under a local lock. Push. A rejected push is fetched,
