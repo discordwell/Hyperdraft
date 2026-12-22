@@ -16,6 +16,7 @@ import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
+import { gold } from "./gold.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
@@ -36,6 +37,7 @@ import { white } from "./white.ts";
 export const FOES: Readonly<Record<string, Foe>> = {
   chair,
   shoes,
+  gold,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -236,6 +238,9 @@ export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => ho
 
 /** A card of his is done. */
 export const foesDone = (p: PointCtx, card: CardDone): void => each(p, "done", (hook, x) => hook(x, card));
+
+/** Whether a thing's rule gives the card that is done back to his hand (`Foe.handsBack`). */
+export const foesHandBack = (s: CageState, card: number): boolean => asking(s).some((a) => a.foe.handsBack?.(selfOf(s, a), card) === true);
 
 // ---- the push --------------------------------------------------------------------------------------------------------------
 

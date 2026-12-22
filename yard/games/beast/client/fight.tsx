@@ -361,7 +361,7 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", 
 export const PILE_TIPS = {
   draw: { title: "Draw pile", line: "Cards still to draw. You draw five each turn." },
   discard: { title: "Discard pile", line: "Cards from earlier turns. It's shuffled into a new draw pile when that runs out." },
-  played: { title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." },
+  played: { title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn, unless something gives it back to you." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
   box: { title: "In the box", line: "They come back to your hand as your next turn starts, besides your five." },
 } as const;
