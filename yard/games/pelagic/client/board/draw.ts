@@ -12,7 +12,7 @@ import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
-import { IN_INK, blinded, eyeOn, flash, out, pooled, scald, veil } from "./cloud.ts";
+import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
@@ -44,6 +44,16 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk),
     pale: 0.86 * clamp(a.dead),
   };
+}
+
+/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (cloud.ts). */
+export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
+function ghosts(g: G, s: Scene, act: Act, held: boolean): void {
+  for (const a of order(s)) {
+    if (!inInk(a) || held !== (s.hand !== null && a.id === FIG.follower(s.hand.id))) continue;
+    const f = figureOfActor(a, s);
+    ghost(g, act, { x: f.x, y: f.y, w: a.w * (1 + a.swell), h: a.h * (1 + a.swell), rot: a.rot, f: a.f }, s.clock + a.seed, clamp(a.fade) * (1 - 0.4 * clamp(a.sleep)), clamp((a.s / Math.max(0.1, a.goal.s) - 0.4) / 0.5), clamp(a.dead));
+  }
 }
 
 /** Every animal, the furthest first: who waits is behind her; the kin that hold are over their catch; the fish in the hand is over all. */
@@ -243,6 +253,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   }
   g.restore();
 
+  ghosts(g, s, act, false);
+
   // The half of each line's turn that is behind its catch.
   for (const r of s.ropes.values()) turn(g, s, r, false);
 }
@@ -308,6 +320,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     turn(g, s, r, true);
   }
   whips(g, s);
+  ghosts(g, s, act, true);
 
   for (const a of s.actors.values()) {
     if (a.fade < 0.1) continue;

@@ -388,7 +388,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return fish === null ? [] : [own(lv, "room", fish)];
       // What dies sinks, and is food: its body first where nothing else says it died.
       case FALL_EV.sink:
-        return who === null ? [] : [own(lv, "die", who), own(lv, "shed", who, { n: e.n })];
+        return who === null ? [] : [...(foe !== undefined && kids.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && (x.enemy as number) === foe) ? [] : [own(lv, "die", who)]), own(lv, "shed", who, { n: e.n })];
       // What a body left is told again as food that dropped.
       case FALL_EV.drop:
         return isEv(kids[i - 1], FALL_EV.sink) && mechOf(kids[i - 1])!.n === e.n ? [] : [own(lv, "drop", by, { n: e.n })];
@@ -409,7 +409,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.ink:
         return [own(lv, "ink", FIG.hero, { n: e.n })];
       case FALL_EV.cloud:
-        return colour === undefined ? [] : [own(lv, "cloud", FIG.hero, { to: colour })];
+        // The first cloud goes out in full; each after it follows closer.
+        return colour === undefined ? [] : [own(lv, "cloud", FIG.hero, { to: colour }, kids.slice(0, i).some((x) => isEv(x, FALL_EV.cloud)) ? 0.55 : 1)];
       case FALL_EV.rise:
         return fish === null ? [] : [own(lv, "leave", fish)];
       case FALL_EV.leave:

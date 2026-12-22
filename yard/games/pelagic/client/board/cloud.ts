@@ -3,7 +3,10 @@
 // and how much; keeps nothing but its own drawings.
 
 import type { Colour } from "../../mechanics/types.ts";
-import { eyeAt } from "./size.ts";
+import type { Act } from "../../skin/palette.ts";
+import { drawFlat } from "./cast.ts";
+import { eyeAt, sizeOf } from "./size.ts";
+import { crossed } from "./skin-paint.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 
@@ -232,6 +235,99 @@ export function scald(g: G, at: Pt, w: number, h: number, clock: number, alpha: 
       }
       g.stroke();
     }
+  }
+  g.restore();
+}
+
+/** Where her eyes are in her outline, from its middle, and how big: her lids hide them from `eyeAt`. */
+const EYES = [[0.037, -0.167, 0.064], [0.207, -0.184, 0.05]] as const;
+let shape: HTMLCanvasElement | null = null;
+const PAD = 46;
+/** Her own outline in ink, lit at its edge: made once, when the drawing it is cut from has come. */
+function ghostly(act: Act): HTMLCanvasElement | null {
+  if (shape !== null) return shape;
+  const z = sizeOf("maren", "fish");
+  const k = 300 / z.w;
+  const [w, h] = [300 + 2 * PAD, Math.round(z.h * k) + 2 * PAD];
+  const cut = (ink: string): HTMLCanvasElement => {
+    const [c, g] = canvas(w, h);
+    drawFlat(g, { art: "maren", x: w / 2, y: h / 2, h: z.h * k, rot: 0, f: 1, roll: 0 }, act, 1, ink);
+    return c;
+  };
+  const dark = cut("#5c4386");
+  const pale = cut("#efe4ff");
+  const has = (c: HTMLCanvasElement): boolean => c.getContext("2d")!.getImageData(w >> 1, h >> 1, 1, 1).data[3]! > 0;
+  if (!has(dark) || !has(pale)) return null;
+  const [c, g] = canvas(w, h);
+  g.shadowColor = "#bfa2f0";
+  g.shadowBlur = 26;
+  g.globalAlpha = 0.8;
+  g.drawImage(pale, 0, 0);
+  g.shadowBlur = 0;
+  g.globalAlpha = 1;
+  for (let i = 0; i < 12; i++) g.drawImage(pale, 5 * Math.cos((i / 12) * TAU), 5 * Math.sin((i / 12) * TAU));
+  g.drawImage(dark, 0, 0);
+  // Smoke inside it, and the light from above.
+  const [s, q] = canvas(w, h);
+  q.drawImage(dark, 0, 0);
+  q.globalCompositeOperation = "source-in";
+  const f = q.createLinearGradient(0, PAD, 0, h - PAD);
+  f.addColorStop(0, "rgba(222,202,255,.9)");
+  f.addColorStop(0.45, "rgba(164,134,214,.62)");
+  f.addColorStop(1, "rgba(74,46,112,.55)");
+  q.fillStyle = f;
+  q.fillRect(0, 0, w, h);
+  q.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < 9; i++) {
+    const r = 34 + 40 * dice(i, 21);
+    q.globalAlpha = 0.4;
+    q.drawImage(blot(i % 2 === 0 ? "214,192,255" : DARK, i % 4), PAD + 300 * dice(i, 22) - r, PAD + (h - 2 * PAD) * dice(i, 23) - r, 2 * r, 2 * r);
+  }
+  g.drawImage(s, 0, 0);
+  return (shape = c);
+}
+
+/** What Drift holds: her own shape, in ink. `born`: how far it has come together. `pale`: it is going. */
+export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number }, clock: number, alpha: number, born: number, pale: number): void {
+  if (alpha < 0.02) return;
+  const c = ghostly(act);
+  g.save();
+  // The ink it is made of, drawing in.
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4 + clock * 0.5;
+    const d = o.w * (0.3 + 0.28 * dice(i, 31)) + o.w * 1.1 * (1 - born) * (0.5 + dice(i, 32));
+    puff(g, i % 3 === 0 ? "196,170,240" : "96,70,142", i, o.x + Math.cos(a) * d, o.y + o.h * 0.12 + Math.sin(a) * d * 0.6, o.w * (0.34 + 0.18 * dice(i, 33)) * (1.5 - 0.5 * born), a, alpha * (0.42 + 0.4 * (1 - born)));
+  }
+  if (c !== null) {
+    g.translate(o.x, o.y);
+    g.rotate(o.rot);
+    g.scale(o.f, 1);
+    const k = o.w / 300;
+    const strips = 22;
+    const sh = c.height / strips;
+    g.globalAlpha = alpha * smooth(0.1, 0.8, born) * (0.94 - 0.3 * pale);
+    for (let i = 0; i < strips; i++) {
+      const u = i / strips;
+      const dx = (3 + 9 * (1 - born) * 3) * u * u * Math.sin(u * 8 - clock * 2.6);
+      g.drawImage(c, 0, i * sh, c.width, sh + 1, (-c.width / 2 + dx) * k, (-c.height / 2 + i * sh) * k, c.width * k, (sh + 1) * k);
+    }
+    for (const [x, y, r] of EYES) {
+      // Two lights in it, and the slit her own have.
+      const [ex, ey, q] = [x * o.w, y * o.h, r * o.h];
+      g.globalAlpha = alpha * born * (1 - pale);
+      g.fillStyle = "#fffbe6";
+      g.strokeStyle = "#3f2a63";
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.ellipse(ex, ey, q, q * 0.78, 0, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(ex - q * 0.6, ey);
+      g.lineTo(ex + q * 0.6, ey);
+      g.stroke();
+    }
+    if (pale > 0.05) crossed(g, EYES[0][0] * o.w, EYES[0][1] * o.h, 0.075 * o.h, pale * alpha);
   }
   g.restore();
 }
