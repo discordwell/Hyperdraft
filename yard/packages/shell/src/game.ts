@@ -877,7 +877,7 @@ export type CardSlots = {
   /**
    * The size a held card's upgrades are laid out at on a desk, in design px, for a game that offers its cards large: each
    * is drawn from there as large as the card it is of (never smaller than this), and its explanation stands beside the
-   * card where a side has room, so the two are read together. Absent: the shell's sizes, and the place of any explanation.
+   * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
 };

@@ -1237,6 +1237,12 @@ function Explanation(props: {
   const sizes = faceSizes(props.phone, own);
   const scale = useContext(BoxContext)?.scale ?? 1;
   const drawn = props.phone || own === undefined || card === null || !held ? null : drawnAs(own, card.el.getBoundingClientRect().width, scale);
+  // The card itself is marked while its upgrade stands beside it, for the game's own style of the page round the two.
+  const marked = drawn === null ? null : (card?.el ?? null);
+  useLayoutEffect(() => {
+    marked?.setAttribute("data-held-card", "");
+    return () => marked?.removeAttribute("data-held-card");
+  }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
   const style: CSSProperties = {
     position: "absolute",

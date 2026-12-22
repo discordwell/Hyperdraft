@@ -35,7 +35,7 @@ ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
 .deck-pile, .shore-coast, .shore-head, .shore-side, .shore-foot { transition: filter 160ms; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([aria-describedby="yard-tip"])), .shore-coast, .shore-head, .shore-side, .shore-foot, .shore .tag) { filter: brightness(0.42) saturate(0.8); }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .shore .tag) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; }
@@ -159,7 +159,7 @@ ${fireInks}
 .market[data-scrolls] { overflow-y: auto; scrollbar-width: none; }
 .market[data-scrolls] > .deal { flex: none; max-height: none; }
 @media (hover: hover) {
-  .shore button.deal-card:not(:disabled):is(:hover, [aria-describedby]) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
 .tag { display: flex; align-items: center; justify-content: center; gap: ${u(6, 3)}; margin-top: ${u(10, 4)}; font-family: var(--font-display); font-size: ${u(26, 15)}; line-height: 1; }
 
