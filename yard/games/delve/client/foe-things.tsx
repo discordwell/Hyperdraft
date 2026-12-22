@@ -4,9 +4,13 @@
 // They take no press and say nothing: the signs do (signs.tsx).
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CourseView } from "./shape.tsx";
+import { ZONE } from "./shape.tsx";
+import { INK } from "./skin.tsx";
 import { foeThing, shield, type FoeThing } from "./skin/foe-things.ts";
 import { blockAt, cellAt, type FightLayout } from "./table.tsx";
 
@@ -86,7 +90,7 @@ export function doneTo(signs: readonly FoeSign[]): DoneTo {
 }
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out" });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
@@ -108,6 +112,31 @@ function Shield(props: { readonly from: number; readonly to: number; /** How man
   const r = cellAt(c, props.from, props.to - props.from + 1);
   const box = { x: r.x - out, y: r.y - out * 1.2, w: r.w + 2 * out, h: r.h + 2.2 * out };
   return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out", ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
+}
+
+/** Where the box hangs on a Toll-taker (skin/cast.ts), in his figure's box. */
+const boxOn = (r: Rect): Rect => ({ x: r.x+r.w*.4, y: r.y+r.h*.56, w: r.w*.4, h: r.h*.28 });
+/** The tags of the cards in the box, as his figure has them. */
+const TAGS = [INK.azure, INK.scarf, INK.crown, INK.moss];
+
+/**
+ * The place of each Toll-taker's box, which her cards fly into and out of (beats.tsx). It stays where he fell: what was
+ * in it lies loose there, until each card is in her hand again.
+ */
+export function TollBoxes(props: { readonly at: readonly { readonly uid: number; readonly r: Rect }[]; readonly done: readonly FoeSign[]; readonly hand: ReadonlySet<number> }) {
+  const stood = useRef(new Map<number, Rect>());
+  for (const { uid, r } of props.at) stood.current.set(uid, boxOn(r));
+  return [...stood.current].map(([uid, r]) => {
+    const loose = props.done.filter((s) => s.foe === uid && s.kind === "gives" && "card" in s.on && !props.hand.has(s.on.card)).length, w = r.w*.4;
+    return (
+      <span key={uid} data-zone={ZONE.box(uid)} aria-hidden="true" style={{ ...place(r), pointerEvents: "none" }}>
+        {Array.from({ length: loose }, (_, i) => {
+          const off = i-(loose-1)/2;
+          return <span key={i} data-loose="" style={{ position: "absolute", left: (r.w-w)/2, top: r.h*.55, width: w, height: w*1.45, background: INK.paper, boxShadow: `inset 0 0 0 ${w*.08}px ${INK.slateLight}`, transform: `translate(${off*w*1.12}px, ${(i%2)*w*.3}px) rotate(${off*13}deg)`, animation: "delve-loose var(--t-slow) ease-out" }}><span style={{ position: "absolute", inset: "24% 22% 38%", background: TAGS[i%TAGS.length] }} /></span>;
+        })}
+      </span>
+    );
+  });
 }
 
 /** The things of one layer: behind the blocks and what lies on them, or in front of the blocks and under the cards. */

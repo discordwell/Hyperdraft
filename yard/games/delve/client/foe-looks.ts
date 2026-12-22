@@ -15,6 +15,8 @@ const SACK = 6;
 
 const hasCard = (h: Held | undefined): boolean => (h?.holds?.length ?? 0) > 0;
 const hasBlock = (h: Held | undefined): boolean => (h?.n ?? 0) > 0;
+/** How many cards stand in the Toll-taker's box; past them it is full. */
+const BOX = 8;
 /** What of hers he has in his arms: her card, its block, or both. */
 const arms = (card: boolean, block: boolean): string | null => (card && block ? "laden" : card ? "laden-card" : block ? "laden-block" : null);
 
@@ -32,6 +34,11 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
     // Those he came with are no card of hers, so the sack is counted by its number.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // His box holds up a card for each he has, and his hand is out while there is one in her hand he will take.
+    case "toll": {
+      const took = said(told.done, "takes");
+      return `box-${Math.min(BOX, (f.holds?.length ?? 0) + took)}${took === 0 && said(told.will, "takes") > 0 ? "-asks" : ""}`;
+    }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": {
       const opened = said(told.done, "hands") + said(told.done, "gives") > 0;
@@ -53,3 +60,5 @@ export const doingArt = (art: string, doing: string | null): string => (doing ==
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */
 export const GETS_UP = "gets-up";
+/** The Toll-taker's own move: his hand goes out to hers, and to his box with what was in it (beats.tsx, skin/stage.ts). */
+export const TAKES_TOLL = "takes-toll";

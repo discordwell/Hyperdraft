@@ -29,16 +29,13 @@ import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
-import { KEY, ROW_BLOCK } from "./shape.tsx";
+import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
-
-/** The turn the view is in, 0 outside a fight. */
-const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
 /** The ore the fight on now has won (shape.tsx `DelveView.ore`), none outside one. */
 function oreWonIn(s: GameState): number {

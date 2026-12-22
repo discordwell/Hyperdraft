@@ -40,7 +40,7 @@ const cast: Record<string, Person | Creature> = {
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
-  toll: person(I.tile, I.oak, I.mask, "hammer"),
+  toll: person(I.tile, I.oak, I.mask, "cudgel"),
   hornblower: person(I.copper, I.brass, I.mask, "horn"),
   bearer: person(I.iron, I.wine, I.mask, "shield"),
   hallminer: person(I.mantleDeep, I.slateDeep, I.mask, "pick"),
@@ -95,17 +95,46 @@ function about(m: Model, x: number, y: number, deg: number, build: () => void) {
   m.turn({ o: [x,y,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => m.joint(-x,-y,0,build));
 }
 
+/**
+ * The iron-bound box on the Toll-taker's belt, a card of hers standing up in it for each he has; and, while there is one
+ * in her hand he will take, his other hand held out for it, which goes to her hand and to the box as he takes it.
+ */
+function tollBox(m: Model, leg: number, s: Stance) {
+  const b = m.add.bind(m), [, held = "0", asks] = /^box-(\d)(-asks)?$/.exec(s.doing) ?? [], n = Number(held), y = leg;
+  b(I.wood, 3,y,-7, 13,6,5, "grain");
+  b(I.oak, 2.5,y+6,n === 0 ? -7.5 : -3, 14,n === 0 ? 2 : 5,n === 0 ? 6 : 1.2, "grain");
+  for (const x of [4,13]) {
+    b(I.iron, x,y-.4,-7.6, 1.8,6.4,6, "steel");
+    if (n === 0) b(I.iron, x,y+6,-8, 1.8,2.6,7, "steel");
+  }
+  b(I.brass, 7.5,y+2.4,-7.8, 4,3.6,1, "steel");
+  b(I.coal, 9,y+3.2,-8.2, 1,1.8,1);
+  for (let i = 0; i < n; i++) {
+    // Side by side with a gap between, each second one a little higher, so that they can be counted.
+    const back = i > 3, x = 3.4+(i%4)*3.4+(back ? 1 : 0), z = back ? -4 : -6.4, up = y+(back ? 9.6 : 4.6)+(i%2)*1.6;
+    b(I.paper, x,up,z, 2.3,6,1, "weave", back ? -2 : 0);
+    b([I.azure, I.scarf, I.crown, I.moss][i%4]!, x+.2,up+2.8,z-.5, 1.9,1.9,1);
+  }
+  if (asks === undefined) return;
+  const x = -15+s.hand;
+  b(I.tile, x+4,leg+3,-8, 12-Math.min(0,s.hand),4,4, "weave");
+  b(I.ash, x+3,leg+2.6,-8.4, 1.6,4.8,4.8, "steel");
+  b(I.furPale, x-2,leg+2.6,-9.4, 5.4,2,6.4, "hide");
+  for (const z of [-9.6,-7.4,-5.2]) b(I.furPale, x-4.6,leg+3,z, 2.8,1.6,1.6, "hide");
+  b(I.furPale, x,leg+4.4,-4.4, 2,2.8,1.6, "hide");
+}
+
 function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
   const blind = id === "noonman" || id === "delver";
-  const wide = king || smith || id === "foreman" || id === "delver";
+  const toll = id === "toll", wide = king || smith || toll || id === "foreman" || id === "delver";
   const mask = !blind && p.face === I.mask;
   // LN7. Masks and work clothes specific to each of the Hall's trades.
   const hearth = id === "household", tender = id === "tender", pipes = id === "hornblower", guard = id === "bearer";
-  const size = king || guard ? 14 : wide || hearth ? 12 : tender ? 8 : 10;
-  const leg = (s.down ? 3 : pipes || id === "noonman" ? 14 : guard || hearth ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
-  const neck = leg + (king ? 16 : pipes || elder ? 14 : wide ? 12 : tender ? 9 : 10);
+  const size = king || guard || toll ? 14 : wide || hearth ? 12 : tender ? 8 : 10;
+  const leg = (s.down ? 3 : pipes || id === "noonman" ? 14 : guard || hearth || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
+  const neck = leg + (king ? 16 : toll ? 15 : pipes || elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
   for (const x of [-1, size-boot+1]) about(m, x+boot/2,leg, x < 0 ? s.stride : -s.stride, () => {
     b(hearth || tender || pipes || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
@@ -164,6 +193,15 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   b(I.crown, 3,leg+2,-2, 3,2,1, "steel");
   for (let y = leg+5; y < neck; y += 3) b(I.brass, 4,y,-1, 1,1,1, "steel");
 
+  if (toll) {
+    // Stout: his belly goes before him, and his coat is let out over it.
+    b(p.coat,-3,leg,-2,size+4,8,10,"weave");
+    b(p.coat,-2,leg+8,-1,size+3,3,8,"weave");
+    b(I.oak,-3,leg-1,-2,size+4,2,10,"hide");
+    for (let i=0;i<2;i++) b(I.brass,1,leg+8+i*3,-2.6,1.8,1.8,1.4,"steel");
+    tollBox(m, leg, s);
+  }
+
   // Separate boots, gauntlets, cuffs, shoulder caps and the hand on the haft.
   const called = Number(/^calls-(\d)$/.exec(s.doing)?.[1] ?? 0);
   if (called > 0) {
@@ -179,7 +217,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
     b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
   });
-  const gripX = (hero ? -6 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : 1) + s.rise;
+  const gripX = (hero ? -6 : toll ? -10 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : toll ? 0 : 1) + s.rise;
   swung(() => {
     // An arm swung over the head is straight, and a little longer than one that hangs bent.
     const long = s.arm === 0 ? 0 : Math.min(0, s.rise);
@@ -218,6 +256,16 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.ash,9,1,1,3,7,6,"hide");
       // At his lips, its mouth to her.
       if (s.doing === "horn") for (let j=0;j<6;j++) b(j%2 ? I.gold : I.brass,-3-2.6*j,.5+j*.5,-2-j*.3,2.8,2+j*1.5,2+j*.8,"steel",j === 5 ? 1 : 0);
+    } else if (toll) {
+      // The hat of his gate: a wide brim, a square crown, and its badge with a keyhole in it.
+      b(I.oak,-5,8,-5,19,2,17,"hide");
+      b(I.oak,-1,10,-1,11,6,10,"hide",-1);
+      b(I.brass,-1.5,10,-1.5,12,2,11,"steel");
+      b(I.gold,2,10,-2.6,5,6,1.4,"steel");
+      b(I.coal,3.8,12.6,-3,1.6,1.6,1);
+      b(I.coal,4.2,11,-3,.9,1.8,1);
+      // Two chins.
+      b(p.face,-1,-2,-2,11,3,4,"rock",-1);
     } else if (guard) {
       b(I.slateDeep,-3,6,-2,16,4,12,"steel");
       b(I.scarf,3,9,0,3,5,14,"weave");

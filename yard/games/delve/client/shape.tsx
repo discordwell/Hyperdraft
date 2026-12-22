@@ -425,6 +425,8 @@ export type DelveView = {
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
+/** The turn the view is in, 0 outside a fight. */
+export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
@@ -621,6 +623,8 @@ export const ZONE = {
    */
   beside: "beside",
   block: (at: number) => `block:${at}`,
+  /** What a foe takes from her hand, by the foe's uid: the Toll-taker's box (2026-12-22), and where he fell with it. */
+  box: (foe: number) => `box:${foe}`,
 } as const;
 
 /** Drop targets (`data-drop`): each block of the course, by its index from 0. */
