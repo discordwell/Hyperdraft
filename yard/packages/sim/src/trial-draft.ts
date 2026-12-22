@@ -68,7 +68,7 @@ export function withMore(game: Game, state: GameState, more: number, key: number
   return { ...state, run };
 }
 
-/** Plays `bout` with `option` taken from the reward (null: the deck as it stands). */
+/** The trial fights of one reward: `option` taken from it (null: the deck as it stands), and the bout fought. */
 export class Ring {
   private readonly game: Game;
   private readonly state: GameState;
@@ -82,7 +82,16 @@ export class Ring {
     this.key = key;
   }
 
-  play(option: Action | null, b: Bout): TrialResult {
+  /** The score of `option`'s fight, or null where the game threw as it was fought. */
+  play(option: Action | null, b: Bout): number | null {
+    try {
+      return scoreOf(this.fight(option, b));
+    } catch {
+      return null;
+    }
+  }
+
+  fight(option: Action | null, b: Bout): TrialResult {
     const name = `${b.more}|${b.k}`;
     let from = this.filled.get(name);
     if (from === undefined) this.filled.set(name, (from = withMore(this.game, this.state, b.more, mix(this.key, b.k))));
@@ -268,16 +277,19 @@ export class TrialDraftBot implements Bot {
     const used = new Map<Foe, number>();
     const bouts: Bout[] = [];
     let left = [...rivals];
-    while (left.length > 1 && bouts.length < this.n.most && (bouts.length < this.n.least || this.counted.work - from < may)) {
+    let rounds = 0;
+    while (left.length > 1 && rounds < this.n.most && (rounds < this.n.least || this.counted.work - from < may)) {
       const foe = this.next(foes, used, now, key);
       used.set(foe, (used.get(foe) ?? 0) + 1);
-      const bout: Bout = { foe, more: this.n.more[foe.act - now]!, copies: this.n.copies, k: bouts.length };
+      const bout: Bout = { foe, more: this.n.more[foe.act - now]!, copies: this.n.copies, k: rounds++ };
+      const scores = left.map((r) => ring.play(r.action, bout));
+      // A fight the game itself broke off, by a fault of its own, says nothing of a card: the round counts for no option.
+      if (scores.some((x) => x === null)) continue;
       bouts.push(bout);
-      for (const r of left) {
-        const score = scoreOf(ring.play(r.action, bout));
-        r.scores.push(score);
-        this.hardness.add(foe, score);
-      }
+      left.forEach((r, i) => {
+        r.scores.push(scores[i]!);
+        this.hardness.add(foe, scores[i]!);
+      });
       if (bouts.length < this.n.least) continue;
       const lead = leader(left);
       left = left.filter((r) => {
@@ -287,6 +299,7 @@ export class TrialDraftBot implements Bot {
       });
     }
     this.tried += this.counted.work - from;
+    if (bouts.length === 0) return null;
     const took = this.best(left, obs);
     this.onTried?.({ act: now, options: rivals.map((r) => ({ key: r.key, scores: r.scores })), bouts, took, work: this.counted.work - from });
     return took;

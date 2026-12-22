@@ -13,7 +13,9 @@
 //   --habits NAME      lay these habits on the player (src/habits.ts)
 //   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
 //   --route priced --route-numbers FILE   lay the priced route on the player (rows name FILE by a hash of what it holds)
-//   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
+//   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
+//                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
+//                      each card offered, or none (src/trial-draft.ts)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --regular          Regular difficulty (default Hard)
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR

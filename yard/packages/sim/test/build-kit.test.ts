@@ -107,7 +107,7 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "eval.ts"), unpriced.eval);
     mendBuild(yard);
     mendBuild(yard);
-    expect(readdirSync(src).sort()).toEqual(["deck-change.ts", "eval.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts"]);
+    expect(readdirSync(src).sort()).toEqual(["deck-change.ts", "eval.ts", "honest-sample.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts"]);
     for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");

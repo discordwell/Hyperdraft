@@ -32,6 +32,12 @@ const game: Game = (() => {
   return { ...stub, content: { ...content, cards, cases, enemies } } as unknown as Game;
 })();
 
+/** The same game with a fault: its hard fights throw as they start. */
+const faulty: Game = {
+  ...game,
+  content: { ...game.content, cases: Object.fromEntries(Object.entries(game.content.cases).map(([id, c]) => [id, c.tier === "elite" ? { ...c, enemies: ["nobody"] } : c])) },
+} as unknown as Game;
+
 const greedy = (g: Game): Bot => makeBot(g, { bot: "greedy" });
 
 /** Plays on with `bot` until `at` holds. */
@@ -58,12 +64,12 @@ function offered(n: number, cards: readonly string[]): GameState {
 }
 
 /** What the player answers at `s`, and what its trials were. A budget for its trials is given by hand: it has fought nothing yet. */
-function answer(s: GameState, more: Partial<typeof TRIAL_DRAFT> = {}): { readonly key: string; readonly tried: Tried | null } {
-  const bot = new TrialDraftBot(game, greedy(game), BOT_DEFAULTS, { ...TRIAL_DRAFT, least: 12, ...more });
+function answer(s: GameState, more: Partial<typeof TRIAL_DRAFT> = {}, on: Game = game): { readonly key: string; readonly tried: Tried | null } {
+  const bot = new TrialDraftBot(on, greedy(on), BOT_DEFAULTS, { ...TRIAL_DRAFT, least: 12, ...more });
   let tried: Tried | null = null;
   bot.onTried = (t) => void (tried = t);
   bot.reset();
-  const { key } = bot.decide(observe(game, s), publicModel(game, s));
+  const { key } = bot.decide(observe(on, s), publicModel(on, s));
   return { key, tried };
 }
 
@@ -92,6 +98,18 @@ describe("a card reward", () => {
     const pass = (t: Tried): readonly number[] => t.options.find((o) => o.key === "skipCard")!.scores;
     const again = answer(offered(4, [STRIKE, STONE]), { behind: 99, most: 12 }).tried!;
     expect(pass(again)).toEqual(pass(tried!));
+  });
+});
+
+describe("a foe whose fight the game itself breaks off with an error", () => {
+  it("tells nothing of any card: the fights that ran decide, and where none ran the player's own choice stands", () => {
+    const s = offered(1, [STONE, AXE]);
+    const { key, tried } = answer(s, { least: 24 }, faulty);
+    expect(key).toBe(`takeCard:${AXE}`);
+    expect(tried!.bouts.length).toBeLessThan(24);
+    expect(new Set(tried!.bouts.map((b) => b.foe.tier))).toEqual(new Set(["boss"]));
+    const own = greedy(faulty).decide(observe(faulty, s), publicModel(faulty, s)).key;
+    expect(answer(s, { weigh: { normal: 0, elite: 1, boss: 0 } }, faulty)).toEqual({ key: own, tried: null });
   });
 });
 
