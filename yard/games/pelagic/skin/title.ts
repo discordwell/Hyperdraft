@@ -655,6 +655,8 @@ export type Scene = {
   /** Draws the moment `t`, in seconds since she came. */
   draw(t: number): void
   size(room: Room): void
+  /** She looks at this place on the page (in its own px) till she is given another, or goes back to looking about. */
+  heed(at: { readonly x: number; readonly y: number } | null): void
   /** Turns her this colour from her eyes outward, or lets her own come back. */
   turn(to: Colour | null, t: number): void
   destroy(): void
@@ -735,10 +737,14 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
 
   const life = moods()
   const pulses = uniforms.pulse.value.map(() => ({ from: -99, until: Infinity }))
-  let now = 0, last = PULSES - 1, held = false, notice = 0
+  let now = 0, last = PULSES - 1, notice = 0, room: Room | null = null
+  /** What she is given to look at, and where her eye is on its way there. */
+  let heeded: { readonly x: number; readonly y: number } | null = null
+  const gaze = new T.Vector2()
 
   return {
-    size({ w, h, ratio, x, y, tall }) {
+    size(to) {
+      const { w, h, ratio, x, y, tall } = room = to
       renderer.setPixelRatio(ratio)
       renderer.setSize(w, h, false)
       const high = 8.6 / tall, e = camera.projectionMatrix.elements
@@ -762,13 +768,12 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       wreck.position.set(w / h * .74, .03, 0)
       wreck.scale.setScalar(.1)
     },
+    heed(at) { heeded = at },
     turn(to, t) {
       if (to === null) {
-        held = false
         pulses[last]!.until = min(pulses[last]!.until, still ? t : t + .25)
         return
       }
-      held = true
       last = (last + 1) % PULSES
       const [skin, spots] = TURNS[to]
       const c = dye(skin), m = dye(spots)
@@ -793,14 +798,20 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       her.position.set(.12 * sin(.31 * t), .1 * sin(.62 * t + .8) - .04 * breath + .34 * lift, 0)
       her.rotation.set(0, .07 * sin(.29 * t + 2), swell(t))
 
-      // Her eye goes from one thing to the next at once and rests there. While NEW RUN is under his pointer she looks at it.
+      // Her eye goes from one thing to the next at once and rests there. What his pointer is on she looks at.
       let k = life.looks.length - 1
       while (life.looks[k]!.at > clock) k--
       const to = life.looks[k]!, from = life.looks[k === 0 ? life.looks.length - 1 : k - 1]!
       const go = step(0, .15, clock - to.at)
-      notice = still ? (held ? 1 : 0) : mix(notice, held ? 1 : 0, 1 - exp(-dt * 11))
+      const soon = still ? 1 : 1 - exp(-dt * 11)
+      if (heeded && room) {
+        // The page's controls all lie far off on one side of her, so what sets one from another is made plainer than it is.
+        const x = min(.4, max(.1, .9 * (heeded.x - room.x * room.w) / room.h - .43)), y = max(-.2, min(.1, -.5 * (heeded.y - room.y * room.h) / room.h))
+        gaze.lerp(new T.Vector2(x, y), notice < .05 ? 1 : soon)
+      }
+      notice = mix(notice, heeded ? 1 : 0, soon)
       const drift = .012 * sin(t * 2.1)
-      const lookX = mix(mix(from.x, to.x, go), .3, notice) + drift, lookY = mix(mix(from.y, to.y, go), -.04, notice) + drift * .6
+      const lookX = mix(mix(from.x, to.x, go), gaze.x, notice) + drift, lookY = mix(mix(from.y, to.y, go), gaze.y, notice) + drift * .6
       const shut = still ? 0 : life.blinks.reduce((most, b) => max(most, blinkAt(clock - b)), 0)
       for (const { look, lids, wide } of eyes) {
         look.value.set(lookX * .62, lookY * .62, 1).normalize()
