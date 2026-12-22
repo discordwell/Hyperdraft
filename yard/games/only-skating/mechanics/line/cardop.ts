@@ -19,6 +19,7 @@ import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { costsNothing, eats, playedOnce } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
@@ -173,16 +174,17 @@ function plainCard(es: EncSim, uid: CardUid): boolean {
   return at !== null && isPlain(at.d, at.tier);
 }
 
-/** The cost printed on a card of the hand as her parts have it: 0 on a plain one under Razor Tail, else Flat Bar's on every one. */
-export function lineCosts(es: EncSim, _s: LineState, card: CardUid, face: CardFace): number {
+/** The cost printed on a card of the hand as her parts have it: 0 on one that somebody has seen to and on a plain one under Razor Tail, else Flat Bar's on every one. */
+export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
+  if (costsNothing(s, card)) return 0;
   if (holds(es, "razor_tail") && plainCard(es, card)) return 0;
   return holds(es, "flat_bar") ? lineTuning(es.game).parts.flatCost : face.cost;
 }
 
 /**
  * Where a card goes as its play finishes, by her parts: a plain one Snaps under Razor Tail, and the fight's first leaves
- * the deck for good under the Wood Chipper, but never the last card that adds to a line, as at the shop. A Style stays in
- * play for this fight and is gone after it.
+ * the deck for good under the Wood Chipper, or with the worms, but never the last card that adds to a line, as at the
+ * shop. A Style stays in play for this fight and is gone after it.
  */
 export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo | null {
   s.plays = (s.plays ?? 0) + 1;
@@ -191,13 +193,17 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   const snaps = holds(es, "razor_tail") && plainCard(es, card);
   if (snaps) partDid(es, "razor_tail", 1);
   else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
-  const chipped = s.plays === 1 && holds(es, "wood_chipper") && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
+  const [wood, worms] = [holds(es, "wood_chipper"), holds(es, "can_of_worms")];
+  const chipped = s.plays === 1 && (wood || worms) && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
   if (chipped) {
     const gone = es.run.deck[card]!;
     s.chipped = { card: gone.card, upgraded: gone.tier > 0 };
+    if (worms) eats(es, s, card);
     loseForRun(es, card);
-    partDid(es, "wood_chipper", 1);
+    if (wood) partDid(es, "wood_chipper", 1);
+    if (worms) partDid(es, "can_of_worms", barSize(s.company.eaten));
   }
+  playedOnce(s, card);
   return snaps || (chipped && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
