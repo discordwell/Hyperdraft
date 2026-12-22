@@ -52,7 +52,7 @@ const leads = [
 describe("the map's pins on a phone", () => {
   it("leaves no pin's box on another's or on a sign, where separate alone left them tangled", () => {
     expect(tangles(separate(leads, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds), fixed).length).toBeGreaterThan(0);
-    const at = pinSpots(leads, fixed, bounds, true);
+    const at = pinSpots(leads, fixed, bounds);
     expect(tangles(at, fixed)).toEqual([]);
     for (const p of at) {
       expect(p.x - PIN_BOX.w / 2).toBeGreaterThanOrEqual(bounds.x - 1e-9);
@@ -64,18 +64,25 @@ describe("the map's pins on a phone", () => {
 
   it("moves a pin no further than it must: a pin with room stays where separate put it", () => {
     const lone = [{ x: 600, y: 300 }];
-    expect(pinSpots(lone, fixed, bounds, true)).toEqual(separate(lone, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
+    expect(pinSpots(lone, fixed, bounds)).toEqual(separate(lone, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
   });
 
   it("where no spot is clear of every sign, keeps each pin off the others at least", () => {
     const small = { x: 0, y: 0, w: 420, h: 240 };
     const signsEverywhere = [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1, 2].map((j) => ({ x: i * 70, y: j * 80, w: 40, h: 20 })));
-    const at = pinSpots([0, 1, 2, 3, 4].map((i) => ({ x: 200 + i, y: 120 + i })), signsEverywhere, small, true);
+    const at = pinSpots([0, 1, 2, 3, 4].map((i) => ({ x: 200 + i, y: 120 + i })), signsEverywhere, small);
     expect(tangles(at, []).filter((t) => t.includes("on pin"))).toEqual([]);
   });
 
-  it("leaves the desk's pins where separate puts them", () => {
-    expect(pinSpots(leads, fixed, bounds, false)).toEqual(separate(leads, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds));
+  // Regression (a player's log, 2026-12-22): a tag was taken for 136 wide and drawn 158, over the pay of the pin beside it.
+  it("parts the pins by how wide each one's tag is drawn", () => {
+    const pins = [{ x: 520, y: 300 }, { x: 640, y: 302 }, { x: 380, y: 296 }];
+    const tags = [158, 118, 171];
+    const at = pinSpots(pins, fixed, bounds, tags);
+    const box = (i: number) => ({ x: at[i]!.x - tags[i]! / 2, y: at[i]!.y - PIN_BOX.top, w: tags[i]!, h: PIN_BOX.h });
+    const over = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    expect([[0, 1], [0, 2], [1, 2]].filter(([i, j]) => over(box(i!), box(j!)))).toEqual([]);
+    expect([0, 1, 2].filter((i) => fixed.some((f) => over(box(i), f)))).toEqual([]);
   });
 });
 

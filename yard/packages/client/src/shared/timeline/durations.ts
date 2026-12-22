@@ -213,9 +213,6 @@ export const markTimings: { readonly [K in MarkKind]: Timing } = {
 export const beatTimings: { readonly [B in BeatKind]: number } = {
   actCard: 1200,
   rest: 1200,
-  // office-and-city.md §1.1: a case's how before the boss's day, long enough to read; a press skips it. Between two acts
-  // the seam types the boss's close in full instead (rule 186).
-  close: 6000,
 };
 
 /** Replay speed (SPEC §7.11): Fast halves every duration; Instant folds each replay at once. */

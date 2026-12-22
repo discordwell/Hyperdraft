@@ -2,6 +2,7 @@
 // door's pane with a paper tag under him: what he has, small, and his price, so it is wanted before anything is pressed. A press opens what he has, large, with the press that
 // buys it; he is there till the day is done, and nothing waits on him.
 
+import { useLayoutEffect } from "react";
 import type { DoorView } from "@yard/core";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
@@ -86,6 +87,10 @@ function Good(props: { readonly door: DoorView; readonly act: number; readonly f
 
 export function AtTheDoor(props: { readonly door: DoorView; readonly gold: number; readonly act: number; readonly frame: Frame; readonly onClose: () => void }) {
   const { name, by, says, price, key } = props.door;
+  // As what is picked up at the desk or in the shop (PickedUp.tsx): Enter buys, Esc sends him off.
+  useLayoutEffect(() => {
+    document.querySelector<HTMLElement>("[data-region=at-the-door] .btn-big")?.focus({ preventScroll: true });
+  }, [key]);
   return (
     <>
       <button type="button" className="pop-shade" data-control="close-door" aria-label="Not today" onClick={props.onClose} />
