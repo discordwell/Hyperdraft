@@ -47,7 +47,8 @@ export function withLasting(text: string): Mended {
 /** The lines of a build's eval.ts, `withLasting` made, that the clock changes: each as the build has it, and what stands in its place. */
 const CLOCKED = [
   ["readonly dues: readonly WaveDue[] | null };", "readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };"],
-  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es, w);"],
+  ["  return underTheWin(v, ", "  v += cameAnyway(ctx.clock, es, w);\n  return underTheWin(v, "],
+  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es);"],
 ] as const;
 
 /** And where a won leaf pays for being hounded: an open one pays it too, and is held under the win as it is. */
@@ -64,7 +65,7 @@ export function withClock(text: string): Mended {
   if (text.includes("timeCost(")) return { text };
   const lines = text.includes(HOUNDED_AT_THE_WIN) ? [...CLOCKED, HOUNDED] : CLOCKED;
   if (!lines.every(([was]) => once(text, was))) return { why: "its leaf is not written as the mend expects" };
-  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), text)}` };
+  return { text: `import type { Clock } from "./clock.ts";\nimport { cameAnyway, timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), text)}` };
 }
 
 const ROOT = "ctx ?? rootContext(game, root, params, counter);";

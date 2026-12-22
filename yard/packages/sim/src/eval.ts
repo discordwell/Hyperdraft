@@ -12,7 +12,7 @@
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
 import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
 import type { Clock } from "./clock.ts";
-import { timeCost } from "./clock.ts";
+import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
@@ -798,7 +798,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es, w);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
 }
 
 /** What the fight itself is worth at a leaf. */
@@ -861,6 +861,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
   // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
+  v += cameAnyway(ctx.clock, es, w);
   const dogged = hounded(es) ? HOUNDED : 0;
   return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
 }

@@ -72,7 +72,8 @@ describe("the mend of a build's search", () => {
     eval: now.eval
       .replace(/^import .*"\.\/clock\.ts";\n/gm, "")
       .replace("; readonly clock?: Clock };", " };")
-      .replace(" - timeCost(ctx.clock, es, w);", ";")
+      .replace(" - timeCost(ctx.clock, es);", ";")
+      .replace(/  v \+= cameAnyway.*\n/, "")
       .replace(/  const dogged = .*\n/, "")
       .replace("underTheWin(v - dogged, ", "underTheWin(v, ")
       .replace(" - paid - dogged);", " - paid);"),
@@ -118,7 +119,7 @@ describe("the mend of a build's search", () => {
   });
 
   it("has a long fight pay for its time, from its search's root to every leaf, once, and refuses a leaf or a root it does not know", () => {
-    expect([...code(untimed.eval), ...code(untimed.search)].join("\n")).not.toMatch(/\bclock|Clock\b|timeCost|dogged/);
+    expect([...code(untimed.eval), ...code(untimed.search)].join("\n")).not.toMatch(/\bclock|Clock\b|timeCost|cameAnyway|dogged/);
     for (const [mend, old, is] of [[withClock, untimed.eval, now.eval], [withClockAtRoot, untimed.search, now.search]] as const) {
       const made = text(mend(old));
       expect(code(made)).toEqual(code(is));
@@ -158,7 +159,7 @@ describe("the mend of a build's search", () => {
     for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
-    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es, w)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es)");
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toContain("clocked(");
   });
 });

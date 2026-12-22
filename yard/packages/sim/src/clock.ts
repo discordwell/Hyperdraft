@@ -67,15 +67,20 @@ function atNextStart(es: EncSim, last: readonly EnemyUid[]): number {
   return copy.enc.outcome === null ? broughtNearer(before, leftAt(copy, last), last) : 0;
 }
 
-/** What a leaf of a search begun with `clock` pays for the time: nothing where the fight has ended. `w`: the leaf's own prices. */
-export function timeCost(clock: Clock | undefined, es: EncSim, w: Pick<EvalWeights, "enemyHp" | "enemyAlive">): number {
+/** What a leaf of a search begun with `clock` pays for the time: nothing where the fight has ended. */
+export function timeCost(clock: Clock | undefined, es: EncSim): number {
   if (clock === undefined || es.enc.outcome !== null) return 0;
   const { late, last, from, owes } = clock;
-  const now = leftAt(es, last);
-  if (last.length === 0 && cleared(from, now)) return [...now.foes.values()].reduce((n, hp) => n - w.enemyHp * hp - w.enemyAlive, 0);
-  const nearer = broughtNearer(from, now, last);
+  const nearer = broughtNearer(from, leftAt(es, last), last);
   const short = owes <= 0 ? 0 : Math.min(1, Math.max(0, 1 - nearer / owes));
   return EACH * late * short + TIE * Math.max(0, sum(from, last) - nearer);
+}
+
+/** What an open leaf is given back for the foes who came in as the last of those who stood fell, by the prices `w` it paid for them. */
+export function cameAnyway(clock: Clock | undefined, es: EncSim, w: Pick<EvalWeights, "enemyHp" | "enemyAlive">): number {
+  if (clock === undefined || clock.last.length > 0) return 0;
+  const now = leftAt(es, clock.last);
+  return cleared(clock.from, now) ? [...now.foes.values()].reduce((n, hp) => n + w.enemyHp * hp + w.enemyAlive, 0) : 0;
 }
 
 /** Whether all the foes who stood have fallen. */
@@ -91,11 +96,11 @@ function leftAt(es: EncSim, last: readonly EnemyUid[]): Left {
   return { foes, symbols: SYMBOL * Math.max(0, asked - progress.held.symbols.length - progress.held.wilds) };
 }
 
-/** All of it, or the nearest to his fall of those who alone end the fight. */
-const sum = ({ foes, symbols }: Left, last: readonly EnemyUid[]): number => (last.length > 0 ? Math.min(...foes.values()) : [...foes.values()].reduce((a, b) => a + b, symbols));
+/** All of it; or of those who alone end the fight the nearest to his fall, and nothing once one is gone. */
+const sum = ({ foes, symbols }: Left, last: readonly EnemyUid[]): number => (last.length === 0 ? [...foes.values()].reduce((a, b) => a + b, symbols) : foes.size < last.length ? 0 : Math.min(...foes.values()));
 
 function broughtNearer(from: Left, now: Left, last: readonly EnemyUid[]): number {
-  if (last.length > 0) return sum(from, last) - (now.foes.size < from.foes.size ? 0 : sum(now, last));
+  if (last.length > 0) return sum(from, last) - sum(now, last);
   let [hurt, fell, came] = [0, 0, 0];
   for (const [uid, hp] of from.foes) {
     hurt += hp - (now.foes.get(uid) ?? 0);
