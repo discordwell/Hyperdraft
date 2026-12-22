@@ -1,10 +1,12 @@
-// Makes the sounds as the page makes them and measures them, since whoever writes them cannot hear them. From yard/:
+// Makes the sounds and the loops as the page makes them and measures them, since whoever writes them cannot hear them. From yard/:
 //
 //   node games/moult/client/audio/render.ts OUT [only]
 //
 // OUT gets a WAV of each sound (its takes one after another) and a picture of its spectrum. Printed for each: its
 // peak, its loudness, what a phone's speaker leaves of that, how long until it is at its loudest and until it is
-// gone, how much of it the end cut off, and where its energy lies. `only`: ids that begin so, with commas between.
+// gone, how much of it the end cut off, and where its energy lies. For a loop: how long it takes to lay and to draw,
+// its loudness, and how its join compares with the rest of it. `only`: ids that begin so, with commas between; with
+// `mix:` before them, those loops together as well, from the first of them on, two minutes long.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,6 +16,9 @@ import { levelTake, meter, RATE } from "../../../../packages/shell/src/audio/lev
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { MIX } from "./mix.ts";
 import { Filter } from "./matter.ts";
+import { foldTail } from "../../../../packages/shell/src/audio/player.ts";
+import { BEDS } from "./beds.ts";
+import type { Drawn } from "./desk.ts";
 import { SOUNDS } from "./table.ts";
 
 const { OfflineAudioContext } = createRequire(new URL("../../../../packages/client/package.json", import.meta.url))("node-web-audio-api") as { readonly OfflineAudioContext: typeof globalThis.OfflineAudioContext };
@@ -84,10 +89,30 @@ export async function take(s: AudioSound, variant: number): Promise<{ readonly x
   return { x, cut, ms };
 }
 
+/** A loop as the page plays it, its tail over its start. */
+export async function round(b: Drawn): Promise<{ readonly l: Float32Array; readonly r: Float32Array; readonly rate: number; readonly laid: number; readonly drawn: number }> {
+  const rate = b.rate ?? RATE;
+  const from = performance.now();
+  const ctx = new OfflineAudioContext(2, Math.ceil((b.seconds + (b.tail ?? 0)) * rate), rate);
+  await b.draw(ctx as unknown as BaseAudioContext);
+  const laid = performance.now() - from;
+  const out = foldTail((await ctx.startRendering()) as unknown as AudioBuffer, b.seconds, (c, l, r) => new OfflineAudioContext(c, l, r).createBuffer(c, l, r) as unknown as AudioBuffer);
+  return { l: new Float32Array(out.getChannelData(0)), r: new Float32Array(out.getChannelData(1)), rate, laid, drawn: performance.now() - from - laid };
+}
+/** What ffmpeg's meter makes of a file: LUFS over all of it, its range and its true peak. */
+export function r128(file: string): { readonly lufs: number; readonly range: number; readonly peak: number } {
+  const said = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const last = said.slice(said.lastIndexOf("Summary:"));
+  const num = (re: RegExp): number => Number(re.exec(last)?.[1] ?? NaN);
+  return { lufs: num(/I:\s+(-?[\d.]+) LUFS/), range: num(/LRA:\s+(-?[\d.]+)/), peak: num(/Peak:\s+(-?[\d.]+)/) };
+}
+
 const n = (v: number, w = 6, d = 1): string => v.toFixed(d).padStart(w);
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [, , out = "/tmp/moult-sound", only = ""] = process.argv;
+  const [, , out = "/tmp/moult-sound", asked = ""] = process.argv;
+  const together = asked.startsWith("mix:");
+  const only = asked.replace("mix:", "");
   mkdirSync(out, { recursive: true });
   const rows = ["sound              ms  draw   peak   loud  phone  loudest  gone   cut | <150 <500 <1.5k <4k  >4k"];
   let drawn = 0;
@@ -109,7 +134,32 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     writeFileSync(file, wav([all], RATE));
     spawnSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-lavfi", "showspectrumpic=s=900x420:legend=0:scale=log:fscale=log:start=60:stop=12000:gain=4", join(out, `${id}.png`)]);
   }
-  rows.push(`${drawn.toFixed(0)} ms to draw them all`);
+  rows.push(`${drawn.toFixed(0)} ms to draw them all`, "", "loop          s     MB  laid drawn   LUFS  phone  range   peak  join | <150 <500 <1.5k <4k  >4k");
+  const kept: { readonly l: Float32Array; readonly r: Float32Array; readonly rate: number }[] = [];
+  for (const [id, b] of Object.entries(BEDS)) {
+    if (!only.split(",").some((o) => id.startsWith(o))) continue;
+    const { l, r, rate, laid, drawn: took } = await round(b);
+    if (together) kept.push({ l, r, rate });
+    const file = join(out, `${id}.wav`);
+    writeFileSync(join(out, "phone.wav"), wav([phone(l, rate), phone(r, rate)], rate));
+    writeFileSync(file, wav([l, r], rate));
+    const [m, small] = [r128(file), r128(join(out, "phone.wav"))];
+    let step = 0;
+    for (let i = 1; i < rate / 2; i++) step = Math.max(step, Math.abs(l[i]! - l[i - 1]!), Math.abs(l[l.length - i]! - l[l.length - i - 1]!));
+    rows.push(`${id.padEnd(11)} ${n(l.length / rate, 5)} ${n((l.length * 8) / 1e6, 5)} ${n(laid, 5, 0)} ${n(took, 5, 0)} ${n(m.lufs)} ${n(small.lufs)} ${n(m.range)} ${n(m.peak)} ${n(Math.abs(l[0]! - l.at(-1)!) / step, 5, 2)} | ${shares(l, rate, [150, 500, 1500, 4000].filter((f) => f < rate * 0.42)).map((v) => n(v, 4, 0)).join(" ")}`);
+    spawnSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-lavfi", "showspectrumpic=s=1400x420:legend=0:scale=log:fscale=log:start=40:stop=6000:gain=4", join(out, `${id}.png`)]);
+  }
+  if (together) {
+    const [l, r] = [new Float32Array(120 * RATE), new Float32Array(120 * RATE)];
+    for (const k of kept) for (const [to, from] of [[l, k.l], [r, k.r]] as const) for (let i = 0; i < to.length; i++) {
+      const at = ((i * k.rate) / RATE) % from.length;
+      const a = Math.floor(at);
+      to[i]! += from[a]! + (at - a) * (from[(a + 1) % from.length]! - from[a]!);
+    }
+    writeFileSync(join(out, "mix.wav"), wav([l, r], RATE));
+    const m = r128(join(out, "mix.wav"));
+    rows.push(`together: ${n(m.lufs)} LUFS, peak ${n(m.peak)}`);
+  }
   console.log(rows.join("\n"));
   writeFileSync(join(out, only === "" ? "table.txt" : "part.txt"), `${rows.join("\n")}\n`);
 }

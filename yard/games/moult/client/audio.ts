@@ -2,6 +2,7 @@
 // page. audio/cues.ts says what each thing that happens sounds like.
 
 import type { GameAudio } from "../../../packages/shell/src/game.ts";
+import { BEDS, at, bed, soon } from "./audio/beds.ts";
 import { LEVELS } from "./audio/mix.ts";
 import { SOUNDS } from "./audio/table.ts";
 import type { Shape } from "./engine.tsx";
@@ -10,10 +11,12 @@ export { heard } from "./audio/cues.ts";
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
-  beds: {},
+  beds: BEDS,
   mix: LEVELS,
   early: true,
-  bed: () => null,
+  at,
+  bed,
+  soon,
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   over: (from, to) => (from === null && to === null ? null : { sound: "page" }),

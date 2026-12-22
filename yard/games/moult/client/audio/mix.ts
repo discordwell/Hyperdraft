@@ -8,6 +8,7 @@ import type { AudioMix } from "../../../../packages/shell/src/game.ts";
 export const LEVELS = {
   busPeak: { effects: -13, ui: -18 },
   momentaryUnderPeak: 13,
+  gain: { music: -4 },
   crossfadeMs: 2600,
   ringOn: true,
 } as const satisfies AudioMix;

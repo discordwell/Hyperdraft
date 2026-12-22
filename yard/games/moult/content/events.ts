@@ -21,8 +21,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "scales", act: 1, name: "Plate by the Pound", who: "pask", leave: "Keep it on",
     says: [
-      "\"Blue. Fluted. Grown, not bought. I'd go eleven a pound for what you stand in. You'd want it back, they all do. I don't do back.\"",
-      "\"Forty-one pound, on you. Thirty-eight off. There's always a bit stays with the person. I pay on the thirty-eight.\"",
+      "“Blue. Fluted. Grown, not bought. I’d go eleven a pound for what you stand in. You’d want it back, they all do. I don’t do back.”",
+      "“Forty-one pound, on you. Thirty-eight off. There’s always a bit stays with the person. I pay on the thirty-eight.”",
     ],
     choices: [
       { label: "Sell him the shoulders", pays: [{ wears: 6, lasts: "act" }], gets: [{ gold: 90 }] },
@@ -33,8 +33,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "stones", act: 1, name: "Good for the Stomach", leave: "Keep yours",
     says: [
-      "He sells stones for the stomach, out of a tray. \"They're out of crayfish,\" he says. You know what they're out of. You have two.",
-      "The tray says CRAB'S EYES. They are not eyes. \"Lovely for the stomach,\" he says, \"and I can tell you where it's been.\" He can't. You could.",
+      "He sells stones for the stomach, out of a tray. “They’re out of crayfish,” he says. You know what they’re out of. You have two.",
+      "The tray says CRAB’S EYES. They are not eyes. “Lovely for the stomach,” he says, “and I can tell you where it’s been.” He can’t. You could.",
     ],
     choices: [
       { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 75 }] },
@@ -45,8 +45,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "mantel", act: 1, name: "A Space over the Mantel", who: "walkelin", leave: "Leave him to it",
     says: [
-      "Sir Walkelin Fettiplace has lost his horse, his dogs and the beast. He looks at your claw. \"I've nine guests coming and a space over the mantel. Did I kill anything this morning, do you think?\"",
-      "\"You'd know. I put the spear in and it went on eating. Is that usual?\" Sir Walkelin Fettiplace has a cut lip, a clean spear and nine guests at six.",
+      "Sir Walkelin Fettiplace has lost his horse, his dogs and the beast. He looks at your claw. “I’ve nine guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
+      "“You’d know. I put the spear in and it went on eating. Is that usual?” Sir Walkelin Fettiplace has a cut lip, a clean spear and nine guests at six.",
     ],
     choices: [
       { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: "act" }], gets: [{ gold: 110 }] },
