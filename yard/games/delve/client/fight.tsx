@@ -57,6 +57,7 @@ import type { HeadMark, HeadRow } from "./phone/fight.tsx";
 import { columnOf, headFootLeast, headRows, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, headNamed, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { Coiled } from "./coils.tsx";
 import { SignTag, namesOn, signsListed, signsOf, signsOn, tagOf } from "./signs.tsx";
 import type { Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
@@ -1333,6 +1334,7 @@ export function Fight(props: Props) {
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, e.moves, asksOf(uid));
         const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        const drawnPlate = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}) }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
           <FoeParts key={uid} figure={fig}>
             {phone !== null ? (
@@ -1341,7 +1343,7 @@ export function Fight(props: Props) {
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
-            <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}) }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
+            {course?.foes.some((x) => x.uid === uid && x.ask === "serpent") === true ? <Coiled hp={plate.hp} max={plate.maxHp}>{drawnPlate}</Coiled> : drawnPlate}
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
