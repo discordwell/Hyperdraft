@@ -161,7 +161,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["false-bottom", "salp"], food: 3 }, (w) => w.cast("false-bottom").cast("salp"), { dealt: 4 }],
     [{ floor: ["moray"], hand: ["false-bottom", "spawn-and-die"] }, (w) => w.cast("false-bottom").cast("spawn-and-die", { name: ["moray"] }), { dealt: 3 }],
   ],
-  "octopus-squid": [[{ floor: ["octopus-squid"], hand: ["false-bottom"], kin: ["kin-squid-1"], hunt: "a1-first-fangs" }, (w) => w.cast("false-bottom").end([["octopus-squid", "g>kin-squid-1"]]).cast("octopus-squid"), { floor: ["octopus-squid 3/2"], dealt: 1, kin: [], hurt: 4 }]],
+  "octopus-squid": [[{ floor: ["octopus-squid"], hand: ["false-bottom"], kin: ["kin-squid-1"] }, (w) => w.cast("false-bottom").end([["octopus-squid", "g>kin-squid-1"]]).cast("octopus-squid"), { floor: ["octopus-squid 3/2"], dealt: 1, kin: [], hurt: 4 }]],
   salp: [
     [{ hand: ["salp"], food: 5 }, (w) => w.cast("salp"), { floor: Array(6).fill("salp 2/2").map((x, i) => (i === 5 ? "salp 1/1" : (x as string))), food: 0 }],
     [{ hand: ["salp", "comb-jelly"], food: 2 }, (w) => w.cast("salp").cast("comb-jelly"), { paid: 2 + 2 - 4 }],
