@@ -103,8 +103,8 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
 export function sleeperWords(v: DigView, s: DigSleeper): { readonly title: string; readonly line: string } {
   const left = s.of - s.heard;
   const more = left === 1 ? "one more swing" : `${left} more swings`;
-  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes at ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
-  return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes at ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
+  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes after ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
+  return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes after ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
 }
 
 /** What stands past the arrow, or in a stone she looked in: words for what she can only look at. */
