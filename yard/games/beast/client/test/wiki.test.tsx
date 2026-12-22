@@ -182,8 +182,14 @@ describe("the ask box, asked in a player's own words", () => {
       ["t:hold-the-door", "Can I pay health to shut the door?"],
       ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
       ["u:cage.win", "How do I win a fight?"],
+      ["e:beast_moth", "What does the moth do?"],
+      ["e:beast_guard", "What does the guard do?"],
+      ["e:beast_scp_173", "How do I beat SCP 173?", "what is 173"],
+      ["e:beast_grey", "How much health does the grey man have?"],
     ] as const)
       for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
+    // A thing is answered with what it does. Regression (2026-12-22): "Nerve 8." was all of it.
+    for (const [q, id] of [["What does the moth do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
     expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });
