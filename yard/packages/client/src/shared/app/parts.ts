@@ -1,7 +1,9 @@
 // The game's later parts (later.tsx), in the order a new run meets them. The first script is the title's (main.tsx), the
 // second the game itself, its store and rules with the new run's page (game.tsx).
 
+import { learn } from "../assets/resolve.ts";
 import { loadFaces } from "../ui/fonts.ts";
+import { bringTerms } from "../wiki/terms.ts";
 import { later } from "./later.tsx";
 
 const faces = (): Promise<void> => (typeof document === "undefined" || document.fonts === undefined ? Promise.resolve() : loadFaces(document.fonts));
@@ -13,6 +15,18 @@ export const FIGHT = later(async () => {
   const [fight] = await Promise.all([import("../../encounter/fight.ts"), faces()]);
   return fight;
 });
+/** What the page knows of every picture but the opening's (assets/tables.ts): whatever comes after a run's first fight waits for it. */
+export const PICTURES = later(async () => {
+  const { REST } = await import("../assets/rest.ts");
+  if (REST !== null) learn(REST);
+  return REST;
+});
+/** The wiki's panel and the words it explains, which the page marks from then on. */
+export const WIKI = later(async () => {
+  const [panel, { terms }] = await Promise.all([import("../wiki/Panel.tsx"), import("../../../../../games/four-dollars/wiki/terms.ts")]);
+  bringTerms(terms);
+  return panel;
+});
 /** The run's opening over its first fight. */
 export const OPENING = later(() => import("../../run/hub/Prologue.tsx"));
 /** The pictures drawn in code (assets/drawings.ts). */
@@ -22,12 +36,8 @@ export const STAGE = later(async () => {
   const [stage] = await Promise.all([import("../../stage/app.ts"), import("../../stage/parts.ts")]);
   return stage;
 });
-/** The small places and the outlines of every scene but a new run's first. */
-export const REST = later(() => import("../assets/rest.ts"));
-/** The game's wiki in the game. */
-export const WIKI = later(() => import("../wiki/Panel.tsx"));
 /** Every screen between fights, the drawers, and what stands over the run. */
 export const BETWEEN = later(async () => {
-  const [run] = await Promise.all([import("../../run/between.ts"), REST.load(), faces()]);
+  const [run] = await Promise.all([import("../../run/between.ts"), faces(), PICTURES.load()]);
   return run;
 });

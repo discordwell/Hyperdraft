@@ -21,12 +21,12 @@ const weeps: readonly ActionDef[] = [
   stoppedBy({ symbol: "boot" }, action("such_nice_shoes", "Such Nice Shoes", [])),
   stoppedBy({ symbol: "key" }, action("so_near_the_door", "So Near the Door", [])),
 ];
-const stands = action("pays_his_respects", "Pays His Respects", [attack(13)], "fist");
+const stands = action("pays_his_respects", "Pays His Respects", [attack(14)], "fist");
 
 const people: readonly EnemyDef[] = [
   {
     // In his chair or on his feet is the room's to say (mechanics case/rooms/act3/wake.ts).
-    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 56, getsUp: GETS_UP, triggers: [],
+    id: MOURNER, name: "Hired Mourner", acts: [3], role: "bruiser", hp: 66, getsUp: GETS_UP, triggers: [],
     pattern: { actions: [stands, ...weeps], opener: [], then: { kind: "cycle", order: [stands.id] }, swaps: [], ruled: true },
   },
 ];
@@ -42,7 +42,7 @@ export const wake: Fight = {
     waves: [],
     scene: { name: "The Parlor", pattern: null },
     beats: inOrder(
-      step("sign_your_own_book", "Sign your own book", [symbols(5, "book", "lens")], { at: 0.3, pose: "book" }),
+      step("sign_your_own_book", "Sign your own book", [symbols(6, "book", "lens")], { at: 0.3, pose: "book" }),
       step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
         at: 0.2, pose: "lips", faces: "left", subject: { person: ASHWORTH_PERSON },
         startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],

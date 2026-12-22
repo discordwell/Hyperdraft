@@ -166,6 +166,17 @@ describe("Forty Men at the Pay Window", () => {
     expect(seen(s).down).toBeUndefined();
   });
 
+  it("takes money for a symbol: one lot of it pays the man on his back, two a man standing", () => {
+    const buy = (x: GameState) => act(x, legalActions(game, x).find((l) => l.key.includes("buy:"))!.key);
+    let s = start("forty_men_at_the_pay_window", PUNCH);
+    s.run.gold = 50;
+    s = buy(buy(s));
+    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 3, 4]);
+    s = buy(punch(s, 3));
+    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 4, 5]);
+    expect([seen(s).down, s.run.gold]).toEqual([undefined, 5]);
+  });
+
   it("gives the pay book and a lamp for six men paid, and nothing for six men down", () => {
     let s = start("forty_men_at_the_pay_window");
     while (s.screen.screen === "encounter") s = pitch(s, 2);
@@ -481,26 +492,40 @@ describe("Act 3's rooms", () => {
     expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
   });
 
-  it("Five Chairs: any card lifts a towel, the tray finds him whoever has been woken, and the rest go home", () => {
-    const find = (x: GameState): GameState => { while (!seen(x).beats[0]!.steps[0]!.filled) x = pitch(x, 1); return x; };
+  describe("Five Chairs", () => {
     const names = (x: GameState) => seen(x).enemies.map((e) => e.name);
-    let s = find(start("five_chairs", SWEEP));
-    expect(names(s)).toEqual(["The Barber", "Alderman Ashworth"]);
-    s = start("five_chairs", SWEEP);
-    const answer = legalActions(game, s).find((l) => l.action.t === "answer")!;
-    s = act(s, answer.key);
-    // Whoever sat up, he sits where the towel was; only Ashworth sends the rest home.
-    const [barber, up, ...towels] = names(s);
-    expect([barber, up === "Man Under a Towel"]).toEqual(["The Barber", false]);
-    expect(towels).toEqual(Array.from({ length: up === "Alderman Ashworth" ? 0 : 4 }, () => "Man Under a Towel"));
-    expect(names(find(s))).toContain("Alderman Ashworth");
-    expect(names(find(s))).not.toContain("Man Under a Towel");
-  });
+    const UNDER: Readonly<Record<string, string>> = { "Buckled Shoes": "Judge Amory", "Hobnailed Boots": "Commissioner Haig", "Crocodile Shoes": "Mr. Lindauer", "Red Sandals": "Bishop Carrow", "Gray Spats": "Alderman Ashworth" };
+    const found = (x: GameState) => seen(x).beats[0]!.steps[0]!.filled;
 
-  it("Five Chairs: what you bring that fills symbols before the first turn finds him too", () => {
-    const s = start("five_chairs", SWEEP, [], 900, [relicId("float")]);
-    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
-    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Barber", "Alderman Ashworth"]);
+    it("the man nearest you gets up at the end of every turn, where he sat, and his shoes said who he is", () => {
+      let s = start("five_chairs", SWEEP);
+      const [barber, ...chairs] = names(s);
+      expect([barber, [...chairs].sort()]).toEqual(["The Barber", Object.keys(UNDER).sort()]);
+      for (let up = 1; up <= 3; up++) {
+        s = act(s, "endTurn:");
+        expect(names(s).filter((n) => n !== "Flatfoot on the Take").slice(1)).toEqual([...chairs.slice(0, up).map((c) => UNDER[c]), ...chairs.slice(up)]);
+      }
+    });
+
+    it("a card spent on a chair lifts its towel now; Ashworth's finds him, and so does the tray, or waiting for him", () => {
+      const s = start("five_chairs", SWEEP);
+      const at = (shoes: string) => seen(s).enemies.find((e) => e.name === shoes)!.uid;
+      const lift = (shoes: string) => act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.key.includes(`e${at(shoes)}`))!.key);
+      expect([names(lift("Red Sandals")).includes("Bishop Carrow"), found(lift("Red Sandals"))]).toEqual([true, false]);
+      expect([names(lift("Gray Spats")).includes("Alderman Ashworth"), found(lift("Gray Spats"))]).toEqual([true, true]);
+      let tray = s;
+      while (!found(tray)) tray = pitch(tray, 1);
+      expect(names(tray)).toContain("Alderman Ashworth");
+      let waits = s;
+      while (!names(waits).includes("Alderman Ashworth")) waits = act(waits, "endTurn:");
+      expect(found(waits)).toBe(true);
+    });
+
+    it("what you bring that fills symbols before the first turn finds him too", () => {
+      const s = start("five_chairs", SWEEP, [], 900, [relicId("float"), relicId("press_card")]);
+      expect(found(s)).toBe(true);
+      expect(names(s)).toContain("Alderman Ashworth");
+    });
   });
 
   it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {
