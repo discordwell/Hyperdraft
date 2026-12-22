@@ -555,13 +555,17 @@ export type Frame = {
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true };
 
 /** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
-export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };
+/**
+ * `turns`: how many turns it still happens on, 1 where absent. `target`: the enemy its card was played on, where the
+ * effect names one. `open`: its numbers are read as this turn ends (ops.ts `DelayOp`).
+ */
+export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number; readonly turns?: number; readonly target?: EnemyUid; readonly open?: true };
 
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
@@ -592,6 +596,8 @@ export type EncounterState = {
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
+  /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
+  tagged?: RelicId[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
   /** The fight cost you a day: you wake with so much more health. */

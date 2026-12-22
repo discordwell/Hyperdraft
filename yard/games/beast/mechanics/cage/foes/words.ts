@@ -10,6 +10,8 @@ export const SIGN = "sign";
 const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  follows: ({ who }) => `${who} flies in right behind.`,
+  cutsBars: ({ who, n }) => `${who} cuts ${n} ${n === 1 ? "bar" : "bars"} off the cage.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,

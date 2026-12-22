@@ -79,8 +79,8 @@ export type Draw = {
 
 /** What a stop lays before him at once. No thing stands in one offer twice. */
 export type Offer = {
-  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. */
-  readonly how: "choose" | "given" | "buy";
+  /** `choose`: he takes `take` of them. `given`: he gets them all, and none is his to pick. `buy`: they are for sale. `trade`: a card of his pays for one. */
+  readonly how: "choose" | "given" | "buy" | "trade";
   readonly draws: readonly Draw[];
   /** How many of them he may take (absent, 1). */
   readonly take?: number;

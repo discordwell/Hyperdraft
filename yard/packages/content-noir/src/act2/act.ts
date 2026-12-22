@@ -38,7 +38,7 @@ export const act2Def: ActDef = {
   coldOpens: act2ColdOpens,
   opensOn: A2_11,
   boss: act2BossDef,
-  others: { bosses: fightBosses },
+  others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   midpoint: A2_MIDPOINT,
   elites: [...act2EliteLeads, ...fightLeads("elite")],
   pool: [...act2PoolLeads, ...fightLeads("pool")],

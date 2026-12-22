@@ -12,6 +12,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
+import { CLOSER } from "../closer.tsx";
 import { SHELF_WORDS } from "../shop.tsx";
 import { shopCard } from "../views.tsx";
 
@@ -75,14 +76,20 @@ describe("the Shop", () => {
   const rich = withGold(2000);
   const o = observe(game, rich);
 
-  it("draws every act of the page as a control, the parts for sale among them, at the narrow and the wide size", () => {
+  // Regression (2026-12-22): a press on a thing for sale bought it, and at a rest a press on a card fixed it and ended the
+  // rest, unseen and with no way back. A press lifts it: the page holds no control that pays.
+  it("draws every act of the page as a control that takes nothing by itself, the parts for sale among them, at the narrow and the wide size", () => {
     expect(o.legal.some((l) => l.action.t === "buyRelic")).toBe(true);
     for (const size of [
       [1440, 900],
       [1024, 768],
     ] as const) {
       const html = renderState(client, rich, size);
-      for (const l of o.legal.filter((x) => x.action.t !== "removeCard")) expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+      for (const l of o.legal.filter((x) => x.action.t !== "removeCard")) {
+        const paid = l.action.t === "buyCard" || l.action.t === "buyRelic";
+        expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(paid ? 0 : 1);
+        if (paid) expect(tagsWith(html, { "data-control": CLOSER.at(l.key as string) }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+      }
     }
   });
 
