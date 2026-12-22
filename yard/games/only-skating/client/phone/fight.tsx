@@ -32,9 +32,9 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
+import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, lineChips, nothingToPlay, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
 import { LandingCount } from "../sum.tsx";
-import { LINE_UID, LandMark, SkateMark, Sticker, landings, lineFace, offWords, skateEnd } from "../line.tsx";
+import { LINE_UID, LandMark, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -91,6 +91,12 @@ export function intentX(f: FightLayout["foes"][number], chips: number): number {
   const w = chips * PHONE.tap + Math.max(0, chips - 1) * PHONE.u * 6;
   if (chips === 0 || w > f.plate.w) return f.intent.x;
   return Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2));
+}
+
+/** A foe's landing button on a phone, as `FootStack` holds it: a tap high over its plate, as wide as the plate at most. */
+function phoneLandRect(f: FightLayout["foes"][number]): Rect {
+  const r = landRect(f, 92, RING);
+  return { ...r, x: r.x - f.plate.x, y: 0 };
 }
 
 /** UNDO's width on a phone, a tap and a little (the shell's UndoButton), so the sticker's note stands beside it. */
@@ -237,6 +243,7 @@ export function PhoneFight(props: Props) {
   const legal = new Set(m.legal.map((x) => x.key as string));
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
+  const ready = nothingToPlay(m.legal);
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
@@ -302,7 +309,7 @@ export function PhoneFight(props: Props) {
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={PHONE.u} style={{ position: "absolute", left: intentX(f, intentOf(e, enc)?.chips.length ?? 0), top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <FootStack rect={f.plate} box={box} ring={end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} at={{ x: Math.round(clamp(f.land.x - f.plate.x, RING / 2, f.plate.w - RING / 2)), y: RING / 2 }} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ribbon size={RING} />}>
+            <FootStack rect={f.plate} box={box} ring={end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} rect={phoneLandRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} phone />}>
               <Plate plate={aimed} name={name(uid)} u={PHONE.u} actionKey={k} style={{ ...OWN_LAYER, ...(ringed ? AIMED_LOOK : {}), minHeight: f.plate.h }} />
             </FootStack>
             {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} topLeft={skateAt(l)} />}
@@ -353,13 +360,13 @@ export function PhoneFight(props: Props) {
           )}
         </div>
         <div style={{ position: "absolute", left: l.endColumn.x, top: 0, width: l.endColumn.w, height: bandH, display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)) }}>
-          <UndoButton style={{ minWidth: UNDO_W }} />
+          <UndoButton word style={{ minWidth: UNDO_W, padding: 0 }} />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: l.endColumn.w, minHeight: STICKER_H, fontSize: "var(--fs-lg)" }}>
               Done
             </ActionButton>
           ) : (
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} ready={ready} hp={m.obs?.run.hp ?? null} noteBeside={{ right: UNDO_W + 4, gap: Math.max(0, Math.min(4, bandH - PHONE.tap - STICKER_H)), room: END_W - UNDO_W - 4, font: PHONE.text }} />
           )}
         </div>
       </div>

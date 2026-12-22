@@ -324,10 +324,11 @@ describe("a landing's ring on a phone (looker-screen 11)", () => {
   it("stands the debt's crack outside the ring, beside its number, never on its corner", () => {
     const end = { key: "land:1", foe: 1, deals: 952, letsGo: 1, ultimates: [], took: [], words: "", after: null } as never;
     const store = storeOf(frameOf("fight").save as GameState);
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end, at: { x: 100, y: 100 }, name: () => "Velvet", ribbon: true, size: PHONE.tap })));
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end, rect: { x: 0, y: 0, w: 92, h: PHONE.tap }, foeHp: 60, name: () => "Velvet", phone: true })));
     const crack = tagsWith(html, "data-lets-go")[0]!;
-    expect(crack).toContain("left:100%");
-    expect(crack).not.toContain("right:");
+    // On the button's corner, half off it: clear of the number, which stands in its middle.
+    expect(crack).toContain("right:-8px");
+    expect(crack).toContain("top:-8px");
   });
 });
 
