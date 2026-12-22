@@ -305,7 +305,8 @@ export const heights: Record<string, number> = {
   crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,
   attendant:1.35, deep_attendant:1.35, framer:1.12, crater_attendant:1.35, lord:1.38,
-  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92
+  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92,
+  many:1.42, handful:.5, bedtime:1.5, quiet:1.5, inspector:1.36, lost:1.1, old_no:2.05
 };
 export function lineup(s:Stage) {
   ground(s,'art/holy-ground');

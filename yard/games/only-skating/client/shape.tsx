@@ -37,6 +37,7 @@ import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Li
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
+import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
@@ -179,9 +180,10 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
- * something last in the step replayed (the line's `fired`), for its plaque or its chip to light.
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light. `greeted`: the golden
+ * hand is on the stage (line/hand.ts), and nothing is said over it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly greeted?: boolean };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -211,6 +213,7 @@ export type Model = {
   /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
   readonly told?: string | null;
   readonly ending?: EndingKey | null;
+  readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
   readonly fired?: Fired | null;
   readonly shell: ShellState;
@@ -264,7 +267,7 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 // ---- the look's places and their sets (T7 r5; packet-vigil.md sections 4 and 6) -----------------------------------------
 
 /** The look's places (client/skin/world.ts `places`): each fight's set, the home under the rail, and Act 4's Rest. */
-export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room"] as const;
+export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
 /** A place a fight stands in: every place but the home and the pump room. */
@@ -283,15 +286,18 @@ export const PLATE: Readonly<Record<Place, string>> = {
   home: "bg/city/rail",
   "last-park": "bg/park/last",
   "pump-room": "bg/park/pump",
+  undercity: "bg/city/drain",
 };
 
 /**
- * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. A caller holds
+ * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
  * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
  * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
-  if (caseId.replace(/_/g, "-") === PARK || act >= 4) return "last-park";
+  const key = caseId.replace(/_/g, "-");
+  if (key === PARK || act >= 4) return "last-park";
+  if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
 }
 
@@ -313,6 +319,7 @@ export const SET: Readonly<Record<FightPlace, SetLevels>> = {
   "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
   "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
   "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
+  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
 };
 
 /**
@@ -451,6 +458,8 @@ export const GLYPHS = [
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
+  // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
+  "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
@@ -572,9 +581,9 @@ export const TERM = {
 
 /**
  * A map stop's kind as its term (`TERM.stop`): the act's first fight and a follow-up are fights, core's last stop the
- * boss; a kind with no term, null.
+ * boss; the undercity's fights are fights; a kind with no term, null.
  */
-export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" ? TERM.stop.fight : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
+export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" || kind === "door" || kind === "under" ? TERM.stop.fight : kind === "under_hard" ? TERM.stop.hard : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
 
 /**
  * What a card becomes at each upgrade a run can give it, as the faces it becomes, read from the pack's tiers (turn.tsx
