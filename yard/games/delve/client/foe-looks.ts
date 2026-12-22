@@ -104,6 +104,21 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/**
+ * The King's own moves (2026-12-22, the coordinator: "make each of his five moves a thing of its own that is read without
+ * words"): he calls the rows, puts out the hall's lamps, strikes, and brings his staff down on the whole course; and he goes
+ * down on one knee. Each beat only names what he is about: his blows and what comes of them have beats of their own.
+ */
+export const KING_CALLS = "king-calls";
+export const KING_DARKENS = "king-darkens";
+export const KING_STRIKES = "king-strikes";
+export const KING_CRASHES = "king-crashes";
+export const KING_KNEELS = "king-kneels";
+/** A slab of the hall's floor heaves up under him for each 3 points of Rise, and he stands on what he has called up ("the rise that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how tall he is himself, and a slab. On the most of them his marks are under the run bar by a hair. */
+export const KING_STANDS = { body: .82, slab: .041, most: 5, each: 3 } as const;
+export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));
+/** How far his head is over the height the page keeps for him, as a share of it, on so many slabs. */
+export const kingOver = (slabs: number): number => KING_STANDS.body+slabs*KING_STANDS.slab-1;
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */

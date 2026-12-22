@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -84,6 +84,13 @@ const BLOWS = {
   /** Struck, and none the worse: it is set back a hair and stands as it stood. */
   jar: { keys: [[0,STILL],[.16,{tilt:5,reach:1}],[.42,{tilt:-2,reach:0}],[1,STILL]] },
 
+  /** The King's staff goes up in his hand, and its foot comes down on the floor once, and again: they come. */
+  summon: { keys: [[0,STILL],[.12,{arm:74,wrist:-74,rise:4,tilt:7,nod:8},out],[.2,{arm:14,wrist:-14,rise:-1,tilt:-5,low:2,nod:-6},fall],[.36,{arm:80,wrist:-80,rise:5,tilt:8,low:0,nod:14},out],[.5,{arm:12,wrist:-12,rise:-1,tilt:-6,low:3,nod:-8},fall],[.6,{low:2}],[.74,{arm:118,wrist:-118,tilt:6,low:0,nod:18},out],[.88,{arm:112,wrist:-112,nod:16}],[1,STILL]] },
+  /** He gathers the light in with his staff, and puts it out. */
+  snuff: { keys: [[0,STILL],[.3,{arm:146,wrist:-120,tilt:12,nod:16,stride:-10},out],[.4,{arm:150,wrist:-124,tilt:14,nod:18}],[.5,{arm:24,wrist:-96,tilt:-16,nod:-18,low:3,stride:22},fall],[.7,{arm:20,wrist:-90,tilt:-13,nod:-20,low:3}],[1,STILL]] },
+  /** The Great Blow: up off the floor with the staff behind his head, and all of him comes down with it. It is down before it lands on her: it goes through the floor to get there (king.ts). */
+  crash: { keys: [[0,STILL],[.08,{low:5,tilt:-8,nod:-8}],[.19,{arm:168,wrist:-160,tilt:18,up:13,low:0,rise:-5,stride:-20,nod:12},out],[.23,{arm:172,up:14,tilt:20}],[.3,{arm:62,wrist:-138,tilt:-30,up:0,low:6,rise:-3,stride:34,nod:-6},fall],[.5,{arm:60,low:5,tilt:-29}],[.74,{arm:58,low:5,tilt:-28,stride:30}],[1,STILL]], backs: { arm: 158, wrist: -160, tilt: 10, up: 8, low: 0, rise: -5 }, down: .52 },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -102,6 +109,11 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
+};
+
+/** The King's five turns: what he does with his blows in each, and with none (his rows have come by themselves, or what she wears keeps his dark off her). */
+export const KING_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
+  [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
 };
 
 /** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, and whether it is there from the start, with no way to go. */

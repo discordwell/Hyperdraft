@@ -37,8 +37,12 @@ export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in 
 export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[] };
 export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
 
+/** The King as the page has him now: his Rise, and whether he has Guard. The Guard he makes himself is the dark he stands in. */
+export type KingSeen = { readonly who: FigureId; readonly rise: number; readonly guarded: boolean };
+
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean };
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; readonly king: KingSeen | null };
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
+export const kingOf = (s: StageScene): KingSeen | null => (s as Partial<CourseScene>).king ?? null;
 export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

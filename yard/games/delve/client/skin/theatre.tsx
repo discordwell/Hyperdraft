@@ -213,7 +213,7 @@ export function Theatre(props: StageProps) {
     // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
     // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
     // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
-    let moved: readonly HTMLElement[] = [];
+    let moved: readonly HTMLElement[] = [], thrown: readonly HTMLElement[] = [];
     const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
       const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
@@ -239,6 +239,16 @@ export function Theatre(props: StageProps) {
         parts.style.opacity = String(1-gone);
         now.push(parts);
       }
+      // The Great Blow comes down on the whole course: each block it goes under is thrown up with what stands on it (skin/king.ts).
+      const shaken = stage.shaken(), tossed = [...shaken].flatMap(([at, { up, turn }]) => {
+        const block = document.querySelector<HTMLElement>(`[data-block="${at}"]`);
+        if (block === null) return [];
+        block.style.translate = `0 ${-up}px`;
+        block.style.rotate = `${turn}deg`;
+        return [block];
+      });
+      for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
+      thrown = tossed;
       for (const parts of moved) if (!now.includes(parts)) {
         parts.style.transform = parts.style.opacity = "";
         parts.style.removeProperty("--foe-under");

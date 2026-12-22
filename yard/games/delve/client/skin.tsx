@@ -51,9 +51,18 @@ export function ramp(ink: string): readonly string[] {
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
 
 /** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
-export type Lighting = number | "flash" | "stone";
+export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
+/** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */
+const GLOWS = { eyes: [INK.gold, INK.litEye], lamps: [INK.lamp, INK.flame] } as const;
+const glowing = new Map<string, ReadonlySet<string>>();
 export function stageInk(ink: string, light: Lighting): string {
   if (light === 0) return ink;
+  if (typeof light === "string" && light !== "flash" && light !== "stone") {
+    // So many steps darker, but for what glows.
+    const [what, steps] = light.split("-") as ["eyes" | "lamps", string];
+    if (!glowing.has(what)) glowing.set(what, new Set(GLOWS[what].flatMap(ramp)));
+    return glowing.get(what)!.has(ink) ? ink : tone(ink, -Number(steps));
+  }
   if (light === "flash") return INK.rime;
   if (light === "stone") {
     const v = parseInt(ink.slice(1), 16);

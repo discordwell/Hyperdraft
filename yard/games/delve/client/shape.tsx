@@ -430,6 +430,8 @@ export type DelveView = {
   readonly walls?: { readonly turn: number; readonly hit: WallsHit };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
+  /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */
+  readonly moves?: { readonly [uid: number]: string };
 };
 /** What a foe's blow does to each wall it lands on, by the wall's uid. */
 export type WallsHit = { readonly [uid: number]: "cracks" | "falls" };
