@@ -3,9 +3,8 @@
 // its `mech.cage` (types.ts `ThingData`). Its push is the simulation's: its weight times `WMUL` (0.6), rounded, about a
 // third of its nerve (2.1). Its moves are the simulation's hits, v0.5's less a fifth, in order, cycling.
 //
-// Two things say a word to the cage beside their hit. The night guard's second move cuts 2 bars (12.1: "a guard's Cut
-// the Bars takes bars off the cage"), under section 9's line: no move cuts more bars a turn than the starter's three
-// Put Up Bars put up. The Grey Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
+// 2026-12-22: what each common thing asks of him is a rule of its own, in mechanics/cage/foes. The night guard's cut of the
+// bars was his second move's until then. The Grey Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
 // turn's start, for every move of the turn before, a move a prize took included (LN249; types.ts `ThingData`). So no
 // move of his carries a count operation, which core's `hesitate` would skip with the move.
 //
@@ -51,7 +50,7 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)] },
   chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)] },
-  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Cut the Bars", "club", 9, 1, { ev: "cut", n: 2 })] },
+  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)] },
   hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)] },
   rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 7, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },

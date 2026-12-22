@@ -580,6 +580,14 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   return mark;
 }
 
+/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Gaffer Tape, Steel Bars' weld), and never more than stand. Returns the bars it took. */
+function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
+  const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
+  const took = Math.min(s.bars, Math.max(0, cuts));
+  s.bars -= took;
+  return took;
+}
+
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
@@ -753,6 +761,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     headsOf: (th) => headsOf(s, th, ctx),
     heads: () => headsIn(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
+    cutBars: (n) => cutBars(s, ctx, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),

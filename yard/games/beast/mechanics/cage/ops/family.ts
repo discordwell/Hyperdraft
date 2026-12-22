@@ -81,6 +81,8 @@ export type RuleKit = {
   readonly heads: () => number;
   /** Put up n bars, told. */
   readonly addBars: (n: number) => void;
+  /** Take n bars down as a thing's cut does, through the `cut` point and no lower than none: returns what it took, which the caller tells. */
+  readonly cutBars: (n: number) => number;
   /** Gain n Hype, told as `ev` (a card's own gain, `hypeUp`, where none is named). */
   readonly addHype: (n: number, ev?: CageEvent, foe?: number) => void;
   /** His Hype as a card reads it (the `hypeRead` point folded in: Second Camera). */

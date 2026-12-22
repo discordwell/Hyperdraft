@@ -477,14 +477,10 @@ export const cage: Mechanic = {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);
       if (ev === "cut") {
-        // A guard's Cut the Bars (12.1): bars down by n, told with what it took.
-        // A3 r1: the families' `cut` (Gaffer Tape, Steel Bars' weld) first.
-        const cuts = acts("cut") ? at.cut({ s: st, ctx: ruleCtx(es) }, Math.max(0, n)) : Math.max(0, n);
-        const took = Math.min(st.bars, Math.max(0, cuts));
-        if (took > 0) {
-          st.bars -= took;
-          cagePort(es, null).emit("cut", took, by ?? undefined);
-        }
+        // A move that cuts the bars (12.1), told with what it took.
+        const { port, kit } = pointOf(es, st);
+        const took = kit.cutBars(n);
+        if (took > 0) port.emit("cut", took, by ?? undefined);
         return;
       }
       if (ev === "call") return call(es, st, n);

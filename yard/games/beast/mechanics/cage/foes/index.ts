@@ -15,6 +15,7 @@ import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
+import { guard } from "./guard.ts";
 import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
@@ -35,6 +36,7 @@ import { white } from "./white.ts";
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   moth,
+  guard,
   hands,
   big_moth: bigMoth,
   copy,
