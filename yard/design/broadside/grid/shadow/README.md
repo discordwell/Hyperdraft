@@ -27,25 +27,37 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - **What has to be answered two turns early.** A Chain Ferry lays its chain across the place where she will lie, and a Depot Ship throws its ice there. Both are told two turns before, in red, for 6 lights. No card and no Tug stops them. The wheel gets her out if she puts it over on the turn it is told, and so does breaking the ship first. Nothing is laid while she is swinging, because then no order would get her out in time.
 - Anchor, Fighters and Bombers go out once a fight. A deck of four Bombers, three Fighters and a Shutter won 28 of 100 for a player who only looks at this turn. Now it wins none.
 - Her wake is open water, and a foe that fires out of it fires past every card. Only a Tug stops it. So whoever stays in one place opens the ice around her.
-- After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug.
+- After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug, for an order.
+- A Tug costs no order, takes one hit, and its bay fires past it. When it cost an order, took two hits and shut its bay, it was worth less than no card.
 - A Hook goes off by itself at the first foe that comes past, with no Fire and no steam. So she can lay it and put the wheel over in the same turn, and come down on whom it holds.
 - **Lights out.** With 4 lights or fewer, once a fight, for one order: 1 light is left, no foe fires this turn, none gets further than two spaces, and the wheel answers at once. It is the one bold thing left when she is going down.
 - No fight stands still. A Laden Freighter is 10, 8, 6 and then 4: what it throws is its own ice, and empty it is a Freighter. The ice goes past every card and every Tug, for 4. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew. A Depot Ship is 10, 8, 6 and then 4 in the same way, and left alone it breaks off when its ice is thrown.
-- No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so.
-- Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for two turns, and the cracks go across the whole picture.
+- No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so. The last big ship breaks off after eight turns alone.
+- **An Icebreaker cannot be crushed.** It lies in both last fights. She shoves it aside whole, so it runs from nothing. It takes 6 in one turn, which asks for a full side: before it came, every fight ended by crushing, and a side that was being filled hardly ever got to fire. It opens the ice where it lies, so it hits past any card, and only a Tug stops it.
+- **A Chaser has an answer in the wheel.** It goes three spaces and not four. If the wheel is put over on the turn it fires, its next shot lands at her side, where a card takes it, and its label says so two turns before. With four spaces it took 2.1 lights a fight from a player who looks three turns ahead, and now 0.6.
+- Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for the next turn, and the cracks go across the whole picture.
 
 ## The voyage
 
-Three fights with one deck of ten, six to eight turns each. One light comes back after each.
-Between them there is one card of three, or none. Before the last fight there is one of three parts, and one of them is always a new way to move.
-Nine cards can be offered. Double Charge is not among them, because it is good in every deck. A second Torpedo or Gust is not, because it did nothing.
+Three fights with one deck of ten, five to eight turns each. One light comes back after each.
+Between them she takes two of one card, or none, and both lie in the next first hand. Before the last fight there is one of three parts, and one of them is always a new way to move.
+
+Every offer holds one card of each plan, so a plan can be taken twice:
+
+| Plan | Cards |
+|---|---|
+| A full side | Long Roll, All Hands, Held Breath, Echo |
+| Under her | Deep Note, Winch |
+| Small ships | Escort, Tug |
+
+No Hook is offered. The first deck has the one that matters: without it, it won 18 of 100 of the last fights and not 45. More Hooks were the best card in every deck.
 
 | Part | What it does |
 |---|---|
-| Telegraph | An order changes how far she goes by one space, one turn late like the wheel |
+| Telegraph | An order changes how far she goes by one space, at once |
 | Bow Tugs | Once a fight, for one order, she swings this turn. The foes see it and choose again |
-| Twin Breech | Her middle bays count 1 more |
-| Grapnels | What her guns hit and do not break cannot move for a turn |
+| Twin Breech | In a full side her middle bay counts 2 more |
+| Grapnels | What a full side hits and does not break cannot fire next turn. A Laden Freighter loses that load of ice |
 
 ## How it was counted
 
@@ -147,7 +159,15 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - Laden Freighters of 10 with five loads, four of them in a fight. Without the dark nobody won. The fights had been made that hard because of it.
 - Davits, a part that brings two Tugs for one card. Used twice a fight, and it won no more than no part.
 - Bow Tugs in every turn, for both orders. A fresh player used them once in a voyage, on the turn they lost. Bow Tugs that nobody sees coming won far more than any other part.
-- Grapnels in the middle bays only. They won no more than no part.
+- Grapnels that hold what a gun hits. That repeated the Hook, and won far more than any other part. In the middle bays only, they won no more than no part.
+- Grapnels that keep a Laden Freighter from throwing and leave the ice in it. It stayed at 10 for ever, and the fight stood still.
+- A Twin Breech that counts 1 more in any turn. It asked for nothing, and it gave the least of the four.
+- A Telegraph that answers one turn late. It was rung once in five fights.
+- An Icebreaker of size 8, with hits of 6, or two of them in a fight. The first two changed nothing. With two, the fight went on for five turns after everybody else was gone.
+- More Freighters in any fight. They get in each other's way and are crushed: no fight became harder.
+- A Winch that pulls three spaces for no order. It was the best card in every deck. For an order it was used once in two fights.
+- A Deep Note that holds for two turns. Two of them won 80 of 100 of the last fights, where the bare deck won 43.
+- The Depot Ship two spaces nearer. Park won 5 or 6 of 10 there without ever touching the wheel.
 - A Hook that waits for Fire. It held somebody in 15 of 100 fights.
 - Ice that a Tug stops. One Tug was enough, every deck won alike, and fights stood still.
 - Keeping the hand between turns. It did not make a foreign card cost anything.
