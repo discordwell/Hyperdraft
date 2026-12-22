@@ -21,6 +21,7 @@ import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
+import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
 import { pole } from "./pole.ts";
@@ -34,6 +35,7 @@ import { white } from "./white.ts";
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   chair,
+  shoes,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -208,6 +210,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
     });
   });
   return sent ? [...new Set(on)] : null;
+}
+
+/** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
+export function foeMisses(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.misses?.(selfOf(s, a)) === true;
 }
 
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */

@@ -15,6 +15,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes the noise of ${on} land ${n} harder.`,
   rolls: ({ who, on, n }) => `${who} rolls ${n} Fright on to ${on}.`,
+  misses: ({ on }) => `Your card misses ${on}, up in the air.`,
   forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
@@ -37,8 +38,14 @@ export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid:
 /** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */
 const WORN = "It has got out twice and it's worn out, so it stays in.";
 
-/** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, and that it is worn out. */
-export const asksText = (x: { readonly foe?: { readonly says: string }; readonly worn?: true }): readonly string[] => [...(x.foe === undefined ? [] : [x.foe.says]), ...(x.worn === true ? [WORN] : [])];
+/** Said of a thing the next card he plays misses (cage/foes `misses`). */
+const MISSES = "Your next card misses it.";
+
+/** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
+export const asksText = (x: { readonly foe?: { readonly says: string; readonly misses?: true }; readonly worn?: true }): readonly string[] => [
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : [])]),
+  ...(x.worn === true ? [WORN] : []),
+];
 
 /** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
 export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";

@@ -99,6 +99,12 @@ export type Foe = {
   readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
+  /**
+   * Whether the card he plays misses it whole, and between two cards whether the next one will: the card's act on it, its
+   * hits, what its aim sets off, its noise and what it gives everything loose. In the cage as well as loose. What the card
+   * does to the cage, and Fright that is no card's own, is not missed.
+   */
+  readonly misses?: (x: FoeSelf) => boolean;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
   /**

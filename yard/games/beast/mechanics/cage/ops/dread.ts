@@ -187,6 +187,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
   const own = creeped === undefined;
+  if (own && p.kit.misses(uid)) return;
   const fits = p.kit.takes(th, fright, own);
   const lands = withinPart(p.s, p.port, th, fits);
   // What a part of its nerve keeps off is gone (cage/parts.ts), and what its own rule does; what its nerve cannot take is `over`.
@@ -250,12 +251,12 @@ const none = (w: WordAct, uid: number | null): void => (uid === null ? w.port.em
 
 /** A card gives every loose thing n Creeped Out, once (Cold Spot counts its n: ops/turn.ts). */
 export function giveLoose(w: WordAct, n: number): void {
-  for (const th of w.kit.loose()) give(w, th.uid, n, srcOf(cardNow(w.port)));
+  for (const th of w.kit.reached()) give(w, th.uid, n, srcOf(cardNow(w.port)));
 }
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const src = srcOf(cardNow(w.port));
-  const loose = (): readonly ThingView[] => w.kit.loose();
+  const reached = (): readonly ThingView[] => w.kit.reached();
   switch (ev) {
     case "creep":
       if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
@@ -264,7 +265,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return giveLoose(w, w.n);
     case "creepOthers":
       if (w.aim === undefined) return;
-      for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
+      for (const th of reached()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
       return;
     case "doubleCreep": {
       if (w.aim === undefined) return;
@@ -284,13 +285,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.aim === undefined) return;
       const x = share(creepOf(w.s, w.aim.uid), w.n);
       if (x === 0) return none(w, w.aim.uid);
-      for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, x, src);
+      for (const th of reached()) if (th.uid !== w.aim.uid) give(w, th.uid, x, src);
       return;
     }
     case "tickNow": {
       const d = peek(w.s);
       let landed = 0;
-      for (const th of loose()) {
+      for (const th of reached()) {
         const st = d?.creep[key(th.uid)];
         if (d === undefined || st === undefined || total(st) === 0) continue;
         const parts = split(st, w.n);
@@ -304,11 +305,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "creepByFright":
-      for (const th of loose()) give(w, th.uid, share(w.kit.frightOf(th), w.n), src);
+      for (const th of reached()) give(w, th.uid, share(w.kit.frightOf(th), w.n), src);
       return;
     case "blockByCreep": {
       const x = share(
-        loose().reduce((a, th) => a + creepOf(w.s, th.uid), 0),
+        w.kit.loose().reduce((a, th) => a + creepOf(w.s, th.uid), 0),
         w.n,
       );
       if (x === 0) return none(w, null);
@@ -318,7 +319,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "creepLooseByNoise": {
       if (w.s.noise === 0) w.port.emit("dread:quiet", 0);
       const x = share(w.s.noise, w.n);
-      for (const th of loose()) give(w, th.uid, x, src);
+      for (const th of reached()) give(w, th.uid, x, src);
       return;
     }
     case "haunt":

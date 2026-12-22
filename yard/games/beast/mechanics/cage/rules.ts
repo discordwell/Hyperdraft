@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -185,7 +185,7 @@ export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce
  * over, and so is one that would not run in at its nerve (cage/foes `waits`).
  */
 export function pickRunners(s: CageState, port: CagePort, n = 1): readonly number[] {
-  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th) && !foesWait(s, port, th));
+  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th) && !foesWait(s, port, th) && !foeMisses(s, th.uid));
   // A sort keeps board order on a tie.
   return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
@@ -230,6 +230,19 @@ function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: num
   return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own), Infinity))) : met;
 }
 
+/** The card being played, taken whole (types.ts `CageState.whole`), from its first word on. */
+export const wholeOf = (s: CageState): NonNullable<CageState["whole"]> => (s.whole ??= { in: [...s.inCage], given: {} });
+
+/** Whether the card being played misses a thing whole (cage/foes `misses`), kept for when it is done. False with no card in play. */
+export function cardMisses(s: CageState, uid: number): boolean {
+  if (s.whole === undefined || !foeMisses(s, uid)) return false;
+  s.whole.missed = [...new Set([...(s.whole.missed ?? []), uid])];
+  return true;
+}
+
+/** The loose things the card being played reaches. */
+const reached = (s: CageState, port: CagePort): readonly ThingView[] => loose(s, port).filter((th) => !cardMisses(s, th.uid));
+
 /** The card being played has itself given a thing n Fright (types.ts `CageState.whole`). */
 function gave(s: CageState, uid: number, n: number): void {
   if (s.whole !== undefined && n > 0) s.whole.given[key(uid)] = (s.whole.given[key(uid)] ?? 0) + n;
@@ -248,6 +261,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const th = fright <= 0 ? undefined : viewOf(port, uid);
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
+  if (own && cardMisses(s, uid)) return;
   const fits = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
   const lands = how.whole ? fits : withinPart(s, port, th, fits);
   const met = meets(s, port, ctx, th, fright, own);
@@ -767,6 +781,8 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     toNerve: (uid) => toNerve(s, port, ctx, uid),
     frightenLoose: (n) => frightenLoose(s, port, ctx, n),
     loose: () => loose(s, port),
+    reached: () => reached(s, port),
+    misses: (uid) => cardMisses(s, uid),
     caged: () => caged(s, port),
     frightOf: (th) => frightOf(s, th),
     pushOf: (th) => pushOf(s, th, ctx),
@@ -851,7 +867,7 @@ function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void
  */
 export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: number, target: number | null, ctx: RuleCtx): void {
   const aim = target === null ? undefined : loose(s, port).find((th) => th.uid === target);
-  if (s.foes !== undefined) s.whole ??= { in: [...s.inCage], given: {} };
+  if (s.foes !== undefined) wholeOf(s);
   switch (ev) {
     case "aimed":
       if (aim !== undefined) aimAt(s, port, ctx, aim);
@@ -941,7 +957,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       calming(s).pays.push({ ev, n });
       return;
     case "prizeAll":
-      for (const uid of loose(s, port).map((th) => th.uid)) prize(s, port, ctx, uid);
+      for (const { uid } of reached(s, port)) prize(s, port, ctx, uid);
       return;
     case "scaffold":
       // B5, the fixer's F4: a count of the copies down.
