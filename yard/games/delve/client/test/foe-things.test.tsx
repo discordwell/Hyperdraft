@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { DIGS_SEAM, ROLLS_INTO, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { DIGS_SEAM, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -194,6 +194,13 @@ describe("what a foe holds or does on the stage", () => {
     expect(foesDid({ obs: null, shown: null, view: laid[dug]!.view } as never).filter((s) => s.foe === f.foes[0])).toEqual([]);
     const g = put({ hp: 1 });
     expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
+  });
+
+  it("sends a Standing Stone round the ring once it is struck, before her next card strikes the one that has come up", () => {
+    const f = foeFight([{ key: "ringstone" }, { key: "ringstone" }, { key: "ringstone" }], ["pick", "pick"], { lit: true, len: 4 }), who = f.foes.map((uid) => foeFigure(uid));
+    const { beats } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
+    const told = beats.flatMap((b): unknown[] => (b.beat === "own" && b.move === ROUNDS ? [["round", b.who]] : b.beat === "hit" && b.who !== HERO ? [["hit", b.who]] : b.beat === "pose" && b.pose === "delve_pick" ? ["pick"] : []));
+    expect(told).toEqual(["pick", ["hit", who[0]], ["round", who[0]], "pick", ["hit", who[1]], ["round", who[1]]]);
   });
 
   it("keeps the card that sticks in a stone there, and gives back what it held once her third splits it", () => {

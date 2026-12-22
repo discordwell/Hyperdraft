@@ -15,8 +15,8 @@ export type Plan = {
   readonly on: readonly FigureId[];
   /** Whom each of its blows lands on, in the order they land. */
   readonly blows: readonly FigureId[];
-  /** A foe strikes back at her last blow: she is there until that has landed. */
-  readonly bitten?: true;
+  /** A foe answers her last blow: it strikes back at her, or goes round to the back of the ring. She goes on once that is seen. */
+  readonly answered?: true;
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;

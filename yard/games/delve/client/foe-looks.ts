@@ -83,5 +83,7 @@ export const STOPPED = "stopped";
 export const ROLLS_INTO = "rolls-into";
 /** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
 export const DIGS_SEAM = "digs-seam";
+/** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
+export const ROUNDS = "rounds";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";

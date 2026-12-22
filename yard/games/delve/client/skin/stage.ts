@@ -6,14 +6,14 @@ import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } fr
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
-import { GETS_UP, SPILLS, STOPPED } from "../foe-looks.ts";
+import { GETS_UP, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
 import { planOf, rowOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
-import { Foes, NEARER, OWN_MOVES, passes, type Blow } from "./foes.ts";
+import { BEHIND, Foes, NEARER, OWN_MOVES, passes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, looseOre, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -46,6 +46,8 @@ export class FightStage {
   readonly foes = new Foes();
   /** The foes a Mender is getting up, and over what time each stands up from where it lay. */
   private readonly rising = new Map<string, { readonly t0: number; readonly t1: number }>();
+  /** The Standing Stones on their way behind the others to the back of the ring, each from where it stood. */
+  private readonly rounds = new Map<string, { readonly from: number; readonly t0: number; readonly t1: number }>();
   /** What felled foes had on their backs, on its way to her. */
   private spilt: Spilt[] = [];
   private scene: StageScene;
@@ -91,27 +93,28 @@ export class FightStage {
     this.level = level;
     const { director, time } = this.driver;
     this.driver.place(scene, level === "off", playing);
-    this.actor.ground = this.ground();
-    if (level === "off" || snap) {
-      this.actor.clear();
-      this.foes.clear();
-      this.rising.clear();
-      this.spilt = [];
-    }
+    this.actor.aim(this.ground(), time.now());
+    if (level === "off" || snap) this.clear();
     else if (!playing) this.actor.rest(time.now());
     // One that lay fallen and fights again is no longer drawn as it lay.
     for (const r of director.rigs.values()) if (r.kind === "fighter" && r.leaveAt === null && r.pose.final() === "defeat") r.pose.place(r.rest);
     if (snap) director.snap();
   }
 
+  /** Nobody is about anything. */
+  private clear() {
+    this.actor.clear();
+    this.foes.clear();
+    this.rising.clear();
+    this.rounds.clear();
+    this.spilt = [];
+  }
+
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
   cue(d: StageCue) {
     const { driver, actor } = this, hero = this.hero();
     if (d.snap || this.level === "off") {
-      actor.clear();
-      this.foes.clear();
-      this.rising.clear();
-      this.spilt = [];
+      this.clear();
       driver.onCue(d);
       return;
     }
@@ -120,6 +123,7 @@ export class FightStage {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, dur/own.held, b.n === undefined ? undefined : this.wayTo(b.who, b.n, own));
+      if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
@@ -165,6 +169,24 @@ export class FightStage {
     return rig === undefined || x === undefined ? undefined : { x: x+short*rig.height-rig.slot.final(), y: Math.max(0, Math.min(rowOf(this.scene)+rig.height*.12, this.scene.rect.h-6)-rig.feetY), stays: Math.max(.56, held) };
   }
 
+  /** The ring turns: `who` goes round to its back, and each that stood behind it comes up a place. */
+  private turnRing(who: string, t: number, ms: number) {
+    const { rigs } = this.driver.director, struck = rigs.get(who);
+    if (struck === undefined) return;
+    const from = struck.slot.at(t);
+    this.rounds.set(who, { from, t0: t, t1: t+ms });
+    this.foes.takes(struck.who, "grind", t, ms);
+    this.actor.answered(t);
+    for (const r of rigs.values()) if (r !== struck && r.leaveAt === null && plain(r.art) === plain(struck.art) && r.slot.at(t) > from) this.foes.takes(r.who, "shuffle", t, ms*.8);
+  }
+  /** Where one that goes round the ring is: from its old place to the last, and how far behind the others (0 to 1). */
+  private roundAt(rig: Rig, now: number): { readonly x: number; readonly behind: number } | null {
+    const r = this.rounds.get(rig.who);
+    if (r === undefined || now >= r.t1) return null;
+    const u = Math.max(0, (now-r.t0)/(r.t1-r.t0)), on = u*u*(3-2*u);
+    return { x: r.from+(rig.slot.final()-r.from)*on, behind: Math.sin(Math.PI*u) };
+  }
+
   /** What `who` carried comes out of the creel on its back. */
   private spill(who: string, n: number, t: number, dur: number) {
     const rig = this.driver.director.rigs.get(who);
@@ -174,7 +196,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.spilt.some(o => t < o.t1) || [...this.rising.values()].some(r => t < r.t1);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || [...this.rounds.values()].some(r => t < r.t1) || this.spilt.some(o => t < o.t1) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -200,17 +222,17 @@ export class FightStage {
     if (lively) drawPieces(view, actor, "back");
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
-      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now);
-      return [rig, { ...s, x: s.x+off.x, y: s.y+off.y, ground: s.ground+off.y }] as const;
+      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.roundAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
+      return [rig, { ...s, x: (ring?.x ?? s.x)+off.x, y: s.y+off.y-up, ground: s.ground+off.y-up, behind: ring?.behind ?? 0 }] as const;
     }));
-    const passing = passes([...samples].filter(([r]) => r !== hero && r.kind === "fighter").map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
+    const passing = passes([...samples].filter(([r]) => r !== hero && r.kind === "fighter" && this.roundAt(r, now) === null).map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
     const drawn = (rig: Rig): StageProbe["figures"][number] => {
       const s = samples.get(rig)!;
       const rise = (s.body?.rise ?? 0)*rig.height;
       const pose = this.risingPose(rig.who, now) ?? (rig.kind === "down" ? "defeat" : s.pose);
       const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now) + Math.round((passing.steps.get(rig.who) ?? 0)*NEARER*rig.height/unit)*unit;
       // One that lies fallen is out of the light the others stand in.
-      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round((passing.passed.get(rig.who) ?? 0)*2);
+      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
       const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
       if (acting && rig === hero) {
         const at = actor.x(now)+x-rig.slot.final(), act = actor.act(now);
@@ -225,8 +247,8 @@ export class FightStage {
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
     };
-    // One that goes by another is drawn over it, and Wren in an act, who is among the foes, over them all.
-    const order = [...director.rigs.values()], rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : 0;
+    // One that goes by another is drawn over it, one that goes round behind them under them, and Wren in an act, who is among the foes, over them all.
+    const order = [...director.rigs.values()], rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 ? -1 : 0;
     const last = [...order].sort((a, b) => rank(a)-rank(b));
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
     const figures = order.map(r => by.get(r.who)!);

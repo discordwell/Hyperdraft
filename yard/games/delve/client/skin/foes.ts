@@ -66,6 +66,10 @@ const BLOWS = {
   /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
   dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
 
+  /** A standing stone goes as one is walked along by hand: up on one corner, round on it, and down on the other. */
+  grind: { keys: [[0,STILL],[.1,{tilt:9,low:1}],[.28,{tilt:-8,up:2,low:0,stride:18}],[.46,{tilt:8,up:0,stride:-18}],[.64,{tilt:-8,up:2,stride:18}],[.82,{tilt:6,up:0,stride:-12}],[.92,{tilt:0,low:2,stride:0}],[1,STILL]] },
+  shuffle: { keys: [[0,STILL],[.34,{tilt:-8,up:2,stride:18}],[.62,{tilt:6,up:0,stride:-12}],[.86,{tilt:0,low:2,stride:0}],[1,STILL]] },
+
   /** Struck, and none the worse: it is set back a hair and stands as it stood. */
   jar: { keys: [[0,STILL],[.16,{tilt:5,reach:1}],[.42,{tilt:-2,reach:0}],[1,STILL]] },
 
@@ -177,8 +181,8 @@ export class Foes {
   moving(): boolean { return this.acts.size > 0; }
 }
 
-/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates. */
-export const NEARER = .1;
+/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates; and how far away from the viewer one goes that goes round behind the others. */
+export const NEARER = .1, BEHIND = .26;
 
 /**
  * Which foes go by one another now: how far each that is on its way steps nearer the viewer (0 to 1), and how far each

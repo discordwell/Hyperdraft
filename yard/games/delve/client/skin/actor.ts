@@ -152,7 +152,7 @@ export class Actor {
     r.contacts[r.landed++] = t;
     if (r.landed === r.plan.blows.length) {
       // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
-      if (r.plan.bitten !== true) this.leave(r, t);
+      if (r.plan.answered !== true) this.leave(r, t);
       return;
     }
     r.contacts.push(t+dur);
@@ -165,8 +165,22 @@ export class Actor {
   struck(t: number, hard: boolean) {
     if (!this.busy(t)) return;
     this.hurt = { t, hard };
+    this.answered(t);
+  }
+
+  /** A foe has answered her last blow at `t`: she goes on. */
+  answered(t: number) {
     const r = this.last();
-    if (r !== undefined && r.plan.bitten === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
+    if (r !== undefined && r.plan.answered === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
+  }
+
+  /** Everything stands where `ground` has it now: she has not set off yet for her next card's foe, and goes to where that is. */
+  aim(ground: Ground, t: number) {
+    this.ground = ground;
+    const r = this.last(), way = r?.ways.at(-1);
+    if (r?.left !== "on" || way === undefined || t >= way.t0) return;
+    r.ways.pop();
+    this.onward(r, way.t0);
   }
 
   /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
@@ -182,9 +196,13 @@ export class Actor {
 
   /** The way on, once the act's last blow has landed at `t`. */
   private leave(r: Running, t: number) {
-    const n = r.plan.then;
-    if (n === null) this.go(r, t+STAY.home, this.ground.home, true);
-    else this.go(r, t+STAY.on, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal, false);
+    if (r.plan.then === null) this.go(r, t+STAY.home, this.ground.home, true);
+    else this.onward(r, t+STAY.on);
+  }
+  /** To her next card's place, from `t0`. */
+  private onward(r: Running, t0: number) {
+    const n = r.plan.then!;
+    this.go(r, t0, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t0).goal, false);
   }
 
   private go(r: Running, t0: number, to: number, home: boolean) {

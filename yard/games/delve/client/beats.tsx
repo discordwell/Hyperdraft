@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { DIGS_SEAM, GETS_UP, ROLLS_INTO, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { DIGS_SEAM, GETS_UP, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -76,6 +76,8 @@ const HOLD = {
   rolls: 420,
   /** A Digger is at the seam, and its pick is in it; a felled one's ore goes to her (2026-12-22). */
   digs: 560,
+  /** A Standing Stone is at the back of the ring, and the next one faces her (2026-12-22). */
+  rounds: 460,
   spills: 480,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
@@ -365,6 +367,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const act = cue.within.at(-1);
   if (sign.kind === "digs") return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : strikesIn(act, sign.foe, at);
   if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
+  if (sign.kind === "rounds") return [{ beat: "own", move: ROUNDS, who: foeFigure(sign.foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.rounds }];
   if (!strikes(sign)) return [];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
