@@ -1,14 +1,15 @@
 // Counts on whole fights, faster than ../players/table.mjs because it plays core.mjs directly. What it found stands in README.md.
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
 //   node shadow/count.mjs cards  [plan=side,under,boats] [seeds=80]     a built deck, and with one more card: what the middle and the best card of an offer do
-//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats] [seeds=80] [part=none,vent]     whole voyages, the last fight with each part and with none
-// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), from=100 (first seed), left=10 (her lights at the start), cores=4.
+//   node shadow/count.mjs uses   [who=three] [seeds=80]     every card and part of the offers: how often it does what it says in the very next fight, what a voyage with it wins, and how long a decided fight goes on
+//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats,pass] [seeds=80] [part=none,davits]     whole voyages, the last fight with each part and with none
+// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), foe=laden.size.8,laden.throws.2 (other numbers for a foe), from=100 (first seed), left=10 (her lights at the start), cores=4.
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
 import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
-const { CARDS, FOES, RULES, clone } = C, D = C.B.dirs
+const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
 
 // ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way; h: fire
 const COST = [0, 1, 2, 1], steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring][Math.abs(w)](c, Math.sign(w))
@@ -27,6 +28,7 @@ function value(s) {
   let v = s.lights * 6 + (s.steam ? -6 : 0) + (s.boats.length + s.tugs.filter(Boolean).length) * 4
   for (const f of [...s.foes, ...s.late]) v -= FOES[f.kind].worth * 1.6 + 8 + FOES[f.kind].hits * 2
   for (const q of [0, 3]) { let k = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]) { v += 3; if (CARDS[s.bays[b].card].count) k++ } v += k * k * 2 + (C.fullSide(s, q) ? 12 : 0) }
+  if (s.bays.some((c) => c?.card === 'deep')) v += 8
   for (const f of s.foes) v -= 0.25 * Math.max(0, Math.abs(f.x - s.x) + Math.abs(f.y - s.y) - 6)
   for (const p of s.torps) v += p.mine ? 2 : -4
   return v
@@ -43,7 +45,7 @@ function plans(s, score, width, keep, ways = helms(s)) {
     const left = s.orders - COST[Math.abs(w)] - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
-    for (let k = 0; k < left; k++) {
+    for (let k = 0; k < left + s.hand.filter((c) => CARDS[C.asNow(s, c.id)].free).length; k++) {
       const next = [], seen = new Set()
       for (const p of front) {
         const used = new Set(p.cards.map((c) => c[0])), kinds = new Set()
@@ -62,7 +64,7 @@ function plans(s, score, width, keep, ways = helms(s)) {
   return out.sort((a, b) => b.v - a.v)
 }
 /** The turns after this one, played quickly: the hand laid in this order wherever there is room. */
-const RANK = ['breath', 'roll', 'hands', 'double', 'bombers', 'charge', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'tug', 'shutter', 'anchor', 'winch']
+const RANK = ['breath', 'roll', 'hands', 'double', 'bombers', 'charge', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
 function ahead(s, k) {
   if (s.over || !k) return value(s)
   const hand = s.hand.slice().sort((a, b) => RANK.indexOf(a.id) - RANK.indexOf(b.id)); let best = -1e9
@@ -109,28 +111,54 @@ export const PLAYERS = {
 for (const who of ['once', 'shot', 'twice']) PLAYERS[`${who}+`] = turns(PLAYERS[who])
 
 // ------------------------------------------------ jobs: { who, seeds: [first, how many], and a fight { lineup, deck, parts, left } or a voyage { own } }
-const play = (who, s) => { while (!s.over && s.turn <= 40) s = go(s, PLAYERS[who](s)); return s }
+const play = (who, s, seen = null) => { while (!s.over && s.turn <= 40) { const p = PLAYERS[who](s); C.listen(seen); s = go(s, p); C.listen(null); seen?.push({ t: 'tick', big: [...s.foes, ...s.late].filter((f) => FOES[f.kind].worth > 12).length, all: s.foes.length + s.late.length }) } return s }
+/** A card or a part did what its own words say, and not only what any card does. n: what the bay brought, before a full side doubled it. */
+const DOES = {
+  roll: (e) => e.t === 'gun' && e.full, breath: (e, n) => n > 1, hands: (e, n) => n > 1, echo: (e, n) => n > 1, escort: (e, n) => n > 2,
+  hook: (e, n, next) => e.t === 'gun' && next.some((q) => q.is === 'held'), gust: (e, n, next) => e.t === 'gun' && next.some((q) => q.by === 'gust' || q.t === 'crash'),
+  winch: (e) => e.t === 'use' && e.id === 'winch', deep: (e) => e.t === 'gone' && e.held?.length, torpedo: (e) => e.t === 'hit' && e.by === 'torpedo' && e.to !== 'me', tug: (e) => e.t === 'hit' && e.of === 'tug',
+  telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, grapnels: (e, n, next) => e.t === 'gun' && e.bay % 3 === 1 && next.some((q) => q.is === 'held'), davits: (e) => e.t === 'gun' && e.past,
+}
+const till = (list) => { const i = list.findIndex((q) => q.t === 'gun'); return i < 0 ? list : list.slice(0, i) }
+const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? (e.shot - (e.bay % 3 === 1 && parts.includes('breech') ? PARTS.breech.more : 0)) / (e.full ? 2 : 1) : 0, till(seen.slice(i + 1, i + 9)))).length }
+/** Turns from the end of the last big ship to the end of the fight. */
+const tail = (seen) => { const turns = seen.filter((e) => e.t === 'tick'), i = turns.findIndex((e) => !e.big); return i < 0 ? 0 : turns.length - 1 - i }
 const JOBS = {
   fight({ who, lineup, deck, parts, left, seeds: [from, n] }) {
-    const t = { n, won: 0, lights: 0, turns: 0, late: 0 }
-    for (let i = from; i < from + n; i++) { const s = play(who, C.newFight(i, R.FOES_OF[lineup], { deck, parts, left })); t.turns += s.turn; if (s.over === 'won') { t.won++; t.lights += s.lights } if (!s.over) t.late++ }
+    const t = { n, won: 0, lights: 0, turns: 0, late: 0, crushed: 0, two: 0 }
+    for (let i = from; i < from + n; i++) { const seen = [], s = play(who, C.newFight(i, R.FOES_OF[lineup], { deck, parts, left }), seen), under = seen.filter((e) => e.t === 'gone' && e.why === 'crushed').length; t.crushed += under; t.two += under > 1; t.turns += s.turn; if (s.over === 'won') { t.won++; t.lights += s.lights } if (!s.over) t.late++ }
+    return t
+  },
+  /** The first fight once a seed; then for each card the second fight with it and the last one, and for each part the last one after a second fight without a card. */
+  uses({ who, cards, parts, seeds: [from, n] }) {
+    const t = {}, add = (k, v = 1) => { t[k] = (t[k] ?? 0) + v }
+    const fight = (v, what) => { const seen = [], s = play(who, V.fight(R, v), seen); add('fights'); if (s.over === 'won') { add('ends'); add('tail', tail(seen)); add('long', tail(seen) > 2) } if (what) { const k = does(what, seen, v.parts) / (v.deck.filter((c) => c === what).length || 1); add(`${what} next`); add(`${what} uses`, k); add(`${what} none`, !k) } return s }
+    for (let i = from; i < from + n; i++) {
+      const v = V.sail(R, i), s = fight(v); if (s.over !== 'won') continue; const w = V.beaten(R, v, s)
+      for (const c of [null, ...cards]) {
+        const v2 = V.take(w, c, null), s2 = fight(v2, c), last = s2.over === 'won' && V.beaten(R, v2, s2); add(`${c} sailed`)
+        if (!last) continue; if (fight(V.take(last, null, null)).over === 'won') add(`${c} won`)
+        if (!c) for (const p of parts) { add(`${p} sailed`); if (fight(V.take(last, null, p), p).over === 'won') add(`${p} won`) }
+        if (!c) add('came')
+      }
+    }
     return t
   },
   /** The first two fights once a seed, taking what is in `own` or nothing; then the last one with each part. */
   voyage({ who, own, parts, seeds: [from, n] }) {
-    const t = { n, came: 0, ...Object.fromEntries(parts.map((p) => [p, 0])) }
+    const t = { n, came: 0, late: 0, ...Object.fromEntries(parts.map((p) => [p, 0])) }
     for (let i = from; i < from + n; i++) {
       let v = V.sail(R, i), card = null
       for (let leg = 0; v && leg < 2; leg++) { if (leg) v = V.take(v, card, null); const s = play(who, V.fight(R, v)); v = s.over === 'won' && V.beaten(R, v, s); card = v && (own.find((c) => v.offer.cards.includes(c)) ?? null) }
       if (!v) continue; t.came++
-      for (const p of parts) if (play(who, V.fight(R, V.take(v, card, p === 'none' ? null : p))).over === 'won') t[p]++
+      for (const p of parts) { const { over } = play(who, V.fight(R, V.take(v, card, p === 'none' ? null : p))); if (over === 'won') t[p]++; if (!over) t.late++ }
     }
     return t
   },
 }
 /** All jobs, cut in tens of seeds and spread over the cores; the answers come back added up, one for each job. */
-async function count(jobs, cores) {
-  const cut = jobs.flatMap((j, id) => Array.from({ length: Math.ceil(j.seeds[1] / 10) }, (_, k) => ({ ...j, id, seeds: [j.seeds[0] + k * 10, Math.min(10, j.seeds[1] - k * 10)] }))), out = jobs.map(() => ({}))
+async function count(jobs, cores, set) {
+  const cut = jobs.flatMap((j, id) => Array.from({ length: Math.ceil(j.seeds[1] / 10) }, (_, k) => ({ ...j, set, id, seeds: [j.seeds[0] + k * 10, Math.min(10, j.seeds[1] - k * 10)] }))), out = jobs.map(() => ({}))
   await Promise.all(Array.from({ length: Math.min(cores, cut.length) }, () => new Promise((done, fail) => {
     const w = new Worker(fileURLToPath(import.meta.url)), next = () => { const j = cut.shift(); if (j) w.postMessage(j); else w.terminate().then(done) }
     w.on('error', fail); w.on('message', ({ id, t }) => { for (const k in t) out[id][k] = (out[id][k] ?? 0) + t[k]; next() }); next()
@@ -138,29 +166,36 @@ async function count(jobs, cores) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => parentPort.postMessage({ id: j.id, t: JOBS[j.own ? 'voyage' : 'fight'](j) }))
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
     side: { add: ['roll', 'roll', 'breath', 'breath', 'hands'], own: ['roll', 'breath', 'hands', 'echo'] },
-    under: { add: ['hook', 'hook', 'gust', 'gust', 'winch', 'torpedo'], own: ['hook', 'gust', 'winch', 'torpedo'] },
+    under: { add: ['hook', 'hook', 'winch', 'winch', 'deep', 'gust'], own: ['hook', 'winch', 'deep', 'gust'] },
+    pass: { add: [], own: [] }, // never a card
     boats: { add: ['escort', 'escort', 'escort', 'tug', 'tug', 'tug'], own: ['escort', 'tug', 'torpedo'] },
   }
   const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: 80, from: 100, left: 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
-  const seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
+  const set = (o.foe ?? '').split(',').filter(Boolean).map((q) => { const [kind, k, v] = q.split('.'); return [kind, k, +v] }), seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
   if (what === 'fights') {
     const less = (o.less ?? '').split(','), deck = [...R.DECKS[o.deck].filter((c) => !less.includes(c)), ...(o.add ?? '').split(',').filter(Boolean)]
-    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores)
-    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
+    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores, set)
+    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns, ${(t.crushed / t.n).toFixed(1)} crushed, two or more in ${pc(t.two, t.n)} of 100${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
   } else if (what === 'cards') {
-    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores)
+    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds: c ? seeds : [seeds[0], seeds[1] * 4], p, c })))), out = await count(jobs, cores, set)
     const rate = (p, c) => { let a = 0, n = 0; jobs.forEach((j, i) => { if (j.p === p && j.c === c) { a += out[i].won; n += out[i].n } }); return (100 * a) / n }
     for (const p of plan) {
       const none = rate(p, null), by = pool.map((c) => [c, rate(p, c) - none]).sort((a, b) => b[1] - a[1]), offers = by.flatMap((a, i) => by.slice(i + 1).flatMap((b, k) => by.slice(i + k + 2).map((c) => [a[1], b[1], c[1]])))
       console.log(`${p}: wins ${none.toFixed(0)} of 100. One more: ${by.map(([c, v]) => `${c} ${v > 0 ? '+' : ''}${v.toFixed(0)}`).join(', ')}\n  the middle card of an offer costs in ${pc(offers.filter((q) => q[1] < 0).length, offers.length)} of 100 offers, the best one helps in ${pc(offers.filter((q) => q[0] > 0).length, offers.length)}`)
     }
+  } else if (what === 'plans') {
+    const plan = (o.plan === 'side,under,boats' ? 'pass,side,under,boats' : o.plan).split(','), jobs = plan.flatMap((p) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add], left: +o.left, seeds, p }))), out = await count(jobs, cores, set)
+    console.log(plan.map((p) => `${p} ${ups.map((u) => { const t = out[jobs.findIndex((j) => j.p === p && j.lineup === u)]; return `${pc(t.won, t.n)}${t.late ? ` (${t.late} of ${t.n} never end)` : ''}` }).join('/')}`).join(', '))
   } else if (what === 'parts') {
-    const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores)
-    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}`) })
-  } else console.log('fights, cards or parts: see the first lines of this file')
+    const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores, set)
+    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}${t.late ? `; ${t.late} of ${t.came * parts.length} last fights never end` : ''}`) })
+  } else if (what === 'uses') {
+    const [t] = await count([{ who: o.who, cards: R.VOYAGE.cards, parts: R.VOYAGE.parts.map((p) => p.id), seeds }], cores, set), line = (c) => `${c.padEnd(9)} ${(t[`${c} uses`] / t[`${c} next`]).toFixed(1)} times a fight (each copy), never in ${pc(t[`${c} none`], t[`${c} next`])} of 100; ${pc(t[`${c} won`] ?? 0, t[`${c} sailed`])} of 100 won`
+    console.log(`After the first fight, a card (without one ${pc(t['null won'], t['null sailed'])} of 100 won, ${t['null sailed']} each):\n${R.VOYAGE.cards.map(line).join('\n')}\nBefore the last fight, a part (without one ${pc(t['null won'], t.came)} of 100 won, ${t.came} each):\n${R.VOYAGE.parts.map((p) => line(p.id)).join('\n')}\nFrom the last big ship to the end: ${(t.tail / t.ends).toFixed(1)} turns, more than two in ${pc(t.long, t.ends)} of 100 fights`)
+  } else console.log('fights, cards, uses or parts: see the first lines of this file')
 }
