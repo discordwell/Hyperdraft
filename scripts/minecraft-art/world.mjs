@@ -11,7 +11,7 @@ const RISE = 4 * B, DEEP = 6 * B;
 export const WIDE = 600;
 const rad = (PITCH * Math.PI) / 180;
 export const STRIP = RISE * Math.cos(rad) + DEEP * Math.sin(rad);
-export const BELOW = 14, ABOVE = 56; // units of picture under the cave's floor and over the forest's strip
+export const BELOW = 68, ABOVE = 56; // units of picture under the cave's floor and over the forest's strip
 export const VIEW = [-WIDE / 2, -BELOW, WIDE / 2, 3 * STRIP + ABOVE];
 
 const pickOf = (list, n) => list[Math.floor(n * list.length) % list.length];
@@ -35,7 +35,7 @@ export function world() {
     // the cave: its floor, and the dark rock behind it
     for (let j = 0; j < 6; j++) {
       const n = noise(i, j, 1);
-      m.box(x, -2 * B, j * B, B, 2 * B + (n > 0.93 ? 1.5 : 0), B, speck(pickOf(slate, noise(j, i, 4)), ['#474b68', '#6b7093'], 0.12), { t, cave: true, grain: 0.05 });
+      m.box(x, -B, j * B, B, B + (n > 0.93 ? 1.5 : 0), B, speck(pickOf(slate, noise(j, i, 4)), ['#474b68', '#6b7093'], 0.12), { t, cave: true, grain: 0.05 });
     }
     for (let r = 0; r < 4; r++) {
       const n = noise(i, r, 21);
@@ -53,6 +53,13 @@ export function world() {
     if (noise(i, 5, 41) > 0.86) { // what glows by itself down there
       m.box(x + 3, 0, DEEP - 12, 2, 6, 2, '#8fa0c8', { t, cave: true });
       m.box(x + 1, 6, DEEP - 14, 6, 3, 6, '#5fe0d2', { t, cave: true, glow: 0.5 });
+    }
+
+    for (let r = 1; r <= 8; r++) { // the rock under it all, where your hand lies
+      const n = noise(i, r, 111);
+      const c = pickOf(['#3d4160', '#373b58', '#434766', '#33364f'], noise(r, i, 112));
+      const gem = r > 1 && n > 0.975 ? '#4fdce0' : r > 1 && n > 0.955 ? '#e2485a' : null;
+      m.box(x, -(r + 1) * B, noise(i, r, 113) > 0.8 ? -2 : 0, B, B, B, gem ? (f, u, v) => (noise(u >> 1, v >> 1, i) < 0.2 ? gem : c) : speck(c, ['#474b6b', '#2f3249'], 0.1), { t, cave: true, grain: 0.05 });
     }
 
     // the hills: pale stone with moss on it, and the cliff the forest stands on

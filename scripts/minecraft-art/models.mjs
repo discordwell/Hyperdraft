@@ -527,6 +527,12 @@ export const NODES = {
   cave3: make((m) => { const o = (s) => lumps('#565c72', '#3fd6d8', '#d5fffc', s); m.put(-6, 0, 2, 14, 17, 14, o(6)); m.put(8, 0, 1, 13, 12, 13, lumps('#4d5266', '#e63c46', '#ff9a8a', 8)); m.put(-4, 17, 2, 8, 6, 9, o(8)); m.put(2, 0, -9, 9, 6, 7, o(3)); m.lamp(-2, 14, -16, '#6cf0ea', 0.5); }),
 };
 
+/** The square of a base: a floor that somebody laid, seen straight on. */
+export const PLOTS = Object.fromEntries([['plot you', '#d9b27c', '#b98f5c', '#2b8fae'], ['plot foe', '#7d5b66', '#65474f', '#c2385a']].map(([name, a, b, c]) => [name, make((m) => {
+  m.box(0, 0, 0, 30, 2, 52, a, { top: (_f, u, v) => (u % 8 === 0 || (v + Math.floor(u / 8) * 17) % 40 === 0 ? b : a), t: 1 });
+  for (const x of [0, 27]) for (const z of [0, 49]) m.box(x, 2, z, 3, 1.6, 3, c);
+})]));
+
 /** Materials as small things: read at 20 pixels by colour and shape. */
 export const STUFF = {
   wood: make((m) => log(m, 0, 0, 0, 13, 9)),

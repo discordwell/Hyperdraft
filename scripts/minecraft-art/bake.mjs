@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DAY, DAYLIGHT, NIGHT, TORCH } from './light.mjs';
-import { FIGURES, MODELS, NODES, STUFF, figure } from './models.mjs';
+import { FIGURES, MODELS, NODES, PLOTS, STUFF, figure } from './models.mjs';
 import { png } from './png.mjs';
 import { render } from './trace.mjs';
 import { ABOVE, BELOW, PITCH, STRIP, VIEW, WIDE, torches, world } from './world.mjs';
@@ -28,6 +28,7 @@ const thing = (name, model, yaw = -32) => jobs.set(slug(name), () => render(mode
 for (const [name, model] of Object.entries(MODELS)) thing(name, model);
 for (const [name, model] of Object.entries(NODES)) thing(name, model, -24);
 for (const [name, model] of Object.entries(STUFF)) thing(`stuff ${name}`, model);
+for (const [name, model] of Object.entries(PLOTS)) thing(name, model, 0);
 for (const deck of FIGURES) for (const weapon of ['', 'iron', 'diamond']) for (const armor of [false, true]) for (const pick of [false, true]) {
   thing(['figure', deck, weapon, armor && 'armor', pick && 'pick'].filter(Boolean).join(' '), () => figure(deck, weapon, armor, pick));
 }
