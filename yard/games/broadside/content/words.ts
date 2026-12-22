@@ -2,7 +2,7 @@
 
 import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
-import type { FightWords } from "../rules/stand-in.ts";
+import type { FightWords } from "../fight/index.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { Phrases } from "../rules/verbs.ts";
 
@@ -22,7 +22,7 @@ export const RUN_WORDS: RunWords = {
   repair: (percent) => (percent === 0 ? "Mends nothing" : `Mend ${percent}% of the hull`),
   hurt: (n) => `Lose ${n} hull`,
   hullMax: (n) => (n > 0 ? `Gain ${n} max hull` : `Lose ${-n} max hull`),
-  card: (name) => `Add ${name} to your deck`,
+  card: (name, n) => (n > 1 ? `Add ${n} ${name} cards to your deck` : `Add ${name} to your deck`),
   remove: (n) => `Remove ${many(n, "card")}`,
   upgrade: (n) => `Upgrade ${many(n, "card")}`,
   copy: (n) => `Copy ${many(n, "card")}`,
@@ -36,25 +36,58 @@ export const RUN_WORDS: RunWords = {
 };
 
 // ---------------------------------------------------------------------------
-// The verbs of the stand-in fight. They go when it goes.
+// The verbs of the fight. "It" is the ship that is honked at.
+
+const times = (n: number): string => (n === 2 ? "twice" : `${n} times`);
+const harder = (n: number): string => (n === 2 ? "double" : n === 3 ? "triple" : `${n} times as hard`);
 
 export const FIGHT_WORDS: FightWords = {
-  hit: (n, times) => (times === 1 ? `Hit for ${n}` : `Hit for ${n}, ${times === 2 ? "twice" : `${times} times`}`),
-  rake: (n) => `Hit every close foe for ${n}`,
-  wake: (n) => `Hit for ${n} per step made this turn`,
-  shield: (n) => `Gain ${n} guard`,
-  aim: (n) => `Hits do ${n} more this fight`,
-  mine: (n) => `Lay ${n} mines on a foe`,
-  blast: (n) => `Hit for ${n} per mine on the foe`,
-  helm: (n) => `Gain ${many(n, "step")}`,
-  draw: (n) => `Draw ${many(n, "card")}`,
-  power: (n) => `Gain ${n} energy`,
+  hit: (n, by) => (by === 1 ? `Hits for ${n}` : `Hits for ${n}, ${times(by)}`),
+  near: (by) => `Door to door it hits ${harder(by)}`,
+  tally: (n) => `${n} more for each ship you passed before it`,
+  wait: (n) => `${n} more for each turn it waited here`,
+  spill: (n) => `${n} more for each card at the wheel`,
+  run: (by) => `Hits for as far as you have driven this turn${by === 1 ? "" : `, ${times(by)}`}`,
+  drill: (n) => `Each hit makes all your honks ${n} louder this fight`,
+  again: (always) => (always ? "Always honks twice" : "Honks again if both sides honked"),
+  push: (n) => `Shoves it ${n}`,
+  crash: (by) => `If it crashes, that hits ${harder(by)}`,
+  bumper: (n) => `Bumper ${n}`,
+  grow: (n) => `Grows by ${n} each turn`,
+  burn: (n) => `Burn ${n}`,
+  kindle: (n) => `${n} more for each ship that is burning`,
+  spread: (n) => `So does every ship within ${n} of it`,
+  bellows: (by) => `${by === 2 ? "Doubles" : "Triples"} its burn`,
+  flash: (by) => `Hits for all the burn on it${by === 1 ? "" : `, ${times(by)}`}`,
+  reload: (both) => (both ? "Stays. Whatever honks is loaded again" : "Stays. What honks on this side is loaded again"),
+  far: () => "This side reaches twice as far",
+  cones: (n, every) => `Off the back: a cone every ${every === 1 ? "space" : `${every} spaces`}. A cone hits for ${n}`,
+  tar: (by) => `Stops it. On your next turn you hit it ${harder(by)}`,
+  keep: (wide) => (wide ? "Stays. What you leave on the road stays, twice as wide" : "Stays. What you leave on the road stays there"),
+  smoke: () => "Off the back: no honk crosses it, and a ship that touches it cannot honk",
+  prow: (by) => `On the front. Stays. Crashing into a ship hits ${harder(by)} and costs you nothing`,
+  tow: (all) => (all ? "Hooks every ship you pass and tows them to where you end" : "Hooks the first ship you pass and tows it to where you end"),
+  mute: (all) => (all ? "It cannot honk this turn" : "The side you hit cannot honk this turn"),
+  answer: (by) => `Stays. When this side is hit, it honks back${by === 1 ? "" : `, ${times(by)}`}`,
   once: () => "Once a fight",
+  wheel: (words) => `At the wheel: ${words}`,
+  top: (n) => `Top speed ${n} higher this fight`,
+  skid: () => "End up facing any way you like",
+  back: () => "Drive your course, then all the way back",
+  draw: (n) => `Draw ${many(n, "card")}`,
+  bend: (n) => (n === 1 ? "Turn sharper" : `Turn sharper, ${times(n)}`),
+  gas: (n) => (n === 1 ? "Go faster or slower" : `Go faster or slower, ${times(n)}`),
   leak: (n) => `Lose ${n} hull if this is in hand at the end of a turn`,
-  fire: (n, wide) => (wide >= 6 ? `Fires ${n} everywhere` : wide === 0 ? `Fires ${n} at one lane` : `Fires ${n}, ${2 * wide + 1} lanes wide`),
-  brace: (n) => `Guards for ${n}`,
-  energy: (n) => `Gain ${n} more energy each turn`,
+  loud: (n) => `All your honks are ${n} louder this fight`,
+  bumpers: (n) => `Get a bumper all round that stops ${n}`,
   hand: (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} each turn`,
+  sides: (n) => `Your left and right sides hold ${n} more`,
+  trunk: (n) => `Your back holds ${n} more`,
+  keel: () => "You turn as sharply fast as slow",
+  hot: (n) => `Every card that hits also burns ${n}`,
+  spark: () => "A burning ship that is wrecked throws its burn on every ship within 4",
+  parade: (n) => `Pass 3 ships in one drive and you draw ${n} more next turn`,
+  bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
 };
 
 // ---------------------------------------------------------------------------
@@ -103,7 +136,7 @@ export const SEAMS: readonly { readonly title: string; readonly says: string }[]
 
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Refit", overhaul: "Overhaul", temper: "Temper" };
 
-export const END_WORDS = { won: "You are through.", lost: (name: string) => `Sunk by ${name}.` } as const;
+export const END_WORDS = { won: "You are through.", lost: (name: string) => `Sunk by ${name.replace(/^The /, "the ")}.` } as const;
 
 /** What the buttons say. */
 export const BUTTONS = {
@@ -210,7 +243,7 @@ export const CARD_WORDS = {
 } as const;
 
 export const FIGHT_PAGE = {
-  end: { title: "End turn", line: "Everyone moves, then everyone fires." },
+  end: { title: "End turn", line: "You drive and honk. Then they do." },
   draw: { title: "To draw", line: "What you will draw. When it runs out, the discarded cards are shuffled back in." },
   gone: { title: "Discarded", line: "Cards you have played or let go." },
 } as const;
@@ -263,10 +296,11 @@ export const TERM_WORDS = {
   upgrade: { name: "Upgrade", forms: ["[Uu]pgrade[sd]?"], short: "A card can be upgraded once. Hold a right click on it, or press it long, to see what it becomes." },
   "hard-fight": { name: "Hard fight", forms: ["hard fights?"], short: "Stronger foes. It pays more gold and an artifact." },
   dock: { name: "Dock", forms: ["[Dd]ocks?"], short: "A stop where you mend the hull or upgrade a card." },
-  // The stand-in fight's. They go when it goes.
-  guard: { name: "Guard", forms: ["guard"], short: "Takes hits before the hull does. It is gone at your next turn." },
-  step: { name: "Step", forms: ["steps?"], short: "Moves the ship one lane." },
-  close: { name: "Close", forms: ["close foe"], short: "In your lane or the one beside it. Hits on a close foe do half as much again." },
-  mine: { name: "Mine", forms: ["[Mm]ines?"], short: "At the end of your turn, each mine on a foe hits it for 1." },
-  energy: { name: "Energy", forms: ["energy"], short: "Cards cost it. It comes back each turn." },
+  wheel: { name: "The wheel", forms: ["the wheel"], short: "Any card can go to the wheel instead of a side. It buys a sharper turn or more speed, for this turn." },
+  bumper: { name: "Bumper", forms: ["[Bb]umper"], short: "Stops that much harm to its side of the ship. It stays until it is used up." },
+  burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },
+  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: "Ships that are shoved into each other take 6 each. If you drive into one, it takes as much as you have driven, and you take 6 and stop." },
+  shove: { name: "Shove", forms: ["[Ss]hoves?"], short: "Moves a ship away from you, and the course it had planned moves with it." },
+  "door-to-door": { name: "Door to door", forms: ["[Dd]oor to door"], short: "So near that a honk hits double. If it has a gun on that side, it honks back." },
+  stays: { name: "Stays", forms: ["Stays"], short: "It is not used up by honking. It keeps its place in that side." },
 } as const satisfies Record<string, { readonly name: string; readonly forms: readonly string[]; readonly short: string }>;

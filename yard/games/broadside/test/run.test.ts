@@ -319,7 +319,7 @@ describe("artifacts", () => {
     expect(overhauled).toMatchObject({ hull: 34, place: { at: "chart" }, asks: [] });
     expect(overhauled.tally.upgraded - dock.tally.upgraded).toBe(2);
     expect((pageOf(holding(dock, "furnace")) as { berths: readonly { mends: number }[] }).berths[0]?.mends).toBe(0);
-    expect(quick.observe(holding(dock, "furnace")).rules["energy"]).toBe(4);
+    expect(quick.observe(holding(dock, "furnace")).rules["sides"]).toBe(1);
   });
 
   test("count across the run: every third card taken upgrades one", () => {
@@ -367,7 +367,7 @@ describe("between acts", () => {
   });
 });
 
-test("the stand-in's forecast is what ending the turn does, and what is hidden in it stays hidden", () => {
+test("the fight's forecast is what ending the turn does, and what is hidden in it stays hidden", () => {
   const d = loose(5);
   const { door } = book;
   for (const seed of seeds(6)) {

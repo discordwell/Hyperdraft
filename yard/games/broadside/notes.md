@@ -26,3 +26,8 @@
 - A step's log is the run's own events and then one `now` event that carries the new view, so a replay always ends on the truth; only the fight's end of turn holds time (2500 ms), everything else settles at once.
 - The fight's board stands behind one small interface (`client/board.tsx` `FightBoard`), its canvas in a layer before `#root`; the chosen toy replaces that file.
 - Type: Barlow and Barlow Condensed (OFL, `client/fonts/`), so the page looks the same on every machine.
+- Cards that are the same stand as one with a number, in the grids and in a fight's hand keys; where whole cards would be too small to read (a phone), they stand as tiles and the picked one is shown large beside them.
+- A finger picks a card first and confirms with the button beside it (or a second tap); a mouse picks at once, since UNDO stands next to it.
+- The chart's places are moved apart until no two touch (`client/chart.tsx` `placesOf`), so any chart the rules draw fits both screens.
+- On the title a run that ended on this page is neither offered to go on with nor asked to be given up.
+- Three type projects: `tsc -p games/broadside`, `-p games/broadside/client`, `-p games/broadside/test`. To see it: `pnpm shelf:build --game broadside --out <dir>`, then `node tools/play-server/serve.ts --dir <dir> --game broadside`.

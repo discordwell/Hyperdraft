@@ -32,7 +32,7 @@ export type RunWords = {
   repair(percent: number): string;
   hurt(n: number): string;
   hullMax(n: number): string;
-  card(name: string): string;
+  card(name: string, n: number): string;
   remove(n: number): string;
   upgrade(n: number): string;
   copy(n: number): string;
@@ -73,11 +73,13 @@ export const runVerbs = (say: RunWords) => ({
   }),
   hurt: verb<N, Hands>({ run: (c, p) => c.hull(-p.n), can: (at, p) => at.hull > p.n, words: (p) => say.hurt(p.n), worth: (p, at) => -p.n * dear(at) }),
   hullMax: verb<N, Hands>({ run: (c, p) => c.hullMax(p.n), can: (at, p) => at.hullMax + p.n >= 20, words: (p) => say.hullMax(p.n), worth: (p) => p.n * 2.5 }),
-  card: verb<{ readonly id: string }, Hands>({
-    run: (c, p) => c.card(p.id),
-    words: (p, t) => say.card(t.name(p.id)),
+  card: verb<{ readonly id: string; readonly n?: number }, Hands>({
+    run(c, p) {
+      for (let i = 0; i < (p.n ?? 1); i++) c.card(p.id);
+    },
+    words: (p, t) => say.card(t.name(p.id), p.n ?? 1),
     // A card is drawn many times in a run: a curse costs far more than one bad draw.
-    worth: (p, at, t) => (t.cardWorth(p.id, 0, at) * 3 * (4 - at.act)) / 3,
+    worth: (p, at, t) => (p.n ?? 1) * t.cardWorth(p.id, 0, at) * (4 - at.act),
   }),
   draft: verb<{ readonly rarity: Sold | null }, Hands>({ run: (c, p) => c.draft(p.rarity), words: (p) => say.draft(p.rarity), worth: (p) => DRAFT[p.rarity ?? "common"] }),
   remove: verb<N, Hands>({ run: (c, p) => c.pick("remove", p.n), can: (at, p) => cards(at, p.n), words: (p) => say.remove(p.n), worth: (p) => p.n * REMOVE, picks: true }),

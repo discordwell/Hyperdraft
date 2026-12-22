@@ -1,0 +1,29 @@
+// The numbers of the road that belong to no card and no driver. Lengths are in spaces, angles in degrees.
+
+export const K = {
+  /** The rim, an ellipse: a ship that reaches it is swept along it. */
+  A: 12, B: 6.8,
+  /** How far a side reaches, and how near is door to door. */
+  REACH: 4, CLOSE: 1.3,
+  /** The horns stand this far before and behind the middle of the ship. */
+  HALF: 0.9,
+  /** Half the ship's width, for touching, and its size, for being hit. */
+  ME: 0.5, BODY: 0.7,
+  FRONT: 8,
+  /** The small horns both sides carry without a card. */
+  SMALL: 2,
+  /** The slowest and the fastest drive, and how much one may differ from the last. */
+  SLOW: 4, TOP: 8, CHANGE: 2,
+  /** What a card gives at the wheel. */
+  THRUST: 2, TURN: 35,
+  /** The most a drive bends: this, less 5 for each space of it. */
+  HELM: 90, LEAST: 20, KEEL: 50,
+  /** What crashing into a ship costs you, and what two ships that crash take each. */
+  RECOIL: 6, CRASH: 6,
+  /** From this turn on drivers hit 1 harder each turn. */
+  LONG: 10,
+  /** From one part of a long ship to the next. */
+  LINK: 2.15,
+  /** The width of what lies on the road behind you. */
+  WAKE: 0.7,
+} as const;

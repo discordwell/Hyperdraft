@@ -70,6 +70,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #over{position:fixed;inset:0;display:grid;place-items:center;background:#07131dbb;z-index:7}#over[hidden]{display:none}
 #over>div{background:#f1eadb;color:#17323b;border-radius:22px;padding:26px 40px;text-align:center;box-shadow:0 20px 60px #000a}#over h2{font-size:44px;line-height:1.1;font-weight:900}#over p{font-size:19px;margin:8px 0 18px}
 #over button{background:#1f5f6b;color:#fff;border-radius:13px;min-height:50px;padding:0 26px;font-size:19px;font-weight:800;margin:0 5px}
+#hand.many .card{margin:0 2px}#hand.many .card p{font-size:12.5px;padding:0 6px}#hand.many .card h3{font-size:14px;padding:6px 6px 2px}
 @media (max-height:500px){
   :root{--cw:112px;--ch:104px}
   .plate{font-size:13px}.plate .hp{width:40px;height:5px}.plate .burn{font-size:11px}.plate .burn svg{width:11px;height:11px}.plate.dead svg{width:20px;height:20px}
@@ -88,4 +89,5 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   #tip{font-size:12.5px;max-width:220px;padding:7px 10px}#tip h4{font-size:14px}
   #menu{top:52px;right:8px;max-height:calc(100vh - 58px);width:320px}
   #over>div{padding:14px 26px}#over h2{font-size:30px}#over p{font-size:15px;margin:4px 0 10px}
+  #hand.many .card{margin:0 1px}#hand.many .card .art{height:21px}#hand.many .card .art>svg{width:16px;height:16px;margin-right:18px}#hand.many .card .w{width:16px;height:16px;right:2px;top:2px}#hand.many .card .w svg{width:11px;height:11px}#hand.many .card h3{font-size:10.5px;padding:2px 3px 0}#hand.many .card p{font-size:9.4px;line-height:1.08;padding:0 3px}
 }

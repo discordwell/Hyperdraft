@@ -32,6 +32,7 @@ const P = {
   helm: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.800" class="f"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>',
   small: '<circle cx="12" cy="12" r="3" class="f"/>', ram: '<path d="M21 12L6 5v14z" class="f"/>', crash: '<path d="M4 4l16 16M20 4L4 20" stroke-width="3"/>', mine: '<circle cx="12" cy="12" r="5" class="f"/><path d="M12 3v18M3 12h18"/>', fire: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-5z" class="f"/>',
   third: '<path d="M4 7h16M4 12h16M4 17h16" stroke-width="3"/>', hot: '<circle cx="12" cy="14" r="5" class="f"/><path d="M8 6c1-2 0-3 1-4M13 6c1-2 0-3 1-4"/>', keel: '<path d="M4 6h16c0 7-4 9-7 9v6h-2v-6c-3 0-7-2-7-9z" class="f"/>', spark: '<path d="M12 2v7M12 15v7M2 12h7M15 12h7M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/>', horn: '<path d="M3 10h4l12-6v16L7 14H3z" class="f"/>', bell: '<path d="M6 17c1-2 1-3 1-6a5 5 0 0 1 10 0c0 3 0 4 1 6z" class="f"/><path d="M11 20h2"/>', hold: '<path d="M3 6h18v12H3zM9 6v12M15 6v12"/>',
+  flag: '<path d="M5 2v20"/><path d="M6 4c5-3 8 3 14 0v9c-6 3-9-3-14 0z" class="f"/>',
   skull: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1.500C6 1.500 2.500 5.500 2.500 10.500c0 3.500 1.500 5.500 4 7v4.500h11v-4.500c2.500-1.500 4-3.500 4-7 0-5-3.500-9-9.500-9zM8 9.500a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600zM16 9.500a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z"/>',
 }
 export const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[id] || P.small}</svg>`

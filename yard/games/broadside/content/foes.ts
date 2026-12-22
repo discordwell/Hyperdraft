@@ -1,49 +1,52 @@
-// The foes and the groups they come in, as data. The foes are the stand-in fight's; the groups are the run's: an act, a
-// rank, and whether the group is mild enough to be an act's first stop.
+// The drivers and the groups they come in, as data. A driver is its hull, its size, how far it drives and bends, what
+// it wants, and its guns. A group is the run's (an act, a rank, whether it is mild enough to come first) and says where
+// each driver begins: x, y, heading, and for a late one the turn it comes in. A fight may mirror the whole of it.
 
-import type { StandInFoe } from "../rules/stand-in.ts";
-import type { Group, Use } from "../rules/types.ts";
-import type { AnyUse } from "./verbs.ts";
-
-const fire = (n: number, wide = 1): AnyUse & Use => ({ v: "fire", n, wide });
-const brace = (n: number): AnyUse & Use => ({ v: "brace", n });
+import type { Kind, LineUp } from "../fight/index.ts";
+import type { Group } from "../rules/types.ts";
 
 export const FOES = {
-  skiff: { hull: 14, moves: "cross", acts: [[fire(5, 0)], [fire(6)]] },
-  cutter: { hull: 26, moves: "close", acts: [[fire(8)], [fire(5), brace(6)]] },
-  barge: { hull: 42, moves: "hold", acts: [[brace(6)], [fire(13)]] },
-  lancer: { hull: 46, moves: "close", acts: [[fire(6, 2)], [fire(14)], [brace(9)]] },
-  hunter: { hull: 46, moves: "close", acts: [[fire(4)], [fire(9, 0)]] },
-  gunboat: { hull: 64, moves: "cross", acts: [[fire(4, 2)], [fire(10)]] },
-  warden: { hull: 88, moves: "hold", acts: [[brace(12), fire(3, 6)], [fire(12)]] },
-  raptor: { hull: 64, moves: "close", acts: [[fire(5)], [fire(3, 6)], [fire(10, 0)]] },
-  galleon: { hull: 110, moves: "cross", acts: [[fire(8)], [brace(16), fire(4, 6)]] },
-  first: { hull: 125, moves: "close", acts: [[fire(6, 6)], [fire(14)], [brace(14), fire(8)]] },
-  second: { hull: 230, moves: "cross", acts: [[fire(5, 6)], [fire(14)], [brace(20), fire(9)]] },
-  third: { hull: 350, moves: "hold", acts: [[fire(6, 6)], [fire(16)], [brace(25), fire(8, 6)]] },
-} as const satisfies Record<string, StandInFoe>;
+  courier: { hull: 14, r: 0.6, run: [4, 7.5], turn: 70, wish: "point", want: 2.6, guns: [{ side: "bow", reach: 5, hit: 11 }] },
+  wagon: { hull: 30, r: 0.8, run: [2.5, 5], turn: 40, wish: "pass", want: 2.6, guns: [{ side: "port", reach: 3, hit: 14 }, { side: "starboard", reach: 3, hit: 14 }] },
+  camper: { hull: 20, r: 0.7, run: [2, 3.5], turn: 35, wish: "point", want: 8, guns: [{ side: "bow", reach: 13, hit: 18 }] },
+  milk: { hull: 18, r: 0.7, run: [4, 6], turn: 50, wish: "cut", guns: [], mines: 10 },
+  tailgater: { hull: 26, r: 0.75, run: [4, 9], turn: 30, wish: "hit", guns: [{ side: "touch", hit: 21 }] },
+  bus: { hull: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: true, guns: [{ side: "bow", reach: 4.5, hit: 12 }] },
+  trailer: { hull: 26, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: true, guns: [{ side: "port", reach: 2.6, hit: 7 }, { side: "starboard", reach: 2.6, hit: 7 }] },
+} as const satisfies Record<string, Kind>;
 
-type G = Group & { readonly foes: readonly (keyof typeof FOES)[] };
+/** How much tougher drivers are and how much harder they hit, by act. */
+export const ACTS = [{ hull: 1, hits: 1 }, { hull: 1.7, hits: 1.25 }, { hull: 2.5, hits: 1.5 }] as const;
+
+type G = Group & LineUp & { readonly foes: readonly (keyof typeof FOES)[] };
+type Rows = Pick<G, "foes" | "at">;
+
+const gate = { foes: ["courier", "wagon", "courier", "wagon"], at: [[-0.5, 2.5, 195], [1.1, -2.8, 170], [6.5, 0, 180], [11.4, 0, 180, 3]] } as const satisfies Rows;
+const round = { foes: ["milk", "wagon", "courier"], at: [[2, -2.6, 200], [1.5, 2.6, 185], [11.2, -1, 180, 2]] } as const satisfies Rows;
+const pair = { foes: ["wagon", "camper", "courier"], at: [[0.6, 2.4, 188], [8, -2, 180], [0, 6.4, -90, 3]] } as const satisfies Rows;
+const picket = { foes: ["wagon", "courier", "milk", "camper", "tailgater", "wagon"], at: [[0.7, 2.9, 190], [1.1, -2.3, 170], [4, -3.5, 200], [8.5, 2, 180], [0, -6.4, 90, 2], [11.4, 0, 180, 3]] } as const satisfies Rows;
+const tail = { foes: ["tailgater", "wagon", "camper", "courier", "tailgater"], at: [[2.4, -3.4, 200], [1.6, 2.6, 186], [8.5, -1, 180], [11.4, 1, 180, 2], [0, 6.4, -90, 3]] } as const satisfies Rows;
+const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
-  pickets: { act: 1, rank: "fight", soft: true, foes: ["skiff", "skiff"] },
-  patrol: { act: 1, rank: "fight", foes: ["cutter", "skiff"] },
-  barges: { act: 1, rank: "fight", foes: ["barge"] },
-  lancers: { act: 1, rank: "hard", foes: ["lancer", "cutter"] },
-  wolves: { act: 1, rank: "hard", foes: ["cutter", "cutter", "skiff"] },
-  bossOne: { act: 1, rank: "boss", foes: ["first"] },
+  gate: { act: 1, rank: "fight", soft: true, ...gate },
+  round: { act: 1, rank: "fight", ...round },
+  pair: { act: 1, rank: "fight", ...pair },
+  picket: { act: 1, rank: "hard", ...picket },
+  tail: { act: 1, rank: "hard", ...tail },
+  bossOne: { act: 1, rank: "boss", ...school },
 
-  scouts: { act: 2, rank: "fight", soft: true, foes: ["hunter", "skiff"] },
-  blockade: { act: 2, rank: "fight", foes: ["barge", "hunter"] },
-  gunline: { act: 2, rank: "fight", foes: ["gunboat", "cutter"] },
-  wardens: { act: 2, rank: "hard", foes: ["warden", "hunter"] },
-  pack: { act: 2, rank: "hard", foes: ["hunter", "hunter", "hunter"] },
-  bossTwo: { act: 2, rank: "boss", foes: ["second"] },
+  gateTwo: { act: 2, rank: "fight", soft: true, ...gate },
+  roundTwo: { act: 2, rank: "fight", ...round },
+  pairTwo: { act: 2, rank: "fight", ...pair },
+  picketTwo: { act: 2, rank: "hard", ...picket },
+  tailTwo: { act: 2, rank: "hard", ...tail },
+  bossTwo: { act: 2, rank: "boss", ...school },
 
-  outriders: { act: 3, rank: "fight", soft: true, foes: ["raptor", "hunter"] },
-  wall: { act: 3, rank: "fight", foes: ["warden", "gunboat"] },
-  treasure: { act: 3, rank: "fight", foes: ["galleon", "cutter"] },
-  raptors: { act: 3, rank: "hard", foes: ["raptor", "raptor", "gunboat"] },
-  flagship: { act: 3, rank: "hard", foes: ["galleon", "warden"] },
-  bossThree: { act: 3, rank: "boss", foes: ["third"] },
+  gateThree: { act: 3, rank: "fight", soft: true, ...gate },
+  roundThree: { act: 3, rank: "fight", ...round },
+  pairThree: { act: 3, rank: "fight", ...pair },
+  picketThree: { act: 3, rank: "hard", ...picket },
+  tailThree: { act: 3, rank: "hard", ...tail },
+  bossThree: { act: 3, rank: "boss", ...school },
 } as const satisfies Record<string, G>;

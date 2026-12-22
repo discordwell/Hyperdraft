@@ -5,7 +5,7 @@ import type { Numbers } from "../rules/book.ts";
 export const NUMBERS: Numbers = {
   acts: 3,
   start: { hull: 70, gold: 90 },
-  rules: { offer: 3, passGold: 8, passHull: 2, price: 1, repair: 1, foeHits: 1, energy: 3, hand: 5 },
+  rules: { offer: 3, passGold: 8, passHull: 2, price: 1, repair: 1, foeHits: 1, hand: 5 },
   foeHits: { hard: 1, regular: 0.9 },
   mend: { hard: 0.75, regular: 1 },
   gold: { fight: [11, 19], hard: [26, 36], boss: [90, 110] },
@@ -22,7 +22,7 @@ export const NUMBERS: Numbers = {
   noArtifact: 50,
 };
 
-/** In points of hull: what an energy is worth, what a dead card in the hand costs, what each partner in the deck adds to a card. */
+/** In points of hull: what a place in a side is worth, what a dead card in the hand costs, what each partner in the deck adds to a card. */
 export const ENERGY = 6;
 export const DEAD = 3.5;
 export const FIT = 1.2;

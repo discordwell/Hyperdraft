@@ -1,44 +1,48 @@
-// The cards, as data. Placeholders: they prove the pieces and hold the economy up until the real pool is written.
-// `job` says what a card does that no other card does.
+// The cards, as data. `cost` is the room a card takes in a side; `wheel` is what it gives at the wheel instead: a
+// sharper turn or more speed. `job` says what a card does that no other card does. The one tune-up of each changes what
+// it multiplies, or a condition of it.
 
 import type { Card } from "../rules/types.ts";
 import type { AnyUse } from "./verbs.ts";
 
-type C = Card<AnyUse>;
+type C = Card<AnyUse> & { readonly wheel?: "turn" | "thrust" };
 
-export const STARTER = ["gun", "gun", "gun", "gun", "plate", "plate", "plate", "plate", "steer", "heavy"] as const;
+export const STARTER = ["gun", "gun", "gun", "gun", "gun", "blast", "plate", "plate", "plate", "pot"] as const;
 
 export const CARDS = {
-  gun: { rarity: "starter", build: "starter", job: "the plain hit", cost: 1, does: [{ v: "hit", n: 6 }], up: [{ does: [{ v: "hit", n: 5, times: 2 }] }] },
-  plate: { rarity: "starter", build: "starter", job: "the plain guard", cost: 1, does: [{ v: "shield", n: 5 }], up: [{ does: [{ v: "shield", n: 5 }, { v: "draw", n: 1 }] }] },
-  steer: { rarity: "starter", build: "starter", job: "the plain move", cost: 0, does: [{ v: "helm", n: 1 }], up: [{ does: [{ v: "helm", n: 1 }, { v: "draw", n: 1 }] }] },
-  heavy: { rarity: "starter", build: "starter", job: "one big hit for aim to lift", cost: 2, does: [{ v: "hit", n: 13 }], up: [{ cost: 1 }] },
+  gun: { rarity: "starter", build: "starter", job: "the plain honk that everything else is measured by", cost: 1, wheel: "turn", does: [{ v: "hit", n: 4 }], up: [{ does: [{ v: "hit", n: 4 }, { v: "near", times: 4 }] }] },
+  blast: { rarity: "starter", build: "starter", job: "moves a ship, and with it the course and the guns it had planned", cost: 1, wheel: "turn", does: [{ v: "hit", n: 1 }, { v: "push", n: 3 }], up: [{ does: [{ v: "hit", n: 1 }, { v: "push", n: 3 }, { v: "crash", times: 3 }] }] },
+  plate: { rarity: "starter", build: "starter", job: "takes hits for the hull, and fills a place", cost: 1, wheel: "thrust", does: [{ v: "bumper", n: 6 }], up: [{ does: [{ v: "bumper", n: 6 }, { v: "grow", n: 3 }] }] },
+  pot: { rarity: "starter", build: "starter", job: "harm that comes later and without you", cost: 1, wheel: "thrust", does: [{ v: "burn", n: 4 }], up: [{ does: [{ v: "burn", n: 4 }, { v: "spread", n: 3 }] }] },
 
-  pair: { rarity: "common", build: "guns", job: "cheap hits that aim lifts twice", cost: 1, does: [{ v: "hit", n: 4, times: 2 }], up: [{ does: [{ v: "hit", n: 4, times: 3 }] }] },
-  sweep: { rarity: "common", build: "helm", job: "hits all who are close", cost: 1, does: [{ v: "rake", n: 6 }], up: [{ does: [{ v: "helm", n: 1 }, { v: "rake", n: 8 }] }] },
-  passing: { rarity: "common", build: "helm", job: "a hit that moves first", cost: 1, does: [{ v: "helm", n: 1 }, { v: "hit", n: 7 }], up: [{ does: [{ v: "helm", n: 2 }, { v: "hit", n: 10 }] }] },
-  bulkhead: { rarity: "common", build: "guard", job: "the most guard for one energy", cost: 1, does: [{ v: "shield", n: 8 }], up: [{ does: [{ v: "shield", n: 12 }] }] },
-  watch: { rarity: "common", build: "guard", job: "guard that keeps the hand full", cost: 1, does: [{ v: "shield", n: 5 }, { v: "draw", n: 1 }], up: [{ does: [{ v: "shield", n: 5 }, { v: "draw", n: 2 }] }] },
-  charge: { rarity: "common", build: "mines", job: "mines on one foe", cost: 1, does: [{ v: "mine", n: 4 }], up: [{ does: [{ v: "mine", n: 6 }] }] },
-  screen: { rarity: "common", build: "mines", job: "guard while mines work", cost: 1, does: [{ v: "mine", n: 2 }, { v: "shield", n: 5 }], up: [{ does: [{ v: "mine", n: 3 }, { v: "shield", n: 7 }] }] },
-  slip: { rarity: "common", build: "helm", job: "steps for nothing", cost: 0, does: [{ v: "helm", n: 2 }], up: [{ does: [{ v: "helm", n: 2 }, { v: "draw", n: 1 }] }] },
-  salvage: { rarity: "common", build: "guns", job: "a hit that earns", cost: 1, does: [{ v: "hit", n: 8 }, { v: "gold", n: 4 }, { v: "once" }], up: [{ does: [{ v: "hit", n: 10 }, { v: "gold", n: 8 }, { v: "once" }] }] },
+  twin: { rarity: "common", build: "guns", job: "small honks: gains twice from everything that makes a honk louder", cost: 1, wheel: "turn", does: [{ v: "hit", n: 3, times: 2 }], up: [{ does: [{ v: "hit", n: 3, times: 3 }] }] },
+  tally: { rarity: "common", build: "guns", job: "pays for the length of the line, the last ship most", cost: 1, wheel: "turn", does: [{ v: "hit", n: 2 }, { v: "tally", n: 4 }], up: [{ does: [{ v: "hit", n: 2 }, { v: "tally", n: 7 }] }] },
+  wait: { rarity: "common", build: "guns", job: "pays for not honking yet", cost: 1, wheel: "thrust", does: [{ v: "hit", n: 3 }, { v: "wait", n: 4 }], up: [{ does: [{ v: "hit", n: 3 }, { v: "wait", n: 7 }] }] },
+  drill: { rarity: "uncommon", build: "guns", job: "grows every honk for good, by hits", cost: 1, wheel: "thrust", does: [{ v: "hit", n: 2 }, { v: "drill", n: 1 }], up: [{ does: [{ v: "hit", n: 2, times: 2 }, { v: "drill", n: 1 }] }] },
+  cross: { rarity: "uncommon", build: "guns", job: "pays for driving between two", cost: 1, wheel: "turn", does: [{ v: "hit", n: 5 }, { v: "again" }], up: [{ does: [{ v: "hit", n: 5 }, { v: "again", always: true }] }] },
+  long: { rarity: "uncommon", build: "guns", job: "reach: a side bears where nothing else would", cost: 2, wheel: "turn", does: [{ v: "hit", n: 6 }, { v: "far" }], up: [{ cost: 1 }] },
+  loader: { rarity: "rare", build: "guns", job: "gives up a place to keep the others full", cost: 1, wheel: "thrust", does: [{ v: "reload" }], up: [{ does: [{ v: "reload", both: true }] }] },
 
-  ranging: { rarity: "uncommon", build: "guns", job: "aim that lasts the fight", cost: 1, does: [{ v: "aim", n: 2 }, { v: "once" }], up: [{ does: [{ v: "aim", n: 3 }, { v: "once" }] }] },
-  sight: { rarity: "uncommon", build: "guns", job: "aim that replaces itself", cost: 1, does: [{ v: "aim", n: 1 }, { v: "draw", n: 1 }], up: [{ cost: 0 }] },
-  volley: { rarity: "uncommon", build: "guns", job: "many small hits", cost: 2, does: [{ v: "hit", n: 4, times: 4 }], up: [{ does: [{ v: "hit", n: 4, times: 5 }] }] },
-  wake: { rarity: "uncommon", build: "helm", job: "turns steps into one hit", cost: 1, does: [{ v: "wake", n: 5 }], up: [{ does: [{ v: "wake", n: 8 }] }] },
-  hardover: { rarity: "uncommon", build: "helm", job: "steps that pay energy back", cost: 1, does: [{ v: "helm", n: 3 }, { v: "power", n: 1 }], up: [{ cost: 0 }] },
-  burst: { rarity: "uncommon", build: "mines", job: "sets mines off at once", cost: 1, does: [{ v: "blast", n: 2 }], up: [{ does: [{ v: "blast", n: 3 }] }] },
-  nets: { rarity: "uncommon", build: "mines", job: "mines and a close hit in one", cost: 1, does: [{ v: "mine", n: 3 }, { v: "rake", n: 5 }], up: [{ does: [{ v: "mine", n: 5 }, { v: "rake", n: 5 }] }] },
-  bulwark: { rarity: "uncommon", build: "guard", job: "guard for a whole turn", cost: 2, does: [{ v: "shield", n: 18 }], up: [{ cost: 1 }] },
+  kindle: { rarity: "common", build: "mines", job: "burns the more the more ships burn", cost: 1, wheel: "thrust", does: [{ v: "burn", n: 3 }, { v: "kindle", n: 2 }], up: [{ does: [{ v: "burn", n: 3 }, { v: "kindle", n: 4 }] }] },
+  cones: { rarity: "common", build: "mines", job: "fills the road, the more the longer the drive, and it waits there", cost: 1, wheel: "thrust", does: [{ v: "cones", n: 8, every: 2 }], up: [{ does: [{ v: "cones", n: 8, every: 1 }] }] },
+  tar: { rarity: "common", build: "mines", job: "holds a ship now to break it next turn", cost: 1, wheel: "turn", does: [{ v: "tar", times: 2 }], up: [{ does: [{ v: "tar", times: 3 }] }] },
+  bellows: { rarity: "uncommon", build: "mines", job: "multiplies a burn", cost: 1, wheel: "thrust", does: [{ v: "bellows", times: 2 }], up: [{ does: [{ v: "bellows", times: 3 }] }] },
+  flash: { rarity: "uncommon", build: "mines", job: "turns a burn into harm now", cost: 1, wheel: "turn", does: [{ v: "flash" }], up: [{ does: [{ v: "flash", times: 2 }] }] },
+  smoke: { rarity: "uncommon", build: "mines", job: "makes the way you came a wall to hide behind", cost: 1, wheel: "turn", does: [{ v: "smoke" }], up: [{ does: [{ v: "smoke" }, { v: "burn", n: 4 }] }] },
+  slow: { rarity: "rare", build: "mines", job: "makes every drive a wall for the rest of the fight", cost: 1, wheel: "turn", does: [{ v: "keep" }], up: [{ does: [{ v: "keep", wide: true }] }] },
 
-  salvo: { rarity: "rare", build: "guns", job: "the most hits in one card", cost: 2, does: [{ v: "hit", n: 4, times: 6 }], up: [{ does: [{ v: "hit", n: 4, times: 8 }] }] },
-  deadeye: { rarity: "rare", build: "guns", job: "a great lift of aim", cost: 2, does: [{ v: "aim", n: 4 }, { v: "once" }], up: [{ cost: 1 }] },
-  field: { rarity: "rare", build: "mines", job: "mines enough to win alone, slowly", cost: 2, does: [{ v: "mine", n: 9 }], up: [{ does: [{ v: "mine", n: 14 }] }] },
-  flank: { rarity: "rare", build: "helm", job: "makes the steps it hits with", cost: 2, does: [{ v: "helm", n: 3 }, { v: "wake", n: 9 }, { v: "draw", n: 1 }], up: [{ cost: 1 }] },
-  allhands: { rarity: "rare", build: "guard", job: "a whole second hand", cost: 0, does: [{ v: "power", n: 2 }, { v: "draw", n: 2 }, { v: "once" }], up: [{ does: [{ v: "power", n: 2 }, { v: "draw", n: 4 }, { v: "once" }] }] },
-  patch: { rarity: "rare", build: "guard", job: "mends the hull in a fight", cost: 1, does: [{ v: "heal", n: 6 }, { v: "once" }], up: [{ does: [{ v: "heal", n: 6 }, { v: "shield", n: 12 }, { v: "once" }] }] },
+  wheel: { rarity: "common", build: "helm", job: "pays for meeting them late in a long drive", cost: 1, wheel: "thrust", does: [{ v: "run" }], up: [{ does: [{ v: "run", times: 2 }] }] },
+  spill: { rarity: "common", build: "helm", job: "turns steering into honking", cost: 1, wheel: "turn", does: [{ v: "hit", n: 2 }, { v: "spill", n: 3 }], up: [{ does: [{ v: "hit", n: 2 }, { v: "spill", n: 5 }] }] },
+  prow: { rarity: "uncommon", build: "helm", job: "makes driving into a ship a weapon", cost: 1, wheel: "thrust", does: [{ v: "prow", times: 2 }], up: [{ does: [{ v: "prow", times: 3 }] }] },
+  sail: { rarity: "uncommon", build: "helm", job: "raises the top of every drive to come", cost: 1, wheel: "thrust", does: [{ v: "wheel", does: [{ v: "top", n: 2 }] }, { v: "once" }], up: [{ does: [{ v: "wheel", does: [{ v: "top", n: 4 }] }, { v: "once" }] }] },
+  skid: { rarity: "uncommon", build: "helm", job: "parts where you face from where you go", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "skid" }] }], up: [{ does: [{ v: "wheel", does: [{ v: "skid" }, { v: "draw", n: 1 }] }] }] },
+  back: { rarity: "rare", build: "helm", job: "passes every ship twice, once on each side", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "back" }] }], up: [{ does: [{ v: "wheel", does: [{ v: "back" }, { v: "gas", n: 2 }] }] }] },
+
+  hook: { rarity: "common", build: "guard", job: "puts a ship where you end: into a burn, or before its friends' guns", cost: 1, wheel: "thrust", does: [{ v: "tow" }], up: [{ does: [{ v: "tow", all: true }] }] },
+  chain: { rarity: "common", build: "guard", job: "silences guns by where they are struck", cost: 1, wheel: "turn", does: [{ v: "hit", n: 2 }, { v: "mute" }], up: [{ does: [{ v: "hit", n: 2 }, { v: "mute", all: true }] }] },
+  lookout: { rarity: "common", build: "guard", job: "cards for a card, and still a turn of the wheel", cost: 1, wheel: "turn", does: [{ v: "wheel", does: [{ v: "draw", n: 2 }] }], up: [{ does: [{ v: "wheel", does: [{ v: "draw", n: 3 }] }] }] },
+  answer: { rarity: "uncommon", build: "guard", job: "makes being hit a way to honk", cost: 1, wheel: "thrust", does: [{ v: "answer" }], up: [{ does: [{ v: "answer", times: 2 }] }] },
+  tip: { rarity: "rare", build: "guard", job: "a honk that earns, for the whole test", cost: 1, wheel: "thrust", does: [{ v: "hit", n: 8 }, { v: "gold", n: 6 }, { v: "once" }], up: [{ does: [{ v: "hit", n: 8 }, { v: "gold", n: 12 }, { v: "once" }] }] },
 
   leak: { rarity: "curse", build: "curse", job: "hurts while it is in hand", cost: null, does: [{ v: "leak", n: 2 }], up: [] },
   ballast: { rarity: "curse", build: "curse", job: "takes a place in the hand", cost: null, does: [], up: [] },

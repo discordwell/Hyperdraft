@@ -11,7 +11,7 @@ const lerp = (a, b, t) => a + (b - a) * t, turnTo = (a, b, t) => a + ((((b - a) 
 // ------------------------------------------------------------------------------------------------------------- the state of the page
 let S, past = [], fc = null, set = { fight: 'first', deck: 'starter', seed: 1 }
 let held = null, hoverFoe = null, over = null, drag = null, playing = null, W = 0, H = 0, phone = false, R = 80
-const cardColor = (c) => { const d = CARDS[c]; return d.stays ? '#a8783a' : d.burn || d.bellows || d.flash ? '#c9502e' : d.mines || d.tar || d.smoke ? '#6b5b95' : d.sides && !d.sides.length ? '#1f7a78' : d.tow || d.push || d.mute ? '#8a4a78' : '#33608f' }
+const cardColor = (c) => { const d = CARDS[c]; return d.stays ? '#a8783a' : d.burn || d.bellows || d.flash ? '#c9502e' : d.mines || d.stop || d.smoke ? '#6b5b95' : d.sides && !d.sides.length ? '#1f7a78' : d.tow || d.push || d.mute ? '#8a4a78' : '#33608f' }
 
 // ------------------------------------------------------------------------------------------------------------- the scene
 const canvas = $('sea'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
@@ -90,7 +90,11 @@ function dress() { // stand every ship of S on the board
 let linkLines = []
 function chainLinks() { linkLines.forEach((l) => fleet.remove(l)); linkLines = []; const c = S.foes.filter((f) => KINDS[f.kind].chain); for (let i = 1; i < c.length; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8b7f8c, metalness: 0.7, roughness: 0.4 })); m.userData.pair = [c[i - 1].id, c[i].id]; fleet.add(m); linkLines.push(m) } }
 const wakeColor = (cards) => { const d = cards.map((c) => CARDS[c]); return d.some((q) => q.burn || q.bellows || q.flash) ? COLORS.fire : d.some((q) => q.smoke) ? COLORS.smoke : d.some((q) => q.stop) ? COLORS.tar : COLORS.stern }
-function wakeMesh(p, cards) { const path = []; for (let i = 0; i < p.length; i += 2) { const j = Math.min(i + 2, p.length - 2), k = j === i ? i - 2 : i; path.push(p[i], p[i + 1], Math.atan2(p[j + (j === i ? 0 : 0) + 1] - p[k + 1], p[j] - p[k]) / RAD) } return lane(path, 0.62, wakeColor(cards), 0.42) }
+function trail(path, w, color, alpha) { // a wake as a ribbon, or a round patch when she was stopped before she got anywhere
+  if (path.length > 3) return lane(path, w, color, alpha)
+  const m = new THREE.Mesh(new THREE.CircleGeometry(w, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: alpha, depthWrite: false, depthTest: false })); m.rotation.x = -Math.PI / 2; m.position.set(path[0], 0.05, path[1]); m.renderOrder = 3; return m
+}
+function wakeMesh(p, cards) { const path = [], n = p.length - 2; for (let i = 0; i <= n; i += 2) { const j = Math.min(i + 2, n), k = Math.max(0, j - 2); path.push(p[i], p[i + 1], Math.atan2(p[j + 1] - p[k + 1], p[j] - p[k]) / RAD) } return trail(path, 0.62, wakeColor(cards), 0.42) }
 
 // ------------------------------------------------------------------------------------------------------------- the plan on the board
 const SUM = { }
@@ -106,7 +110,7 @@ const pathAt = (p, of, at) => { const n = p.length / 3 - 1, f = Math.max(0, Math
 let shownState = null
 function fan(s, color, alpha, from) {
   const me = from || s.me, q = from ? { ...s, me: from, helm: { turn: 0, thrust: 0, n: 0 } } : s, r = T.reach(q), pos = [], uv = [], ix = [], NL = 3, NT = 14
-  for (let i = 0; i <= NL; i++) { const l = lerp(r.lo, r.hi, i / NL), m = Math.min(270, T.most(q, l)); for (let j = -NT; j <= NT; j++) { const e = T.endOf({ me }, l, m * j / NT); pos.push(e.x, 0.01, e.y); uv.push(j, !from && (i === 0 || i === NL || Math.abs(j) === NT) ? 1 : 0.5); if (i && j > -NT) { const w = NT * 2 + 1, a = i * w + j + NT; ix.push(a - w - 1, a - w, a - 1, a - 1, a - w, a) } } }
+  for (let i = 0; i <= NL; i++) { const l = lerp(r.lo, r.hi, i / NL), m = Math.min(270, T.most(q, l)); for (let j = -NT; j <= NT; j++) { const e = T.endOf({ me }, l, m * j / NT); const rim = (e.x / K.A) ** 2 + (e.y / K.B) ** 2 > 0.93; pos.push(e.x, 0.01, e.y); uv.push(j, !from && !rim && (i === 0 || i === NL || Math.abs(j) === NT) ? 1 : 0.5); if (i && j > -NT) { const w = NT * 2 + 1, a = i * w + j + NT; for (const t of [[a - w - 1, a - w, a - 1], [a - 1, a - w, a]]) if (t.every((u, n) => { const v = t[(n + 1) % 3]; return Math.hypot(pos[u * 3] - pos[v * 3], pos[u * 3 + 2] - pos[v * 3 + 2]) < 3.2 })) ix.push(...t) } } } // two courses the rim sweeps apart are no piece of the fan
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix)
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: ref = ref % 250 + 1, stencilZPass: THREE.ReplaceStencilOp, uniforms: { c: { value: new THREE.Color(color) }, a: { value: alpha } }, vertexShader: 'attribute vec2 q; varying vec2 v; void main(){ v=q; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 c; uniform float a; varying vec2 v; void main(){ float e=smoothstep(.94,1.,v.y); gl_FragColor=vec4(c,a*(.5+e*3.)); }' }))
   m.renderOrder = 0; m.frustumCulled = false; return m
@@ -131,7 +135,7 @@ function draw() {
   for (const [side, q] of [['port', -1], ['starboard', 1]]) { const live = s.ports[side].some((l) => !CARDS[l.c].stays), far = s.ports[side].some((l) => CARDS[l.c].far) ? 2 : 1; plan.add(strip(path, q, 0.35, K.REACH * far, COLORS[side], live ? 0.3 : 0.11, { close: K.CLOSE })) }
   const e = fc.me, n = path.length / 3 - 1, ex = path[n * 3], ey = path[n * 3 + 1], eh = path[n * 3 + 2] + (mine.swing || 0)
   if (s.ports.bow.some((l) => !CARDS[l.c].stays)) { const h = eh * RAD, l = K.BOW; plan.add(strip([ex, ey, eh, ex + Math.cos(h) * l, ey + Math.sin(h) * l, eh], 0, 0, 0.3, COLORS.bow, 0.55, { ends: 0 })) }
-  const lay = s.ports.stern.filter((l) => !CARDS[l.c].stays); if (lay.length) plan.add(lane(path, 0.7, wakeColor(lay.map((l) => l.c)), 0.4))
+  const lay = s.ports.stern.filter((l) => !CARDS[l.c].stays); if (lay.length) plan.add(trail(path, 0.7, wakeColor(lay.map((l) => l.c)), 0.4))
   plan.add(lane(path, 0.06, 0xffffff, 0.9, 0.06))
   if (lay.some((l) => CARDS[l.c].mines) && fc.next) for (const m of fc.next.mines.filter((m) => m.mine && !s.mines.some((o) => o.x === m.x && o.y === m.y))) { const g = mineModel(true); g.position.set(m.x, 0, m.y); g.scale.setScalar(0.8); plan.add(g) }
   if (drag && !fc.over) plan.add(fan(s, 0xffffff, 0.05, { ...e, x: ex, y: ey, h: eh, len: e.len }))
@@ -167,11 +171,11 @@ function draw() {
     if (v.t === 'hit' && v.by !== 'me' && v.by !== 'fire') { const b = from(v.by, v.at), c = from(v.to, 0), o = s.foes.find((q) => q.id === v.to), act = s.foes.findIndex((q) => q.id === v.by) > s.foes.indexOf(o), d = act ? from(v.to, 1) : c; plan.add(beam(b[0], b[1], d[0], d[1], 0.14, COLORS.foe, 0.8)) }
   }
   // the numbers
-  for (const f of s.foes) { const left = fc.foes.find((q) => q.id === f.id), o = sum.on[f.id]; plate(f, left.health, o) }
+  for (const f of s.foes) { const left = fc.foes.find((q) => q.id === f.id), o = sum.on[f.id]; plate(f, left.health, o, left.yields) }
   const late = sum.me.lines.filter((v) => !v.answer)
   if (late.length) { const d = late.reduce((a, v) => a + v.dmg, 0), g = late.reduce((a, v) => a + (v.stopped || 0), 0); cut(ex, ey, hurtText({ dmg: d, stopped: g }), d ? 'mine' : 'held', phone ? 24 : 38, 'me') }
-  for (const d of S.due) label(d.x, d.y, 'due', `${icon('back')}`.replace(/.*/, '') + `in ${d.turn - S.turn}`, phone ? 16 : 26)
-  hud(s)
+  for (const d of S.due) label(d.x, d.y, 'due', `in ${d.turn - S.turn}`, d.y > 3 ? (phone ? -24 : -44) : phone ? 16 : 26)
+  hud(s); queueMicrotask(spread)
 }
 const hurtText = (v) => (v.dmg ? '−' + v.dmg : '') + (v.stopped ? `<small>${icon('plate')}</small>${v.stopped}` : '')
 
@@ -181,11 +185,22 @@ function labelsClear() { for (const l of labels) l.e.remove(); labels = [] }
 function label(x, y, cls, html, dy = 0, h = 0.4) { const e = el('div', cls, html, $('labels')), l = { e, x, y, dy, h }; labels.push(l); put(l); return l }
 function put(l) { const [a, b] = px(l.x, l.y, l.h); l.e.style.transform = `translate(${a.toFixed(1)}px,${(b + l.dy).toFixed(1)}px) translate(-50%,-50%)` }
 const cut = (x, y, html, cls, dy) => label(x, y, 'cut ' + cls, html, dy)
+function spread() { // no number lies on another or on a loaded card: health first, then harm, then the rest; each takes the nearest free height
+  const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2], hits = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+  const taken = socks.filter((k) => k.big && !held).map((k) => { const q = phone ? 22 : 30; return box(parseFloat(k.e.style.left), parseFloat(k.e.style.top), q, q) })
+  const rank = (l) => l.e.classList.contains('plate') ? 0 : l.e.classList.contains('cut') ? 1 : 2, unit = phone ? 7 : 11
+  for (const l of [...labels].sort((a, b) => rank(a) - rank(b))) {
+    const [x, y] = px(l.x, l.y, l.h), w = l.e.offsetWidth, h = l.e.offsetHeight * 0.8, dy = l.dy; let best = dy
+    for (let i = 0; i < 13; i++) { const t = dy + (i % 2 ? 1 : -1) * (dy < 0 ? 1 : -1) * Math.ceil(i / 2) * unit, b = box(x, y + t, w, h); if (b[1] > 2 && !taken.some((o) => hits(o, b))) { best = t; break } }
+    l.dy = best; put(l); taken.push(box(x, y + best, w, h))
+  }
+}
+const low = (f) => px(f.x, f.y)[1] > H - (phone ? 142 : 232)
 const high = (f) => px(f.x, f.y)[1] < (phone ? 34 : 76)
-function plate(f, left, o) {
+function plate(f, left, o, flag) {
   const dead = left <= 0, w = (n) => (100 * n / f.max).toFixed(1) + '%'
-  label(f.x, f.y, 'plate' + (dead ? ' dead' : ''), dead ? icon('skull') : `<div class="hp"><i style="width:${w(f.hp)}"></i><i style="width:${w(left)}"></i></div>${left !== f.hp ? `<span class="was">${f.hp}</span>` : ''}${left}${f.burn ? `<span class="burn">${icon('fire')}${f.burn}</span>` : ''}`, high(f) ? (phone ? 24 : 42) : phone ? -25 : -46)
-  if (o) { const side = Object.entries(o.by).sort((a, b) => b[1] - a[1])[0][0]; label(f.x, f.y, 'cut ' + side, `−${o.dmg}${o.m > 1 ? `<small>×${o.m}</small>` : ''}`, high(f) ? (phone ? 44 : 74) : phone ? 21 : 36) }
+  label(f.x, f.y, 'plate' + (dead ? ' dead' : ''), dead ? icon(flag ? 'flag' : 'skull') : `<div class="hp"><i style="width:${w(f.hp)}"></i><i style="width:${w(left)}"></i></div>${left !== f.hp ? `<span class="was">${f.hp}</span>` : ''}${left}${f.burn ? `<span class="burn">${icon('fire')}${f.burn}</span>` : ''}`, high(f) ? (phone ? 24 : 42) : phone ? -25 : -46)
+  if (o) { const side = Object.entries(o.by).sort((a, b) => b[1] - a[1])[0][0]; label(f.x, f.y, 'cut ' + side, `−${o.dmg}${o.m > 1 ? `<small>×${o.m}</small>` : ''}`, high(f) ? (phone ? 44 : 74) : low(f) ? (phone ? -46 : -80) : phone ? 21 : 36) }
 }
 
 // ------------------------------------------------------------------------------------------------------------- the ports and the helm, round the hull
@@ -234,7 +249,7 @@ function hud(s) {
   for (const p of $('piles').children) { p.onpointerenter = (v) => pileTip(p, v); p.onpointerleave = tipOff }
 }
 function hand(deal) {
-  const root = $('hand'); root.innerHTML = ''
+  const root = $('hand'); root.innerHTML = ''; root.className = S.hand.length > (phone ? 6 : 8) ? 'many' : ''
   S.hand.forEach((c, i) => {
     const d = CARDS[c], e = el('div', 'card' + (held && !held.from && held.i === i ? ' up' : '') + (deal ? ' deal' : ''), `<div class="art">${icon(c)}<div class="w" title="At the helm">${icon(d.helm)}</div>${d.cost > 1 ? '<div class="two"><i></i><i></i></div>' : ''}<div class="key">${i + 1}</div></div><h3>${d.name}</h3><p>${d.text}</p>`, root)
     e.style.setProperty('--c', cardColor(c)); if (deal) e.style.animationDelay = i * 50 + 'ms'
@@ -355,6 +370,7 @@ function happen(e) {
   if (e.t === 'mine') { const g = mineModel(false); g.position.set(e.x, 0, e.y); fleet.add(g); mines.push({ g, m: e }) }
   if (e.t === 'burn' && q) { spark(q.x, q.y, 0xff8a2c, 1.6, 0.5); pop(q.x + 0.5, q.y, icon('fire').replace('<svg', '<svg width="18"') + e.n, 'fire', -10) }
   if (e.t === 'miss') { const s = ships[e.by], k = KINDS[s?.kind]; if (s) { const h = s.h * RAD, l = k.guns[0].reach; bolt(s.x, s.y, s.x + Math.cos(h) * l, s.y + Math.sin(h) * l, COLORS.foe, 0.1) } }
+  if (e.t === 'yields' && q) { pop(q.x, q.y, icon('flag').replace('<svg', '<svg width="34"'), 'held', -40); q.g.traverse((o) => { if (o.isSprite) o.visible = false }) }
   if (e.t === 'ram') { me.shake = 0.35; sound('big') }
 }
 function finish() {

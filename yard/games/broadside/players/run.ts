@@ -28,14 +28,17 @@ const BAD = 1.8;
 export function fightAct(f: unknown): FightAct {
   const acts = door.legal(f);
   const end = acts.find((a) => a.kind === "end") as FightAct;
+  // What the fight comes to if the turn ended there.
+  const worth = (g: unknown): number => {
+    const next = door.forecast(g);
+    return door.over(next) === "won" ? 1e6 + door.health(next).you : door.value(next);
+  };
   let best = end;
-  let most = door.value(f) + 0.01;
+  let most = worth(f) + 0.01;
   for (const a of acts) {
     if (a === end) continue;
-    const after = door.step(f, a).state;
-    const over = door.over(after);
-    const worth = over === "won" ? 1e6 + door.health(after).you : door.value(after);
-    if (worth > most) [best, most] = [a, worth];
+    const w = worth(door.step(f, a).state);
+    if (w > most) [best, most] = [a, w];
   }
   return best;
 }

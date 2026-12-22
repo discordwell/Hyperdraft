@@ -1,12 +1,12 @@
-// Every verb the game's content may say: the run's, and the fight's. The chosen fight's table takes the stand-in's place.
+// Every verb the game's content may say: the run's, and the fight's.
 
+import { fightVerbs } from "../fight/index.ts";
 import { runVerbs } from "../rules/run-verbs.ts";
-import { standInVerbs } from "../rules/stand-in.ts";
 import type { UseOf } from "../rules/verbs.ts";
 import { FIGHT_WORDS, RUN_WORDS } from "./words.ts";
 
 const run = runVerbs(RUN_WORDS);
-export const VERBS = { ...run, ...standInVerbs(FIGHT_WORDS) };
+export const VERBS = { ...run, ...fightVerbs(FIGHT_WORDS) };
 
 /** What the run can do: docks, events, and artifacts between fights. */
 export type RunUse = UseOf<typeof run>;

@@ -5,7 +5,7 @@
 export const meta = { id: 'gunline', title: 'Gunline', heart: 'Load the sides of one great ship, then draw the course she sails: each side fires at everything she passes.' }
 
 export const FIGHTS = [
-  { id: 'first', name: 'Two skiffs and a brig', what: 'soft: learn to pass between' },
+  { id: 'first', name: 'The gate', what: 'soft: learn to pass between; one more comes late' },
   { id: 'hard', name: 'The picket', what: 'five ships that move in five ways' },
   { id: 'boss', name: 'The Chain', what: 'one long ship in six hulls, that curls round you' },
 ]
@@ -13,7 +13,7 @@ export const FIGHTS = [
 // ---------------------------------------------------------------------------------------------------------------- numbers
 export const K = {
   A: 12, B: 6.8,              // the rim: an ellipse; whoever reaches it is swept along it
-  HEALTH: 45, HAND: 5,
+  HEALTH: 40, HAND: 5,
   REACH: 4, CLOSE: 1.3,      // from the middle of the hull to the edge of what is passed
   HALF: 0.9,                    // guns stand this far fore and aft of her middle
   ME: 0.5,                      // her half width, for touching
@@ -21,7 +21,7 @@ export const K = {
   BOW: 8, SMALL: 2,
   SLOW: 4, TOP: 8, CHANGE: 2,   // shortest run, longest run, how much a run may differ from the last
   THRUST: 2, TURN: 35, HELM: 90,          // what a card gives at the helm
-  RECOIL: 4, LONG: 12,          // ramming hurts her; from this turn foes hit harder each turn
+  RECOIL: 4, LONG: 10,          // ramming hurts her; from this turn foes hit harder each turn
 }
 export const SIDES = ['port', 'starboard', 'bow', 'stern']
 const ROOM = { port: 2, starboard: 2, bow: 1, stern: 1 }
@@ -31,12 +31,12 @@ const ROOM = { port: 2, starboard: 2, bow: 1, stern: 1 }
 // stays: it is a fitting, it keeps its port. sides: where it may be loaded, when not everywhere. helm: what it gives when it is steered with.
 export const CARDS = {
   gun: { name: 'Gun', cost: 1, build: 'starter', helm: 'turn', hit: 4, text: 'Hits 4.', job: 'the plain shot that everything else is measured by' },
-  blast: { name: 'Blast', cost: 1, build: 'starter', helm: 'turn', hit: 1, push: 3, text: 'Hits 1. Pushes her 3 away; into another ship, both take 6.', job: 'moves a foe, and with her the guns she aims' },
+  blast: { name: 'Blast', cost: 1, build: 'starter', helm: 'turn', hit: 1, push: 3, text: 'Hits 1, pushes 3 away. Ships that collide take 6.', job: 'moves a foe, and with her the guns she aims' },
   plate: { name: 'Plate', cost: 1, build: 'starter', helm: 'thrust', stays: true, guard: 6, text: 'Stops 6 from this side. Stays until broken.', job: 'the only thing that takes a hit for her, and it fills a port' },
   pot: { name: 'Fire Pot', cost: 1, build: 'wake', helm: 'thrust', burn: 4, text: 'Burns 4.', job: 'sets burning: damage that comes later and without her' },
 
   twin: { name: 'Twin Gun', cost: 1, build: 'gunline', helm: 'turn', hit: 3, times: 2, text: 'Hits 3, twice.', job: 'many small shots: gains twice from everything that lifts a gun' },
-  tally: { name: 'Tally', cost: 1, build: 'gunline', helm: 'turn', hit: 2, tally: 4, text: 'Hits 2, and 4 more for each ship passed before this one.', job: 'pays for the length of the line of foes, last one most' },
+  tally: { name: 'Tally', cost: 1, build: 'gunline', helm: 'turn', hit: 2, tally: 4, text: 'Hits 2, and 4 more for each ship already passed.', job: 'pays for the length of the line of foes, last one most' },
   drill: { name: 'Gun Drill', cost: 1, build: 'gunline', helm: 'thrust', hit: 2, drill: 1, text: 'Hits 2. Each hit: all guns +1 this fight.', job: 'grows every gun for good, by hits' },
   cross: { name: 'Crossfire', cost: 1, build: 'gunline', helm: 'turn', hit: 5, cross: true, text: 'Hits 5. If both sides hit this run, fires again.', job: 'pays for threading between two' },
   loader: { name: 'Loader', cost: 1, build: 'gunline', helm: 'thrust', stays: true, loader: true, text: 'Stays. What fires on this side is loaded again.', job: 'gives up a port to keep the other one full' },
@@ -48,17 +48,17 @@ export const CARDS = {
   bellows: { name: 'Bellows', cost: 1, build: 'wake', helm: 'thrust', bellows: 2, text: 'Doubles her fire.', job: 'multiplies fire' },
   slow: { name: 'Slow Wake', cost: 1, build: 'wake', helm: 'turn', stays: true, keep: true, text: 'Stays. Your wakes do not fade.', job: 'turns each run into a wall for the rest of the fight' },
   flash: { name: 'Flash', cost: 1, build: 'wake', helm: 'turn', flash: true, text: 'Hits for all the fire on her.', job: 'turns fire into damage now' },
-  smoke: { name: 'Smoke', cost: 1, build: 'wake', helm: 'turn', sides: ['stern'], smoke: true, text: 'No shot crosses this wake, and no ship that sails through it fires.', job: 'the course becomes a wall to hide behind' },
+  smoke: { name: 'Smoke', cost: 1, build: 'wake', helm: 'turn', sides: ['stern'], smoke: true, text: 'No shot crosses it. A ship that touches it does not fire.', job: 'the course becomes a wall to hide behind' },
 
   prow: { name: 'Iron Prow', cost: 1, build: 'way', helm: 'thrust', sides: ['bow'], stays: true, prow: true, text: 'Stays. Ramming hits double and costs you nothing.', job: 'makes ramming a weapon' },
   sail: { name: 'More Sail', cost: 1, build: 'way', helm: 'thrust', top: 2, sides: [], once: true, text: 'At the helm: top speed +2 this fight. Used up.', job: 'raises the ceiling on every run' },
   wheel: { name: 'Flywheel', cost: 1, build: 'way', helm: 'thrust', run: 1, text: 'Hits for as far as she has run.', job: 'pays for meeting them late in a long run' },
   spill: { name: 'Hard Over', cost: 1, build: 'way', helm: 'turn', hit: 2, spill: 3, text: 'Hits 2, and 3 more for each card at the helm.', job: 'turns steering into gunfire' },
   skid: { name: 'Skid', cost: 1, build: 'way', helm: 'turn', sides: [], skid: true, text: 'At the helm: point her anywhere when the run ends.', job: 'parts where she points from where she goes' },
-  back: { name: 'There and Back', cost: 1, build: 'way', helm: 'turn', sides: [], back: true, text: 'At the helm: she runs the course, then runs it back.', job: 'every foe is passed twice, once on each side' },
+  back: { name: 'There and Back', cost: 1, build: 'way', helm: 'turn', sides: [], back: true, text: 'At the helm: sails her course, then back.', job: 'every foe is passed twice, once on each side' },
 
   hook: { name: 'Grapple', cost: 1, build: 'bridge', helm: 'thrust', tow: true, text: 'Hooks the first ship passed and tows her to the end.', job: 'puts a foe where you end: into fire, or before her friends\' guns' },
-  chain: { name: 'Chain Shot', cost: 1, build: 'bridge', helm: 'turn', hit: 2, mute: true, text: 'Hits 2. The side it strikes does not fire this turn.', job: 'silences guns by where they are struck' },
+  chain: { name: 'Chain Shot', cost: 1, build: 'bridge', helm: 'turn', hit: 2, mute: true, text: 'Hits 2. The side struck does not fire this turn.', job: 'silences guns by where they are struck' },
   answer: { name: 'Answer', cost: 1, build: 'bridge', helm: 'thrust', stays: true, answer: true, text: 'Stays. When this side is hit, it fires back.', job: 'makes being hit a way to shoot' },
   lookout: { name: 'Lookout', cost: 1, build: 'bridge', helm: 'turn', sides: [], draw: 2, text: 'At the helm: draw 2.', job: 'cards for a card, and still a turn of the wheel' },
 }
@@ -81,20 +81,20 @@ export const DECKS = {
 // ---------------------------------------------------------------------------------------------------------------- foes
 // run: shortest and longest; turn: most degrees in one run. wish: how she picks her course; guns: what she has.
 export const KINDS = {
-  skiff: { name: 'Skiff', hp: 14, r: 0.6, run: [4, 7.5], turn: 70, wish: 'point', want: 2.6, says: 'Dashes in and fires ahead.', guns: [{ side: 'bow', reach: 5, hit: 7 }] },
-  brig: { name: 'Brig', hp: 30, r: 0.8, run: [2.5, 5], turn: 40, wish: 'pass', want: 2.6, says: 'Sails alongside and fires both sides.', guns: [{ side: 'port', reach: 3, hit: 8 }, { side: 'starboard', reach: 3, hit: 8 }] },
-  lance: { name: 'Lance', hp: 20, r: 0.7, run: [2, 3.5], turn: 35, wish: 'point', want: 8, says: 'Stands off and fires far ahead.', guns: [{ side: 'bow', reach: 13, hit: 11 }] },
+  skiff: { name: 'Skiff', hp: 14, r: 0.6, run: [4, 7.5], turn: 70, wish: 'point', want: 2.6, says: 'Dashes in and fires ahead.', guns: [{ side: 'bow', reach: 5, hit: 8 }] },
+  brig: { name: 'Brig', hp: 30, r: 0.8, run: [2.5, 5], turn: 40, wish: 'pass', want: 2.6, says: 'Sails alongside and fires both sides.', guns: [{ side: 'port', reach: 3, hit: 10 }, { side: 'starboard', reach: 3, hit: 10 }] },
+  needle: { name: 'Needle', hp: 20, r: 0.7, run: [2, 3.5], turn: 35, wish: 'point', want: 8, says: 'Stands off and fires far ahead.', guns: [{ side: 'bow', reach: 13, hit: 13 }] },
   sower: { name: 'Sower', hp: 18, r: 0.7, run: [4, 6], turn: 50, wish: 'cut', says: 'Crosses ahead of you and drops mines.', guns: [], mines: 7 },
-  ram: { name: 'Ram', hp: 26, r: 0.75, run: [4, 9], turn: 30, wish: 'hit', says: 'Runs you down.', guns: [{ side: 'touch', hit: 13 }] },
-  head: { name: 'Head', hp: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: 'curl', chain: true, says: 'Curls round you.', guns: [{ side: 'bow', reach: 4.5, hit: 8 }] },
-  link: { name: 'Hull', hp: 26, r: 0.8, run: [0, 0], turn: 0, wish: 'follow', chain: true, says: 'Follows. Fires when its ports are open.', guns: [{ side: 'port', reach: 2.6, hit: 5 }, { side: 'starboard', reach: 2.6, hit: 5 }] },
+  ram: { name: 'Ram', hp: 26, r: 0.75, run: [4, 9], turn: 30, wish: 'hit', says: 'Runs you down.', guns: [{ side: 'touch', hit: 15 }] },
+  head: { name: 'Head', hp: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: 'curl', chain: true, says: 'Curls round you. Too heavy to push.', guns: [{ side: 'bow', reach: 4.5, hit: 8 }] },
+  link: { name: 'Hull', hp: 26, r: 0.8, run: [0, 0], turn: 0, wish: 'follow', chain: true, says: 'Follows the head. Too heavy to push.', guns: [{ side: 'port', reach: 2.6, hit: 5 }, { side: 'starboard', reach: 2.6, hit: 5 }] },
 }
 const LINK = 2.15 // from one hull of the Chain to the next
 
 // kind, place, heading, and for a late one the turn she comes in
 const LINEUP = {
-  first: (r) => { const s = r() < 0.5 ? -1 : 1; return [['skiff', -1 + r(), s * (2 + r()), 180 + s * 15], ['brig', 0.6 + r(), -s * (2.4 + r() * 0.8), 180 - s * 10], ['skiff', 6.5, r() * 3 - 1.5, 180]] },
-  hard: (r) => { const s = r() < 0.5 ? -1 : 1; return [['brig', 0.2 + r(), s * (2.4 + r()), 180 + s * 10], ['skiff', 0.6 + r(), -s * (1.8 + r()), 180 - s * 10], ['sower', 3 + r() * 2, -s * (4 - r()), 200], ['lance', 8.5, s * (1 + r() * 2), 180], ['ram', 0, -s * 6.4, s * 90, 2], ['brig', 11.4, r() * 3 - 1.5, 180, 3]] },
+  first: (r) => { const s = r() < 0.5 ? -1 : 1; return [['skiff', -1 + r(), s * (2 + r()), 180 + s * 15], ['brig', 0.6 + r(), -s * (2.4 + r() * 0.8), 180 - s * 10], ['skiff', 6.5, r() * 3 - 1.5, 180], ['brig', 11.4, r() * 3 - 1.5, 180, 3]] },
+  hard: (r) => { const s = r() < 0.5 ? -1 : 1; return [['brig', 0.2 + r(), s * (2.4 + r()), 180 + s * 10], ['skiff', 0.6 + r(), -s * (1.8 + r()), 180 - s * 10], ['sower', 3 + r() * 2, -s * (4 - r()), 200], ['needle', 8.5, s * (1 + r() * 2), 180], ['ram', 0, -s * 6.4, s * 90, 2], ['brig', 11.4, r() * 3 - 1.5, 180, 3]] },
   boss: (r) => { const s = r() < 0.5 ? -1 : 1; return [['head', 0, s * 3.6, 180], ...[1, 2, 3, 4, 5].map((i) => ['link', i * LINK, s * (3.6 - i * 0.6), 180])] },
 }
 
@@ -519,9 +519,12 @@ function runFoe(s, f, b, ev, act) {
   if (k.mines && last > 3) for (const q of [0.35, 0.8]) { const i = Math.round(q * last), x = r3(b.x[i]), y = r3(b.y[i]); if (Math.hypot(x - s.me.x, y - s.me.y) > 1.3) { s.mines.push({ x, y, hit: k.mines, by: f.id }); ev.push({ t: 'mine', x, y, by: f.id, at: q, act }) } }
 }
 
+// The last ship left gives up when two thirds of her are gone: the end of a fight is a pass, not a chase.
+function yields(s, ev) { const f = s.foes[0]; if (s.hp > 0 && s.foes.length === 1 && !s.due.length && f.hp * 3 <= f.max) { ev.push({ t: 'yields', to: f.id, at: 1, by: 'me', act: ev.length ? ev[ev.length - 1].act : undefined }); s.foes = []; return true } return false }
 function endTurn(s, ev) {
   sailMe(s, ev)
   s.foes = s.foes.filter((f) => f.hp > 0); s.mines = s.mines.filter((m) => !m.dead)
+  if (yields(s, ev)) return
   if (over(s)) return
   let act = 0
   const chain = s.foes.filter((f) => KINDS[f.kind].chain)
@@ -536,6 +539,7 @@ function endTurn(s, ev) {
     runFoe(s, f, isChain ? LINKS[chain.indexOf(f)] : sail(HERS, f.x, f.y, f.h, f.plan.len, f.plan.turn), ev, act)
   }
   s.foes = s.foes.filter((f) => f.hp > 0); s.mines = s.mines.filter((m) => !m.dead)
+  if (yields(s, ev)) return
   if (over(s)) return
   // the next turn
   if (!SIDES.some((d) => s.ports[d].some((l) => CARDS[l.c].keep))) s.wakes = []
@@ -595,7 +599,7 @@ export function over(s) { return s.hp <= 0 ? 'lost' : !s.foes.length && !s.due.l
 export function health(s) { let f = 0; for (const o of s.foes) f += o.hp; for (const o of s.due) f += o.hp; return { you: s.hp, youMax: s.max, foes: f, foesMax: s.foesMax } }
 export function forecast(s) {
   const { state: e, events } = step(s, { kind: 'end' })
-  return { health: e.hp, over: over(e), foes: s.foes.map((f) => { const g = e.foes.find((o) => o.id === f.id); return g ? { id: f.id, health: g.hp, x: g.x, y: g.y, heading: g.h } : { id: f.id, health: 0, x: f.x, y: f.y, heading: f.h } }), me: { ...e.me }, events, next: e }
+  return { health: e.hp, over: over(e), foes: s.foes.map((f) => { const g = e.foes.find((o) => o.id === f.id); return g ? { id: f.id, health: g.hp, x: g.x, y: g.y, heading: g.h } : { id: f.id, health: 0, ...(events.some((v) => v.t === 'yields' && v.to === f.id) ? { yields: true } : {}), x: f.x, y: f.y, heading: f.h } }), me: { ...e.me }, events, next: e }
 }
 export function guess(s, seed) { const q = copy(s); q.rng = (Math.imul(seed + 1, 2654435761) ^ 0x1234567) | 0; q.draw = shuffle(q, q.draw.slice().sort()); return q }
 

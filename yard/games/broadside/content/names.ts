@@ -10,19 +10,21 @@ import type { StopKind } from "../rules/types.ts";
 export const TITLE = "Broadside";
 
 export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
-  gun: "Gun", plate: "Plate", steer: "Steer", heavy: "Heavy Gun",
-  pair: "Twin Guns", sweep: "Sweep", passing: "Passing Shot", bulkhead: "Bulkhead", watch: "Lookout", charge: "Charge", screen: "Mine Screen", slip: "Slip Away", salvage: "Salvage",
-  ranging: "Ranging Shot", sight: "Gunsight", volley: "Volley", wake: "Ride the Wake", hardover: "Hard Over", burst: "Burst", nets: "Mine Nets", bulwark: "Bulwark",
-  salvo: "Full Salvo", deadeye: "Dead Eye", field: "Minefield", flank: "Flank Speed", allhands: "All Hands", patch: "Patch the Hull",
-  leak: "Leak", ballast: "Ballast",
+  gun: "Honk", blast: "Merge", plate: "Bumper",
+  twin: "Beep Beep", tally: "Rush Hour", wait: "Are We There Yet", drill: "Road Rage", cross: "Honk in the Tunnel", long: "Foghorn", loader: "Stuck Horn",
+  pot: "Road Flare", kindle: "Hot Engines", cones: "Road Work", tar: "Fresh Tar", bellows: "Can of Gas", flash: "Backfire", smoke: "Bad Exhaust", slow: "Skid Marks",
+  wheel: "Running Start", spill: "White Knuckles", prow: "Bull Bar", sail: "Overdrive", skid: "Parking Brake", back: "Back It Up",
+  hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
+  leak: "Unpaid Ticket", ballast: "Parking Ticket",
 };
 
 export const ARTIFACT_NAMES: Record<keyof typeof ARTIFACTS, string> = {
   strongbox: "Strongbox", shipwright: "Shipwright's Tools", clearout: "Empty Hold", sealed: "Sealed Crate",
   surgeon: "Ship's Surgeon", purse: "Fat Purse", ledger: "Merchant's Ledger", spyglass: "Spyglass", crane: "Dock Crane", keel: "Iron Keel", logbook: "Logbook", hammock: "Good Timber",
-  whetstone: "Whetstone", hermit: "Old Habits", gunner: "Master Gunner", awning: "Storm Shutters", rack: "Mine Rack", rudder: "Balanced Rudder",
+  whetstone: "Whetstone", hermit: "Old Habits", gunner: "Old Horn", awning: "Bumper Sticker", rack: "Toaster", rudder: "Little Tug",
+  roofrack: "Roof Rack", power: "Power Steering", decals: "Flame Decals", jerry: "Jerry Can", finger: "Foam Finger", dice: "Fuzzy Dice",
   smith: "The Smith",
-  furnace: "Second Furnace", press: "Press Gang", overload: "Cracked Boiler", mint: "Stolen Mint",
+  furnace: "Marching Band", press: "Carpool", overload: "Racing Stripe", mint: "Stolen Mint",
 };
 
 export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
@@ -30,14 +32,13 @@ export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
 };
 
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  skiff: "Skiff", cutter: "Cutter", barge: "Barge", lancer: "Lancer", hunter: "Hunter", gunboat: "Gunboat", warden: "Warden", raptor: "Raptor", galleon: "Galleon",
-  first: "The Gatekeeper", second: "The Admiral", third: "The Leviathan",
+  courier: "Courier", wagon: "Station Wagon", camper: "Camper", milk: "Milk Truck", tailgater: "Tailgater", bus: "School Bus", trailer: "Back Seats",
 };
 
 export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
-  pickets: "Two Skiffs", patrol: "Patrol", barges: "Armed Barge", lancers: "Lancer and Escort", wolves: "Wolf Pack", bossOne: "The Gatekeeper",
-  scouts: "Scouts", blockade: "Blockade", gunline: "Gun Line", wardens: "Warden's Guard", pack: "Hunting Party", bossTwo: "The Admiral",
-  outriders: "Outriders", wall: "The Wall", treasure: "Treasure Ship", raptors: "Raptors", flagship: "Flagship", bossThree: "The Leviathan",
+  gate: "Two Couriers", round: "The Milk Round", pair: "Family Outing", picket: "The Morning Rush", tail: "Tailgaters", bossOne: "The School Bus",
+  gateTwo: "Express Lane", roundTwo: "Spilt Milk", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
+  gateThree: "The Chauffeurs", roundThree: "Cream Delivery", pairThree: "Private Party", picketThree: "The Motorcade", tailThree: "The Escort", bossThree: "Gloria",
 };
 
 export const ODD_NAMES: Record<keyof typeof ODD, string> = { toolkit: "Toolkit", plating: "Spare Plating", crate: "Unmarked Crate", mould: "Casting Mould", patching: "Tar and Planks" };
