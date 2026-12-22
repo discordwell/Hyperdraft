@@ -107,11 +107,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 29 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 31 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(29); // 2026-12-22: the better faces of the two prizes, Put Up Bars and Duck; Bump in the Night no more
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(31); // 2026-12-22: the better faces of the two prizes, Put Up Bars, Duck, Hello, Everybody! and Slam the Door; Bump in the Night no more
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {

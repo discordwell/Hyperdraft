@@ -308,13 +308,24 @@ describe("There, There holds one big clean break", () => {
     expect(cageEvents(r.events).map((e) => e.split(":").slice(0, 2).join(":"))).toContain("clean:already");
   });
 
-  it("the half is what the door meets: 5 bars shut the Eyes in, and the panic that lands after is pushed whole", () => {
+  it("the half is what the door meets: 5 bars shut the Eyes in, and panic that lands after is halved with the rest", () => {
     const s = stand("eyes", [["there_there", 1], "lights_out"], { caged: { 0: 0 }, change: (_es, c) => void (c.bars = 5) });
     const soothed = put(s, "there_there").state;
     expect(viewIn(soothed).door.press).toBe("shut");
     expect(cageIn(endTurn(soothed, "press").state).cells.length).toBe(1);
     const loud = put(soothed, "lights_out").state;
     expect(pushIn(loud)).toBe(Math.floor((EYES.push + 5) / 2));
+  });
+
+  it("with Cage Match, in either order, the half is taken first and the fight's push off that", () => {
+    const hand: readonly Entry[] = ["there_there", "cage_match"];
+    // The Eyes push 11, the guard 5 and the moth 4: halved, the Eyes' 5 and the guard's 5 go off both and the moth's 4 stay.
+    const s = stand("mixed", hand, { caged: { 0: 0, 1: 0, 2: 0 } });
+    const calmed = put(s, "there_there").state;
+    expect([pushIn(calmed), pushIn(put(calmed, "cage_match").state)]).toEqual([5 + 5 + 4, 4]);
+    // The fight first leaves the Eyes 6 of their 11: half of the 11, less the 5 it took, is none.
+    const fought = put(s, "cage_match").state;
+    expect([pushIn(fought), pushIn(put(fought, "there_there").state)]).toEqual([6 + 4, 4]);
   });
 
   it("it is for the turn: a thing let out and caught again pushes its whole push", () => {
