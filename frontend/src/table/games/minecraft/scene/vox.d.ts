@@ -6,6 +6,7 @@ export class Vox {
   w: number; h: number; d: number; c: Uint32Array;
   at(x: number, y: number, z: number): number;
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: Colour, mat?: number, j?: number): this;
+  ball(cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, col: number | ((x: number, y: number, z: number) => number | null), mat?: number, j?: number, rough?: number): this;
   cut(x: number, y: number, z: number, w: number, h: number, d: number): this;
 }
 export function hash(x: number, y?: number, z?: number, s?: number): number;

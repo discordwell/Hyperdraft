@@ -1,0 +1,96 @@
+/** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
+import { Painting, Stat, usePlay } from '../../kit';
+import { courtOf, solid, type Block, type Court, type Solid } from './layout';
+import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
+import type { Card, DuelBoard } from './types';
+
+export const Place3 = createContext<Court>(courtOf(1728, 894));
+export const useCourt = () => useContext(Place3);
+
+/** Its owner's stone, or what a spell and a trap are made of. */
+export type Tone = 'you' | 'foe' | 'spell' | 'trap';
+export const toneOf = (card: Card | undefined, side: 'you' | 'foe'): Tone => (card?.kind === 'spell' || card?.kind === 'trap' ? card.kind : side);
+
+export const boxStyle = (s: Solid): CSSProperties => ({ ...s.box });
+
+/** The body of a block, drawn from the corner of its `box`. */
+export function Stone({ of, children, className = '', still = false }: { of: Solid; children?: ReactNode; className?: string; still?: boolean }) {
+  return (
+    <>
+      <svg className="yg-shade" aria-hidden><path data-sun="noon" d={of.shade.noon} />{!still && <path data-sun="dusk" d={of.shade.dusk} />}</svg>
+      <svg className="yg-sides" aria-hidden>
+        {of.side && <><path className="yg-side-face" d={of.side} /><path className="yg-grain" d={of.side} /></>}
+        <path className="yg-front" d={of.front} /><path className="yg-grain" d={of.front} />
+      </svg>
+      <div className={`yg-top ${className}`} style={{ width: of.size[0], height: of.size[1], transform: of.lay }}>{children}</div>
+    </>
+  );
+}
+
+export const useSolid = (block: Block): Solid => solid(useCourt(), block);
+
+/** A small slab with a number or signs on it. */
+export function Chip({ children, tone, className = '', style }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; className?: string; style?: CSSProperties }) {
+  return <span className={`yg-chip ${className}`} data-tone={tone} style={style}>{children}</span>;
+}
+
+/** The number a monster stands by: red with a blade while it can strike, blue with a shield while it guards. */
+export function Strength({ id, card }: { id: string; card: Card }) {
+  const atk = card.stands === 'atk';
+  const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
+  const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
+  return (
+    <Chip tone={atk ? 'attack' : 'guard'} className="yg-strength">
+      <Sign name={atk ? 'blade' : 'shield'} />
+      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
+      {way && <Sign name={way} className="yg-way" data-way={way} />}
+    </Chip>
+  );
+}
+
+/** What a card waits for, as signs. */
+export function Waits({ answers, most = 4 }: { answers: readonly string[]; most?: number }) {
+  const own = inOrder(answers).slice(0, most);
+  return <>{own.map((m) => <Sign key={m} name={MOMENTS[m].sign} data-moment={m} />)}</>;
+}
+
+/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read. */
+export function Passed({ card }: { card: Card }) {
+  const seen = (card.let_pass ?? []).filter((p): p is [string, number] => Array.isArray(p));
+  const most = (kind: string) => seen.filter((p) => p[0] === kind).reduce((n, p) => Math.max(n, typeof p[1] === 'number' ? p[1] : 0), 0);
+  const kinds = (['attack', 'summon'] as const).filter((k) => seen.some((p) => p[0] === k));
+  const out = (card.ruled_out ?? []).filter((k) => typeof k === 'string');
+  if (!kinds.length && !out.length) return null;
+  return (
+    <span className="yg-passed">
+      {kinds.filter((k) => !out.includes(k)).map((k) => <span key={k} className="yg-let" title="It let this pass"><Sign name={MOMENTS[k].sign as SignName} />{most(k) > 0 && <b>{most(k)}</b>}</span>)}
+      {out.map((k) => <span key={k} className="yg-out" title="It does not answer this">{k === 'neither' ? <Sign name="asks" /> : <Sign name={(MOMENTS[k]?.sign ?? 'asks') as SignName} />}</span>)}
+    </span>
+  );
+}
+
+/** What is on the top of a card's block. */
+export function Top({ card, width, faded }: { card: Card | undefined; width: number; faded?: boolean }) {
+  if (!card || card.hidden) return <Spiral />;
+  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Painting art={card.art} width={width}><Spiral /></Painting></span>;
+}
+
+/** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
+export function useBreaks(id: string): 'sure' | 'open' | null {
+  const { preview, aimed, sent, board } = usePlay<DuelBoard>();
+  const moment = board.moment;
+  if (preview) {
+    const kind = preview.fate(id)?.kind;
+    return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
+  }
+  const clash = aimed?.kind === 'attack' ? board.clashes[aimed.source!]?.[aimed.targets[0] ?? 'face'] : aimed && !sent ? null : moment?.clash;
+  const [a, t] = aimed?.kind === 'attack' ? [aimed.source, aimed.targets[0]] : [moment?.cards?.[0], moment?.target];
+  if (!clash) return null;
+  return (clash.attacker_falls && id === a) || (clash.target_falls && id === t) ? 'open' : null;
+}
+
+export function Breaks({ id }: { id: string }) {
+  const how = useBreaks(id);
+  return how && <Crack id={id} open={how === 'open'} />;
+}

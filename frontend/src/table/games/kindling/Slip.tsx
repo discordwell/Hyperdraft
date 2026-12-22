@@ -1,0 +1,29 @@
+/** A card: a small photograph on paper, with the light it gives when it is fed, and for a creature its paw and its heart. */
+import type { CSSProperties } from 'react';
+import { Painting } from '../../kit';
+import type { FaceProps } from '../../module';
+import { Bead, HauntSign, Heart, Paw } from './signs';
+import type { Card } from './types';
+
+export function Back() {
+  return <span className="kin-slip" data-back=""><i /></span>;
+}
+
+export function Slip({ card, size }: FaceProps<Card>) {
+  if (!card?.name) return <Back />;
+  const paws = card.attacks ?? [];
+  const hit = paws[paws.length - 1];
+  const creature = card.kind === 'creature';
+  const beads = card.lights ?? card.gives ?? [];
+  return (
+    <span className="kin-slip" data-size={size} data-kind={card.kind} style={{ '--n': beads.length } as CSSProperties}>
+      <span className="kin-photo"><Painting art={card.art} width={size === 'large' ? 480 : size === 'tiny' ? 120 : 280} /></span>
+      {size === 'large' && <span className="kin-slip-name">{card.name}</span>}
+      {size === 'large' && <span className="kin-slip-text">{card.text}</span>}
+      <span className="kin-beads">{beads.slice(0, 6).map((l, i) => <Bead key={i} of={l} />)}</span>
+      {creature && hit && <span className="kin-slip-paw"><Paw cost={hit.cost} has={card.lights?.length ?? 0}>{hit.damage ?? '★'}</Paw></span>}
+      {creature && <span className="kin-slip-heart"><Heart share={(card.health ?? 1) / (card.full_health ?? card.health ?? 1)}>{card.health}</Heart></span>}
+      {card.kind === 'ghost' && card.haunt && <span className="kin-slip-heart"><HauntSign name={card.haunt.name} words={card.haunt.text} /></span>}
+    </span>
+  );
+}

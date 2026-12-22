@@ -6,8 +6,11 @@ The real card game with real, printed cards: what the picture prints is what the
 |---|---|
 | Rules | `src/engine/pokemon_core.py`: plain data, `moves(g)`, `make(g, move)`, `copied()` |
 | Cards | `src/cards/pokemon/printed/`: `cards.json` is what they print (made by `scripts/fetch_pokemon_cards.py`), `effects.py` what they do, `decks.py` the six lists and which printing each card is |
-| Port and bots | `src/ai/pokemon/{port,value,search,bot,registry}.py`, `weights.json` (made by `scripts/pokemon_fit.py`) |
+| Port and bots | `src/ai/pokemon/{port,policy,value,think,bot,registry}.py`. What the bot has learnt from its own matches: `policy.bin` (what a move is worth at a glance) and `weights.json` (what a position is worth), made by `scripts/pokemon_teach.py` |
+| Measuring | `scripts/pokemon_lab.py`: deck against deck, bot against bot, one match move by move |
 | Seat at the table | `src/table/games/pokemon.py` |
+| Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `Fx.tsx` blows, `beat.ts` how each beat is shown, `scenes.tsx` the place each Stadium makes |
+| Wiki | `src/wiki/pokemon.py`: rules, words, cards, decks. Its words are the board's (`terms.ts`); a test holds the two together |
 | What an AI at the table reads | `src/table/guides/pokemon/`: `game.md` and one page a deck |
 | Pictures | `/api/pic/pokemon/<card>?w=640`: the scan, fetched the first time it is asked for and kept on the server. None is in the repository |
 
@@ -44,17 +47,17 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 - **When to use the one Supporter.** Draw, search, or pull somebody forward: only one of them this turn.
 - **What stands in front when you are done.** The other side attacks next.
 
-## What the board must show
+## How the board shows it
 
-`board(game, seat)` in `src/table/games/pokemon.py` gives all of it.
+`board(game, seat)` in `src/table/games/pokemon.py` holds every fact; the board draws from nothing else.
 
-- Both Active Pokémon large, facing each other; the Benches behind them, five places each.
-- On every Pokémon: Hit Points left of how many, its Energy as coloured beads, its Tool, its conditions, whether its Ability is used, what it evolved from (`under`).
-- Prize cards left on both sides, cards in hand and deck, both discard piles to open, the Stadium and whose it is.
-- What this turn has used: Energy, Supporter, Stadium, retreat.
-- For each attack: the damage it does **now** to the Pokémon in front (`now`), what that leaves of it (`leaves`), whether it Knocks Out, and why it can't be used if it can't.
-- A question (`ask`): its words, its options with pictures, where they lie (`where`), how to stop.
-- What a move did, in order (`beats`): flips, cards looked at and taken, damage, Knock Outs, Prize cards.
+- **An attack is a plate on the card.** Rest on it to see what it leaves; a click aims it, a second click (on it or on the other Active) strikes; or pull it across. Pulled to the own Bench, the Pokémon retreats. A bead with a dashed edge is the Energy that is missing.
+- **What an attack leaves** stands beside the old number, struck out. What a coin or a choice still decides stands after it with a question mark (`now` and `now_most` in the board, `useLeft` in `Mon.tsx`).
+- **Energy** lies on the card as beads. A dashed ring is the place for the one you may still attach.
+- **Four signs by the hand** are what a turn allows once: Energy, Supporter, Stadium, retreat. A used one goes grey.
+- **A search** spreads the deck in groups, with what fits lit. A deck of five cards or fewer turns its number red.
+- **The place** changes with the Stadium in play.
+- **A move's steps** come as `beats`: flips, cards taken, damage, Knock Outs, Prize cards. `beat.ts` gives each its picture and time.
 
 ## The decks
 
