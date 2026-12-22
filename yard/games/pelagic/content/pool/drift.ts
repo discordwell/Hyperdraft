@@ -108,12 +108,12 @@ export const DRIFT: Cards = {
     name: "Stir the Silt", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
     cost: cost(0, "drift"),
     plain: {
-      text: "Drop 1 food for each card you have played this turn, this one too.",
-      rule: ["cast: drop(cards)"],
+      text: "Drop 1 food for each card you have played this turn, this one too. Your biggest follower gulps 2.",
+      rule: ["cast: drop(cards); gulp(big,2)"],
     },
     practised: {
-      text: "Drop 1 food for each card you have played or drawn this turn, this one too.",
-      rule: ["cast: drop(cards+drawn)"],
+      text: "Drop 1 food for each card you have played or drawn this turn, this one too. Your biggest follower gulps 2.",
+      rule: ["cast: drop(cards+drawn); gulp(big,2)"],
     },
   }),
 
