@@ -168,6 +168,11 @@ def drawn(line, H, W):
     return q > 0
 
 
+def folded(side, j):
+    """Whether his forearm is a piece of its own (cast/README.md): the arm is then only what is above the elbow."""
+    return j.get("hand" + side) == "lo" + side
+
+
 def chain_of(part, j):
     """The line of joints a part lies along: an arm's or a hand's own, the neck and up through the head."""
     if part == "head":
@@ -175,6 +180,8 @@ def chain_of(part, j):
     if part[:3] == "leg":
         return j[part]
     side = part[-1]
+    if part[:3] == "arm" and folded(side, j):
+        return j[side][:2]
     return j[side][:2] + j[side][1:] if part[:3] == "arm" else j[side][2:]
 
 
@@ -478,6 +485,9 @@ def weigh(part, P, j, tall, foot, skirt=False, nods=False):
             w[idx, b[i - 1]] += 1 - a
         if i < 2:
             w[idx, b[i + 1]] += e * a
+    if part[:3] == "arm" and folded(side, j):
+        w[:] = 0
+        w[:, b[0]] = 1
     if part[:3] == "arm":
         # A sleeve's root stays with the shoulder it comes out of.
         k = ramp(0.05 * tall, 0, np.hypot(*(P - np.array(j[side][0], float)).T)) * 0.7
