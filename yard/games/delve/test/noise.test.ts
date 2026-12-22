@@ -806,11 +806,11 @@ describe("the noise's words", () => {
   const tell = (ev: string, n: number, by = "noise") => noise.tell!({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
 
   // Regression (T4 round 3): the rule quoted a tell the noise no longer says ("Something stirs past the light."), and
-  // named the meadow by the last story's word.
-  it("its rule quotes the tell the screen shows, and names the meadow by this world's word", () => {
+  // named the meadow by the last story's word. (2026-12-22: the rule was made shorter, and names no place now.)
+  it("its rule quotes the tell the screen shows, and no rule names a place by the last story's word", () => {
     const bill = noise.rules.find((r) => r.id === "noise.bill")!.text;
     expect(bill).toContain(`"${tell("told", 1)}"`);
-    expect(bill).toContain("on the meadow it comes in behind the front");
+    for (const r of noise.rules) expect(r.text, r.id).not.toMatch(/\bthe (?:fell|salt|hall)\b/i);
   });
 
   it("tells its events in the story's words, and leaves the course's to the course", () => {
