@@ -45,3 +45,26 @@ export function grains(): { pores: THREE.Data3DTexture; cords: THREE.Data3DTextu
     cloud: volume(gen(cloud)),
   };
 }
+
+const T = 512, LAYERS = 5;
+export function noTiles(): THREE.DataArrayTexture { const t = new THREE.DataArrayTexture(new Uint8Array(4 * LAYERS).map((_, i) => (i % 4 === 3 ? 255 : 128)), 1, 1, LAYERS); t.needsUpdate = true; return t; }
+/** Five painted surfaces, seen square on: skin, membrane, bone, tendon, metal. The file holds how light each is, one under another (tiles.mjs); here
+ *  each is given its slope beside it, and all are made equally strong. */
+export async function tiles(): Promise<THREE.DataArrayTexture> {
+  const im = await createImageBitmap(await (await fetch(new URL('./tiles.webp', import.meta.url))).blob()), c = new OffscreenCanvas(T, T * LAYERS).getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(im, 0, 0); im.close();
+  const px = c.getImageData(0, 0, T, T * LAYERS).data, out = new Uint8Array(T * T * LAYERS * 4), v = new Float32Array(T * T), M = T - 1;
+  for (let l = 0; l < LAYERS; l++) {
+    const from = l * T * T * 4; let sum = 0, sq = 0;
+    for (let i = 0; i < T * T; i++) { const a = px[from + i * 4]! / 255; v[i] = a; sum += a; sq += a * a; }
+    const mid = sum / T / T, k = 0.15 / Math.sqrt(sq / T / T - mid * mid);
+    for (let i = 0; i < T * T; i++) v[i] = 0.5 + (v[i]! - mid) * k;
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const i = y * T + x, o = from + i * 4, b = (d: number) => Math.max(0, Math.min(255, 127.5 + 255 * d));
+      out[o] = b(v[y * T + ((x + 1) & M)]! - v[y * T + ((x - 1) & M)]!); out[o + 1] = b(v[((y + 1) & M) * T + x]! - v[((y - 1) & M) * T + x]!); out[o + 2] = Math.max(0, Math.min(255, v[i]! * 255)); out[o + 3] = 255;
+    }
+  }
+  const t = new THREE.DataArrayTexture(out, T, T, LAYERS);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}

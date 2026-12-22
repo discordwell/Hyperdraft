@@ -1,6 +1,6 @@
 // Turns the painted cut-outs into what her arms and the Orders' ships are drawn from: for each picture a colour (WebP with alpha, the colour carried out past the edge so that no
 // dark halo shows) and a relief (four grey tiles: normal x, normal y, height, thinness). Needs ImageMagick with WebP.
-//   node prep.mjs <folder with webp/hand webp/foe (and concept/ for the stand-ins)> [name ...]
+//   node prep.mjs <folder with webp/hand and webp/foe> [name ...]
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -12,8 +12,8 @@ if (from === undefined) throw new Error('say where the pictures are');
 const im = (args, input) => execFileSync('convert', ['-limit', 'thread', '2', ...args], { input, maxBuffer: 1 << 29 });
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-export function load(file, w, h, crop, turn = 0) {
-  const args = [file, ...(crop ? ['-crop', crop, '+repage'] : []), ...(turn ? ['-background', '#04080c', '-rotate', String(turn), '-gravity', 'center', '-crop', '70%x70%+0+0', '+repage'] : []), '-resize', `${w}x${h}!`, '-depth', '8', 'rgba:-'];
+function load(file, w, h, crop) {
+  const args = [file, ...(crop ? ['-crop', crop, '+repage'] : []), '-resize', `${w}x${h}!`, '-depth', '8', 'rgba:-'];
   return { w, h, d: new Uint8ClampedArray(im(args)) };
 }
 const save = (file, { w, h, d }, q) => im(['-size', `${w}x${h}`, '-depth', '8', 'rgba:-', '-define', 'webp:exact=true', '-define', 'webp:method=5', '-define', 'webp:alpha-quality=90', '-quality', String(q), file], Buffer.from(d.buffer, d.byteOffset, d.byteLength));
@@ -56,15 +56,6 @@ function filled(mask, w, h) {
   while (q.length) { const i = q.pop(), x = i % w; if (x > 0) go(i - 1); if (x < w - 1) go(i + 1); if (i >= w) go(i - w); if (i < (h - 1) * w) go(i + w); }
   return out;
 }
-/** Cuts a picture out of its near-black ground: what is dark and reached from the border goes. */
-function cutOut(p, dark = 13) {
-  const { w, h, d } = p, l = new Float32Array(w * h); for (let i = 0; i < l.length; i++) l[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2] * 0.92);
-  // The ground is a soft light from the corner: known along the top and the left, and falling off between.
-  const near = blur(l, w, h, 1.5), far = blur(l, w, h, 12), ground = (i) => Math.max(7, far[Math.min(w - 1, Math.round(Math.hypot(i % w, ((i / w) | 0) * 1.25)))]);
-  const body = filled(near.map((x, i) => (x > ground(i) + dark ? 1 : 0)), w, h), soft = blur(body, w, h, 2);
-  for (let i = 0; i < l.length; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], 255 * smooth(0.7, 1, soft[i]));
-  return p;
-}
 /** The colour of the edge carried outwards, and the edge itself cleared of the ground it was painted on. */
 function bleed(p, rounds = 5) {
   const { w, h, d } = p; let W = new Float32Array(w * h); const c = [0, 1, 2].map((k) => { const f = new Float32Array(w * h); for (let i = 0; i < f.length; i++) { const a = d[i * 4 + 3] > 235 ? 1 : 0; f[i] = d[i * 4 + k] * a; W[i] = a; } return f; });
@@ -104,6 +95,7 @@ function wristOf({ w, h, d }, [, palmY, palmR]) {
   const row = (y) => { let a = -1, b = -1, best = [0, 0]; for (let x = 0; x <= w; x++) { const on = x < w && d[(y * w + x) * 4 + 3] > 128; if (on && a < 0) a = x; if (!on && a >= 0) { b = x; if (b - a > best[1] - best[0]) best = [a, b]; a = -1; } } return best; };
   let y = h - 1; while (y > h / 2 && row(y)[1] - row(y)[0] < w * 0.05) y--; y = Math.min(Math.max(0, y - Math.round(h * 0.05)), Math.round((palmY + Math.min(0.17, palmR) * 1.9) * h)); const [a, b] = row(y); return [(a + b) / 2 / w, y / h, (b - a) / 2 / w];
 }
+/** What is known of each picture; what is gone from the folder is forgotten. */
 const index = existsSync(join(art, 'index.json')) ? JSON.parse(readFileSync(join(art, 'index.json'), 'utf8')) : {};
 /** A picture that runs off both ends, seen as if it went on mirrored: so its shape does not close there. */
 function reliefOn(p, opts) {
@@ -124,7 +116,7 @@ const has = (f) => existsSync(join(from, f));
 const found = (kind, name) => [`webp/${kind}/${name}.webp`, `${kind}/${name}.png`].map((f) => join(from, f)).find((f) => existsSync(f)) ?? null;
 
 /** A picture's light put into other colours: her flesh, bone, or black steel. */
-const RAMP = { flesh: [[20, 12, 16], [80, 58, 65], [152, 125, 129], [208, 187, 184], [250, 242, 236]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
+const RAMP = { flesh: [[20, 12, 16], [80, 58, 65], [152, 125, 129], [208, 187, 184], [250, 242, 236]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], white: [[22, 27, 30], [86, 95, 100], [158, 168, 171], [216, 223, 224], [251, 253, 253]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
 function grade(p, name, much = 0.85, gamma = 1, lift = 1) {
   const R = RAMP[name]; for (let i = 0; i < p.d.length; i += 4) { const l = clamp(Math.pow((0.3 * p.d[i] + 0.55 * p.d[i + 1] + 0.15 * p.d[i + 2]) / 255, gamma) * lift) * 3.999, j = Math.floor(l), f = l - j; for (let k = 0; k < 3; k++) p.d[i + k] = p.d[i + k] * (1 - much) + (R[j][k] * (1 - f) + R[j + 1][k] * f) * much; }
   return p;
@@ -160,9 +152,6 @@ function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under
     const t = under ? (a * (1 - b)) / Math.max(1e-3, a * (1 - b) + b) : a; for (let k = 0; k < 3; k++) d[i + k] = b <= 0 ? piece.d[j + k] : d[i + k] * (1 - t) + piece.d[j + k] * t; d[i + 3] = 255 * (a + b - a * b);
   }
 }
-const cut = (file, crop, dark, ring) => { const [w, h] = crop.split(/[x+]/).map(Number), S = Math.max(w, h), p = cutOut({ ...load(join(from, file), 512, 512, undefined) , ...(() => { const d = new Uint8ClampedArray(im([join(from, file), '-crop', crop, '+repage', '-background', '#04080c', '-gravity', 'center', '-extent', `${S}x${S}`, '-resize', '512x512!', '-depth', '8', 'rgba:-'])); return { d }; })() }, dark);
-  if (ring) for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / 512, Y = y / 512; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * 512 + x) * 4 + 3] = 0; }
-  return p; };
 const copy = (p) => ({ ...p, d: p.d.slice() });
 // ---- hands: as painted; closed from the open painting where there is no closed one; and the few looks nobody has painted, on the plain hand's palm.
 const S = 768, P = painter({ smooth, clamp, S }), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return copy(kept.get(k)); };
@@ -197,9 +186,10 @@ const pieceOf = (name) => { const [ship, ...ring] = PIECES[name], p = whole(ship
 if (Object.values(PIECES).every(([ship]) => found('foe', ship) !== null)) for (const [name, { parts, gun, pale = 0 }] of Object.entries(KITS)) {
   if (!wanted(name) || foes.includes(name)) continue;
   const p = { w: Q, h: Q, d: new Uint8ClampedArray(Q * Q * 4) }; for (const part of parts) if (Array.isArray(part)) { const [piece, x, y, wide, turn = 0, flip = 1] = part, c = pieceOf(piece); lay(p, c.p, x, y, wide / c.wide, turn, { rx: c.mx, ry: c.my, flip }); } else lit(p, [part]);
-  for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; if (pale) grade(p, 'bone', pale, 0.62, 1.25);
+  for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; if (pale) grade(p, 'white', pale, 0.62, 1.25);
   let x0 = Q, y0 = Q, x1 = 0, y1 = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) if (p.d[(y * Q + x) * 4 + 3] > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
   const w = (x1 - x0) & ~1, h = (y1 - y0) & ~1, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) d.set(p.d.subarray(((y + y0) * Q + x0) * 4, ((y + y0) * Q + x0 + w) * 4), y * w * 4);
   const out = bordered({ w, h, d }), m = (out.w - w) / 2; finish('foe', name, out, { slab: 0.05, fine: 1.2, say: { stand: true, gun: (gun ? [(gun[0] * Q - x0 + m) / out.w, (gun[1] * Q - y0 + m) / out.h] : bow(out)).map((v) => +v.toFixed(4)) } });
 }
+for (const k of Object.keys(index)) if (!existsSync(join(art, `${k}.webp`))) delete index[k];
 writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);

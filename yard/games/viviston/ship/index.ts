@@ -10,7 +10,7 @@ import type { Answer, Ask } from './worker.ts';
 import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
-import { grains } from './grain.ts';
+import { grains, noTiles, tiles } from './grain.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
@@ -163,9 +163,9 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const shadow = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const table = () => { const t = new THREE.DataTexture(new Float32Array(MOST * 6 * 4), MOST, 6, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
   const states = table(), G = grains();
-  const blank = new THREE.DataArrayTexture(new Uint8Array(4 * 5).fill(128), 1, 1, 5); blank.needsUpdate = true;
+  const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, slot: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 10 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -177,6 +177,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   common['wounds'] = { value: wounds };
   const outs = WOUNDS.map(() => new THREE.Vector3(0, 0, 1)), skinHigh = new THREE.DataTexture(new Float32Array(17 * 170 * 4), 17, 170, THREE.RGBAFormat, THREE.FloatType);
   common['woundOut'] = { value: outs }; common['sites'] = { value: skinHigh };
+  // she is not held up for the painted surfaces, but a still is
+  const painted = tiles().then((t) => { if (gone) t.dispose(); else { common['painted']!.value = t; dirty = true; } }, (e: unknown) => console.warn('her painted surfaces did not come', e));
   const look: Looks = looks(common);
   const dishShape = dishes(), dropShape = drops(rng('drops')), sore = new THREE.Group();
   for (const [g, m] of [[dishShape, look.hole], [dropShape, look.drop]] as const) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; sore.add(o); }
@@ -415,6 +417,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
+    if (opts.still) await painted;
     if (gone) { h.dispose(); return; }
     shapeNow = s;
     parts = next;
@@ -457,6 +460,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const mem2 = new Map<string, readonly [number, number]>(), cache2: Kept = new Map();
   async function still(list: Part[], v: View & { bare?: boolean }, w: number, h: number): Promise<string> {
     const b = await build(list, cache2, mem2, v.bare ?? false);
+    await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
@@ -542,7 +546,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     wire(on) { look.flesh.wireframe = on; look.sheet.wireframe = on; look.crate.wireframe = on; dirty = true; },
     draw() { shadowAge = 99; draw(); },
     dispose() {
-      gone = true; cancelAnimationFrame(raf); hull?.dispose(); shadow.dispose(); states.dispose(); blank.dispose(); shape.dispose(); dishShape.dispose(); dropShape.dispose(); skinHigh.dispose(); for (const m of Object.values(look)) m.dispose(); for (const t of Object.values(G)) t.dispose(); (common['letters']!.value as THREE.Texture).dispose(); discs.dispose();
+      gone = true; cancelAnimationFrame(raf); hull?.dispose(); shadow.dispose(); states.dispose(); blank.dispose(); (common['painted']!.value as THREE.Texture).dispose(); shape.dispose(); dishShape.dispose(); dropShape.dispose(); skinHigh.dispose(); for (const m of Object.values(look)) m.dispose(); for (const t of Object.values(G)) t.dispose(); (common['letters']!.value as THREE.Texture).dispose(); discs.dispose();
       yard.leave(); renderer.dispose(); if (own) canvas.remove();
     },
   };

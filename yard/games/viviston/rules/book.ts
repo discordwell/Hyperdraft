@@ -32,14 +32,17 @@ export type Numbers = {
   readonly heal: number;
   /** How likely each rarity is to be shown, against the others in the same list. */
   readonly weight: Readonly<Record<Shown, number>>;
-  /** The share of parts shown that are grown further already, by act. */
+  /** The share of parts shown that are grown further already, by act. Ports have their own. */
   readonly furthered: readonly number[];
   readonly lifeboat: number;
   readonly port: {
     readonly deals: Readonly<Record<DealKind, number>>;
     /** Containers wanted, from and to. */
     readonly part: Readonly<Record<Shown, Range>>;
-    /** What a part that has grown further costs more. */
+    /** Common parts are sold up to this act; from then on only better ones. */
+    readonly commons: number;
+    /** The share of its parts that are grown further already, by act, and what such a one costs more. */
+    readonly grown: readonly number[];
     readonly furthered: number;
     readonly person: Range;
     readonly surgery: Range;

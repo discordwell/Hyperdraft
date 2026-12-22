@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform float time, tone, slot, spot; uniform vec3 keyDir, rimDir, eye, up;
+uniform float time, tone, spot; uniform vec3 keyDir, rimDir, eye, up;
 uniform sampler2D shadowMap; uniform mat4 shadowMat; uniform float shadowOn, grain; uniform int reads;
 #define C(r,g,b) pow(vec3(r,g,b), vec3(2.2))
 float sat(float v){ return clamp(v,0.,1.); }
@@ -147,10 +147,26 @@ void main(){
   bool fineGrain = grain > .5;
   float po2 = fineGrain ? g(pores, vPos*2.3, .0020*skin + .0014*bone) : .45;
   float wr = g(cloud, vec3(vPos.x*1.35, vPos.yz*.14), .030*skin*(.35+.65*dark));       // wrinkles that go round her as the ribs do
-  if (fineGrain) g(cloud, vec3(vPos.x*3.6, vPos.yz*.5), .0075*skin);
+  // the painted surface of whichever stuff there is most of, laid on from the side and from above; along her, or along the limb
+  float paint = .5;
+  if (fineGrain) {
+    // the slopes are taken before one place or the other is chosen, or a line of dots runs where they meet
+    vec3 px = dFdx(vPos), py = dFdy(vPos), qx = dFdx(vQ), qy = dFdy(vQ), c = vPos; float limb = smoothstep(.04,.06,vState.x);
+    float l = 0., m = skin*smoothstep(.0,.5,abs(limb-.5)*2.), k = .45, amp = .0032 + .0023*dark;
+    if (limb > .5) { c = c.yxz; px = px.yxz; py = py.yxz; }
+    if (wet > m) { l = 1.; m = wet; k = .6; amp = .008*(1.-ink*.7); }
+    if (metal > m) { l = 4.; m = metal; k = .55; amp = .0012; }
+    if (bone > m) { l = 2.; m = bone; k = .8; amp = .005; } if (ten > m) { l = 3.; m = ten; k = .9; amp = .010; }
+    if (l > 1.5 && l < 3.5) { c = vQ; px = qx; py = qy; }
+    vec3 an = abs(N0); if (limb > .5 && l < 1.5) an = an.yxz;
+    float side = smoothstep(.35,.65, an.z/(an.y+an.z+1e-3)); m = smoothstep(.35,.8,m)*(1.-smoothstep(.70,.95,an.x)*(l < 1.5 || l > 3.5 ? 1. : 0.)); c *= k; px *= k; py *= k;
+    vec3 a = textureGrad(painted, vec3(c.xy,l), px.xy, py.xy).rgb, b = textureGrad(painted, vec3(c.xz,l), px.xz, py.xz).rgb;
+    vec2 e1 = (a.rg*2.-1.)*128.*amp*m*side, e2 = (b.rg*2.-1.)*128.*amp*m*(1.-side);
+    dh += vec2(dot(e1,px.xy)+dot(e2,px.xz), dot(e1,py.xy)+dot(e2,py.xz)); paint = mix(.5, mix(b.b,a.b,side), m);
+  }
   float fi = g(cloud, vec3(vQ.x*.16, vQ.yz*1.5), .020*ten + .010*bone + .006*wet + .015*skin);             // cords along a limb
   float ve = g(cords, vPos*.17 + vec3(.1,.4,.2), .012*skin*sat(thin+.35) + .02*wet);
-  float sc = fineGrain ? g(cloud, vec3(vQ.x*2.3, vQ.y*.35, vQ.z*2.1), .0035*metal) : fine;
+  float sc = mix(fine, paint, .6);
   vec3 seams = abs(fract(vQ*vec3(3.1,2.6,2.6)+.5)-.5)/vec3(3.1,2.6,2.6);
   float seam = 0.;
   { float s1 = smoothstep(.012,.004, seams.x); seam = s1*metal; dh += vec2(dFdx(s1),dFdy(s1))*-.006*metal; }
@@ -178,12 +194,10 @@ void main(){
   vec3 cMet = mix(C(.105,.11,.13), C(.27,.265,.28), sat(curve*1.6)*.8 + smoothstep(.62,.75,sc)*.35)*(1.-.7*seam);
   cMet = mix(cMet, C(.30,.17,.14), smoothstep(.58,.72,mid+.12*(1.-ao))*.25);
   float mirror = smoothstep(.22,.40,vAnimZ)*(1.-smoothstep(.62,.80,vAnimZ)), brass = smoothstep(.62,.80,vAnimZ);
-  cMet = mix(cMet, mix(C(.66,.68,.70), C(.40,.41,.44), smoothstep(.55,.75,sc)), mirror); cMet = mix(cMet, mix(mix(C(.72,.52,.24), C(.42,.27,.12), smoothstep(.40,.66,mid)), C(.20,.33,.29), smoothstep(.55,.75,(1.-ao)+.3*(fine-.4))*.7), brass);
-  if (slot > .5) { // ordered textures, if they have come: one layer a stuff
-    vec2 uv = vec2(vPos.x, abs(N0.y)>.7 ? vPos.z : vPos.y)*.35;
-    cSkin *= texture(painted, vec3(uv,0.)).rgb*2.; cWet *= texture(painted, vec3(uv,1.)).rgb*2.; cBone *= texture(painted, vec3(uv,2.)).rgb*2.; cTen *= texture(painted, vec3(uv,3.)).rgb*2.; cMet *= texture(painted, vec3(uv,4.)).rgb*2.;
-  }
+  float worn = smoothstep(.34,.62,mid*.6+fine*.4);   // brass that has been at sea: bright only where it is rubbed
+  cMet = mix(cMet, mix(C(.66,.68,.70), C(.40,.41,.44), smoothstep(.55,.75,sc)), mirror); cMet = mix(cMet, mix(mix(C(.62,.47,.27), C(.30,.21,.13), worn), C(.19,.30,.27), smoothstep(.50,.72,(1.-ao)+.4*(fine-.35))*.75), brass);
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten + cMet*metal;
+  base *= mix(vec3(1.), mix(vec3(.62,.50,.54), vec3(1.38,1.42,1.40), paint), .26+.16*dark+.45*ten+.3*bone+.2*metal);
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
   float young = vRaw*(1.-metal)*sat(1.15-bone*.5+(fine-.5)*.8); base = mix(base, mix(mix(C(.80,.52,.50), C(.56,.24,.28), smoothstep(.38,.64,mid*.5+fine*.5)), C(.38,.12,.20), vein*.55)*(.62+.6*fi)*(.85+.3*po2), young*.8); wet = max(wet, young*.9); skin *= 1.-young*.7; thin = max(thin, young*.45);   // new flesh
   float gore = 0., rim = 0.;
@@ -202,12 +216,12 @@ void main(){
 
   // ---- how it shines
   float rough = skin*(.50 - .10*dark + .16*(po-.4)) + wet*.26 + bone*(.46+.2*(fi-.5)) + ten*.36 + metal*(.30+.35*(sc-.35)+.2*sat(1.-ao));
-  rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.25*(mid-.3), brass*metal);
+  rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.30*worn, brass*metal);
   rough = clamp(rough, .08, .9);
   float gloss = (skin*(.80+.15*dark) + wet*1.25 + ten*.8 + bone*.25 + metal*.10)*(.45+.8*smoothstep(.36,.58,fine*.4+mid*.6));
   float nv = sat(dot(N,V));
   vec3 oil = .5+.5*cos(6.283*(vec3(.02,.30,.56) + nv*.9 + big*1.6));
-  vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal); f0 = mix(f0, vec3(.80,.82,.84), mirror*metal); f0 = mix(f0, vec3(.78,.55,.26)*(.75+.3*mid), brass*metal);
+  vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal); f0 = mix(f0, vec3(.80,.82,.84), mirror*metal); f0 = mix(f0, mix(vec3(.70,.52,.30), vec3(.24,.17,.11), worn*.85), brass*metal);
 
   float sh = shade(vW, N0), kl = dot(N,keyDir), rl = dot(N,rimDir);
   vec3 wrap = mix(vec3(.10), vec3(.34,.24,.22), live);
@@ -251,6 +265,7 @@ void main(){
   col = thinC*(amb(N)*.55 + KEY*(.10+.16*sat(abs(kl)))*mix(.5,1.,sh) + RIM*(.10+.30*sat(-rl)+.16*sat(rl))) + (spec(Nw,V,keyDir,.28,vec3(.04))*KEY*sh + spec(Nw,V,rimDir,.28,vec3(.04))*RIM)*.8 + room(Rw,.3)*fres(vec3(.04),dot(Nw,V),.3)*.6;
   col += C(1.,.80,.72)*(1.-edge)*(1.-edge)*smoothstep(.35,.65,big*.5+mid*.5)*mix(.62,.26,dark);
   col = mix(col, col*.45 + mix(C(.55,.36,.40),C(.40,.20,.27),dark)*.10, sat(vv)*.75);
+  float out0 = smoothstep(0.,1.,vBake.y); col = mix(vec3(dot(col,vec3(.3,.5,.2)))*C(.80,.42,.42), col, .35+.65*out0)*mix(.16,1.,out0);   // what hangs within her is dark and red
   col += ember*vState.y*.4 + vState.w*.5;
   float a = sat(mix(.72,.42,edge) + vv*.42 + face*.35 + (spec(Nw,V,rimDir,.3,vec3(.04))*RIM).g*.5) * smoothstep(.0,.30, vBake.x*1.2 - .5 + (fine-.5)*.25);
   outColor = vec4(film(col)*a, a);

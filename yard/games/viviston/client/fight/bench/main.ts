@@ -1,6 +1,8 @@
 // The board alone: on the toy's rules, ?fight=pikes|mortar|comb|warden&deck=plain|strong|wild&seed=1, or on the fight's own (real.ts). &her=0: without her.
 
-import type { Ev, Fight } from "../seam.ts";
+import { PARTS } from "../../../content/cards.ts";
+import { UNDER, fold, whole } from "../ink.ts";
+import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
 import { lasts } from "../play.ts";
 import { rules } from "../rules.ts";
@@ -27,7 +29,7 @@ if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high", still
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
   rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: painted("place/viviston") ?? painted("sky/viviston"),
-  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
+  her: { place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
   act(key) {
     before = see;
     const events = game.act(key), ms = lasts(events);
@@ -42,4 +44,15 @@ addEventListener("resize", size); size(); show(see);
 see.wounds.forEach((w, r) => ship?.wound(r, w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22)));
 $("end").onclick = () => board.stage.end();
 $("undo").onclick = () => { if (began === null && game.back()) { see = game.see(); played = null; show(see); } };
-Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, stage: board.stage, get ship() { return ship; } } });
+/** Every part grown every way, as its words stand under one of so many hands in this window: those not said whole, and those of which not one sentence has room. */
+function cut(hands: number): { readonly parts: number; readonly short: readonly string[]; readonly none: readonly string[] } {
+  const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), wide = Math.min(178 * z, (innerWidth * 0.62) / hands - 12), short: string[] = [], none: string[] = [];
+  let parts = 0;
+  for (const card of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"]) {
+    const text = rules.words(see, { card, way } as unknown as Hand), it = whole(text, UNDER, (x, px) => fold(g, x, wide, px * z)), shown = it.lines.join(" ");
+    parts++;
+    if (shown !== text) (shown === "…" ? none : short).push(`${card} ${way}: ${shown}`);
+  }
+  return { parts, short, none };
+}
+Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, stage: board.stage, get ship() { return ship; }, cut } });

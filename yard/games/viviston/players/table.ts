@@ -133,6 +133,7 @@ export function tableOf(played: readonly Played[]) {
     row("  eaten", (a) => a.tally.fates.eat),
     row("  stripped", (a) => a.tally.fates.strip),
     row("parts shown to her", (a) => bags(a.tally.seen)),
+    [ "  of those, taken", ...whole.map((xs) => pct(mean(xs.map((a) => bags(a.tally.joined))) / mean(xs.map((a) => bags(a.tally.seen))))), ""],
     row("parts that joined", (a) => bags(a.tally.joined)),
     row("  common", (a) => a.tally.joined.common),
     row("  uncommon", (a) => a.tally.joined.uncommon),

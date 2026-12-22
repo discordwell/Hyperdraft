@@ -17,6 +17,7 @@ beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, createElement: () => ({ className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? nothing : null) }) });
   vi.stubGlobal("Image", class { complete = false; });
   vi.stubGlobal("devicePixelRatio", 1);
+  vi.stubGlobal("location", { search: "?pace=0" });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => { frame = f; return 1; });
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -27,7 +28,7 @@ afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 test("a turn of which no picture was drawn leaves the board at its end, and it goes on", () => {
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
-    her: { place: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], lifted: () => undefined },
+    her: { place: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(1728, 934, 54, false);
   const before = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 } }), done = step(K, before, "end"), at = (s: typeof before): Fight => s as unknown as Fight;

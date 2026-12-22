@@ -1,4 +1,5 @@
-// The little of WebGL 2 that is needed: programs, grids of points, and pictures with their relief.
+// The little of WebGL 2 that is needed: programs, grids of points, pictures with their relief, and the canvas they are drawn on.
+import { pace } from "../ship/watch.ts";
 
 export type GL = WebGL2RenderingContext;
 export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
@@ -49,9 +50,9 @@ export function grid(gl: GL, nx: number, ny: number): Grid {
 
 const image = async (url: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
 
+/** How many pictures are on their way, and how many have come. */
+export const coming = { count: 0, done: 0 };
 /** Pictures, each loaded once. */
-/** How many pictures are on their way, for the bench to wait on. */
-export const coming = { count: 0 };
 export class Pictures {
   private readonly had = new Map<string, Promise<Pic | null>>();
   private readonly ready = new Map<string, Pic>();
@@ -67,7 +68,7 @@ export class Pictures {
   now(name: string): Pic | null { const p = this.ready.get(name); if (p !== undefined) return p; void this.get(name); return null; }
   get(name: string): Promise<Pic | null> {
     let p = this.had.get(name);
-    if (p === undefined) { coming.count++; this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; }).finally(() => { coming.count--; }))); }
+    if (p === undefined) { coming.count++; this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; }).finally(() => { coming.count--; coming.done++; }))); }
     return p;
   }
   private async load(name: string): Promise<Pic | null> {
@@ -121,5 +122,22 @@ export class Pictures {
     const pic: Pic = { ...size, skin, relief, mean: [0.3, 0.2, 0.2] };
     this.ready.set(name, pic);
     return pic;
+  }
+}
+
+/** The canvas they are drawn on. It keeps the page's pace, coarser together with all the others when pictures come too slowly, and it rests while nothing on it changes. */
+export class Sheet {
+  w = 1; h = 1; private dpr = 1; private last: string | null = null; private readonly canvas: HTMLCanvasElement;
+  constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
+  size(w: number, h: number, dpr: number): void { this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr; }
+  /** Whether this picture has to be drawn; the canvas has its size then. `busy`: something goes on besides `what`. */
+  turn(what: readonly unknown[], busy: boolean, calm: boolean): boolean {
+    const { canvas } = this, empty = what.length === 0 && !busy, d = calm ? this.dpr : Math.min(this.dpr, pace.ratio()), W = Math.round(this.w * d), H = Math.round(this.h * d);
+    const now = empty ? "" : calm && !busy ? `${coming.done} ${JSON.stringify(what)}` : null, same = canvas.width === W && canvas.height === H;
+    if (same && now !== null && now === this.last) return false;
+    this.last = now;
+    if (!same) { canvas.width = W; canvas.height = H; }
+    if (!calm && !empty) pace.drew();
+    return true;
   }
 }

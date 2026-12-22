@@ -161,8 +161,8 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   // ---- vaults of thin skin under the spine and over the keel
   for (let i = 0; i < BAYS; i++) for (const s of both) {
     const xa = FORE - i * PITCH, xb = xa - PITCH, grow = B.full[i] ? 0.8 : 1 + 0.9 * B.mass(xa - PITCH / 2);
-    S.sheet(10, 6, (u, v) => { const a = Math.sin(u * Math.PI), phi = 0.5 + (0.56 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.1 - 0.12 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
-    S.sheet(10, 5, (u, v) => { const a = Math.sin(u * Math.PI), phi = 2.5 - (0.5 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.05 - 0.1 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
+    S.sheet(10, 6, (u, v) => { const a = Math.sin(u * Math.PI), phi = 0.5 + (0.56 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.1 - 0.12 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', light: 0.22, free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
+    S.sheet(10, 5, (u, v) => { const a = Math.sin(u * Math.PI), phi = 2.5 - (0.5 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.05 - 0.1 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', light: 0.22, free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
   }
 
   // ---- the head: a long shut mouth that will not always be shut

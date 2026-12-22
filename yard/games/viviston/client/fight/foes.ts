@@ -5,6 +5,8 @@ import { painted } from "../art.ts";
 import { PAINTS } from "../theme.ts";
 import { C } from "./ink.ts";
 
+const PAINT = PAINTS[2] ?? PAINTS[0];
+
 type P = readonly (readonly [number, number])[];
 /** Outlines in a box from -1 to 1, bow down. Every ship is the same left and right but for one thing that is not. */
 const HULLS: readonly P[] = [
@@ -69,10 +71,10 @@ export function wreck(g: CanvasRenderingContext2D, kind: string, r: number): voi
   g.restore();
 }
 
-/** A shipping container from its side. `i` says which paint. */
-export function box(g: CanvasRenderingContext2D, i: number, w: number): void {
-  const h = w * 0.62, x = -w / 2, y = -h / 2, paint = PAINTS[(i * 5 + 2) % PAINTS.length] ?? PAINTS[0];
-  g.fillStyle = paint; g.fillRect(x, y, w, h);
+/** A shipping container from its side. */
+export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
+  const h = w * 0.62, x = -w / 2, y = -h / 2;
+  g.fillStyle = paint ?? PAINT; g.fillRect(x, y, w, h);
   const shade = g.createLinearGradient(0, y, 0, y + h); shade.addColorStop(0, "rgba(255,255,255,.26)"); shade.addColorStop(0.25, "rgba(255,255,255,.04)"); shade.addColorStop(1, "rgba(10,14,20,.45)");
   g.fillStyle = shade; g.fillRect(x, y, w, h);
   for (let k = 1; k < 13; k++) { g.fillStyle = k % 2 ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.09)"; g.fillRect(x + (w * k) / 13.4, y + h * 0.09, w * 0.03, h * 0.82); }

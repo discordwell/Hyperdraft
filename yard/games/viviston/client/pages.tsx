@@ -1,7 +1,7 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Observation } from "../rules/observe.ts";
+import type { Can, Observation } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { Holding } from "./holding.tsx";
@@ -17,7 +17,7 @@ import { personSays, seamOf, signalWords } from "./say.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt, skinned, smooth } from "./shapes.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WRECKS, boxes, days } from "./words.ts";
+import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
@@ -57,23 +57,23 @@ export function WrecksPage(props: Props) {
   const top = phone ? 124 : h * 0.375;
   const cols = page.wrecks.length;
   const left = page.wrecks.filter((x) => x.fate === null);
-  // Wrecks that are dealt with fold up, and leave their room to the others.
-  const cards = Math.max(1, left.reduce((sum, x) => sum + x.parts.length, 0));
+  // A wreck that is dealt with keeps its room: nothing moves under the pointer.
+  const cards = Math.max(1, page.wrecks.reduce((sum, x) => sum + x.parts.length, 0));
   const gap = phone || cards > 6 ? 8 : 16;
-  const room = w - (phone ? 24 : 96) - (cols - left.length) * (phone ? 74 : 150) - left.length * (phone ? 14 : 44) - gap * cards;
+  const room = w - (phone ? 24 : 96) - cols * (phone ? 14 : 44) - gap * cards;
   const cardW = Math.min(phone ? 196 : 206, room / cards);
   const cardH = h - top - (phone ? 98 : 304);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
-      <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(cols)}</Head>
+      <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(left.length)}</Head>
       <Holding arms={obs.arms} edge={(top - 12) * box.scale + box.offset.y} />
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
           <section key={i} className="hf-wreck" data-fate={x.fate ?? "held"}>
             <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} n={i + 1} w={phone ? 92 : 214} h={phone ? 50 : 122} /></span>
             <h2 className="hf-order">{nameOf(x.foe)}</h2>
-            {x.fate !== null ? <p className="hf-fate">{WRECKS.fate[x.fate]}</p> : (
-              <>
+            <div className="hf-fated">
+              <div className="hf-offers" inert={x.fate !== null}>
                 <div className="hf-row" style={{ gap }}>
                   {x.parts.map((c) => (
                     <Choice key={c.id} k={`graft:${i}:${c.id}`} className="hf-take" control={`graft-${i}`} can={page.graft} quiet maybe={{ is: "card", card: c }} will={joins(page.graft.overboard)} card={c} send={send} peek={small(cardW, cardH)}>
@@ -85,8 +85,9 @@ export function WrecksPage(props: Props) {
                   <Choice k={`eat:${i}`} className="hf-plain" control={`eat-${i}`} will={{ blood: obs.blood + page.eat }}><b>{WRECKS.eat}</b><span className="hf-good">{WRECKS.gives.eat(page.eat)}</span></Choice>
                   <Choice k={`strip:${i}`} className="hf-plain" control={`strip-${i}`} can={page.strip} quiet will={{ containers: obs.containers + page.strip.n }}><b>{WRECKS.strip}</b><span className="hf-good">{page.strip.open ? WRECKS.gives.strip(page.strip.n) : "no free rack"}</span></Choice>
                 </div>
-              </>
-            )}
+              </div>
+              {x.fate !== null && <p className="hf-fate">{WRECKS.fate[x.fate]}</p>}
+            </div>
           </section>
         ))}
       </div>
@@ -111,7 +112,7 @@ function Somebody(props: Props & { readonly at: string; readonly who: string; re
     <Page {...props} at={at} bare foot={foot} stand={{ x: (words + w) / 2, y: (top + bottom) / 2, w: Math.min(w - words - 20, (bottom - top) / HIGH), band: [top, bottom], near: ((bottom - top) / h) * 1.05 }}>
       <div className="hf-somebody" key={who}>
         <span className="hf-their-face" style={{ left, top: phone ? 6 : 24 }}><Portrait id={who} w={wide} /></span>
-        <div style={{ left: words, top: bottom - bar + (phone ? 2 : 12), right: phone ? 14 : 70 }}>
+        <div data-beside={growth !== null && !phone} style={{ left: words, top: bottom - bar + (phone ? 2 : 12), right: phone ? 14 : 70 }}>
           <h1>{nameOf(who)}</h1>
           <small>{[says?.was, from].flatMap((x) => (x === undefined || x === null ? [] : [`${x.charAt(0).toUpperCase()}${x.slice(1)}.`])).join(" ")}</small>
           {says !== null && <q>{says.aboard}</q>}
@@ -276,6 +277,9 @@ function Deed({ id, picture, name, w, h, children }: { readonly id: string; read
   );
 }
 
+/** What somebody wants for it, or why it cannot be had. */
+const Wants = ({ can, children }: { readonly can: Can; readonly children: ReactNode }) => (can.open || can.why === null ? <small>{children}</small> : <small data-why={can.why}>{WHY[can.why]}</small>);
+
 export function PortPage(props: Props) {
   const page = placeOf(props, "port");
   const { box, model, send } = props;
@@ -303,8 +307,8 @@ export function PortPage(props: Props) {
           const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: joins(obs.racks.free + d.price <= 0, paid), card: goods.card, send }
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid } : goods.kind === "blood" ? { will: { ...paid, blood: Math.min(obs.bloodMax, obs.blood + goods.n) } } : { will: paid };
           return (
-            <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={d.done ? { open: false, why: "done" } : d} {...over}>
-              <span className="hf-slip-head" style={{ height: head }}><Face id={d.who} size={phone ? 22 : 50} /><span><b>{nameOf(d.who)}</b><small>{PORT.wants(d.price, goods.kind)}</small></span></span>
+            <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={d.done ? { open: false, why: "done" } : d} quiet {...over}>
+              <span className="hf-slip-head" style={{ height: head }}><Face id={d.who} size={phone ? 22 : 50} /><span><b>{nameOf(d.who)}</b><Wants can={d.done ? { open: false, why: "done" } : d}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
               <span className="hf-goods">
                 <Price n={d.price} have={obs.containers} size={phone ? 11 : 24} />
                 {goods.kind === "part" ? <PartCard card={goods.card} w={cardW} tall={cardH / cardW} wide />
@@ -315,8 +319,8 @@ export function PortPage(props: Props) {
             </Choice>
           );
         })}
-        <Choice k="home" className="hf-slip" control="home" can={page.home}>
-          <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><small>{PORT.home.wants}</small></span></span>
+        <Choice k="home" className="hf-slip" control="home" can={page.home} quiet>
+          <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><Wants can={page.home}>{PORT.home.wants}</Wants></span></span>
           <span className="hf-goods"><Deed id="home" name={PORT.home.name} w={slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{PORT.home.line}</Deed></span>
         </Choice>
       </div>
@@ -370,7 +374,7 @@ export function GraveyardPage(props: Props) {
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
                 <span className="hf-card hf-salvage" data-family="start" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
                   <svg className="hf-hide" data-family="start" viewBox={`0 0 ${cardW} ${cardH}`} preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true"><path className="fill" d={skinned(t.salvage, cardW, cardH, 0.5)} /><path className="rim" d={skinned(t.salvage, cardW, cardH, 0.5)} /></svg>
-                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * 0.26} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
+                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * 0.2} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>
               )}

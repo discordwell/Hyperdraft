@@ -110,7 +110,7 @@ function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: Se
   const boss = stop.kind === "boss";
   const [w, h] = boss ? (phone ? [84, 48] : [172, 92]) : phone ? [48, 44] : [84, 68];
   const name = stop.group === null ? STOPS[stop.kind].name : `${STOPS[stop.kind].name}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
-  const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 25 : 45;
+  const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 34 : 52;
   const drawn: ReactNode = stop.been ? <i className="hf-spent" /> : stop.group !== null ? (
     <span className="hf-fleet" data-kind={stop.kind} style={boss ? { maxWidth: foe * 1.05 } : undefined}>{stop.foes.map((f, i) => <FoeShape key={i} id={f.id} w={stop.foes.length === 1 || stop.kind === "fight" ? foe : !boss ? foe * 0.72 : i === 0 ? foe * 0.86 : foe * 0.24} />)}{stop.kind === "hard" && <Mark name="lock" size={phone ? 12 : 19} />}</span>
   ) : <span className="hf-buoy"><Mark name={STOP_MARK[stop.kind as keyof typeof STOP_MARK] as MarkName} size={phone ? 20 : 32} /></span>;
@@ -213,7 +213,7 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
     return (
       <aside className="hf-strip hf-paper" data-solid="">
         <ul className="hf-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
-          <li key={kind}>{kind === "fight" || kind === "hard" ? <span className="hf-fleet"><FoeShape id={kind === "fight" ? "picket" : "warden"} w={kind === "fight" ? 40 : 56} />{kind === "hard" && <Mark name="lock" size={15} />}</span> : <Mark name={STOP_MARK[kind]} size={30} />}<span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
+          <li key={kind}>{kind === "fight" || kind === "hard" ? <span className="hf-fleet"><FoeShape id={kind === "fight" ? "picket" : "handsToYourself"} w={kind === "fight" ? 40 : 56} />{kind === "hard" && <Mark name="lock" size={15} />}</span> : <Mark name={STOP_MARK[kind]} size={30} />}<span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
         ))}</ul>
         <p className="hf-point">{obs.lights <= 0 ? CHART.dark(obs.dark) : CHART.point} {begins.map((b) => <em key={b}>{b}.</em>)}</p>
       </aside>
@@ -221,7 +221,7 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
   }
   const { pays } = stop;
   // Who stands there takes what room it needs, and what they carry has the rest.
-  const who = Math.min(3, stop.foes.length) * 112;
+  const who = Math.min(3, stop.foes.length) * 124;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);

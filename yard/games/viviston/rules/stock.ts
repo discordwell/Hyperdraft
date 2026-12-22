@@ -18,8 +18,8 @@ export function partsOf(book: Book, family: Exclude<Family, "start"> | null, rar
 /** Those of them that such a stop may show. */
 export const shownAt = (book: Book, at: Parameters<Book["mayShow"]>[1], family: Exclude<Family, "start"> | null, rarity: Shown | null): string[] => partsOf(book, family, rarity).filter((id) => book.mayShow(id, at));
 
-/** `n` different parts of a list, each as likely as its rarity makes it against the others still there. */
-export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number): CardOffer[] {
+/** `n` different parts of a list, each as likely as its rarity makes it against the others still there. `grown`: the share that has grown further already. */
+export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number, grown = book.numbers.furthered[s.act - 1] ?? 0): CardOffer[] {
   const left = [...new Set(from)];
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
@@ -33,7 +33,7 @@ export function show(book: Book, s: RunState, d: Die, from: readonly string[], n
     const [id] = left.splice(i, 1) as [string];
     const r = book.cards[id]?.rarity;
     if (isShown(r)) s.tally.seen[r]++;
-    const level = d() < (book.numbers.furthered[s.act - 1] ?? 0) && book.tongue.more(id) ? 1 : 0;
+    const level = d() < grown && book.tongue.more(id) ? 1 : 0;
     out.push({ id, level, way: level === 1 ? pick(d, ["own", "metal"] as const) : null });
   }
   return out;
@@ -55,10 +55,12 @@ export const strangers = (book: Book, s: RunState): string[] => Object.keys(book
 
 const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];
 
+/** Every part that a port of an act may sell. */
+export const sold = (book: Book, act: number): string[] => shownAt(book, "port", null, null).filter((id) => act <= book.numbers.port.commons || book.cards[id]?.rarity !== "common");
 export function layPort(book: Book, s: RunState): Deal[] {
   const d = die(s.dice, "port");
   const { port } = book.numbers;
-  const cards = show(book, s, d, shownAt(book, "port", null, null), port.deals.part);
+  const cards = show(book, s, d, sold(book, s.act), port.deals.part, port.grown[s.act - 1] ?? 0);
   const goods = (kind: DealKind): { goods: Goods; price: number } | null => {
     if (kind === "part") {
       const card = cards.shift();

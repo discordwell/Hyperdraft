@@ -117,14 +117,12 @@ export function PartArt({ id, way = null }: { readonly id: string; readonly way?
   return url === null ? <Mark name="her" /> : <img src={url} alt="" />;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
-export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Drawn slot={`face/${id}`}><Face id={id} size={size} /></Drawn></span>;
-/** The painted ships, by the file each lies in (ship-painted/prep.mjs makes them). */
-const SHIPS = import.meta.glob<string>(["../../art/foe/*.webp", "!../../art/foe/*.relief.webp", "!../../art/foe/stand-*.webp"], { eager: true, query: "?url", import: "default" });
+export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Face id={id} size={size} /></span>;
 /** Narrower than this a painting says less than the outline, which is also what stands on the chart. */
 const PAINTING = 140;
 export function FoeArt({ id, w }: { readonly id: string; readonly w: number }) {
-  const url = w < PAINTING ? undefined : SHIPS[`../../art/foe/${id}.webp`];
-  return url === undefined ? <FoeShape id={id} w={w} /> : <img className="hb-painted" src={url} alt="" style={{ width: w, height: Math.round(w * 0.58) }} />;
+  const url = w < PAINTING ? null : painted(`foe/${id}`);
+  return url === null ? <FoeShape id={id} w={w} /> : <img className="hb-painted" src={url} alt="" style={{ width: w, height: Math.round(w * 0.58) }} />;
 }
 
 const BOSS = Object.values(book.groups).find((g) => g.rank === "boss")?.foes[0] ?? "";

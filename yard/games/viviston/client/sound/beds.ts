@@ -14,7 +14,7 @@ import { mix } from "./kit.ts";
 export { TAIL };
 
 /** Each bed's own gain, so that all of them are heard as equally loud: measured, 20 LUFS under full scale; the quiet places 2 less. */
-const LEVEL = { title: 1, lanes: 1.08, ring: 0.87, roads: 1.16, hard: 1.01, boss1: 0.95, boss2: 0.87, boss3: 0.78, quiet: 0.69, port: 1.41, won: 1, lost: 0.72, fight1: 0.88, fight2: 0.86, fight3: 0.83 } as const;
+const LEVEL = { title: 1, lanes: 1.08, ring: 0.87, roads: 1.16, hard: 1.01, boss1: 0.95, boss2: 0.87, boss3: 0.78, quiet: 0.69, port: 1.41, won: 1, lost: 0.78, fight1: 0.88, fight2: 0.86, fight3: 0.83 } as const;
 
 // ---------------------------------------------------------------------------
 // The song. Six eighths to a bar; a line starts one eighth before its first bar.

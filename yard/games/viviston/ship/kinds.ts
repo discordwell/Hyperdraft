@@ -78,7 +78,7 @@ function limb(S: Sculpt, r: () => number, o: V3, s: number, L: number, g: number
   for (const d of [0.55, -0.55]) S.tube([add(o, [d, 0.1, 0]), add(mix(o, m1, 0.3), [d * 0.35, 0, 0]), mix(o, m1, 0.75)], [w * 1.1, w * 0.9, w * 0.5], { k: 0.16, fine: 3, own: 0.5 });
   S.thread([mix(o, m1, 0.4), add(m1, [w * 1.0, 0, w * 0.7 * s]), add(e, [w * 0.8, 0.03, w * 0.9 * s]), add(m2, [w * 0.8, 0.05, w * 0.7 * s]), h], [w * 0.3, w * 0.42, w * 0.36, w * 0.34, w * 0.2], { is: 'tendon', u0: 0.1, u1: 0.6, fine: 5 });
   hand({ S, r }, h, add(sub(h, m2), [0.35 * L, -0.15 * L, 0]), [0.55, 0.8, 0.25 * s], lerp(0.6, 0.72, g) * L, 0.6);
-  if (bend > 0.4) { const back = add(o, [-1.1 * L, 0.2, 0.05 * s]); S.sheet(12, 9, (u, v) => { const a = mix(mix(o, m1, u), mix(m1, e, u), u), b = mix(o, back, u); return add(mix(a, b, v), [0, (-0.35 * Math.sin(v * Math.PI) + 0.5 * v * (1 - u)) * u * L * 0.6, 0]); }, { is: 'wet', free: (u, v) => 0.4 * u * Math.sin(v * Math.PI) }); }
+  if (bend > 0.4) { const back = add(o, [-1.1 * L, 0.2, 0.05 * s]); S.sheet(12, 9, (u, v) => { const a = mix(mix(o, m1, u), mix(m1, e, u), u), b = mix(o, back, u); return add(mix(a, b, v), [0, (-0.35 * Math.sin(v * Math.PI) + 0.5 * v * (1 - u)) * u * L * 0.6, 0]); }, { is: 'wet', light: 0.42, free: (u, v) => 0.4 * u * Math.sin(v * Math.PI) }); }
 }
 
 export const MODELS: Record<string, Kind> = {

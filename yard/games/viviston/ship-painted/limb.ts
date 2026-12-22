@@ -3,6 +3,7 @@ import type { Reach } from "../client/fight/arms-types.ts";
 import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
 import { LIGHT, NOISE } from "./light.ts";
+import { pace } from "../ship/watch.ts";
 
 export const HANDS = ["plain", "claw", "clamp", "maw", "hook", "seam", "sling", "tongue", "coil", "net", "small", "fist", "eye", "gun", "shield", "bell", "jaw"] as const;
 const NEAREST: Readonly<Record<string, (typeof HANDS)[number]>> = { arm: "plain", tendril: "coil", plate: "shield", spine: "claw", rib: "clamp", sail: "net", gland: "tongue", lung: "bell", nerve: "seam", battery: "gun", engine: "fist", mast: "hook", longarm: "coil", surgeonsarm: "seam", heart: "tongue", cable: "coil", lamp: "eye", fan: "net", horn: "claw", furnace: "bell", container: "fist" };
@@ -119,7 +120,7 @@ export class Limbs {
       gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
-    gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf);
+    if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }
     gl.useProgram(p.it); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); gl.uniform1f(p.at("fat"), 0); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 0); this.put(this.leaf);
   }
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }

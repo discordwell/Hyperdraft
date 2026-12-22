@@ -3,15 +3,15 @@
 import type { Spot } from "../client/fight/arms-types.ts";
 import type { Hull, Hulls } from "../client/fight/hulls-types.ts";
 import type { GL, Pic, Program } from "./gl.ts";
-import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
+import { Pictures, Sheet, grid, pictures, program, sizeOf } from "./gl.ts";
 import { NOISE } from "./light.ts";
+import { pace } from "../ship/watch.ts";
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const STANDS = pictures.filter((p) => p.startsWith("foe/stand-hull"));
-/** Its painting, or while there is none, one of the stand-ins, always the same for the same kind. */
-const pictureOf = (kind: string): string | null => (pictures.includes(`foe/${kind}`) ? `foe/${kind}` : STANDS[Math.floor(hashed(kind) * STANDS.length)] ?? null);
+/** Its picture; a kind nobody has made one for is drawn as a picket. */
+const pictureOf = (kind: string): string => `foe/${pictures.includes(`foe/${kind}`) ? kind : "picket"}`;
 
 /** The tear through it: the same for the same wreck wherever it is drawn. */
 const TEAR = `
@@ -77,7 +77,9 @@ class Yard {
   private readonly gl: GL; private readonly pics: Pictures; private readonly hull: Program; private readonly flash: Program; private readonly sheet; private readonly leaf;
   private readonly had = new Map<string, Memory>(); private halves: Half[] = []; private readonly from = new Map<string, Memory>(); private now = 0; w = 1; h = 1;
   constructor(gl: GL) { this.gl = gl; this.leaf = grid(gl, 2, 2); this.sheet = grid(gl, 26, 26); this.pics = new Pictures(gl, this.leaf); this.hull = program(gl, HULL_V, HULL_F); this.flash = program(gl, FLASH_V, FLASH_F); }
-  ready(kind: string): Promise<Pic | null> { const p = pictureOf(kind); return p === null ? Promise.resolve(null) : this.pics.get(p); }
+  ready(kind: string): Promise<Pic | null> { return this.pics.get(pictureOf(kind)); }
+  /** Something of its own still goes on: a flash, a half that drifts off, metal that cools. */
+  busy(now: number): boolean { return this.halves.length > 0 || [...this.had.values()].some((m) => m.hot > 0.01 || (m.shot !== null && now - m.shot.at < 1.7)); }
   /** Where its gun was in the last frame, on the canvas; null for one that has not been drawn. */
   gun(id: string): Spot | null { return this.had.get(id)?.gun ?? null; }
   private memory(h: Hull): Memory { let m = this.had.get(h.id); if (m === undefined) { m = { gun: h.at, seen: this.now, hull: h, yaw: 0, hot: 0, hurt: h.hurt, kick: { x: 0, y: 0 }, shot: null }; this.had.set(h.id, m); } return m; }
@@ -102,7 +104,7 @@ class Yard {
   }
   private half(cut: string): Half | undefined { return this.halves.find((x) => x.cut === cut); }
   private one(h: Hull, now: number, calm: boolean, cut: string, side: -1 | 0 | 1, hot: number, m: Memory | null): void {
-    const { gl } = this, name = pictureOf(h.kind), pic = name === null ? null : this.pics.now(name); if (pic === null || h.alpha < 0.004) return;
+    const { gl } = this, name = pictureOf(h.kind), pic = this.pics.now(name); if (pic === null || h.alpha < 0.004) return;
     const seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm), big = Math.max(pic.w, pic.h), k = (h.r * 2.85) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), hw = (pic.w * k) / 2, hh = (pic.h * k) / 2, R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
     // Aiming, it turns its side to where it will fire; held, it strains against the hands, and once it is caught it lies over and only shivers.
     const aim = h.aims === null ? null : Math.atan2(h.aims.y - h.at.y, h.aims.x - h.at.x), strain = h.gripped * (1 - h.gripped * 0.7) * still, caught = smooth(0.85, 1, h.gripped);
@@ -114,7 +116,7 @@ class Yard {
     const on = (p: Spot): readonly [number, number] => { const a = (p.x - x) / R, b = -(p.y - y) / R; return [cr * a - sr * b, sr * a + cr * b]; };
     // A wreck is one half: its own middle comes to the place it was given.
     const joined = h.wreck ? this.half(h.id) : undefined, whole = joined === undefined || calm ? 1 : smooth(0, 0.9, now - joined.t), heart: readonly [number, number] = h.wreck ? [tear[0] * 0.40 * whole * (hw / R), tear[1] * 0.40 * whole * (hh / R)] : [0, 0];
-    const gun = sizeOf(name as string)?.gun, muzzle = (a: number): Spot => { if (gun === undefined) return { x: x + Math.cos(a) * hw * 0.72, y: y + Math.sin(a) * hh * 0.72 }; const u = ((gun[0] as number) * 2 - 1) * hw, v = (1 - (gun[1] as number) * 2) * hh; return { x: x + cr * u + sr * v, y: y + sr * u - cr * v }; };
+    const gun = sizeOf(name)?.gun, muzzle = (a: number): Spot => { if (gun === undefined) return { x: x + Math.cos(a) * hw * 0.72, y: y + Math.sin(a) * hh * 0.72 }; const u = ((gun[0] as number) * 2 - 1) * hw, v = (1 - (gun[1] as number) * 2) * hh; return { x: x + cr * u + sr * v, y: y + sr * u - cr * v }; };
     if (m !== null) m.gun = muzzle(aim ?? Math.PI / 2);
     const to2 = shot !== null && age < 0.6 ? shot.to : aim ?? 0, mouth = aim === null && shot === null ? null : { ...muzzle(to2), a: to2 }, g = mouth === null ? [9, 9] as const : on(mouth), palms = new Float32Array(16);
     h.hands.slice(0, 4).forEach((p, i) => { const [a, b] = on(p), l = Math.max(1, Math.hypot(a, b)); palms.set([(a / l) * 0.85, (b / l) * 0.85, 0.35 * h.gripped + 0.65 * caught, 0], i * 4); });
@@ -123,7 +125,7 @@ class Yard {
     gl.uniform1f(p.at("lit1"), h.lit); gl.uniform1f(p.at("alpha"), h.alpha); gl.uniform1f(p.at("hot"), hot); gl.uniform1f(p.at("caught"), caught); gl.uniform3f(p.at("calmAt"), num[0], num[1], quiet);
     gl.uniform4f(p.at("gun"), g[0], g[1], h.aims === null || h.wreck ? 0 : 0.45 + 0.25 * Math.sin(now * 3.1 + seed * 9) * still, Math.exp(-age * 11));
     this.bind(p, "skin", 0, pic.skin); this.bind(p, "relief", 1, pic.relief); gl.bindVertexArray(this.sheet.vao);
-    for (const fat of [0.12, 0]) { gl.uniform1f(p.at("fat"), fat); gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0); }
+    for (const fat of pace.grain ? [0.12, 0] : [0]) { gl.uniform1f(p.at("fat"), fat); gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0); }
     if (mouth !== null && shot !== null && age < 1.6) { const f = this.flash; gl.useProgram(f.it); gl.uniform2f(f.at("field"), this.w, this.h); gl.uniform4f(f.at("seat"), mouth.x, mouth.y, h.r * 1.15, mouth.a); gl.uniform1f(f.at("age"), Math.max(0, age)); gl.uniform1f(f.at("seed"), seed); gl.uniform1f(f.at("alpha"), h.alpha); gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0); }
   }
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }
@@ -131,14 +133,14 @@ class Yard {
 const open = (canvas: HTMLCanvasElement, keep: boolean): GL => { const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: keep, powerPreference: "high-performance" }); if (gl === null) throw new Error("no WebGL 2 here"); return gl; };
 const wipe = (gl: GL, canvas: HTMLCanvasElement): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 
-export const createHulls = (canvas: HTMLCanvasElement): Hulls & { gun(id: string): Spot | null } => {
-  const gl = open(canvas, false), yard = new Yard(gl);
+export const createHulls = (canvas: HTMLCanvasElement): Hulls => {
+  const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas);
   return {
-    draw(hulls, now, calm) { wipe(gl, canvas); yard.frame(hulls, now, calm); },
+    draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; wipe(gl, canvas); yard.frame(hulls, now, calm); },
     fires(id, at) { yard.fires(id, at); },
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },
-    size(w, h, dpr) { yard.w = Math.max(1, w); yard.h = Math.max(1, h); canvas.width = Math.round(yard.w * dpr); canvas.height = Math.round(yard.h * dpr); },
+    size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 };
@@ -148,6 +150,6 @@ let studio: { readonly canvas: HTMLCanvasElement; readonly gl: GL; readonly yard
 export async function hullPicture(what: { readonly kind: string; readonly id: string; readonly wreck?: boolean; readonly hurt?: number }, w: number, h: number): Promise<string> {
   if (studio === null) { const canvas = document.createElement("canvas"), gl = open(canvas, true); studio = { canvas, gl, yard: new Yard(gl) }; }
   const { canvas, gl, yard } = studio; await yard.ready(what.kind); canvas.width = w; canvas.height = h; yard.w = w; yard.h = h; wipe(gl, canvas);
-  yard.frame([{ id: what.id, kind: what.kind, wreck: what.wreck ?? false, at: { x: w / 2, y: h / 2 }, r: Math.min(w, h) * 0.44, lean: 0, number: { x: -1e5, y: 0 }, hurt: what.hurt ?? 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, alpha: 1 }], 3, true);
+  yard.frame([{ id: what.id, kind: what.kind, wreck: what.wreck ?? false, at: { x: w / 2, y: h / 2 }, r: Math.min(w, h) * (what.wreck ? 0.37 : 0.335), lean: 0, number: { x: -1e5, y: 0 }, hurt: what.hurt ?? 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, alpha: 1 }], 3, true);
   return canvas.toDataURL("image/webp", 0.92);
 }

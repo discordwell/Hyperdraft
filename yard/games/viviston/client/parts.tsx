@@ -161,7 +161,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
       <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={null}>{props.children}</ActionButton>
-      {why !== undefined && props.quiet !== true && <small className="hf-why" data-done={can?.why === "done"}>{why}</small>}
+      {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
     </span>
   );
 }
@@ -280,10 +280,10 @@ function Lights({ purse, max, will }: { readonly purse: Purse; readonly max: num
   );
 }
 
-const PersonMark = ({ held, size }: { readonly held: Held; readonly size: number }) => {
+const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: number; /** From one face to the next: they lie over each other before they cover anything. */ readonly step: number }) => {
   const tip = useTip({ title: nameOf(held.id), line: lineOf(held.id) });
   const count = Object.values(held.counts)[0];
-  return <span className="hf-aboard" {...tip} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
+  return <span className="hf-aboard" {...tip} style={{ marginLeft: step - size }} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
 };
 
 export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly label?: string; readonly on?: boolean }) {
@@ -307,7 +307,7 @@ function Bar({ box, model, send, obs }: Props & { readonly obs: Observation }) {
       <Racks obs={shown} will={will} small={phone} />
       <Lights purse={purse} max={obs.lightsMax} will={will} />
       <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
-      <span className="hf-crew" data-many={obs.people.length > 6}>{obs.people.map((p) => <PersonMark key={p.id} held={p} size={phone ? 26 : 36} />)}</span>
+      <span className="hf-crew">{obs.people.map((p) => <PersonMark key={p.id} held={p} size={phone ? 26 : 36} step={Math.min(phone ? 17 : 30, (box.size.w - (phone ? 700 : 1250)) / obs.people.length)} />)}</span>
       <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}

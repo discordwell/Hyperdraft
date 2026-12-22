@@ -1,18 +1,19 @@
 // Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 2]
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 16] [--part 2] [--crate 4]
 //                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--learn 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
 // else by the content's own worths (captain.ts). `--day` is what a quarter of the city is worth to it, in blood: a low
-// one lingers, a high one hurries; `--container` and `--part` are what those are worth. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
+// one lingers, a high one hurries; `--container`, `--part` and `--crate` (a container in a fight) are what those are worth. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
 // alone, side by side.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
+import { WORTH } from "../fight/players.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { CardInDeck, Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
@@ -48,8 +49,13 @@ export type Played = { readonly stops: readonly Left[];  readonly seed: number; 
 /** A player: the next key for a state. Give each run its own. */
 export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
   const strike = fighter(who, seed);
+  // What a container is worth in a fight is the captain's to say: the rest of the run lies in it.
+  const price = WORTH as { crate: number };
   return (s) => {
-    if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight)}`;
+    if (s.asks.length === 0 && s.place.at === "fight") {
+      price.crate = habits.crate;
+      return `f:${strike(s.place.fight)}`;
+    }
     if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
     return choose(s, run.legal(s), habits);
   };
@@ -159,7 +165,7 @@ if (!isMainThread && workerData && "habits" in (workerData as object)) parentPor
 else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
-  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))) };
+  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))), crate: Number(flag("crate", String(HABITS.crate))) };
   const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
   const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
   if (side.length > 0) {

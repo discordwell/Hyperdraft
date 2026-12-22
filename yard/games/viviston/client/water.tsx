@@ -9,6 +9,9 @@ import { under } from "./her-layer.tsx";
 import { hull } from "./marks.tsx";
 import { dealt } from "./shapes.ts";
 
+/** The kinds that drift broken where there was a fight. */
+const DEAD = ["greaser", "wrecker", "bumboat", "tagalong", "limpet", "bailiff", "fireship"] as const;
+
 /** The places that have a light of their own; any other is the open sky of the act. */
 const PLACES = ["title", "her", "wrecks", "port", "quiet", "graveyard", "signal", "lifeboat", "aboard", "seam", "end", "arrived", "dark"] as const;
 type Place = (typeof PLACES)[number] | "open";
@@ -40,11 +43,14 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
         const near = i / dead;
         const w = 180 + near ** 2 * 560 + r() * 110;
         const [x, y] = [((i * 0.618 + 0.1) % 1) * 1700 - 50 - w / 2, 90 + r() * 560 - w * 0.1];
-        return <path key={i} d={hull(`dead ${place}${act}${i}`)} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 120} ${w / 2} ${w * 0.2}) scale(${w / 100})`} className="hulk" style={{ opacity: 0.2 + near * 0.38 }} />;
+        const at = { transform: `translate(${x} ${y}) rotate(${(r() - 0.5) * 120} ${w / 2} ${w * 0.2}) scale(${w / 100})`, className: "hulk", style: { opacity: 0.2 + near * 0.38 } };
+        const kind = DEAD[(i * 5 + act) % DEAD.length] as string;
+        const url = painted(`foe/${kind}`);
+        return url === null ? <path key={i} d={hull(kind)} {...at} /> : <image key={i} href={url} width={100} height={84} {...at} />;
       });
     }
     if (place === "signal") return <g>{HALO}<circle cx="905" cy="250" r="210" className="halo call" /><circle cx="905" cy="250" r="5.5" className="lamp call" /></g>;
-    if (place === "lifeboat") return <g transform="translate(1390 640) rotate(-7) scale(1.7)">{HALO}<circle cx="0" cy="-34" r="74" className="halo" /><path d="M-54 0Q-40 26 0 26T54 0Z" className="hulk" /><path d="M-26 0V-16M-4 0V-22M20 0V-15M0 -20V-42" className="crane" /><circle cx="0" cy="-42" r="3.2" className="lamp" /></g>;
+    if (place === "lifeboat") return <g transform="translate(1190 690) rotate(-7) scale(1.7)">{HALO}<circle cx="0" cy="-34" r="74" className="halo" /><path d="M-54 0Q-40 26 0 26T54 0Z" className="hulk" /><path d="M-26 0V-16M-4 0V-22M20 0V-15M0 -20V-42" className="crane" /><circle cx="0" cy="-42" r="3.2" className="lamp" /></g>;
     return null;
   }, [place, act]);
 }

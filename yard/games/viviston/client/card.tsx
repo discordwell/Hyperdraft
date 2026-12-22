@@ -108,12 +108,14 @@ export function PartTile({ card, w }: { readonly card: CardOffer; readonly w: nu
   const face = faceOf(card);
   const url = partPicture(card);
   const h = Math.round(w * 1.02);
+  // A name of two lines needs more of a small one.
+  const at = w < 90 ? 0.57 : 0.66;
   return (
     <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.max(11, w * 0.115) }}>
-      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * 0.68 }} />
+      <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (at + 0.02) }} />
       <Grip face={face} size={Math.max(15, w * 0.25)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.16} /></span>}
-      <span className="hf-words" style={{ top: h * 0.66 }}><b>{face.name}</b></span>
+      <span className="hf-words" style={{ top: h * at }}><b>{face.name}</b></span>
     </span>
   );
 }

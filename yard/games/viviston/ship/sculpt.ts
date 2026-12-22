@@ -257,7 +257,7 @@ export class Sculpt {
   }
 
   /** A membrane: a surface over (u, v) in 0..1; `edge` says how torn or how thick it is there. */
-  sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number } = {}): void {
+  sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number; /** how much of the light outside gets to it */ light?: number } = {}): void {
     const S = this.sheets, base = S.n, m = STUFF[o.is ?? 'wet'];
     const g: V3[] = [];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) g.push(at(i / nu, j / nv));
@@ -266,7 +266,7 @@ export class Sculpt {
       const a = g[id(Math.max(0, i - 1), j)]!, b = g[id(Math.min(nu, i + 1), j)]!, c = g[id(i, Math.max(0, j - 1))]!, d = g[id(i, Math.min(nv, j + 1))]!;
       const nn = unit(cross(sub(b, a), sub(d, c))), p = g[id(i, j)]!, u = i / nu, v = j / nv;
       S.pos.push(...p); S.nor.push(...nn); S.q.push(u, v, 0); S.mat.push(m[0], m[1], m[2], 0);
-      S.bake.push(o.fade ? o.fade(u, v) : 1, 1, 0.5, o.glow ?? 0);
+      S.bake.push(o.fade ? o.fade(u, v) : 1, o.light ?? 1, 0.5, o.glow ?? 0);
       S.anim.push(o.free ? o.free(u, v) : 0, this.part === 0 ? 0 : 1, 0, this.part);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + id(i, j), b = a + 1, c = a + nu + 1, d = c + 1; S.idx.push(a, b, c, b, d, c); }

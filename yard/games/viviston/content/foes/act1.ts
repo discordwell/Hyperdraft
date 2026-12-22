@@ -90,7 +90,7 @@ export const wrecker = foe({
 
 /** Is one hand worth another? */
 export const limpet = foe({
-  act: 1, hull: 18, pull: 5, wreck: 4, parts: CARRIES.limpet, n: {},
+  act: 1, hull: 16, pull: 4, wreck: 4, parts: CARRIES.limpet, n: {},
   text: "Sticks to our strongest hand until other hands catch it.",
   plan: (f, _turn, _roll, _n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "none" } : { t: "stick" }],
   on: {

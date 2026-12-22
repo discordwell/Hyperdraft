@@ -2,7 +2,13 @@
 # The pages (client/), one line each
 
 - She is one canvas behind every page (`client/her-layer.tsx`), never made anew between pages; the pages say where she stands. What the client takes for granted of `createShip`: the canvas is see-through where she is not, her bow is to the right in `from: 'side'` (she sails right, to the city), `view.x` and `view.y` move her middle from the middle of the canvas in shares of its width and height (-0.5 to 0.5), zoom 1 fills about 0.86 of the width, `place`, `pick` are in CSS pixels of the canvas, and `set` with only another `lit` does not build her again.
-- Racks as drawn: containers fill the places from the bow, parts that joined fill them from the stern, so a new part takes the last free place, and when there is none the last container is the one that goes.
+- Racks as drawn (`her.ts racksOf`): containers fill them from the stern, on the bar from the left; parts that joined fill them from the bow; what is free is between. A new part takes the free one next to the parts. When none is free the page "What goes?" (`RoomPage`) asks.
+- Behind the page lie four fixed layers in `#hf-under`: water, sheet (the chart's sea), hold (her arms on the wrecks page, `holding.tsx`), her. Code finds them by place, so a new layer goes at the end.
+- A page is laid out at 1440 wide or more; a narrower window gets it smaller (`index.tsx fitted`). A phone on its side has its own sizes.
+- Three bands: the line of words, her, what is chosen from (`rest`). Nothing is written over her. UNDO stands in one place on every page and says why when it cannot.
+- What cannot be had promises nothing on the bar or on her (`Choice`), and says why where its price stood.
+- Pictures: `art/` holds what is baked from the ship and the painted ships, `client/art/` the painted faces, skies and log pictures (`node client/art/bring.mjs <folder> [face log sky]`). A new face wants a line in `HEAD` (`marks.tsx`): where the head is, so that the round picture cuts nobody. A signal or a seam without its picture has her in its place.
+- For looking and testing: `?still=1` a calm ship, `?low=1` a coarse one, `?hooks=1` `window.__yard.loadSave(state)` and `&seed=N`.
 # HOLD FAST: decisions on the run's rules, one line each
 
 - `rules/types.ts`, `rules/observe.ts` and `rules/fight-door.ts` are the shapes everybody leans on. A change to them is written here, newest last, under "Changes of shape".

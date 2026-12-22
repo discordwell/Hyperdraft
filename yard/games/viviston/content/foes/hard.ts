@@ -1,119 +1,155 @@
 // Nine ships with a name and somebody locked up in each (story/ships.ts, HARD).
 
-import { type Act, foe, type Hand } from "../../fight/types.ts";
+import { type Act, type C, type Did, foe, type Hand } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught } from "./common.ts";
+import { dropsWhenCaught, graze, GRAZES } from "./common.ts";
 
-/** What is it worth to know? */
+// Each of these is a decision: its own rule bites harder the longer she plays it the obvious way, and there is another way.
+
+/** What is it worth to know? One hand on it tells her where; every hand on it makes it worse, and catching it is no help. */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 9, small: 5 },
-  text: "We can't tell where it will fire until a hand is on it.",
+  act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 8, small: 5, more: 2, graze: 2 },
+  text: "We can't tell where it will fire until a hand is on it. Every hand on it makes its shots {more} larger. Even caught, it fires, and scrapes us for {graze}.",
   plan: (_f, turn, _roll, n) => {
-    const shot = (x: number): Act => ({ t: "shot", rib: null, n: x });
-    return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
+    return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
+  },
+  does: GRAZES,
+  on: {
+    turn: (c, f) => c.memo(f, "on", 0),
+    look: (c, f, n) => {
+      const on = c.holders(f.id).length, more = (on - Number(f.memo["on"] ?? 0)) * n.more;
+      if (more === 0) return;
+      c.memo(f, "on", on);
+      c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
+    },
   },
 });
 
-/** What would you mind least having done to you? */
+/** What she did most in a turn, and how often. */
+function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | "kept" | ""; readonly times: number } {
+  let threw = 0, held = 0, kept = 0;
+  for (const d of did) {
+    if (d.verb === "throw" || d.verb === "strike") threw++;
+    else if ((d.verb === "grab" || d.verb === "pass") && c.foe(d.on)) held++;
+    else if (d.verb === "grab" || d.verb === "pass") kept++;
+  }
+  const times = Math.max(threw, held, kept);
+  return { what: times === 0 ? "" : threw === times ? "threw" : held === times ? "held" : "kept", times };
+}
+/** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 9, thrown: 11, tires: 1 },
-  text: "Does back what we did most last turn: throws, squeezes, or takes a container.",
-  plan: (_f, turn, roll, n, c) => {
-    let threw = 0, held = 0, kept = 0;
-    for (const d of c.s.didLast) {
-      if (d.verb === "throw" || d.verb === "strike") threw++;
-      else if ((d.verb === "grab" || d.verb === "pass") && c.foe(d.on)) held++;
-      else if (d.verb === "grab" || d.verb === "pass") kept++;
-    }
-    const most = Math.max(threw, held, kept);
-    const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }];
-    if (most === 0) return acts;
-    if (threw === most) for (let i = 0; i < most; i++) acts.push({ t: "shot", rib: roll(5), n: n.thrown });
-    else acts.push(held === most ? { t: "squeeze", n: n.tires } : { t: "lift" });
+  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 9, thrown: 11, tires: 1, more: 1, graze: 2 },
+  text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it does one more. Scrapes us for {graze} a turn, even caught.",
+  plan: (f, turn, roll, n, c) => {
+    const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
+    const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)];
+    if (last.what === "threw") for (let i = 0; i < last.times + more; i++) acts.push({ t: "shot", rib: roll(5), n: n.thrown });
+    if (last.what === "held") acts.push({ t: "squeeze", n: n.tires + more });
+    if (last.what === "kept") for (let i = 0; i <= more; i++) acts.push({ t: "lift" });
     return acts;
   },
-  on: { look: dropsWhenCaught },
   does: {
+    ...GRAZES,
     squeeze: {
       text: "Every hand that holds loses {n} more grip.",
-      run: (c, _f, n) => { for (const a of [...c.s.arms]) if (a.on !== null) c.tire(a, n.tires); },
+      run: (c, _f, _n, act) => { for (const a of [...c.s.arms]) if (a.on !== null) c.tire(a, act.n ?? 0); },
+    },
+  },
+  on: {
+    look: dropsWhenCaught,
+    night: (c, f) => {
+      const { what } = mostly(c, c.s.did);
+      c.memo(f, "run", what !== "" && what === f.memo["what"] ? Number(f.memo["run"] ?? 1) + 1 : 1);
+      c.memo(f, "what", what);
     },
   },
 });
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 11, small: 6, prick: 4 },
-  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught.",
-  plan: (_f, turn, roll, n) => {
+  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 10, small: 6, prick: 3, more: 1, graze: 1 },
+  text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught, and each time the needles are {more} longer. Scrapes us for {graze} a turn.",
+  plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }, graze(n.graze)];
   },
+  // The needles are said here so that she sees how long they are now; `after` does it.
+  does: { ...GRAZES, needles: { text: "Needles: {n} for each hand on it.", run: () => {} } },
   on: {
     after: (c, f, n) => {
-      if (c.caught(f)) return;
-      for (const a of [...c.holders(f.id)]) {
+      const on = [...c.holders(f.id)];
+      if (on.length === 0 || c.caught(f)) return;
+      const longer = Number(f.memo["longer"] ?? 0);
+      for (const a of on) {
         c.letGo(a, "made");
         let rib = 0;
         for (let r = 1; r < c.s.wounds.length; r++) if ((c.s.wounds[r]?.n ?? 0) < (c.s.wounds[rib]?.n ?? 0)) rib = r;
-        c.wound(rib, n.prick, f.id);
+        c.wound(rib, n.prick + longer, f.id);
       }
+      c.memo(f, "longer", longer + n.more);
     },
   },
 });
 
 /** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
 const ROW = ["turretA", "turretB", "turretC", "turretD", "knowYourStation"];
-const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands.") => foe({
-  act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit },
+const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string, text = "Can't be hurt while a smaller one stands. Each time one of them breaks, it fires {more} harder.") => foe({
+  act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit, more: 1 },
   text,
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
-  on: { hurts: (c, f, _n, x) => (c.s.foes.some((g) => ROW.includes(g.kind) && ROW.indexOf(g.kind) < ROW.indexOf(f.kind)) ? 0 : x) },
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit + n.more * Number(f.memo["broke"] ?? 0) }],
+  on: {
+    hurts: (c, f, _n, x) => (c.s.foes.some((g) => ROW.includes(g.kind) && ROW.indexOf(g.kind) < ROW.indexOf(f.kind)) ? 0 : x),
+    anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && ROW.includes(what.of)) c.memo(f, "broke", Number(f.memo["broke"] ?? 0) + 1); },
+  },
 });
 export const turretA = turret(0, 8, 3, 3, 2, undefined, "This one first.");
 export const turretB = turret(0, 12, 5, 4, 3);
 export const turretC = turret(0, 16, 7, 5, 4);
 export const turretD = turret(0, 22, 9, 6, 5);
-export const knowYourStation = turret(2, 32, 12, 14, 8, "keepDry");
+export const knowYourStation = turret(2, 28, 11, 14, 7, "keepDry");
 
-/** What gets worse if you hurry? */
+const freeOn = (turn: number, n: { readonly free: number; readonly every: number }): number => Math.max(1, n.free - Math.floor((turn - 1) / n.every));
+/** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
-  act: 2, hull: 84, pull: 14, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 9, free: 3 },
-  text: "Fires once, and once more for everything we do in a turn after the first {free:word}.",
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  act: 2, hull: 84, pull: 14, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 9, free: 3, every: 2, graze: 2 },
+  text: "Fires once, and once more for everything we do in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Scrapes us for {graze} a turn, even caught.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }, graze(n.graze)],
+  does: { ...GRAZES, queue: { text: "One more shot for everything after the first {n}.", run: () => {} } },
   on: {
     // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
     turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
     look: (c, f, n) => {
-      const first = f.acts[0];
-      const ribs = String(f.memo["ribs"] ?? "");
-      if (first?.t !== "shot") return;
-      const more = Math.min(ribs.length, Math.max(0, c.s.did.filter((d) => d.verb !== "drop").length - n.free));
-      if (f.acts.length !== more + 1) c.setActs(f, [first, ...Array.from({ length: more }, (_, i): Act => ({ ...first, rib: Number(ribs[i]) }))]);
+      const shots = f.acts.filter((a) => a.t === "shot"), first = shots[0], ribs = String(f.memo["ribs"] ?? "");
+      if (first === undefined) return;
+      const more = Math.min(ribs.length, Math.max(0, c.s.did.filter((d) => d.verb !== "drop").length - freeOn(c.s.turn, n)));
+      if (shots.length !== more + 1) c.setActs(f, [first, ...Array.from({ length: more }, (_, i): Act => ({ ...first, rib: Number(ribs[i]) })), ...f.acts.filter((a) => a.t !== "shot")]);
     },
   },
 });
 
-/** What have you got that's small? */
+const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
+/** What have you got that's small? And the longer it takes, the smaller it has to be. */
 export const leastSaid = foe({
-  act: 2, hull: 56, pull: 14, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 5, big: 16, small: 8 },
-  text: "Shrugs off anything over {most}: a throw, a blow, the grip of one hand.",
-  plan: (_f, turn, roll, n) => (turn % 2 === 1 ? [{ t: "shot", rib: roll(5), n: n.small }] : [{ t: "shot", rib: roll(5), n: n.big }]),
+  act: 2, hull: 52, pull: 14, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 6, least: 3, big: 14, small: 8, graze: 1 },
+  text: "Shrugs off anything over {most}: a throw, a blow, the grip of one hand. Every turn that's one less, down to {least}. Scrapes us for {graze} a turn, even caught.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn % 2 === 1 ? n.small : n.big }, { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
+  does: { ...GRAZES, shrug: { text: "Shrugs off anything over {n} this turn.", run: () => {} } },
   on: {
-    squeezed: (_c, _f, n, x) => (x > n.most ? 0 : x),
-    hurts: (_c, _f, n, x, by) => (by !== "hands" && x > n.most ? 0 : x),
+    squeezed: (c, _f, n, x) => (x > thickOn(c.s.turn, n) ? 0 : x),
+    hurts: (c, _f, n, x, by) => (by !== "hands" && x > thickOn(c.s.turn, n) ? 0 : x),
   },
 });
 
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
-  act: 3, hull: 84, pull: 17, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { first: 8, big: 16, small: 8, turns: 1 },
-  text: "Puts the hand that's held on longest to sleep: it lets go, and is no use next turn. A new hold is safe.",
+  act: 3, hull: 84, pull: 17, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { first: 8, big: 16, small: 8, graze: 2 },
+  text: "Puts the hand that's held on longest to sleep: it lets go, and is no use for as many turns as it held. A new hold is safe. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    return [{ t: "snuff" }, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)])];
+    return [{ t: "snuff" }, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
   },
-  does: { snuff: { text: "Puts this hand to sleep.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a, "made"); c.out(a, n.turns + 1); } } } },
+  does: { ...GRAZES, snuff: { text: "Puts this hand to sleep for as long as it has held.", run: (c, _f, _n, act) => { const a = c.hand(act.id ?? null); if (a) { const held = a.turns; c.letGo(a, "made"); c.out(a, held + 1); } } } },
   on: {
     look: (c, f) => {
       const i = f.acts.findIndex((a) => a.t === "snuff");
@@ -127,17 +163,19 @@ export const lightsOutAtNine = foe({
 
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
-  act: 3, hull: 110, pull: 20, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 10, big: 20, small: 11 },
-  text: "Every second turn, even caught, it tidies up: every hand lets go, and our containers go back.",
-  plan: (_f, turn, roll, n) => {
+  act: 3, hull: 110, pull: 20, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 10, big: 16, small: 9, more: 2, graze: 2 },
+  text: "Every second turn, even caught, it tidies up: every hand lets go, and our containers go back. Its next shot is {more} larger for each hand that did. Scrapes us for {graze} a turn.",
+  plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }];
-    return turn === 1 ? [shot(n.first)] : [shot(n.big)];
+    if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }, graze(n.graze)];
+    return [turn === 1 ? shot(n.first) : shot(n.big + n.more * Number(f.memo["opened"] ?? 0)), graze(n.graze)];
   },
   does: {
+    ...GRAZES,
     tidy: {
       text: "Tidies up.",
-      run: (c) => {
+      run: (c, f) => {
+        c.memo(f, "opened", c.s.arms.filter((a) => a.on !== null).length);
         const crates = c.s.things.filter((x) => x.kind === "crate" && x.home === null);
         for (const a of c.s.arms.slice()) if (a.on !== null) c.letGo(a, "made");
         for (const x of crates) c.stow(x);
@@ -148,14 +186,15 @@ export const wipeYourFeet = foe({
 
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
-  act: 3, hull: 84, pull: 16, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 9, big: 16, small: 7, rules: 3 },
-  text: "Forbids one thing a turn, in this order: throwing, taking hold of it, squeezing it.",
+  act: 3, hull: 84, pull: 16, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 8, big: 14, small: 7, rules: 3, graze: 1 },
+  text: "Forbids one thing a turn, in this order: throwing, taking hold of it, squeezing it. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     const notice: Act = { t: turn % n.rules === 1 ? "noThrowing" : turn % n.rules === 2 ? "noHolding" : "noSqueezing", always: true };
-    return [notice, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 0 ? [shot(n.small), shot(n.small)] : [shot(n.big)])];
+    return [notice, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 0 ? [shot(n.small), shot(n.small)] : [shot(n.big)]), graze(n.graze)];
   },
   does: {
+    ...GRAZES,
     noThrowing: { text: "No throwing this turn. Next turn, no taking hold of it.", run: () => {} },
     noHolding: { text: "No taking hold of it this turn. Next turn, no squeezing.", run: () => {} },
     noSqueezing: { text: "No squeezing this turn. Next turn, no throwing.", run: () => {} },

@@ -86,7 +86,7 @@ export const bouncer = foe({
 
 /** Will you spend hands on yourself to hurt it? */
 export const tick = foe({
-  act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 7, graze: 1 },
+  act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 6, graze: 2 },
   text: "Mends by as much as our open wounds bleed. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,

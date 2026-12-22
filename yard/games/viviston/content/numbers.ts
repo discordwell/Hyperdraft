@@ -22,6 +22,8 @@ export const NUMBERS: Numbers = {
   port: {
     deals: { part: 3, person: 1, surgery: 1, blood: 1 },
     part: { common: [1, 2], uncommon: [2, 3], rare: [4, 5] },
+    commons: 3,
+    grown: [0, 0.15, 0.3],
     furthered: 1,
     person: [3, 5],
     surgery: [2, 3],

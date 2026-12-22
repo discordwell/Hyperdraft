@@ -15,9 +15,10 @@ export const monitor = foe({
 const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
-  act: 3, hull: 56, pull: 16, wreck: 9, parts: CARRIES.oyster, n: { hit: 15, every: 2 },
-  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it.",
-  plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }],
+  act: 3, hull: 56, pull: 16, wreck: 9, parts: CARRIES.oyster, n: { hit: 15, every: 2, graze: 1 },
+  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it. Scrapes us for {graze} a turn, even caught.",
+  plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }, graze(n.graze)],
+  does: GRAZES,
   on: {
     hurts: (_c, f, _n, x) => (open(f) ? x : 0),
     night: (c, f) => c.memo(f, "held", open(f) && c.holders(f.id).length > 0 ? 1 : 0),
@@ -67,9 +68,10 @@ export const duellist = foe({
 
 /** Do you use them before it takes them? */
 export const lighter = foe({
-  act: 3, hull: 62, pull: 13, wreck: 8, parts: CARRIES.lighter, n: { hit: 7 },
-  text: "Lifts a container off us every turn. Broken, it drops the lot.",
-  plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }],
+  act: 3, hull: 62, pull: 13, wreck: 8, parts: CARRIES.lighter, n: { hit: 7, graze: 1 },
+  text: "Lifts a container off us every turn. Broken, it drops the lot. Scrapes us for {graze} a turn, even caught.",
+  plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
+  does: GRAZES,
 });
 
 /** What it can take over: what they do on their turn, not how they are built. */

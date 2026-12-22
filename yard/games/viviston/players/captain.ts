@@ -8,10 +8,12 @@ import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.t
 
 /**
  * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what the first common
- * part saves her in each fight still to come (measured with bench.ts: about 2 in act 1).
+ * part saves her in each fight still to come (measured with bench.ts: about 2 in act 1). `container`: one in port or on a
+ * wreck. `crate`: one in a fight, which is what whoever fights for her must gain by throwing it: more than a few points
+ * when she means to bring them to the last stop, where each is a light.
  */
-export type Habits = { readonly day: number; readonly container: number; readonly part: number };
-export const HABITS: Habits = { day: 14, container: 16, part: 2 };
+export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number };
+export const HABITS: Habits = { day: 14, container: 16, part: 2, crate: 4 };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
