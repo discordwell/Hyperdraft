@@ -1,9 +1,10 @@
 import * as T from 'three'
+import type { Arms } from './cephalopods.ts'
 import { contour } from './contours.ts'
 import { isSchool } from './benthos.ts'
 import { model, type Animal } from './figures.ts'
 import { outline, p, sequence, type Act } from './palette.ts'
-import { rig } from './poses.ts'
+import { rig, sample, type Motion } from './poses.ts'
 import { Joint, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
@@ -95,10 +96,13 @@ export class FlatJoint extends Joint {
   }
 }
 
-function projected(id: Animal, act: Act, fighting: boolean) {
+/** A posture for a picture that is no pose of a fight's: how far each of its motions has gone, and Maren's arms laid by hand. */
+export type Held = Partial<Motion> & { reach?: true | Arms }
+
+function projected(id: Animal, act: Act, fighting: boolean, held: Held) {
   const root = new FlatJoint(false), r = rig(false, root)
-  model(r, id, act, false, undefined, fighting)
-  r.pose('idle', 0)
+  model(r, id, act, held.reach, undefined, fighting)
+  r.hold({ ...sample('idle', 0), ...held })
   root.updateMatrixWorld()
   const parts: Part[] = []
   const school = isSchool(id) ? root.children : []
@@ -180,8 +184,8 @@ function schoolOf(id: string, member: string, school: T.Object3D[], scale: numbe
   return group
 }
 
-function draw(id: Animal, act: Act, fighting: boolean) {
-  const { parts, box, school } = projected(id, act, fighting)
+function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: string) {
+  const { parts, box, school } = projected(animal, act, fighting, held)
   const { x, y } = box.getCenter(new T.Vector3()), { x: w, y: h } = box.getSize(new T.Vector3())
   const scale = 360 / Math.max(w,h)
   const center = school.length ? new T.Vector3().setFromMatrixPosition(school[0]!.matrixWorld) : { x,y }
@@ -212,15 +216,17 @@ function draw(id: Animal, act: Act, fighting: boolean) {
   const edge = Math.max(w,h) * .007
   // The shell can inline several cast members in the same DOM during stage startup.
   const drawing = fighting ? coats(body,id) : body
-  return { w: w + 2*edge, h: h + 2*edge, scale, body: drawing, shadow }
+  return { w: w + 2*edge, h: h + 2*edge, x, y, scale, body: drawing, shadow }
 }
 
 const cache = new Map<string, ReturnType<typeof draw>>()
-export function profile(id: Animal, act: Act, fighting = false) {
-  const key = id + act + (fighting ? '-fight' : '')
+export function profile(id: Animal, act: Act, fighting = false, held: Held = {}) {
+  const posture = Object.keys(held).length ? JSON.stringify(held).replace(/[^a-z0-9]/g, '') : ''
+  const key = id + act + (fighting ? '-fight' : '') + posture
   let drawing = cache.get(key)
   if (!drawing) {
-    drawing = draw(id, act, fighting)
+    // Two postures of one animal can stand in one picture, so the names inside them differ.
+    drawing = draw(id, act, fighting, held, id + posture)
     cache.set(key, drawing)
   }
   return drawing

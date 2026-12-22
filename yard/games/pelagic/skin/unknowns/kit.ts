@@ -1,0 +1,132 @@
+import type { Animal } from '../figures.ts'
+import type { Place } from '../places.ts'
+import { p, sequence, type Act } from '../palette.ts'
+import type { Motion } from '../poses.ts'
+import { eyeOf, placement, profile, type Held } from '../profile.ts'
+import type { Knot } from '../sculpt.ts'
+import { at, band, blob, coat, glow, line, ring, stroke, type At } from '../scenes/kit.ts'
+import { gradient, oval, path, planes, sea } from '../sea.ts'
+
+/**
+ * The picture an Unknown opens on: 1960 by 1000, the whole page under the bar on a desk. The words stand over its right
+ * third there, and a phone cuts that third away, so what the story is about stands between x 0 and 1340 and only the
+ * water, and what swims off into it, goes on beyond.
+ */
+export const W = 1960, H = 1000
+export type Picture = () => string
+
+const { round, hypot, atan2, cos, sin, PI } = Math
+
+/** Lays down the soft lights a drawing asks for (scenes/kit.ts `glow`). */
+export function lit(body: string) {
+  const fades = new Set([...body.matchAll(/url\(#fade([a-f0-9]{6})\)/g)].map(m => m[1]!))
+  return [...fades].map(c => gradient('fade'+c,['#'+c,'#'+c+'9c','#'+c+'00'],true)).join('') + body
+}
+
+type Water = {
+  /** Where the light lies: its middle and its half width and height. */
+  pool: readonly [x: number, y: number, w: number, h: number]
+  /** The rock far off, and how much of it is seen. */
+  far?: readonly [kind: Place, seen: number]
+  /** The dark that gathers at the foot, and at the top on the way down: from nothing to all of it. */
+  foot?: number, top?: number
+  /** How strong the pool of light is, and its colour where it is not lime. */
+  shine?: number, light?: string
+}
+const night = { blue: ['#123a33','#2e2a52'], sparks: ['#1d1536','#150f2a'], bottom: ['#2a2145','#4a3f66'] } as const
+
+/** The act's own water with its light, as the introduction paints it. */
+export function water(act: Act, { pool: [x,y,w,h], far, foot = .8, top = 0, shine = act === 'blue' ? .72 : .5, light }: Water) {
+  const [above,below] = night[act]
+  return `<g transform="scale(1.225 1.25)">${sea(act)}` +
+    (far ? `<g opacity="${far[1]}">${planes(act,far[0]).far}</g>` : '') + '</g>' +
+    gradient('dark',[below+'00',below+'66',below]) + gradient('dusk',[above,above+'99',above+'00']) +
+    path(`M0 0H${W}V${H}H0Z`,'url(#dark)').replace('/>',` opacity="${foot}"/>`) +
+    (top ? path(`M0 0H${W}V${H}H0Z`,'url(#dusk)').replace('/>',` opacity="${top}"/>`) : '') +
+    (light ? glow(x,y,w,h,light,shine) : oval(x,y,w,h,'url(#pool)',shine))
+}
+
+/** The line round a figure as fine on a big one as on a small one. */
+const outlined = (body: string, k: number) => body.replace('stroke-width="5"',`stroke-width="${round(10*Math.min(6,Math.max(3.4,5*k))/k)/10}"`)
+type Stand = { flip?: boolean, angle?: number }
+/** One of the cast, `width` across, in any posture its figure can hold. */
+export function actor(id: Animal, act: Act, x: number, y: number, width: number, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
+  const art = profile(id,act,false,held)
+  return `<g transform="${placement(art,x,y,width,9999,flip,angle)}">${outlined(art.body,width/art.w/art.scale)}</g>`
+}
+/** A lid over the eye of one drawn so by `actor`: `shut` from open to asleep. */
+export function lid(id: Animal, act: Act, x: number, y: number, width: number, color: string, shut = 1, { flip = false, angle = 0 }: Stand = {}) {
+  const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = see.r*h*1.16, low = round(r*(2*shut-1)*.8)
+  return at(x,y,at(round(see.x*width),round(see.y*h),path(`M${round(-r)} ${low}A${round(r)} ${round(r)} 0 1 1 ${round(r)} ${low}Q0 ${round(low+r*.42)} ${round(-r)} ${low}Z`,color,line(),4)),angle,1,flip)
+}
+/** Its outline alone, in one colour. */
+export function shade(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
+  const art = profile(id,act,false,held)
+  return `<g transform="${placement(art,x,y,width,9999,flip,angle)}">${art.shadow(color)}</g>`
+}
+
+/** Where each of Maren's arms leaves her body, and how thick it is there (cephalopods.ts `maren`). Her fifth is a stump on the Bottom. */
+const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7],[14,-1,-1,6],[11,-4,6,7],[9,-3,11,7],[0,-3,11,8]]
+/** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
+type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
+/** Maren `width` across as she is at rest, her body in the same place whatever her arms do; with `ink`, her outline alone in that colour. */
+export function octopus(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, ink, ...held }: { arms?: Readonly<Record<number,Laid>>, ink?: string } & Stand & Partial<Motion> = {}) {
+  const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
+  const reach = Object.fromEntries(Object.entries(arms).map(([i,{ to, front = false }]) => {
+    const [rx,ry,rz,r0] = root[Number(i)]!
+    return [i,[[rx,ry,front ? 14 : rz,r0],...to.map(([u,v,r = 0],n): Knot => {
+      const dx = u-x, dy = v-y, c = (dx*cos(a)+dy*sin(a))*side, d = dy*cos(a)-dx*sin(a), t = (n+1)/to.length
+      return [round(rest.x+c/k),round(rest.y-d/k),front ? 20 : rz,r ? r/k : round(10*(r0*(1-t)+.7*t))/10]
+    })]]
+  }))
+  const art = profile('maren',act,false,{ ...held, reach })
+  const u = (art.x-rest.x)*k*side, v = (rest.y-art.y)*k, z = round(1000*k/art.scale)/1000
+  return `<g transform="translate(${round(x)} ${round(y)}) rotate(${angle}) translate(${round(u)} ${round(v)}) scale(${flip ? `-${z} ` : ''}${z})">${ink ? art.shadow(ink) : outlined(art.body,z)}</g>`
+}
+
+/** The rock she stands on: its lit top along `edge`, its body falling away under it to the foot of the picture. */
+export function ledge(act: Act, edge: readonly At[], id = 'rock') {
+  const [lip,body,deep] = { blue: ['#a9b663','#4f7a52','#1c4438'], sparks: ['#9d88ab','#5f4d6e','#2b2142'], bottom: ['#e6dfe6','#a596b3','#5d5170'] }[act]
+  const top = edge.map(([x,y],i) => i ? `T${x} ${y}` : `M${x} ${y}Q${round((x+edge[1]![0])/2)} ${y-14} `).join('').replace(' T',' ')
+  const [x0] = edge[0]!, [x1] = edge.at(-1)!
+  return gradient(id,[lip,body,deep]) + path(`${top}V${H+20}H${x0}Z`,`url(#${id})`) + stroke(top,p.core,7,act === 'sparks' ? .4 : .7)
+}
+export const fine = 6
+export const faint = (art: string, a: number) => `<g opacity="${a}">${art}</g>`
+export const lamp = (x: number, y: number, r: number, color: string = p.glow) =>
+  glow(x,y,r*4.4,r*4.4,color,.6) + glow(x,y,r*2,r*2,color) + oval(x,y,r,r,p.foam)
+
+/** Points along a smooth line, evenly, each with the way the line runs there in degrees and how far along it is. */
+export function trail(points: readonly At[], n: number) {
+  const fineSteps = 24, all: { x: number, y: number, d: number }[] = []
+  let d = 0
+  for (let j=0; j<points.length-1; j++) {
+    const [a,b,c,e] = [points[Math.max(0,j-1)]!,points[j]!,points[j+1]!,points[Math.min(points.length-1,j+2)]!]
+    for (let i=0; i<fineSteps; i++) {
+      const t = i/fineSteps
+      const f = (k: 0|1) => .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-e[k])*t*t+(3*b[k]-a[k]-3*c[k]+e[k])*t*t*t)
+      const x = f(0), y = f(1), last = all.at(-1)
+      if (last) d += hypot(x-last.x,y-last.y)
+      all.push({ x, y, d })
+    }
+  }
+  let k = 0
+  return Array.from({ length: n },(_,i) => {
+    const want = d*i/Math.max(1,n-1)
+    while (k < all.length-2 && all[k+1]!.d < want) k++
+    const a = all[k]!, b = all[k+1]!, t = Math.min(1,(want-a.d)/(b.d-a.d || 1))
+    const turn = atan2(b.y-a.y,b.x-a.x)
+    return { x: a.x+(b.x-a.x)*t, y: a.y+(b.y-a.y)*t, turn, angle: round(turn*180/PI), t: i/Math.max(1,n-1) }
+  })
+}
+/** Whether something that swims this way would lie on its back, so that it is drawn the other way about. */
+export const over = (angle: number) => Math.abs(((angle+180)%360+360)%360-180) > 90
+/** `art` by its id, nose along `angle` and never belly up. */
+export const swim = (id: string, x: number, y: number, k: number, angle: number, a = 1) =>
+  over(angle) ? use(id,x,y,k,angle-180,true,a) : use(id,x,y,k,angle,false,a)
+export const use = (id: string, x: number, y: number, k = 1, angle = 0, flip = false, a = 1) =>
+  `<use href="#${id}"${a === 1 ? '' : ` opacity="${round(a*100)/100}"`} transform="translate(${round(x)} ${round(y)})${angle ? ` rotate(${round(angle)})` : ''} scale(${flip ? round(-k*100)/100+' ' : ''}${round(k*100)/100})"/>`
+export const define = (id: string, art: string) => `<defs><g id="${id}">${art}</g></defs>`
+
+export { at, band, blob, coat, cos, glow, gradient, oval, p, path, ring, round, sequence, sin, stroke, PI, type At }
+export { bubbles, food, freckles, inked, line, shape } from '../scenes/kit.ts'
