@@ -66,7 +66,7 @@ it("shows what waits in the dark water as far as the lantern reaches", () => {
 
 /** What an answer's change does, told apart from the page's words: the run before and after. */
 function check(change: Change, was: GameState, is: GameState, burned: number | null): void {
-  const [a, b] = [was.run, is.run], sum = (of: (c: Change) => number) => of(change);
+  const [a, b] = [was.run, is.run];
   const cards = (run: typeof a, key?: string) => Object.values(run.deck).filter(c => key === undefined || c.card === cardKey(key)).length;
   const tiers = (run: typeof a) => Object.values(run.deck).reduce((n, c) => n + c.tier, 0);
   switch (change.do) {
@@ -75,7 +75,7 @@ function check(change: Change, was: GameState, is: GameState, burned: number | n
     case "health": return expect(b.hp).toBe(change.n === "all" ? b.maxHp : Math.min(b.maxHp, a.hp + change.n));
     case "mostHealth": return expect(b.maxHp - a.maxHp).toBe(change.n);
     case "lantern": return expect(lanternOf(b).lit - lanternOf(a).lit).toBe(change.n);
-    case "lanternOut": expect(lanternOf(b).lit).toBe(0); return expect(b.gold - a.gold).toBe(sum(() => (change.goldEach ?? 0) * lanternOf(a).lit));
+    case "lanternOut": expect(lanternOf(b).lit).toBe(0); return change.goldEach === undefined ? undefined : expect(b.gold - a.gold).toBe(change.goldEach * lanternOf(a).lit);
     case "card": { const got = Object.values(b.deck).find(c => a.deck[c.uid] === undefined && c.card !== cardKey("soot"))!; expect(game.content.cards[got.card]!.rarity).toBe(change.rarity); return expect(got.tier).toBe(change.better ? 1 : 0); }
     case "relic": return expect(b.relics.length - a.relics.length).toBe(1);
     case "soot": return expect(cards(b, "soot") - cards(a, "soot")).toBe(change.n);

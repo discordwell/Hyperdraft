@@ -10,7 +10,7 @@ import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
 import { Place, Quiet, RelicPicture, wideOf } from "./place.tsx";
-import { roadStyle, shadowText } from "./skin/look.ts";
+import { night, roadStyle, shadowText } from "./skin/look.ts";
 
 export function Shop(props: { readonly box: DesignBox; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
@@ -55,7 +55,7 @@ function Price(props: { readonly n: number; readonly short: boolean }) {
 
 function TooDear(props: { readonly price: number; readonly gold: number; readonly back: () => void }) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgb(0 0 0 / .6)" }} onClick={props.back}>
+    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: night(0.7) }} onClick={props.back}>
       <div style={{ display: "grid", gap: 20, justifyItems: "center" }}>
         <p className="display" style={{ margin: 0, fontSize: 34 }}>It costs {props.price} gold. You have {props.gold}.</p>
         <Quiet name="Back" control="back" onClick={props.back} />

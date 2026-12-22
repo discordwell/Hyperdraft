@@ -21,12 +21,12 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 
 export const road: MapRules = {
   kinds: {
-    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 14 },
+    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },
     hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
-    cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 2 },
-    shop: { does: { does: "fence" }, word: "Shop", weight: 2 },
+    cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 3 },
+    shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     wreck: { does: { does: "event", says: "a relic or gold" }, word: "Wreck", weight: 1 },
-    dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 6, hidden: true },
+    dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 7, hidden: true },
     ambush: { does: { does: "fight", tier: "normal", pays: { gold: { min: 28, max: 40 }, card: "elite" } }, word: "Ambush", weight: 3, hidden: true },
   },
   last: { word: "Beacon" },
@@ -36,10 +36,10 @@ export const road: MapRules = {
   spacing: {
     first: ["fight"],
     beforeLast: ["cove"],
-    from: { hard: 3, cove: 4, shop: 2, wreck: 2, dark: 1, ambush: 1 },
+    from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },
-  counts: { hard: { least: 2, most: 3, ways: 2 }, shop: { least: 1, most: 2 }, wreck: { most: 1 }, dark: { least: 3, most: 5 } },
+  counts: { hard: { least: 2, most: 3, ways: 2 }, shop: { least: 2, most: 3 }, wreck: { most: 1 }, dark: { least: 3, most: 6 } },
   once: true,
   caseRows,
   waits: ["rooms"],
@@ -152,6 +152,11 @@ export const choices: readonly Choice[] = [
     answer("fly", "Fly with them", lose(4), better(1), sail),
     answer("keep", "Keep them off", lose(7), brighter(2)),
   ] },
+  { id: "rope", act: 2, name: "The Bell Rope", lines: ["A rope comes up out of the water.", "Something below gives it a small pull."], answers: [
+    answer("pull", "Pull back", omen(1, { foes: { flame: 3 } }), better(2)),
+    answer("down", "Climb down", lose(11), rare("glow")),
+    answer("tie", "Tie your lantern to it", out, gold(80)),
+  ] },
   // Midnight Sound
   { id: "shark", act: 3, name: "The Old Shark", lines: ["It has followed your blood for three days.", "It is tired too."], answers: [
     answer("bite", "Let it bite, once", lose(13), omen("beacon", { foes: { bleeding: 25 } })),
@@ -172,6 +177,11 @@ export const choices: readonly Choice[] = [
     answer("answer", "Answer her", lose(12), omen("beacon", { you: { flame: 8 } })),
     answer("light", "Hold up your light", out, most(12)),
     answer("ears", "Do not listen", omen(1, { you: { draw: -2 } }), burn),
+  ] },
+  { id: "wake", act: 3, name: "The Ferry's Wake", lines: ["Warm water, and a smell of coal.", "She came this way an hour ago."], answers: [
+    answer("after", "Go after her", lose(6), better(1), sail),
+    answer("light", "Light the way", lose(10), brighter(3)),
+    answer("search", "Search the wake", omen(2, { you: { draw: -1 } }), gold(75)),
   ] },
   { id: "names", act: 3, name: "The Names on the Wall", lines: ["Every keeper left a name here, and one thing.", "There is room for yours."], answers: [
     answer("card", "Leave a good card", { do: "burn", good: true }, relic),
