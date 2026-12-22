@@ -76,4 +76,6 @@ The seed deals each act its boss, and the one the last run met goes to the botto
 
 What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`), Flame at the start while the lantern is dark, more where it stands alone (`DARK` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
 
+A foe that stood alone fell to one long turn before it had moved, however much health it had: new players won a third to a half of the late fights so (22 December). So a room of Act 2 or 3 where one foe stands brings another once it has fallen (`then` in `content/coasts.ts`, `Room` in `mechanics/foes.ts`), and nothing hurts that one until your next turn. In an ordinary fight it makes no move on the turn it comes; in a hard one it strikes at once, as a boss's next shape does, and the plate says so before.
+
 The two bosses of Act 1 ask the same of a run. Against the decks that 60 runs on Hard brought to them, each took about 2.9 turns and 1.6 to 1.7 health. Against decks with only three cards found, played looking one card ahead, each took about 6 turns and 12 to 13 health.
