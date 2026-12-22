@@ -117,6 +117,11 @@ def way_cost(s: Site, door: int, place: int, p: dict, chance: float) -> tuple[fl
     return best
 
 
+def warms(s: Site, door: int, place: int, move: Optional[tuple]) -> int:
+    """The heat this way past a closed door puts on what lies behind it: a lie there burns that much more."""
+    return s.bite(door, place) if move == ("take",) and s.cards[door].door == ALARM else 0
+
+
 def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int = 0, heat: int = 0, called: bool = False) -> float:
     """What opening the last door is worth to the thieves, ``cards`` lost and ``heat`` added on the way."""
     hand = len(s.hand[THIEVES]) - cards
@@ -151,7 +156,7 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
     share, worth, _need = pooled
     chance = share if place == OFFICE else belief(s, place, p, pooled)
     cost = 0.0
-    money = cards = 0
+    money = cards = hot = 0
     ok = 1.0
     purse = s.money[THIEVES]
     doors = s.cells[place].doors
@@ -161,10 +166,12 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
         if len(doors) - 1 - i == skip:
             continue
         if d in s.shut:
-            k, _m, n, burn = way_cost(s, d, place, p, chance)
+            k, m, n, burn = way_cost(s, d, place, p, chance)
             if k >= 60:
                 return -9.0
-            cost += k
+            warm = warms(s, d, place, m)
+            hot += warm
+            cost += k - warm * p["card"] * (1 - chance)  # ``inside`` counts what the heat burns
             money += n
             cards += burn
             if money > purse:
@@ -174,7 +181,7 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
             cost += .9 * q
             if not walls:
                 ok *= 1 - .4 * q
-    v = inside(s, place, p, chance, worth, cards, 0, called) - cost
+    v = inside(s, place, p, chance, worth, cards, hot, called) - cost
     return v * ok - (1 - ok) * 1.0
 
 
@@ -325,15 +332,19 @@ def thieves_door(s: Site, r: Any, p: dict) -> tuple:
     pooled = pool(s)
     chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled)
     cost, move, _money, burn = way_cost(s, door, run.place, p, chance)
+    hot = warms(s, door, run.place, move)
     rest = 0.0
     for d in run.path[run.at + 1:]:
         if d in s.shut:
-            rest += min(8.0, way_cost(s, d, run.place, p, chance)[0])
+            k, m, _n, _b = way_cost(s, d, run.place, p, chance)
+            rest += min(8.0, k)
+            hot += warms(s, d, run.place, m)
+    rest -= hot * p["card"] * (1 - chance)  # ``inside`` counts what the heat burns
     if move is None:
         return ("back",) if not run.trapped else s.moves()[0]
     if run.trapped:
         return move
-    v = inside(s, run.place, p, chance, pooled[1], burn, run.heat, run.called) - cost - rest + .8
+    v = inside(s, run.place, p, chance, pooled[1], burn, run.heat + hot, run.called) - cost - rest + .8
     return move if v > 0 else ("back",)
 
 
