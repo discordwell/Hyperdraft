@@ -10,8 +10,8 @@ export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 11, 8, 2], [1, 'chaser', -7, -4, 0]],
   ferries: [[0, 'ferry', 11, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [1, 'ferry', 8, 5, 3]],
   depot: [[0, 'depot', 8, 7, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2], [3, 'freighter', 8, 4, 2]],
-  convoy: [[0, 'laden', 9, 3, 2], [1, 'chaser', -7, -4, 0], [1, 'laden', 9, -4, 2], [3, 'laden', 9, 3, 2], [4, 'laden', 9, -3, 2]],
-  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'laden', 8, -4, 2], [3, 'laden', 9, 3, 2], [4, 'freighter', 9, -3, 2]],
+  convoy: [[0, 'laden', 9, 3, 2], [1, 'chaser', -7, -4, 0], [1, 'laden', 9, -4, 2], [2, 'laden', 9, 3, 2], [3, 'laden', 9, -3, 2]],
+  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'laden', 8, -4, 2], [2, 'laden', 9, 3, 2], [3, 'freighter', 9, -3, 2]],
 }
 export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {
