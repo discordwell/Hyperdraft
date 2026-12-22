@@ -16,7 +16,7 @@
 //   - where a Cairn stands (`CAIRN_PLACE`; LN89, LN90): its tier for the cards to its right is priced again outside
 //     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat.
 
-import type { CardUid, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
@@ -190,12 +190,12 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
-/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits). */
-function meanHit(def: EnemyDef | undefined): number {
+/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits), on Hard at Hard's sizes. */
+function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
   if (def === undefined) return 0;
   const moves = def.pattern.actions;
   let sum = 0;
-  for (const a of moves) for (const op of a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
+  for (const a of moves) for (const op of (difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
   return sum / moves.length;
 }
 
@@ -341,7 +341,7 @@ function lightWorth(es: EncSim, c: CourseState, t: CourseTuning, works: number):
   const front = frontOf(es);
   let v = 0;
   for (const e of es.enc.enemies) {
-    const hit = meanHit(es.game.content.enemies[e.enemy]);
+    const hit = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     const perWork =
       c.place === "fell" ? (e.uid === front ? 0 : (t.fellDark === "strike" ? GUARDED : READ) * hit) : c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : READ * hit;
     v += Math.min(perWork * works, FOE_HP * (e.hp + e.block / 2) + FOE_ALIVE);
@@ -480,7 +480,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
-    const h = meanHit(es.game.content.enemies[e.enemy]);
+    const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;
   }
