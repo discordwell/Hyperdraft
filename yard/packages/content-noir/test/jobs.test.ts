@@ -6,7 +6,8 @@ import { observe } from "@yard/core";
 import { act, edit, enc, end, noir, play, setHand, start } from "./verify/helpers.ts";
 
 /** Two men at a bar who both swing this turn: the Bouncer for 12 (enemy 1) and a squad dick (enemy 2). */
-const bar = (...deck: string[]): GameState => start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(12 - deck.length).fill("jab")] });
+const bar = (...deck: string[]): GameState =>
+  edit(start(noir, { case: "last_call_at_the_gilded_bell", deck: [...deck, ...Array<string>(12 - deck.length).fill("jab")] }), (x) => void (enc(x).enemies.length = 2));
 const energy = (s: GameState, n: number): GameState => edit(s, (x) => void (enc(x).player.energy = n));
 const hp = (s: GameState, uid: number): number => enc(s).enemies.find((e) => e.uid === uid)?.hp ?? 0;
 const hand = (s: GameState): number => enc(s).piles.hand.length;

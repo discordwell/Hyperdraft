@@ -590,6 +590,8 @@ export type EncounterView = {
     readonly bySource: readonly { readonly actor: EnemyUid | null; readonly total: number; readonly afterBlock: number }[];
     /** The part of it the cards you still hold do as your turn ends (engine/held.ts), before anyone acts, in hand order. Absent with none. */
     readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
+    /** The hits as your turn ends, before anyone acts, that no held card deals (plan.ts `early`), which `total` and `afterBlock` leave out. Absent with none. */
+    readonly early?: { readonly total: number; readonly afterBlock: number };
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
   };
@@ -1569,6 +1571,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
       ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
+      ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
       unknown: plan.unknown,
     },
   };

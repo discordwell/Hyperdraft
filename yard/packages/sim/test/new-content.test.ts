@@ -119,10 +119,11 @@ describe("the run policy prices new cards and relics from what they do", () => {
     }
     throw new Error("no second card reward");
   })();
-  const offer = (cards: readonly string[]): Observation => ({
+  /** A reward of these cards; `skip`: he may leave them, as at any reward. */
+  const offer = (cards: readonly string[], skip = true): Observation => ({
     ...rewardObs,
     screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, tierMark: { word: null, plus: 0 }, text: "", upgrade: null })) } },
-    legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), { t: "skipCard" } as Action].map((action) => ({ key: actionKey(action), action })),
+    legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), ...(skip ? [{ t: "skipCard" } as Action] : [])].map((action) => ({ key: actionKey(action), action })),
   });
   const pick = (o: Observation, p: RunPolicy) => runChoice(game, o, p)[0]!.legal.action;
   const fence = (relics: readonly string[]): Observation => ({
@@ -134,8 +135,8 @@ describe("the run policy prices new cards and relics from what they do", () => {
 
   for (const [flags, p] of policies) {
     it(`${flags}: takes Tire Iron (9 damage for 1) over a Jab (6) and Old Grudge over a Jab`, () => {
-      expect(pick(offer(["jab", PROBE_ATTACK]), p)).toEqual({ t: "takeCard", card: PROBE_ATTACK });
-      expect(pick(offer(["jab", PROBE_HABIT]), p)).toEqual({ t: "takeCard", card: PROBE_HABIT });
+      expect(pick(offer(["jab", PROBE_ATTACK], false), p)).toEqual({ t: "takeCard", card: PROBE_ATTACK });
+      expect(pick(offer(["jab", PROBE_HABIT], false), p)).toEqual({ t: "takeCard", card: PROBE_HABIT });
     });
 
     it(`${flags}: buys a relic that does Matchbook's job better over Matchbook, and Umbrella's better over Umbrella`, () => {

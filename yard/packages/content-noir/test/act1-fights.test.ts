@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, caseDef, caseId, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, startEncounter } from "@yard/core";
+import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
@@ -647,6 +647,16 @@ describe("Taken for a Ride", () => {
     expect(see(down).optional).toBeNull();
     const next = end(noir, down, []);
     expect([next.run.hp, health(next)]).toEqual([70 - 18, health(down).map((h) => h - 18)]);
+  });
+
+  it("and what the car does to you is in what the page says you lose", () => {
+    const s = ready(at("taken_for_a_ride", DUCKS));
+    const behind = play(noir, s, uidOf(s, "duck"));
+    const grab = spendPayload([cardUid(uidOf(behind, "duck"))], true);
+    expect(coming(endTurnPlan(noir, behind, grab)!)).toMatchObject({ total: 18, afterBlock: behind.run.hp - end(noir, behind, [uidOf(behind, "duck")], true).run.hp });
+    const t = at_(at("taken_for_a_ride", Array<string>(12).fill("jab")), "lester", 1);
+    const down = play(noir, t, uidOf(t, "jab"), enc(t).enemies.find((e) => e.enemy === "lester")!.uid);
+    expect(coming(endTurnPlan(noir, down, spendPayload([], false))!).afterBlock).toBe(18);
   });
 });
 

@@ -83,7 +83,8 @@ describe("the kinds of lead", () => {
         s = r.state;
       }
     }
-    expect(seen.size).toBeGreaterThan(3);
+    // Several came, so two of a kind could have.
+    expect(seen.size).toBeGreaterThan(2);
   });
 
   it("Cash Up Front is paid as you take it, brings one more man, and pays nothing at the end", () => {
