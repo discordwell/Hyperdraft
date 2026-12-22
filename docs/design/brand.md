@@ -32,8 +32,8 @@ audience without flattering them and without dumbing things down.
 
 The lab visual (paper/ink/sodium, Instrument Serif + Geist + Geist Mono,
 hairline rules, tabular grids) is the **meta-frame** — the room you're in
-when you're between games. Home, EnginePicker, Replays index, WatchLive,
-the wrapper around any match. You're the player as a mad scientist; the
+when you're between games: the shelf (`frontend/src/shelf/`) and the rooms
+for builders. You're the player as a mad scientist; the
 lab is your office; the games are your experiments.
 
 **Each game keeps its own identity.** Hearthstone stays amber/slate.
@@ -53,6 +53,16 @@ it's hosting. Per-game identity is load-bearing.
 event stack, none of them are revolutionary for having one. The pipeline
 is good engineering, not the headline pitch.
 
+## The shelf
+
+`/` is one shelf: every game is a box with a picture of its own fight, one
+sentence, and Play. The roguelikes come first (the owner, 2026-12-19), then
+the card games; `/draft` is the card games alone. No codes, badges, scores or
+"new". A roguelike's sentence is the owner's and comes with its build
+(`games.json`); a card game's is in `frontend/src/shelf/cards.ts` and says one
+thing a person would say. The pictures are taken by `scripts/shelf/shoot.mjs`,
+which also lists the games that have none.
+
 ## Copy guardrails
 
 When writing user-visible copy:
@@ -66,7 +76,7 @@ The roguelikes record every run played on the site, without a name, to tune
 the games (docs/yard/site/DESIGN.md 4). The player is told once and can turn
 it off. Plain and calm; no thanks, no flattery, no "help us improve".
 
-These three lines were proposed to the owner on 2026-12-08. He has not
+These lines were proposed to the owner on 2026-12-08. He has not
 answered, and by BRIEF 5.20 the maintainer decides them: they are the
 maintainer's words until the owner gives his. Each is marked in code with a
 comment dated 2026-12-08 that says so, and each is written once in each
@@ -79,5 +89,3 @@ client or page that shows it.
 - **Settings, RECORD RUNS**: "Each run is recorded without a name, to tune the
   game: the cards, the choices, the times and the size of the window. A random
   id is kept in this browser. Off: nothing is recorded or sent."
-- **The shelf row** (frontend/src/pages/Shelf.tsx): "Plays in your browser ·
-  saves on this device · runs recorded without a name".

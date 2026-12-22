@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.yugioh import sense
+from src.cards.yugioh import core_cards  # noqa: F401  (fills CARDS)
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, SET, TRAP, Duel, Move
 
@@ -113,7 +114,7 @@ class _Words:
         if verb == "flip":
             return f"Flip {d.name[cid]}"
         if verb == "turn":
-            return f"{d.name[cid]} to {'defence' if d.mon(cid).pos == ATK else 'attack'}"
+            return f"{self.name(cid)} to {'defence' if d.mon(cid).pos == ATK else 'attack'}"
         if verb == "guess":
             return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
@@ -128,7 +129,7 @@ class _Words:
                 return "A random card of their hand" if picks[0] == "hand" else "The top 2 of their deck"
             return f"{CHOICE_WORDS.get(what, what.capitalize())} {self.name(picks[0])}"
         lead = {"play": "Play", "answer": "Answer with", "use": "Use"}[verb]
-        words = f"{lead} {d.name[cid]}"
+        words = f"{lead} {self.name(cid) if verb == 'use' else d.name[cid]}"
         if not picks:
             return words
         if d.name[cid] == "Enemy Controller":
@@ -150,6 +151,9 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}))
+
+
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
     verb, cid, picks = move
     where = None
@@ -160,7 +164,7 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
     elif len(picks) == 2 and picks[1] in (ATK, DEF):
         where = picks[1]
     return Action(move_id(move), words.of(move), verb, source=cid or None, targets=tuple(p for p in picks if p in d.name),
-                  modes=(("hurt", "heal").index(picks[0]),) if picks and picks[0] in ("hurt", "heal") else (),
+                  modes=(MODES.index(picks[0]),) if picks and picks[0] in MODES else (),
                   placement=where, chance=chance,
                   attackers=(cid,) if verb == "attack" else ())
 
@@ -179,6 +183,8 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
             return no
         if m.moved == d.turn or m.hits:
             return "It has moved this turn"
+        if m.tired == Y.FOREVER:
+            return "Something holds it in place"
         if m.tired >= d.turn:
             return "It is worn out until your next turn"
         return "Something on the field holds it in place"
