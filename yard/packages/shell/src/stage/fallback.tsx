@@ -52,22 +52,23 @@ export function stillBox(f: Pick<StageFigure, "feet" | "height">, canvas: { read
 const inks = new Map<string, Ink>();
 
 /** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. */
-function useInk(src: string): Ink | null {
+function useInk(src: string, mirrored = false): Ink | null {
   const [, landed] = useState(0);
+  const key = mirrored ? `${src}|mirrored` : src;
   useEffect(() => {
-    if (inks.has(src)) return;
+    if (inks.has(key)) return;
     let live = true;
-    raster(src)
+    raster(src, undefined, mirrored)
       .then((c) => {
-        inks.set(src, measure(c));
+        inks.set(key, measure(c));
         if (live) landed((n) => n + 1);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [src]);
-  return inks.get(src) ?? null;
+  }, [src, mirrored, key]);
+  return inks.get(key) ?? null;
 }
 
 /**
@@ -80,7 +81,8 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
   const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
   const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
-  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn)), idle: useInk(own.idle ?? svgUrl(standIn)) };
+  const about = props.art.mirrored?.(f.art) === true;
+  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
   // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
   const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
   const drawn = picture === null ? standIn : null;
@@ -90,7 +92,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
   const lies = f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : "";
-  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}`.trim() || undefined, filter: figureFilter(f, tokens) };
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${about && picture !== null ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>

@@ -377,11 +377,18 @@ export function standInKind(key: string): StandInKind {
 
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
+/**
+ * The foes painted facing left who stand ahead of the train, at the ground's left (layout.tsx `NEAR`): drawn left for
+ * right they face the train they stop. Regression (2026-12-22): the Yard Bull swung with his back to it.
+ */
+const PAINTED_AWAY: ReadonlySet<string> = new Set(["yard_bull", "rail_gang", "tie_burner"]);
+
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
+  mirrored: (key) => PAINTED_AWAY.has(figureId(key) ?? ""),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);

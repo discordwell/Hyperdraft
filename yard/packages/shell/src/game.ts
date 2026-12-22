@@ -1137,6 +1137,8 @@ export type ArtTable = {
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
   painted?(art: string): Painted | null;
+  /** Whether a figure's pictures are painted facing away from the side this game stands it on: the stage then draws them left for right. Absent: as painted. */
+  mirrored?(art: string): boolean;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };

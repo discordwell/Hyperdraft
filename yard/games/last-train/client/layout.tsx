@@ -583,6 +583,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
 
 /** The room the line said as a fight opens takes: its least and most width, its gap to everything round it. */
 export const CAPTION = { least: 300, most: 560, high: 64, gap: 12 } as const;
+/** How far past its box a foe ahead holds what it swings at the train (a torch, a hammer), of its width: a figure stands by its feet, and its arms are all on one side of them. */
+const HOLDS = 0.13;
 
 /**
  * Where the line said as a fight opens stands (said.ts): in the open ground under the row of plates and over the hand's
@@ -601,7 +603,7 @@ export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | 
     l.engine.box,
     l.caboose.box,
     leverRim(leverPlace(l.stage)),
-    ...l.foes.flatMap((f) => [f.plate, f.box, intentRect(f.intent)]),
+    ...l.foes.flatMap((f) => [f.plate, f.place.at === "ahead" ? { ...f.box, w: f.box.w * (1 + HOLDS) } : f.box, intentRect(f.intent)]),
     ...l.cars.flatMap((c) => [chipBox(c.chip), c.box]),
   ];
   const ground = Math.max(l.rail + PLATE.gap + PLATE.h, ...l.foes.filter((f) => f.place.at === "aboard").map((f) => bottomOf(f.plate))) + CAPTION.gap;

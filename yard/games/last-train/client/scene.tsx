@@ -2,7 +2,8 @@
 // heading left on its rail (the engine and tender, each flatcar's car in firing order, the caboose), Daisy on the
 // footplate, and every foe still standing, where it stands now. One id per thing, stable while the fight stands
 // (LN330): `engine`, `car:<n>` (its art the coupled card's car, `car_<kind>`, or a bare flatcar, `car_empty`),
-// `caboose`, `hero`, `e<uid>`. Nothing is mirrored: a figure's `faces` sets only the way it steps, lunges and walks in.
+// `caboose`, `hero`, `e<uid>`. A figure's `faces` sets only the way it steps, lunges and walks in; its picture is drawn
+// as painted, or left for right where art.tsx says so (`PAINTED_AWAY`).
 // Every figure faces left, so each walks in from the right, but a foe ahead, at the ground's left, which faces right,
 // toward the train it strikes. The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.

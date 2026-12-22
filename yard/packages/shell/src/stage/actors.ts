@@ -4,7 +4,8 @@
 // Every pose comes through the game's art table: its picture in that pose (`ArtTable.figure`), else its stand-in, the
 // drawing made in code that stands in for it (`ArtTable.standIn`), the same for every pose, leaning as the pose would
 // (rig.ts). A drawing has its alpha measured once at load: the feet go on the middle of the bottom rows, and one scale
-// per figure, from its idle, makes it the height the scene gives it. Nothing is mirrored.
+// per figure, from its idle, makes it the height the scene gives it. A picture is drawn as painted, or left for right
+// where the game says so (`ArtTable.mirrored`).
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
@@ -50,7 +51,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   let p = cache.get(id);
   if (p === undefined) {
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
-    p = raster(src)
+    p = raster(src, undefined, url !== null && art.mirrored?.(key) === true)
       .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
       .catch(() => null);
     cache.set(id, p);
