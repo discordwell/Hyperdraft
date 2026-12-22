@@ -4,14 +4,15 @@
 import { describe, expect, it } from "vitest";
 import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
-import { shutOn } from "../fight.tsx";
+import { countsAt } from "../door.tsx";
+import { cageNow, justShut, shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { BURSTS, FLEES, READY, shutAs, stanced } from "../skin/foe-acts.ts";
 import type { BodyKind } from "../skin/foe-bodies.ts";
-import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
+import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf } from "../skin/foe-bodies.ts";
 import { engine } from "../engine.tsx";
-import type { BeastState } from "../shape.tsx";
+import type { BeastState, Model } from "../shape.tsx";
 
 /** Every kind but stone, which takes no notice of anything. */
 const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone");
@@ -156,5 +157,30 @@ describe("the page once a door has shut", () => {
     const after = shutOn(cage, 0);
     expect(after.pays).toEqual({ at: 0, rungs: [{ least: 1, most: 1 }], shut: [4] });
     expect(after.offer).toEqual({ ...cage.offer, on: 0 });
+  });
+
+  // Regression (2026-12-22): the price went off the cage's tag as he set out for the door, half a second before it slammed.
+  it("still says on the cage what it stands at until the door slams, and then counts its cell up to that, a price a thing", () => {
+    const f = foeFight(["moth", "guard", "chair", "hands", "clerk"].map((key, i) => (i < 4 ? { key, in: true as const } : key)), ["duck"], { bars: 60 });
+    const obs = engine.observe(f.s as unknown as BeastState);
+    const view = { encounter: { enemies: obs.screen.view === "encounter" ? obs.screen.enemies : [] } };
+    const at = (caged: readonly number[]) => ({ obs, shown: obs, view: { encounter: { ...view.encounter, caged } }, told: { ran: [], burst: false, shut: 16 } }) as unknown as Model;
+    expect(cageNow(at([]))!.pays).toEqual(obs.turn!.cage.pays);
+    expect(cageNow(at([]))!.push).toBe(0);
+    expect(justShut(at([]))).toBeNull();
+    const shut = at(f.things.slice(0, 4));
+    expect(cageNow(shut)!.pays).toMatchObject({ at: 0, shut: [16] });
+    expect(justShut(shut)).toEqual({ heads: 4, prices: [1, 4, 9, 16] });
+  });
+
+  it("counts every price by the moment the things in it go down, however many, and slams harder on more of them", () => {
+    for (const of of [1, 2, 4, 5, 9]) {
+      const at = Array.from({ length: of }, (_, i) => countsAt(i, of));
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      expect(new Set(at).size).toBe(of);
+      expect(at[0]).toBeGreaterThan(0);
+      expect(at.at(-1)).toBe(countsAt(0, 1));
+    }
+    expect([1, 2, 3, 4, 5, 8].map(slamOf)).toEqual([0, 0.25, 0.5, 0.75, 1, 1]);
   });
 });

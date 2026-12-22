@@ -1411,6 +1411,13 @@ const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", bent.bow !== 0);
 };
 
+/** The star that goes off behind what a full cage pays (pay.tsx `CountPay`): his pink, in the one ink line. */
+const star: Drawn = (size) => {
+  const r = Math.min(size.w, size.h) / 2;
+  const points = Array.from({ length: 24 }, (_, i): readonly [number, number] => { const far = i % 2 === 0 ? 0.97 : 0.62, a = (i * Math.PI) / 12; return [r + r * far * Math.cos(a), r + r * far * Math.sin(a)]; });
+  return svg(size, inked(poly(points), PALETTE.pink, 3));
+};
+
 /** The open cage's gate by itself, seen from the front: what flies off as the cage bursts (door.tsx `CageBars`). */
 const gate: Drawn = (size) => {
   const { w, h } = size;
@@ -1616,6 +1623,7 @@ export const look: Look = {
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cage: openCage,
   gate,
+  star,
   cell,
   cagePainted: (figure) => cagePainted(figure),
   tally,

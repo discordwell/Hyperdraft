@@ -62,6 +62,12 @@ const tumbles = (t: number, of: number, turns: number): { readonly tip: number; 
   return { tip, across: sin(tip) / 2, up: (1 - cos(tip)) / 2 };
 };
 
+/**
+ * How much bigger the slam on so many things is than on one: nothing for one, all of it from five up (the coordinator,
+ * 2026-12-22: "with four or more in it the slam should be bigger than with one").
+ */
+export const slamOf = (heads: number): number => min(1, max(0, heads - 1) / 4);
+
 /** When the first one behind a door goes down, and how long it falls, in ms at Normal from the slam. */
 const DOWN = 250, FALLS = 90;
 /** How much later each next one behind the same door goes down: a crowd, not a queue. */
