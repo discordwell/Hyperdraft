@@ -287,7 +287,7 @@ describe("finding 13: the screen says what the train has and what a foe will do"
       fittings: ["first_class_berth"],
       run: (r, run) => ({ ...r, berths: { berth_2: uidsOf(run, "steam_hammer")[0]! } }),
     });
-    expect(carriedOf(fixture, s.run).join(" ")).toContain("Berth 2: Steam Hammer");
+    expect(carriedOf(fixture, s.run).join(" ")).toContain("First-Class Berth: Steam Hammer on carriage 2");
   });
 
   it("finding 13: a boarding says it takes the nearest carriage when the one it names is not there", () => {

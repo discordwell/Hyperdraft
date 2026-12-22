@@ -212,6 +212,9 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     const f = fight("fourth_stomach", o);
     const saved = edit(ends(f), (es) => void (es.run.hp = 3), f.game);
     expect(endsAsSaid(f.game, saved).state.screen, "once a run").toMatchObject({ screen: "over" });
+    // Regression (random trains, 2026-12-22): a Cinder burned in the hand took her last health, and the turn threw: the
+    // core read what kept her up as the Cinders' module writing the train's state.
+    expect(beside("fourth_stomach", { hp: 1, hand: ["cinder"] }, (f) => ends(f).run.hp)).toEqual([25, 0]);
   },
   first_class_berth: () => {
     const s = between({ fittings: ["first_class_berth"] });

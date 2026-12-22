@@ -1473,10 +1473,13 @@ export function payShort(es: EncSim, health: number): void {
   m.shortOf?.pay(es, mechState(es, m), health);
 }
 
-/** Whether the defining module keeps her up at 0 health (`keepsUp`). */
+/** Whether the defining module keeps her up at 0 health (`keepsUp`), whatever took the health: a risk module's hook may have. */
 export function mechKeepsUp(es: EncSim): boolean {
   const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.keepsUp?.(es, mechState(es, m)) === true && es.run.hp > 0;
+  if (m?.keepsUp === undefined) return false;
+  let kept = false;
+  ownWrite(es, () => void (kept = m.keepsUp!(es, mechState(es, m))));
+  return kept && es.run.hp > 0;
 }
 
 /** What the defining module's run adds to a run number (`economy`). */
