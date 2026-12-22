@@ -1,10 +1,10 @@
 // The exam run whole (bin/exam.ts) on made-up runs of the made-up game of the map, on this checkout's last commit:
 // about a minute. It reads the runs, plays what it asks for, stops when its time is up, goes on from there, and plays the
-// same on another machine that has the bare folder alone.
+// same on another machine that has the bare folder alone, which has no more of the person's than seeds.
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
@@ -55,7 +55,7 @@ describe("the exam", () => {
     const page = readFileSync(join(dir, "out/EXAM.md"), "utf8");
     const line = /The person won (\d) of (\d); "--bot greedy" (\d+) of (\d+)/.exec(page)!;
     expect(Number(line[3]) / Number(line[4])).toBeCloseTo(Number(line[1]) / Number(line[2]));
-    const rows = join(dir, "out/bare/rows");
+    const rows = join(dir, "out/play/rows");
     const texts = (): string[] => readdirSync(rows).sort().map((f) => readFileSync(join(rows, f), "utf8"));
     const before = texts();
     expect(before.length).toBeGreaterThan(0);
@@ -68,26 +68,48 @@ describe("the exam", () => {
     writeFileSync(kinds, JSON.stringify({ "stub-map": [{ id: "a", name: "The Blows", cards: ["scaffold_strike", "scaffold_heavy", "scaffold_look"] }, { id: "b", name: "The Walls", cards: ["scaffold_guard", "scaffold_brace", "scaffold_look", "a_card_of_later"] }] }));
     const r = exam("--runs", join(dir, "person"), "--out", join(dir, "kinds"), "--player", "strongest", "--player", "kind", "--kinds", kinds, "--deck-runs", "6", "--only", ".kind", "--only", ".plain|");
     expect(r.code, r.err).toBe(0);
-    const rows = (arm: string): KitRow[] => readdirSync(join(dir, "kinds/bare/rows")).filter((f) => f.endsWith(`.${arm}.jsonl`)).flatMap((f) => readRows(readFileSync(join(dir, "kinds/bare/rows", f), "utf8")));
+    const rows = (arm: string): KitRow[] => readdirSync(join(dir, "kinds/play/rows")).filter((f) => f.endsWith(`.${arm}.jsonl`)).flatMap((f) => readRows(readFileSync(join(dir, "kinds/play/rows", f), "utf8")));
     const [tried, held] = [rows("kinds"), rows("kind")];
     const seeds = new Set(rows("plain").map((x) => x.seed));
     expect(tried).toHaveLength(40);
     expect(tried.some((x) => seeds.has(x.seed))).toBe(false);
     expect(new Set(held.map((x) => x.seed))).toEqual(seeds);
     const won = (file: string): number => tried.filter((x) => x.player.includes(createHash("sha256").update(text(file)).digest("hex").slice(0, 8)) && x.result === "won").length;
-    const lists = readdirSync(join(dir, "kinds/bare/cards"));
-    const text = (f: string): string => readFileSync(join(dir, "kinds/bare/cards", f), "utf8");
+    const lists = readdirSync(join(dir, "kinds/play/cards"));
+    const text = (f: string): string => readFileSync(join(dir, "kinds/play/cards", f), "utf8");
     const best = lists.find((f) => f.startsWith("c-") && text(f) === text(lists.find((k) => k.startsWith("k-"))!))!;
     expect(won(best)).toBe(Math.max(...lists.filter((f) => f.startsWith("c-")).map(won)));
     expect(text(best)).not.toContain("a_card_of_later");
     expect(readFileSync(join(dir, "kinds/more.md"), "utf8")).toMatch(/kinds of deck, each tried on seeds of its own: The Blows \d+ of 20.*, The Walls \d+ of 20/);
   }, 240_000);
 
-  it("is played from the bare folder alone, which holds no run of a person", () => {
-    cpSync(join(dir, "out/bare"), join(dir, "bare"), { recursive: true, filter: (f) => !f.endsWith("rows") });
-    mkdirSync(join(dir, "bare/rows"));
+  it("is played from the bare folder alone, which holds no run of a person, no card of theirs, and of a start its seed and difficulty", () => {
+    const bare = join(dir, "out/bare");
+    const files = readdirSync(bare, { recursive: true, encoding: "utf8" });
+    expect(files.filter((f) => f.startsWith("cards/"))).toEqual([]);
+    expect(readFileSync(join(bare, "jobs.json"), "utf8")).not.toContain(".set");
+    const starts = files.filter((f) => f.endsWith(".jsonl")).map((f) => JSON.parse(readFileSync(join(bare, f), "utf8")) as { readonly setup: object });
+    expect(starts.length).toBeGreaterThan(0);
+    for (const s of starts) expect(Object.keys(s.setup).sort()).toEqual(["difficulty", "seed"]);
+
+    cpSync(bare, join(dir, "bare"), { recursive: true });
     expect(exam("--play", join(dir, "bare"), "--only", ".bot-greedy").out).toMatch(/^(\d+) of \1 runs are played\n$/);
     const plain = (at: string): string[] => readFileSync(join(dir, at, "rows", readdirSync(join(dir, at, "rows"))[0]!), "utf8").trim().split("\n").map((l) => l.replace(/"seconds":[\d.]+/, "")).sort();
-    expect(plain("bare")).toEqual(plain("out/bare"));
+    expect(plain("bare")).toEqual(plain("out/play"));
+  }, 240_000);
+
+  it("says at once that another exam is running in the same folder, and leaves that one alone", async () => {
+    const first = spawn(process.execPath, ["packages/sim/bin/exam.ts", "--workers", "1", ...asked()], { cwd: YARD, stdio: "ignore", env });
+    const ended = new Promise((done) => first.on("close", done));
+    try {
+      await expect.poll(() => existsSync(join(dir, "out/exam.lock")), { timeout: 60_000 }).toBe(true);
+      const second = exam(...asked(), "--minutes", "0");
+      expect([second.code, second.err]).toEqual([1, expect.stringContaining(`another exam is running in ${join(dir, "out")} (process ${first.pid!})`)]);
+      expect(first.exitCode).toBeNull();
+    } finally {
+      first.kill("SIGTERM");
+      await ended;
+    }
+    expect(exam(...asked(), "--minutes", "0").code).toBe(0);
   }, 240_000);
 });

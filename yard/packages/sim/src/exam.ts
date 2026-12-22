@@ -222,6 +222,9 @@ export type Found = {
   readonly starts: ReadonlyMap<string, Tally>;
 };
 
+/** The starts of which at least one run was like a deck of the person's. */
+export const likeFrom = (f: Found): number => [...f.starts.values()].filter((t) => t.like > 0).length;
+
 /** The runs of one start. */
 type Tally = { readonly runs: number; readonly won: number; readonly like: number };
 
@@ -246,8 +249,27 @@ export function foundOf(decks: readonly WonDeck[], rows: readonly KitRow[]): Fou
 export const sumOf = (xs: readonly Found[]): Found =>
   xs.reduce((a, b) => ({ runs: a.runs + b.runs, won: a.won + b.won, like: a.like + b.like, likeWon: a.likeWon + b.likeWon, could: a.could + b.could, starts: new Map([...a.starts, ...b.starts]) }), { runs: 0, won: 0, like: 0, likeWon: 0, could: 0, starts: new Map() });
 
-/** How far apart two sets of runs from the same starts are, and the chance that luck alone sets them so far. */
-export type Apart = { readonly more: number; readonly p: number; readonly starts: number };
+/** How far apart two sets of runs from the same starts are. */
+export type Apart = {
+  /** The share of the first less that of the second, each start counted once. */
+  readonly more: number;
+  /** The chance that luck alone sets them so far apart. */
+  readonly p: number;
+  readonly starts: number;
+  /** The starts on which the two came out differently at all. */
+  readonly differ: number;
+  /**
+   * "more", "less": the first is clearly the larger, or the smaller. "alike": no clear difference, though enough starts
+   * differ to have shown one. "few": so few differ that no result could have been a clear one.
+   */
+  readonly says: "more" | "less" | "alike" | "few";
+};
+
+/** Luck alone sets two sets of runs this far apart less than once in twenty times. */
+const CLEAR = 0.05;
+
+/** With fewer starts that differ, even all of them one way is what luck alone gives oftener than CLEAR. */
+export const DIFFER = Math.floor(1 + Math.log2(1 / CLEAR)) + 1;
 
 const FLIPS = 20_000;
 
@@ -262,22 +284,24 @@ export function apart(a: Found, b: Found, what: "won" | "like"): Apart {
     const y = b.starts.get(start);
     return y === undefined ? [] : [x[what] / x.runs - y[what] / y.runs];
   });
-  if (by.length === 0) return { more: 0, p: 1, starts: 0 };
+  const differ = by.filter((d) => d !== 0).length;
+  if (differ === 0) return { more: 0, p: 1, starts: by.length, differ, says: "few" };
   const sum = by.reduce((s, d) => s + d, 0);
   const far = Math.abs(sum) - 1e-9;
   let as = 0;
   for (let i = 0; i < FLIPS; i++) if (Math.abs(by.reduce((s, d, k) => s + (unit(mix(i, k)) < 0.5 ? -d : d), 0)) >= far) as++;
-  return { more: sum / by.length, p: (as + 1) / (FLIPS + 1), starts: by.length };
+  const p = (as + 1) / (FLIPS + 1);
+  return { more: sum / by.length, p, starts: by.length, differ, says: differ < DIFFER ? "few" : p >= CLEAR ? "alike" : sum > 0 ? "more" : "less" };
 }
 
 /**
  * Whether the measure tells a player that goes for the deck from one that does not: runs set on the deck must come out
  * like it clearly more often than runs whose cards are drawn at random. Null while either is unplayed.
  */
-export function tells(set: Found, random: Found): { readonly yes: boolean; readonly p: number } | null {
+export function tells(set: Found, random: Found): "yes" | "no" | "few" | null {
   if (set.runs === 0 || random.runs === 0) return null;
-  const { more, p } = apart(set, random, "like");
-  return { yes: p < 0.05 && more > 0, p };
+  const { says } = apart(set, random, "like");
+  return says === "more" ? "yes" : says === "few" ? "few" : "no";
 }
 
 /** A card of the person's decks, and what a player did with it. */
@@ -325,11 +349,12 @@ export function bestKind<K extends Tried>(kinds: readonly K[], least: number): K
 // ---- where it fails, why ------------------------------------------------------------------------------------------------
 
 export type Why = {
-  readonly fault: "choosing" | "playing" | "unclear";
+  /** "few": the two differ on too few starts to say. */
+  readonly fault: "choosing" | "playing" | "unclear" | "few";
   readonly plain: Found;
   readonly set: Found;
-  /** The chance that luck alone sets the two this far apart. */
-  readonly p: number;
+  /** What it won with the person's cards, against what it won as it chooses. */
+  readonly apart: Apart;
 };
 
 /** The starts a set of runs won from, at least once. */
@@ -343,8 +368,8 @@ export const wonFrom = (f: Found): number => [...f.starts.values()].filter((t) =
  */
 export function whyOf(plain: Found, set: Found, person: Count): Why | null {
   if (plain.runs === 0 || set.runs === 0) return null;
-  const { more, p } = apart(set, plain, "won");
+  const its = apart(set, plain, "won");
   const { rate, worth } = byStart([...set.starts.values()]);
   const behind = person.runs >= ENOUGH && atLeast({ won: rate * worth, runs: worth }, person) <= 1 - SURE;
-  return { fault: p < 0.05 && more > 0 ? "choosing" : behind ? "playing" : "unclear", plain, set, p };
+  return { fault: its.says === "more" ? "choosing" : behind ? "playing" : its.says === "few" ? "few" : "unclear", plain, set, apart: its };
 }
