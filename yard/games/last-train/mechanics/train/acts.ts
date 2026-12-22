@@ -1,48 +1,29 @@
-// The one interpreter of a card's acts (unit `fire`): its Played face as it is played, its Coupled face each time its car
-// fires (types.ts `Act`; synthesis sections 3.3 to 3.6 and 4). Pure over `TrainCtx`: it reads and writes the fight only
-// through the port, and the train's state through `ctx.s`.
+// The one interpreter of a card's acts (types.ts `Act` says what each does): its Played face as it is played, its Coupled
+// face each time its car fires, and what a car does as it hears something or leaves. Pure over `TrainCtx`.
 //
-// - A Played face's hits land on the card's target while it stands, else where the train aims (`aim.ts` `aimOf`). A
-//   Coupled face's hits land where the train aims, read at each hit, so a car's second hit goes on to the next foe once
-//   its first fells one. Under `overflow: "carry"` a car's hit past its foe's health goes on to the next foe in the aim.
-//   Every train hit is an attack (a card that deals damage is an attack card).
-// - Every hit marks its foe hit this turn (`turn.hitFoes`: the smoke lifts, 3.9). A coupled car's hit adds the health it
-//   took to `run.damage[flatcar]`; a fire that took any sets off each awake car that hears `carHit` once (`run.ts`
-//   `fireCar`).
-// - `draw` counts each card drawn in `turn.drawn` and `turn.drawnPast`; as `turn.drawn` reaches 3 each awake car that
-//   hears `thirdDraw` hears it, once a turn (`turn.third`); as `turn.drawnPast` reaches 3, `thirdPast`.
-// - `heat` adds to `s.heat` and, coupled, to `run.heatBy[flatcar]`, with `ifAhead` when the car ahead (the next car
-//   toward the locomotive) made Heat this run; the first car's in a run with Big Stack makes `bigStack` more; then each
-//   other awake car that hears `carHeat` does its `then` (Stoker's Pride). Heat made while hearing is credited to the
-//   hearing car's flatcar and sets off no hearing. A Played face's Heat is no car's. Heat made, or doubled, is told
-//   (port `emit` "heat", n the Heat added, about the card).
-// - `spend`: with `s.heat` at least `heat`, take it and do `then`; else do `else`. `blast`: spend all (or half, rounded
-//   down) and deal `per` for each spent. `doubleHeat` doubles `s.heat` and makes no car's Heat (only `heat` does, as
-//   the T3 simulation read it); `boiler` adds 1 to `turn.boilers`.
-// - `fire`, `fireAll` and `swap` are activations (`run.ts` `fireCar` with `activated`). Under `chain: "none"` a fire
-//   made by an activation does no `fire`, `fireAll` or `swap` of its own (3.3); under `chain: "loop"` it does, but a car
-//   a Coupling Rod fired fires no Coupling Rod. A Coupling Rod is a card whose acts swap and fire. In a chain a card sets
-//   a given car firing at most once (`run.ts`). A hearing's `then` fires nothing; a loss's (`on lost`) does.
-// - `swap` (`swapPair`): `ends` swaps the front and rear cars; `sides` the next car ahead of this one and the next behind,
-//   or, at an end of the train, the two cars nearest it (ask T7-early-rod-ends: the owner's "Swap two carriages.
-//   Activate both." then holds wherever two other cars stand). A boarder and a Hold ride with their car, and the swap is
-//   told (port `emit` "swap", `about` the nearer flatcar, n the other: the narration and the page's fold read it; A1
-//   examples-train finding 2). With one car of the two, nothing swaps and `fire` fires that one. `fire` fires the two cars swapped, the nearer the locomotive
-//   first, each on the flatcar it stands on as it fires.
-// - `loose` and `uncouple` take a car off through `run.ts` `leave`; an `uncouple`'s `then` is done only when a car came off. `highball` (a Played face only): `whistle.ts`
-//   `highball`, the hand's; a Coupled face's does nothing (a run starts no run).
-// - `aim`: a Played `target` sets `s.aim` to the card's target; a Coupled `weakest` sets `s.weakest` (`leave` clears it
-//   once no car with it stands).
-// - `burn`: the Cinders in the hand (port `hand`, `cinder`), one or all, each burned (port `burn`) then `each`; none,
-//   `else`. `throw` adds n to `turn.thrown`.
-// - `on`: nothing when the car fires; its `then` runs when the car hears (`hear`) or, for `lost`, as it leaves (`leave`).
-// - Every act stops once the fight is over (port `over`).
+// - Where a hit lands: a Played face's on the card's target while it stands; a car's where the train aims (`aim.ts`),
+//   read again at each hit, so a second hit goes on to the next foe once the first fells one. Every hit is an attack,
+//   marks its foe hit this turn (the smoke lifts), and a car's counts in `run.damage` under its card.
+// - Cows aboard add 1 each to every damage and Block number a Coupled face prints, each time it is dealt or gained:
+//   before a tally multiplies it, to `per` of a blast, to a ram's multiplier (a ram that loses no Block: to its damage).
+// - Cards drawn and energy gained go through run.ts `giveCards` and `giveEnergy`, which keep them for the next turn once
+//   the turn is ending; they are drawn cards all the same, and the third is heard.
+// - Heat a car makes is that car's this run (Bellows reads it) and is heard by the others; Heat made in a hearing is the
+//   hearing car's and is heard by none; a Played face's, a doubling's and Ash Pan's is no car's.
+// - `fire`, `fireAll`, `swap` and `again` are activations. Each asks the chain's rule once for the whole act (run.ts
+//   `claim`), so "twice" is two. Only a Played face, a car's own fire and a loss set others firing, and an activated
+//   fire under `chain: "loop"`; a hearing sets off nothing but its own `again`. A Coupling Rod fires no Coupling Rod
+//   that a Coupling Rod fired.
+// - What hears (`hear`): each awake car, front to back. A card played is heard once its effect is done; a Cinder burned,
+//   once for each, before what the burning card does for it. A hearing that dealt damage is itself heard (`carHit`).
+// - Every act stops once the fight is over.
 
-import type { Act, Tally, TrainCtx } from "../types.ts";
+import type { Act, Hears, Tally, TrainCtx } from "../types.ts";
 import { at, carNamed, carsNamed } from "../types.ts";
 import { aimOf } from "./aim.ts";
+import { settleFoes } from "./foes.ts";
 import type { Chain } from "./run.ts";
-import { carAt, coupledFlatcars, dataOfCard, fireCar, flatcarOf, leave, newChain, sitsOut, standing } from "./run.ts";
+import { carAt, claim, climb, coupledFlatcars, dataOfCard, fireCar, flatcarOf, giveCards, giveEnergy, leave, light, newChain, sitsOut, standing } from "./run.ts";
 import { highball } from "./whistle.ts";
 
 /**
@@ -72,11 +53,13 @@ export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Ch
   return d.dealt;
 }
 
-/** A card's Played face at its tier, as it is played (the train's `cardOp` `play`). */
+/** A card is played: it counts among the turn's cards at once, its Played face is done at its tier, and then it is heard. */
 export function playCard(ctx: TrainCtx, card: number, target: number | null): void {
+  ctx.s.turn.played += 1;
   const c = dataOfCard(ctx, card);
-  if (c === null) return;
-  doActs(ctx, c.data.played[c.tier], { face: "played", card, target }, newChain(ctx, "hand"));
+  if (c !== null) doActs(ctx, c.data.played[c.tier], { face: "played", card, target });
+  settleFoes(ctx);
+  hear(ctx, "cardPlayed", null);
 }
 
 /**
@@ -89,22 +72,27 @@ export function hearOpeningDraw(ctx: TrainCtx): void {
   if (ctx.s.turn.drawn >= 3) hear(ctx, "thirdDraw", null, { ...newChain(ctx, "run"), bigStack: false });
 }
 
-/** Every awake coupled car that hears `hears` does its `then` (in flatcar order), the car at `from` excluded; a car sitting out a run hears nothing but `lost`. */
-export function hear(ctx: TrainCtx, hears: "carHit" | "thirdDraw" | "thirdPast" | "carHeat", from: number | null, chain: Chain = newChain(ctx, "hand")): void {
+/**
+ * Every awake coupled car that hears `hears` does its `then`, front to back, the car at `from` excluded. The third card is
+ * heard once a turn, and `cardPlayed` only for as many of the turn's cards as the car listens to (`first`).
+ */
+export function hear(ctx: TrainCtx, hears: Exclude<Hears, "lost">, from: number | null, chain: Chain = newChain(ctx, "hand")): void {
   const { s, port } = ctx;
-  for (const f of coupledFlatcars(ctx)) {
+  for (const uid of coupledFlatcars(ctx).flatMap((f) => (f === from ? [] : [s.cars[at(f)]!]))) {
     if (port.over()) return;
-    const uid = s.cars[at(f)];
-    if (f === from || uid === undefined || sitsOut(ctx, f, chain.how)) continue;
+    // By its card: what one car does as it hears can move or take off the next.
+    const f = flatcarOf(ctx, uid);
     const c = dataOfCard(ctx, uid);
-    if (c === null) continue;
-    const thens = c.data.coupled[c.tier].flatMap((a) => (a.do === "on" && a.hears === hears ? [a.then] : []));
+    if (f === null || c === null || sitsOut(ctx, f, chain.how)) continue;
+    const thens = c.data.coupled[c.tier].flatMap((a) => (a.do === "on" && a.hears === hears && s.turn.played <= (a.first ?? Infinity) ? [a.then] : []));
     if (thens.length === 0) continue;
     if (hears === "thirdDraw" || hears === "thirdPast") {
-      if (s.turn.third.includes(at(f))) continue;
-      s.turn.third.push(at(f));
+      if (s.turn.third.includes(String(uid))) continue;
+      s.turn.third.push(String(uid));
     }
-    for (const then of thens) doActs(ctx, then, { face: "coupled", card: uid, flatcar: f, activated: false, by: null, root: uid, heard: true }, chain);
+    let dealt = 0;
+    for (const then of thens) dealt += doActs(ctx, then, { face: "coupled", card: uid, flatcar: f, activated: false, by: null, root: uid, heard: true }, chain);
+    if (dealt > 0 && hears !== "carHit") hear(ctx, "carHit", flatcarOf(ctx, uid), chain);
   }
 }
 
@@ -117,57 +105,79 @@ function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
 
 function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
   const { s, port } = ctx;
+  const cows = cowsOf(ctx, d);
   switch (act.do) {
-    case "hit":
-      for (let i = 0; i < (act.times ?? 1) && !port.over(); i++) hitOne(ctx, d, act.n);
+    case "hit": {
+      let felled = false;
+      for (let i = 0; i < (act.times ?? 1) && !port.over(); i++) felled = hitOne(ctx, d, act.n + cows) || felled;
+      if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
       return;
+    }
     case "hitAll":
-      hitEvery(ctx, d, act.n);
+      hitEvery(ctx, d, act.n + cows);
       return;
     case "hitPer": {
-      const n = act.n * tally(ctx, act.per);
+      const n = (act.n + cows) * tally(ctx, act.per);
       if (act.all === true) hitEvery(ctx, d, n);
       else hitOne(ctx, d, n);
       return;
     }
     case "blast": {
-      const spent = act.part === "all" ? s.heat : Math.floor(s.heat / 2);
+      const spent = act.part === "all" ? s.heat : act.part === "half" ? Math.floor(s.heat / 2) : Math.min(s.heat, act.part);
       s.heat -= spent;
-      hitOne(ctx, d, spent * act.per);
+      hitOne(ctx, d, spent * (act.per + cows) + (act.plus ?? 0));
       return;
     }
-    case "ram":
-      if (act.lose === "all") {
-        const b = port.block();
-        if (b <= 0) return;
-        port.loseBlock(b);
-        hitOne(ctx, d, Math.floor((b * act.bps) / 10000));
-      } else if (port.block() >= act.lose) {
-        port.loseBlock(act.lose);
-        hitOne(ctx, d, act.hit);
+    case "ram": {
+      const b = port.block();
+      if (act.lose === "none") {
+        hitOne(ctx, d, Math.floor((b * act.bps) / 10000) + cows);
+        return;
       }
+      const lost = act.lose === "all" ? b : Math.floor(b / 2);
+      if (lost <= 0) return;
+      port.loseBlock(lost);
+      hitOne(ctx, d, Math.floor((lost * (act.bps + 10000 * cows)) / 10000));
       return;
+    }
+    case "flag": {
+      if (act.all === true) {
+        for (const f of port.foes()) port.flag(f.uid, act.n);
+        return;
+      }
+      const foe = targetOf(ctx, d);
+      if (foe !== null) port.flag(foe, act.n);
+      return;
+    }
     case "block":
-      if (act.n > 0) port.gainBlock(act.n);
+      port.gainBlock(act.n + cows);
       return;
     case "blockPer": {
-      const n = act.n * tally(ctx, act.per);
+      const n = (act.n + cows) * tally(ctx, act.per);
       if (n > 0) port.gainBlock(n);
       return;
     }
     case "draw":
       drawCards(ctx, d, act.n);
       return;
+    case "drawPer":
+      drawCards(ctx, d, act.n * tally(ctx, act.per));
+      return;
     case "energy":
-      if (act.n > 0) port.gainEnergy(act.n);
+      giveEnergy(ctx, act.n);
       return;
     case "heat":
       makeHeat(ctx, d, act.n, act.ifAhead);
       return;
-    case "doubleHeat":
-      if (s.heat > 0) ctx.port.emit("heat", s.heat, d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : { card: d.at.card });
-      s.heat *= 2;
+    case "heatPer":
+      makeHeat(ctx, d, act.n * tally(ctx, act.per), undefined);
       return;
+    case "doubleHeat": {
+      const more = s.heat * ((act.by ?? 2) - 1);
+      if (more > 0) port.emit("heat", more, aboutOf(d));
+      s.heat += more;
+      return;
+    }
     case "boiler":
       s.turn.boilers += 1;
       return;
@@ -178,21 +188,15 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
       } else if (act.else !== undefined) doAll(ctx, act.else, d);
       return;
     case "fire": {
-      if (!mayFire(ctx, d)) return;
       const f = carAt(ctx, act.car, fromOf(d));
-      if (f !== null) fireBy(ctx, d, f);
+      if (f !== null) activate(ctx, d, [s.cars[at(f)]!], act.times ?? 1);
       return;
     }
     case "fireAll": {
-      if (!mayFire(ctx, d)) return;
       const others = coupledFlatcars(ctx)
         .map((f) => s.cars[at(f)]!)
         .filter((uid) => uid !== d.at.card);
-      for (const uid of others) {
-        if (port.over()) return;
-        const f = flatcarOf(ctx, uid);
-        if (f !== null) fireBy(ctx, d, f);
-      }
+      activate(ctx, d, others, act.times ?? 1);
       return;
     }
     case "swap": {
@@ -200,13 +204,19 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
       const [a, b] = swapPair(coupledFlatcars(ctx), act.which, fromOf(d));
       if (a !== null && b !== null) swapCars(ctx, a, b);
       if (!act.fire) return;
-      // "Activate both": the two cars swapped, each where it stands when its turn to fire comes, so a swap the first
-      // one's fire makes moves neither out of its fire nor another car into it (the rod's own car among them).
-      const both = [a, b].flatMap((f) => (f === null ? [] : [s.cars[at(f)]!]));
-      for (const uid of both) {
-        const f = flatcarOf(ctx, uid);
-        if (f !== null && !port.over()) fireBy(ctx, d, f);
-      }
+      // The two cars swapped, each where it stands when its turn to fire comes, so a swap the first one's fire makes moves
+      // neither out of its fire nor another car into it (the rod's own car among them).
+      const both = activate(ctx, d, [a, b].flatMap((f) => (f === null ? [] : [s.cars[at(f)]!])), 1);
+      if (act.again !== true) return;
+      const near = coupledFlatcars(ctx).find((f) => both.includes(s.cars[at(f)]!));
+      if (near !== undefined) fireBy(ctx, d, s.cars[at(near)]!);
+      return;
+    }
+    case "again": {
+      // A car that heard something activates itself, the root of a chain of its own.
+      const f = flatcarOf(ctx, d.at.card);
+      if (d.at.face !== "coupled" || !d.at.heard || f === null) return;
+      fireCar(ctx, f, { activated: true, by: d.at.card, root: d.at.card, how: "hand" });
       return;
     }
     case "loose": {
@@ -222,12 +232,18 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
       return;
     }
     case "highball":
-      if (d.at.face === "played") highball(ctx);
+      // A Played face's only: a run starts no run.
+      if (d.at.face === "played") highball(ctx, act.clean === true);
       return;
-    case "aim":
-      if (act.at === "target" && d.at.face === "played" && d.at.target !== null) s.aim = d.at.target;
-      if (act.at === "weakest" && d.at.face === "coupled") s.weakest = true;
+    case "cows":
+      climb(ctx, act.on === "self" ? flatcarOf(ctx, d.at.card) : carAt(ctx, act.on, fromOf(d)), act.n);
       return;
+    case "light": {
+      const from = fromOf(d);
+      const cars = act.which === "rear" ? coupledFlatcars(ctx).slice(-act.n) : act.which === "ahead" ? [carAt(ctx, "ahead", from)] : [carAt(ctx, "ahead", from), carAt(ctx, "behind", from)];
+      for (const f of cars) if (f !== null) light(ctx, f);
+      return;
+    }
     case "burn": {
       const cinders = port.hand().filter((c) => c.cinder);
       if (cinders.length === 0) {
@@ -236,22 +252,33 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
       }
       for (const c of act.n === "all" ? cinders : cinders.slice(0, 1)) {
         if (port.over()) return;
-        port.burn(c.uid);
+        burnCinder(ctx, c.uid, d.chain);
         doAll(ctx, act.each, d);
       }
       return;
     }
     case "throw":
-      if (act.n > 0) s.turn.thrown += act.n;
+      s.turn.thrown += act.n;
+      return;
+    case "if":
+      doAll(ctx, (act.when.is === "heat" ? s.heat >= act.when.n : s.turn.repeats > 0) ? act.then : (act.else ?? []), d);
       return;
     case "on":
       return;
   }
 }
 
+/** One Cinder in the hand burns away, whatever burned it, and each car that hears one does its `then`. */
+export function burnCinder(ctx: TrainCtx, cinder: number, chain: Chain = newChain(ctx, "hand")): void {
+  ctx.port.burn(cinder);
+  ctx.port.emit("burned", 1, { card: cinder });
+  hear(ctx, "burned", null, chain);
+}
+
 /** The count a card reads (types.ts `Tally`). */
 function tally(ctx: TrainCtx, per: Tally): number {
   const { s } = ctx;
+  const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
   switch (per) {
     case "repeatsRun":
       return s.run.repeats;
@@ -263,6 +290,14 @@ function tally(ctx: TrainCtx, per: Tally): number {
       return carsNamed(ctx.port.foes()).length;
     case "cinders":
       return ctx.port.hand().filter((c) => c.cinder).length;
+    case "cardsPlayed":
+      return s.turn.played;
+    case "heatCars":
+      return above0(s.run.heatBy).length;
+    case "heatRun":
+      return above0(s.run.heatBy).reduce((a, b) => a + b, 0);
+    case "hitCars":
+      return above0(s.run.damage).length;
   }
 }
 
@@ -288,6 +323,12 @@ function fromOf(d: Doing): number | null {
   return d.at.face === "coupled" ? d.at.flatcar : null;
 }
 
+/** What an event of this face is about: its card, and its flatcar if it is a car. */
+const aboutOf = (d: Doing): { readonly card: number; readonly flatcar?: number } => (d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : { card: d.at.card });
+
+/** The cows aboard this car: none for a Played face. */
+const cowsOf = (ctx: TrainCtx, d: Doing): number => (d.at.face === "coupled" ? (ctx.s.cows[String(d.at.card)] ?? 0) : 0);
+
 /** Whether this face may fire cars now: a Played face and a car's own fire may; a hearing's `then` never; an activated fire only under `chain: "loop"`. */
 function mayFire(ctx: TrainCtx, d: Doing): boolean {
   if (d.at.face === "played") return true;
@@ -295,16 +336,34 @@ function mayFire(ctx: TrainCtx, d: Doing): boolean {
   return !d.at.activated || ctx.t.chain === "loop";
 }
 
-/** The car on the flatcar fires, an activation by this face's card, in its chain. A car a Coupling Rod fired fires no Coupling Rod. */
-function fireBy(ctx: TrainCtx, d: Doing, flatcar: number): void {
-  const target = ctx.s.cars[at(flatcar)];
-  if (target === undefined) return;
-  if (d.at.face === "coupled" && d.at.by !== null && isRod(ctx, d.at.by) && isRod(ctx, target)) return;
-  const root = d.at.face === "played" ? d.at.card : d.at.root;
-  fireCar(ctx, flatcar, { activated: true, by: d.at.card, root, how: d.chain.how }, d.chain);
+/**
+ * This face's card sets cars firing, by their cards: the whole round `times` times, each car asked the chain's rule once,
+ * as its first turn comes. Returns the cars it may fire.
+ */
+function activate(ctx: TrainCtx, d: Doing, cars: readonly number[], times: number): number[] {
+  if (!mayFire(ctx, d)) return [];
+  const mine: number[] = [];
+  for (const uid of cars) {
+    if (rodOnRod(ctx, d, uid) || !claim(ctx, uid, d.at.card, rootOf(d), d.chain)) continue;
+    mine.push(uid);
+    fireBy(ctx, d, uid);
+  }
+  for (let i = 1; i < times; i++) for (const uid of mine) fireBy(ctx, d, uid);
+  return mine;
 }
 
-/** Whether a card is a Coupling Rod: its acts at its tier swap cars and fire them. The locomotive is none. */
+/** The car fires once by this face's card, wherever it stands by now; nothing for one that has left. */
+function fireBy(ctx: TrainCtx, d: Doing, card: number): void {
+  const f = flatcarOf(ctx, card);
+  if (f !== null) fireCar(ctx, f, { activated: true, by: d.at.card, root: rootOf(d), how: d.chain.how }, d.chain);
+}
+
+const rootOf = (d: Doing): number => (d.at.face === "played" ? d.at.card : d.at.root);
+
+/** A car a Coupling Rod fired fires no Coupling Rod. */
+const rodOnRod = (ctx: TrainCtx, d: Doing, target: number): boolean => d.at.face === "coupled" && d.at.by !== null && isRod(ctx, d.at.by) && isRod(ctx, target);
+
+/** Whether a card is a Coupling Rod: its acts at its tier swap cars and fire them. The locomotive and the fire are none. */
 function isRod(ctx: TrainCtx, card: number): boolean {
   if (card < 0) return false;
   const c = dataOfCard(ctx, card);
@@ -325,24 +384,25 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
   ctx.port.emit("swap", b, { flatcar: a });
 }
 
-/** A hit of n on one foe: a Played face's on its target while it stands, a car's where the train aims (carrying on under `overflow: "carry"`). */
-function hitOne(ctx: TrainCtx, d: Doing, n: number): void {
-  if (n <= 0) return;
-  if (d.at.face === "played") {
-    const target = d.at.target !== null && standing(ctx, d.at.target) ? d.at.target : aimOf(ctx);
-    if (target !== null) strike(ctx, d, target, n);
-    return;
-  }
+/** The foe an act names: a Played face's target while it stands, else where the train aims. */
+const targetOf = (ctx: TrainCtx, d: Doing): number | null => (d.at.face === "played" && d.at.target !== null && standing(ctx, d.at.target) ? d.at.target : aimOf(ctx));
+
+/** A hit of n on one foe (a car's carries on under `overflow: "carry"`). Returns whether it felled one. */
+function hitOne(ctx: TrainCtx, d: Doing, n: number): boolean {
   let left = n;
+  let felled = false;
   const past: number[] = [];
   while (left > 0 && !ctx.port.over()) {
-    const foe = aimOf(ctx, past);
-    if (foe === null) return;
+    const foe = past.length === 0 ? targetOf(ctx, d) : aimOf(ctx, past);
+    if (foe === null) break;
     const took = strike(ctx, d, foe, left);
-    if (ctx.t.overflow !== "carry" || standing(ctx, foe)) return;
+    if (standing(ctx, foe)) break;
+    felled = true;
+    if (d.at.face === "played" || ctx.t.overflow !== "carry") break;
     left -= took;
     past.push(foe);
   }
+  return felled;
 }
 
 /** A hit of n on every foe standing. */
@@ -354,40 +414,39 @@ function hitEvery(ctx: TrainCtx, d: Doing, n: number): void {
   }
 }
 
-/** One hit through the port: the foe is marked hit this turn, and a car's hit adds what it took to its flatcar's damage this run. */
+/** One hit through the port: the foe is marked hit this turn, and a car's hit adds what it took to its damage this run. */
 function strike(ctx: TrainCtx, d: Doing, foe: number, n: number): number {
   const { s } = ctx;
   const took = ctx.port.hit(foe, n, d.at.card, true);
   if (!s.turn.hitFoes.includes(foe)) s.turn.hitFoes.push(foe);
   if (d.at.face === "coupled") {
-    const k = at(d.at.flatcar);
+    const k = String(d.at.card);
     s.run.damage[k] = (s.run.damage[k] ?? 0) + took;
   }
   d.dealt += took;
   return took;
 }
 
-/** Draws through the port, counted this turn; the third card drawn, and the third past the hand, are heard. */
+/** Draws, counted this turn; the third card drawn, and the third past the hand, are heard. */
 function drawCards(ctx: TrainCtx, d: Doing, n: number): void {
-  if (n <= 0) return;
   const { s } = ctx;
   const drawn = s.turn.drawn;
   const past = s.turn.drawnPast;
-  const drew = ctx.port.draw(n);
+  const drew = giveCards(ctx, n);
   s.turn.drawn += drew;
   s.turn.drawnPast += drew;
   if (drawn < 3 && s.turn.drawn >= 3) hear(ctx, "thirdDraw", null, d.chain);
   if (past < 3 && s.turn.drawnPast >= 3) hear(ctx, "thirdPast", null, d.chain);
 }
 
-/** Heat made: a car's credits its flatcar this run, reads the car ahead (`ifAhead`), takes Big Stack's, and is heard. */
+/** Heat made: a car's is counted as its own this run, reads the car ahead (`ifAhead`), takes Big Stack's, and is heard. */
 function makeHeat(ctx: TrainCtx, d: Doing, base: number, ifAhead: number | undefined): void {
   const { s, t } = ctx;
   let n = base;
   if (d.at.face === "coupled") {
     if (ifAhead !== undefined) {
       const ahead = carAt(ctx, "ahead", d.at.flatcar);
-      if (ahead !== null && (s.run.heatBy[at(ahead)] ?? 0) > 0) n += ifAhead;
+      if (ahead !== null && (s.run.heatBy[String(s.cars[at(ahead)])] ?? 0) > 0) n += ifAhead;
     }
     if (!d.at.heard && d.chain.bigStack && n > 0) {
       n += t.bigStack;
@@ -396,10 +455,9 @@ function makeHeat(ctx: TrainCtx, d: Doing, base: number, ifAhead: number | undef
   }
   if (n <= 0) return;
   s.heat += n;
-  // T5 r1 finding 9: a played Coal Shovel printed no Heat line, and a Heat car's fire said only "Car 1 fires."
-  ctx.port.emit("heat", n, d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : { card: d.at.card });
+  ctx.port.emit("heat", n, aboutOf(d));
   if (d.at.face !== "coupled") return;
-  const k = at(d.at.flatcar);
+  const k = String(d.at.card);
   s.run.heatBy[k] = (s.run.heatBy[k] ?? 0) + n;
   if (!d.at.heard) hear(ctx, "carHeat", d.at.flatcar, d.chain);
 }

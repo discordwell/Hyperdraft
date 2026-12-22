@@ -2,8 +2,9 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel, passivesText } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
+import type { FoesView, Mark } from "../mechanics/foes.ts";
 
 export const HERO: FigureId = "hero";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -29,6 +30,8 @@ export const END_W = END_COLUMN - 40;
 
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** The most a card in hand grows to where the row has room for it: five stand at it on a wide window, ten are as before. */
+const SLOT_MOST = { w: 156, h: 186 } as const;
 
 const PLATE_W = 230;
 
@@ -66,7 +69,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     // Long rules such as Tinderbox need a full face. Fan larger hands and
     // expose each full card on hover, touch or keyboard focus.
-    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS, { wholeLeast: 96 }),
+    slots: (count) => roomyRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: 96 }),
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), from + (i + 0.5) * spacing, foeHeight, plateW))],
   };
 }
@@ -126,6 +129,13 @@ export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap(k => s[k] > 0 ? [{ glyph: k, n: s[k], tip: tips[k] }] : []);
 }
 
+/** A foe's own rule on its plate, as the fight now stands (mechanics/foes.ts). */
+export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => {
+  const enc = encounterOf(o);
+  return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
+};
+const markChips = (marks: readonly Mark[]): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, ...(m.n === null ? { shown: "none" as const } : {}) }));
+
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
 function chipOf(p: PartView, i: IntentView): IntentChip {
@@ -158,6 +168,8 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "junk", n: i.nothing === null ? 1 : 0, times: 1, tip: said(`puts 1 ${p.name} ${p.to === "discard" ? "in your discard pile" : "on top of your draw pile"}`) };
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
+    case "mech":
+      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1, tip: said(p.text) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
@@ -176,9 +188,9 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
-  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
+  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();

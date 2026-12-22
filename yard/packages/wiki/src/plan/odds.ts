@@ -89,6 +89,9 @@ export function standsAt(stop: StopId): { readonly kind: StopId; readonly who?: 
   return at < 0 ? { kind: stop } : { kind: stop.slice(0, at), who: stop.slice(at + 1) };
 }
 
+/** All a stop lays before him: its offers, and those the page tells only behind a press. */
+export const laidAt = (s: Stop): readonly Offer[] => [...(s.offers ?? []), ...(s.hidden ?? []).flatMap((h) => h.offers ?? [])];
+
 export class Odds {
   private readonly plan: RunPlan;
   private readonly id: string;
@@ -195,7 +198,7 @@ export class Odds {
    * one, and the rest together. Where no one stands twice in an act, those met before are out of it.
    */
   private faces(stop: Stop, act: number, named: string | undefined, ways: readonly Standing[], passed: number): readonly { readonly offers: readonly Offer[]; readonly ways: readonly Standing[] }[] {
-    const own = stop.offers ?? [];
+    const own = laidAt(stop);
     const crew = this.plan.acts[act]?.who?.[stop.id] ?? [];
     const bears = crew.filter((w) => w.offers?.some((o) => this.matters(o, act)));
     const name = (w: { readonly name: string }): string => `${stop.id}@${w.name}`;
@@ -387,11 +390,11 @@ export class Odds {
   }
 }
 
-/** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. */
-const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${(h.acts ?? []).join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
+/** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. A list of no acts is never, and no list is every act. */
+const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}`}`;
 
 /** Every offer a run may make: as it starts, at its stops, and of those who stand there. */
-const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap((s) => s.offers ?? []), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];
+const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap(laidAt), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];
 
 /**
  * The pools whose draws bear on a thing's chance: those that hold it, any other that shares a thing with one of them that
@@ -508,7 +511,7 @@ function countLeaning(plan: RunPlan, route: Route): Leanings {
   );
   const keeps = Object.entries(plan.keeps ?? {}).map(([id, keep]) => ({ id, keep }));
   const inGroups = keeps.map(({ keep }) => ids.map((id) => keep.pools.flatMap((k, g) => (plan.pools[k]!.holds.some((h) => h.id === id) ? [g] : []))));
-  const stops = new Map(plan.stops.map((s) => [s.id, s]));
+  const offers = new Map(plan.stops.map((s) => [s.id, laidAt(s)]));
   type Laying = { readonly take: number; readonly chance: number; readonly keep: number; readonly places: readonly { readonly pool: string; readonly odds: readonly (readonly [Rarity, number])[] }[] };
   const laying = (all: readonly Offer[], act: number): readonly Laying[] =>
     all.flatMap((o): Laying[] => {
@@ -517,7 +520,7 @@ function countLeaning(plan: RunPlan, route: Route): Leanings {
       return [{ take: o.how === "given" ? places.length : (o.take ?? 1), chance: o.chance ?? 1, keep: keeps.findIndex((k) => k.id === o.keeps), places }];
     });
   const opens = laying(plan.opens ?? [], 0);
-  const way = route.flatMap((w, act) => w.map((stop) => ({ act, offers: laying(stops.get(standsAt(stop).kind)?.offers ?? [], act) })));
+  const way = route.flatMap((w, act) => w.map((stop) => ({ act, offers: laying(offers.get(standsAt(stop).kind) ?? [], act) })));
   // For each thing: how many runs have come to each stop without it, and the shares of the place kept in them.
   const without = way.map(() => new Float64Array(ids.length));
   const shares = way.map(() => keeps.map(({ keep }) => keep.pools.map(() => new Float64Array(ids.length))));

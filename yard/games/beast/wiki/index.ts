@@ -20,6 +20,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
+import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -28,6 +29,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
 import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
+import { READINGS } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -132,7 +134,7 @@ export const wikiData: PackWikiData = {
       // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
-      "After a fight you take a card from 3 or skip it. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
+      "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
       `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
@@ -145,7 +147,7 @@ export const wikiData: PackWikiData = {
         title: "Every card is free",
         // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
         // its own thing waits for one that fits).
-        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
+        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
         rules: rules("cage.hand"),
       },
       {
@@ -178,7 +180,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
-        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count.",
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count, and the fullest cell counts the cards you choose from: one more than it held.",
         rules: rules("cage.win"),
       },
       {
@@ -234,6 +236,8 @@ export const wikiData: PackWikiData = {
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
-    lines: { flags: "What the run remembers" },
+    readings: READINGS,
+    // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
+    lines: { flags: "What the run remembers", called: ON_LAST_TURN },
   },
 };

@@ -12,6 +12,7 @@ import { initAssets } from "./shared/assets/resolve.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
+import { followActs } from "./shared/wiki/reached.ts";
 import { keepRun } from "./shared/session/lifecycle.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
@@ -69,6 +70,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
     uncounted: params.has("hooks"),
   });
   trackWikiLinks(document);
+  followActs(store, storage);
   // The run through the page's life (session/lifecycle.ts): a tab brought back follows a newer save, a discarded tab comes
   // back into its run, and a phone's first run asks the browser to keep the site's storage.
   const life = keepRun(store, {

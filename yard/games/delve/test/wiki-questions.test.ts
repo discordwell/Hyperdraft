@@ -7,7 +7,7 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -129,7 +129,7 @@ class Fight {
     return (this.enc.enemies[i]!.statuses as Readonly<Record<string, number>>)[status] ?? 0;
   }
   /** The fight's screen, as the observation carries it. */
-  private get screen() {
+  get screen() {
     const { screen } = observe(this.game, this.s);
     if (screen.view !== "encounter") throw new Error(`the screen is ${screen.view}`);
     return screen;
@@ -153,9 +153,9 @@ class Fight {
   on(block: number) {
     return this.course.blocks[block - 1]!.stands;
   }
-  /** The move a foe shows for this turn, by its name: null in the dark, and once the foe has gone. */
-  next(i = 0): string | null {
-    return this.screen.enemies[i]?.intent?.name ?? null;
+  /** The move a foe shows for this turn, by its name: null in the dark, and once the foe has gone. The foe by its place in the line, or the first of its kind. */
+  next(foe: number | EnemyId = 0): string | null {
+    return (typeof foe === "number" ? this.screen.enemies[foe] : this.screen.enemies.find((e) => e.enemy === foe))?.intent?.name ?? null;
   }
   /** Whether each foe's intent shows. */
   get shown(): boolean[] {
@@ -281,16 +281,18 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-move": {
     says: "fact",
-    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
+    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; the front Miner uses his pick instead, and the one behind him makes his in order; a Crawler over block 1 Drops in the place of one; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
     play: () => {
       const foes = Object.values(game.content.enemies) as EnemyDef[];
       const named = (d: EnemyDef, id: string): string => d.pattern.actions.find((a) => a.id === id)!.name;
       const orderOf = (d: EnemyDef): string[] => (d.pattern.then.kind === "cycle" ? [...d.pattern.opener, ...d.pattern.then.order, ...d.pattern.then.order] : []).map((id) => named(d, id));
       const TURNS = 9;
       const moves = (d: EnemyDef, seed: number, rows: readonly string[] = [""]): (string | null)[] => {
-        const f = fight(["wedge", "pick"], { foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
+        // In the caves every foe's move shows, one's that hangs over the course too.
+        const f = fight(["wedge", "pick"], { place: "salt", foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
         return Array.from({ length: TURNS }, (_, turn) => {
-          const shown = f.next();
+          // The foe itself, wherever it stands in the line: one it calls stands in front of it.
+          const shown = f.next(d.id);
           // Some foes take a card or a block: the row is laid on the turns it may be.
           const row = rows[turn % rows.length]!;
           f.work(f.may(row) ? row : "");
@@ -301,13 +303,23 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         const runs = [moves(d, 1), moves(d, 2, ["wedge@1 pick@2", "pick@3", ""])];
         if (d.pattern.then.kind === "cycle") {
           const order = orderOf(d).slice(0, TURNS);
-          for (const run of runs) expect(run.slice(0, order.length), d.name).toEqual(order);
+          // A move of its own that its order does not hold stands in the order's place.
+          const own = d.pattern.actions.map((a) => a.name).filter((n) => !order.includes(n));
+          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? order[i] : m)), d.name).toEqual(order);
         } else {
           const listed = d.pattern.then.options.map((o) => named(d, o.action));
           for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);
           expect(runs[0], d.name).not.toEqual(runs[1]);
         }
       }
+      const miner = foes.find((d) => d.name === "King's Miner")!;
+      const two = fight(["brace"], { place: "salt", foes: [{ ...miner, hp: 90_000 }, { ...miner, hp: 90_000 }], hp: 90_000 });
+      const seen = orderOf(miner).map(() => {
+        const now = [two.next(0), two.next(1)];
+        two.work("");
+        return now;
+      });
+      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
