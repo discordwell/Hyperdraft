@@ -52,6 +52,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { turnsOf } from "./king.ts";
 import { STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -191,7 +192,7 @@ function foeParts(enemyId: string): OwnPart[] {
   if (isNight(game, id)) {
     lines.push(`It is a night thing. ${NIGHT}`);
   }
-  return lines.length === 0 ? [] : [{ title: "On the course", lines }];
+  return [...turnsOf(enemyId), ...(lines.length === 0 ? [] : [{ title: "On the course", lines }])];
 }
 
 /** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */

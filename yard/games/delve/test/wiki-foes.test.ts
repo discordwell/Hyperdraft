@@ -4,8 +4,11 @@
 import { describe, expect, it } from "vitest";
 import type { RngKey } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
+import { act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
+import { KIT, KIT_FLAGS } from "../content/kit.ts";
 import { fightsOf } from "../wiki/foes.ts";
+import { turnsOf } from "../wiki/king.ts";
 import { NAMES, names, own, pageNames } from "../wiki/plan.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -54,4 +57,20 @@ describe("what a fight's page of cards names", () => {
     }
     for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
   }, 120_000);
+});
+
+describe("The King's page", () => {
+  const [turns] = turnsOf(act3FoeId("stowe"));
+  it("says what the bucket does once, and nothing of the move only an old save has", () => {
+    const text = turns!.lines.join("\n"), { pattern } = game.content.enemies[act3FoeId("stowe")]!;
+    if (pattern.then.kind !== "cycle") throw new Error("The King's moves go round in order");
+    const met = [...pattern.opener, ...pattern.then.order];
+    expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
+    expect(turns!.lines).toHaveLength(met.length + 2);
+    expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
+    for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
+  });
+  it("is the only one told so", () => {
+    for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);
+  });
 });
