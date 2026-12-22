@@ -334,17 +334,16 @@ function mapReach(game: Game, c: CaseDef): string[] {
         ? `the ${k.word} stop on row ${rowSaid(Number(spine[0]))} of Act ${c.act}'s map, which every path goes through`
         : `${article(k.word)} stop on Act ${c.act}'s map${from[kind] === undefined ? "" : `, from row ${rowSaid(from[kind]!)} on`}`;
     const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you reach it` : "";
-    // The fights of this act the kind deals from: one of several is said so, and when it is chosen.
+    // The fights of this act the kind deals from: one of several is said so.
     const pool = Object.values(game.content.cases).filter((x) => x.act === c.act && (d.cases === undefined ? x.tier === d.tier && !pooled.has(x.id) : d.cases.includes(x.id)));
-    const dealt = pool.length > 1 ? ` ${spine === undefined ? "Each such stop" : "It"} holds one of ${pool.length} ${pluralOf(wordsOf(game).fight)}, chosen when ${k.dealt === "entered" ? "you enter" : "the map is made"}.` : "";
+    const among = pool.length > 1 ? `, one of the act's ${pool.length} ${pluralOf(wordsOf(game).fight)} dealt there` : "";
+    const dealt = k.dealt === "entered" ? `; the ${wordsOf(game).fight} behind it is dealt as you enter${among}` : `; the ${wordsOf(game).fight} behind it is dealt as the map is made${among}`;
     // A case's own row is said only where it is later than the first row its kind stands on.
     const own = rules.caseRows?.[c.id];
-    const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? null : `on row ${rowSaid(own)} or later`;
+    const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? "" : `. It is dealt no earlier than row ${rowSaid(own)}`;
     const first = rules.follows?.[c.id];
-    const after = first === undefined ? null : `only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
-    const when = [low, after].filter((x) => x !== null);
-    const comes = when.length === 0 ? "" : ` This one comes ${when.join(", and ")}.`;
-    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}`);
+    const after = first === undefined ? "" : `${low === "" ? ". It is" : ", and"} dealt only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
+    out.push(`${capitalize(where)}${hidden}${dealt}${low}${after}.`);
   }
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
