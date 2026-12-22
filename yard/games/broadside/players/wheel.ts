@@ -7,7 +7,7 @@
 //            and plays the next turn out from the last few. It is the ceiling.
 
 import { fight } from "../content/index.ts";
-import { abeam, ahead, beside, type Drive, drive, newDrive, RAD, type Side, SIDES, sideOf } from "../fight/geo.ts";
+import { abeam, ahead, beside, type Drive, drive, newDrive, RAD, rim, type Side, SIDES, sideOf } from "../fight/geo.ts";
 import type { Fight, Foe, Kit } from "../fight/index.ts";
 import { bendTo, goal } from "../fight/item.ts";
 import { bearing, PARTS, tow } from "../fight/plot.ts";
@@ -43,13 +43,13 @@ function paint(s: Fight): void {
   });
 }
 
-type Pass = { readonly foe: Foe; readonly gap: number; /** It aims at where the course ends, so it is hit harder. */ readonly aims: boolean; readonly run: number };
+type Pass = { readonly foe: Foe; readonly gap: number; /** It aims at where the course ends, so it is hit harder. */ readonly aims: boolean; readonly run: number; /** Which way a shove from there sends it. */ readonly dir: number };
 /** A course as an eye takes it in: whom it passes on which side, who stands before the front, who will cross the road behind. */
-type Eye = { readonly port: readonly Pass[]; readonly starboard: readonly Pass[]; readonly bow: readonly Pass[]; readonly behind: readonly Foe[]; readonly crash: boolean; /** What is painted over its end, by the side it comes from. */ readonly threat: Record<Side, number> };
+type Eye = { readonly port: readonly Pass[]; readonly starboard: readonly Pass[]; readonly bow: readonly Pass[]; readonly behind: readonly Foe[]; /** Who is near where it ends. */ readonly near: readonly Pass[]; readonly crash: boolean; /** What is painted over its end, by the side it comes from. */ readonly threat: Record<Side, number> };
 
 function look(s: Fight, c: Course, back = false): Eye {
   const b = drive(MINE, s.me.x, s.me.y, s.me.h, c.len, c.turn, back);
-  const eye = { port: [] as Pass[], starboard: [] as Pass[], bow: [] as Pass[], behind: [] as Foe[], crash: false, threat: { port: 0, starboard: 0, bow: 0, stern: 0 } };
+  const eye = { port: [] as Pass[], starboard: [] as Pass[], bow: [] as Pass[], behind: [] as Foe[], near: [] as Pass[], crash: false, threat: { port: 0, starboard: 0, bow: 0, stern: 0 } };
   const [ex, ey, eh] = [b.x[b.n]!, b.y[b.n]!, b.h[b.n]!];
   const aims = fight.aims({ ...s, plan: { ...c, swing: 0 }, helm: { ...s.helm, back: back ? 1 : 0 } });
   s.foes.forEach((f, i) => {
@@ -61,9 +61,11 @@ function look(s: Fight, c: Course, back = false): Eye {
       if (Math.hypot(dx, dy) < r * 0.9 + K.ME && dx * b.c[n]! + dy * b.s[n]! > 0) eye.crash = true;
     }
     const n = abeam(b, f.x, f.y);
-    if (n >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, aims: at, run: n * b.ds });
+    if (n >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, aims: at, run: n * b.ds, dir: Math.atan2(f.y - b.y[n]!, f.x - b.x[n]!) });
     const front = ahead(ex, ey, eh, f.x, f.y, r, K.FRONT);
-    if (front > 0) eye.bow.push({ foe: f, gap: front, aims: at, run: c.len });
+    const there: Pass = { foe: f, gap: front, aims: at, run: c.len, dir: Math.atan2(f.y - ey, f.x - ex) };
+    if (front > 0) eye.bow.push(there);
+    if (Math.hypot(f.x - ex, f.y - ey) - r <= K.NEAR) eye.near.push(there);
     const p = FOES[i];
     if (!p) return;
     cross: for (let n = 0; n <= p.n; n += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[n]! - b.x[j]!, p.y[n]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
@@ -77,13 +79,33 @@ function look(s: Fight, c: Course, back = false): Eye {
 // ---------------------------------------------------------------------------
 // Where a card plainly fits.
 
+/** What a shove that way does, in points of hull: so much for each space the ship cannot go, to it and to what stops it. */
+function bumped(s: Fight, p: Pass, by: number, crash: number): number {
+  const { r, chain } = fight.kindOf(p.foe);
+  const stops = (x: number, y: number): Foe | undefined => s.foes.find((o) => o !== p.foe && (o.x - x) * Math.cos(p.dir) + (o.y - y) * Math.sin(p.dir) > 0 && Math.hypot(o.x - x, o.y - y) < r + fight.kindOf(o).r);
+  let went = 0;
+  let met: Foe | undefined;
+  while (!chain && went < by) {
+    const [x, y] = [p.foe.x + Math.cos(p.dir) * (went + 0.5), p.foe.y + Math.sin(p.dir) * (went + 0.5)];
+    met = stops(x, y);
+    if (met || rim(x, y) > 1) break;
+    went += 0.5;
+  }
+  const each = (K.CRASH + s.pile) * Math.round(by - went) * Math.max(1, crash);
+  const takes = (f: Foe): number => Math.min(f.hp, each * (fight.kindOf(f).chain ? K.LONG_SHIP : 1));
+  return takes(p.foe) + (met ? takes(met) : 0);
+}
+/** Cards in hand or in a side that shove. */
+const shoves = (s: Fight): number => [...s.hand, ...SIDES.flatMap((side) => s.ports[side].map((l) => l.c))].filter((u) => { const k = fight.kitOf(s, u); return k.push > 0 || k.burst > 0; }).length;
+const heavier = (s: Fight): number => SIDES.reduce((n, side) => s.ports[side].reduce((m, l) => m + fight.kitOf(s, l.c).heavy, n), 0);
+
 /** What a card does to one ship it honks at, as its text says it, in points of that ship's hull. */
 function harm(s: Fight, k: Kit, waited: number, wheels: number, f: Foe, m: number, count: number, run: number, aims: number): number {
   const once = fight.punch(s, k, waited, f, { count, helm: wheels, run }, aims);
   const burning = s.foes.filter((o) => o.burn > 0).length;
   const burn = k.burn + k.kindle * burning + (k.bellows > 0 ? f.burn * (k.bellows - 1) : 0);
   const now = (once > 0 ? (once + s.drill) * k.times * m : 0) + k.flash * f.burn * m;
-  return Math.min(f.hp + 4, now + (burn * (burn + 1)) / 3) + (k.drill > 0 ? 4 * k.times : 0) + (k.tar > 0 ? 7 : 0) + k.push + (k.tow > 0 ? 2 : 0) + (k.spread > 0 ? 1 : 0) + (k.through > 0 ? once * 0.4 : 0) + (k.halt ? 4 : 0);
+  return Math.min(f.hp + 4, now + (burn * (burn + 1)) / 3) + (k.drill > 0 ? 4 * k.times : 0) + (k.tar > 0 ? 7 : 0) + k.push * 0.3 + (k.tow > 0 ? 2 : 0) + (k.spread > 0 ? 1 : 0) + (k.through > 0 ? once * 0.4 : 0) + (k.halt ? 4 : 0);
 }
 
 /** What a card is good for in a side, on this course; 0 when it does nothing there this turn. */
@@ -94,6 +116,9 @@ function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard
   if (k.loader > 0) return side === "port" || side === "starboard" ? 7 : 0;
   if (k.keep > 0) return side === "bow" ? 5 : 0;
   if (k.prow > 0) return eye.crash ? 9 : 3;
+  if (k.heavy > 0) return shoves(s) > 0 ? 1 + k.heavy * shoves(s) * 0.8 : 0.5;
+  if (k.save > 0) return eye.threat.port + eye.threat.starboard + eye.threat.bow + eye.threat.stern > 0 ? 5 * k.save : 0.8;
+  if (k.burst > 0) return eye.near.reduce((n, p) => n + bumped(s, p, k.burst + heavier(s), 1), 0);
   // What stays and only bends the rules: worth a place while there is something for it to work on.
   if (k.haze) return s.foes.some((f) => f.burn > 0) || k.glare > 0 ? 6 : 1;
   if (k.fuel > 0) return s.foes.length > 1 ? 4 : 1;
@@ -105,8 +130,9 @@ function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard
   return eye[side].reduce((n, p, i) => {
     if (side !== "bow" && p.gap > K.REACH * k.far) return n;
     const m = (p.aims ? K.AIMS : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1);
-    const mute = k.mute > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
-    return n + harm(s, k, 0, wheels, p.foe, m, i, p.run, aims) + mute;
+    const bites = k.mute > 0 || k.spin > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
+    const crash = k.push > 0 ? bumped(s, p, k.push + heavier(s), k.crash) : 0;
+    return n + harm(s, k, 0, wheels, p.foe, m, i, p.run, aims) + bites + crash + (crash > 0 ? k.pile * 4 : 0);
   }, 0);
 }
 
@@ -181,11 +207,19 @@ function attempt(s: Fight, plan: Plan, judge: (next: Fight) => number): Tried | 
 const kit = (s: Fight, uid: string): Kit => fight.kitOf(s, uid);
 const says = (s: Fight, uid: string, v: string): boolean => kit(s, uid).helm.some((u) => u.v === v);
 
+/** Whether drawing brings anything but more cards that draw: two of those would draw each other for ever. */
+const more = (s: Fight): boolean => [...s.draw, ...s.gone].some((u) => !says(s, u, "draw") && !says(s, u, "stare"));
+/** The keys of a plan; but with a card that draws for each driver that aims at her, and two that do, the course is drawn first and that card spent on it. */
+function keysOf(s: Fight, t: Tried): Turn {
+  const u = s.hand.find((c) => says(s, c, "stare"));
+  if (u === undefined || !more(s)) return [...t.keys, "end"];
+  const at = lay(s, { wheel: [], course: t.plan.course, swing: 0, load: [] });
+  return at && fight.aims(at.state).size >= 2 ? [...at.keys, `helm:${u}`] : [...t.keys, "end"];
+}
 /** Cards nobody thinks twice about: one that draws goes to the wheel first, and with Fuzzy Dice some card always does. */
 function opener(s: Fight): string | null {
   const draws = s.hand.find((u) => says(s, u, "draw"));
-  // Two that draw would draw each other for ever once nothing else is left in the piles.
-  if (draws !== undefined && [...s.draw, ...s.gone].some((u) => !says(s, u, "draw"))) return draws;
+  if (draws !== undefined && more(s)) return draws;
   if ((s.rules["bell"] ?? 0) === 0 || s.helm.n > 0) return null;
   const spare = s.hand.filter((u) => fight.steers(s, u) && !kit(s, u).once);
   return spare.sort((a, b) => plain(s, a) - plain(s, b))[0] ?? null;
@@ -193,7 +227,7 @@ function opener(s: Fight): string | null {
 /** How much a card is missed when it goes to the wheel. */
 const plain = (s: Fight, uid: string): number => {
   const k = kit(s, uid);
-  return (k.hit * k.times + k.tally + k.wait + k.spill + k.burn * 1.5 + k.guard * 0.7 + k.run * 6 + k.mines + k.loader * 9 + k.keep * 7 + k.answer * 6 + k.tar * 3 + k.mute * 3 + k.drill * 8 + k.prow * 3 + k.push) / k.room;
+  return (k.hit * k.times + k.tally + k.wait + k.spill + k.burn * 1.5 + k.guard * 0.7 + k.run * 6 + k.mines + k.loader * 9 + k.keep * 7 + k.answer * 6 + k.tar * 3 + k.mute * 3 + k.drill * 8 + k.prow * 3 + k.push + k.heavy * 2 + k.save * 5 + k.burst * 1.5 + k.pile * 5 + k.spin * 4) / k.room;
 };
 /** What goes to the wheel whatever the course: more top speed for the whole fight. */
 const always = (s: Fight): string[] => s.hand.filter((u) => says(s, u, "top"));
@@ -296,7 +330,7 @@ function person(s: Fight, d: Die): Turn {
     for (const e of fight.forecast(r.state).events) if (e.t === "hurt" && e.side !== undefined && e.side in hurt) hurt[e.side as Side] += (e.dmg ?? 0) * 2;
     if (Object.values(hurt).some((n) => n > 0)) consider(last.plan.course, last.plan.wheel, last.plan.wheel.some((u) => says(s, u, "back")), hurt);
   }
-  return [...best().keys, "end"];
+  return keysOf(s, best());
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +431,7 @@ function strong(s: Fight): Turn {
     for (let g = 0; g < GUESSES; g++) sum += quick(fight.guess(t.next, g + 1));
     if (sum > most) [best, most] = [t, sum];
   }
-  return [...best.keys, "end"];
+  return keysOf(s, best);
 }
 
 /** The keys of the turn, up to its end or to a card that draws. */
