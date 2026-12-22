@@ -374,28 +374,7 @@ export function planted(body: Pick<Body, "joints" | "ankles" | "tall">, hips: Tu
   if (legs.length === 0) return out;
   out.hips = { ...hips, up: (hips.up ?? 0) - over };
   for (const { side, hip, knee, ankle, hx, hy: high, ax, ay, thigh, shin } of legs) {
-<<<<<<< HEAD
-    const hy = high - over;
-    const far = Math.min(thigh + shin - 0.01, Math.max(Math.abs(thigh - shin) + 0.01, Math.hypot(ax - hx, ay - hy)));
-    const to = Math.atan2(ay - hy, ax - hx);
-    // Which side of the line from hip to ankle his knee is painted on.
-    const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
-    const bent = Math.abs(off) > 0.02 * body.tall * Math.hypot(ankle.x - hip.x, ankle.y - hip.y) ? Math.sign(off) : dir;
-    const bend = (d: number): number => Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + d * d - shin * shin) / (2 * thigh * d))));
-    const at = to + bent * bend(far);
-    const kx = hx + thigh * Math.cos(at);
-    const ky = hy + thigh * Math.sin(at);
-    // Turned from where the same knee would be as he is painted, so that a leg painted all but straight stays so at rest
-    // whichever way it bends.
-    const rest = Math.atan2(ankle.y - hip.y, ankle.x - hip.x);
-    const was = rest + bent * bend(Math.max(1, Math.hypot(ankle.x - hip.x, ankle.y - hip.y)));
-    const px = hip.x + thigh * Math.cos(was);
-    const py = hip.y + thigh * Math.sin(was);
-    const upper = round(at - was);
-    const lower = round(Math.atan2(hy + far * Math.sin(to) - ky, hx + far * Math.cos(to) - kx) - Math.atan2(ankle.y - py, ankle.x - px));
-=======
     const { upper, lower } = folded({ hip, knee, ankle, thigh, shin }, { x: hx, y: high - over }, { x: ax, y: ay }, dir, body.tall);
->>>>>>> origin/harrow/main
     out[`leg${side}`] = { z: upper - lean };
     out[`shin${side}`] = { z: lower - upper };
   }

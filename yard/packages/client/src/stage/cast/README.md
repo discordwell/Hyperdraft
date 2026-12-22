@@ -72,11 +72,8 @@ under the ones before it. What comes after `body` hangs behind him.
 | `more` | A list of further `{in, out, within}` pieces to add (a hand the first clicks missed) |
 | `within` | An outline: this piece counts only inside it. The cure for a sleeve that takes the coat with it |
 | `polys` | Outlines drawn by hand and added whole. The cure for a sleeve or leg that comes out short |
-<<<<<<< HEAD
 | `snap` | `true` moves the edge of hand-drawn `polys` onto the painted edge beside it, as a clicked cut's edge is |
-=======
 | `under` | Outlines where the part goes on hidden behind what lies over it, for the rare one that the tool ends too soon (a coat's edge behind a hand, Ashworth in `idle`). `body` takes this key too |
->>>>>>> origin/harrow/main
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
 | `unlike` | Outlines whose pixels the hidden cloth is not made from: a belt, a strap, a corselet that would smear down a leg |
 
@@ -125,8 +122,6 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   that he lies (the pale crawler). His tail is no coat: left on `body` it bends with him, cut as `coatA` it slides off.
 - **A hand that shows only under a chin goes with the head**: `"armA": "head"` among the joints. Alone, it floats when the
   head lifts.
-<<<<<<< HEAD
-- **A thing in both hands needs `clasp`**, or it leaves one of them on the way home (the chorister's book).
 - **Name `body` before the legs under a coat or a gown.** They then go on up behind the cloth, and the cloth goes with them as
   he walks (the Runner, the Nightbird, the Yard Bull). Of legs in trousers up to a short jacket, the same (the Mugger).
 - **Cut hands and hems along the painted line**, on a crop at three or four times the size. A few pixels of jacket in a leg's
@@ -135,8 +130,6 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   it is slung (the Ragpicker's sack).
 - **Everyone strikes in his own way.** Give each blow a `strike` of its own: the Mugger brings his pipe down with his whole
   back, the Pickpocket's fingers go in and close, the Yard Bull's lantern swings on after his arm.
-- **Do not cut what never moves.** A hidden arm, or arms folded over each other (the Bouncer), stay with him.
-=======
 - **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way
   home (the chorister's book, the picket captain's sign).
 - **What breaks a thing in two is what is cut after it.** A handle behind a fist or a head is carried on straight between its
@@ -146,8 +139,7 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **A leg ends at the coat's own hem.** Draw its top along the hem; a straight line across it takes a strip of the coat along,
   and the hem comes out ragged (the flatfoot).
 - **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
-- **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
->>>>>>> origin/harrow/main
+- **Do not cut what never moves.** A gown whose feet never show has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
 The tool does the rest: the backs, the cloth hidden under a limb, planted feet, the shadow. If one fault turns up on several
