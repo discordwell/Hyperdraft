@@ -149,7 +149,7 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   const once = [...new Set(o.draws.map((d) => plan.pools[d.pool]!.leaves))];
   const kinds = [...new Set(o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => plan.things.find((t) => t.id === h.id)!.kind)))];
   const again = once.includes("owned") ? `One you have never comes again.` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
-  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 ? [`${actWord(plan, i)} ${percent(p)}`] : []));
+  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 && (o.acts?.includes(i + 1) ?? true) ? [`${actWord(plan, i)} ${percent(p)}`] : []));
   const price = Object.entries(o.price ?? {});
   const small = [
     ...(price.length === 0 ? [] : [`Costs: ${price.map(([r, n]) => `${r} ${n}`).join(", ")}.`]),
