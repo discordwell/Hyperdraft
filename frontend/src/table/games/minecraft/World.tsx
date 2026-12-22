@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
-import { Controls, Hand, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign } from './art';
 import { meets } from './beats';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard, type Side } from './board';
@@ -383,7 +383,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
   return useMemo(() => {
     const out: Mark[] = [];
     const { L } = places;
-    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8) => out.push({ kind: 2, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
+    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8, kind: 2 | 5 = 2) => out.push({ kind, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
     const where = (id: string): P3 | null => {
       for (const who of SIDES) {
         const side = board[who];
@@ -425,7 +425,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       else if (/^place:torch/.test(spot)) corners(places.torch(n), 0.34 * grown, 0.34 * grown, RED, a);
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
-      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 24 : 36) / L.lane, 0.52), (places.phone ? 0.75 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.5 : 1);
+      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
     }
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {
@@ -530,6 +530,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
+  const world = useCanvasKey(canvas);
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -546,9 +547,9 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => made.close();
+    return () => { setReady(false); made.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [world]);
 
   const { seen, light, ghosts } = useScene(board);
   const { decks } = table.page ?? {};
@@ -589,7 +590,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
-      <canvas ref={canvas} className="mc-world" aria-hidden />
+      <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}

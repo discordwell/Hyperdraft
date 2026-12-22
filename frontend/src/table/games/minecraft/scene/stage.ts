@@ -414,8 +414,10 @@ export class Stage {
     const still = { items: [] as Item[], blobs: [] as Blob[], glows: [] as Glow[] };
     const stirs = { items: [] as Item[], blobs: [] as Blob[], glows: [] as Glow[] };
     let stands = '';
+    let ghosts = '';
+    let stirred = this.bits.length + this.shots.length + this.flashes.length > 0;
     const torches = seen.lamps.map((l) => [...l]);
-    const marks: Mark[] = [];
+    const pools: Mark[] = []; // light on the ground
     const quiet = soft || calm();
 
     for (const [id, l] of this.live) {
@@ -494,8 +496,11 @@ export class Stage {
         tip = -lean;
         yaw *= 1.05;
       }
-      const { items, blobs } = moving || age < 420 || l.gone || l.act || (since >= 0 && since < 260) || hand ? stirs : still;
-      if (items === still.items) stands += [id, a.at, yaw, size, squash, a.tint, fade, how, up, numberOf(a.fig)].join() + '|';
+      const goes = moving || age < 420 || !!l.gone || !!l.act || (since >= 0 && since < 260) || !!hand;
+      const { items, blobs } = goes || a.fade === 0.55 ? stirs : still;
+      if (goes) stirred = true;
+      else if (items === stirs.items) ghosts += [id, a.at].join() + '|';
+      else stands += [id, a.at, yaw, size, squash, a.tint, fade, how, up, numberOf(a.fig)].join() + '|';
       const float = a.fig.kind === 'float' || a.up > 0.2;
       const sways = !quiet || (soft && items === stirs.items && !calm());
       if (float && !hand && sways) up += Math.sin(s * 1.9 + a.at[0] * 3) * 0.035;
@@ -534,7 +539,7 @@ export class Stage {
     for (const [x, y, z] of view.lamps) still.glows.push({ at: [x, y, z], r: night ? 1.15 : 0.45, col: [1, 0.55, 0.2], a: night ? 0.5 : 0.32 });
     if (night) for (const { at, lane } of view.pools) {
       const { L } = places;
-      marks.push({ kind: 4, at: [at[0], at[1] + 0.02, at[2]], ux: [(L.tile / U / 2) * 1.06, 0, 0], uy: [0, 0, (-L.W[lane] / U / 2) * 1.06], col: [1, 0.5, 0.18], a: soft ? 0.34 : 0.2 });
+      pools.push({ kind: 4, at: [at[0], at[1] + 0.02, at[2]], ux: [(L.tile / U / 2) * 1.06, 0, 0], uy: [0, 0, (-L.W[lane] / U / 2) * 1.06], col: [1, 0.5, 0.18], a: soft ? 0.34 : 0.2 });
     }
     for (const q of sky.dark > 0.5 || view.fog ? view.eyes : []) {
       const at = places.square('you', q);
@@ -545,16 +550,16 @@ export class Stage {
       still.blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: places.phone ? 0.36 : 0.64, rz: 0.66, a: 0.75 });
     }
     const pulse = quiet ? 1 : 0.86 + 0.14 * Math.sin(s * 5);
-    for (const m of this.marks) marks.push(m.kind === 3 ? { ...m, a: m.a * (quiet ? 1 : 0.55 + 0.45 * Math.sin(s * 9 - m.at[0] * 5)) } : { ...m, a: m.a * pulse });
+    const marks = this.marks.map((m) => (m.kind === 3 ? { ...m, a: m.a * (quiet ? 1 : 0.55 + 0.45 * Math.sin(s * 9 - m.at[0] * 5)) } : { ...m, a: m.a * pulse }));
 
     const hit = t - this.shake;
     const cam = hit >= 0 && hit < 240 && !quiet ? { ...places.cam, VP: mat.mul(mat.move(Math.sin(hit / 13) * 0.0035 * (1 - hit / 240), Math.cos(hit / 17) * 0.006 * (1 - hit / 240), 0), places.cam.VP) } : places.cam;
     const { L } = places;
     const light = { torches, sky, cave: seen.caveLit ? 0.75 : 0 };
     const done = painter.paint(soft
-      ? [{ items: [ground], ...light }, { ...still, ...light, marks }, { ...stirs, ...light }]
-      : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks }], cam, {
-      keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([marks, view.eyes])}`] : undefined,
+      ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
+      : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {
+      keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
       shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 },
       vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: sky.sunDir,
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
