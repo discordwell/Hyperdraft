@@ -27,9 +27,13 @@ def restart():
 def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     page = client.post("/api/draft", json={"seed": 5}).json()
     run = f"/api/draft/{page['id']}"
+    held = []       # (the pack as it lay there, what the person took)
     while page["phase"] == "pick":
         assert len(page["pack"]) >= page["take"] and all(n in page["cards"] for n in page["pack"])
         ask = {"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}
+        again = len(held) % 7 >= 4      # a pack comes back after four picks: what the three took out of it is told
+        assert sorted(page["gone"]) == sorted(set(held[-4][0]) - set(held[-4][1]) - set(page["pack"]) if again else [])
+        held.append((page["pack"], ask["cards"]))
         after = client.post(f"{run}/pick", json=ask).json()
         assert after["pool"] == page["pool"] + ask["cards"]
         assert client.post(f"{run}/pick", json=ask).json() == after      # a second tap picks nothing
