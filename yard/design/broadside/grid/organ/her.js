@@ -118,7 +118,7 @@ function live(p, dt) {
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
 function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), w = at(LAMP[0], LAMP[1], 0); light.glow(w, 46, WARM, 0.75 * p.lamp, { halo: 0.7, core: 0 }); light.glow(w, 15, '#ffe2b4', Math.min(1, p.lamp))
-  LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 6, '#ffe6bd', 0.9 * k) })
+  LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 8, '#ffe6bd', k) })
   for (const b of p.blows) { const m = at(b.x, 24, b.z), k = b.k * Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 44, '#ffffff', k * 0.9); light.glow(m, 90, '#8fb4ff', k * 0.5, { core: 0 }) }
   let used = 0; for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; U.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
     const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)

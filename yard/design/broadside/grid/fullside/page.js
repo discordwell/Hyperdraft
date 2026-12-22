@@ -24,7 +24,7 @@ function marks(t, future) {
   // a side's number is the button that fires it
   for (const [side, l] of [['port', -1], ['starboard', 1]]) {
     const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0, hot = t.over === `fire:${side}`
-    const e = t.tag(sc.flat(ahead(v.me, -3, l * 1.6)), 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side ${l < 0 ? 'west' : 'east'}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
+    const flat = v.me.facing[0] !== 0, e = t.tag(sc.flat(ahead(v.me, -3, l * (flat ? 2.5 : 1.6))), 0, /* she lies across the picture: over and under her */ `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side ${flat ? '' : l < 0 ? 'west' : 'east'}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
     if (!v.me.power[side]) e.querySelector('button').disabled = true
     if (hot && shot) for (const line of shot.lines) for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5)
     if (hot && shot) for (const q of v.foes.concat(v.small)) if (shot.gone.includes(q.id)) t.tag(sc.flat(q.at), 16, '✕', 'doom')
@@ -73,7 +73,7 @@ function land(what, d, t) {
       const n = d.lines.length, { first, span } = d.pace; speaks = performance.now() + (first + span) * 1000; t.draw()
       d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, (first + i / n * span) * 1000, 260) })
     }
-    if (d.do === 'turn' && d.id === 'me') { chips = []; t.root.querySelectorAll('.tag.chip,.tag.bare').forEach((e) => e.remove()) }
+    if (d.do === 'turn' && d.id === 'me') { chips = []; t.draw() }
     return false
   }
   if (what === 'hit' && d.to === 'me' && d.card) {
