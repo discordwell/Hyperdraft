@@ -479,7 +479,7 @@ export type LineView = {
 export type DebtView = {
   readonly arm: Arm;
   readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly awake: boolean } | null; readonly dark: boolean }[];
-  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null }[];
+  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string }[];
   readonly letGo: number;
   readonly seen: readonly Seen[];
   /** The gods' line said in this fight's last step, or null. */

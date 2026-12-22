@@ -33,6 +33,7 @@ import type { Blessing, BlessingId, Debt, DebtRun, DebtTuning, Offer, OfferPlace
 import { DEBT, DEBT_EV } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { said, toldAs } from "./observe.ts";
+import { debtPrice, priceWords } from "./price.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighBlessing, weighKeeping } from "./weigh.ts";
@@ -176,10 +177,12 @@ export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
 
 // ---- the menu --------------------------------------------------------------------------------------------------------------
 
-/** What a blessing costs as the offer says it: a debt to its god, and in the codex arm its price at taking. */
-function priceOf(t: DebtTuning, id: BlessingId): string {
-  const god = gods[blessingDef(t.bargain, id, t).god].name;
-  return t.bargain === "codex" ? `a debt to ${god}, ${t.codex.priceHp} health and ${t.codex.priceMaxHp} most health` : `a debt to ${god}`;
+/** What a blessing costs as the offer says it: a debt to its god, with the feat that pays it and who comes until then (price.ts); in the codex arm its price at taking. */
+function priceOf(game: Game, run: RunState, r: DebtRun, id: BlessingId): string {
+  const t = debtTuning(game);
+  const { god } = blessingDef(t.bargain, id, t);
+  if (t.bargain === "codex") return `a debt to ${gods[god].name}, ${t.codex.priceHp} health and ${t.codex.priceMaxHp} most health`;
+  return priceWords(game, debtPrice(game, god, Number(run.act), r.blessings.length, r.seen));
 }
 
 /** What it gives, in its words; in the session arm, once its debt is paid (promise 43). */
@@ -211,7 +214,7 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): Listed[] {
     const ws = xs.map((x, i) => ({ x, w: worth(x), i }));
     return t.offer === "weighed" ? ws.sort((a, b) => b.w - a.w || a.i - b.i) : ws;
   };
-  const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(t, x), gives: givesOf(t, x) }, worth: w }));
+  const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(game, run, r, x), gives: givesOf(t, x) }, worth: w }));
   // T5 r7 finding 13: "nothing owed" only while she owes nothing; with an older debt unpaid, walking on adds none.
   const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length > 0 ? "take no more" : r.owed.length > 0 ? "no new debt" : "nothing owed" }, worth: 0 };
   const handBacks: Listed[] = best(backs, backWorth).map(({ x, w }) => {

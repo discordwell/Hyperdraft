@@ -40,7 +40,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import { CUT_WORDS, GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
+import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
@@ -108,7 +108,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null }) {
   // written and never shown); else they make the offer.
   const said = answer === null ? null : godsAnswer(o.run.act, answer);
   if (offerOf(o).length === 0) return said === null ? null : <GodsAnswer rect={rect} line={said} />;
-  return <Offer offer={offerOf(o)} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} />;
+  return <Offer offer={offerOf(o)} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} />;
 }
 
 /** Every legal action a page draws no other control for, each a button with its plain word. */

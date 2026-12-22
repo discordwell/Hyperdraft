@@ -16,6 +16,7 @@ import { debt } from "../mechanics/debt/index.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { toldAs } from "../mechanics/debt/observe.ts";
+import { askWords } from "../mechanics/feats.ts";
 import { weighBlessing } from "../mechanics/debt/weigh.ts";
 import type { BlessingId, DebtRun, DebtTuning } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
@@ -135,7 +136,9 @@ function offerStandsOnlyThere(game: Game): void {
       const def = blessingDef(t.bargain, idOf(o.payload));
       expect(twelve.has(def.id)).toBe(true);
       expect(o.name).toBe(def.name);
-      expect(o.price).toBe(`a debt to ${gods[def.god].name}`);
+      // The price is on it: the feat his god asks here, and in the next act.
+      expect(o.price).toContain(`A debt to ${gods[def.god].name}. ${askWords(def.god, 1)}`);
+      expect(o.price).toContain("In Act 2, land 4");
       expect(o.gives).toBe(`${def.says} It wakes when the debt is paid.`);
     }
   }
