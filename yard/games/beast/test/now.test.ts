@@ -48,6 +48,16 @@ describe("the number a count makes now is on the card's face", () => {
     expect(face(opening("eyes_alone", ["unboxing"], (_es, c) => void (c.hype = 2)), "unboxing")).toMatch(/for each Hype \(\d+ now\)\./);
   });
 
+  // 2026-12-22: Double or Nothing's twice is in the number, and in what the card gives, from 10 Hype on.
+  it("under Double or Nothing, Go Viral says and gives twice the Hype from 10 on, and its own under 10", () => {
+    for (const [has, gives] of [[9, 9], [10, 20]] as const) {
+      const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = has), ["double"]);
+      expect(face(s, "go_viral")).toContain(`Double your Hype (${gives} now).`);
+      const after = play(s, inHand(s, "go_viral")[0]!).state;
+      expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(has + gives);
+    }
+  });
+
   it("off the hand it says its rule alone: the deck's page and a card as printed", () => {
     const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
     const deck = observe(fixture, s).run.deck.find((c) => c.card === kindId("thumbnail"))!;
