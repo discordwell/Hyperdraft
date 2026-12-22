@@ -68,8 +68,8 @@ export function makeRoad(table, toy, words) {
   /** The lanes from a stop to the row after it. */
   const next = (at, l) => (at === 0 ? s.chart.rows[0].map((_, i) => i) : at >= R.HARBOR.rows ? [] : s.chart.rows[at].map((_, i) => i).filter((n) => n === l || (n === l + 1 && s.chart.cross[at - 1][l] === 1) || (n === l - 1 && s.chart.cross[at - 1][l - 1] === -1)))
   function chart(v) {
-    const { course: c } = v, rows = R.HARBOR.rows, line = (a, b, cls) => { const d = W.way(a, b).map((p) => p.map(Math.round).join(' ')).join('L'); return `<path class="case" d="M${d}"/><path class="${cls}" d="M${d}"/>` }
-    const here = [s.at, laneOf(s.at)], to = c.next === null ? null : [s.at + 1, c.next], then = c.after === null || !to ? null : [s.at + 2, c.after]
+    const { course: c } = v, rows = R.HARBOR.rows, here = [s.at, laneOf(s.at)], line = (a, b, cls) => { const d = W.way(a, b, a === here).map((p) => p.map(Math.round).join(' ')).join('L'); return `<path class="case" d="M${d}"/><path class="${cls}" d="M${d}"/>` }
+    const to = c.next === null ? null : [s.at + 1, c.next], then = c.after === null || !to ? null : [s.at + 2, c.after]
     const can = reach(then ? [then] : to ? (s.at + 1 >= rows ? [to] : c.afters.map((l) => [s.at + 2, l])) : c.nexts.map((l) => [s.at + 1, l]))
     let lines = ''; const lanes = [], lane = (from, to, how = 0.8) => lanes.push({ from, to, plain: how })
     for (let at = 0; at <= rows; at++) for (const l of at ? [0, 1, 2] : [1]) for (const n of at === rows ? [1] : next(at, l)) lane([at, l], [at + 1, n], (at > s.at ? can.has(`${at}.${l}`) : at === s.at && l === laneOf(at)) && (at === rows || can.has(`${at + 1}.${n}`) || at === s.at) ? 1 : 0.12)
@@ -117,10 +117,10 @@ export function makeRoad(table, toy, words) {
   const PAGES = {
     desk: () => [people('bell'), `<h3>One of the three, in your first hand, or none</h3>${offers(s.here.offer, s.here.drawer ? pick('card:drawer', face(s.here.drawer, '<b class="rare">the last captain\'s</b>'), s.want.card === 'drawer') : '')}${s.want.card !== undefined ? `<p class="then">${esc(SAID.bell.answers[s.want.card === null ? 'leave' : s.want.card === 'drawer' ? 'drawer' : 'desk'].then)}</p>` : ''}`],
     fight: () => [won(s.here.won), `<h3>One card for your deck, or none <small>It is in your first hand in the next fight.</small></h3>${offers(s.here.offer)}`],
-    hard: (v) => [won(s.here.won), `<div class="two">${s.here.part ? `<div><h3>Its part is yours</h3><div class="picks">${pick('part:take', partFace(s.here.part), s.want.part)}${pick('part:leave', none('Leave it', 'It goes over the side.'), s.want.part === false)}</div></div>` : ''}<div><h3>What its captain knows best</h3>${offers(s.here.offer)}</div></div>${crowd(v)}`],
+    hard: (v) => [won(s.here.won), `<div class="two">${s.here.part ? `<div><h3>Its part is yours</h3><div class="picks">${pick('part:take', partFace(s.here.part), s.want.part)}${pick('part:leave', none('None', 'Her deck stays as it is.'), s.want.part === false)}</div></div>` : ''}<div><h3>What its captain knows best</h3>${offers(s.here.offer)}</div></div>${crowd(v)}`],
     hail: (v) => [`<h2>${esc(v.name)}</h2>${people(s.here.hail)}`, answered(v)],
     chain: (v) => [`<h2>The Chain</h2>${people('chain')}`, answered(v)],
-    wreck: (v) => [said('wreck'), `<h3>Found</h3><div class="picks">${s.here.finds.slice(0, s.here.shown).map((f, i) => `<div class="find">${f.card ? face(f.card, `<b class="rare ${rarity(f.card)}">${rarity(f.card)}</b>`) : f.part ? partFace(f.part) : `<div class="card oil"><header>Spares</header><p>Mend ${many(WRECK.spares, 'district')}.</p></div>`}<div class="yes">${pick(`keep:${i}`, 'Keep it', s.want.keep?.[i] === true, 'small')}${pick(`leave:${i}`, 'Leave it', s.want.keep?.[i] === false, 'small')}</div></div>`).join('')}${v.further ? pick('further', none('Look further in', `Costs ${many(v.further, 'district')}, for one thing more.`), s.want.further) : ''}</div>${crowd(v)}`],
+    wreck: (v) => [said('wreck'), `<h3>Found</h3><div class="picks">${s.here.finds.slice(0, s.here.shown).map((f, i) => `<div class="find">${f.card ? face(f.card, `<b class="rare ${rarity(f.card)}">${rarity(f.card)}</b>`) : f.part ? partFace(f.part) : `<div class="card oil"><header>Spares</header><p>${many(WRECK.spares, 'district')} mended.</p><footer>${v.then.of - s.districts ? `${s.of - s.districts} lost` : 'None is lost'}</footer></div>`}<div class="yes">${pick(`keep:${i}`, 'Keep it', s.want.keep?.[i] === true, 'small')}${pick(`leave:${i}`, 'Leave it', s.want.keep?.[i] === false, 'small')}</div></div>`).join('')}${v.further ? pick('further', none('Look further in', `Costs ${many(v.further, 'district')}, for one thing more.`), s.want.further) : ''}</div>${crowd(v)}`],
     quiet: (v) => {
       const does = s.want.does ?? [], say = (d) => { const [w, id] = d.split(':'); return w === 'mend' ? `Mend ${many(QUIET.mend.districts, 'district')}` : w === 'answer' ? 'Answer a petition' : `Drill ${card(id).name}` }, letters = s.deck.filter((c) => c === 'petition').length
       return [said('quiet'), `<h3>${v.watches.left ? `${many(v.watches.left, 'watch', 'watches')} to spend` : 'The day is full'}</h3><div class="watches">${does.map((d, i) => `<button data-road="not:${i}" class="done" style="--w:${QUIET[d.split(':')[0]].watches}" title="Take it back">${esc(say(d))}<u></u></button>`).join('')}${v.watches.left ? `<span style="--w:${v.watches.left}"></span>` : ''}</div><div class="picks">${pick('mend', none(`Mend ${many(QUIET.mend.districts, 'district')}`, v.then.districts >= v.then.of ? 'None is lost.' : `${many(QUIET.mend.watches, 'watch', 'watches')}. ${v.then.of - v.then.districts} lost.`))}${pick('answer', none('Answer a petition', letters ? `${many(QUIET.answer.watches, 'watch', 'watches')}. It leaves your deck.` : 'Nobody has written.'))}${v.drills.length ? v.drills.map((id) => pick(`drill:${id}`, face(R.drilled(id), `<b class="rare">drill, ${QUIET.drill.watches} watches</b>`))).join('') : ''}</div>`]
@@ -148,6 +148,7 @@ export function makeRoad(table, toy, words) {
     if (t.goodwill < s.goodwill) does.push(`pays ${s.goodwill - t.goodwill} goodwill`)
     if (t.districts < s.districts) does.push(`costs ${many(s.districts - t.districts, 'district')}`)
     const letters = t.deck.filter((q) => q === 'petition').length - s.deck.filter((q) => q === 'petition').length; if (letters > 0) does.push(many(letters, 'petition'))
+    if (v.stop.kind === 'works' && !does.length) does.push('buys nothing')
     if (v.watches?.left) does.push(`${many(v.watches.left, 'watch', 'watches')} unspent`)
     const to = s.at >= rows ? 'the Chain' : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])
     return { key: ask ? null : 'sail', big: s.at > rows ? 'Fight' : 'Sail', small: ask ?? `${s.at > rows ? 'The last fight' : `to ${to}`}${does.length ? `<br>${does.join(', ')}` : ''}` }
@@ -232,6 +233,8 @@ export function makeRoad(table, toy, words) {
     begins: () => { const mine = begins; begins = false; if (!mine) { hide(); if (on) { on = false; keep() } } return mine },
     /** After every order. */
     keep: (fight) => { if (on && s.place === 'fight') { s = R.stands(s, fight); keep() } },
+    /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
+    pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > R.HARBOR.rows ? 'The Chain' : `Stop ${s.at} of ${R.HARBOR.rows}`}, turn` : null),
     /** The end of a fight has been seen. */
     landed: () => { if (!on || s.place !== 'fight') return false; s = R.stands(s, table.state, true); if (s.end) leaves(); keep(); enter(); return true },

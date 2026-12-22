@@ -100,9 +100,11 @@ export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone 
   function fit(free, columns = [0, rows + 2]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim() }
   const put = (x, z, turn) => ship.pose(her, { x, z, turn })
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !goes && !from },
-    /** The crack between two stops on the page, in pixels. */
-    way: (from, to) => crack(place(...from), place(...to)).map((p) => px(p)),
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !goes && !from && !turns },
+    /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
+    apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false } },
+    /** The crack between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
+    way: (from, to, bow = false) => crack(place(...from), place(...to)).slice(bow ? 3 : 0).map((p) => px(p)),
     /** cracks: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order: her own lane. */
     paint(cracks, been) { map.paint(cracks.map((l) => ({ plain: l.plain, way: crack(place(...l.from), place(...l.to)) })), been.map((q) => place(...q))) },
     /** She lies at this stop with her bow to the next one, or straight on. */
