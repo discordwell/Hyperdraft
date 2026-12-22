@@ -7,7 +7,7 @@
 // onto TAKE OUT does.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -50,6 +50,7 @@ import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRun
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
+import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
 import { heldWords, trophyThing } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
@@ -768,12 +769,19 @@ function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly car
   );
 }
 
+/** A card on Ruth's page: a tap, or a hold, opens it as it is with the card made better beside it. */
 function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly work: DeckWork; readonly open: () => void }) {
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${PAGE_WORK[props.work].press}` });
+  const open = useRef(props.open);
+  useLayoutEffect(() => void (open.current = props.open));
+  const [hold] = useState(() => holdOpens(() => window, () => open.current()));
+  useEffect(() => hold.stop, [hold]);
   return (
-    <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
-      <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
-    </UiButton>
+    <span onPointerDown={hold.down} style={{ display: "contents" }}>
+      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
+        <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
+      </UiButton>
+    </span>
   );
 }
 

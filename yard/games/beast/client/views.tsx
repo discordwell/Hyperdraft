@@ -46,6 +46,7 @@ import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -78,6 +79,7 @@ import type { Tray } from "./trays.tsx";
 import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
+import { StudyCard, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, sceneOf } from "./table.tsx";
@@ -94,10 +96,8 @@ type Dressed = Props & { readonly dress: Dress | null };
 const BAR_H = 36;
 const PAD = 16;
 const GAP = 12;
-/** The widest a card of his deck is drawn on Ruth's page. */
-const DECK_CARD_W = 152;
 /** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
-const ASPECT = 170 / 120;
+export const ASPECT = 170 / 120;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model): BeastObs | null => m.shown ?? m.obs;
@@ -1262,18 +1262,6 @@ export function MadeMark(props: { readonly style?: CSSProperties }) {
 /** What a card made better on this visit says. */
 export const madeTip = (face: { readonly title: string; readonly text: string }): { readonly title: string; readonly line: string } => ({ title: `Made better: ${face.title}`, line: face.text });
 
-/**
- * What a card on Ruth's page is now, for its hover beside what it will be: its face in the deck. Regression (the lookers,
- * T7 r2, 2026-12-11): the page drew each card only as it would become ("Surprise!+ ... Frighten it 7"), with nothing
- * saying it was 5.
- */
-export function wasOf(o: Observation | null, uid: number): { readonly title: string; readonly line: string } | null {
-  const now = o?.run.deck.find((c) => c.uid === uid);
-  if (now === undefined) return null;
-  const face = faceOf(now, uid, o);
-  return { title: `Now: ${face.title}`, line: face.text };
-}
-
 /** His own reading's picture over Ruth's page while she is held: its height in the page's room, and its width. */
 export function readingSize(room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   const h = Math.round(Math.min(READING_MOST, room.h * 0.24));
@@ -1298,21 +1286,25 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
 function Study(props: Dressed) {
   const parts = studyParts(props.model);
   const places = useStudyPlaces(parts.cards, pageObs(props.model));
+  const list = useRef<HTMLDivElement | null>(null);
   return (
     <Page {...props} region="study">
       {(room, o) => {
         const work = workOf(o);
         const reading = ruthHeld(o) && work === "upgrade" ? readingSize(room) : null;
-        const size = fitCards(places.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
+        const size = studyFit(places.length, { w: room.w, h: room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP) });
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
             <Heading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} />
-            <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", gap: 8, flex: "none", flexWrap: "wrap", maxWidth: room.w }}>
-              {places.map((c) => (
-                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={work === "upgrade" ? wasOf(o, c.uid) : null} />
-              ))}
+            <div ref={list} style={{ width: "100%", display: "flex", justifyContent: "center", ...(size.scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
+              <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", flex: "none", flexWrap: "wrap", alignSelf: "flex-start", ...studyRows(size) }}>
+                {places.map((c) => (
+                  <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
+                ))}
+              </div>
             </div>
+            <ScrollMore list={list} name="study" />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
           </>
         );
@@ -1344,45 +1336,6 @@ export function finishWords(left: number, all: number, work: DeckWork = "upgrade
   if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "Go on with your deck as it is." } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
-}
-
-/**
- * The least width a face on Ruth's page draws its rules at: under it, the face is drawn as the deck drawer draws one
- * (`SmallFace`), its rules behind its hover, where the button's tooltip already says what it does now and made better.
- * A face as tall as `TALL` holds the longest rules at 96 ("I Bet I Can"). Regression (G2 r1 integrator, 2026-12-17):
- * a deck of 23 on Ruth's page at 1024 by 768 laid its cards 72 wide, and Duck's rules stood 28 px past their box.
- */
-export const STUDY_WORDS_LEAST = 96;
-
-/** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover; one made better on this visit, in its place, marked. */
-function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly made: boolean; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
-  const face = faceOf(props.card, props.uid, props.o);
-  const tip = useTip(props.made ? madeTip(face) : props.was === null ? { title: PAGE_WORK[workOf(props.o)].says(face.title), line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
-  const bare = props.w < STUDY_WORDS_LEAST;
-  if (props.made)
-    return (
-      <span {...tip} role="img" aria-label={madeTip(face).title} style={{ position: "relative", display: "flex", flex: "none" }}>
-        <span style={{ display: "flex", opacity: 0.6 }}>
-          <Card face={bare ? { ...small(face, props.w), text: "" } : small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} {...(bare ? { kindWord: false } : {})} />
-        </span>
-        <MadeMark />
-      </span>
-    );
-  return (
-    <ActionButton actionKey={props.k} tip={tip} attrs={{ ...(props.was === null ? {} : { "data-was": props.was.title }), ...(bare ? { "data-rules-hover": "" } : {}) }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
-        {bare ? (
-          <Bare face={face} card={props.card} o={props.o} w={props.w} h={props.h}>
-            {(most) => <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone="study" tips={false} kindWord={false} windowMost={most} />}
-          </Bare>
-        ) : (
-          <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
-            <Card face={small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
-          </LoudOver>
-        )}
-      </RaisedFace>
-    </ActionButton>
-  );
 }
 
 // ---- the ending ---------------------------------------------------------------------------------------------------------

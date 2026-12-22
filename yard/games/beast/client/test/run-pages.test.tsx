@@ -72,6 +72,7 @@ import { art } from "../art.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
+import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
   aheadNow,
@@ -115,7 +116,6 @@ import {
   takeOutOfferTip,
   takenOutWords,
   viewsOf,
-  wasOf,
 } from "../views.tsx";
 
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
@@ -1417,10 +1417,7 @@ describe("the pages between fights", () => {
     const study = PAGES.get("study")!;
     const o = page("study");
     const parts = studyParts(modelOf(o));
-    for (const c of parts.cards) {
-      const was = wasOf(o, c.uid)!;
-      expect(was.title, String(c.uid)).toBe(`Now: ${o.run.deck.find((d) => d.uid === c.uid)!.name}`);
-    }
+    for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
     expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
     expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);
