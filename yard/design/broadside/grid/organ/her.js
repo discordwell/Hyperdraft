@@ -115,7 +115,7 @@ export function dawn(p, m) {
 export function near(p, k) {
   U.uClose.value = k ?? 0
   if (k === null) { if (p.close === undefined) return; p.close = undefined; p.body.near(false); p.lip.removeFromParent(); for (const c of p.put) c.visible = true; return }
-  if (p.close === undefined) { p.body.near(true, phone); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k
+  if (p.close === undefined) { p.body.near(true, phone); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k; if (!phone) p.body.posts(k)
 }
 
 // ---------------------------------------------------------------- one picture

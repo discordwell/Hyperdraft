@@ -70,12 +70,16 @@ export const bodyMat = (kind) => lit({
 #if defined(PIPE) || defined(GUN)
  attribute vec2 air; /* how full it is, 0 open, half loaded, 1 ready; the seconds since it fired */
 #endif
+
+#ifdef BLOCK
+ attribute float of; /* which block a house belongs to, 0 to 1 */
+#endif
  varying vec2 vAir; varying vec3 vL, vN, vP; varying vec2 vUV, vAt; varying vec4 vI; varying float vOcc; flat varying float vMat; ${LIT_V}${COMMON}
     void main(){ vec3 p = position, n = normal; vec2 u = uv; vec4 l = vec4(p, 1.0); vI = vec4(0.0); vAt = p.xz; vAir = vec2(1.0, -1.0);
       #ifdef USE_INSTANCING
         mat4 I = instanceMatrix; vec3 s2 = vec3(dot(I[0].xyz, I[0].xyz), dot(I[1].xyz, I[1].xyz), dot(I[2].xyz, I[2].xyz)); l = I*l; n = normalize(mat3(I)*(n/s2)); vAt = I[3].xz; vI = vec4(hash(I[3].xz*0.37), p.y*sqrt(s2.y), sqrt(s2.y), sqrt(s2.x));
         #ifdef BLOCK
-          u = vec2(abs(normal.x) > 0.5 ? p.z*sqrt(s2.z) : p.x*sqrt(s2.x), p.y*sqrt(s2.y));
+          vI.x = of; vI.w = hash(I[3].zx*0.61); /* the tiles are the block's, how old they are is the house's */ u = vec2(abs(normal.x) > 0.5 ? p.z*sqrt(s2.z) : p.x*sqrt(s2.x), p.y*sqrt(s2.y));
         #endif
         #ifdef PIPE
           u = vec2(p.x, p.y);
@@ -110,18 +114,18 @@ export const bodyMat = (kind) => lit({
       else if(m < 5.5){ al = vec3(0.02, 0.05, 0.10); gloss = 1.0; vec2 q = vL.xz - vec2(-54.0, 0.0); float r = length(q)/15.0; em = lamp*0.55*pow(r, 6.0)*(0.7 + 0.5*soft(vL.xz*1.2))*h + vec3(0.012, 0.045, 0.115); }
       else if(m < 6.5){ em = vec3(1.0, 0.80, 0.50)*9.0; al = vec3(0.0); }
       else if(m < 7.5){ al = vec3(0.05, 0.02, 0.03); em = lamp*0.10*h; }
-      else if(m < 8.5){ float some = 0.30 + 0.5*hash(vec2(vI.x, 3.0)); vec2 b = panes(vUV + vI.x*37.0, vec2(1.15, 1.25), some); al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); em = lamp*b.x*3.4*h + al*lamp*1.0*exp(-vUV.y*1.1)*h; }
-      else if(m < 9.5){ float hue = fract(vI.x*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= 0.8 + 0.4*fract(vI.x*5.0); em = al*lamp*0.10*h; }
+      else if(m < 8.5){ float some = 0.30 + 0.5*hash(vec2(vI.x, 3.0)); vec2 b = panes(vUV + vI.x*37.0, mix(vec2(1.15, 1.25), vec2(0.62, 0.70), uFine), some); al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); em = lamp*b.x*3.4*h + al*lamp*1.0*exp(-vUV.y*1.1)*h; }
+      else if(m < 9.5){ float hue = fract(vI.x*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= (0.8 + 0.4*fract(vI.x*5.0))*(0.76 + 0.48*vI.w); em = al*lamp*0.10*h; }
       else if(m < 10.5){ al = mix(vec3(0.10, 0.20, 0.12), vec3(0.24, 0.26, 0.11), hash(floor(vAt))); em = al*lamp*1.1*h; }
       else if(m > 11.5){ al = vec3(0.10); em = vec3(1.0, 0.76, 0.44)*7.0*h; }
-      else { al = vec3(0.15, 0.022, 0.045); em = vec3(0.30, 0.07, 0.045)*h; }
+      else { al = vec3(0.15, 0.022, 0.045)*(1.0 - 0.5*uFine); em = vec3(0.30, 0.07, 0.045)*h*(1.0 - 0.72*uFine); } /* on the board the seats are dark, as they are while somebody plays: bright red with white rows is a circus tent */
       if(uNight*uGlow > 0.0){ float g = uNight*uGlow; if(m > 3.5 && m < 4.5) al = mix(al, vec3(0.46, 0.41, 0.38), g*0.8); else if(m > 8.5 && m < 9.5) al = mix(al, al*2.6 + vec3(0.05, 0.02, 0.01), g); else if(m > 9.5 && m < 10.5) al *= 1.0 + 0.6*g; else if(m > 1.5 && m < 2.5) al *= 1.0 + 0.8*g*(1.0 - metal); } // by day her roofs and streets have colors of their own
       // seen from close by she is old: metal that has run, and been polished, and run again
       if(uClose > 0.0){ float around = atan(vN.z, vN.x)*3.0 + vAt.x*1.7; float run = softs(vec2(around*2.6, vL.y*1.9)), spot = softs(vec2(around*0.7, vL.y*0.6) + 7.0); al *= mix(1.0, (0.78 + 0.44*run)*(0.70 + 0.60*spot), (m < 1.5 ? 0.75 : 0.35)*uClose); gloss *= m < 1.5 ? mix(1.0, 0.55 + 0.9*spot, uClose) : 1.0; }
       // and whatever stands on her has floors: her posts are towers of seven hundred meters
       float floors = max(uClose, uFine); if(floors > 0.0){ float up = smoothstep(0.75, 0.45, abs(N.y)), along = abs(N.x) > abs(N.z) ? vL.z : vL.x;
         #ifdef PIPE
-          if(m < 0.5){ vec2 b = panes(vec2(vUV.x*vI.w*1.3 + vI.x*40.0, vL.y), vec2(1.7, 6.0), 0.13)*up; em += lamp*b.x*1.5*h*floors; }
+          if(m < 0.5 && uClose > 0.0){ vec2 b = panes(vec2(vUV.x*vI.w*1.3 + vI.x*40.0, vL.y), vec2(1.7, 6.0), 0.13)*up; em += lamp*b.x*1.5*h*uClose; } /* not on the board: from there a window is as large as a floor, and a pipe of a kilometer has ten of them */
         #else
           if(m < 0.5){ vec2 b = panes(vec2(along, vL.y), vec2(1.7, 3.6), 0.30)*up; al *= 1.0 - (0.50*b.y + 0.20*seam(vL.y, 1.8, 0.05))*floors; em += lamp*b.x*1.6*h*floors; }
         #endif
