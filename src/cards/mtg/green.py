@@ -230,6 +230,11 @@ EARTHBENDER_ASCENSION = make_enchantment(
 )
 
 
+def _lands_of(st: GameState, player_id: str) -> int:
+    table = (st.objects[i] for i in st.zones['battlefield'].objects)
+    return sum(1 for o in table if o.controller == player_id and CardType.LAND in o.characteristics.types)
+
+
 def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """With ten or more lands, your creatures get +2/+2. When it or another
     creature of yours with toughness greater than its power enters: the top
@@ -283,11 +288,7 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if not is_creature(target, st):
             return False
-        return kept(st, ("lands of", obj.controller), lands_of, st) >= 10
-
-    def lands_of(st: GameState) -> int:
-        table = (st.objects[i] for i in st.zones['battlefield'].objects)
-        return sum(1 for o in table if o.controller == obj.controller and CardType.LAND in o.characteristics.types)
+        return kept(st, ("lands of", obj.controller), _lands_of, st, obj.controller) >= 10
 
     return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 

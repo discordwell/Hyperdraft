@@ -3008,8 +3008,8 @@ class PrioritySystem:
             import copy
             from .types import GameObject, ObjectState
             scratch_state = GameState()
-            scratch = GameObject(
-                id=new_id(), name=obj.name, owner=obj.owner, controller=obj.controller,
+            scratch = GameObject(  # with the card's own id: a new one would be counted, and tell the other side of the card
+                id=obj.id, name=obj.name, owner=obj.owner, controller=obj.controller,
                 zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
                 state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
             )
