@@ -1,0 +1,177 @@
+/**
+ * How long each thing the other side does is told: long enough to be followed, and no longer. Pure, so that a turn's
+ * length can be worked out from its steps without a page (`pace.test.ts`), by the same sums the page goes by.
+ *
+ * All times are parts of the pace the person set. What falls on them (a blow, a thing of theirs that dies) has the most;
+ * what only the other side has to know goes by quickly; what nobody can see takes nothing. A thing told again and again
+ * is told faster each time, and so is the rest of a turn that has gone on for long.
+ */
+import { cardIn, cardOf, namesHeld, played, type Held, type Played } from './beats';
+import { ARMOUR, LIFE } from './heard';
+import { UNSEEN, fatesOf, zonesOf } from './kit/compare';
+import { aboutOf, type GameModule } from './module';
+import type { Beat, Board, Step } from './types';
+
+/** What a change is to the person who watches it. */
+export enum Falls { Unseen, Aside, OnThem, OnYou }
+const { Unseen, Aside, OnThem, OnYou } = Falls;
+
+/** The other side acts: the line from its thing to what it is aimed at, or the thing that is used. */
+const POINTS = [0, 0.08, 0.26, 0.36];
+/** The same where the step has beats, which show it again. */
+const BEGINS = [0.08, 0.08, 0.1, 0.18];
+/** One beat; `lasts` of the beat counts against this. */
+const BEAT = [0.3, 0.14, 0.3, 0.42];
+/** What a step has left on the board is looked at before the next begins. */
+const LEFT = [0, 0.08, 0.2, 0.34];
+const AFTER_BEATS = 0.12;
+/** After your own move. */
+const TURNS = 0.15;
+/** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
+const KNOWN = 0.44;
+const GLANCE = 0.25;
+/** What is used is seen to do it by itself. */
+const ACTS = 0.1;
+
+/** To read a card nobody has shown you before: a moment to see what it is, and then its words. */
+export const reading = (words: number): number => Math.min(1.9, 0.55 + 0.11 * words);
+
+/** The nth of the same kind in a row. */
+const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
+/** After so much of a turn the rest goes faster, what falls on you less so. */
+const LONG = 4;
+const tempo = (waited: number, falls: Falls): number => {
+  const over = Math.max(0, waited - LONG);
+  return falls === OnYou ? Math.max(0.65, 1 - 0.05 * over) : Math.max(0.45, 1 - 0.1 * over);
+};
+
+type Side = 'you' | 'foe';
+/** Whose each card on the board is: by where it stands, or as the card says. */
+function sides(board: Board, zones: Map<string, string>): (id: string) => Side | null {
+  return (id) => {
+    const zone = zones.get(id)?.split('.');
+    if (zone?.includes('you')) return 'you';
+    if (zone?.includes('foe')) return 'foe';
+    const card = board.cards[id];
+    const own = card?.owner ?? card?.side;
+    return own === 'you' || own === 'foe' ? own : null;
+  };
+}
+
+const less = (was: Record<string, unknown> | undefined, is: Record<string, unknown> | undefined): boolean => !!was && !!is
+  && Object.keys(is).some((key) => {
+    const more = Number(is[key]) - Number(was[key]);
+    return key === 'damage' ? more > 0 : (LIFE.test(key) || ARMOUR.test(key)) && more < 0;
+  });
+const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/** What the way from one board to the next is to the person. `at`: what it is aimed at, or says it is about. */
+export function fallsOn(was: Board, is: Board, at: readonly string[] = [], dies?: GameModule['dies']): Falls {
+  const zones = zonesOf(was);
+  const side = sides(was, zones);
+  if (at.some((id) => id === 'you' || (side(id) === 'you' && !UNSEEN.test(zones.get(id) ?? '')))) return OnYou;
+  let falls = at.length ? OnThem : Unseen;
+  if (was === is) return falls;
+  if (less(was.you, is.you) || Object.keys(is.cards).some((id) => side(id) === 'you' && less(was.cards[id], is.cards[id]))) return OnYou;
+  for (const [id, fate] of fatesOf(was, is, dies)) {
+    const seen = (zone: string | null) => zone !== null && !UNSEEN.test(zone);
+    if (side(id) === 'you' && fate.from !== null && (seen(fate.from) || seen(fate.to))) return OnYou; // it dies, or is taken away
+    if (seen(fate.from) || seen(fate.to)) falls = OnThem;
+  }
+  if (falls === OnThem || less(was.foe, is.foe)) return OnThem;
+  return same(was, is) ? Unseen : Aside;
+}
+
+/** Whatever a beat names besides who does it. */
+const named = (beat: Beat): string[] => Object.entries(beat).flatMap(([key, value]) => (
+  /^(source|by|set|says|kind|what|is|sound|words|shows|name)$/.test(key) ? [] : typeof value === 'string' ? [value]
+    : Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []));
+
+/** A step as it is told: its beats, the cards it holds up, and how long each part of it takes. */
+export interface Telling<B extends Board = Board> {
+  inside: Played<B>[];
+  /** The card held up for the step, and what each beat turns up. */
+  own: Held | null;
+  turned: (Held | null)[];
+  /** The board is looked at as it stands; the step is announced; each of its beats. */
+  before: number;
+  stands: number;
+  beats: number[];
+}
+
+export interface Listener {
+  /** Whether a step is somebody else's, to be told; the person's own shows at once. */
+  others: (step: Step | undefined) => boolean;
+  /** Whether the person has read this card before, in another match. */
+  read: (name: string, text: string) => boolean;
+  /** How long the person has waited since they last did something. */
+  waited: number;
+}
+
+const held = new WeakMap<Step, string[]>();
+const heldIn = (step: Step, before: Board): string[] => {
+  if (!held.has(step)) held.set(step, namesHeld(step, before));
+  return held.get(step)!;
+};
+/** What is printed on a card; what the game adds about how it stands now is not it. */
+export const printed = (game: Pick<GameModule, 'about'>, id: string, board: Board): string => {
+  const card = board.cards[id];
+  return typeof card?.text === 'string' && card.text ? card.text : (card && aboutOf(game, card, id, board).text) ?? '';
+};
+
+type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies'>;
+
+/** How `steps[n]` is told after the one before it. */
+export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {
+  const step = steps[n], last = steps[n - 1];
+  const { others } = to;
+  const theirs = others(step);
+  const inside = played(step, last.board, game.beat);
+  const acts = inside.some((b) => b.beat.acts);
+
+  const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board)));
+  const words: number[] = [];
+  const hold = (id: string | null, board: B, reads = true): Held | null => {
+    if (id === null) return null;
+    const card = step.board.cards[id] ?? board.cards[id];
+    const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null;
+    const fresh = reads && !!about?.text && !seen.has(card.name) && !to.read(card.name, printed(game as Reader<Board>, id, id in step.board.cards ? step.board : board));
+    if (card?.name) seen.add(card.name);
+    if (fresh) words.push(about!.announced === null ? 0 : about!.text!.split(/\s+/).length); // null: it lies on the table to be read
+    return { id, fresh, glance: about?.glance };
+  };
+  const first = hold(cardOf(step, last.board), last.board, theirs && game.reads?.(step) !== false);
+  const own = acts && !first?.fresh ? null : first;
+  const reads = words.length ? reading(words[0]) : 0;
+  const turned = inside.map((b) => hold(cardIn(b.beat), b.board));
+  const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
+
+  // The beats. What strikes at you and what comes of it have their time; the third draw does not.
+  let run = 0;
+  const falls = inside.map(({ beat, board }, i) => fallsOn(inside[i - 1]?.board ?? last.board, board, named(beat), game.dies));
+  const beats = inside.map(({ beat }, i) => {
+    if (turned[i]) return upTo(turned[i]!);
+    run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
+    const f = falls[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : falls[i];
+    const leads = f === OnYou && falls[i + 1] === OnYou && inside[i].board === (inside[i - 1]?.board ?? last.board); // the blow is on its way: what it does has the time
+    return BEAT[!theirs ? (f === Aside ? Aside : OnYou) : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * tempo(to.waited, f);
+  });
+  const all = beats.reduce((sum, b) => sum + b, 0);
+  if (!theirs) return { inside, own, turned, before: 0, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
+
+  // The step itself, and what the one before it has left to look at.
+  const points = [...step.targets, ...(step.placement !== null && step.placement in last.board.cards ? [step.placement] : [])];
+  const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...falls) as Falls;
+  let alike = 0;
+  while (others(steps[n - 1 - alike]) && steps[n - 1 - alike].kind === step.kind && !own?.fresh) alike++;
+  const faster = again(alike) * tempo(to.waited, f);
+  const quiet = !inside.length && !own && f === Unseen;
+  const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
+  const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
+  const before = quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster);
+  const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
+  const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
+    : own ? (own.glance ? GLANCE : KNOWN) * faster
+      : bare || quiet ? 0 : (acts ? ACTS : (inside.length ? BEGINS : POINTS)[f]) * faster;
+  return { inside, own, turned, before, stands, beats };
+}
