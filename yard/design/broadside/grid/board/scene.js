@@ -14,6 +14,7 @@ import { openField } from './open.js'
 const { bolt, METRES, ROW, sound } = pieces, by = (kind) => (kind === 'her' ? ship : boats.has(kind) ? boats : pieces), make = (kind, o) => by(kind).make(kind, o), pose = (p, o) => by(p.kind).pose(p, o), play = (p, motion, o) => by(p.kind).play(p, motion, o), drop = (p) => by(p.kind).drop(p)
 const FIRE = { torpedo: 'hit', carrier: 'hit', tugs: 'hit', rammer: 'ram', bomber: 'bomb', tow: 'hook' }
 const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
+const HULL = [[-3.6, 1.6, 0], [3.7, 1.2, 0], [-3.6, -1.2, 1], [-2.4, -1, 2.1], [2.6, -1.2, 1], [3.6, -0.6, 1.6]] // how far she reaches, in cells: ahead, to starboard and up; both ships
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
 
@@ -55,7 +56,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
   const deck = new Paint(4); deck.material.depthTest = false; const onDeck = new T.Group(); onDeck.add(deck) // what is lit on her deck: it hangs on her, so it goes and turns with her, and nothing of hers stands before it
-  const eye = { x: 0, z: 0, a: 0, seen: 9, far: 1000 } // on an open board: what the picture is centred on, which way is right in it, and how far the camera is
+  // On an open board: where she is for the eye, which way is right in the picture, how far the camera is, and how far ahead of her and abeam the middle of the picture lies.
+  const eye = { x: 0, z: 0, a: 0, seen: 9, far: 1000, u: 0, v: 0, was: 1000 }
+  let wants = null, goes = null // what the picture has to hold, as it lies from her, and the way there: { from, to, t0, t1 }
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
@@ -77,35 +80,70 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function open(kind, reach) {
     home(); eye.new = true
     if (B?.of === `open${reach}`) return
+    wants = goes = null; eye.u = eye.v = 0
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = openField(S, reach, kind === 'hex'); B.of = `open${reach}`; pitch = reach[2] ?? PITCH; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
     fit()
   }
   /** Where the camera stands for the eye as it is. */
+  const middle = () => { const c = Math.cos(eye.a), n = Math.sin(eye.a); return [eye.x + eye.u * c - eye.v * n, eye.z + eye.u * n + eye.v * c] }
   function stand() {
-    const c = Math.cos(eye.a), n = Math.sin(eye.a), back = Math.cos(pitch) * eye.far
-    cam.position.set(eye.x - n * back, Math.sin(pitch) * eye.far, eye.z + c * back); cam.lookAt(eye.x, 0, eye.z); cam.updateMatrixWorld(true)
-    B.eye?.set(eye.x, eye.z)
-    const d = space.dir, q = space.sun, r = Math.max(B.wide, B.deep) * 1.86; q.target.position.set(eye.x, 0, eye.z); q.position.set(eye.x + (d.x * c - d.z * n) * r, d.y * r, eye.z + (d.x * n + d.z * c) * r); q.target.updateMatrixWorld()
+    const c = Math.cos(eye.a), n = Math.sin(eye.a), back = Math.cos(pitch) * eye.far, [x, z] = middle()
+    cam.position.set(x - n * back, Math.sin(pitch) * eye.far, z + c * back); cam.lookAt(x, 0, z); cam.updateMatrixWorld(true)
+    B.eye?.set(x, z)
+    const d = space.dir, q = space.sun, r = Math.max(B.wide, B.deep) * 1.86; q.target.position.set(x, 0, z); q.position.set(x + (d.x * c - d.z * n) * r, d.y * r, z + (d.x * n + d.z * c) * r); q.target.updateMatrixWorld()
   }
   /** The sky comes round while she swings: drawn small while it moves, and whole when it stands. */
-  function sky(k = 1) { eye.seen = eye.a; eye.k = k; space.aim(cam, eye.x, eye.z, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: Math.ceil(W * k), h: Math.ceil(H * k), px: k }); stand() }
+  function sky(k = 1) { const [x, z] = middle(); eye.seen = eye.a; eye.was = eye.far; eye.k = k; space.aim(cam, x, z, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: Math.ceil(W * k), h: Math.ceil(H * k), px: k }); stand() }
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
     const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
     const x = p.position.x, z = p.position.z, a = -p.rotation.y, near = 1 - Math.exp(-dt * 2.6), turn = 1 - Math.exp(-dt * 2), dx = x - eye.x, dz = z - eye.z, da = wrap(a - eye.a)
     if (B.slip) { B.slip.x -= Math.cos(eye.a) * dt * 7; B.slip.y -= Math.sin(eye.a) * dt * 7 }
-    if (Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
+    if (goes) { const { from, to, t0, t1 } = goes, k = t1 > t0 ? slowly((clock - t0) / (t1 - t0)) : 1; for (const q in to) eye[q] = from[q] + (to[q] - from[q]) * k; if (k >= 1) goes = null; lens() }
+    else if (Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
     eye.x += dx * near; eye.z += dz * near; eye.a = wrap(eye.a + da * turn)
     if (Math.abs(da) < 0.0006) eye.a = a
-    if (Math.abs(wrap(eye.a - eye.seen)) > 0.03) sky(0.3)
+    if (Math.abs(wrap(eye.a - eye.seen)) > 0.03 || Math.abs(eye.far / eye.was - 1) > 0.03) sky(0.3)
     stand(); return true
   }
   const v = new T.Vector3()
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
+  /** Where the middle of the free part of the page looks at, on an open board. */
+  const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix() }
+  /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
+  function nearest() {
+    const k = H / 2 / Math.tan((cam.fov * Math.PI) / 360), n = Math.sin(pitch), c = Math.cos(pitch), wide = box[2] - box[0], deep = box[3] - box[1]
+    const at = (far) => { // the middle for this distance, and whether all of it has room
+      let u = 0, v = 0, fits = false
+      for (let i = 0; i < 8; i++) {
+        let a = Infinity, b = Infinity, e = -Infinity, f = -Infinity
+        for (const { x, z, y, pad } of wants) { const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; a = Math.min(a, X - pad[0]); e = Math.max(e, X + pad[2]); b = Math.min(b, Y - pad[1]); f = Math.max(f, Y + pad[3]) }
+        fits = e - a <= wide && f - b <= deep
+        u += ((a + e) / 2 * far) / k; v += ((b + f) / 2 * far) / k / n
+      }
+      return { far, u, v, fits }
+    }
+    let lo = 200, hi = 4000; for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
+    const { far, u, v } = at(hi); return { far, u, v }
+  }
+  /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. The camera comes as near as they let it, in s seconds, and never moves while nothing
+   *  has changed. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
+  function hold(her, places, s = 0) {
+    if (!B?.open) return
+    const [x, z] = flat(her.at), c = Math.cos(face(her.face)), n = Math.sin(face(her.face))
+    wants = [...HULL.map(([a, b, h]) => ({ x: a * S, z: b * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad } })]
+    if (!guest) nears(s)
+  }
+  function nears(s) {
+    const to = nearest(), now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
+    if (!s) { goes = null; Object.assign(eye, to); lens(); return sky() }
+    goes = { from: { far: eye.far, u: eye.u, v: eye.v }, to, t0: clock, t1: clock + s }
+  }
   function fit() {
     if (!B || guest) return // a guest has the eye and the sun
+    if (B.open && wants) { cam.aspect = W / H; return nears(0) }
     const X = B.wide / 2 + S * 0.15, Z = B.deep / 2 + S * 0.15, ends = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]]
     const look = (d, dx, dy) => { cam.aspect = W / H; cam.near = d * 0.12; cam.far = d * 6 + 3000; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const p = ends.map((e) => px(e)); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] }
     let lo = 200, hi = 9000
@@ -246,10 +284,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, hold, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
-    info: () => R.info.render, TAU,
+    info: () => R.info.render, TAU, get still() { return !goes && eye.k === 1 }, // the picture has come to where it is going
   }
 }

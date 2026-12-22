@@ -107,7 +107,7 @@ export const stays = () => [light]
 export const ground = () => floor
 /** The first lamp: she is told how it stands with her, and no longer follows the fight. m: { night, house, lamp } from 0 to 1, lights: [[x, y, z, size, how bright]] of whoever lies by her, age(j) the seconds since part j of 7 spoke, below 0 for not yet, day(x) how far the morning has come there. null: the fight again */
 export function dawn(p, m) {
-  if (m && !p.dawn) { p.body.near(true, phone); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false /* what the fight has put on her, at the size of the board */; p.sway.add(p.lip ??= gallery()) } if (m) { p.dawn = m; U.uClose.value = 1; p.lip.come(m, clock); return }
+  if (m && !p.dawn) { p.body.near(true); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false /* what the fight has put on her, at the size of the board */; p.sway.add(p.lip ??= gallery()) } if (m) { p.dawn = m; U.uClose.value = 1; p.lip.come(m, clock); return }
   if (p.dawn) { p.body.near(false); p.lip.removeFromParent(); for (const c of p.put) c.visible = true; U.uCrook.value = U.uClose.value = 0 } p.dawn = null; for (const q of p.parts) q.shot = -99
 }
 
@@ -115,7 +115,7 @@ export function dawn(p, m) {
 export function near(p, k) {
   U.uClose.value = k ?? 0
   if (k === null) { if (p.close === undefined) return; p.close = undefined; p.body.near(false); p.lip.removeFromParent(); for (const c of p.put) c.visible = true; return }
-  if (p.close === undefined) { p.body.near(true, phone); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k; if (!phone) p.body.posts(k)
+  if (p.close === undefined) { p.body.near(true); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false; p.sway.add(p.lip ??= gallery()); p.lip.come({ since: () => 99 }, clock) } p.close = k; if (!phone) p.body.posts(k)
 }
 
 // ---------------------------------------------------------------- one picture

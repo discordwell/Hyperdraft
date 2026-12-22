@@ -67,6 +67,13 @@ She is made in one place, `makeHer()` in `scene.js`.
 A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
 while the pointer is on the row. A side named in a row and its three cells on her deck light up together. `words.calm` stands beside `first` on turn one when nobody is about to fire.
 
+**How near the eye stands in Six Sides** (`frame` in `table.js`, `hold` and `nears` in `scene.js`). `sc.hold(her, places, seconds)` moves the camera as near as it can while her whole hull with its pipes, and every place in
+`places` with some pixels of air for its number, stay on the free part of the page: right of the rows, under the top line, over the hand. The places are every foe, where a small one goes next, her cells of next turn and the
+eight cells ahead of her. It is asked at the beginning of each turn and moves in the three seconds in which she sets off, never while somebody thinks. So she is as large as the foes let her be, and her size changes from turn to turn.
+The picture looks down less steeply there (`LOW`: 0.66, on a phone 0.6). `scene.still` says that the camera has arrived. `node board/view.check.mjs` plays four fights on both difficulties, desk and phone, and holds at the beginning
+of every turn that every foe's number and every cell of hers is on the free part of the page, and that each of her six sides takes a card by mouse and by finger. It takes about two minutes; `SHOT=<file>` keeps a picture of a failure.
+Every foe there stands in a cell of his own colour, dashed where her hull hides it, and is seen through her as a pale shape (`g.through` in `../pieces/hulls.js`).
+
 A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
 steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.
 

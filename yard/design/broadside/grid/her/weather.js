@@ -23,7 +23,7 @@ function trains(n) {
 
 /** On a phone there is only one train */
 export function weather({ phone = false } = {}) {
-  const steam = phone || without('breath') ? null : new Steam(190), run = without('train') ? null : trains(phone ? 1 : 2), noise = rngOf(77), torn = Air.uTorn.value, was = new T.Vector2(), V = new T.Vector3()
+  const steam = phone || without('breath') ? null : new Steam(230), run = without('train') ? null : trains(phone ? 1 : 2), noise = rngOf(77), torn = Air.uTorn.value, was = new T.Vector2(), V = new T.Vector3()
   const over = phone || without('weather') ? null : bank(8, { x: [-156, 152], z: 60, y: [23, 46], wide: 'side(vL.x)', stays: '0.10*exp(-pow((vL.x + 20.0)/60.0, 2.0))', under: '0.8*uAlive', uniforms: { uAlive: U.uAlive }, more: 'uniform float uAlive; float side(float x){ float t = clamp((x - 65.0)/93.0, 0.0, 1.0); return 57.0*pow(max(0.0, 1.0 - pow(t, 2.3)), 0.435); }' })
   let t = 400, last = null, due = [], roll = 0; Air.uSun = U.uSun; for (const o of [over, steam]) if (o) o.material.uniforms.uSun = U.uSun
   Air.uDrift.value.z = over ? 1 : 0; Air.uWind.value.set(...WIND)
@@ -33,7 +33,7 @@ export function weather({ phone = false } = {}) {
     /** s seconds later, for whoever looks at it */
     later(s) { t += s; torn.multiplyScalar(Math.exp(-s / 13)) },
     /** a gate has let go at q, in the world, and looks along u: what it leaves hangs over the ice there, and the cloud over that side is torn. s: 1 starboard, -1 port */
-    gate(q, u, s) { if (s > 0) roll |= 1; else roll |= 2; if (!steam || calm) return; for (let i = 0; i < 2; i++) { const v = 2.5 + noise() * 6.5, r = 6 + noise() * 14, w = (noise() - 0.5) * 18; steam.puff([q[0] + u[0] * r - u[1] * w, 2, q[2] + u[1] * r + u[0] * w], [u[0] * v, 0.4 + noise() * 0.5, u[1] * v], 75 + noise() * 35, 9, 30 + noise() * 14, 0.60, t + noise() * 1.6) } },
+    gate(q, u, s) { if (s > 0) roll |= 1; else roll |= 2; if (!steam || calm) return; for (let i = 0; i < 3; i++) { const v = 1.5 + 3.6 * i + noise() * 3, r = 8 + 15 * i + noise() * 10, w = (noise() - 0.5) * 22; steam.puff([q[0] + u[0] * r - u[1] * w, 3, q[2] + u[1] * r + u[0] * w], [u[0] * v, 0.3 + noise() * 0.4, u[1] * v], 60 + noise() * 35, 13, 34 + noise() * 16, 0.95 - 0.12 * i, t + 0.5 + noise() * 1.4) } },
     /** one picture of her, dt seconds after the last. hush: how far she holds her breath, 0 to 1 */
     tick(p, dt, hush = 0) {
       for (const o of [over, run]) if (o && o.parent !== (o === run ? p.body : p.sway)) (o === run ? p.body : p.sway).add(o)

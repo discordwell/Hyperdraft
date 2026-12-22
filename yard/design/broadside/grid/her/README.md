@@ -30,7 +30,7 @@ Asked how long she is, people who had never seen her said 600 to 1200 m of the d
 
 - `skyline()` in `body.js`: high houses of dark glass in the middle of every village, round her bridge and along the steps of the hill. A village alone was taken for the crowd in a stadium. They stand in the first look and in the first lamp too. On a phone there is a quarter of them.
 - Her windows are smaller on the board (`uFine`), so nobody counts them as ten storeys, and the lamps of her rim and her shore are a line and not beads.
-- `weather.js`: clouds over her villages and their shadows, steam from her three stacks that stays where it was, a train on each avenue. The clouds, the steam and the timetable are those of `../organ/weather.js`, and what is said there holds: none of it can cover a foe, a number or a cell. A side tears the cloud over it. On a phone there is only one train. With reduced motion all of it stands.
+- `weather.js`: clouds over her villages and their shadows, steam from her three stacks that stays where it was, a train on each avenue. The clouds, the steam and the timetable are those of `../organ/weather.js`, and what is said there holds: none of it can cover a foe, a number or a cell. A side tears the cloud over it, and the steam of her gates lies along her foot as a bank of fog for half a minute after it. On a phone there is only one train. With reduced motion all of it stands.
 - `#without=weather`, `breath`, `train` and `windows` leave these out.
 
 ## What the dam costs
