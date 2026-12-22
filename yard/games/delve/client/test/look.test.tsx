@@ -46,7 +46,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 const ADDED_FOES: ReadonlySet<string> = new Set(
   ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
-const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
@@ -583,6 +583,6 @@ it("the page's own text floors are the harness's, at every size of its grid", ()
   expect(TEXT_FLOORS.map(([, , floor]) => floor)).toEqual(LIMITS["screen.text-floor"].value);
   // And no file of the page takes the harness's targets, 12 KB of a player's first script (2026-12-22).
   const client = join(import.meta.dirname, "..");
-  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\//.test(readFileSync(join(client, f), "utf8")));
+  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\/targets\.ts"/.test(readFileSync(join(client, f), "utf8")));
   expect(takes).toEqual([]);
 });

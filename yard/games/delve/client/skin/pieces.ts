@@ -81,6 +81,23 @@ const faces = cached(12, key => {
   for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
   return sprite(m, k);
 });
+/** How high one course of the face that stands open after a fight is, in her cells. */
+export const COURSE_UP = 10;
+const open = cached(16, key => {
+  const [ink, made, of] = JSON.parse(key) as [string, number, number];
+  const m = new Model();
+  for (let i = 0; i < of; i++) {
+    // Dug from the top down: a course dug out leaves the rock behind it.
+    const y = (of-1-i)*COURSE_UP, dug = i < made, deep = i%2 ? I.slate : I.slateDeep;
+    m.add(deep, 9, y, -8, 8, COURSE_UP, 19, "rock", -2);
+    if (dug) continue;
+    m.add(I.slate, -2, y, -8, 11, COURSE_UP, 19, "rock", i%2);
+    for (const [up, z] of i%2 ? [[1, 3], [5, -5]] as const : [[2, -6], [4, 2]] as const) m.add(ink, -3, y+up, z, 3, 4, 6, "steel", 1);
+  }
+  return sprite(m, 1);
+});
+/** The face that stands open in the room after a fight, `made` of its `of` courses dug, one of its cells to one of the room's. */
+export const openFace = (ink: string, made: number, of: number) => open(JSON.stringify([ink, made, of]));
 
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -368,21 +385,24 @@ function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number)
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;
   const ends = foes.length > 0 ? foes.map(f => f.x) : [from+34*actor.ground.cell], fade = 1-clamp((since-620)/300);
-  ends.forEach((end, j) => {
-    const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
-    for (let i = 0; i < n; i++) {
-      const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(r.seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
-      v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
-      v.stamp(solid(p.ink ?? I.amber), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
-      if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
-    }
-    // At its end it opens up them.
-    if (foes[j] !== undefined && since > 130) {
-      const tall = Math.min(foes[j]!.tall*.8, (since-130)/7);
-      for (let i = 0; i < tall; i += 1.4) chip(v, i%2.8 < 1.4 ? p.ink ?? I.amber : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
-    }
-  });
+  ends.forEach((end, j) => fissure(v, { from, end, tall: foes[j]?.tall ?? 0, ink: p.ink ?? I.amber, seed: r.seed, j }, since, fade));
 }
+/** A crack that runs along the ground, `since` ms old, the `j`th of those that run together. At its end it opens up one so `tall` (0: nobody is there). */
+function fissure(v: View, { from, end, tall, ink, seed, j }: { readonly from: number; readonly end: number; readonly tall: number; readonly ink: string; readonly seed: number; readonly j: number }, since: number, fade: number) {
+  const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
+  for (let i = 0; i < n; i++) {
+    const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
+    v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
+    v.stamp(solid(ink), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
+    if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
+  }
+  if (tall === 0 || since <= 130) return;
+  for (let i = 0; i < Math.min(tall*.8, (since-130)/7); i += 1.4) chip(v, i%2.8 < 1.4 ? ink : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
+}
+
+/** The Cracks of one that fell at `from`, on their way to the one at `end` from `t0` to `t1`. */
+export type RunsOn = { readonly from: number; readonly end: number; readonly tall: number; readonly t0: number; readonly t1: number };
+export const cracksOn = (v: View, o: RunsOn) => fissure(v, { ...o, ink: I.slateLight, seed: 7, j: 0 }, (v.t-o.t0)*.6, 1-clamp((v.t-o.t1+300)/300));
 
 function sparks(v: View, r: Running, actor: Actor, p: Of<"sparks">, since: number) {
   const hone = r.move.motion === "hone";

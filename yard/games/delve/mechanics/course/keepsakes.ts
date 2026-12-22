@@ -528,13 +528,10 @@ function ring(es: EncSim, key: CourseKeepsake): void {
   emitMech(es, COURSE, "rang", 1, () => `${nameOf(es, key)} rings.`);
 }
 
-/** The rings the keepsakes make after a Work: each heard by the noise, as it is emitted in the course's turn end. */
-function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): number {
-  let rings = 0;
-  const add = (key: CourseKeepsake, n: number): void => {
-    for (let i = 0; i < n; i++) ring(es, key);
-    rings += n;
-  };
+/** The rings the keepsakes make after a Work that laid `row`, keepsake by keepsake. */
+function ringsAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): readonly (readonly [CourseKeepsake, number])[] {
+  const rings: [CourseKeepsake, number][] = [];
+  const add = (key: CourseKeepsake, n: number): void => void rings.push([key, n]);
   if (has("everlit")) add("everlit", KEEP.everlit.rings);
   if (has("doublehook")) add("doublehook", KEEP.doublehook.rings);
   if (has("frostwedge")) add("frostwedge", KEEP.frostwedge.rings);
@@ -547,6 +544,16 @@ function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has
   }
   return rings;
 }
+
+/** Makes them: each heard by the noise, as it is emitted in the course's turn end. */
+function ringAfterWork(es: EncSim, c: CourseState, row: readonly LaidCard[], has: (key: CourseKeepsake) => boolean): number {
+  const rings = ringsAfterWork(es, c, row, has).flatMap(([key, n]) => Array.from({ length: n }, () => key));
+  for (const key of rings) ring(es, key);
+  return rings.length;
+}
+
+/** The rings her keepsakes will make in a Work with nothing laid, as the course stands. */
+export const ringsAnyway = (es: EncSim, c: CourseState): number => ringsAfterWork(es, c, [], (key) => es.run.relics.includes(keepsakeId(key) as RelicId)).reduce((sum, [, n]) => sum + n, 0);
 
 /** Cracks's id in the game's status table (content/statuses.ts; skeleton `STATUS_POOL`). */
 const CRACKS: StatusKey = "cracks";

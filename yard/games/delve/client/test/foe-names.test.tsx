@@ -112,6 +112,13 @@ class Fight {
   holds(lines: readonly string[]): void {
     const all = [...this.names.values()];
     expect(new Set(all).size, `${this.where}: two foes share a name (${all.join(", ")})`).toBe(all.length);
+    // A foe's number is its place among those of its name (a first-time player, 2026-12-22, met a Crawler 2 and no first).
+    const came = new Map<string, number>();
+    for (const [, name] of [...this.names].sort(([a], [b]) => a - b)) {
+      const [, kind = name, n] = /^(.*) (\d+)$/.exec(name) ?? [];
+      came.set(kind, (came.get(kind) ?? 0) + 1);
+      if (n !== undefined) expect(Number(n), `${this.where}: the numbers of ${kind} (${all.join(", ")})`).toBe(came.get(kind));
+    }
     for (const l of lines) for (const m of l.matchAll(MENTION)) expect(all, `${this.where}: "${l}" names "${m[0]}"`).toContain(m[0]);
   }
 }
@@ -191,15 +198,27 @@ function play(s0: DelveState, where: string, fights: number, cap: number, seen: 
 }
 
 describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
-  it("the log, the course's lines, each plate and each hover name every foe one way, on dev-seed runs and the later acts' fights", () => {
-    const seen: Seen = { fights: 0, lines: 0, told: 0, plates: 0, twins: 0, cameMid: 0, twinFell: 0 };
-    for (const seed of [0, 1, 2]) play(pastFirstChoice(engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh)), `seed ${seed}`, 4, 300, seen);
-    const later: readonly CaseDef[] = [...ACT_TWO.cases, ...ACT_THREE.cases];
+  // A test a run and a test a fight, each with its own time: one test over them all ran out of its five minutes on a
+  // loaded machine (2026-12-22). What they met is counted together, after them.
+  const seen: Seen = { fights: 0, lines: 0, told: 0, plates: 0, twins: 0, cameMid: 0, twinFell: 0 };
+  const RUNS = [0, 1, 2];
+  const LATER = [...ACT_TWO.cases, ...ACT_THREE.cases].map((c: CaseDef, i) => ({ id: c.id as string, seed: 900 + i }));
+  let played = 0;
+
+  it.each(RUNS)("the log, the course's lines, each plate and each hover name every foe one way: dev seed %i's first four fights", (seed) => {
+    play(pastFirstChoice(engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh)), `seed ${seed}`, 4, 300, seen);
+    played++;
+  });
+
+  it.each(LATER)("the log, the course's lines, each plate and each hover name every foe one way: $id", ({ id, seed }) => {
     const deck = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck.map((c) => ({ card: c as never, upgraded: false, tier: 1 }));
-    later.forEach((c, i) => {
-      const inner = encounterState(game, { caseId: c.id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, 900 + i);
-      play({ inner, row: [] }, c.id, 1, 6, seen);
-    });
+    const inner = encounterState(game, { caseId: id as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 300 }, seed);
+    play({ inner, row: [] }, id, 1, 6, seen);
+    played++;
+  });
+
+  it("and those fights meet twins, a foe that comes in mid-fight and a twin that falls", () => {
+    expect(played, "every run and fight above ran (run the file whole)").toBe(RUNS.length + LATER.length);
     expect(seen.twins, "fights with twins standing").toBeGreaterThan(0);
     expect(seen.cameMid, "foes come in mid-fight").toBeGreaterThan(0);
     expect(seen.twinFell, "twins fallen").toBeGreaterThan(0);
@@ -209,7 +228,7 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
 
   // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
   it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
-    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, lowers: true };
+    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, drops: true, runs: true, lowers: true, past: true };
     const ONS: readonly FoeSign["on"][] = [{ block: 0 }, { block: 0, to: 2 }, { card: 5 }, { light: 6 }, { foe: 1 }, { foe: 2 }];
     for (const kind of Object.keys(KINDS) as FoeSign["kind"][])
       for (const on of ONS)
@@ -239,8 +258,8 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     expect(evs.filter((e) => e.e === "arrived").map((e) => e.enemy as number), "the second Lake Eel comes in").toEqual([3]);
     expect(evs.some((e) => e.e === "defeated" && (e.enemy as number) === 3), "and falls in the same Work").toBe(true);
     const lines = engine.narrate(r.events as never, before, after);
-    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [13]\b/.test(l)), lines.join("\n")).toEqual([]);
-    expect(lines.some((l) => l.startsWith("Lake Eel 3 arrives (")), lines.join("\n")).toBe(true);
-    expect(lines).toContain("Lake Eel 3 is defeated.");
+    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [12]\b/.test(l)), lines.join("\n")).toEqual([]);
+    expect(lines.some((l) => l.startsWith("Lake Eel 2 arrives (")), lines.join("\n")).toBe(true);
+    expect(lines).toContain("Lake Eel 2 is defeated.");
   });
 });

@@ -7,9 +7,9 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { COLD_TO, COMES_UP, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
-import { planOf, rowOf, runOf, spotsOf } from "../plan.ts";
-import { HERO, HERO_OUT } from "../shape.tsx";
+import { COLD_TO, COMES_UP, CRACKS_ON, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
+import { planOf, rowOf, runOf, spotsOf, yardOf } from "../plan.ts";
+import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
@@ -17,10 +17,10 @@ import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts
 import { BEHIND, Foes, NEARER, OWN_MOVES, RING, passes, type Blow } from "./foes.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
-import { clods, coldBreath, drawPieces, looseOre, type Clods, type Cold, type Spilt, type View } from "./pieces.ts";
+import { clods, coldBreath, cracksOn, drawPieces, looseOre, type Clods, type Cold, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
-import { wren } from "./wren.ts";
+import { wren, type Body, type Hands } from "./wren.ts";
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -54,6 +54,13 @@ const CLEAR = .46;
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
 const DUST = 420;
 
+/**
+ * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
+ * (`from`, `went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
+ * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
+ */
+export type Carried = { readonly x: number; readonly went: number; readonly from: number; readonly struck: boolean; readonly up: number; readonly under: number };
+
 export class FightStage {
   readonly driver: StageDriver;
   readonly actor: Actor;
@@ -70,6 +77,8 @@ export class FightStage {
   private spilt: Spilt[] = [];
   /** The Thaw's breath, on its way to each block it freezes. */
   private cold: Cold[] = [];
+  /** The Cracks of fallen foes, on their way to the next. */
+  private running: RunsOn[] = [];
   private scene: StageScene;
   private background: HTMLCanvasElement | null = null;
   private behind = "";
@@ -141,6 +150,7 @@ export class FightStage {
     this.lasts.clear();
     this.spilt = [];
     this.cold = [];
+    this.running = [];
   }
 
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
@@ -162,6 +172,7 @@ export class FightStage {
       const run = runOf(b);
       if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
+      if (b.beat === "own" && b.move === CRACKS_ON && b.n !== undefined) this.runOn(b.who, foeFigure(b.n), t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
       if (rig === undefined) continue;
@@ -237,12 +248,12 @@ export class FightStage {
     return { x: r.from+(r.to-r.from)*on, behind: r.back ? Math.sin(Math.PI*u) : 0 };
   }
 
-  /** How far each figure is drawn from where the page has its place, and how far behind the others: its plate goes with it. */
-  carried(): ReadonlyMap<string, { readonly x: number; readonly behind: number }> {
-    const now = this.driver.time.now(), out = new Map<string, { readonly x: number; readonly behind: number }>();
-    for (const who of [...this.ring.keys()]) {
+  /** Where the ring has each figure whose place is new: its plate, its marks and the number of the blow that sent it go with it. */
+  carried(): ReadonlyMap<string, Carried> {
+    const now = this.driver.time.now(), out = new Map<string, Carried>();
+    for (const [who, { from, back }] of [...this.ring]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), behind: at.behind });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     return out;
   }
@@ -283,10 +294,18 @@ export class FightStage {
     if (rig !== undefined && n > 0) this.spilt.push({ x: rig.slot.final()+rig.height*.24, up: rig.height*.5, n, t0: t, t1: t+dur*1.4 });
   }
 
+  /** The Cracks of `from`, which fell, run along the ground to `to`. From Wren's side of him where `from` has left the stage, or is `to`. */
+  private runOn(from: string, to: string, t: number, dur: number) {
+    const { rigs } = this.driver.director, a = rigs.get(from), b = rigs.get(to);
+    if (b === undefined) return;
+    const end = b.slot.final();
+    this.running.push({ from: a === undefined || a === b ? end-b.height*.9 : a.slot.final(), end, tall: b.height/(this.scale(this.hero()?.height ?? 300)*unitOf(this.scene.rect)), t0: t, t1: t+dur*1.9 });
+  }
+
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold].some(o => t < o.t1) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
+    return this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || [...this.digging.values()].some(o => t < o.t1+DUST) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** Whether every figure stands in its own place. */
   placed(): boolean {
@@ -297,11 +316,11 @@ export class FightStage {
   draw(stamp: Stamp, show: Showing): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
-    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene;
-    if (this.background === null || this.behind !== backdrop || this.background.width !== rw || this.background.height !== rh) {
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene);
+    if (this.background === null || this.behind !== `${backdrop}:${yard}` || this.background.width !== rw || this.background.height !== rh) {
       const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell";
-      this.background = surface(room(place, rw, rh));
-      this.behind = backdrop;
+      this.background = surface(room(place, rw, rh, yard));
+      this.behind = `${backdrop}:${yard}`;
     }
     stamp(this.background, 0, h-rh*unit, rw*unit, rh*unit);
     director.level = reduced ? "light" : show.level;
@@ -310,6 +329,8 @@ export class FightStage {
     const lively = !reduced && hero !== undefined && actor.moving(now);
     const view: View = { stamp, w, h, unit, k: this.scale(hero?.height ?? 300), floor: hero?.feetY ?? h, t: now };
     if (lively) drawPieces(view, actor, "back");
+    this.running = this.running.filter(o => now < o.t1);
+    if (!reduced) for (const o of this.running) cracksOn(view, o);
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
@@ -400,16 +421,21 @@ export class FightStage {
     return box;
   }
 
-  /** Wren in the pose of her act, stood by her own place, which her idle picture shares. */
+  /** Wren in the pose of her act. */
   private act(stamp: Stamp, x: number, y: number, v: View, light: Lighting, alpha: number, ground: number, now: number) {
-    const { unit, k } = v, model = new Model(), a = anchors(String(k));
-    wren(model, this.actor.body(now), this.actor.hands(now));
-    const s = model.stand(true, k), { w: wide, h: high } = s.raster;
-    const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
-    const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
-    const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
-    stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
-    stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
-    return box;
+    return standWren(stamp, this.actor.body(now), this.actor.hands(now), x, y, v, light, alpha, ground);
   }
+}
+
+/** Wren in a pose, stood by her own place, which her idle picture shares. */
+export function standWren(stamp: Stamp, body: Body, hands: Hands, x: number, y: number, { unit, k }: Pick<View, "unit" | "k">, light: Lighting = 0, alpha = 1, ground = y) {
+  const model = new Model(), a = anchors(String(k));
+  wren(model, body, hands);
+  const s = model.stand(true, k), { w: wide, h: high } = s.raster;
+  const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
+  const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
+  const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
+  stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+  stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+  return box;
 }

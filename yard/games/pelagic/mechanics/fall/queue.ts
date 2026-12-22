@@ -86,7 +86,7 @@ export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldO
   if (!es.log.enabled) return;
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), ...(ev === FALL_EV.room ? { sure: true } : {}), own });
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), ...(ev === FALL_EV.room ? { sure: true } : {}), own, retells: true });
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */

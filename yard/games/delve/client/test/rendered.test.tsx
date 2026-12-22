@@ -1840,35 +1840,31 @@ describe("a card that hits for the ore dug this fight", () => {
     return { s: layByName(x, [["Burst the Vein", 0]]), uid: uid as unknown as number };
   }
 
-  it("says it hits for nothing with no ore dug, and reads what it strikes for once some is", () => {
+  it("reads what it strikes for with the ore it shakes loose itself, and with more once some is dug", () => {
     const none = withBurst(0);
     const t0 = engine.observe(none.s).turn!;
-    expect(t0.idle).toContainEqual({ at: 0, uid: none.uid, why: "empty" });
-    const p0 = render(none.s);
-    const marks = p0.slice(p0.indexOf('data-marks-at="0"'), p0.indexOf('data-marks-at="0"') + 2000);
-    // Each count says what it lacked (2026-12-22).
-    expect(marks).toContain(html(idleWords({ at: 0, uid: none.uid, why: "empty" }, KINDS.burst.course).line));
+    expect([t0.idle.some((i) => i.why === "empty"), t0.counted[none.uid]]).toEqual([false, { oreBeyond: 1 }]);
     const three = withBurst(3);
     const t3 = engine.observe(three.s).turn!;
     expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
-    // Its hit for the ore, each its size at the tier as laid more than the one before: 1, 2 and 3 of them (the card's data: P-lode's).
+    // Its hit for the four ore, each its size at the tier as laid more than the one before: 1, 2, 3 and 4 of them (the card's data: P-lode's).
     const op = KINDS.burst.course.ops.find((x) => x.op === "hitPer")!;
     const per = op.op !== "hitPer" ? 0 : typeof op.per === "number" ? op.per : sizeAt(courseTuning(game), op.per, 1);
-    expect(t3.counted[three.uid]).toEqual({ oreBeyond: 3 });
+    expect(t3.counted[three.uid]).toEqual({ oreBeyond: 4 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain(`{glyph:hit}${6 * per}`);
-    expect(laid.face.text).not.toContain("{glyph:ore}");
+    expect(laid.face.text).toContain(`{glyph:hit}${10 * per}`);
+    expect(laid.face.text.match(/\{glyph:ore\}/g), "the ore it shakes loose, and none beside its hit").toHaveLength(1);
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
-    // The course draws it so: its face holds no ore glyph, as its face in the hand does.
+    // The course draws it so: the one ore glyph is what it shakes loose.
     const p3 = render(three.s);
     const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
     const whole = card.slice(0, card.indexOf("</button>"));
     const face = whole.slice(whole.indexOf('class="card-text"'));
     expect(face.length).toBeGreaterThan(0);
-    expect(face).not.toContain('data-glyph="ore"');
-    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${6 * per}\u00a0all<`));
+    expect(face.match(/data-glyph="ore"/g)).toHaveLength(1);
+    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${10 * per}\u00a0all<`));
   });
 });
 

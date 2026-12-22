@@ -34,9 +34,9 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
-import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
+import { CREEPS, CrawlerMark, FoeThings, GONE, LEAVES, MOVED_CSS, crawlerWidth, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, wallsHit, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -174,7 +174,9 @@ function Block(props: {
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
       {s !== null && built !== null && (
         <div key={s.uid} style={((goes) => (goes === null ? { display: "contents" } : { position: "absolute", inset: 0, ...goes }))(goesBy(props.done, s.uid, c.block + c.gap))}>
-          <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />
+          <WallStruck how={props.done.walls[s.uid]}>
+            <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />
+          </WallStruck>
         </div>
       )}
       {b.rime && (phone ? (
@@ -360,6 +362,9 @@ export type WallAfter = Omit<Outcome["walls"][number], "at">;
 export const wallThen = (w: WallAfter): string | null =>
   w.health === 0 ? null : w.left === w.health ? null : w.left > 0 ? `Then the foes' hits leave it ${w.left}.` : `Then the foes' hits bring it down.${w.back > 0 ? ` It comes back to your hand next turn, ${tiers(w.back)} higher.` : ""}`;
 
+/** What a Rob the Walls takes from a wall in the Work as laid, in words; empty where none does (2026-12-22). */
+const robbedLine = (w: WallAfter | null): string => (w?.robbed === undefined ? "" : ` The hit takes ${w.robbed} from it.`);
+
 /** What a spike that grows says of its number. */
 export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it fires, with no limit.`;
 
@@ -383,7 +388,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
   return {
     health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: toll === null || after !== s.health ? wallLine(past) : `${wallLine(past)} ${toll}`, n: s.health } : null,
     // What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5).
-    after: s.wall && !s.flat && after !== null && after > 0 && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
+    after: s.wall && !s.flat && after !== null && after > 0 && (after !== s.health || wall?.robbed !== undefined) ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${robbedLine(wall)}${then}`, n: after } : null,
     flat: s.wall && s.flat ? { title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work.", n: null } : null,
     // The light a Lamp Niche put in this wall, dark while it lies flat (A4 r3, LN468).
     lamp: s.lamp === true ? { ...LAMP_WORDS(s.name, s.flat), n: null, dark: s.flat } : s.dark === true ? { title: `${s.name}: no light`, line: TAKEN_LIGHT, n: null, dark: true } : null,
@@ -548,7 +553,9 @@ function BuiltNow(props: { readonly laid: Laid; readonly done: DoneTo; readonly 
   const r = cellAt(props.l.course, props.laid.at);
   return (
     <div data-built-now={props.laid.at} style={{ ...place(r), pointerEvents: "none", ...goesBy(props.done, props.laid.uid, props.l.course.block + props.l.course.gap) }}>
-      <Drawing drawn={look.built(standsLook(card, props.o.inner), props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
+      <WallStruck how={props.done.walls[props.laid.uid]}>
+        <Drawing drawn={look.built(standsLook(card, props.o.inner), props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
+      </WallStruck>
     </div>
   );
 }
@@ -596,6 +603,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   light: "No light is lit when it fires, so it does nothing.",
   hand: "No card is left in your hand as it fires, so it hits for nothing.",
   fireHand: "No light is lit, or no attack is left in your hand, so nothing fires from it.",
+  edgesFromHand: "No edge lies just right of it, or no edge is left in your hand, so nothing fires from it.",
   lost: "The foes' last turn took nothing from you or your walls, so it mends nothing and hits for nothing.",
 };
 
@@ -734,7 +742,7 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, f
   if (face !== null) {
     if (face.dig === null) items.push(chipWidth(0.8, String(face.ore).length));
     else items.push(chipWidth(0.75, String(face.dig).length), ...(face.wakes ? [chipWidth(0.65, 0)] : []));
-    if ((face.taken ?? 0) > 0) items.push(SEAM_TAKEN_W);
+    if ((face.taken ?? 0) !== 0) items.push(SEAM_TAKEN_W);
   }
   return items.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * MARKS_GAP;
 }
@@ -770,6 +778,7 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 /** What the Work as laid makes of the card on a block, as a chip over it: an edge it is this Work alone, the tiers it gives every edge after it. */
 type MarkNote = { readonly glyph: GlyphName; readonly n: number; readonly lead?: string; readonly title: string; readonly line: string };
 const NO_NOTES: readonly MarkNote[] = [];
+const NO_CRAWLERS: ReadonlyMap<number, boolean> = new Map();
 
 /** 2026-12-22 (LN450, LN456: what a card counts as is on the screen): Draw the Edge's edge and Keld's Mark's tiers, over the block of the card each is about. */
 function notesOf(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "drawn" | "after">): ReadonlyMap<number, readonly MarkNote[]> {
@@ -834,7 +843,7 @@ export function noiseWords(n: NoiseView, closes = false): string {
  * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
  * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-export function besideWords(b: Pick<BesideShown, "name" | "look" | "n">, count: Said | null): TipWords {
+export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
@@ -846,7 +855,8 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n">, count: 
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the course, and as each Work starts it raises the edges you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
-      return { title: b.name, line: "It stands beside the course and fires as each Work starts." };
+      // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
+      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}`.trim() };
   }
 }
 
@@ -893,7 +903,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const said = items.map((b) => besideWords(b, b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale)));
   // On a phone the column is one tap that lists each thing in it: a thing is drawn under a finger's size (verify-r1).
   const phone = isPhone(props.l);
-  const signs = signsOn(signsOf(props.m)).light, done = doneTo(stillDone(props.m));
+  const signs = signsOn(signsOf(props.m)).light, done = doneTo(stillDone(props.m), wallsHit(props.m));
   const told = items.map((b) => signsListed(signs.get(b.uid), namesOn(props.m)));
   const rows: readonly Listed[] = phone ? items.flatMap((b, k) => [{ glyph: BESIDE_GLYPH[b.look] ?? "wall", title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null }, ...told[k]!]) : NONE;
   return (
@@ -910,7 +920,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const BESIDE_TITLE = "Beside the course";
 
 /** The glyph a thing beside the course is listed with, by its look. */
-const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "seam", spike: "spike", stands: "stands" };
+const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "seam", fault: "cracks", spike: "spike", stands: "stands" };
 
 /** The phone's one tap over the column beside the course, listing what stands there. */
 function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {
@@ -1078,11 +1088,12 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // An empty block's own marks (2026-12-22; left.tsx): counted by Leave a Gap, and sanded once the Work is done.
   const counts = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.name ?? "A card";
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
-  const rowAt = [...new Set([...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
+  const crawlers = isPhone(l) ? overStanding(course, under) : NO_CRAWLERS;
+  const rowAt = [...new Set([...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
   const wallLine = (wall: WallAfter & { readonly name: string }): string => {
     const toll = then === "" ? null : wallThen(wall);
-    return `${wall.name} stands with ${wall.health} health.${toll === null ? then : ` ${toll}`}`;
+    return `${wall.name} stands with ${wall.health} health.${robbedLine(wall)}${toll === null ? then : ` ${toll}`}`;
   };
   // On a phone the marks over a block take no press: the block lists them, in the row's order.
   const phone = isPhone(l);
@@ -1135,10 +1146,10 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at)) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at)) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? crawlerWidth(l.course) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
-  const did = stillDone(m), done = doneTo(did);
+  const did = stillDone(m), done = doneTo(did, wallsHit(m));
   const dugOut = did.filter((s) => s.kind === "digs").length;
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
@@ -1172,14 +1183,14 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   return (
     <div data-region="course">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
-      {did.length > 0 && <style>{MOVED_CSS}</style>}
+      {(did.length > 0 || Object.keys(done.walls).length > 0) && <style>{MOVED_CSS}</style>}
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       <CourseWindow l={l}>
       <FoeThings layer="behind" course={course} covered={under} signs={did} l={l} />
       {course.blocks.map((b) => (
         <Block key={b.at} done={done} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
-      <FoeThings layer="front" course={course} covered={under} signs={did} l={l} />
+      <FoeThings layer="front" course={course} covered={under} signs={did} l={l} inRow={crawlers} />
       {dugOut > 0 && (
         <span key={`ore-${dugOut}`} data-seam-leaves={dugOut} aria-hidden="true" style={{ ...place(cellAt(l.course, course.len - 1, 1)), display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 3, ...LEAVES }}>
           <Glyph name="seam" size={phone ? 26 : 44} />
@@ -1213,6 +1224,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {face?.at === at && <SeamTaken n={digs} />}
             {seamOver?.at === at && seamOver.stands !== null && <SeamChip course={course} cover={seamOver.face ? null : { name: seamOver.stands.name, now: true }} floor={floor} diggers={diggers} />}
             {seamOver?.at === at && <SeamTaken n={digs} />}
+            {crawlers.has(at) && <CrawlerMark at={at} faint={crawlers.get(at) === true} c={l.course} />}
           </RowMarks>
         );
       })}

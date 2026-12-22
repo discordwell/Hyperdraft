@@ -2,9 +2,9 @@
 // act alike as one ("open", "middle" and "fight" are all a Fight), and who stands at each. core.ts reads a plan by them,
 // core-acts.ts counts the maps by them and core-deal.ts goes from one of them back to the game's own kind.
 
-import type { ActNo, CaseId, Game, MapRules, StopKind, StopKindDef } from "@yard/core";
-import { LAST_STOP, kindInAct, kindPools, paysNothing } from "@yard/core";
-import type { Stop, StopId } from "./plan.ts";
+import type { ActNo, CaseId, Game, MapRules, RelicId, RunState, StopKind, StopKindDef } from "@yard/core";
+import { LAST_STOP, actRulesOf, kindInAct, kindPools, paysNothing, stopId } from "@yard/core";
+import type { Held, Stop, StopId } from "./plan.ts";
 
 /** An act's last fight, as the plan names its stop. */
 export const BOSS: StopId = "boss";
@@ -82,4 +82,31 @@ export function kindsBehind(game: Game, act: ActNo, rules: MapRules, group: Stop
     const cases = pools.get(kind) ?? [];
     return kindInAct(def, act) && (def.does.does !== "fight" || cases.length > 0) ? [{ kind, def, cases }] : [];
   });
+}
+
+/**
+ * What a relic waits for in the run's last act (plan.ts `Held.atLast`), asked of the module's own rule (core
+ * `Mechanic.offersRelic`): the run stands at a hard fight it has won, with one kind of stop or two still ahead of it.
+ * Undefined where nothing need be ahead, and where no road there brings it, for then the rule asks about something else.
+ */
+export function waitsFor(game: Game, run: RunState): (relic: RelicId) => Held["atLast"] {
+  const offers = game.rules.mechanics.defining.offersRelic;
+  const { act } = game.content.acts.at(-1)!;
+  const rules = actRulesOf(game, act);
+  if (offers === undefined || rules === null) return () => undefined;
+  const groups = eachKind(stopGroups(rules)).flatMap((g) => kindsBehind(game, act, rules, g).slice(0, 1).map(({ kind }) => ({ id: g.id, as: g.as, kind })));
+  const won = groups.find((g) => g.as === "hard") ?? groups.find((g) => g.as === "fight");
+  if (won === undefined) return () => undefined;
+  const at = (ahead: readonly { readonly kind: StopKind }[]): RunState => {
+    const kinds = [won.kind, ...ahead.map((g) => g.kind), LAST_STOP];
+    const stops = kinds.map((kind, row) => ({ id: stopId(row, 0), row, col: 0, kind, case: null, to: row + 1 < kinds.length ? [stopId(row + 1, 0)] : [] }));
+    return { ...run, act, map: { act, stops, at: stops[0]!.id, taken: [], passed: [] } };
+  };
+  return (relic) => {
+    if (offers(game, at([]), relic)) return undefined;
+    const alone = groups.filter((g) => offers(game, at([g]), relic));
+    const rest = groups.filter((g) => !alone.includes(g));
+    const ways = [...alone.map((g) => [g.id]), ...rest.flatMap((a) => rest.flatMap((b) => (offers(game, at([a, b]), relic) ? [[a.id, b.id]] : [])))];
+    return ways.length === 0 ? undefined : ways;
+  };
 }

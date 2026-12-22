@@ -328,7 +328,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return ["ore dug this fight", "ore dug this fight"];
     // What it counts from before the Work is a sentence of its own (`ORE_BEFORE`).
     case "oreBeyond":
-      return ["ore dug this Work", "ore dug this Work"];
+      return ["ore this Work", "ore this Work"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
@@ -357,7 +357,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
 }
 
 /** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
-export const ORE_BEFORE = "Ore dug before it counts too, if beyond the seam's own";
+export const ORE_BEFORE = "Earlier ore counts if beyond the seam's own";
 
 /** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {

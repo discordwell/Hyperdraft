@@ -442,6 +442,10 @@ describe("a card's face", () => {
     }
     expect(faceLine(data("Drystone Wall"), 1, 1, t).split(" ")).toContain("{glyph:wall}10\u00a0+5");
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
+    // Two acts of one op are two groups. Regression (2026-12-22): held as one, Landslide's stood 98 px wide in the 86 of a
+    // card in Tansy's list, cut at both sides at the smallest type, and Rebuild's 89.
+    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10×1/3/6{glyph:cairn}\u00a0all"]));
+    expect(faceLine(data("Rebuild"), 1, 1, t).split(" ")).toContain("←{glyph:topple}{glyph:hit}");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar

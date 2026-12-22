@@ -46,6 +46,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
     case "digs":
       return `${foe} digs ${n} ore out of your seam.`;
+    case "loosens":
+      return `${foe} shakes ${n} ore loose into the seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
     case "cracks":
@@ -54,6 +56,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} comes up through ${at}.`;
     case "gnaws":
       return `${foe} brings down ${at}.`;
+    case "past":
+      return `${foe}'s pick comes up from under ${at}, which does not meet it.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":

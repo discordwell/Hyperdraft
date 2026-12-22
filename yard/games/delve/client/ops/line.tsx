@@ -18,11 +18,11 @@ export type Lines<K extends PoolOpName> = { readonly [P in K]: Line<P> };
 export const g = (name: GlyphName): string => `{glyph:${name}}`;
 
 /**
- * Where a line of two things may break: each side is a group of its own (table.tsx `faceLine`). Regression (a fresh
- * player, 2026-12-22, at the trader's in Act 2): Landslide's Cairns and its hits were one group, wider than the pack's
- * card, so its picture shrank to a line and its "all" was still cut (client/test/face-room.test.tsx).
+ * Between two acts of one op: a card's line may break here, where the rest of an op's line is held whole (table.tsx
+ * `held`). Regression (2026-12-22): Landslide's, held as one, was 98 px wide in the 86 of a card in Tansy's list at the
+ * smallest type, and cut at both sides.
  */
-export const BREAK = "\n";
+export const THEN = "\n";
 
 /** The mark a stub line draws: the op's name after a lift, so the face is never blank and the stub is plain to see. */
 export const STUB_MARK = "{glyph:lift}";

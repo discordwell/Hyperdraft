@@ -316,6 +316,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   /** The move further on that a foe of a fight's first wave opens on, as Miners who come in together do; undefined for the rest. */
   const opensOn = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensOn;
 
+  /** The move of none of its order that its room gives such a foe to make first (`EnemySlot.opensWith`); undefined for the rest. */
+  const roomGives = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensWith?.[0];
+
   /**
    * Every foe of the game's fights, at each fight's start, whose pattern repeats (a cycle): the ones that do not open on
    * the first move their plate lists, by fight and kind. Empty when every one opens on its first.
@@ -327,6 +330,12 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       read(s, g).enc.enemies.forEach((e, i) => {
         const p = g.content.enemies[e.enemy]!.pattern;
         if (p.then.kind !== "cycle") return;
+        // One whose room gives it a move to make first shows it, and its order has yet to start.
+        const given = roomGives(g, id, i);
+        if (given !== undefined) {
+          if (e.cursor.taken !== 0 || e.intent!.action !== given) off.push(`${id}: ${e.enemy} opens on ${e.intent!.action}, not on the move its room gives it`);
+          return;
+        }
         const order = [...p.opener, ...p.then.order];
         const first = opensOn(g, id, i) ?? firstMove(p);
         const shows = e.intent!.action;
@@ -355,8 +364,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
    * the course, each foe's line is followed by its moves in the content's order. LN94 (2026-12-11, the maintainer; ask
    * T5-moves-first-turn): a foe that repeats its moves has its first marked next before it has moved, unread or not,
    * since it opens on that move whatever the dark hides (the content's `firstMoveShown`), and of Miners who come in
-   * together the second has its second marked (`opensOn`); once it has moved unread,
-   * none is marked. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
+   * together the second has its second marked (`opensOn`); once it has moved unread, none is marked, but for one whose
+   * room gave it a move to make first: its first is next then. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
    * every line is right.
    */
   function textMoves(g: Game): string[] {
@@ -386,7 +395,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
               ? line.includes("picks at random") && !line.includes("(next)")
               : !order.includes(name(e.intent!.action))
                 ? line.includes(`this turn ${name(e.intent!.action)} instead`) && !line.includes("(next)")
-                : when === "unlit, moved" && there.has(e.uid) && seen[i]!.intentHidden === true
+                : when === "unlit, moved" && there.has(e.uid) && roomGives(g, f.id, i) === undefined && seen[i]!.intentHidden === true
                   ? line.includes("which is next is not seen") && !line.includes("(next)")
                   : line.includes(`${order[at % order.length]} (next)`) && !line.includes("which is next is not seen"));
           if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
@@ -400,7 +409,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
     );
   });
 
@@ -432,9 +441,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack.
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack. A move that is none of its order's hides nothing.
       const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
-      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k)));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k) || roomGives(pack, f.id, i) !== undefined));
       expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {

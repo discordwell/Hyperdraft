@@ -71,11 +71,11 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const x = laid([["burst", 0], ["pick", 3]]);
     const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
     expect(took).toBeGreaterThan(0);
-    // 2 for the first ore at stone, and 2 more for each after it than for the one before.
-    expect(x.text(0)).toContain(`{glyph:hit}${took * (took + 1)}`);
+    // The ore it shakes loose itself, then what the Pick took: 2 for the first at stone, and 2 more for each after it than for the one before.
+    expect(x.text(0)).toContain(`{glyph:hit}${(took + 1) * (took + 2)}`);
     expect(x.o.turn!.idle).toEqual([]);
     const none = laid([["burst", 0]]);
-    expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);
+    expect([none.o.turn!.idle, /\{glyph:hit\}2(?!\d)/.test(none.text(0))]).toEqual([[], true]);
   });
   it("Night Eyes shows all the tiers the next card gains", () => {
     const x = laid([["eyes", 0, 3], ["brace", 1]]);
@@ -168,5 +168,20 @@ describe("a laid Raise the Fold", () => {
     expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}+12");
     expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}+72");
     expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
+  });
+});
+
+// Regression (2026-12-22): Ore Cart there said it "fires as each Work starts", which it does not, and nothing of what it does.
+describe("a thing beside the course says what its card does there", () => {
+  it("Ore Cart and Fault Line", () => {
+    const said = (kind: "cart" | "faultline") => {
+      const x = laid([[kind, 0]]);
+      const r = step(game, x.s, { t: "endTurn", payload: payloadOf(x.row) });
+      if (!r.ok) throw new Error("refused");
+      const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
+      return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
+    };
+    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. While it stands, each ore dug from the seam puts one more in your pack. That ore makes no noise and does not count as dug."]);
+    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. When a foe that holds Cracks falls, the front foe gains them, or the next to come if none stands."]);
   });
 });

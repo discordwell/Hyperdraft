@@ -353,7 +353,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       let f: FoeRef | undefined = first;
       let size = amount;
       while (f !== undefined && !port.over()) {
-        const line = lineFrom("front", fx.b, fx.end);
+        const line = lineFrom("front", ...fx.aim);
         if (!line.includes(f)) break;
         const need = toFell?.(f) ?? Infinity;
         const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b), sweeps: foes.length > 1 });
@@ -522,26 +522,27 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** How many times each card of the hand has fired this Work, by its uid. */
   const thrown = new Map<number, number>();
   /** A card of the hand fires (ops/family.ts `FireCtx.fireFromHand`). No snap answers it: it was not laid (rule course.snaps). */
-  const fireFromHand = (h: InHand, up: Tier): void => {
+  const fireFromHand = (h: InHand, up: Tier, over: number = FROM_HAND): void => {
     const s: Slot = { uid: h.uid, card: h.card, tier: h.tier, width: h.width, data: r.data(h.card), laid: false, built: null };
     const times = (thrown.get(h.uid) ?? 0) + 1;
     thrown.set(h.uid, times);
     const tier = s.tier + up + keptTiers(x, s, FROM_HAND) + startTiers(x, s, FROM_HAND);
     port.fired(FROM_HAND, s.uid, tier, times);
-    fire(s, FROM_HAND, tier, times);
+    fire(s, FROM_HAND, tier, times, [over, over]);
     honeAfter(x, s, FROM_HAND);
     if (s.data.usedUp === true) port.usedUp(s.uid);
   };
 
   /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course, `FROM_HAND` for a card of the hand. */
-  const fire = (s: Slot, b: number, tier: Tier, times: number): void => {
+  const fire = (s: Slot, b: number, tier: Tier, times: number, over?: readonly [number, number]): void => {
     const end = b === FROM_HAND ? FROM_HAND : b + s.width - 1;
+    const aim = over ?? ([b, end] as const);
     w.stopped.clear();
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
-    const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(b, end) : x.front(by));
+    const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(...aim) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? ([b, end] as const) : from(by))),
+      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? aim : from(by))),
       front,
       count: (count, self) => {
         const n = countOf({ ...x, front }, count, self);
@@ -551,6 +552,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       s,
       b,
       end,
+      aim,
       tier,
       self: built,
       fresh,

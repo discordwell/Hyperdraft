@@ -6,7 +6,7 @@
 //
 // Every number below is what the pack's own cards and foes give through the real `step` (a stone card's size is 5, a
 // bluesilver one's 8, lake-iron 12, roots-metal 24, then 10 more a tier: mechanics/course/tuning.ts `magnitude`). The
-// roads' fights are the Lamp-thief's (STILL): his first move reaches past walls, his second breaks them, and the first
+// roads' fights are the Lamp-thief's (STILL): his first move is a plain blow, his second reaches past walls, his third breaks them, and the first
 // card in a Work to do 30 shakes a light out of his sack (`shaken`). Each road's count rising is played
 // where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (two
 // other walls, then three, in one row), Temper's in temper-row (two edges, one on the face).
@@ -139,7 +139,8 @@ const TOPPLE_WALLS: ModuleExample = {
     shuffles: [["WallA", "WallB", "WallC", "Topple", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{WallC}@2" } },
+    // The two Braces' Guard takes his blow.
+    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{WallC}@2,{BraceA}@3,{BraceB}@4" } },
     { expect: [{ check: "enemyHp", enemy: "M", is: 570 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 10 }] },
     // Each wall gains its 5 as the Work reaches it, before Topple.
     { act: { do: "endTurn", payload: "{Topple}@3" } },
@@ -150,17 +151,17 @@ const TOPPLE_WALLS: ModuleExample = {
 // course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
 const BURST_ORE: ModuleExample = {
   id: "burst-ore",
-  title: "Each ore adds more to Burst the Vein than the one before: it hits for 6 with two ore, and for 20 with four",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six",
   teaches: [],
   setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
   script: [
     { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
-    // The Pick digs two on the face, after Burst the Vein's block.
+    // It shakes one loose itself, and the Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 117 }] },
-    // Two more from the Pick and two that Shake Loose shakes loose, which hits for 5 itself.
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
+    // The one loose from before and one more, two from the Pick, and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Tor", is: 92 }] },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }] },
   ],
 };
 
@@ -193,8 +194,8 @@ const FOLD_STRIKE: ModuleExample = {
             "fired:1@2/WallA", "mended:5@2/WallA",
             "fired:1@3/WallB", "mended:5@3/WallB",
             "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB", ...shaken("WallB"),
-            // His second move breaks walls.
-            "walled:10@4/WallC", "broke:1@4/WallC", "walled:22@3/WallB", LIGHT_OUT,
+            // His second move passes the walls.
+            LIGHT_OUT,
           ],
         },
         { check: "enemyHp", enemy: "M", is: 495 },
@@ -215,11 +216,11 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // FoldA is laid next to WallB and gives it 24. FoldB is laid next to FoldA, and by then both count: 24 and 15.
+    // FoldA is laid next to WallB and gives it 24. FoldB is laid next to FoldA, and by then both count: 24 and 15. His blow of 8 lands on FoldB.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA", ...shaken("FoldA"), LIGHT_OUT] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA", ...shaken("FoldA"), "walled:8@3/FoldB", LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
         { check: "enemyHp", enemy: "M", is: 507 },
       ],
@@ -506,7 +507,8 @@ const RAVENOUS: ModuleExample = {
 };
 
 // light.hall, promise 14: in the Old Country no foe's intent shows until a light stands, but for the front Miner's pick
-// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order).
+// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order); the
+// second closes ranks on turn one (content/turn-one.ts), so the light then shows his strike.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
   title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
@@ -526,7 +528,7 @@ const HALL_DARK: ModuleExample = {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
         { check: "intent", actor: "F1", is: "Pick 12" },
-        { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
+        { check: "intent", actor: "F2", is: "Strike 14" },
         { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
     },

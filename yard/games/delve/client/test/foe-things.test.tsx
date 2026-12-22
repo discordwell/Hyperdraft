@@ -2,14 +2,17 @@
 // with it while the turn is replayed, and that nothing of the last turn is left when the next one starts. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/foe-things.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
-import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
+import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
@@ -17,7 +20,8 @@ import { runOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
+import { besideShown, cellAt, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
+import { PHONE_SIZES } from "../phone/rect.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -46,14 +50,50 @@ describe("what the foes have on the course", () => {
     expect([...headsOver(c)]).toEqual([2, 3]);
   });
 
+  // 2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read".
+  it("splits a wall as his blow lands on it and has it down in a heap as he breaks it, and leaves neither for the next turn", () => {
+    const hit = (health: number) => {
+      const f = foeFight([{ key: "maren", move: "Break" }], [{ stands: { kind: "wall", health } }], { hard: true, lit: true });
+      const { laid, state } = flights({ inner: f.s, row: [] }), o = engine.observe({ inner: f.s, row: [] }), uid = f.uids[0]! as unknown as number;
+      const how = laid.map((c) => wallsHit({ obs: o, shown: null, view: c.view })[uid]);
+      return [[...new Set(how)], wallsHit({ obs: engine.observe(state), shown: null, view: laid.at(-1)!.view })[uid]];
+    };
+    expect(hit(90)).toEqual([[undefined, "cracks"], undefined]);
+    expect(hit(20)).toEqual([[undefined, "cracks", "falls"], undefined]);
+  });
+
   it("draws nothing for a foe with no block of its own", () => {
     expect(seen(course([{ uid: 7, ask: "hound" }, { uid: 8 }]))).toEqual([]);
   });
 
-  it("stands a Crawler on what lies on its block, faint where it goes next, and a Miner's pick in its block until it strikes", () => {
+  it("hangs a Crawler over what lies on its block, faint where it goes next, and a Miner's pick in its block until it strikes", () => {
     const c = course([{ uid: 7, ask: "crawler", at: 3, next: 2 }, { uid: 8, ask: "household", at: 1 }]);
-    expect(thingsOn(c, new Set([3]), []).map((t) => [t.thing, t.block, t.from, t.faint === true])).toEqual([["crawler", 3, "cell", false], ["crawler", 2, "face", true], ["pick", 1, "face", false]]);
+    expect(thingsOn(c, new Set([3]), []).map((t) => [t.thing, t.block, t.from, t.faint === true])).toEqual([["crawler", 3, "hangs", false], ["crawler", 2, "hangs", true], ["pick", 1, "face", false]]);
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
+  });
+
+  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
+  });
+
+  // Regression (a first player, 2026-12-22): a Crawler sat on the figures over its block, the tier a card fires at among them.
+  it("hangs a Crawler inside its cell, under the marks over the block and the chips of what stands there, at every size and length of course", () => {
+    const sizes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), { w: 1728, h: 934, form: "desk" as const }, ...PHONE_SIZES.map((s) => ({ ...s, form: "phone" as const }))];
+    for (const { w, h, form } of sizes)
+      for (let len = 4; len <= 14; len++)
+        for (const stands of form === "desk" ? [null, { uid: 9 }] : [null]) {
+          const b = boxFor({ w, h }, form);
+          if (!b.ok) throw new Error("no box");
+          const l = fightLayout(b.box, [7], 0, len, 0);
+          const c = course([{ uid: 7, ask: "crawler", at: 1 }], Array.from({ length: len }, (_, at) => block(at, at === 1 ? { stands } : {})));
+          const drawn = renderToStaticMarkup(createElement(FoeThings, { layer: "front", course: c, covered: none, signs: [], l }));
+          const [top, tall] = [/top:([\d.]+)px/, /height:([\d.]+)px/].map((r) => Number(r.exec(drawn)![1])) as [number, number];
+          const cell = cellAt(l.course, 1), where = `${w}x${h}, ${len} blocks, ${stands === null ? "nothing stands" : "a wall"}`;
+          expect(top, where).toBeGreaterThanOrEqual(cell.y + (stands === null ? 0 : CHIPS_H) - 0.01);
+          // By a pixel: at the narrowest cell of all, fourteen blocks at 1024 by 768, its feet are half of one past the edge.
+          expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 1);
+        }
   });
 
   it("lays a stone on the block it is on, from where it lands in the foes' turn to where a card breaks it in the Work", () => {
@@ -94,6 +134,8 @@ describe("what the foes have on the course", () => {
   it("slides what the Mason pushes, throws down what falls off, and takes away what is carried off", () => {
     const done = doneTo([{ foe: 7, kind: "throws", on: { card: 5 } }, { foe: 7, kind: "pushes", on: { card: 4 } }, { foe: 7, kind: "takes", on: { card: 3 } }]);
     expect(goesBy(done, 4, 60)?.transform).toBe("translateX(60px)");
+    // Regression (2026-12-22, seen on the page): a wall pushed onto the next block was drawn behind that block's stone until the turn was over.
+    expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
     // What a rock rolls into jolts, and goes where the rock throws it down.
@@ -201,6 +243,16 @@ describe("what a foe holds or does on the stage", () => {
     expect([digs(dug), digs(struck)]).toEqual([[], ["digs"]]);
     const g = put({ hp: 1 });
     expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
+  });
+
+  // 2026-12-22, Fault Line.
+  it("runs a fallen foe's Cracks on along the ground to the next, whose count goes up as they reach it", () => {
+    const f = foeFight([{ key: "watch", hp: 6 }, { key: "watch" }], [{ stands: "faultline" }], { lit: true, before: (es) => void ((es.enc.enemies[0]!.statuses as Record<string, number>)["cracks"] = 6) });
+    const { laid } = flights({ inner: f.s, row: [] }), [fell, next] = f.foes;
+    const held = (c: (typeof laid)[number]) => (c.view.inner.encounter?.enemies.find((e) => e.uid === next)?.statuses as Record<string, number> | undefined)?.["cracks"] ?? 0;
+    const runs = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === CRACKS_ON))!, up = laid.find((c) => held(c) === 6)!;
+    expect(runs.beats).toContainEqual(expect.objectContaining({ who: foeFigure(fell!), n: next }));
+    expect([held(runs), up.at - runs.at >= runs.dur]).toEqual([0, true]);
   });
 
   it("sends a Standing Stone round the ring once it is struck, before her next card strikes the one that has come up", () => {

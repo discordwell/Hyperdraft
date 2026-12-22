@@ -560,7 +560,7 @@ describe("the run's first choice", () => {
 
 // 2026-12-22 (docs/yard/BRIEF.md 5.95): each offer is a road's big card and one that feeds it, taken with one press.
 describe("the first morning's pairs", () => {
-  it("draws each offer's two cards, the big one first, each its own control for the one take, over what they do together", () => {
+  it("draws each offer's two cards, the big one first, each its own control for the one take, on a slab that takes it too and says what they do together", () => {
     const store = storeOf(frame(FRAME.opening));
     const { model } = store.getSnapshot();
     const page = viewOf(store, client.views.reward!, model);
@@ -573,9 +573,13 @@ describe("the first morning's pairs", () => {
       const slab = slabs[i]!;
       const key = html(model.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && l.action.action.card === offer.card)!.key);
       expect([...slab.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1])).toEqual([html(offer.name), html(offer.partner!.name)]);
-      expect(slab.split(`data-action-key="${key}"`)).toHaveLength(3);
-      expect(slab.split(`aria-label="Take ${html(offer.name)} and ${html(offer.partner!.name)}"`)).toHaveLength(3);
-      expect(textOf(slab.slice(slab.indexOf("<div data-pair-says")))).toContain(html(offer.says!));
+      expect(slab.split(`aria-label="Take ${html(offer.name)} and ${html(offer.partner!.name)}"`)).toHaveLength(4);
+      // Regression (a first player, 2026-12-22): only the cards took the click. The slab is a button too, with
+      // the plus and the line in it.
+      const buttons = slab.match(/<button\b.*?<\/button>/gs) ?? [];
+      expect(buttons.filter((b) => b.includes(`data-action-key="${key}"`))).toHaveLength(3);
+      expect(buttons[0]).toMatch(/position:absolute;inset:0;width:100%/);
+      expect(textOf(buttons[0]!)).toBe(`+${html(offer.says!)}`);
     });
     // Two cards never share the number a raised face opens by.
     const uids = [...page.matchAll(/data-card-uid="(\d+)"/g)].map((m) => m[1]);
