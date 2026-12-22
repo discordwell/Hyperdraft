@@ -1,5 +1,5 @@
 // Can this game be played through? The one question that holds a stage's work back (DESIGN 2.6; the owner, 2026-12-21,
-// BRIEF 5.89), answered in about a minute for the tree it stands in: `pnpm yard playable`. Five parts, each a process of its own
+// BRIEF 5.89), answered in a minute or two for the tree it stands in: `pnpm yard playable`. Six parts, each a process of its own
 // under a time limit:
 //
 //   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned: advice, once
@@ -8,8 +8,10 @@
 //   build   the client builds
 //   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
+//   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
+//           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
 //
-// The first three run side by side, then the pages and the run, once there is a build. A game with no client yet is read
+// The first three run side by side, then the others, once there is a build. A game with no client yet is read
 // by its rules alone. One with rules of its own is walked through its client's engine (loops/own-walk.ts), and its pages,
 // which are its own too, are looked at by the run in the browser alone.
 //
@@ -24,6 +26,7 @@ import { dirname, join, relative } from "node:path";
 import type { Unplayable } from "../checks/types.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
+import { type Touched, holds } from "../../loops/touch-lines.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import { parseWalk } from "../../packages/sim/bin/walk-run.ts";
 import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
@@ -51,7 +54,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-type PartName = "types" | "walk" | "build" | "pages" | "run";
+type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -217,6 +220,23 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     };
   };
 
+  const touch = async (cards: readonly string[] = []): Promise<PartOut> => {
+    rmSync(outFile("touch"), { force: true });
+    const only = cards.flatMap((c) => ["--card", c]);
+    const t = await run("touch", node, ["loops/touch.ts", "--game", m.id, "--asks", "--out", outFile("touch"), ...only], limitMs);
+    if (t.hung) return { machine: `the cards were not all played in ${LIMITS["playable.part-minutes"].value} minutes` };
+    const broke = machines(t);
+    if (broke !== null) return { machine: broke };
+    const r = read<Touched>("touch");
+    // It holds a build for what it saw alone: a page it could not read is no finding of its own.
+    if (r === null) return { ...nothing(), advice: [{ code: "touch.unread", path: m.client!, message: `no card was tried on the page: ${lastLines(t, 2)}` }] };
+    return {
+      findings: r.lines.filter(holds).map((l) => ({ kind: "stuck" as const, where: `${l.on.join(", ")}, ${l.gesture}`, what: l.what, again: `pnpm client:build --game ${m.id} && pnpm yard touch --game ${m.id} --asks${l.on.map((c) => ` --card "${c}"`).join("")}` })),
+      said: r.said,
+      advice: r.lines.filter((l) => !holds(l)).map((l) => ({ code: `touch.${l.kind}`, path: l.on.join(", "), message: `${l.gesture}: ${l.what}` })),
+    };
+  };
+
   /**
    * A part's answer, a finding or a failure of the machine's asked again before it counts. `again`: how each finding is
    * asked again alone, where that is cheaper than the whole part.
@@ -271,9 +291,10 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
-      const [drew, ran] = await Promise.all([own ? null : pages(), browser()]);
+      const [drew, ran, used] = await Promise.all([own ? null : pages(), browser(), own ? null : touch()]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
+      if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
     }
     // A type error stops nobody from playing (the owner, 2026-12-21: the gate is advice): it holds only a game that the
     // other parts did not play through.
