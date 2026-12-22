@@ -33,12 +33,13 @@ function dice(n: number): (k: number) => number {
 /** The fight on its seed: twelve to twenty cards, up to four fittings that ask for no choice, four to eight carriages, health to last. */
 function start(f: FightKey, n: number, hard: boolean): GameState {
   const roll = dice(n * 7919 + 17);
-  const others = CARD_KEYS.filter((k) => !(STARTER_KEYS as readonly string[]).includes(k));
+  // In the order of their names, so a row moved to another file changes no deck.
+  const others = CARD_KEYS.filter((k) => !(STARTER_KEYS as readonly string[]).includes(k)).sort();
   const deck: CardKey[] = [...STARTER_KEYS, ...STARTER_KEYS, ...Array.from({ length: 8 + roll(9) }, () => others[roll(others.length)]!)];
-  const free = FITTING_KEYS.filter((k) => !k.startsWith("berth"));
+  const free = FITTING_KEYS.filter((k) => !k.startsWith("berth")).sort();
   const bolted = new Set<FittingKey>(Array.from({ length: roll(5) }, () => free[roll(free.length)]!));
   const run = initialRun(game, { seed: seed(n), difficulty: hard ? "hard" : "regular", forced: {}, deck: deck.map((k) => ({ card: card(k), upgraded: roll(3) === 0, tier: 0 })), hp: game.content.economy.maxHp, gold: 99, relics: [...bolted].map((k) => relicId(fitting(k))), flags: [] });
-  for (const c of Object.values(run.deck)) if (roll(3) === 0 && game.content.cards[c.card]!.type !== "junk") c.tier = 1;
+  for (const c of Object.values(run.deck)) if (roll(3) === 0 && game.content.cards[c.card]!.type !== "junk") run.deck[c.uid] = { ...c, tier: 1 };
   run.hp = run.maxHp = 240;
   run.mech = { ...run.mech, train: { ...(run.mech!["train"] as object), flatcars: 4 + roll(5) } as never };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
@@ -69,14 +70,14 @@ function seen(s: GameState): string {
   if (s.screen.screen !== "encounter") return JSON.stringify({ screen: s.screen.screen, hp: run.hp, gold: run.gold });
   const { enc } = s.screen;
   const t = enc.mech!["train"] as unknown as Record<string, any>;
-  const sorted = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).filter(([, n]) => n !== 0).sort(([a], [b]) => Number(a) - Number(b)));
+  const sorted = (r: Readonly<Record<string, number>>) => Object.fromEntries(Object.entries(r).filter(([, n]) => n !== 0).sort(([a], [b]) => Number(a) - Number(b) || a.localeCompare(b)));
   return JSON.stringify({
     turn: enc.turn,
     outcome: enc.outcome,
     hp: run.hp,
     gold: run.gold,
-    player: [enc.player.block, enc.player.energy, enc.player.statuses],
-    foes: enc.enemies.map((e) => [e.uid, e.enemy, e.hp, e.block, e.statuses, e.intent?.action ?? null]),
+    player: [enc.player.block, enc.player.energy, sorted(enc.player.statuses)],
+    foes: enc.enemies.map((e) => [e.uid, e.enemy, e.hp, e.block, sorted(e.statuses), e.intent?.action ?? null]),
     hand: enc.piles.hand.map((h) => h.uid),
     draw: [...enc.piles.window, ...enc.piles.unseen],
     discard: enc.piles.discard,
