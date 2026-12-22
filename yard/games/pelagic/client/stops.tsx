@@ -7,7 +7,7 @@
 // foot, the controls that move the run on (SKIP, LEAVE, DONE), always in sight. On a phone held on its side every part
 // is sized to the box (`stopLayout`): a few cards stand whole in the body, every control a finger's size (LN2009).
 //
-// Every legal action has its control on the page: the page's own, the strip's, and any other the page has no place
+// Every legal action has its control on the page: the page's own, and any other the page has no place
 // for, named by the engine in the foot (`othersOf`, `Foot`), so a key a module adds later is never left without one.
 
 import type { CSSProperties, ReactNode } from "react";

@@ -210,7 +210,7 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
   const ends = can && props.ends;
   const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends), { page: THING.term(TERM.cleaners) });
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
-  if (f.removalUsed) return null;
+  if (f.removalUsed || f.noRemoval === true) return null;
   return (
     <div data-region="removal" className="col" style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={SHOP_WORDS.cleanOutTitle} disabled={!can} onClick={() => props.send(CLEAN_OUT.open)} style={{ minHeight: tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
