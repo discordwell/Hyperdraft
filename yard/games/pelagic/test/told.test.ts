@@ -2,10 +2,8 @@
 // a foe that sank as they are.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
-import { game } from "../content/index.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water, saidAs } from "./helpers/water.ts";
 
@@ -30,24 +28,24 @@ describe("what a card gives or changes is told", () => {
 });
 
 describe("the text game shows a thing as it is", () => {
-  const screen = (state: GameState): string => renderObservation(observe(game, state));
+  const screen = (w: Water): string => renderObservation(observe(w.game, w.state));
 
   it("a halved strike hits for its half, and one that misses hits for nothing", () => {
-    const guarded = (w: Water): readonly string[] => aheadText(game, w.state, "end turn: Rockfish 100 guards the hunter's strike").filter((l) => /hits|misses|reaches/.test(l));
+    const guarded = (w: Water): readonly string[] => aheadText(w.game, w.state, "end turn: Rockfish 100 guards the hunter's strike").filter((l) => /hits|misses|reaches/.test(l));
     const w = new Water({ hand: ["bomber-worm", "jet-away"], floor: ["rockfish"] });
     expect(guarded(w)).toEqual(["  The hunter's strike reaches you for 1."]);
-    expect(guarded(w.cast("bomber-worm", { at: "hunter" }))).toEqual(["  Lancetfish hits for 2: 2 stopped, and you take nothing."]);
+    expect(guarded(w.cast("bomber-worm", { at: "hunter" }))).toEqual(["  Test Hunter hits for 2: 2 stopped, and you take nothing."]);
     expect(guarded(w.cast("jet-away"))).toEqual(["  The hunter's strike misses."]);
   });
 
   it("a follower that grew stands in her hand with the body it comes back in", () => {
     const w = new Water({ floor: ["lanternfish"] });
     w.end([["lanternfish", "r"]]);
-    expect(screen(w.state)).toMatch(/Lanternfish #\d+ \([^)]*2\/2 follower, grown 1\)/);
+    expect(screen(w)).toMatch(/Lanternfish #\d+ \([^)]*2\/2 follower, grown 1\)/);
   });
 
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
     const w = new Water({ hand: ["krill"], floor: ["fry", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"], keepsakes: ["cork"], turn: { joined: 3 } });
-    expect(aheadText(game, w.state, "play Krill").at(-1)).toBe("  Whatever they are: the floor is full, and Fry 100 makes room.");
+    expect(aheadText(w.game, w.state, "play Krill").at(-1)).toBe("  Whatever they are: the floor is full, and Fry 100 makes room.");
   });
 });
