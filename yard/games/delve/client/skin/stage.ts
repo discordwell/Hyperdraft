@@ -6,7 +6,7 @@ import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } fr
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
-import { GETS_UP, SPILLS } from "../foe-looks.ts";
+import { GETS_UP, SPILLS, STOPPED } from "../foe-looks.ts";
 import { planOf, rowOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
@@ -148,6 +148,7 @@ export class FightStage {
     if (away) hero!.slot.place(home);
     if (!out || hero === undefined) return;
     for (const b of d.beats) {
+      if (b.beat === "own" && b.move === STOPPED && !acts) actor.landed(t, dur);
       if (b.beat !== "hit") continue;
       if (b.who === HERO) actor.struck(t, !b.blocked && b.amount > 5);
       else if (!acts) actor.landed(t, dur);

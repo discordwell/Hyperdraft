@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { DIGS_SEAM, ROLLS_INTO, TAKES_TOLL } from "../foe-looks.ts";
+import { DIGS_SEAM, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -66,6 +66,9 @@ const BLOWS = {
   /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
   dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
 
+  /** Struck, and none the worse: it is set back a hair and stands as it stood. */
+  jar: { keys: [[0,STILL],[.16,{tilt:5,reach:1}],[.42,{tilt:-2,reach:0}],[1,STILL]] },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -89,6 +92,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 /** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), and how far short of its block it stops, of its height. */
 export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number }>> = {
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
+  [STOPPED]: { blow: "jar", held: 1 },
   [ROLLS_INTO]: { blow: "tumble", held: .5 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };

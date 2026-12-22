@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { DIGS_SEAM, ROLLS_INTO, SPILLS, doingOf } from "../foe-looks.ts";
+import { DIGS_SEAM, ROLLS_INTO, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -164,9 +164,11 @@ describe("what a foe holds or does on the stage", () => {
   it.each(["stone", "shell"])("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s)", (key) => {
     const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (key === "stone" && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "stone", n: 2 } } as never)) });
     const { laid } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
-    const who = foeFigure(f.foes[0]!), stopped = laid.findIndex((c) => c.beats.some((b) => b.beat === "hit" && b.who === who && b.amount === 0));
+    const who = foeFigure(f.foes[0]!), stopped = laid.findIndex((c) => c.beats.some((b) => b.beat === "own" && b.who === who && b.move === STOPPED));
     const swings = laid.slice(0, stopped).filter((c) => c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.at.includes(who)));
     expect(stopped).toBeGreaterThan(0);
+    // It takes nothing, and no number says so.
+    expect(laid.flatMap((c) => c.beats).filter((b) => b.beat === "hit" && b.who === who && b.amount === 0)).toEqual([]);
     expect(swings.length).toBeGreaterThan(0);
     expect(laid[stopped]!.at - swings.at(-1)!.at).toBeGreaterThan(100);
   });

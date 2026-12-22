@@ -99,6 +99,8 @@ function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Act
       const c = seen[i]!, act = c.beats.find((b): b is ActBeat => planOf(b) !== null);
       if (act !== undefined) actor.begin(act.pose, act.plan, c.t, c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.hits > 0) ? c.t + c.dur : null);
       else if (c.beats.some((b) => b.beat === "hit" && b.who !== HERO)) actor.landed(c.t, c.dur);
+      // As the stage does (skin/stage.ts `cue`): a foe she struck may strike back.
+      if (c.beats.some((b) => b.beat === "hit" && b.who === HERO)) actor.struck(c.t, true);
     }
     at(t, actor);
   }

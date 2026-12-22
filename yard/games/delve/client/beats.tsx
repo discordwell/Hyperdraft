@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { DIGS_SEAM, GETS_UP, ROLLS_INTO, SPILLS, TAKES_TOLL } from "./foe-looks.ts";
+import { DIGS_SEAM, GETS_UP, ROLLS_INTO, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -70,6 +70,8 @@ const HOLD = {
   moves: 340,
   /** A Mender gets a fallen foe up (2026-12-22). */
   up: 640,
+  /** A blow lands and takes nothing: as long as one that takes something (packages/shell/src/stage/timing.ts `hit`). */
+  stopped: 240,
   /** A Fieldstone rolls down to its block, and is there (2026-12-22). */
   rolls: 420,
   /** A Digger is at the seam, and its pick is in it; a felled one's ore goes to her (2026-12-22). */
@@ -283,6 +285,16 @@ function subjectOf(cue: EventCue, struckNext: boolean): number | null {
   return null;
 }
 
+/**
+ * A blow of hers that takes nothing from the foe it lands on: a thud, and no number (2026-12-22, the coordinator: "A blow
+ * that takes nothing shows no figure: the card stuck in the stone is the answer. Hold that for every foe."). The shell
+ * writes a number for every `hit`, so this is no `hit`.
+ */
+const takesNothing = (foe: number, at: At): readonly Beat[] => [
+  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped },
+  { beat: "sound", sound: "hit.guarded" },
+];
+
 /** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Guard and walls took it all. */
 function hitBeat(e: Of<"hit">): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -352,7 +364,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   // It is at the seam by now, and its blow comes from there.
   const act = cue.within.at(-1);
   if (sign.kind === "digs") return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : strikesIn(act, sign.foe, at);
-  if (stoppedBy(e) !== null) return [{ beat: "hit", who: foeFigure(sign.foe), amount: 0, blocked: true, by: null }];
+  if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
   if (!strikes(sign)) return [];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
@@ -445,7 +457,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      return [hitBeat(e)];
+      return isFoeHit(e) && e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
