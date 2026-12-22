@@ -8,10 +8,12 @@ import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../pa
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { MINERS_PICK } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
+import type { Num } from "../content/hard.ts";
 import { onEither } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
+import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
@@ -50,6 +52,11 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: {},
 };
 
+/** A blow past walls that a foe strikes in her Work beside its move, once a turn at most, each hit of it with the foe's Rise in it. */
+const IN_WORK: Readonly<Record<string, { readonly name: string; readonly amount: Num }>> = {
+  watch: { name: "The spear in his lamplight", amount: SPEAR },
+};
+
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
 /**
@@ -75,7 +82,11 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
   const next = e.pattern.then;
   if (next.kind === "cycle") {
     const { opener } = e.pattern;
-    const order = Array.from({ length: 6 }, (_, i) => land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1));
+    const beside = IN_WORK[keyOf(e)];
+    const order = Array.from({ length: 6 }, (_, i): Blow[] => [
+      ...(beside === undefined ? [] : [{ name: beside.name, turn: i + 1, past: onEither(beside.amount, difficulty) + rise, at: 0 }]),
+      land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1),
+    ]).flat();
     // A move its own rule makes is in no order, so it may come on any turn: here with the Rise of the sixth.
     return [...order, ...e.pattern.actions.filter((a) => ![...opener, ...next.order].includes(a.id)).map((a) => land(a.id, 6))];
   }
