@@ -60,12 +60,12 @@ const paver = cached(6, key => {
   return sprite(m);
 });
 
-/** The hall with so many of its lamps out (`LAMPS`: all, and Wren's own is what is left), or, `BRIGHT`, with all of them on and brighter than they were. */
+/** The hall with so many of its lamps out (`LAMPS`: all, and Wren's own is what is left), or, `BRIGHT`, with all of them on and their light reaching further: the stone itself is no lighter, or its last row would stand out against the ground under the stage. */
 const BRIGHT = -1, SHADES = [0, 2, 3, 5] as const;
 const halls = cached(6, key => {
   const [n, w, h, u, v] = key.split(":").map(Number) as [number, number, number, number, number];
   const lamps: Lamps = n === BRIGHT ? { burning: LAMPS, reach: 62 } : { burning: LAMPS-n, ...(n === LAMPS ? { hers: { u, v } } : {}) };
-  return surface(room("hall", w, h, false, lamps), n === BRIGHT ? 1 : `lamps-${SHADES[n]!}`);
+  return surface(room("hall", w, h, false, lamps), n === BRIGHT ? 0 : `lamps-${SHADES[n]!}`);
 });
 
 /** The hall's lamps on their posts by themselves. */
