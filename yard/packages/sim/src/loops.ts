@@ -12,7 +12,7 @@ import type { Action, CardId, CaseId, Game, GameState, LegalAction, RelicId } fr
 import { cardId, createLog, encSim, faceOf, legalActions, payloadForecast, payloadsOf, step } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
-import { nothingDone } from "./moves.ts";
+import { listsMoves, nothingDone } from "./moves.ts";
 
 export type DeckEntry = { readonly card: CardId; readonly upgraded: boolean };
 
@@ -113,7 +113,7 @@ function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[],
   }
   // Out of plays, a module's acts: one may bring a card back or pay for another. An act that changes nothing can be done
   // for ever and is no loop of cards, so a turn does only so many.
-  const acts = (enc.turnState.acts ?? 0) < LOOP_ACTS ? legal.filter((l) => l.action.t === "mech") : [];
+  const acts = (enc.turnState.acts ?? 0) < LOOP_ACTS && listsMoves(game) ? legal.filter((l) => l.action.t === "mech") : [];
   if (acts.length > 0) return acts[r.below(acts.length)]!;
   // A game whose turn is laid in its end (the defining module grows its payloads; ask delve A1-loops-blind: every card
   // of the second game is laid in its Work, so this policy laid nothing and read 0 loops by construction): the largest

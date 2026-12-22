@@ -2,12 +2,12 @@
 // whole runs through `step` with the engine's own checks on, and each reading knows an act and a way when it sees one.
 
 import { describe, expect, it } from "vitest";
-import type { Action, ActionKey, GameState } from "@yard/core";
-import { deckCards, legalActions, observe, step } from "@yard/core";
+import type { Action, ActionKey, GameState, Mechanic } from "@yard/core";
+import { actionKey, deckCards, legalActions, observe, playActionsOf, step } from "@yard/core";
 import type { Bot, BotSpec, Plan } from "../src/index.ts";
-import { T2_DEFAULTS, Waiter, decisionKind, lethalOnTheLast, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
+import { T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
-import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithyGame, smithyTurn } from "./ways-game.ts";
+import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithy, smithyGame, smithyTurn } from "./ways-game.ts";
 
 const game = smithyGame();
 const foe = (hp: number) => (s: GameState): void => {
@@ -69,6 +69,36 @@ describe("the players on a game whose module lists moves of its own", () => {
     }
     const probe = longestTurn(game, { cards: [{ card: CALL, upgraded: true }, { card: JAB, upgraded: false }], relics: [] }, { ...probeDefaults(game), caseId: ONE, tries: 2 });
     expect(probe.plays).toBe(2);
+  });
+});
+
+// Regression (2026-12-22): the first game gained an act that counts as a play (core Acts `play`), and with it every player
+// of that game would have been handed to the search of moves that modules list, with the act listed twice.
+describe("a game whose only acts count as plays", () => {
+  const acts = { ...smithy().acts!, play: true as const };
+  const { plays: _ways, ...plain } = smithy({ over: { acts } });
+  const bought = { ...game, rules: { ...game.rules, mechanics: { defining: plain as unknown as Mechanic } } };
+  const s = smithyTurn(bought, [SWING, CALL, GUARD], { edit: foe(14) });
+
+  it("is searched and played as it was: its plays are core's own list, each act once", () => {
+    expect([listsMoves(bought), listsMoves(game)]).toEqual([false, true]);
+    const listed = turnMoves(simIn(bought, s)).map(actionKey);
+    expect(listed).toContain("mech:smithy:stoke");
+    expect(listed).toEqual(playActionsOf(simIn(bought, s)).map(actionKey));
+    const both = { ...game, rules: { ...game.rules, mechanics: { defining: smithy({ over: { acts } }) as unknown as Mechanic } } };
+    const all = turnMoves(simIn(both, s)).map(actionKey);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("the simple player does not start to buy", () => {
+    let at = s;
+    for (let i = 0; i < 40 && at.screen.screen === "encounter"; i++) {
+      const { action } = greedyPolicy(rand(i), legalActions(bought, at), at, bought);
+      expect(action.t).not.toBe("mech");
+      const r = step(bought, at, action, { events: false });
+      if (!r.ok) throw new Error("refused");
+      at = r.state;
+    }
   });
 });
 

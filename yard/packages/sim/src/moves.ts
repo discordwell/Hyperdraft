@@ -13,8 +13,11 @@ export const isMove = (a: Action): a is TurnMove => a.t === "play" || a.t === "m
 /** Whether two moves are the same: the same card at the same foe in the same way, or the same act. */
 export const sameMove = (a: Action, b: Action): boolean => actionKey(a) === actionKey(b);
 
-/** Whether the game's modules list moves of their own: ways of playing a card, or acts. */
-export const listsMoves = (game: Game): boolean => modulesOf(game).some((m) => m.plays !== undefined || m.acts !== undefined);
+/**
+ * Whether the game's modules list moves of their own: ways of playing a card, or acts. Acts that count as plays (core
+ * Acts `play`) are among core's own plays, and a game with no others is searched as it was.
+ */
+export const listsMoves = (game: Game): boolean => modulesOf(game).some((m) => m.plays !== undefined || (m.acts !== undefined && m.acts.play !== true));
 
 /** A move with its place on its menu: 0 for the likeliest way of playing its card. */
 export type RankedMove = { readonly move: TurnMove; readonly rank: number };
@@ -36,7 +39,7 @@ export function rankedMoves(es: EncSim): RankedMove[] {
     return { move, rank };
   });
   const round = Math.max(1, new Set(plays.map((p) => (p.t === "play" ? p.card : 0))).size);
-  mechActs(es).forEach((move, i) => out.push({ move, rank: Math.floor(i / round) }));
+  mechActs(es, "rest").forEach((move, i) => out.push({ move, rank: Math.floor(i / round) }));
   return out.sort((a, b) => a.rank - b.rank);
 }
 
