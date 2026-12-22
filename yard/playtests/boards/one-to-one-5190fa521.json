@@ -1,0 +1,551 @@
+[
+ {
+  "player": "the strongest, free choice",
+  "seed": 2000024,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 7,
+  "maxHealth": 70,
+  "turns": 4,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_give_away",
+   "beast_cool_down",
+   "beast_thumbnail",
+   "beast_gift_card",
+   "beast_double_take+",
+   "beast_cool_down",
+   "beast_cool_down",
+   "beast_double_take+",
+   "beast_double_feature",
+   "beast_stage_dive",
+   "beast_bargain_bin"
+  ],
+  "trophies": [
+   "beast_clicker",
+   "beast_studio_audience",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 66>10",
+   "Nets (normal) 64>60",
+   "The Filing Room (normal) 60>36",
+   "The White Room (normal) 36>7"
+  ],
+  "rests": [
+   "act 1: 70 health, study",
+   "act 1: 51 health, rest",
+   "act 1: 60 health, rest",
+   "act 1: 66 health, study"
+  ]
+ },
+ {
+  "player": "forced: Creeped Out",
+  "seed": 2000024,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 25,
+  "maxHealth": 70,
+  "turns": 4,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_look_behind",
+   "beast_double_take",
+   "beast_under_covers",
+   "beast_lean_on_it",
+   "beast_double_take",
+   "beast_double_feature",
+   "beast_hold_still",
+   "beast_lean_on_it"
+  ],
+  "trophies": [
+   "beast_clicker",
+   "beast_studio_audience",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 70>29",
+   "Nets (normal) 65>57",
+   "The Filing Room (normal) 57>44",
+   "The White Room (normal) 44>25"
+  ],
+  "rests": [
+   "act 1: 70 health, study",
+   "act 1: 44 health, rest",
+   "act 1: 39 health, rest",
+   "act 1: 56 health, rest"
+  ]
+ },
+ {
+  "player": "forced: Creeped Out",
+  "seed": 2000087,
+  "act": 2,
+  "day": 5,
+  "healthAtTheDoor": 31,
+  "maxHealth": 70,
+  "turns": 3,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_boo",
+   "beast_jump_scare",
+   "beast_lose_count",
+   "beast_lights_low",
+   "beast_bet_i_can",
+   "beast_across_hall",
+   "beast_nightmare_fuel",
+   "beast_contagious",
+   "beast_over_shoulder",
+   "beast_triple_dog",
+   "beast_look_behind",
+   "beast_take_cover",
+   "beast_night_terrors"
+  ],
+  "trophies": [
+   "beast_toolbox",
+   "beast_bedtime",
+   "beast_creepy_doll",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 61>43",
+   "Lab Rats (normal) 67>35",
+   "The Filing Room (normal) 35>27",
+   "Overtime (normal) 27>10"
+  ],
+  "rests": [
+   "act 1: 54 health, fence",
+   "act 1: 54 health, rest",
+   "act 1: 61 health, study",
+   "act 2: 10 health, rest"
+  ]
+ },
+ {
+  "player": "forced: the Show",
+  "seed": 2000010,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 1,
+  "maxHealth": 70,
+  "turns": 1,
+  "deck": [
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_shout_out",
+   "beast_peekaboo",
+   "beast_unboxing",
+   "beast_over_shoulder",
+   "beast_found_you",
+   "beast_wait_for_it",
+   "beast_thumbnail",
+   "beast_peekaboo",
+   "beast_lose_count",
+   "beast_unboxing",
+   "beast_last_to_leave",
+   "beast_house",
+   "beast_shout_out"
+  ],
+  "trophies": [
+   "beast_clipboard",
+   "beast_bedtime",
+   "beast_boombox",
+   "beast_biscuit",
+   "beast_second_camera"
+  ],
+  "before": [
+   "The Grey Man (boss) 28>3",
+   "Lab Rats (normal) 63>31",
+   "The Filing Room (normal) 31>15",
+   "The White Room (normal) 15>1"
+  ],
+  "rests": [
+   "act 1: 48 health, rest",
+   "act 1: 69 health, fence",
+   "act 1: 7 health, rest"
+  ]
+ },
+ {
+  "player": "forced: the Show",
+  "seed": 2000024,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 5,
+  "maxHealth": 70,
+  "turns": 4,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck+",
+   "beast_duck",
+   "beast_hello+",
+   "beast_buffering",
+   "beast_like_sub",
+   "beast_cool_down",
+   "beast_live_stream",
+   "beast_shout_out",
+   "beast_cool_down",
+   "beast_cool_down",
+   "beast_shout_out",
+   "beast_night_shift"
+  ],
+  "trophies": [
+   "beast_clicker",
+   "beast_studio_audience",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 70>36",
+   "Nets (normal) 66>64",
+   "The Filing Room (normal) 64>52",
+   "The White Room (normal) 52>5"
+  ],
+  "rests": [
+   "act 1: 70 health, study",
+   "act 1: 50 health, rest",
+   "act 1: 70 health, study",
+   "act 1: 62 health, rest"
+  ]
+ },
+ {
+  "player": "forced: Bars (build)",
+  "seed": 2000010,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 14,
+  "maxHealth": 70,
+  "turns": 4,
+  "deck": [
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_jump_scare",
+   "beast_behind",
+   "beast_over_shoulder",
+   "beast_found_you",
+   "beast_check_locks",
+   "beast_cardboard_box",
+   "beast_peekaboo",
+   "beast_lose_count",
+   "beast_slam",
+   "beast_last_to_leave",
+   "beast_deluxe_cage"
+  ],
+  "trophies": [
+   "beast_clipboard",
+   "beast_bedtime",
+   "beast_boombox",
+   "beast_biscuit",
+   "beast_second_camera"
+  ],
+  "before": [
+   "The Grey Man (boss) 52>36",
+   "Lab Rats (normal) 66>50",
+   "The Filing Room (normal) 50>32",
+   "The White Room (normal) 32>14"
+  ],
+  "rests": [
+   "act 1: 48 health, rest",
+   "act 1: 39 health, fence",
+   "act 1: 31 health, rest"
+  ]
+ },
+ {
+  "player": "forced: Bars (build)",
+  "seed": 2000024,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 29,
+  "maxHealth": 70,
+  "turns": 7,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_behind",
+   "beast_double_take+",
+   "beast_cardboard_box",
+   "beast_lean_on_it+",
+   "beast_double_take",
+   "beast_cage_match",
+   "beast_hold_still",
+   "beast_lean_on_it"
+  ],
+  "trophies": [
+   "beast_clicker",
+   "beast_studio_audience",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 66>43",
+   "Nets (normal) 67>65",
+   "The Filing Room (normal) 65>59",
+   "The White Room (normal) 59>29"
+  ],
+  "rests": [
+   "act 1: 70 health, study",
+   "act 1: 44 health, rest",
+   "act 1: 55 health, rest",
+   "act 1: 66 health, study"
+  ]
+ },
+ {
+  "player": "forced: the Volume",
+  "seed": 2000010,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 4,
+  "maxHealth": 70,
+  "turns": 2,
+  "deck": [
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_jump_scare",
+   "beast_peekaboo",
+   "beast_over_shoulder",
+   "beast_found_you",
+   "beast_cardboard_box",
+   "beast_peekaboo",
+   "beast_lose_count",
+   "beast_speaker_stack",
+   "beast_last_to_leave",
+   "beast_house",
+   "beast_stage_dive"
+  ],
+  "trophies": [
+   "beast_clipboard",
+   "beast_bedtime",
+   "beast_boombox",
+   "beast_biscuit",
+   "beast_second_camera"
+  ],
+  "before": [
+   "The Grey Man (boss) 60>21",
+   "Lab Rats (normal) 65>52",
+   "The Filing Room (normal) 52>38",
+   "The White Room (normal) 38>4"
+  ],
+  "rests": [
+   "act 1: 48 health, rest",
+   "act 1: 41 health, fence",
+   "act 1: 39 health, rest"
+  ]
+ },
+ {
+  "player": "forced: the Volume",
+  "seed": 2000024,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 7,
+  "maxHealth": 70,
+  "turns": 2,
+  "deck": [
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise+",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_mosh_pit",
+   "beast_double_take",
+   "beast_cardboard_box",
+   "beast_lean_on_it",
+   "beast_double_take",
+   "beast_night_shift",
+   "beast_stage_dive",
+   "beast_lean_on_it"
+  ],
+  "trophies": [
+   "beast_clicker",
+   "beast_studio_audience",
+   "beast_seekers_lamp"
+  ],
+  "before": [
+   "The Grey Man (boss) 70>47",
+   "Nets (normal) 67>55",
+   "The Filing Room (normal) 55>42",
+   "The White Room (normal) 42>7"
+  ],
+  "rests": [
+   "act 1: 70 health, study",
+   "act 1: 53 health, rest",
+   "act 1: 44 health, rest",
+   "act 1: 61 health, rest"
+  ]
+ },
+ {
+  "player": "forced: the Volume",
+  "seed": 2000045,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 36,
+  "maxHealth": 70,
+  "turns": 8,
+  "deck": [
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_lean_on_it",
+   "beast_stage_dive",
+   "beast_steel_bars",
+   "beast_over_shoulder",
+   "beast_dinner_gong",
+   "beast_live_stream",
+   "beast_hold_still",
+   "beast_dont_flinch",
+   "beast_air_horn",
+   "beast_triple_dog",
+   "beast_prize",
+   "beast_louder"
+  ],
+  "trophies": [
+   "beast_boombox",
+   "beast_poker_chip",
+   "beast_echo_chamber",
+   "beast_tally_wall",
+   "beast_clown_car"
+  ],
+  "before": [
+   "The Grey Man (boss) 25>13",
+   "Lab Rats (normal) 64>56",
+   "The Filing Room (normal) 56>36",
+   "The Meeting (normal) 36>36"
+  ],
+  "rests": [
+   "act 1: 30 health, rest",
+   "act 1: 51 health, fence",
+   "act 1: 4 health, rest"
+  ]
+ },
+ {
+  "player": "forced: the Giveaway",
+  "seed": 2000010,
+  "act": 2,
+  "day": 4,
+  "healthAtTheDoor": 16,
+  "maxHealth": 70,
+  "turns": 5,
+  "deck": [
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_surprise",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_put_up_bars",
+   "beast_duck",
+   "beast_duck",
+   "beast_hello",
+   "beast_buffering",
+   "beast_jump_scare",
+   "beast_peekaboo",
+   "beast_give_away",
+   "beast_found_you",
+   "beast_cardboard_box",
+   "beast_peekaboo",
+   "beast_lose_count",
+   "beast_slam",
+   "beast_gift_card",
+   "beast_bury_tape",
+   "beast_steel_bars"
+  ],
+  "trophies": [
+   "beast_clipboard",
+   "beast_bedtime",
+   "beast_boombox",
+   "beast_biscuit",
+   "beast_second_camera"
+  ],
+  "before": [
+   "The Grey Man (boss) 62>38",
+   "Lab Rats (normal) 66>60",
+   "The Filing Room (normal) 60>44",
+   "The White Room (normal) 44>16"
+  ],
+  "rests": [
+   "act 1: 48 health, rest",
+   "act 1: 51 health, fence",
+   "act 1: 41 health, rest"
+  ]
+ }
+]
