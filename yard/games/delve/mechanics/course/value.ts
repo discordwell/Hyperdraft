@@ -523,8 +523,9 @@ export function courseWonValue(es: EncSim, c: CourseState, oreShare = 1): number
 /** What a card in a foe's arms would do in the turn to come over the plain cards its blocks could hold, at the share of turns the deck draws it. */
 function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
   const card = es.run.deck[uid]?.card;
-  // A light a foe holds comes back lit beside the course, not to the hand: its price is that it does not stand.
-  if (card === undefined || isLight(r.data(card))) return 0;
+  // A light a foe holds comes back lit beside the course, not to the hand: its price is that it does not stand. A wall
+  // whose light alone was eaten is still hers.
+  if (card === undefined || isLight(r.data(card)) || builtUids(r.c).has(uid)) return 0;
   const laid: Built = { uid, card, tier: metalOf(es, uid), at: 0, width: widthOf(es, uid, r.data(card), r.t), health: 0, flat: false, n: 0 };
   return Math.min(1, handSize(r.c, r.t) / Math.max(1, Object.keys(es.run.deck).length - r.c.built.length)) * Math.max(0, workYield(r, laid, 0));
 }
