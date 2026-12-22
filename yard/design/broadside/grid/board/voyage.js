@@ -23,16 +23,20 @@ export function beaten(rules, v, state) {
   const parts = v.leg === legs(rules) - 2 ? draw([...draw(moves, 1, die), ...draw(rest, moves.length ? 2 : 3, die)], 3, die).map((p) => p.id) : null
   return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(left(plan), 1, die)[0]).filter(Boolean), 3, die) : draw(left(rules.VOYAGE.cards), 3, die), parts, copies: rules.VOYAGE.copies ?? 1 } }
 }
+/** How many come with a card. VOYAGE.copies: a number, or { any: 2, drill: 1 }. */
+export const many = (copies, card) => (typeof copies === 'object' ? copies[card] ?? copies.any : copies) ?? 1
 /** What comes into the deck with a card: it, as often as VOYAGE.copies says. */
-const comes = (v, card) => (card ? Array(v.offer?.copies ?? 1).fill(card) : [])
-/** Taken, and on to the next fight. card: null for none. `taken` is what is new in the deck: a toy may put it in the first hand. `had`: every card taken so far, which VOYAGE.fresh does not offer again. */
-export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: [...v.deck, ...comes(v, card)], taken: comes(v, card), had: card ? [...(v.had ?? []), card] : v.had, parts: part ? [...v.parts, part] : v.parts })
+const comes = (v, card) => (card ? Array(many(v.offer?.copies, card)).fill(card) : [])
+/** Taken, and on to the next fight. card: null for none. `taken` is what is new in the deck: a toy may put it in the first hand. `had`: every card that has lain in an offer, taken or left, which VOYAGE.fresh does not offer again. */
+export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: [...v.deck, ...comes(v, card)], taken: comes(v, card), had: [...(v.had ?? []), ...(v.offer?.cards ?? [])], parts: part ? [...v.parts, part] : v.parts })
 
 // ------------------------------------------------ the pages
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 export function pages(rules, words) {
   const cards = words.cards ?? {}, parts = words.parts ?? {}, lights = words.hull ?? 'hull', all = legs(rules)
-  const face = (id, n = 1) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${n > 1 ? `<b>${n}×</b>` : w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}</footer></div>` }
+  const COUNT = ['None', 'One', 'Two', 'Three']
+  /** n: how many come, said on the card. Under it stands `when` one wants it, if the toy says so. */
+  const face = (id, n = 0) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${n ? `${COUNT[n] ?? n} of it` : esc(w.goes ?? '')}</footer></div>${n && w.when ? `<span class="when">${esc(w.when)}</span>` : ''}` }
   /** words.seat(id or null, the parts she has): a small drawing of her, with the place of that part and its guns lit. It stands in the fourth place, beside the three parts. */
   const seat = (id, v) => (words.seat ? words.seat(id, v.parts) : '')
   const part = (id) => `<div class="card part" data-pic="${esc(parts[id]?.pic ?? id)}"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
@@ -47,10 +51,10 @@ export function pages(rules, words) {
   return {
     /** chosen: { card: undefined | null for none | id, part }, step: 'card' or 'part'. */
     choice(v, chosen, step) {
-      const n = v.offer.copies ?? 1, then = { ...v, deck: [...v.deck, ...comes(v, chosen.card)] }, what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
-      const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? `Take ${step === 'card' && n > 1 ? `${n} of ` : ''}${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
+      const n = (id) => many(v.offer.copies, id), then = { ...v, deck: [...v.deck, ...comes(v, chosen.card)] }, what = step === 'card' ? 'card' : 'part', list = v.offer[`${what}s`], c = chosen[what], ready = c !== undefined
+      const go = !ready ? (step === 'card' ? 'Take a card or none' : 'Take a part') : `${c ? `Take ${step === 'card' && n(c) > 1 ? `${n(c)} of ` : ''}${(step === 'card' ? cards : parts)[c]?.name ?? c}` : 'Take none'}${step === 'card' && v.offer.parts ? '' : `, on to fight ${v.leg + 2}`}`
       return `<h2>Fight ${v.leg + 1} of ${all} is won</h2><p>${v.back ? `${v.back} ${v.back === 1 ? words.hullOne ?? lights : lights} come${v.back === 1 ? 's' : ''} back: ` : ''}${v.lights} of ${v.of} ${esc(lights)}.</p>${next(v)}<h3>${step === 'card' ? esc(words.offer ?? 'One card for your deck, or none') : 'One part for the ship'}</h3>`
-        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id, n) : part(id) + seat(id, v), c === id)).join('')}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
+        + `<div class="row picks" style="--n:4">${list.map((id) => pick(what, id, step === 'card' ? face(id, n(id)) : part(id) + seat(id, v), c === id)).join('')}${step === 'part' && words.seat ? `<div class="card none seats">${seat(null, v)}</div>` : ''}${step === 'card' ? pick('card', '', '<div class="card none"><header>None</header><p>The deck stays as it is.</p></div>', c === null) : ''}</div>`
         + `${deck(then, step === 'card' ? v.deck : undefined)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button>${step === 'part' ? '<button data-do="cards">Back to the cards</button>' : ''}<button data-do="menu">Menu</button></div>`
     },
     /** why: the line that says what stopped her. */

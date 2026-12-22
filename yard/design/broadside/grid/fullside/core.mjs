@@ -20,6 +20,7 @@ export const FOES = {
 }
 /** free: when it costs no order. Orders are scarce here and cards are not, so that is what makes a card bold.
  *  count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
+ *  waits: at the end of a turn, does it grow? flew: Fighters were out in that turn; they are gone by then.
  *  The cards of one plan ask for each other: Held Breath and Hard Over for one side, Bombers for the other small ships, Grit for the Trapdoors. (The lead, 2026-12-22: "Where one card is good in every deck, tie it to a kind". Counted: README.md.)
  *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
 /** Is there a gun with `id` on the side where c lies? */
@@ -28,7 +29,7 @@ export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
   double: { count: (s, c) => (s.came ? (withIt(s, c, 'breath') ? 4 : 2) : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
-  breath: { count: (s, c) => Math.min(7, 1 + (withIt(s, c, 'double') ? 2 : 1) * c.waited), shoots: 1, open: 1 },
+  breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), waits: (s, c, flew) => flew || withIt(s, c, 'double'), shoots: 1, open: 1 }, // it grew by 1 a turn anywhere, and helped every deck (the lead, 2026-12-22: "Do not weaken it by a number. If it asks for its own kind more plainly …")
   lamp: { count: (s) => 2 * ships(s), calls: 1, free: (s) => away(s) > 0 }, // Roll Call: it counts whoever is out, and when its side fires, everybody who is away comes home (the lead, 2026-12-22). Until 21:30 it counted nothing, and won no more than no card in the boats' own decks: README.md. Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost) + 2 * s.sprung, shoots: 1 },
   trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
@@ -385,6 +386,7 @@ const quieter = (s, or) => { const n = (S) => s.guns[S].filter(Boolean).length; 
 
 export function end(s) {
   if (s.over) return s
+  const flew = s.pieces.some((p) => p.fighters)
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
@@ -396,7 +398,7 @@ export function end(s) {
   const by = s.helm && --s.helm.in <= 0 ? s.helm.by : 0
   s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
   if (by) { swing(s, by); s.helm = null }
-  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = true }
+  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready && CARDS[c.card].waits?.(s, c, flew)) c.waited++; c.ready = true }
   for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1, e.quiet)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)

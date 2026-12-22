@@ -43,7 +43,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     losses = []
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
-    S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false
+    S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); draw()
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
@@ -74,6 +74,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (!busy) { hull = V.me.hull; frame(V, F, 0.6) }
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
+  let ahead = null // what a toy says of the fight as a whole, on its first turn
   let laid = null // the card of the last order, until the hand is drawn
   function press(key, led = false) {
     const a = (led ? rules.legal(S) : legal).find((k) => k.key === key); if (!a) return
@@ -148,18 +149,24 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function fly(cell, html, cls) { if (!html) return; const e = tag(sc.flat(cell), hers(cell) ? sc.UP + 20 : 25, `<span>${html}</span>`, `fly ${cls}`); setTimeout(() => e.remove(), cls === 'why' ? 1700 : 1100) }
 
   const six = makeSix({ sc, tag, outline, words, cards, phone })
-  /** No words lie on other words: who comes later in this list gives way, up or down, by as little as it takes. (A player, 2026-12-22: "3 on starboard st..." under another one, and a ship's number under "safe".) */
+  /** No words lie on other words: who comes later in this list gives way, to whichever side, by as little as it takes. (A player, 2026-12-22: "3 on starboard st..." under another one, and a ship's number under "safe".) */
   const FIRST = ['size', 'brings', 'hit', 'strikes', 'doom', 'takes', 'waits', 'fresh', 'short', 'when'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
   function apart() {
     const all = [...tags.children].filter((e) => e.classList.contains('tag') && !e.classList.contains('fly') && !e.classList.contains('whole')).sort((a, b) => rank(a) - rank(b)); for (const e of all) e.style.translate = ''
     const boxes = all.map((e) => e.getBoundingClientRect()), stand = []
     boxes.forEach((r, i) => {
-      if (!r.width) return; const on = (y) => stand.filter((q) => Math.min(q.right, r.right) - Math.max(q.left, r.left) > 4 && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > 3)
-      const go = (way) => { let y = 0; for (let n = 0; n < 5; n++) { const l = on(y); if (!l.length) return y; y = way < 0 ? Math.min(...l.map((q) => q.top)) - r.bottom - 1 : Math.max(...l.map((q) => q.bottom)) - r.top + 1 } return way * 99 }
-      let y = 0; if (on(0).length) { const [u, d] = [go(-1), go(1)]; y = Math.min(-u, d) > 60 ? 0 : -u < d ? u : d } if (y) all[i].style.translate = `0 ${y.toFixed(1)}px`
-      stand.push({ left: r.left, right: r.right, top: r.top + y, bottom: r.bottom + y })
+      if (!r.width) return; let [x, y] = [0, 0], open = []; const been = new Set()
+      // the nearest free place: past whoever stands there, to each of the four sides of it, and on from there
+      for (let n = 0; n < 200; n++) {
+        const q = stand.find((q) => Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x) > 4 && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > 3); if (!q) break
+        for (const to of [[x, q.top - r.bottom - 1], [x, q.bottom - r.top + 1], [q.left - r.right - 1, y], [q.right - r.left + 1, y]]) { const k = to.map(Math.round).join(); if (!been.has(k)) { been.add(k); open.push(to) } }
+        open.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); [x, y] = open.shift()
+      }
+      if (x || y) all[i].style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
+      stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y })
     })
   }
+  document.fonts?.addEventListener('loadingdone', () => { if (V?.me.sides && !busy) apart() }) // words are wider in their own letters
   /** Her deck while a turn plays: what each side has left. */
   const deck = () => { if (loads) six.slots(V.me, loads, { quiet: true }) }
   function drawSix() {
@@ -174,7 +181,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     // a side that cannot hurt who stands before it says so while a card is held over it (it fires next turn), or while it is pointed at
     const side = over ?? hot, then = over ? D[0] : null, who = side && !d && !(then?.over) ? Object.entries((then ? then.shut : rules.shut?.(S)) ?? {}).find(([, on]) => on.includes(side))?.[0] : null
     if (who) { const all = then ? then.V : V, at = V.me.sides.find((q) => q.side === side).cells[1] ?? V.me.sides.find((q) => q.side === side).cells[0]; tag(sc.flat(at), sc.UP, `${then ? 'Next turn it c' : 'C'}annot hurt the ${esc(kinds[all.foes.find((q) => q.id === who).kind].name)}`, 'shut') }
-    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d, 99, D)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
+    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d, 99, D)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && words.first ? [!trip?.leg && words.first, !trip?.leg && !F?.turns[0]?.shots.some((s) => !s.mine) && words.calm, ahead && words.dread?.(ahead)].filter(Boolean).join(' ') : ''
     say.classList.toggle('future', !!d); const opens = !d && V.turn === 1, ask = opens && top.querySelector('[data-do=how]')?.getBoundingClientRect(); say.classList.toggle('opens', opens); say.style.left = ask ? `${Math.round(ask.right + (phone ? 6 : 20))}px` : ''; root.classList.toggle('gazing', !!d); root.classList.remove('plays')
   }
   /** Shows a whole future on the board; null brings the present back. */
@@ -468,7 +475,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     requestAnimationFrame(tick); const steps = beat.steps(t, busy || plays > 0 || !sc.still || going || !!meter); if (!steps.length) return
     let moved = false; meter?.before(t); for (const [i, dt] of steps.entries()) { if (i) for (let k = 0; k < 9; k++) await null /* whoever waited for that step begins the next thing now, and not a picture later */; if (S && sc.tick(dt, i === steps.length - 1)) moved = true }
     shown = true
-    if (moved) { for (const e of tags.children) place(e); going = true } else if (going) { going = false; options.rests?.(api); aside(); if (V.me.sides && !busy) apart() } meter?.after()
+    if (moved) { for (const e of tags.children) place(e); if (V.me.sides && !busy) apart() /* with the picture, and not when it has come to rest */; going = true } else if (going) { going = false; options.rests?.(api); aside() } meter?.after()
   }
   const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }
