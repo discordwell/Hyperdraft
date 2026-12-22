@@ -74,7 +74,7 @@ export type Scenery = {
    * What the scenery draws on a figure's own drawing (a wheel over the one in it). `layer` is the figure's, kept
    * across frames: it lies over the drawing in the drawing's own px from its top left corner, and goes where the figure
    * goes. `art` and `pose` are the drawing shown, `w` and `h` its size as the page has it, which may be less than its
-   * painting's (art/sent.ts). Never asked of a stand-in. True: the layer has the whole figure in it, so the drawing itself is not
+   * picture's (art/sent.ts). Never asked of a stand-in. True: the layer has the whole figure in it, so the drawing itself is not
    * drawn this frame (a horse whose legs run, cut from its own drawing).
    */
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container): boolean;
