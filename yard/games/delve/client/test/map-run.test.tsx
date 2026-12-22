@@ -17,7 +17,7 @@ import { game } from "../../content/index.ts";
 import { restedWords } from "../bar.tsx";
 import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
-import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
+import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
@@ -27,6 +27,7 @@ import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {

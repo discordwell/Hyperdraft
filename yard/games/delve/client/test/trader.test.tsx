@@ -18,7 +18,6 @@ import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
 import { CARD_CSS } from "../../../../packages/shell/src/ui/card/style.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
@@ -33,6 +32,7 @@ import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {

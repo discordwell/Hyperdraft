@@ -10,8 +10,8 @@
 // card's face shows exactly the hits it deals.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Game, GameEvent, GameState, LogEntry, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { dealsOf, deckCards, gameForRun, legalActions, newRun, observe, seed as runSeed, step } from "../../../../packages/core/src/index.ts";
+import type { CaseId, Game, GameEvent, GameState, LogEntry, Observation, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import { dealsOf, deckCards, gameForRun, newRun, observe, seed as runSeed, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
@@ -39,9 +39,8 @@ function dealtByStep(s: GameState, payload: string, g: Game = game): number[] | 
   return end === undefined ? [] : flat(end.children).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 }
 
-/** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits. */
-function facesOf(s: GameState, payload: string, p: Preview, g: Game = game): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
-  const o = observe(g, s);
+/** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits, on the fight as `o` shows it. */
+function facesOf(o: Observation, payload: string, p: Preview, g: Game = game): { readonly name: string; readonly uid: number; readonly text: string; readonly ops: readonly CourseOp[] }[] {
   const dealt = dealtOf(p);
   return (rowOf(payload) ?? []).map((l) => {
     const c = o.run.deck.find((x) => (x.uid as unknown as number) === l.uid)!;
@@ -68,7 +67,8 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
   const cards = deck.map((x) => ({ card: kindId(x) as never, upgraded: true, tier }));
   let s = encounterState(g, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: cards, relics: relics as RelicId[], flags: [], hp: 90 }, seed);
   for (let turn = 0; turn < 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
-    const pays = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
+    const o = observe(g, s);
+    const pays = o.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [l.action.payload] : []));
     const picked = [...pays].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 4);
     for (const payload of picked) {
       const p = preview(g, s, payload);
@@ -81,7 +81,7 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
       t.rows++;
       if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real}`);
       const dealt = dealtOf(p);
-      for (const f of facesOf(s, payload, p, g)) {
+      for (const f of facesOf(o, payload, p, g)) {
         const mine = strikes(dealt[f.uid] ?? [], f.ops);
         if (JSON.stringify(shown(f.text)) !== JSON.stringify(mine)) t.wrong.push(`${where}: ${f.name}'s face ${f.text} shows ${shown(f.text)}, it deals ${mine}`);
       }

@@ -20,7 +20,6 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { script } from "../facts.tsx";
 import { layerOf } from "../grid.tsx";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
@@ -54,6 +53,7 @@ import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
+import { script } from "./scripted.ts";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
 /** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
@@ -1057,7 +1057,8 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
     let stamps = 0;
     for (const f of (staged ??= script(null).frames))
       for (const s of PHONES) {
-        if (f.save === null) continue;
+        // A foe stands on a fight's page alone.
+        if ((f.save as DelveState | null)?.inner.screen.screen !== "encounter") continue;
         const { markup } = onPhone(f.save as DelveState, s);
         for (const t of tagsWith(markup, { "data-head-of": null })) {
           const fig = figOf(t, "data-head-of");

@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { engine, whatIf } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { gestures, handCard, laidCard } from "../gestures.tsx";
 import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
@@ -14,6 +13,7 @@ import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
 import { letGo } from "../table.tsx";
 import { waits } from "../turn.tsx";
+import { script } from "./scripted.ts";
 
 /** A row written as blocks: "A B . W W # C" is A on 1, B on 2, a two-wide W on 4 and 5, a closed block 6, C on 7. */
 type Drawn = { readonly row: Laid[]; readonly g: Ground };

@@ -42,8 +42,7 @@ const events = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<
 type Act = { readonly key: ActionKey; readonly state: DelveState; readonly before: DelveObs; readonly after: DelveObs; readonly log: Log<DelveEvent>; readonly shown: Log<DelveEvent>; readonly folded: DelveView; readonly peak: number };
 
 /** One step by key, and the presented view folded through its shown log from the view before it, as the shell's replay does. */
-function act(s: DelveState, key: ActionKey): Act {
-  const before = engine.observe(s);
+function act(s: DelveState, key: ActionKey, before: DelveObs = engine.observe(s)): Act {
   const r = engine.step(s, key);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   const after = engine.observe(r.state);
@@ -66,13 +65,21 @@ function playUntil(s: DelveState, stop: (a: Act) => boolean, cap = 400): { reado
   let q = s;
   while (steps.length < cap) {
     for (const key of player.next(q)) {
-      const a = act(q, key);
+      const a = act(q, key, steps.at(-1)?.after);
       steps.push(a);
       q = a.state;
       if (stop(a) || engine.ended(a.log) !== null) return { steps, state: q };
     }
   }
   return { steps, state: q };
+}
+
+/** The whole run of seed 1 on each difficulty, by the sim's player, from its first choice to its end: walked once for every test that reads one. */
+const wholeRuns = new Map<Difficulty, ReturnType<typeof playUntil>>();
+function wholeRun(difficulty: Difficulty): ReturnType<typeof playUntil> {
+  const run = wholeRuns.get(difficulty) ?? playUntil(start(1, difficulty), () => false, 3000);
+  wholeRuns.set(difficulty, run);
+  return run;
 }
 
 const enc = (s: GameState) => {
@@ -163,7 +170,7 @@ describe("a run's keys", () => {
       const fresh = start(1, difficulty);
       const dealt = Object.values(fresh.inner.run.deck).map((c) => c.card as string);
       expect(dealt.filter((id) => id !== game.content.hardJunk).sort(), difficulty).toEqual(STARTER.map((k) => kindId(k) as string).sort());
-      const run = playUntil(fresh, () => false, 3000);
+      const run = wholeRun(difficulty);
       expect(engine.ended(run.steps.at(-1)!.log), difficulty).not.toBeNull();
       // A1 r2 (2026-12-12): the run travels the map, whose stops hold the trader's page (a fence) beside the fights.
       const views = new Set(run.steps.map((a) => a.after.inner.screen.view));
@@ -275,12 +282,7 @@ describe("the names a player hears", () => {
 
   it("names every action of a run with no card number, tier mark or key", () => {
     const names = new Set<string>();
-    for (const seed of [1, 2]) {
-      playUntil(start(seed), (a) => {
-        for (const l of a.after.legal) names.add(engine.name(a.after, l.key));
-        return false;
-      });
-    }
+    for (const difficulty of ["regular", "hard"] as const) for (const a of wholeRun(difficulty).steps) for (const l of a.after.legal) names.add(engine.name(a.after, l.key));
     expect([...names].some((n) => n.startsWith("Forge "))).toBe(true);
     expect([...names].some((n) => n.startsWith("Take "))).toBe(true);
     for (const n of names) {
@@ -567,7 +569,7 @@ describe("the readers of people's runs (LN25)", () => {
   // test or check saw it.
   it("count every fight a run enters: the one it opens on, and each one a step starts", () => {
     const s = start(1);
-    const run = playUntil(s, () => false, 3000);
+    const run = wholeRun("regular");
     const marks = [engine.opening!(engine.observe(s)), ...run.steps.flatMap((a) => engine.marks!(a.log, a.before, a.after))].filter((m) => m !== null);
     const fights = marks.filter((m) => m.t === "fight");
     const entered = (engine.observe(s).inner.screen.view === "encounter" ? 1 : 0) + run.steps.filter((a) => a.before.inner.screen.view !== "encounter" && a.after.inner.screen.view === "encounter").length;
@@ -582,19 +584,19 @@ describe("the readers of people's runs (LN25)", () => {
 
 describe("a whole run", () => {
   it("replays by its keys to the same states and marks (LN25)", () => {
-    const s = start(7);
-    const run = playUntil(s, () => false, 3000);
+    const s = start(1);
+    const run = wholeRun("regular");
     expect(engine.ended(run.steps.at(-1)!.log)).not.toBeNull();
     const marks = (steps: readonly Act[]) => JSON.stringify(steps.flatMap((a) => engine.marks!(a.log, a.before, a.after)));
-    let q = start(7);
+    let q = start(1);
     const again: Act[] = [];
     for (const a of run.steps) {
-      const b = act(q, a.key);
+      const b = act(q, a.key, again.at(-1)?.after);
       expect(JSON.stringify(b.state), a.key).toBe(JSON.stringify(a.state));
       again.push(b);
       q = b.state;
     }
     expect(marks(again)).toBe(marks(run.steps));
-    expect(engine.opening!(engine.observe(start(7)))).toEqual(engine.opening!(engine.observe(s)));
+    expect(engine.opening!(engine.observe(start(1)))).toEqual(engine.opening!(engine.observe(s)));
   });
 });

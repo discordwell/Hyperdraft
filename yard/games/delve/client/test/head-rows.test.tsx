@@ -14,7 +14,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { IntentRow, JOINED_GAP } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { headMarks } from "../fight.tsx";
 import client from "../index.tsx";
 import type { HeadForm, HeadMark, HeadRow } from "../phone/fight.tsx";
@@ -23,6 +22,7 @@ import { glyphTitle } from "../phone/hand.tsx";
 import { PHONE_SIZES, TAP, TEXT_LEAST } from "../phone/rect.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { intentLine, intentOf } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 /** The kit's four phones and the shell's smallest phone box; the desk's least size and two common ones. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];

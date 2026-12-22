@@ -32,7 +32,6 @@ import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
@@ -42,6 +41,7 @@ import { whyMore } from "../things.tsx";
 import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
