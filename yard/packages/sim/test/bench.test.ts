@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { caseDef } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { BenchBuild } from "../src/index.ts";
 import { BENCH, BENCH_EARLIER, BENCH_SCALE, BOT_DEFAULTS, SearchBot, benchBuild, benchGame, benchMean } from "../src/index.ts";
 
