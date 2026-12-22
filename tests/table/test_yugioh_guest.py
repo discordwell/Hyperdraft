@@ -86,6 +86,20 @@ def test_a_line_waits_where_a_face_down_monster_was_turned_up():
     assert len(played + more) == 1 and "look again" in (stopped or "")
 
 
+def test_a_line_waits_when_they_answered_and_then_let_it_happen():
+    """One trap was turned up, the next was let lie, and the line went on as if there had been none (2026-12-22)."""
+    s = Scene(mine=["Luster Dragon"], hand=["Marauding Captain"], their_backs=["Dimension Wall", "Waboku"], their_deck=["Pot of Greed"])
+    match, chair = at_the_table(s)
+    played, _ = chair.make(["attack:Luster Dragon:", "end::"])
+    answer = next(m.id for m in match.legal(match.mover) if "Dimension Wall" in m.label)
+    assert match.act(answer, match.mover) is None
+    while match.mover != chair.seat:
+        assert match.act("pass::", match.mover) is None
+    assert match.seen[chair.seat][-1].kind == "pass"
+    more, stopped = chair.answered()
+    assert len(played) == 1 and more == [] and "they answered" in (stopped or "")
+
+
 def test_a_sure_win_is_told_first():
     s = Scene(mine=["Luster Dragon"], hand=["Smashing Ground"], theirs=["Spirit Reaper"], their_backs=["Trade-In"], their_deck=["Trade-In"], life=(8000, 1900))
     match, chair = at_the_table(s)
