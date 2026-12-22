@@ -21,7 +21,7 @@ type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y:
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const both = (u: number) => u*u*(3-2*u);
 /** A number from 0 to 1, the same for the same act and the same `i`. */
-function chance(seed: number, i: number): number {
+export function chance(seed: number, i: number): number {
   let h = Math.imul(seed*7919+i*104729+13, 0x9e3779b1)>>>0;
   h = Math.imul(h^(h>>>15), 0x85ebca6b)>>>0;
   return ((h^(h>>>13))>>>0)/4294967296;
@@ -43,7 +43,7 @@ const things = cached(90, key => {
   const [item, angle, k] = JSON.parse(key) as [Item, number, number];
   return sprite(modelOf(item, angle), k);
 });
-const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
+export const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
 
 /** The first `n` stones of a wall three stones long, away from the viewer, laid course on course. */
 const walls = cached(60, key => {
@@ -130,11 +130,11 @@ const point = (v: View, at: number, x: number, up: number, z = 0): readonly [num
   return [at+(x+z*.625)*c, v.floor-(up-x*.25+z*.5)*c];
 };
 const snap = (v: View, n: number) => Math.round(n/v.unit)*v.unit;
-function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
+export function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
   v.stamp(s.img, snap(v, x)-s.x*v.unit, snap(v, y)-s.y*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
 }
 /** A square chip, `cells` of the stage across. */
-function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
+export function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
   if (alpha > 0) v.stamp(solid(ink), snap(v, x), snap(v, y), cells*v.unit, cells*v.unit, alpha);
 }
 /** Going down into the floor again at the end of its time, 0 to 1. */
