@@ -169,6 +169,15 @@ export const caseModule: Mechanic = {
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
   foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
+  foes: {
+    came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
+    gone: (es, s, foe) => ruleOf(es)?.foes?.gone?.(es, s, foe),
+    move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
+    attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
+    acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
+    hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
+  },
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,

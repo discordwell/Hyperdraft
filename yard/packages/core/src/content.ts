@@ -238,7 +238,7 @@ export type PatternDef = {
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" };
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" | "still" };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -646,6 +646,8 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
   readonly windows?: NonEmpty<StepKey>;
+  /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
+  readonly faceUp?: number;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */

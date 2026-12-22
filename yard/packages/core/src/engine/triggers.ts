@@ -1,7 +1,7 @@
 // Triggers and static modifiers from relics, Habits in play and enemies.
 // Unit: engine (U1).
 
-import type { CardUid, EnemyUid } from "../ids.ts";
+import type { CardUid, EnemyUid, RelicId } from "../ids.ts";
 import type { Condition, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
@@ -136,13 +136,16 @@ function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: Re
   return out;
 }
 
+/** The relics that work in this fight: the run's, but for those somebody has tagged (ops.ts TagOp). */
+export const relicsOn = (es: EncSim): readonly RelicId[] => (es.enc.tagged === undefined ? es.run.relics : es.run.relics.filter((r) => !es.enc.tagged!.includes(r)));
+
 /** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
 function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
   const can = triggerSourcesOf(es.game.content).get(on);
   if (can === undefined) return false;
   const playing = habitPlaying(es);
   return (
-    es.run.relics.some((r) => can.relics.has(r)) ||
+    relicsOn(es).some((r) => can.relics.has(r)) ||
     es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
     (playing !== null && can.cards.has(cardOf(es.run, playing).card)) ||
     es.enc.enemies.some((e) => can.enemies.has(e.enemy))
@@ -173,7 +176,7 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
  * run on every step of a search (the bot engineer's profile: 14%).
  */
 function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
-  for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
+  for (const relic of relicsOn(es)) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
   for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
   const playing = habitPlaying(es);
   if (playing !== null) visit(habitPassives(es, playing), () => ({ src: "habit", card: playing }));
@@ -202,11 +205,11 @@ function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly reli
  */
 function mayHold(es: EncSim, kind: StaticModKind): boolean {
   const playing = habitPlaying(es);
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
+  if (relicsOn(es).length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
   const can = staticSourcesOf(es.game.content).get(kind);
   if (can === undefined) return false;
   return (
-    es.run.relics.some((r) => can.relics.has(r)) ||
+    relicsOn(es).some((r) => can.relics.has(r)) ||
     es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
     (playing !== null && can.cards.has(cardOf(es.run, playing).card))
   );

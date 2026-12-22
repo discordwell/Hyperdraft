@@ -1,0 +1,71 @@
+// The Bailiff Calls (docs/yard/four-dollars/fights.md, 59): a very polite man with a writ, who takes the newest thing
+// first. Each turn another of your relics is off, and if he gets to the last tag he goes, and takes it with him.
+
+import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import { caseId, enemyId, leadId, stepKey } from "@yard/core";
+import { eliteTake } from "../../act1/cases.ts";
+import type { Fight } from "../../act2/fight.ts";
+import { action, always, attack, cycle, defeat, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+
+const CASE = caseId("the_bailiff_calls");
+const LOTT = enemyId("ezra_lott");
+const MOVER = enemyId("the_bailiffs_mover");
+const WRIT = stepKey("read_the_writ");
+
+/** How many tags he came with. */
+const TAGS = 5;
+/** What he hits for, and what each tag adds. */
+const HITS = 12;
+const A_TAG = 3;
+
+const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+const hit = attack({ base: HITS, per: A_TAG, of: { count: "tagged" } });
+const tags = stoppedBy({ gold: 15, more: 5 }, action("ties_a_tag_on_it", "Ties a Tag on It", [{ op: "tag", of: TAGS }, hit], "club"));
+const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
+
+const people: readonly EnemyDef[] = [
+  {
+    // 143 on Hard.
+    id: LOTT, name: "Ezra Lott", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    pattern: cycle([], [tags], [{ when: { swap: "stepFilled", step: WRIT }, from: tags, to: empty }]),
+  },
+  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Lifts with His Knees", [attack(11)], "fist") },
+];
+
+export const bailiff: Fight = {
+  kase: {
+    id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
+    mech: says(`Each turn he tags your newest relic, and it's off for this fight. ${TAGS === 5 ? "Five" : TAGS} tags, and he leaves with the last one.`, `${TAGS === 5 ? "Five" : TAGS} tags, and he's gone`),
+    place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
+    opening: { who: { by: "enemy", enemy: LOTT }, says: "Nothing personal, Mr. Sloane. It's alphabetical." },
+    people: [],
+    enemies: [slot(LOTT)],
+    waves: [wave([slot(MOVER)], 3), wave([slot(MOVER)], 5)],
+    scene: { name: "Sorkin's Counter", pattern: null },
+    beats: [
+      together(
+        // 5 on Hard.
+        step(WRIT, "Read the writ", [symbols(4, "lens", "book")], { at: 0.2, pose: "book", onFill: [{ op: "untag" }] }),
+        step("whose_name_is_on_it", "Whose name is on it", [symbols(4, "lips", "key")], { at: 0.28, pose: "lips" }),
+        step("defeat_lott", "Defeat Ezra Lott", [defeat(LOTT)], { at: 0.36, pose: "boot", names: LOTT }),
+      ),
+    ],
+    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  },
+  enemies: people,
+  leads: [
+    {
+      def: { id: leadId("a3_59_the_bailiff_calls"), act: 3, kind: "elite", title: "The Bailiff Calls", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
+      says: "There's a man at Sorkin's with a writ for everything you own. He asked me how you spell Sloane.",
+      by: "bust/super",
+      pin: "bust/super",
+      story: { channel: "door" },
+    },
+  ],
+  spot: { district: "flats", spot: [0.62, 0.66] },
+  story: {
+    speaker: "bust/super", knows: ["flats"],
+    cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],
+    hands: {},
+  },
+};

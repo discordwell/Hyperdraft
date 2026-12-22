@@ -19,6 +19,9 @@ import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
 import { takeAway } from "./takeAway.ts";
 import { getOut } from "./getOut.ts";
+import { nextEnergy } from "./nextEnergy.ts";
+import { playsYours } from "./playsYours.ts";
+import { tag, untag } from "./tag.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -54,6 +57,10 @@ export const coreOps: CoreOps = {
   flee,
   takeAway,
   getOut,
+  nextEnergy,
+  playsYours,
+  tag,
+  untag,
   addJunk,
   addCard,
   setFlag,

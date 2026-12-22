@@ -1,7 +1,7 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, FlagId, Game, GameState } from "@yard/core";
+import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, legalAction, observe, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
@@ -12,10 +12,14 @@ const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ i
 const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 /** Puts one man down; pitched, a word or a line in a book. */
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH } } };
+/** Costs two, hits for nine, and covers you for five. */
+const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** Neither hits nor covers. */
+const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = []): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -229,5 +233,71 @@ describe("The Midnight Incline", () => {
     expect(s.screen.screen).not.toBe("encounter");
     expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
     expect(flags(s)).toEqual([]);
+  });
+});
+
+describe("Act 3's elites", () => {
+  const foe = (s: GameState, name: string) => seen(s).enemies.filter((e) => e.name === name);
+  const end = (s: GameState) => act(s, "endTurn:");
+
+  it("the Quiet House: three cards wake nobody, the fourth wakes one, who swings once and lies down again", () => {
+    let s = start("the_quiet_house", NOTHING);
+    const up = () => foe(s, "Sleeper").filter((e) => e.traits?.some((t) => t.id === "asleep") !== true).length;
+    for (let i = 0; i < 3; i++) s = sweep(s);
+    expect(up()).toBe(0);
+    s = sweep(s);
+    expect(up()).toBe(1);
+    const hp = s.run.hp;
+    s = end(s);
+    expect(s.run.hp).toBeLessThan(hp);
+    expect(up()).toBe(0);
+  });
+
+  it("the Quiet House: a blow that lands on a sleeper wakes him", () => {
+    const TAP = card("test_tap", ["boot"], { ...face(5, "chosen") });
+    (game.content.cards as Record<string, CardDef>)[TAP.id] = TAP;
+    let s = start("the_quiet_house", TAP);
+    const [first, second] = foe(s, "Sleeper");
+    s = punch(s, first!.uid);
+    const asleep = (uid: number) => seen(s).enemies.find((e) => e.uid === uid)!.traits?.some((t) => t.id === "asleep") === true;
+    expect([asleep(first!.uid), asleep(second!.uid)]).toEqual([false, true]);
+  });
+
+  it("the Croupier: on red your next card's cost hits you, on black it is energy next turn", () => {
+    let s = end(start("the_croupier", HEAVY));
+    expect(seen(s).window.map((c) => c.name)).toEqual(["test_heavy"]);
+    const hp = s.run.hp;
+    s = end(s);
+    expect(hp - s.run.hp).toBe(2 * 18);
+    const usual = seen(s).energy;
+    s = end(s);
+    expect(seen(s).energy).toBe(usual + 2);
+  });
+
+  it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
+    let s = end(start("the_other_mr_sloane", HEAVY));
+    const hp = s.run.hp;
+    s = end(s);
+    expect(hp - s.run.hp).toBe(3 * 9);
+    expect(foe(s, "The Other Mr. Sloane")[0]!.block).toBe(3 * 5);
+    s = end(start("the_other_mr_sloane", NOTHING));
+    const now = s.run.hp;
+    expect(now - end(s).run.hp).toBe(3 * 8);
+  });
+
+  it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
+    const relics = Object.keys(noir.content.relics).slice(0, 7) as RelicId[];
+    let s = end(start("the_bailiff_calls", PUNCH, [], 900, relics));
+    const off = () => observe(game, s).run.relics.filter((r) => r.off === true).map((r) => r.relic);
+    expect(off()).toEqual([]);
+    s = end(s);
+    expect(off()).toEqual([relics[6]]);
+    let read = s;
+    for (let t = 0; t < 4 && observe(game, read).run.relics.some((r) => r.off === true); t++) read = pitch(read, 2);
+    expect(observe(game, read).run.relics.filter((r) => r.off === true)).toEqual([]);
+    for (let t = 0; t < 6 && s.screen.screen === "encounter"; t++) s = end(s);
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[2]));
+    expect(s.run.gold).toBe(0);
   });
 });

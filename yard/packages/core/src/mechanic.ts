@@ -79,6 +79,8 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
+  /** It has lost health and still stands, whatever it lost it to. */
+  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -1310,6 +1312,9 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   foeRule(es, "acts", (rule, s) => void (instead = rule(es, s, foe) || instead));
   return instead;
 }
+
+/** A foe has lost health and still stands (`FoeRules.hurt`). */
+export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
 
 /** What a foe does after its move (`FoeRules.acted`). */
 export const runFoeActed = (es: EncSim, foe: EnemyUid): void => foeRule(es, "acted", (rule, s) => rule(es, s, foe));

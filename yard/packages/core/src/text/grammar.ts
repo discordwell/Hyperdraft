@@ -182,6 +182,10 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "man you've beaten here";
     case "litWindows":
       return "lit window";
+    case "topCost":
+      return "energy your next card costs";
+    case "tagged":
+      return "tag";
     case "aboutToAttack":
       return "enemy about to attack";
     case "comingIn":
@@ -234,6 +238,10 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of men you've beaten here";
     case "litWindows":
       return "the number of lit windows";
+    case "topCost":
+      return "what your next card costs";
+    case "tagged":
+      return "the number of relics he has tagged";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "comingIn":
@@ -296,6 +304,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if you've beaten ${n} ${more} men here`;
     case "litWindows":
       return `if ${n} ${more} windows are lit`;
+    case "topCost":
+      return `if your next card costs ${n} ${more}`;
+    case "tagged":
+      return `if ${n} ${more} of your relics are tagged`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":

@@ -23,6 +23,15 @@ export const act3Bodies: Readonly<Record<string, Body>> = {
   rosa_asleep: { like: "nightbird", cut: [0x574a68, 0xa596b8, 0.8, "cloche", 0.18] },
   tuesday_asleep: { like: "ragpicker", cut: [0x6b655c, 0xb3ab9c, 0.84, "felt", 0.34] },
   ida_asleep: { like: "nightbird", cut: [0x4c5a5c, 0x9aabac, 0.9, "", 0.24] },
+  // The Quiet House: the matron, broad, in white and starch, and four in their nightshirts with their chins down.
+  matron_pruce: { like: "nightbird", cut: [0xb9c0c8, 0xf2f4f0, 1.12, "", 0.02] },
+  ward_sleeper: { like: "hollow_man", cut: [0x8f97a6, 0xd9dde4, 0.96, "", 0.34] },
+  // The Croupier: a green shade and a black waistcoat. The Other Mr. Sloane: you, in a colder light. The bailiff, stout and
+  // correct in a derby, and two men who lift things.
+  valentine_orr: { like: "bookkeeper", cut: [0x242536, 0xf0e6d2, 0.92, "shade", 0.02] },
+  the_other_sloane: { like: "hero", cut: [0x5f7899, 0xb9d2ee, 1, "felt", 0.02] },
+  ezra_lott: { like: "precinct_dick", cut: [0x4b3f34, 0xa08a6c, 1.26, "derby", 0.05] },
+  the_bailiffs_mover: { like: "goon", cut: [0x5d6a58, 0xa9b89a, 1.3, "cap", 0.16] },
   // Forty Men at the Pay Window: a lamp on his cap, and forty years of water in his sleeves.
   drowned_miner: { like: "deep_shift", cut: [0x3f5a5e, 0x9cc4bd, 0.95, "lamp", 0.22] },
 };

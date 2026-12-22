@@ -28,7 +28,7 @@ import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
-import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
+import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
 import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
@@ -501,6 +501,8 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
+  /** So many of the coming cards (`window`, the next first) lie face up all through this fight (content CaseDef.faceUp); absent for a case with none. */
+  readonly faceUp?: number;
   /** The case's windows in the picture, in order, true while lit (content CaseDef.windows); absent for a case with none. */
   readonly windows?: readonly boolean[];
   /**
@@ -799,7 +801,8 @@ export type RunView = {
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
-  readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[];
+  /** `off`: somebody has tagged it, and it does nothing in this fight. */
+  readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly off?: true }[];
   readonly deck: readonly CardView[];
   readonly flags: readonly FlagId[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
@@ -1297,8 +1300,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     const front = inFrontOf(es, { unit: "enemy", uid: e.uid });
     const covered = front.unit === "enemy" && front.uid !== e.uid;
+    // The move he shows does nothing at all (a man asleep).
+    const still = e.intent !== null && !e.intent.hesitate && actionDef(def.pattern, e.intent.action, es.run.difficulty).effect.length === 0;
     // Rule 188: its kind's traits, from turn 1, with no count.
-    const own = [...(def.traits ?? []).filter((t) => t.while === undefined || covered).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e)];
+    const own = [...(def.traits ?? []).filter((t) => t.while === undefined || (t.while === "covered" ? covered : still)).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e)];
     const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
@@ -1440,6 +1445,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
+    ...(kase.faceUp === undefined ? {} : { faceUp: kase.faceUp }),
     ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
     meter:
       meter === null || kase.rival === null
@@ -1643,7 +1649,7 @@ export function observe(game: Game, state: GameState): Observation {
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,
-      relics: run.relics.map((r) => relicView(game, r)),
+      relics: run.relics.map((r) => ({ ...relicView(game, r), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),

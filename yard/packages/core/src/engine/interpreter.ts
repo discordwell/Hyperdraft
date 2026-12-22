@@ -177,6 +177,12 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.defeated.length;
     case "litWindows":
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
+    case "topCost": {
+      const top = enc.piles.window[0];
+      return top === undefined ? 0 : (faceOf(es.game, es.run, top)?.cost ?? 0);
+    }
+    case "tagged":
+      return enc.tagged?.length ?? 0;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {

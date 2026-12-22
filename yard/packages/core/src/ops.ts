@@ -42,6 +42,10 @@ export type Count =
   | { readonly count: "beaten" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
+  /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
+  | { readonly count: "topCost" }
+  /** Your relics that are tagged (TagOp). */
+  | { readonly count: "tagged" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
@@ -268,6 +272,17 @@ export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "nam
  */
 export type TakeAwayOp = { readonly op: "takeAway"; readonly target: SelOf<"chosen">; readonly atMost: Amount | null };
 /** The fight ends here: its case is closed and pays nothing. */
+/** He gives you energy at the start of your next turn, as much as `n` is now. */
+export type NextEnergyOp = { readonly op: "nextEnergy"; readonly n: Amount };
+/**
+ * He plays the next `n` cards of your draw pile, where they lie face up, at you: each hit of theirs lands on you with
+ * your Grit in it and their Block is his. One with neither he throws at you, a hit of `throws`. They go to your discard pile.
+ */
+export type PlaysYoursOp = { readonly op: "playsYours"; readonly n: number; readonly throws: number };
+/** He tags your newest relic that has no tag: it is off for the fight. With `of` tagged he leaves with the last one, and the case pays nothing. */
+export type TagOp = { readonly op: "tag"; readonly of: number };
+/** Every tag comes off. */
+export type UntagOp = { readonly op: "untag" };
 export type GetOutOp = { readonly op: "getOut" };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
@@ -359,6 +374,10 @@ export type Op =
   | RewardOp
   | HealOp
   | SwapActionOp
+  | NextEnergyOp
+  | PlaysYoursOp
+  | TagOp
+  | UntagOp
   | CallOp
   | TipOp
   | IfOp;
@@ -381,7 +400,7 @@ const PASSIVE = [
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -405,7 +424,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

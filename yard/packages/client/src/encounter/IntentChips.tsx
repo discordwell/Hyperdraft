@@ -143,7 +143,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const natural = el.offsetWidth;
     const k = Math.max(MIN_FIT, Math.min(1, slot.w / Math.max(1, natural)));
     const w = natural * k;
-    const left = slot.align === "end" ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
+    const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;
+    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
     if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
       setFit({ key, left, k });
       return;

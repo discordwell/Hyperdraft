@@ -13,7 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterHit, runBeforeBlock, runBlockGained } from "../mechanic.ts";
+import { runAfterHit, runBeforeBlock, runBlockGained, runFoeHurt } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -148,6 +148,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
       takeHp(es, twin, lost, "damage");
     }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
   return lost;
 }
@@ -161,6 +162,8 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   if (es.enc.outcome !== null || isGone(es, unit)) return;
   const lost = takeHp(es, unit, n, "bleeding", by);
   for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
+  const e = enemyOrNull(es, unit);
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
 }
 

@@ -11,7 +11,7 @@ import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
+import { caseDef, deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
@@ -32,6 +32,20 @@ export function formDrawPile(es: EncSim): void {
   piles.window = [];
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
+}
+
+/**
+ * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
+ * fight's start, and wherever one has left the top of the pile. It shuffles nothing: with the pile out, none lies there.
+ */
+export function turnUp(es: EncSim): void {
+  const { piles, caseId } = es.enc;
+  const want = caseDef(es.game.content, caseId).faceUp ?? 0;
+  while (piles.window.length < want && piles.unseen.length > 0) {
+    const uid = piles.unseen.shift()!;
+    piles.window.push(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "window", index: piles.window.length - 1 });
+  }
 }
 
 /**
@@ -88,6 +102,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     if (es.enc.shuffles !== shuffles) runShuffled(hooks);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
+    turnUp(es);
   }
   return drawn;
 }

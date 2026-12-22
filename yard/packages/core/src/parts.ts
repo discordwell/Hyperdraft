@@ -9,10 +9,10 @@
 // intent is read at the state its actor comes to act in (rule 47), so its
 // numbers are the ones that land if you end your turn now.
 
-import type { CardId, EnemyId, EnemyUid, FlagId, StepKey } from "./ids.ts";
+import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { HowDone, StepDef, StepGrowth } from "./content.ts";
 import { grownStep } from "./content.ts";
-import type { Amount, Effect, Op, RewardGrant, SelOf } from "./ops.ts";
+import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
 import { statusKit, statusTableOf } from "./statuses.ts";
@@ -25,10 +25,12 @@ import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
-import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
+import { cardDef, caseDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
+import { hisCards, turned } from "./ops/playsYours.ts";
+import { nextToTag } from "./ops/tag.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -86,6 +88,12 @@ export type PartView =
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
   | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
+  /** Energy he gives you at the start of your next turn (ops.ts NextEnergyOp). */
+  | { readonly part: "energy"; readonly n: number }
+  /** The relic he tags next (ops.ts TagOp), `leaves` when it is the last he needs; null with none left. */
+  | { readonly part: "tag"; readonly relic: RelicId | null; readonly name: string; readonly leaves: boolean }
+  /** Every tag comes off your relics. */
+  | { readonly part: "untag" }
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -118,13 +126,27 @@ export function partsOf(at: PartsAt, effect: Effect): PartView[] {
   const walk = walkMove(at.es, at.ctx, effect);
   effect.forEach((op, i) => {
     const here = { ...at, es: walk(i) };
-    if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
+    if (op.op === "playsYours") out.push(...hisParts(here, op));
+    else if (op.op === "if") out.push(...partsOf(here, evalCondition(here.es, op.cond, here.ctx) ? op.then : op.else));
     else {
       const p = partOf(here, op);
       if (p !== null) out.push(p);
     }
   });
   return out;
+}
+
+/** What the next cards of yours do in his hands (ops/playsYours.ts), a part for each thing: the hits, and the Block that is his. */
+function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
+  const { es, ctx } = at;
+  const actor = actorStatuses(es, ctx);
+  return hisCards(es, op.n).flatMap((card) =>
+    turned(es, card, op.throws).map((t): PartView =>
+      t.does === "block"
+        ? { part: "block", amount: t.amount, to: "self" }
+        : { part: "hit", how: at.how, hits: t.times, perHit: computeHit(t.amount, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), byThen: byThen(at, actor, true) },
+    ),
+  );
 }
 
 /** The same parts with every number 0: an action that does nothing now (rule 155). */
@@ -143,6 +165,8 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
         return { ...p, arrivals: p.arrivals.map((a) => ({ ...a, count: 0 })) };
       case "flees":
         return { ...p, count: 0 };
+      case "energy":
+        return { ...p, n: 0 };
       case "drinks":
       case "advance":
       case "drain":
@@ -246,6 +270,14 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "getOut":
       return { part: "getOut" };
+    case "nextEnergy":
+      return { part: "energy", n: Math.max(0, evalAmount(es, op.n, ctx)) };
+    case "tag": {
+      const relic = nextToTag(es);
+      return { part: "tag", relic, name: relic === null ? "" : relicDef(es.game.content, relic).name, leaves: relic !== null && (es.enc.tagged?.length ?? 0) + 1 >= op.of };
+    }
+    case "untag":
+      return { part: "untag" };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":

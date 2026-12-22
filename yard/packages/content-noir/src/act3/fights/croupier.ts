@@ -1,0 +1,68 @@
+// The Croupier (docs/yard/four-dollars/fights.md, 57): he turns over your next card. Red, and he hits for what it costs;
+// black, and what it costs is yours. What lies on top of the draw pile is the fight, and a deck that looks can choose it.
+
+import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import { caseId, enemyId, leadId } from "@yard/core";
+import { eliteTake } from "../../act1/cases.ts";
+import type { Fight } from "../../act2/fight.ts";
+import { action, attack, cycle, defeat, says, step, symbols, together, wave } from "../../dsl.ts";
+import { USHER } from "../enemies.ts";
+
+const CASE = caseId("the_croupier");
+const ORR = enemyId("valentine_orr");
+
+/** What each energy on the card is worth to him on red. */
+const AN_ENERGY = 18;
+const topCost = (per: number) => ({ base: 0, per, of: { count: "topCost" } }) as const;
+
+const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+
+const people: readonly EnemyDef[] = [
+  {
+    // 165 on Hard.
+    id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    pattern: cycle([], [
+      action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"),
+      action("comes_up_black", "Black: The House Pays", [{ op: "nextEnergy", n: topCost(1) }]),
+    ]),
+  },
+];
+
+export const croupier: Fight = {
+  kase: {
+    id: CASE, name: "The Croupier", act: 3, tier: "elite", street: false,
+    mech: says(`On red, what your next card costs hits you, ${AN_ENERGY} an energy. On black, it's yours.`, `Red, ${AN_ENERGY} an energy. Black, it's yours`),
+    place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: true, ways: [] },
+    opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
+    people: [],
+    enemies: [slot(ORR)],
+    waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
+    scene: { name: "The Members' Room", pattern: null },
+    faceUp: 1,
+    beats: [
+      together(
+        // 5 on Hard.
+        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.2, pose: "lens" }),
+        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book" }),
+        step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
+      ),
+    ],
+    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  },
+  enemies: people,
+  leads: [
+    {
+      def: { id: leadId("a3_57_the_croupier"), act: 3, kind: "elite", title: "The Croupier", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
+      says: "I put my shop on black up at the Athenaeum. It came up black. They told me that was red.",
+      by: "bust/cobbler",
+      pin: "bust/cobbler",
+      story: { channel: "phone" },
+    },
+  ],
+  spot: { district: "crown_hill", spot: [0.44, 0.36] },
+  story: {
+    speaker: "bust/cobbler", knows: ["flats"],
+    cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],
+    hands: {},
+  },
+};
