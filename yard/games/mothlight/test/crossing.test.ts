@@ -67,7 +67,7 @@ it("plays each reward and its distinct upgrade through legal actions, including 
   expect(loopsIn(game.content)).toEqual([]);
 });
 
-it("reads energy after payment and applies Wick Grit through Anchor Light before the enemy strikes", () => {
+it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
   const open = fight(["anchor", "pilot", "fold"]);
   const early = play(open, "play:2:e1");
   expect(screen(early).statuses.grit).toBe(0);
@@ -132,6 +132,8 @@ it("distinguishes stacks from different marks and only fires Feeding Frenzy on t
 
 it("refunds a killing hit on the first enemy and withholds the refund on a nonlethal hit", () => {
   const start = fight(["diver", "flash", "beam", "fold", "fold", "fold", "beam"], "1_pier");
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  start.screen.enc.enemies[1]!.hp = 14;
   expect(screen(play(start, "play:1:e2")).energy).toBe(2);
   const won = screen(play(start, "play:2:e2", "play:1:e2"));
   expect(won.enemies).toHaveLength(1);

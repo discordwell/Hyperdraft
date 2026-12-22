@@ -23,6 +23,7 @@ import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
+import { LanternItem, LanternStake } from "./lantern.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
@@ -91,11 +92,11 @@ function EndTurn({ enc, action, dress }: { readonly enc: EncounterView; readonly
   const { afterBlock, unknown } = enc.incoming;
   const hits = unknown.length ? "Some attacks are unknown." : `Enemy attacks deal ${afterBlock} damage after Block.`;
   const wick = enc.energy === 1;
-  const tip = useTip({ title: "End turn", line: `${hits} ${wick ? "Wick lit. Gain 2 Grit." : "End with exactly 1 energy for 2 Grit."}` });
+  const tip = useTip({ title: "End turn", line: `${hits} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       {dress?.endTurn === undefined ? (
-        <span>END TURN<br /><small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick • +2 Grit" : "1 energy → +2 Grit"}</small></span>
+        <span>END TURN<br /><small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small></span>
       ) : (
         <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
           {dress.endTurn}
@@ -212,6 +213,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         right={
           <>
             <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+            <LanternItem lantern={o.lantern} />
             <Held o={o} />
             <BehindItem o={o} />
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />}
@@ -296,7 +298,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
         </div>
         <Reminders enc={enc} />
-        {choice !== null && <ChoicePrompt choice={choice} />}
+        {choice !== null ? <ChoicePrompt choice={choice} /> : <div style={{ position: "absolute", right: 20, bottom: 98 }}><LanternStake lantern={o.lantern} energy={v?.energy ?? enc.energy} /></div>}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
           <UndoButton />
           {done !== null ? (

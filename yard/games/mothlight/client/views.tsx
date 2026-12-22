@@ -22,6 +22,7 @@ import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, Crossings, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { LanternAfter, LanternItem } from "./lantern.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -48,6 +49,7 @@ function Bar(props: Dressed) {
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
           <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          <LanternItem lantern={o.lantern} />
           <Held o={o} />
           <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
@@ -188,6 +190,7 @@ function Reward(props: Dressed) {
     <>
       <Bar {...props} />
       <Body region="reward" window={windowOf(props)}>
+        {o !== null && <LanternAfter lantern={o.lantern} />}
         <h2>{choice?.choice === "card" ? "Add a card to your deck" : o?.run.day === 1 && o.run.act === 1 ? "Choose your lantern" : "Take a relic"}</h2>
         {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {relics.length > 0 && (

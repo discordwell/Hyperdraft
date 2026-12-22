@@ -113,7 +113,7 @@ export function weightOf(def: string): Weight {
 }
 
 export const statusHelp = {
-  Grit: "Each stack adds 1 damage to every attack hit this fight.",
+  Flame: "Each one adds 1 damage to every attack hit this fight.",
   Exposed: "Takes 50% more damage from attacks. More stacks extend the effect.",
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
@@ -121,7 +121,7 @@ export const statusHelp = {
 };
 
 export function statusChips(s: Statuses): StatusChip[] {
-  const tips = { grit: statusHelp.Grit, exposed: statusHelp.Exposed, shaken: statusHelp.Shaken, bleeding: statusHelp.Bleeding };
+  const tips = { grit: statusHelp.Flame, exposed: statusHelp.Exposed, shaken: statusHelp.Shaken, bleeding: statusHelp.Bleeding };
   return (Object.keys(s) as (keyof Statuses)[]).flatMap(k => s[k] > 0 ? [{ glyph: k, n: s[k], tip: tips[k] }] : []);
 }
 

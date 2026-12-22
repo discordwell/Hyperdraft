@@ -7,6 +7,7 @@ import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { flameOf } from "../mechanics/wick.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Shape } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
@@ -48,7 +49,7 @@ export const facts: FactsTable<Shape> = {
     return 0;
   },
   truth: (o) => {
-    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length, lantern: flameOf(o.lantern.lit) };
     const behind = behindCount(game, o);
     if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;

@@ -1,8 +1,8 @@
-import type { ActDef, ActNo, CaseDef, EnemyDef, LeadDef, Game, Op } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, CaseDef, EnemyDef, LeadDef, Game, Op, Tuning } from "../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, leadId, indexById, CHASSIS_WORDS, CLASSIC_STATUSES } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { cards, cardKey, lanterns, relics } from "./cards.ts";
-import { wick } from "../mechanics/wick.ts";
+import { WICK_TUNING, wick } from "../mechanics/wick.ts";
 
 const enemies: EnemyDef[] = [];
 const fights: CaseDef[] = [];
@@ -20,18 +20,22 @@ function coast(act: ActNo, name: string, cast: [string, string, string, string, 
     const id = enemyId(prefix + key);
     const role = key === "boss" ? "boss" : key === "ray" ? "elite" : "regular";
     const pressure = (act - 1) * 2;
-    const hardBaseHp = Math.round(hp * (1 + pressure * (role === "regular" ? 0.28 : 0.09)));
+    // Ordinary foes have 1.7 times the health they were first given on Hard, so a fight outlasts its first turn; the
+    // elites and bosses get theirs from the economy's eliteBossHp. Regular is one small step below, in health and in hits.
+    const ordinary = role === "regular";
+    const hardBaseHp = Math.round(hp * (ordinary ? 1.7 * (1 + pressure * 0.28) : 1 + pressure * 0.09));
+    const regularHp = Math.round(hardBaseHp * (ordinary ? 0.85 : 1.9 * 0.85));
+    const harder = (label: string, effect: Op[], extra: number) => effect.map(op => {
+      if (op.op !== "attack") return op;
+      if (typeof op.amount !== "number" || typeof op.times !== "number") throw new Error(`Expected fixed hits for ${label}`);
+      return attack(op.amount + Math.ceil(extra / op.times), op.times);
+    });
     const moveOf = ([label, ...effect]: Move, index: number) => ({
-      id: actionId(`${id}_${index}`), name: label, effect,
-      hardEffect: effect.map(op => {
-        if (op.op !== "attack") return op;
-        if (typeof op.amount !== "number" || typeof op.times !== "number") throw new Error(`Expected fixed hits for ${label}`);
-        return attack(op.amount + Math.ceil(pressure * 1.5 / op.times), op.times);
-      }),
+      id: actionId(`${id}_${index}`), name: label, effect: harder(label, effect, pressure), hardEffect: harder(label, effect, pressure * 1.5),
     });
     const opening = moveOf(first, 0);
     const rest = moves.map((move, index) => moveOf(move, index + 1));
-    enemies.push({ id, name: title, hp, hardBaseHp, role, acts: [act], triggers: [],
+    enemies.push({ id, name: title, hp: regularHp, hardBaseHp, role, acts: [act], triggers: [],
       pattern: { actions: [opening, ...rest], opener: [], swaps: [], then: { kind: "cycle", order: [opening.id, ...rest.map(move => move.id)] } } });
     return { enemy: id, cast: null, ownStep: null };
   }
@@ -99,8 +103,15 @@ const acts = [
   coast(3, "Midnight Sound", ["Black Pearl", "Moon Drop", "Night Heron", "Noon Eater", "The Last Eclipse"], "Call Them Home"),
 ] as const;
 
+// The wick's own numbers sit under `mech`, where an override reaches them by path (mech.wick.carry=0).
+const tuning: Tuning & { readonly mech: { readonly wick: typeof WICK_TUNING } } = {
+  spendLimit: 0, draw: 5, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10,
+  missByDrunk: Array(11).fill(0), deadByDrunk: Array(11).fill(0), margin: null, substitution: null, pairs: false, waveOffset: 0,
+  mech: { wick: WICK_TUNING },
+};
+
 export const game: Game = {
-  rules: { ...rules, mechanics: { defining: wick } }, statuses: CLASSIC_STATUSES,
+  rules: { ...rules, mechanics: { defining: wick } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
   words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
   content: {
     name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
@@ -116,7 +127,6 @@ export const game: Game = {
       daysPerAct: 6, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
       hard: { leadLifespan: 0, eliteBossHp: 19000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
     },
-    tuning: { spendLimit: 0, draw: 5, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10,
-      missByDrunk: Array(11).fill(0), deadByDrunk: Array(11).fill(0), margin: null, substitution: null, pairs: false, waveOffset: 0 },
+    tuning,
   },
 };

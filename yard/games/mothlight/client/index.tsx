@@ -43,7 +43,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
       Exhausted: "Set aside until the fight ends.",
     },
     kinds: {
-      attack: "Each hit benefits from Grit and can be changed by Exposed or Shaken.",
+      attack: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
       skill: "After you play it, it goes to the discard pile unless it exhausts.",
       habit: "Stays in play for the rest of this fight.",
       junk: "Cannot be played. You can still choose it to put back or exhaust.",

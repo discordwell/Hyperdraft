@@ -4,7 +4,11 @@ import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+const LANTERN = "M9 5a3 3 0 0 1 6 0M7 7h10M8 7l-1.5 11h11L16 7M6 21h12";
+
 export const glyphs: GlyphSet = {
+  lantern: { svg: line(LANTERN) + fill("M12 9.5c.6 2 2.6 2.9 2.6 5a2.6 2.6 0 0 1-5.2 0c0-1.7 1.7-2.5 2.6-5Z"), title: "Lantern lit" },
+  "lantern-out": { svg: line(LANTERN), title: "Lantern out" },
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
@@ -17,7 +21,7 @@ export const glyphs: GlyphSet = {
   hesitate: { svg: line("M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M9.5 8v8m5-8v8"), title: "Hesitate" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
-  grit: { svg: fill("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"), title: "Grit" },
+  grit: { svg: fill("M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.6 1.4-4 2.4-5.6.5 1.6 1.2 2.3 2.1 2.6C10.2 8 10.6 4.6 12 2Z"), title: "Flame" },
   exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9v3l2 2"), title: "Exposed" },
   shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
   bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
