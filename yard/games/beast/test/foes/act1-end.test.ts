@@ -1,12 +1,14 @@
-// Act 1's things that ask about the end of his turn (mechanics/cage/foes: twin, tapper; 2026-12-22).
+// Act 1's things that ask about the end of his turn (mechanics/cage/foes: twin, tapper, old_wing; 2026-12-22).
 
 import { describe, expect, it } from "vitest";
+import type { CageView } from "../../mechanics/cage/words.ts";
 import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 const bars = (f: FoeFight): number => cageIn(f.s, f.game).bars;
+const counted = (f: FoeFight): CageView["counted"] => viewOf(f).counted;
 
 describe("the Same Thing", () => {
   it("nerve 18, push 7: alone in the cage, it steps back out as the door shuts, and the bars are gone", () => {
@@ -63,5 +65,37 @@ describe("the Thing in the Wall", () => {
     const f = foeFight(["tapper"], ["hello"], { bars: 10 });
     const night = asShown(playIn(f, 0));
     expect([night.signs, inside(night.after), bars(night.after)]).toEqual([[], [], 10]);
+  });
+});
+
+describe("the Thing in the Old Wing", () => {
+  it("nerve 24, push 8: bars put up this turn do not hold it, and they do the turn after", () => {
+    const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "put_up_bars", "surprise"], { bars: 6 });
+    expect(lineOf(f, 0)).toMatchObject({ nerve: 24, push: 8 });
+    expect(counted(f)).toBeUndefined();
+    const g = playIn(playIn(f, 0), 1);
+    expect(counted(g)).toEqual({ bars: 6, by: "The Thing in the Old Wing", inside: false });
+    const h = playIn(g, 2, 0);
+    expect([counted(h), viewOf(h)]).toMatchObject([{ bars: 6, inside: true }, { bars: 18, push: 10, door: { short: 4, press: "burst", hold: 8 } }]);
+    expect(asShown(h)).toMatchObject({ does: "burst" });
+    // Every bar goes with the cell of a door he holds.
+    const held = asShown(h, "hold");
+    expect([held.heads, held.lost]).toEqual([1, 8]);
+    const day = asShown(g).after;
+    expect([bars(day), counted(day)]).toEqual([18, undefined]);
+  });
+
+  it("where fewer stand than did as the turn began, those that stand count", () => {
+    const f = foeFight([{ key: "old_wing", in: true }], ["rattle", "put_up_bars"], { bars: 12 });
+    const g = playIn(f, 0, null);
+    const now = bars(g);
+    expect(now).toBeLessThan(12);
+    expect(viewOf(g).door.short).toBe(Math.max(0, 8 - now));
+  });
+
+  it("with it loose, every bar counts for whoever is in the cage", () => {
+    const f = foeFight(["old_wing", { key: "moth", in: true }], ["put_up_bars"], { bars: 0 });
+    const g = playIn(f, 0);
+    expect(viewOf(g).door).toMatchObject({ short: 0, press: "shut" });
   });
 });

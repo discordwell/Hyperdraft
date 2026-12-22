@@ -222,6 +222,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     };
     out[l.key as string] = {
       bars: cage.bars,
+      ...(cage.counted === undefined ? {} : { counted: cage.counted }),
       push: cage.push,
       pays: cage.pays,
       own: cage.own,

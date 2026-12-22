@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foeKeeps, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -704,7 +704,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.put-back", text: "A card you put back goes on top of your draw pile and waits for your next hand: a card that draws takes only from below it. Put back another, and it goes on top of the first." },
   { id: "cage.loud", text: "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that makes no panic frightens a thing as far as its nerve, and no further." },
   { id: "cage.run-in", text: "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. Some wait, and some go along with another, whatever their Fright, and it says so on them. No card can aim at a thing in the cage." },
-  { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, and you see which before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
+  { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
     text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
@@ -1182,6 +1182,8 @@ export type CageThing = {
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
 export type CageView = {
   readonly bars: number;
+  /** Where a thing here lets only some of the bars up count at its door (cage/foes `counts`): how many do, the thing's name, and whether it is in the cage, so that the door is judged on them. Absent where all of them count. */
+  readonly counted?: { readonly bars: number; readonly by: string; readonly inside: boolean };
   /** What everything in the cage pushes with, summed, its own panic with it: the plate's "bars 6 / push 7". */
   readonly push: number;
   /** The cage's own panic, on no thing: what a thing that counts his cards gave it (rules.ts `tallied`). */
@@ -1374,9 +1376,11 @@ export function cageView(
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
   turn.push(...pool.turn);
+  const counted = foesCount(s).filter((x) => x.bars < s.bars).sort((a, b) => Number(inCage(s, b.uid)) - Number(inCage(s, a.uid)) || a.bars - b.bars)[0];
   const fighters = (on: boolean): readonly number[] => [...new Set(boutsNow(s, kitOf(s, port, ctx), on).flatMap((b) => b.two.map((th) => th.uid)))];
   return {
     bars: s.bars,
+    ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
     own: ownPanic(s),
     nextDraw: nextDraw > 0 ? nextDraw : null,
@@ -1513,6 +1517,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     inside.length === 0
       ? `Cage: empty, ${v.bars} ${barsNoun(v.bars)} up.`
       : `Cage: ${nameList(inside.map((x) => x.name))}, pushing ${v.push} against ${v.bars} ${barsNoun(v.bars)}${v.door.short > 0 ? `: ${v.door.short} short` : ""}.`,
+    ...(v.counted === undefined ? [] : [`  Only ${v.counted.bars} of the ${v.bars} ${barsNoun(v.bars)} up ${v.counted.bars === 1 ? "counts" : "count"} for ${v.counted.by}. The rest went up this turn.`]),
   ];
   const up = v.door.then?.bars ?? v.bars;
   const takes = (n: number): string => (n === 0 ? "" : n === up ? `, and the cell takes every bar` : `, and the cell takes ${n} ${barsNoun(n)}`);

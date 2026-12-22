@@ -684,7 +684,7 @@ export const terms: GameTerms = {
       short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
       page: [
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
-        "Some get out as the door shuts, and you see which before you end your turn.",
+        "Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn.",
         "The cell takes every bar, and a new cage stands.",
         "If the bars are short, you hold the door or the cage bursts.",
       ],

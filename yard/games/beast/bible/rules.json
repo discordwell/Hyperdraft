@@ -93,7 +93,7 @@
     {
       "id": "cage.door",
       "by": "cage",
-      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, and you see which before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
+      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
       "kind": "exact",
       "examples": [
         "door-shuts",

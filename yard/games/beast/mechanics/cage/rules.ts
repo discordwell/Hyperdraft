@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -126,10 +126,13 @@ export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return pushing.reduce((sum, th) => sum + pushOf(s, th, ctx), 0) + (ctx.t.panic === "on" ? ownPanic(s) : 0);
 }
 
+/** The bars that count at a door now: all that are up, or fewer where a thing in the cage says so (cage/foes `counts`). */
+export const barsCounting = (s: CageState): number => Math.min(s.bars, ...foesCount(s).flatMap((x) => (inCage(s, x.uid) ? [x.bars] : [])));
+
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
 export function short(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
-  return Math.max(0, cagePush(s, port, ctx) - s.bars);
+  return Math.max(0, cagePush(s, port, ctx) - barsCounting(s));
 }
 
 /** The health holding the door costs now (2.6): the door's price a bar short, Spare Key's where he holds it. */

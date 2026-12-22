@@ -12,7 +12,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
@@ -257,6 +257,17 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(drawn(page(g, 0), "data-steps-out")).toEqual([]);
     const alone = foeFight([{ key: "twin", fright: 14 }, "twin"], ["hello"], { bars: 20 });
     expect([drawn(page(alone), "data-steps-out"), drawn(page(alone, 0), "data-steps-out")]).toEqual([[], [{ v: lineOf(alone, 0).name, then: true }]]);
+  });
+
+  it("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in", () => {
+    const plate = (markup: string): string => /data-value-of="bars"[^>]*>(\d+)</.exec(markup)?.[1] ?? "none";
+    const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars: 6 });
+    expect(drawn(page(f), "data-too-new")).toEqual([]);
+    expect(drawn(page(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
+    const g = playIn(f, 0);
+    expect([drawn(page(g), "data-too-new"), plate(page(g))]).toEqual([[{ v: "6", then: false }], "12"]);
+    const h = playIn(g, 1, 0);
+    expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
   });
 });
 

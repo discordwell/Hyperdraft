@@ -125,6 +125,8 @@ export type Foe = {
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
+  /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */
+  readonly counts?: (x: FoeSelf) => number;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */
   readonly slips?: (x: FoeCtx, door: DoorAt) => OutKind | null;
   /** A door has shut without it, and it is still on the board. */
