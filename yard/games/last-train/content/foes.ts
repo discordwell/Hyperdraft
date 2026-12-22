@@ -106,7 +106,7 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     cycle: [move("Hot Iron", "flame", [hit(13)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1)],
   },
   hangman: {
-    name: "The Hangman Express", act: 1, role: "boss", hp: 140, data: { at: "alongside", role: "hangman" },
+    name: "The Hangman Express", act: 1, role: "boss", hp: 110, data: { at: "alongside", role: "hangman" }, // grown: 140
     cycle: [move("Full Steam", "club", [hit(9)], 1), move("Stoke Up", "club", [{ block: 9 }, hit(8)], 1), move("Side Rod", "club", [hit(13)], 1)],
   },
   hook_car: {
@@ -164,12 +164,12 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     cycle: [move("Stampede", "club", [hit(16)], 1), move("Turn the Herd", "club", [drag(1), hit(11)], 1), move("Crack the Whip", "reach", [onCar(19, "car:front")], 1)],
   },
   devil: {
-    name: "The Devil Himself", act: 3, role: "boss", hp: 380, data: { at: "alongside", role: "devil" },
+    name: "The Devil Himself", act: 3, role: "boss", hp: 300, data: { at: "alongside", role: "devil" }, // grown: 380; 18, 12, 14, twice 12
     cycle: [
-      move("Ride", "reach", [hit(18)], 1),
-      move("Hand on the Brake", "reach", [drag(1), hit(12)], 1),
-      move("Reach", "reach", [word("pull"), hit(14)], 1),
-      move("Sixty Miles an Hour", "reach", [hit(12, 2)], 1),
+      move("Ride", "reach", [hit(15)], 1),
+      move("Hand on the Brake", "reach", [drag(1), hit(10)], 1),
+      move("Reach", "reach", [word("pull"), hit(12)], 1),
+      move("Sixty Miles an Hour", "reach", [hit(10, 2)], 1),
     ],
   },
 };

@@ -102,7 +102,7 @@ const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; reado
   heeler: { hard: ["26", "hit 6, +1", "car:rear 8, +1"], regular: ["22", "hit 5, +1", "car:rear 7, +1"] },
   rustler: { hard: ["30", "hit 6", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["26", "hit 5", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
   brand_inspector: { hard: ["100", "board:front, +1", "again", "hit 13, +1", "car:mine 15, +1"], regular: ["85", "board:front, +1", "again", "hit 12, +1", "car:mine 14, +1"] },
-  hangman: { hard: ["140", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["119", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
+  hangman: { hard: ["110", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["94", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
   hook_car: { hard: ["44", "hook", "hit 6"], regular: ["37", "hook", "hit 5"] },
   rail_gang: { hard: ["116", "drag 1, hit 9", "hit 13, +1"], regular: ["99", "drag 1, hit 8", "hit 12, +1"] },
   committee_man: { hard: ["50", "car:front 8, +1", "hit 7, +1"], regular: ["43", "car:front 7, +1", "hit 6, +1"] },
@@ -114,7 +114,7 @@ const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; reado
   outrider: { hard: ["62", "hit 8, +1", "car:rear 9, +1"], regular: ["53", "hit 7, +1", "car:rear 8, +1"] },
   coyote: { hard: ["80", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["68", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
   drover: { hard: ["250", "hit 16, +1", "drag 1, hit 11, +1", "car:front 19, +1"], regular: ["213", "hit 15, +1", "drag 1, hit 10, +1", "car:front 18, +1"] },
-  devil: { hard: ["380", "hit 18, +1", "drag 1, hit 12, +1", "pull, hit 14, +1", "hit 12x2, +1"], regular: ["323", "hit 17, +1", "drag 1, hit 11, +1", "pull, hit 13, +1", "hit 11x2, +1"] },
+  devil: { hard: ["300", "hit 15, +1", "drag 1, hit 10, +1", "pull, hit 12, +1", "hit 10x2, +1"], regular: ["255", "hit 14, +1", "drag 1, hit 9, +1", "pull, hit 11, +1", "hit 9x2, +1"] },
 };
 
 /** Where each foe stands, and its part in a boss's fight. */
@@ -232,7 +232,7 @@ describe("the probe pack", () => {
   });
 
   it("puts nothing on top of the foes' own numbers on Hard: a boss and a hard fight's foe open at the health written", () => {
-    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[140, 44], [119, 37]]);
+    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[110, 44], [94, 37]]);
     expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([250, 213]);
   });
 
