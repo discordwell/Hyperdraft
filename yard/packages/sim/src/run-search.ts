@@ -20,13 +20,14 @@
 // The readiness and not the chance to get through the act: on the Beast the cheap pilot gets through Act 1 from full HP
 // about once in a thousand, so a ratio of such chances (770 for a relic, measured) priced a relic above any risk.
 
-import type { ActNo, CardUid, CaseId, FlagId, Game, GameState, Observation, RelicId, StopKind } from "@yard/core";
-import { bossCase, economyValue, kindPools, observe, relicPool } from "@yard/core";
+import type { ActNo, CardUid, Game, GameState, Observation, RelicId } from "@yard/core";
+import { bossCase, economyValue, observe, relicPool } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { mix, mixString } from "./model.ts";
-import type { ChainInputs, Choice, FightAt, FightEnd, Gains, LossDist, Passed, Walk } from "./route-chain.ts";
-import { boardWalk, chainEconomy, lossDist, mapWalk, routeChain, startAt } from "./route-chain.ts";
+import type { ChainInputs, Choice, Gains, Walk } from "./route-chain.ts";
+import { boardWalk, chainEconomy, mapWalk, routeChain, startAt } from "./route-chain.ts";
+import { RouteLoss } from "./route-loss.ts";
 import { runChoice } from "./run-policy.ts";
 import type { Pilot, Trial, TrialOption, TrialResult, Trials } from "./trials.ts";
 import { TrialCache, runTrials, t2Pilot, trialScore, trialSet, trialsOf } from "./trials.ts";
@@ -50,27 +51,11 @@ export const RUN_SEARCH_DEFAULTS: RunSearchParams = { samples: 8, gainSamples: 4
  */
 export type RunSearchTally = { chain: number; blind: number; anchors: number; fights: number; recalled: number };
 
-/** Each case's ends, one a sample, in sample order. */
-type Ends = ReadonlyMap<CaseId, readonly FightEnd[]>;
-
 /** The state the route's trials start from, what it rests on, and its trials. */
-type Anchor = { readonly key: string; readonly state: GameState; readonly trials: Trials; readonly route: readonly Trial[] };
-
-/**
- * One decision's reading of the anchor's trials: each case's ends; and as the chain asks, the boss's cost by the stops
- * walked past, and the cases played for a kind of fight whose tier the set holds no trial of (a hidden stop's).
- */
-type Measured = Anchor & { readonly ends: Map<CaseId, FightEnd[]>; readonly bosses: Map<string, LossDist>; readonly kinds: Map<string, readonly CaseId[]> };
+type Anchor = { readonly key: string; readonly state: GameState; readonly trials: Trials };
 
 /** The act's gain factors (F's, relative to the deck as it stands) and how many acts a gain serves. */
 type Worth = { readonly act: ActNo; readonly relic: number; readonly study: number; readonly serves: number };
-
-const endOf = (r: TrialResult): FightEnd => (r.end === "won" ? r.hpLost : "lost");
-
-/** Cases played for a kind of fight the set holds no trial of. */
-const DRAWN = 2;
-
-const passedKey = (passed: readonly Passed[]): string => passed.map((p) => `${p.kind}:${p.case ?? ""}`).join(",");
 
 /** The acts after `act`. */
 const actsAfter = (game: Game, act: ActNo): number => {
@@ -86,22 +71,6 @@ function anchorKey(game: Game, s: GameState): string {
     .sort()
     .join(",");
   return `${run.act}|${run.maxHp}|${[...run.relics].sort().join(",")}|${bossCase(game, run)}|${deck}`;
-}
-
-/**
- * A fight's cost from measured ends: its case's where the chain names one, else the trials of its tier (those of its
- * kind's pool where any is among them); the boss its own.
- */
-function lossFrom(game: Game, ends: Ends, route: readonly Trial[], act: ActNo, f: FightAt): LossDist {
-  const of = (c: CaseId): readonly FightEnd[] => ends.get(c) ?? [];
-  if (f.tier === "boss") return lossDist(route.filter((t) => t.role === "boss").flatMap((t) => of(t.caseId)));
-  if (f.case !== undefined && ends.has(f.case)) return lossDist(of(f.case));
-  const role = f.tier === "normal" ? "plain" : "hard";
-  const rules = game.content.map;
-  const pool = new Set(rules === undefined ? [] : (kindPools(game, act, rules).get(f.kind) ?? []));
-  const tier = route.filter((t) => t.role === role);
-  const kind = tier.filter((t) => pool.has(t.caseId));
-  return lossDist((kind.length > 0 ? kind : tier).flatMap((t) => of(t.caseId)));
 }
 
 /** Whether a walk can gain a relic, and a Study, on any way it holds. */
@@ -178,9 +147,9 @@ export class RunSearchBot implements Bot {
     const walk = this.routeWalk(obs);
     if (walk === null) return this.fights.decide(obs, model);
     const a = this.anchorAt(model.sample(0));
-    const m: Measured = { ...a, ends: this.ends(a.trials, a.state, null, a.route, this.p.samples), bosses: new Map(), kinds: new Map() };
-    const worth = this.worthOf(obs, m, walk);
-    const chain = routeChain(this.inputs(obs, (f) => this.loss(m, f), (g) => worth.relic ** (g.relics * worth.serves) * worth.study ** (g.studies * worth.serves)));
+    const loss = new RouteLoss(this.game, { state: a.state, set: a.trials.set, samples: this.p.samples, play: (option, k, trials) => this.play(a.trials, a.state, option, k, trials) });
+    const worth = this.worthOf(obs, a, walk);
+    const chain = routeChain(this.inputs(obs, (f) => loss.of(f), (g) => worth.relic ** (g.relics * worth.serves) * worth.study ** (g.studies * worth.serves)));
     const at = startAt(obs.run.hp);
     const best = chain.best(walk, at);
     this.last = { ways: chain.ways(walk, at).map((p) => ({ key: p.way.key, w: p.w })), relic: worth.relic, study: worth.study };
@@ -228,89 +197,14 @@ export class RunSearchBot implements Bot {
     return out;
   }
 
-  /** Each of `trials`' ends over the first `n` samples, with `option` taken. */
-  private ends(t: Trials, state: GameState, option: TrialOption, trials: readonly Trial[], n: number): Map<CaseId, FightEnd[]> {
-    const out = new Map<CaseId, FightEnd[]>(trials.map((x) => [x.caseId, []]));
-    for (let k = 0; k < n; k++) this.play(t, state, option, k, trials).forEach((r, i) => out.get(trials[i]!.caseId)!.push(endOf(r)));
-    return out;
-  }
-
   /** The anchor while what it rests on stands, else this state, with the act's trial set as it reads it. */
   private anchorAt(state: GameState): Anchor {
     const key = anchorKey(this.game, state);
     if (this.anchor?.key === key) return this.anchor;
     const set = trialSet(this.game, state);
     this.tally.anchors++;
-    this.anchor = { key, state, trials: trialsOf(this.game, set, this.pilot, { cache: this.cache }), route: set.trials.filter((t) => t.role !== "ready") };
+    this.anchor = { key, state, trials: trialsOf(this.game, set, this.pilot, { cache: this.cache }) };
     return this.anchor;
-  }
-
-  /**
-   * A fight's cost to the deck. Played as asked: a case not among the trials, the boss with walked-past stops' flags, and
-   * a kind of fight whose tier the set holds no trial of (a hidden stop's, the only fights ahead), on DRAWN of its pool.
-   */
-  private loss(m: Measured, f: FightAt): LossDist {
-    if (f.tier === "boss") return f.passed.length > 0 ? this.passedBoss(m, f.passed) : lossFrom(this.game, m.ends, m.route, m.state.run.act, f);
-    const role = f.tier === "normal" ? "plain" : "hard";
-    if (f.case !== undefined && !m.ends.has(f.case)) m.ends.set(f.case, this.ends(m.trials, m.state, null, [{ role, caseId: f.case }], this.p.samples).get(f.case)!);
-    if (f.case !== undefined || m.route.some((t) => t.role === role)) return lossFrom(this.game, m.ends, m.route, m.state.run.act, f);
-    let cases = m.kinds.get(f.kind);
-    if (cases === undefined) {
-      cases = this.drawnFor(m, f.kind, f.tier);
-      const trials = cases.map((caseId): Trial => ({ role, caseId }));
-      for (const [c, e] of this.ends(m.trials, m.state, null, trials, this.p.samples)) m.ends.set(c, e);
-      m.kinds.set(f.kind, cases);
-    }
-    return lossDist(cases.flatMap((c) => m.ends.get(c)!));
-  }
-
-  /** DRAWN cases of a kind of fight, by the set's key: its pool on a map, else the act's cases of its tier. */
-  private drawnFor(m: Measured, kind: string, tier: "normal" | "elite"): CaseId[] {
-    const act = m.state.run.act;
-    const rules = this.game.content.map;
-    const pool = rules === undefined ? [] : (kindPools(this.game, act, rules).get(kind) ?? []);
-    const from = pool.length > 0 ? pool : Object.values(this.game.content.cases).filter((c) => c.act === act && c.tier === tier).map((c) => c.id);
-    if (from.length === 0) throw new Error(`the route meets a ${tier} fight (${kind}) with no case to try`);
-    const key = m.trials.set.key;
-    return [...from]
-      .sort((a, b) => mix(key, mixString(a)) - mix(key, mixString(b)) || (a < b ? -1 : 1))
-      .slice(0, DRAWN);
-  }
-
-  /**
-   * The boss after the route walks past flagged stops: at each sample, each stop's flag set (a stop the map does not name
-   * takes one of its kind's flagged cases, drawn without repeat for the sample), and the boss those flags choose.
-   */
-  private passedBoss(m: Measured, passed: readonly Passed[]): LossDist {
-    const key = passedKey(passed);
-    const known = m.bosses.get(key);
-    if (known !== undefined) return known;
-    const rules = this.game.content.map;
-    const flagOf = rules?.passed ?? {};
-    const pools = rules === undefined ? new Map<StopKind, readonly CaseId[]>() : kindPools(this.game, m.state.run.act, rules);
-    const named = new Set(passed.flatMap((p) => (p.case === undefined ? [] : [p.case])));
-    const ends: FightEnd[] = [];
-    for (let k = 0; k < this.p.samples; k++) {
-      const drawn = new Map<StopKind, CaseId[]>();
-      const flags = passed.flatMap((p): FlagId[] => {
-        if (p.case !== undefined) return flagOf[p.case] === undefined ? [] : [flagOf[p.case]!];
-        let left = drawn.get(p.kind);
-        if (left === undefined) {
-          left = (pools.get(p.kind) ?? [])
-            .filter((c) => flagOf[c] !== undefined && !named.has(c))
-            .sort((a, b) => mix(m.trials.set.key, k, mixString(a)) - mix(m.trials.set.key, k, mixString(b)) || (a < b ? -1 : 1));
-          drawn.set(p.kind, left);
-        }
-        const c = left.shift();
-        return c === undefined ? [] : [flagOf[c]!];
-      });
-      const run = { ...m.state.run, flags: [...m.state.run.flags, ...flags] };
-      const trial: Trial = { role: "boss", caseId: bossCase(this.game, run) };
-      ends.push(endOf(this.play(m.trials, m.state, { t: "gain", flags }, k, [trial])[0]!));
-    }
-    const d = lossDist(ends);
-    m.bosses.set(key, d);
-    return d;
   }
 
   /**
@@ -318,7 +212,7 @@ export class RunSearchBot implements Bot {
    * relics; a Study's, for the upgrades the run policy would make. Each is the deck's readiness with the gain over its
    * readiness without, on the same samples; 1 where the walk ahead cannot gain it.
    */
-  private worthOf(obs: Observation, m: Measured, walk: Walk): Worth {
+  private worthOf(obs: Observation, m: Anchor, walk: Walk): Worth {
     if (this.worth?.act === obs.run.act) return this.worth;
     const n = Math.min(this.p.gainSamples, this.p.samples);
     const all = m.trials.set.trials;
@@ -339,7 +233,7 @@ export class RunSearchBot implements Bot {
   }
 
   /** A few relics of the elite pool the run does not hold, drawn by the act's public key. */
-  private eliteRelics(m: Measured): RelicId[] {
+  private eliteRelics(m: Anchor): RelicId[] {
     const key = m.trials.set.key;
     return relicPool(this.game, m.state.run, ["common", "uncommon", "rare"])
       .map((r) => ({ r, x: mix(key, 0x7e11c, mixString(r)) }))

@@ -44,7 +44,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 5. **In Act 3 the League's people get up.** Ushers, Lamplighters, Masked and Faceless Guests, Choristers, Dead Men, and the new ones marked *gets up*. Beaten, one lies where he fell. He is still for your next two turns, then stands again with half his health. Everybody down at once, with nobody left to come, closes the case. A room where all are down stays quiet until the next people's own turn: in Act 3, beating a room brings nobody early. So a beating buys two quiet turns to pitch in, and closing an Act 3 case on fists alone is a feat.
 6. **An Act 3 elite who goes down before his steps are filled gets up the same way.** Once they are filled he stays down.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
-8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. An extra man would break the counts below.
+8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. Act 2 adds more, and to its old cases too: a quarter more up to day 2, rising to three quarters more from day 9, on top of the health its entries print. An Act 2 elite's own man has his printed health up to day 2 and 80% more from day 9. Without it a deck that had got there beat a full room in two or three turns and lost nothing. An extra man would break the counts below.
 9. **An ordinary case costs a strong player about 5 health in Act 1, 8 in Act 2 and 10 in Act 3,** or one thing that lasts. Today it is 2 in every act. The numbers in the new fights are first numbers, set against section 1's table: none of these fights has been built or run. Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
 10. **The next run is dealt what the last one did not meet.** Openings, midpoints, bosses, elites, ordinary cases and events are each a pile, and what you met goes to the bottom of it. This is worth more than any ten fights.
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
@@ -442,6 +442,21 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, 
 
 A strong turn is about 50 damage or 20 Block, and still 2 or 3 symbols. Everybody's swings together come to 14 to 20 a turn from T2.
 
+What the built ones cost, measured 2026-12-22 on Hard on decks a careful player brought here (13 to 31 fights a cell): health lost, played carefully, with the owner's habits, and blind.
+
+| Fight | Careful | His habits | Blind | Closed by its steps (careful) |
+|---|---|---|---|---|
+| On the Book | 9, and 30 gold | 10 | 14 | 73% |
+| The Powder Shed | 7 | 7 | 11 | 31% |
+| Going Up | 6 | 8 | 7 | 79% |
+| One of Each | 7 | 9 | 10 | 62% |
+| The Other Detective | 2, and 18 gold | 5 | 5 | 100% |
+| Nobody Move | 8 | 13, one in nine died | not enough fights | 97% |
+| The Mayor's Special | 19, one in five died | 31, one in seven died | 36, one in seven died | 82% |
+| Benny's Envelope, Pour Night, Coyle's Furnace | 4, 8, 19 | 13, 14, 28 | not enough fights | 100% |
+
+Coyle's shot went from 18 to 16 after that. Before Act 2's people grew (rule 8) the ordinary ones cost a careful player 2 to 5.
+
 ### Openings (with Section Four; two of the three are on the board on day 1)
 
 #### 25. On the Book
@@ -450,12 +465,12 @@ The company store, payday · plate `case/sorkin_writes_everything_down`
 *The first two are free. The third calls in all three.*
 
 - **Says:** "Company Credit: 2 energy, and you owe 1. Owe 3 and he collects, 8 for each."
-- **Who:** Mr. Pope, storekeeper, 60. As each of your turns starts he puts one **Company Credit** in your hand (0: gain 2 energy, owe 1; pitched unsigned, it is a book; left in your hand, it is gone). What you owe is three boxes beside the steps. With three full, as his turn comes he hits you for 24 and starts a new page. Otherwise he smiles. A Clerk with an axe handle, 34: 14 a turn from T2. A Torpedo. Another Clerk on T3.
+- **Who:** Mr. Pope, storekeeper, 60. As each of your turns starts he puts one **Company Credit** in your hand (0: gain 2 energy, owe 1; pitched unsigned, it is a book; left in your hand, it is gone). What you owe is three boxes beside the steps. With three full, as his turn comes he hits you for 24 and starts a new page. Otherwise he smiles. A Clerk with an axe handle, 34: 12 a turn from T2. A Torpedo. Another Clerk on T3.
 - **Asks:** *Mrs. Sabo's flour*, key, boot or lips 4, and here **money is a symbol**: 15 gold puts 1 on it, as often as you like. *The big book*, book or lens 5: the page is torn out, and he never collects again, though he goes on handing you credit.
 - **Pays:** 14 to 24 gold and a card. (It was to be 6 gold less for each you still owe: one more thing to keep in mind for a sum nobody would play around.) Nell, after: "They still had Tom Pruitt's card. An act of God, 1921, and they've billed his widow ever since." The Ashworth Trust's stamp on every card waits for Act 3, where the Trust is first named.
 - **Rewards:** a hand full of dear cards. It asks how much you dare to owe.
 - **Best:** take two, stop, and take the rest on the turn the book is read. **Wrong:** take it because it is free.
-- **Cost** 10, or 30 to 45 gold · **Needs** dealt cards; money; own rule (what you owe)
+- **Cost** 9 and 30 gold · **Needs** dealt cards; money; own rule (what you owe)
 
 #### 26. The Night Exchange
 Harrow Telephone, third floor, nobody to fight · plate `case/the_hill_account`, the switchboard standing in front of the vault
@@ -561,12 +576,12 @@ The Savings Bank, Lantern Row · plate `case/the_hill_account`
 *He keeps the clerk in front of him for as long as he's calm.*
 
 - **Says:** "Your hits on him land on Agnes. Shake him, and they land on him."
-- **Who:** Lonnie Pike, 146. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 22, *answer: lips*. T3 he shoots the ceiling for 16, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again from T2. A hit on everybody hits Agnes twice, once for him.
+- **Who:** Lonnie Pike, 146. Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A hit on everybody hits Agnes twice, once for him.
 - **Asks:** together *Her way out*, key or boot 5 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
 - **Breaks:** hitting everybody at once.
 - **Best:** a Sweet Talk before the hits, every turn. **Wrong:** Dragnet, for the driver.
-- **Cost** 8 (15 was the plan; the old elites cost 10 to 13 on the same boards) · **Needs** answer
+- **Cost** 8 (15 was the plan) · **Needs** answer
 
 #### 33. Yes or No, Mr. Sloane
 The coroner's inquest, County Building · plate `case/night_court`
@@ -607,7 +622,7 @@ Behind the Cut · plate `case/pour_night`
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** junk in the hand is something to get rid of. This junk is the best attack in the act.
 - **Best:** throw it or pitch it, every turn; from T3, one of each. **Wrong:** 3 energy on your own cards, and 18 to the face just this once.
-- **Cost** 10 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** dealt cards
+- **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** dealt cards
 
 #### 36. The Old Man's Last Box
 The bank that failed, two in the morning · plate `case/sorkins_vault`
@@ -647,7 +662,7 @@ Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
 - **Rewards:** gold spent in a fight, and Beat Him to It.
 - **Best:** pay her once, on the turn you would be one short. **Wrong:** pay her every turn, and win nothing.
 - **Later:** pay her twice in all and she remembers. She turns up at the last boss with a box of papers, and one step there starts 2 full.
-- **Cost** 25 gold, 2 health · its own pay · **Needs** answer (with gold)
+- **Cost** 18 gold, 2 health · its own pay · **Needs** answer (with gold)
 
 #### 39. Everybody Sit Down
 The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
@@ -712,7 +727,7 @@ The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
 - **Pays:** 16 to 24 gold, and a card one tier better.
 - **Rewards:** leaving people alone.
 - **Best:** a key for the Bouncer, and ride with the clerk. **Wrong:** clear the car, and go up with a Dick and two Torpedoes.
-- **Cost** 10 · Comes as Walk-in, Quiet Job · Works today
+- **Cost** 6 · Comes as Walk-in, Quiet Job · Works today
 
 #### 44. Bread over the Wall
 The fence at Number Nine, during the sit-down · plate `case/chalk_on_the_water_tower`
@@ -777,7 +792,7 @@ Registration day, the school in the Ninth Ward · plate `case/the_school_on_cabl
 - **Pays:** 14 to 20 gold, and you strike a name of your own: remove a card.
 - **Rewards:** mixed hands, and Hunch.
 - **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door on one turn. **Wrong:** chase the Repeaters.
-- **Cost** 10 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
+- **Cost** 7 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
 
 #### 49. The Roxy
 The picture house on Lantern Row, the late show · plate `case/union_hall_thursday_night`, mirrored, the screen over the portraits

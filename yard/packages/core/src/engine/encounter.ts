@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardDone, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -342,7 +342,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     if (paired) enc.turnState.bothPaired.push(uid);
     if (dead) enc.turnState.bothDead.push(uid);
   }
-  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, ...(how === undefined ? {} : { how }), subject: null, paired };
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
   runCardPlayed(es, uid, next);
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
@@ -403,6 +403,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
+  runCardDone(es, uid, ctx.target);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */
@@ -429,11 +430,13 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   }
   const gone = [...removed];
   // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
-  for (const dead of staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0)) {
-    defeatEnemy(es, dead.uid, "killed");
-    gone.push(dead.uid);
+  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0);
+  for (const e of dead) {
+    defeatEnemy(es, e.uid, "killed");
+    gone.push(e.uid);
   }
   if (gone.length > 0) gone.push(...fleeWithBoss(es));
+  for (const e of dead) runFoeFell(es, e);
   es.game.rules.goals.settle(es);
   checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;

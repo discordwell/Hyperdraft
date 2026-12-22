@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bodyOf } from "./bodies.ts";
 
 type Finish = [color: string, metal: number, roughness: number, glow: number];
 type Knot = [x: number, y: number, z: number, radius: number];
@@ -115,8 +116,7 @@ class Part extends THREE.Group {
 }
 
 export function makeFoe(key: string): { root: THREE.Group; animate: Motion } {
-  const match = /moth_([123])_(crab|jelly|gull|ray|boss)$/.exec(key);
-  const act = Number(match?.[1] ?? 1), kind = match?.[2] ?? 'crab';
+  const { act, body: kind } = bodyOf(key) ?? { act: 1, body: 'crab' };
   const shell: Finish = [act === 1 ? '#de5441' : act === 2 ? '#338ec4' : '#6a3ba6', .28, .29, .08];
   const dark: Finish = [act === 1 ? '#15364a' : act === 2 ? '#192d64' : '#211639', .32, .37, .05];
   const light: Finish = [act === 1 ? '#4affdf' : act === 2 ? '#78eeff' : '#ff75bc', .08, .23, 1.05];
