@@ -259,3 +259,11 @@ def test_a_match_left_at_the_old_question_goes_on(said, top):
     for word in said:
         s.do(("pick", looked[word] if isinstance(word, int) else next(o for o in s.ask.options if o[0] == word)))
     assert s.ask.kind == "main" and s.names("lib")[:2] == top
+
+
+def test_both_answers_to_an_explore_stand_by_its_card():
+    """Only "Leave it on top" did: the graveyard came up half a second later in a panel over the first."""
+    t = Table(Scene(hand=["Merfolk Branchwalker"], library=["Vorstclaw"], colours="G").cast("Merfolk Branchwalker"))
+    while t.board["ask"]["prompt"] != "Explore":
+        t.do(next(iter(t.moves())))
+    assert [(m.placement, m.targets) for m in t.moves().values()] == [("top", tuple(t.board["you"]["top"])), ("grave", tuple(t.board["you"]["top"]))]

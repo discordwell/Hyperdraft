@@ -723,6 +723,17 @@ def test_the_unagi_counts_the_cards_drawn_before_it_came():
                   active="foe", at="draw", bot=lambda: Passer(["Cast Quantum Riddler"]))
     do(match, "Cast The Unagi of Kyoshi Island")
     assert len(names(match, "you", "hand")) == 3, "its two, and the one of your own next turn"
+    said = next(s.board["stack"][0]["text"] for s in match.steps if s.kind == "trigger" and s.label.startswith("The Unagi"))
+    assert said.startswith("Whenever an opponent draws their second card"), "it was told as ward"
+
+
+def test_tersas_attack_goes_off_with_seven_cards_in_the_graveyard():
+    """With fewer the ability went off all the same, and did nothing (as-printed, 2026-12-22)."""
+    def told(buried):
+        match = table({"board": ["Mountain", ("Tersa Lightshatter", {})], "graveyard": ["Shock"] * buried}, {})
+        do(match, "Attack them with Tersa Lightshatter"), do(match, "Declare the attack")
+        return [s.label for s in match.steps if s.kind == "trigger"]
+    assert (told(6), told(7)) == ([], ["Tersa Lightshatter's ability goes off"])
 
 
 def test_a_land_that_is_a_creature_can_be_copied():

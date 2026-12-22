@@ -158,6 +158,8 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
             return f"Play {name} on {whose[w.pieces[at].owner != seat]} {title(w, at)}{_changes(w, after, me, at)}"
         return f"Play {name} {spot(at, whose)}{_changes(w, after, me)}"
     source = w.names[w.ask.source]
+    if act[1] == w.ask.source:
+        return f"{source}: stay what it is"
     if act[1] in w.pieces:
         return f"{source}: choose {whose[w.pieces[act[1]].owner != seat]} {title(w, act[1])}"
     return f"{source}: a Wall {spot(act[1], whose)}"
@@ -182,6 +184,8 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
             return {"source": source, "placement": f"{act[2]}{lane}"}
         return {"source": source, "targets": (SEATS[1 - SEATS.index(seat)] if act[2] == "you" else act[2],)}
     if kind == "choose":  # nothing to pick up: the places and mobs asked for are lit themselves
+        if w.ask.source == act[1]:
+            return {}
         return {"targets": (act[1],)} if act[1] in w.names else {"placement": act[1]}
     source, at = act[1], act[2]
     if at is None:

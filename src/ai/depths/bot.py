@@ -1,5 +1,6 @@
-"""The Depths opponents. Both think the same way (``think.py``); Regular looks at less
-and does not play its lines on.
+"""The Depths opponents. Both think the same way (``think.py``); Regular looks at less, does not play its lines on, and
+sees a win this turn that nothing can stop only when it is not hard to find (``wins``). Without that much its Wolfpack
+never fires its volley: each shot of it is a poorer place until the last.
 
 A plan is kept while nothing new is learnt; after a shot, a look or a card played, the bot plans the rest of its turn
 again from what it then sees. ``clock`` is set at the table, where a person waits: the bot then plays the best line it
@@ -25,7 +26,7 @@ class Level:
     seconds: float
 
 
-LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6), 1.0),
+LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6, wins=80), 1.0),
           "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000), 3.0)}
 
 
