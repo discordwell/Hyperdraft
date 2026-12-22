@@ -126,6 +126,8 @@ export type PlayPreview = {
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
+  /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
+  readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -474,6 +476,7 @@ export const VALUE = {
   pays: (k: number) => `pays:${k}`,
   paysMost: (k: number) => `pays-most:${k}`,
   cellPays: (i: number) => `cell-pays:${i}`,
+  offerCards: "offer-cards",
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,

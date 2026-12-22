@@ -231,6 +231,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...(cage.counted === undefined ? {} : { counted: cage.counted }),
       push: cage.push,
       pays: cage.pays,
+      ...(cage.offer === undefined ? {} : { offer: cage.offer }),
       door: cage.door,
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,
