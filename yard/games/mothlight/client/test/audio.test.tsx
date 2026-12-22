@@ -104,7 +104,7 @@ describe("a run's sounds", () => {
     const turns = steps.flatMap((s) => {
       const f = fight(s.from);
       const after = fight(s.to);
-      if (!s.key.startsWith("endTurn:") || f === null || after === null || after.enemies.length !== f.enemies.length) return [];
+      if (!s.key.startsWith("endTurn:") || f === null || after === null || s.heard.some((h) => h.sound === "foe.falls")) return [];
       return [{ alone: f.enemies.length === 1, voices: s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -5).length }];
     });
     expect(Math.max(...turns.map((t) => t.voices))).toBe(1);
