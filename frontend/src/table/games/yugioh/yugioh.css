@@ -463,12 +463,12 @@
 .yg-story-dot { fill: var(--foe); stroke: #f7f1e3; stroke-width: 2; }
 .yg-story-life[data-side=you] { stroke: var(--you); }
 .yg-story-dot[data-side=you] { fill: var(--you); }
-.yg-story-blows { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
-.yg-story-blows button { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 0 10px; padding: 6px 10px 7px 6px; border: 0; background: rgb(28 33 64 / .07); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.yg-story-blows { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.yg-story-blows button { display: grid; flex: 0 1 136px; min-width: 0; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; border: 0; background: rgb(28 33 64 / .07); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .yg-story-blows button:hover { background: rgb(28 33 64 / .15); }
-.yg-story-face { grid-row: span 2; width: 44px; }
-.yg-story-blows b { align-self: end; font: 400 23px/1 Nib, var(--t-font); }
-.yg-story-blows small { align-self: start; font-size: 12.5px; }
+.yg-story-face { width: 34px; }
+.yg-story-blows b { font: 400 21px/1 Nib, var(--t-font); }
+.yg-story-blows small { grid-column: 1 / -1; font-size: 12.5px; text-align: center; white-space: nowrap; }
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
