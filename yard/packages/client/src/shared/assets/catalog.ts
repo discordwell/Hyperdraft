@@ -373,6 +373,8 @@ export type ArtStatus = {
   readonly real: Readonly<Record<string, string>>;
   /** Stand-ins present, by stand-in name, with the act recolours (`_red`, `_green`) as their own names. */
   readonly standins: Readonly<Record<string, string>>;
+  /** Each real file's name in a build: a hash of the painting it was made from and how (scripts/pictures.ts). The build's alone. */
+  readonly made?: Readonly<Record<string, string>>;
 };
 
 /** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */
