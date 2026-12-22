@@ -15,7 +15,7 @@ import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runGoesOn, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -103,8 +103,7 @@ export function startPlayerTurn(es: EncSim): void {
  * next turn starts.
  */
 export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  endTurnThroughEnemyTurn(es, payload, undefined, between);
-  if (es.enc.outcome !== null) return;
+  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 
@@ -113,11 +112,17 @@ export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => v
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
- * the turn's end raised; StepOptions.betweenTurns).
+ * the turn's end raised; StepOptions.betweenTurns). False where the payload left the turn going on
+ * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): boolean {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
+  if (runGoesOn(es, payload)) {
+    drive(es);
+    log.close();
+    return false;
+  }
   runTurnEnd(es, payload);
   if (enc.outcome === null) runHeld(es);
   if (enc.outcome === null) {
@@ -132,9 +137,10 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     }
   }
   log.close();
-  if (enc.outcome !== null) return;
+  if (enc.outcome !== null) return true;
   between?.(es);
   runEnemyTurn(es, watch);
+  return true;
 }
 
 /** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */

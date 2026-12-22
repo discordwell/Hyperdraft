@@ -43,13 +43,15 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid } from "./sum.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
-import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
+import { ART, CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -570,7 +572,7 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
   const deals = e.deals ?? 0;
   const took = tookWords(e.took, props.name);
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
-  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${deals} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`} ${afterLine(e, props.hp ?? null)}` });
+  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${deals} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
   const arrived = useArrived(FIG.foe(e.foe ?? 0));
   const phone = props.phone === true;
@@ -608,10 +610,21 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
         </span>
       )}
       {!phone && e.ultimates.length > 0 && <UltimateWord />}
+      {e.goesOn === true && <GoesOn size={phone ? 18 : 30} />}
       {claimsOf(e).map((s, i) => (
         <Claim key={i} says={s} />
       ))}
     </ActionButton>
+  );
+}
+
+/** The part that leaves her turn going on after this landing, on the button's corner. */
+function GoesOn(props: { readonly size: number }) {
+  const { size } = props;
+  return (
+    <span aria-hidden="true" data-goes-on="" style={{ position: "absolute", left: -size / 3, top: -size / 3, display: "inline-flex", pointerEvents: "none" }}>
+      <ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={size} />
+    </span>
   );
 }
 

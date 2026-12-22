@@ -84,15 +84,15 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  *   Darkslide, Showboat);
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
- * - `paidRides`: rides she paid for on this line, a Grip spent or health taken (Long Way Round);
+ * - `ridden`: rides on this line so far, the one under way included (Long Way Round);
  * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
  *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
  *   Brace and Boneless and the plain Bail Out give, against this promise and LN297;
  * - `blessings`: blessings she holds (the session arm counts those awake: Owe It);
  * - `debtsLetGo`: debts let go this run (Pay Them Back).
  */
-export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "paidRides" | "grindBlock" | "blessings" | "debtsLetGo";
-export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "grindBlock", "blessings", "debtsLetGo"];
+export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "ridden" | "grindBlock" | "blessings" | "debtsLetGo";
+export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "ridden", "grindBlock", "blessings", "debtsLetGo"];
 
 /**
  * A reader on a card: its count, what it pays (points to the line, which are trick points, or Block as it is played) and
@@ -134,7 +134,7 @@ export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tr
 export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall";
 
 /** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
 export type StayKey = "this" | "pair" | "spins" | "rest";
@@ -145,8 +145,8 @@ export type StayKey = "this" | "pair" | "spins" | "rest";
  */
 export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly every?: number; readonly kind?: Kind; readonly keeps?: StayKey; readonly card?: CardKey };
 
-/** What a clause is paid in: her Grip, the run's coin, or the cards left in her hand (`line/effects.ts` `PURSES`). */
-export type Purse = "grip" | "coin" | "hand";
+/** What a clause is paid in: her Grip, the run's coin, the cards left in her hand, or her Block (`line/effects.ts` `PURSES`). */
+export type Purse = "grip" | "coin" | "hand" | "block";
 
 /** One clause of a card: when it happens, what it spends first, of its `purse` (Grip where it names none; it does nothing where she holds too little; `all` is what she has), and what it does; `next`, that the cards and energy it gives come next turn. */
 export type Clause = { readonly on: Moment; readonly if?: IfKey; readonly spend?: number | "all"; readonly purse?: Purse; readonly next?: true; readonly do: readonly Do[] };
@@ -301,8 +301,8 @@ export type LineState = {
   mult: number;
   /** Wind Ups waiting for this turn's next spin trick. */
   windUps: number;
-  /** Rides paid for on this line: a Grip spent or health taken (Long Way Round, Trench Wheels). */
-  paidRides: number;
+  /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Long Way Round, Trench Wheels). */
+  ridden: number;
   /** This turn ended on a ride: the Grip, the wipe-out and decay settle at her next turn's start. */
   rode: boolean;
   /** The ride's god trick, set as the ride is taken: `lastRail`, `deadHang` or `fourUnder`, or null. */
@@ -359,7 +359,14 @@ export type LineState = {
   flinch: number[];
   /** Bail Money has just paid: nothing hurts her until her next turn. */
   bailed: boolean;
+  /** The sponsor has been paid this fight: its energy comes every turn. */
+  sponsored: boolean;
+  /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
+  wonWith: Bar | null;
 };
+
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with. */
+export type LineRun = { readonly bar: Bar };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
@@ -375,7 +382,7 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards" | "most"; readonly n: number; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
@@ -570,8 +577,8 @@ export type EndPrice = {
   readonly collected: number;
 };
 
-/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean };
+/** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean };
 
 /**
  * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
@@ -683,6 +690,29 @@ export type LineTuning = {
     /** Bail Money: the coin it takes, and the health she stays at. */
     readonly bailCoin: number;
     readonly bailHealth: number;
+    /** Cargo Shorts: the cards fewer she draws each turn. */
+    readonly cargoFewer: number;
+    /** Blood Tape: the health each energy she is short of takes. */
+    readonly bloodPer: number;
+    /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
+    readonly stickerCoin: number;
+    readonly stickerEnergy: number;
+    /** Training Wheels: the most a landing is multiplied by. */
+    readonly timesMost: number;
+    /** The Cleaver: what each landing of a fight deals more than the one before it. */
+    readonly cleaver: number;
+    /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */
+    readonly halo: number;
+    /** Thin Soles: the cards more she draws each turn, and the most health it takes. */
+    readonly thinDraw: number;
+    readonly thinHealth: number;
+    /** Pit Pass: how many times the closing-in hit every foe takes. */
+    readonly pitTimes: number;
+    /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
+    readonly heavyPoints: number;
+    readonly heavyFewer: number;
+    /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
+    readonly kicker: number;
   };
 };
 

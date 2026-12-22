@@ -4,7 +4,7 @@
 // The sum, in order (2.3): trick points times the line's multiplier (spin's figure by the arm's curve, its spot curve at a
 // spin spot, the 720 its jump at four; and on top of it the additions for each trick and for the kinds, LN665 and LN666),
 // and plain points after; the codex arm's length rule; Trench Wheels' points for each ride she paid for (the session arm;
-// the codex arm doubles its ride term) and the Strongbox's for her coin; then Blood In and the Dark God's Wheels as shares of the whole; rounded down
+// the codex arm doubles its ride term) the Strongbox's for her coin and the Cleaver's for the landings before it; then Blood In and the Dark God's Wheels as shares of the whole; rounded down
 // once; then the marks last, the Bought's fifth and the lord's sand. Edge counts one more spin. A part's or a blessing's flat points are no trick's, so spin does
 // not multiply them; a card's own (Shrine Nose, Cracked Deck) are its trick points, added as it is played (`cardop.ts`).
 //
@@ -18,10 +18,11 @@ import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } fro
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
+import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { landedOnHabit, shrugsOff } from "./habits.ts";
+import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -86,8 +87,9 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
     if (c.plain) plain += c.points;
     else if (!line.framed.has(c)) tricks += c.points;
     const last = i === s.cards.length - 1;
-    const spins = spinsCounted(es, s, bar);
-    const parts = last ? whole : timesParts(t, t.bargain, bar, spins, spot, timesMore(es, s, bar, spins));
+    const read = barLanded(es, bar);
+    const spins = spinsCounted(es, s, read);
+    const parts = last ? whole : timesParts(t, t.bargain, read, spins, spot, timesMore(es, s, read, spins));
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? s.plainPoints : plain };
   });
 }
@@ -95,8 +97,9 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
 export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   const t = lineTuning(es.game);
-  const spins = spinsCounted(es, s, s.bar);
-  return timesParts(t, t.bargain, s.bar, spins, spotPays(s, "spin"), timesMore(es, s, s.bar, spins));
+  const bar = barLanded(es, s.bar);
+  const spins = spinsCounted(es, s, bar);
+  return timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
 
 /**
@@ -108,7 +111,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const t = lineTuning(es.game);
   const arm = t.bargain;
   const items: LandingItem[] = [];
-  const spins = spinsCounted(es, s, s.bar);
+  const bar = barLanded(es, s.bar);
+  const spins = spinsCounted(es, s, bar);
   const parts = timesNow(es, s);
   const times = timesOf(parts);
   const seven20 = spins >= t.seven20;
@@ -120,7 +124,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   let sum = line.tricks * times + s.plainPoints;
 
   if (arm === "codex") {
-    const longest = Math.max(...KINDS.map((k) => s.bar[k]));
+    const longest = Math.max(...KINDS.map((k) => bar[k]));
     if (longest > 0) {
       const c = t.codex;
       const ride = c.perRide * s.closing * (holds(es, "trench_wheels") ? 2 : 1);
@@ -128,8 +132,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
       sum += n;
       items.push({ what: "codex", n, words: `+ ${n} for ${longest} in a row` });
     }
-  } else if (holds(es, "trench_wheels") && s.paidRides > 0) {
-    const n = t.parts.trenchWheels * s.paidRides;
+  } else if (holds(es, "trench_wheels") && s.ridden > 0) {
+    const n = t.parts.trenchWheels * s.ridden;
     sum += n;
     items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
   }
@@ -138,6 +142,13 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   if (boxed > 0) {
     sum += boxed;
     items.push({ what: "part", n: boxed, words: `+ ${boxed} for the coin`, by: "strongbox" });
+  }
+
+  // The Cleaver: each landing of the fight hits harder than the last.
+  const cleaved = holds(es, "cleaver") ? t.parts.cleaver * s.landings : 0;
+  if (cleaved > 0) {
+    sum += cleaved;
+    items.push({ what: "part", n: cleaved, words: `+ ${cleaved} for the Cleaver`, by: "cleaver" });
   }
 
   if (blessingWorks(es, "bloodIn")) {
@@ -235,7 +246,8 @@ function onFoe(es: EncSim, uid: EnemyUid, left: number): { readonly dealt: numbe
   if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
   if (through < e.hp) return { dealt: left, fells: false, on: 0 };
   const used = leastFor(es, uid, left, e.hp + e.block);
-  return { dealt: used, fells: true, on: left - used };
+  // Kicker: what carries on is doubled, at each foe it carries on past.
+  return { dealt: used, fells: true, on: (left - used) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
 }
 
 /**
@@ -273,7 +285,6 @@ function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: Enem
  */
 export function landingShares(es: EncSim, s: LineState): { readonly card: CardUid; readonly share: number }[] {
   const t = lineTuning(es.game);
-  const spins = spinsCounted(es, s, s.bar);
   const parts = timesNow(es, s);
   const spinAdds = parts.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
   const printOfCard = (uid: number, tier: number) => {
@@ -325,6 +336,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): number 
   const r = onFoe(es, uid, left);
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
+  if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
   landedOnHabit(es, uid);
   const still = enemyByUid(es, uid);
   while (s.mostTaken.length < uid) s.mostTaken.push(0);

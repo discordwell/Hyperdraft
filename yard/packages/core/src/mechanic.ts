@@ -154,6 +154,12 @@ export type EndTurnPayloads = {
    * two" says what the press does now); a module that reads none of it names the payload as before.
    */
   readonly name: (payload: string, card: (uid: CardUid) => string, fight?: EncSim) => string;
+  /**
+   * What the payload does where it does not end the turn (a relic's "your first landing each turn does not end it"): done
+   * in the turn, which goes on, with `turnEnd` not run for it; the risk module hears it through `cardHeard`. Null for a
+   * payload that ends the turn. Absent: every one does.
+   */
+  readonly goesOn?: (es: EncSim, payload: string) => (() => void) | null;
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
@@ -458,7 +464,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly cardPlayed?: (es: EncSim, s: S, card: CardUid, next: CardUid | null) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
     /**
-     * After a card's operation of the defining module, what that module said in public while it ran, where it said
+     * After a card's operation of the defining module, or an end of its own that left the turn going on
+     * (`EndTurnPayloads.goesOn`), what that module said in public while it ran, where it said
      * anything: the risk module's hook, as `turnEnd`'s `heard` is for a turn's end (only-skating: a card that lands the
      * line in the middle of a turn, which the gods must see as they see any landing). It is called when the operation won
      * the fight too. Under the L62 comparison. Absent: the risk module hears turn ends alone.
@@ -473,12 +480,20 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly costs?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
   /**
+   * What a hand card's cost may be paid with where her energy is `short` of it by so much: `health` it takes, or null for
+   * nothing; read without changing the state. A price that would leave her with none is refused. `pay` takes it, as the
+   * card leaves the hand. The defining module's only. Absent: a card she has too little energy for is refused.
+   */
+  readonly shortOf?: { readonly health: (es: EncSim, s: S, short: number) => number | null; readonly pay: (es: EncSim, s: S, health: number) => void };
+  /**
    * She is at 0 health: true where the module kept her up, her health set above 0 by it, and the fight goes on (a
    * relic's "pay 75 and stay at 1"). The defining module's only. Absent: she is lost.
    */
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
+  /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
+  readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
    * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
    * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
@@ -1090,6 +1105,19 @@ export function mechCosts(es: EncSim, card: CardUid, face: CardFace): number {
   return m?.costs?.(es, mechState(es, m), card, face) ?? face.cost;
 }
 
+/** The health a hand card takes for the energy she is `short` of (`shortOf`), or null where she cannot pay for it. */
+export function mechShort(es: EncSim, short: number): number | null {
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  const health = m?.shortOf?.health(es, mechState(es, m), short) ?? null;
+  return health === null || health >= es.run.hp ? null : health;
+}
+
+/** Takes what `mechShort` priced. */
+export function payShort(es: EncSim, health: number): void {
+  const m = es.game.rules.mechanics.defining;
+  m.shortOf?.pay(es, mechState(es, m), health);
+}
+
 /** Whether the defining module keeps her up at 0 health (`keepsUp`). */
 export function mechKeepsUp(es: EncSim): boolean {
   const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
@@ -1099,6 +1127,13 @@ export function mechKeepsUp(es: EncSim): boolean {
 /** Whether the defining module lets a run be offered this relic (`offersRelic`). */
 export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
   return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
+}
+
+/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
+export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
+  const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
+  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id));
+  return may.length > 0 ? may : pool;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */
@@ -1359,18 +1394,32 @@ function cardOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly 
 /** A card's `mech` operation, done by the module it names (ask T3-card-mech); a risk module's under the L62 comparison. */
 export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }): void {
   const { m, op: take } = cardOpOf(es.game, op.id);
+  const apply = (): void => take.apply(es, mechState(es, m), op.ev, n, at);
+  return m.id === es.game.rules.mechanics.defining.id ? inTurn(es, apply) : guarded(es, m, "cardOp", apply);
+}
+
+/** Something the defining module does in the middle of her turn, and then what it said in public heard by the risk module (`cardHeard`). */
+function inTurn(es: EncSim, body: () => void): void {
   const { defining, risk } = es.game.rules.mechanics;
   const hook = risk?.hooks.cardHeard;
-  if (risk === undefined || hook === undefined || m.id !== defining.id) return guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
+  if (risk === undefined || hook === undefined) return body();
   const heard: MechEvent[] = [];
   const outer = hearing;
   hearing = { by: defining.id, heard };
   try {
-    take.apply(es, mechState(es, m), op.ev, n, at);
+    body();
   } finally {
     hearing = outer;
   }
   if (heard.length > 0) guarded(es, risk, "cardHeard", () => hook(es, mechState(es, risk), heard));
+}
+
+/** Does an end of the turn that leaves it going on (`EndTurnPayloads.goesOn`); false for one that ends it, with nothing done. */
+export function runGoesOn(es: EncSim, payload: string): boolean {
+  const does = es.game.rules.mechanics.defining.endTurn?.goesOn?.(es, payload) ?? null;
+  if (does === null) return false;
+  inTurn(es, does);
+  return true;
 }
 
 /** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */
