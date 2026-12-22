@@ -1,9 +1,9 @@
 // The Old Man's Last Box (docs/yard/four-dollars/fights.md, 36): a bank that failed, two in the morning, and an old man who
-// wants to open one more. The box opens in one turn or not at all, the watchman comes round every other one, and after him the police do.
+// wants to open one more. The box opens in one turn or not at all, the watchman looks in, and after him the police do.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId, stepKey } from "@yard/core";
-import { action, always, attack, cycle, says, self, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, always, attack, cycle, says, self, step, stoppedBy, summon, symbols, together, wave } from "../../dsl.ts";
 import { FLATFOOT } from "../enemies.ts";
 import { JIMMY_ZELENKO } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
@@ -16,6 +16,10 @@ const BOX = stepKey("the_box");
 /** How often Jimmy can listen. Each time, the box asks one less. */
 const LISTENS = 3;
 
+/** How many of the police stand in the vault at once. */
+const AT_ONCE = 3;
+
+const quiet = action("not_a_sound", "Not a Sound", []);
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
@@ -43,9 +47,9 @@ export const lastBox: Fight = {
     opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
     people: [],
     enemies: [slot(JIMMY)],
-    // He is easily told; the ones who come after him are not.
-    waves: [wave([slot(HOYT)], 4), wave([slot(HOYT)], 6), ...[8, 9, 10, 11, 12].map((turn) => wave([slot(FLATFOOT)], turn))] as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
-    scene: { name: "The Merchants' Vault", pattern: null },
+    waves: [wave([slot(HOYT)], 4)],
+    // He is easily told; the ones who come after him are not, and they keep coming.
+    scene: { name: "The Merchants' Vault", pattern: cycle([quiet, quiet, quiet], [action("a_light_in_the_bank", "A Light in the Bank", [summon(FLATFOOT, 1, AT_ONCE)])]) },
     beats: [together(step(BOX, "The box", [symbols(6, "key", "lens")], { at: 0.45, pose: "key" }))],
     optional: { key: stepKey("let_jimmy_listen"), name: "Let Jimmy listen", goal: symbols(2, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]])), reward: [], does: "the box asks 1 less" },
     rival: null, onClose: [], followUps: [],

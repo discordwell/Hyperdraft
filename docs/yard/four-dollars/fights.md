@@ -644,7 +644,7 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 *The safe opens in one turn or not at all.*
 
 - **Says:** "The box opens all in one turn, or the pins drop. Each time Jimmy listens, it asks 1 less."
-- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4 and T6; the turn after he comes he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. From T8 a Flatfoot comes every turn.
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4; the turn after he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. As T4 ends somebody has seen the light, and from then on a Flatfoot comes every turn, three at once at the most.
 - **Asks:** *The box*, key or lens 6, all in one turn. *Let Jimmy listen*, any 2, up to three times: the box asks 1 less each time.
 - **Pays** 45 to 60 gold, and Jimmy owes you one. No card.
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
@@ -725,13 +725,13 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
 - **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 8, and 2 more for each wrong knock so far. Another on T6.
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Another on T6.
 - **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did.
 - **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
 - **Best:** the three-symbol cards first, the wild with what has been crossed off. **Wrong:** the wild on T1.
 - **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · Built (part 13, rule `knocks`)
-- **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "8+ ?" before you knock. 
+- **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "6+ ?" before you knock. 
 
 #### 43. Going Up
 The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
