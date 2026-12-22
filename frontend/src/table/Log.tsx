@@ -56,7 +56,7 @@ const listed = (names: string[]): string => {
 
 /** One beat as a line, or null when it has nothing to say: the game's words for it, or its names and numbers. */
 export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>): string | null {
-  if (beat.says === '') return null; // the step's own line tells it
+  if (beat.says === null) return null;
   if (beat.says) {
     if (!beat.by) return beat.says;
     const name = nameOf(page, beat.by);

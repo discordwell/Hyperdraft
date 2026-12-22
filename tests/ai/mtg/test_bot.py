@@ -154,3 +154,36 @@ def test_a_fight_can_be_judged_with_a_returned_land_among_the_attackers():
     combat = game.combat_manager.combat_state
     combat.attackers, combat.blocked_attackers = [AttackDeclaration(oid, foe) for oid in board], set(board)
     fight(game)
+
+
+def test_removal_that_gives_them_something_still_goes_to_their_attacker():
+    """Get Lost's Maps read like a gift, so the bot looked at its own enchantments first, and died with the answer in hand."""
+    you = {"life": 6, "hand": ["Get Lost"], "board": ["Hallowed Fountain", "Hallowed Fountain", "Aang's Iceberg", "Seam Rip", "Seam Rip"]}
+    game, me, foe = lay(you, {"board": ["Mightform Harmonizer", "Ouroboroid", "Llanowar Elves"]}, active="foe", at="begin_combat")
+    bot = Bot(me, "hard", random.Random(1))
+    harmonizer = next(o for o in game.state.objects.values() if o.name == "Mightform Harmonizer")
+    harmonizer.state.counters = {"+1/+1": 6}
+    while (d := PORT.decision(game)).seat != me or d.kind == "block":
+        attack = [a for a in PORT.legal(game, d) if "Mightform Harmonizer" in a.label]
+        PORT.apply(game, attack[0] if d.kind == "attack" and attack else PORT.legal(game, d)[0])
+    aimed = bot._aimed(game, [a for a in PORT.legal(game, d) if a.kind == "cast"])
+    assert aimed[0].targets == (harmonizer.id,)
+
+
+def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
+    """It passed with eight lands up and a card in hand that draws, because every line it saw was lost alike."""
+    _, _, did = _plays({"life": 4, "board": ["Island"] * 6, "hand": ["Consult the Star Charts"]}, {"board": ["Fecund Greenshell"] * 3})
+    assert any("Consult the Star Charts" in move for move in did)
+    engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
+    _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
+    assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
+
+
+def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():
+    """At one life it sent its only creature to attack, and Soulstone Sanctuary killed it."""
+    def attacks(land):
+        game, me, _ = lay({"life": 1, "board": ["Llanowar Elves"], "hand": []}, {"board": [land] + ["Mountain"] * 4, "life": 12}, at="begin_combat")
+        while (d := PORT.decision(game)).kind != "attack":
+            PORT.apply(game, PORT.legal(game, d)[0])
+        return Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label
+    assert attacks("Soulstone Sanctuary") == "No attack" and "Llanowar Elves" in attacks("Mountain")

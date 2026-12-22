@@ -224,7 +224,8 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     if me is not None and me["divide"]:
         attacker = me["divide"]["attacker"]
         blockers = P.standing_blockers(game, attacker)
-        return {**ask, "kind": "divide", "prompt": f"Whom does {words.card(attacker)} strike first?", "source": attacker,
+        turn = "next" if me["divide"]["order"] else "first"
+        return {**ask, "kind": "divide", "prompt": f"Whom does {words.card(attacker)} strike {turn}?", "source": attacker,
                 "options": [{"id": b, "label": words.card(b), "card": b} for b in blockers], "picked": list(me["divide"]["order"]),
                 "most": len(blockers)}
     options, least, most, choice = open_choice(game, seat)

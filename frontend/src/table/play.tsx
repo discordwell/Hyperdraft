@@ -269,7 +269,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
+    table, moves, questionOf, rested, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -362,6 +362,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (other) pick(id, touch ? 'tap' : 'click', { x, y });
       else drop();
       return;
+    }
+    // A move's button was touched first, and now what it goes to: that is the second act. What else its card can go to is aimed at.
+    if (s.rested && !s.hold && id !== null) {
+      const { source, targets, why_not } = s.rested;
+      if (why_not === null && targets.length === 1 && targets[0] === id) {
+        make(s.rested);
+        return;
+      }
+      if (source !== null && s.moves.some((m) => m.source === source && m.why_not === null && m.targets[0] === id)) {
+        setRested(null);
+        pick(source, touch ? 'tap' : 'click', null);
+        setAim(thing(id));
+        return;
+      }
     }
     const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
     if (spot !== null) {

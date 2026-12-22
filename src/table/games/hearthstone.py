@@ -197,7 +197,7 @@ class Hearthstone(TableGame):
     def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the move set off beyond itself, each with the board as it stood then: a trap that sprang, what other cards
         then did, a draw from an empty deck. Where there is any, what the move did by itself comes first, in a beat of its own
-        that the step's own line tells (``says`` is ""); a move that sets nothing off is seen on the board after it."""
+        that the step's own line tells (``says`` is null); a move that sets nothing off is seen on the board after it."""
         log, me, out = after.core.log or [], SEATS.index(seat), []
         shown = self.board(before, seat)  # what the beats so far have shown
         mover, own = action.source, {action.source, *action.targets, None}
@@ -219,10 +219,10 @@ class Hearthstone(TableGame):
             """What the move did by itself before entry ``at``, if that has not been shown."""
             if action.kind == "attack":
                 if told < blow < at and not any(b["kind"] == "attack" for b in out):
-                    show("attack", blow, source=mover, targets=list(action.targets), says="")
+                    show("attack", blow, source=mover, targets=list(action.targets), says=None)
             elif not out and at > 0:
                 lands = any(e["what"] == "lands" and str(e["id"]) == mover for e in log[:at])
-                show("lands" if lands else "does", at - 1, source=mover, down=True, says="")
+                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None)
 
         for i, e in enumerate(log):
             what, src = e["what"], str(e["src"]) if e.get("src") else None

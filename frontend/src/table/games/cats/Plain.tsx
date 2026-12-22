@@ -26,6 +26,12 @@ export const PlainRoom = memo(function PlainRoom({ at }: { at: Layout }) {
 });
 const rect = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => ({ x, y, width: w, height: h });
 
+export const PlainHead = ({ k, z }: { k: string; z: number }) => (
+  <svg className="cats-plain" style={{ left: -40 * z, top: -44 * z }} width={80 * z} height={80 * z} viewBox="-40 -44 80 80" aria-hidden>
+    <g fill={coatOf(k).coat}><ellipse rx="30" ry="27" /><path d="M-27 -6l3 -35l22 16ZM27 -6l-3 -35l-22 16Z" /></g>
+  </svg>
+);
+
 /** A cat as a shape of its colour, in the units of its frame. */
 export function PlainCat({ k, f, z }: { k: string; f: Frame; z: number }) {
   const [x, y, w, h] = f.box, [hx, hy, , size] = f.head, r = 27 * size, sits = hy < -50, wide = w * (sits ? 0.24 : 0.36), high = sits ? -hy * 0.5 : 20;
