@@ -31,7 +31,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | Piece | Use |
 |---|---|
 | `<Thing id={id} className="unit">` | Anything with an id a move can start from or be aimed at: a card, a unit, a hero, a power button. It becomes draggable, tappable, focusable, lit, readable on hover, and shows a skull or "?" in a preview. |
-| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. |
+| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. With `exact` it must be hit: a card that can only go there does not go there from the open board. |
 | `<Row prefix="">` | Units side by side whose gaps are the placements "0", "1", ... The nearest gap is meant. |
 | `play.zone('you.minions')` | The ids to draw there, **with ghosts** of what the previewed move would bring: `.map(m => <Thing key={m.id} id={m.id} ghost={m.ghost}>)`. Take the card with `play.card(id)`: it can be undefined ("?"). |
 | `<Stat of={`${id}.health`} />`, `<Stat of="you.life" />` | A number of the board by its path. It shows what it would become, and floats the difference when it changes. `floats={false}` for mana and counts, `good="down"` for costs, `quiet` to hide 0. |

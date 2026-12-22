@@ -54,6 +54,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -170,11 +171,7 @@ def make_loyalty_ability(
             controller=o.controller,
         ))
 
-        try:
-            extra = effect_fn(o, state, list(targets) if targets else []) or []
-        except Exception:
-            extra = []
-        events.extend(extra)
+        events.extend(faults.effect(state, o.id, "ability", effect_fn, o, state, list(targets) if targets else []))
         return events
 
     # Cost text:

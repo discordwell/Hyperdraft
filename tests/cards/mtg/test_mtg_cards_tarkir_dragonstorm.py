@@ -149,7 +149,7 @@ def test_qarsi_revenant_has_its_keywords_and_renews_them_onto_a_creature():
     t = Table()
     revenant = t.card(TKR, "Qarsi Revenant")
     assert all(has_ability(revenant, k, t.state) for k in ("flying", "deathtouch", "lifelink"))
-    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": revenant.id}))
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": revenant.id}))
     assert revenant.zone == ZoneType.GRAVEYARD
     bear = t.card(*GROUND)
     t.lands("Swamp", 3)
@@ -315,3 +315,18 @@ def test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities():
     for land in t.battlefield(t.you):
         land.state.tapped = True
     assert any(la.card_id == relic.id for la in t.legal())  # free: no mana open
+
+
+def test_spectral_denial_counters_a_spell_whose_controller_cannot_pay_x():
+    t = Table()
+    lands = t.lands("Forest", 4, owner=t.opp)
+    t.lands("Island", 4)
+    t.state.active_player = t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    for x, countered in ((1, False), (3, True)):  # the bear leaves two lands to pay with
+        bear = t.card(*GROUND, ZoneType.HAND, owner=t.opp)
+        t.cast(bear, player=t.opp)
+        t.cast(t.card(TKR, "Spectral Denial", ZoneType.HAND), [bear.id], x=x)
+        t.resolve(answers=[] if countered else [["pay"]])
+        assert bear.zone == (ZoneType.GRAVEYARD if countered else ZoneType.BATTLEFIELD)
+        for land in lands + t.battlefield(t.you):
+            land.state.tapped = False
