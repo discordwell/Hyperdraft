@@ -17,7 +17,7 @@ import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 
 const every = packWith();
 /** A middling position; each case changes one thing of it. */
-const BASE: Given = { floor: ["grouper", "rockfish"], hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat"], food: 2, health: 40, hunt: "a1-shark" };
+const BASE: Given = { floor: ["grouper", "rockfish"], hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat"], food: 2, health: 40, hunt: "eater" };
 const worth = (given: Given, change: (w: Water) => void = () => {}): number => {
   const w = new Water({ ...BASE, ...given }, every);
   change(w);
