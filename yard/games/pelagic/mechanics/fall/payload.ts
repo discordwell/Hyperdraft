@@ -317,7 +317,8 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
 
 function readTyped(typed: string, card: (named: string) => CardUid | null): string | { readonly refused: string } | null {
   const w = typed.trim();
-  if (/^end( turn)?$/i.test(w)) return NONE;
+  // "end" alone is the orders shown, which the text game knows (protocol names.ts).
+  if (/^end( turn)?$/i.test(w)) return null;
   const p = readNamed(w, card) ?? parsePayload(w);
   if (!("refused" in p)) return payloadText(p);
   return /^end turn:/i.test(w) ? p : null;

@@ -28,9 +28,12 @@ describe("every action of a fight, typed as it is listed", () => {
         for (const { name, legal } of named) {
           expect(parseCommand(name, named, obs, game), name).toMatchObject({ ok: true, legal: { key: legal.key } });
           // The words alone say it too, as they must for a way the list leaves out.
-          if (legal.action.t === "play" || legal.action.t === "mech") expect(parseCommand(name, [], obs, game), name).toMatchObject({ ok: true, legal: { key: legal.key } });
+          if (legal.action.t === "play" || legal.action.t === "mech" || legal.action.t === "endTurn") expect(parseCommand(name, [], obs, game), name).toMatchObject({ ok: true, legal: { key: legal.key } });
           typed += 1;
         }
+        // "end" alone is the orders the screen shows.
+        const ends = named.filter((n) => n.legal.action.t === "endTurn");
+        if (ends.length > 0) expect(parseCommand("end", named, obs, game)).toEqual({ ok: true, legal: ends[0]!.legal });
         const plays = named.filter((n) => n.legal.action.t !== "endTurn");
         const pick = plays.length > 0 && roll(6) > 0 ? plays[roll(plays.length)]! : named[roll(named.length)]!;
         const r = step(game, s, pick.legal.action);
