@@ -301,6 +301,7 @@ const act1: Scene[] = [
     { names: { people: ["villain"] },
       lines: [say("keeper", "We kept the Doorman in a room with no door. Last month somebody put in a fire door. Every room has to have one.")],
       optional: { name: "Read the notice on the door", pays: [{ kind: "tip" }] } }),
+  find("a1-lift", 1, 4, "The Service Lift", host("The service lift won't move unless whatever's in it pushes, and there's something I want on every floor. A chair, a moth and a night guard have dozed off waiting for it. I'll have one go."), host("I'm taking the stairs.")),
   find("a1-padded", 1, 4, "The Padded Cell", host("This cell's got felt on the walls, and something's come out from behind it, tapping very softly. It wants to know if the cell's taken."), host("It's got the padded cell. It tapped once, and it's gone quiet."),
     { optional: { name: "Fetch it a blanket", pays: [{ kind: "heal" }] } }),
   find("a1-more", 1, 4, "Room for One More", host("The isolation room's for one. Somebody's left three in it with the cage open, and there's a chair asleep on the floor with some left shoes. I've got time for one hand."), host("I'm leaving a note for whoever runs the isolation room.")),
@@ -469,6 +470,8 @@ const act2: Scene[] = [
     { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
   find("a2-post", 2, 3, "The Post Room", host("A clerk's gone to sleep on the parcels, and so have two things that came to collect theirs. I get one hand, and then the door shuts."), host("Everything else can go back to whoever sent it.")),
+  find("a2-lift", 2, 3, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A rat, a guard and whatever's been waiting in the White Room are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
+  find("a2-copies", 2, 3, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A typewriter and one of Lab Four's small things were ahead of me in the queue."), host("It's out of paper.")),
   find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, the typewriters on her row are typing by themselves, and a clerk's filing every page.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
   find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two of Lab Four's small things are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),

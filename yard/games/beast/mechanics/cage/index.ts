@@ -46,7 +46,7 @@ import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView } from "./gate.ts";
-import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, staysPut } from "./one-hand.ts";
+import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
@@ -451,6 +451,7 @@ export const cage: Mechanic = {
     afterDraw: (es: EncSim, s: Json): void => {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
     },
+    cardDone: (es: EncSim, s: Json, card): void => playedIn(es, cageOf(s), card),
     turnEnd: (es: EncSim, s: Json, end): void => {
       gateTurnEndBefore(es, cageOf(s), end.payload);
       if (es.enc.outcome !== null) return;
