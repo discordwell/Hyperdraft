@@ -36,7 +36,7 @@
 
 import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts";
 import { faceOf } from "../../../../../packages/core/src/index.ts";
-import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ScalesCount, ThingView } from "../../types.ts";
+import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
 import { canHold, holdPrice, short } from "../rules.ts";
@@ -541,13 +541,13 @@ function value(es: EncSim, s: CageState): number {
   return BAR * pct(put * share, up);
 }
 
-const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
+const grows: Family["grows"] = {
   brawl: "the push in the cage",
   brawlOn: "the push in the cage",
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
-  barsByCaughtAgain: "things shut in this run",
+  barsByCaughtAgain: ["things shut in this run", "cells shut this fight"],
   blockToBars: "your Block",
   barsUp: "cards that put up bars",
 };
