@@ -603,7 +603,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "counted":
       return `The last card counted fires ${timesWord(n)}.`;
     case "barred":
-      return "What your noise called comes a turn later.";
+      return "The door is braced for this turn.";
     case "thrown":
       return n === 1 ? "A Cairn is thrown down." : `${n} Cairns are thrown down.`;
     case "seamed":
@@ -726,7 +726,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "counted":
       return `${card}${at} has counted its last card: that one fires ${timesWord(n)}.`;
     case "barred":
-      return `${card}: what your noise called comes a turn later.`;
+      return `${card}: the door is braced for this turn.`;
     case "kept":
       return `${card}${at} keeps ${n === 1 ? "a tier" : `${n} tiers`} for the rest of the fight.`;
     case "honed":

@@ -879,9 +879,7 @@ export type PoolPort = {
   readonly marks: () => number;
   /** The fight's noise falls by `n`. */
   readonly hush: (n: number) => void;
-  /** The arrivals the noise has told and not brought in: how many, and how many of them were never held back. */
-  readonly called: () => { readonly n: number; readonly fresh: number };
-  /** Each arrival told that was never held back comes a turn later (Brace the Door). */
+  /** Who this Work wakes, or who waited here, comes in a turn later (Brace the Door). */
   readonly holdBack: () => void;
   /** The foes standing that arrived this fight. */
   readonly arrived: () => readonly FoeRef[];
@@ -1005,7 +1003,7 @@ export const COURSE_EVENTS = {
   edgesUp: "every edge fires higher for the rest of the fight (n: the tiers; about: the Keld's Mark that gave them)",
   rebuilt: "a wall or Cairn that broke or was thrown down comes back to the hand next turn (n: the tiers higher it comes back; about: the card)",
   counted: "a card laid is the one a counting stone fires more (n: the times it fires; about: the stone and its block)",
-  barred: "what the noise told comes a turn later (n: how many arrivals)",
+  barred: "a door is braced: who the noise woke comes in a turn later (n: 1)",
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
@@ -1039,28 +1037,24 @@ export type CourseEvent = keyof typeof COURSE_EVENTS;
 /** The noise's public events, `{ e: "mech", by: "noise", ev, n }`. */
 export const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
-  told: "a tell showed: something stirs past the light (n: its level)",
-  arrived: "a told arrival came in (n: its level)",
-  neverCame: "the fight was won with this many arrivals told and not come (n: how many)",
-  waits: "a fight was won, and what the noise had told and not brought in went on to wait with the act's boss (n: how many)",
+  arrived: "who the noise woke came in (n: his level)",
+  neverCame: "the fight was won with this many woken and not in (n: how many)",
+  waits: "a fight was won, and who was woken and not in went on to wait with the act's boss (n: how many)",
 } as const;
 export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
 // ---- the noise's state ------------------------------------------------------------------------------------------------
 
-/**
- * An arrival the noise has told: the kind, its level, and `due`, the first turn at whose start it may come in. The turn
- * it comes is a keyed roll drawn then (noise `comesAt`), so the state holds nothing the screen does not show.
- */
+/** One on his way in: his kind, his level, and `due`, the turn at whose start he comes in (noise `comesAt`). */
 export type Told = {
   readonly kind: string;
   readonly level: number;
   readonly due: number;
-  /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
+  /** The turn Brace the Door held him back in, once ever: he comes a turn after `due`. Absent: never held. */
   readonly held?: number;
   /** Health past its level's: what she dug on for (`Wait.more`). */
   readonly more?: number;
-  /** The room it waited in (`WaitRoom`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
+  /** The room he waited in (`WaitRoom`). Absent only in a fight saved while a mark still told its arrival. */
   readonly waited?: WaitRoom;
 };
 
@@ -1080,9 +1074,9 @@ export type NoiseState = {
   heard: number;
   /** Marks passed this fight: the level is `level0 + marks`. */
   marks: number;
-  /** A tell owed at the next turn's start, at this level; null for none. */
+  /** Woken and not in, at this level: held at the door until the next turn starts, or the Work that woke him won. Null for none. */
   owed: number | null;
-  /** Arrivals told and not yet come. */
+  /** Those on their way in: who waited in this room. */
   told: Told[];
   /** Arrivals that came this fight. */
   arrived: number;
@@ -1229,8 +1223,6 @@ export type NoiseTuning = {
   readonly mark: number;
   /** Noise of the act's count to a level (fork F10). */
   readonly actStep: number;
-  /** Turns from a tell to its arrival, the least and the most (2.10: the turn after the tell, or the one after that). */
-  readonly delay: readonly number[];
   /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */
   readonly hardHp?: Readonly<Record<string, number>>;
   /** Health an arrival gains for each level above the first, in basis points of its own. */
@@ -1253,8 +1245,6 @@ export type NoiseTuning = {
   readonly waitTurn: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
-  /** The most foes the noise has in a fight at once, standing or on their way: at that many a mark wakes nothing. */
-  readonly mostAtOnce: number;
 };
 
 /**

@@ -44,10 +44,10 @@ export const PROMISES = [
   // 2026-12-22: but for the two cards whose words turn it round (Get Behind the Wall, Gatepost).
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them; a card that changes this says so on its face.",
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
-  "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
-  "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+  "Noise bills as the Work that made it ends: who sleeps by the seam comes in, and acts a turn after it comes.",
+  "One Work wakes one arrival, at the fight's noise level, and the hollow by the seam shows it before Work.",
   // 2026-12-22 (dig on): it cancelled it before, so the last Work's dig was free.
-  "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
+  "What the winning Work woke goes on to wait with the act's boss; a written arrival still comes (rule 180).",
   "`noise` writes none of `course`'s state, and charges once.",
   "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
   "The draw is two more than the course's blocks, and one more for every four different cards found on the way.",

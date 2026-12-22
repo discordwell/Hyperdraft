@@ -30,6 +30,7 @@ import type { DigOn } from "../mechanics/course/digon.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
+import type { DenLook } from "./skin/den.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 
@@ -260,7 +261,7 @@ export type Outcome = {
   readonly sand: Readonly<Record<number, number>>;
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
-   * the rings toward the next mark, and a tell owed if the row passes one. Null when the fight has no noise.
+   * the waves toward the next mark, and who the row wakes if it passes one. Null when the fight has no noise.
    */
   readonly noise: NoiseView | null;
 };
@@ -935,6 +936,8 @@ export type Look = {
    * T5-ring-half): a part ring is drawn as a part ring.
    */
   rings(heard: number, of: number, place: Place): Drawn;
+  /** 2026-12-22: who sleeps in the rock beside the seam, and the noise that wakes him, a wave for each (skin/den.ts). */
+  den(look: DenLook): Drawn;
   /** `StageFigure.art` of a foe or a told arrival by its content id (`delve_wolf`): `enemy/<id>`. */
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight's place. */
