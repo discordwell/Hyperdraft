@@ -10,15 +10,14 @@ import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import { PlayHere, PlayRing } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
-import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
+import { costSaid, costSays, endTurnKey } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { keeps, numbers, stakeSaid, stakeTip } from "../lantern.tsx";
-import { Loss, outcomeOf, useOver } from "../outcome.tsx";
+import { Loss, outcomeOf } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
@@ -26,6 +25,7 @@ import { HandCardButton } from "./hand.tsx";
 import { HeldCard } from "./held.tsx";
 import type { PhoneFight } from "./layout.ts";
 import { phoneFight, tapOf } from "./layout.ts";
+import { AIMED_LOOK, PlayHere, PlayRing, aims, draggedFromHand, playAt, playsOf, useOver } from "./plays.tsx";
 import { Strip } from "./strip.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { listed } from "./words.tsx";
@@ -234,7 +234,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 z={i + 1}
                 lifted={held?.uid === h.uid}
                 live={choice === null ? h.playable : chosen(h.uid) !== null}
-                says={costSays(h, plays, enc)}
+                says={costSays(h.cost, plays, enc)}
                 onPick={() => pick(h.uid)}
                 onDrag={plays.length > 0 ? drag(h.uid) : undefined}
               />

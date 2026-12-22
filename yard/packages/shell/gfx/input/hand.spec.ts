@@ -45,7 +45,7 @@ const handCards = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('[data-zone="hand"] [data-card-uid][data-card-zone="hand"]')]
       .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-      .map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "", spine: el.querySelector("[data-card-spine]") !== null })),
+      .map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "", spine: el.matches("[data-card-spine]") || el.querySelector("[data-card-spine]") !== null })),
   );
 
 /** The card shown whole over the row now, by its name, or null. */
