@@ -16,7 +16,7 @@
 //   - where a Cairn stands (`CAIRN_PLACE`; LN89, LN90): its tier for the cards to its right is priced again outside
 //     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat.
 
-import type { CardUid, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
@@ -28,7 +28,7 @@ import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { courseTuning } from "./tuning.ts";
-import { magnitudeAt, sizeAt } from "./tiers.ts";
+import { magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** The leaf's price of one point of a foe's health, in Wren's (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP = 0.6;
@@ -190,12 +190,12 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
-/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits). */
-function meanHit(def: EnemyDef | undefined): number {
+/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits), on Hard at Hard's sizes. */
+function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
   if (def === undefined) return 0;
   const moves = def.pattern.actions;
   let sum = 0;
-  for (const a of moves) for (const op of a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
+  for (const a of moves) for (const op of (difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
   return sum / moves.length;
 }
 
@@ -243,10 +243,9 @@ export type Reading = {
   readonly fold: Built | null;
 };
 
-/** The blocks a word reaches from where a thing stands (2.4): next is the block after its last, if the course has one. */
+/** The blocks a word reaches from where a thing stands (2.4; work.ts `reach`): next is the block after its last, block 1 from beside the course, if the course has one. */
 function reached(where: "next" | "right", thing: Built, len: number): number {
-  if (thing.at < 0) return 0;
-  const after = Math.max(0, len - (thing.at + thing.width));
+  const after = Math.max(0, len - Math.max(0, thing.at + thing.width));
   return where === "next" ? Math.min(1, after) : after;
 }
 
@@ -307,7 +306,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "guard":
       return Math.min(sizeAt(t, op.size, thing.tier), b.threat);
     case "tier":
-      return FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+      return FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
     case "twice":
       return FOE_HP * b.m * reached(op.at, thing, c.len);
     // Temper's worth is its term (below): what it lifts depends on the edges a Work lays, not on its number.
@@ -316,7 +315,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "foldMend":
       return foldYields(r, thing) ? foldYield(r, thing, op) : 0;
     case "loose":
-      return op.n * b.ore;
+      return stepsAt(op.n, thing.tier) * b.ore;
     // Priced once for whatever lights, foe by foe (`lightWorth`).
     case "light":
     case "oreHits":
@@ -341,7 +340,7 @@ function lightWorth(es: EncSim, c: CourseState, t: CourseTuning, works: number):
   const front = frontOf(es);
   let v = 0;
   for (const e of es.enc.enemies) {
-    const hit = meanHit(es.game.content.enemies[e.enemy]);
+    const hit = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     const perWork =
       c.place === "fell" ? (e.uid === front ? 0 : (t.fellDark === "strike" ? GUARDED : READ) * hit) : c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : READ * hit;
     v += Math.min(perWork * works, FOE_HP * (e.hp + e.block / 2) + FOE_ALIVE);
@@ -424,7 +423,7 @@ function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const run = runOre(es);
   const metal = t.seamMetal[placeIndex(c.place)]!;
   const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
-  return orePrice * (run.ore + run.free * forge);
+  return orePrice * (run.ore + (run.free + (c.freeRaise === true ? 1 : 0)) * forge);
 }
 
 /** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
@@ -480,7 +479,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
-    const h = meanHit(es.game.content.enemies[e.enemy]);
+    const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;
   }
@@ -600,7 +599,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   // reaches, at one Work. It reads no foe's health, so a hit never lowers it.
   let place = 0;
   for (const thing of c.built)
-    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
 
   // The health the walls hold past what their own tier builds them with, outside the cap.
   const held = c.built.reduce((a, w) => {

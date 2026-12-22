@@ -22,7 +22,7 @@ import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
 import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { holdsStage, openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
-import { readRecords, recordAtGate } from "../run/records.ts";
+import { failedByMaker, readRecords, recordAtGate } from "../run/records.ts";
 import { verdictsHome } from "../run/scratch.ts";
 import { RECORDS_CHECK, blocks, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
 
@@ -131,7 +131,10 @@ export async function main(argv: readonly string[]): Promise<number> {
       } catch (error) {
         result = { error };
       }
-    const v = settle(check, result, stamp, plan);
+    let v = settle(check, result, stamp, plan);
+    // A record made for this tree whose maker then failed rules of its own on it fails the check that reads it, in the
+    // maker's words: the screens a game's tool composed and found wrong (run/records.ts; 2026-12-21, only-skating T7 r5).
+    if (unread === undefined) for (const f of (check.reads ?? []).flatMap((k) => records.failed.get(k) ?? [])) v = failedByMaker(v, f);
     verdicts.push(v);
     const first = v.state === "pass" || !v.faults?.length ? "" : `: ${v.faults[0]!.message}${v.faults.length > 1 ? ` (and ${v.faults.length - 1} more)` : ""}`;
     console.log(`  ${pad(v.state, 9)} ${pad(check.cls, 8)} ${pad(check.id, 32)} examined ${v.examined}${first}`);

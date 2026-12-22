@@ -724,17 +724,17 @@
       }
     },
     "A1": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 4,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: fights.every-fight-ends (fail: The Company Town (act 2, boss) in the first-time player's run, seed 1000171, its fight 135: from its turn 2 (the hero at 71 of the 71 health he began it with) the strongest player lost in 13 turns, and a player 5 times as wide lost in 13 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 2, day 12 (hard). Health 71/80, scrip 36, train: 5 flatcars; Berth 3: Brace, deck 12, fittings: Flying Switch, Third Berth, Long Siding, Brass Boiler\nThe Company Town, turn 2\nYou: Energy 3/3, Block 2\nEnemies:\n  The Company Town: health 83/83, Block 0; intends Production Line: builds a model while fewer than 2 stand, or shells you and your rear car for 6\n  Model T-Bone: health 16/16, Block 0; intends Stamp 5\nBeat the Company Town to win the fight.\nIncoming: 5, 3 after your Block and cars if you end the turn with no lay or highball\nTrain: Heat 0, Drag 0, 4 of 5 flatcars free.\n  Flatcar 1: free.\n  Flatcar 2: free.\n  Flatcar 3: Brace (bone). Gain 2 Block.\n  Flatcar 4: free.\n  Flatcar 5: free.\n  Models the Company Town has built: 1.\nCinders: 2. Each one in your hand when your turn ends burns for 2.\nHand:\n  Cinder #24: Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2 (1 with Asbestos Gloves). Gone when the fight ends. [cannot play: it can't be played]\n  Cinder #23: Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2 (1 with Asbestos Gloves). Gone when the fight ends. [cannot play: it can't be played]\n  Headbutt #5 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\n  Headbutt #4 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\nDraw pile: 4 (4 unseen). Discard: 3. Exhausted: 0. Standing: 1.\nActions:\n  1. play Headbutt #5 -> The Company Town 1\n  2. play Headbutt #5 -> Model T-Bone 2\n  3. play Headbutt #4 -> The Company Town 1\n  4. play Headbutt #4 -> Model T-Bone 2\n  5. End turn\n  6. End turn and highball to run the whole train again (2 energy, 1 Cinder)\n  7. End turn: lay Cinder #24 on flatcar 1\n  8. End turn: lay Cinder #24 on flatcar 2\n  9. End turn: lay Cinder #24 on flatcar 4\n  10. End turn: lay Cinder #24 on flatcar 5\n  11. End turn: lay Headbutt #5 on flatcar 1\n  12. End turn: lay Headbutt #5 on flatcar 2\n  13. End turn: lay Headbutt #5 on flatcar 4\n  14. End turn: lay Headbutt #5 on flatcar 5)",
+      "why": "the gate failed: run.stage-end (fail: merging the trunk into A1 conflicts; the merge was undone and the lane is as it was)",
       "work": [
         "build"
       ],
-      "run": "wf_b6735e72-06e",
-      "started": "2026-12-21T10:06:23.330Z",
-      "progress": "2026-12-21T10:06:23.330Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T21:46:46.604Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -742,7 +742,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 3,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -776,10 +776,37 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": []
     },
     "A2": {
       "status": "pending",

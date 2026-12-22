@@ -35,7 +35,8 @@ import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { deskPair } from "../pair.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -54,6 +55,8 @@ const frame = (id: string): DelveState => {
 const tagsOf = (id: string): readonly string[] => frames.find((x) => x.id === id)?.tags ?? [];
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /** The opening tags in markup that carry an attribute, with any value. */
 const tagsWithAttr = (markup: string, attr: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(` ${attr}="`));
@@ -295,10 +298,47 @@ describe("the run's first choice", () => {
   it("teaches the rule before the first choice, the story and the rule read as such, the page inside its words at rest", () => {
     const store = storeOf(frame(FRAME.opening));
     const page = viewOf(store, client.views.reward!, store.getSnapshot().model);
-    expect(page).toContain(`<span data-words="story">${html(OPENING_STORY)}</span>`);
-    expect(page).toContain(`<span data-words="rules">${html(OPENING_RULE)}</span>`);
+    // Each drawn through Words, its terms marked inside it.
+    for (const [kind, line] of [["story", OPENING_STORY], ["rules", OPENING_RULE]] as const) {
+      const at = page.indexOf(`<span data-words="${kind}">`);
+      expect(at, kind).toBeGreaterThanOrEqual(0);
+      expect(textOf(page.slice(at)).startsWith(html(line)), kind).toBe(true);
+    }
     const atRest = wordsAtRest(pageOf(store));
     expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
+  });
+});
+
+// 2026-12-22 (docs/yard/BRIEF.md 5.95): each offer is a road's big card and one that feeds it, taken with one press.
+describe("the first morning's pairs", () => {
+  it("draws each offer's two cards, the big one first, each its own control for the one take, over what they do together", () => {
+    const store = storeOf(frame(FRAME.opening));
+    const { model } = store.getSnapshot();
+    const page = viewOf(store, client.views.reward!, model);
+    const screen = model.obs!.inner.screen;
+    const options = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options : [];
+    expect(options).toHaveLength(3);
+    const slabs = page.split(/(?=<div data-pair=)/).slice(1);
+    expect(slabs).toHaveLength(3);
+    options.forEach((offer, i) => {
+      const slab = slabs[i]!;
+      const key = html(model.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && l.action.action.card === offer.card)!.key);
+      expect([...slab.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1])).toEqual([html(offer.name), html(offer.partner!.name)]);
+      expect(slab.split(`data-action-key="${key}"`)).toHaveLength(3);
+      expect(slab.split(`aria-label="Take ${html(offer.name)} and ${html(offer.partner!.name)}"`)).toHaveLength(3);
+      expect(textOf(slab.slice(slab.indexOf("<div data-pair-says")))).toContain(html(offer.says!));
+    });
+    // Two cards never share the number a raised face opens by.
+    const uids = [...page.matchAll(/data-card-uid="(\d+)"/g)].map((m) => m[1]);
+    expect(new Set(uids).size).toBe(6);
+  });
+
+  it("stands three abreast on every desk", () => {
+    for (let w = 1024; w <= 1440; w += 16) {
+      const box = deskPair(w);
+      expect(3 * box.size.w + 2 * 18, `${w} wide`).toBeLessThanOrEqual(w - 2 * 16);
+      expect(box.behind.w, `${w} wide`).toBeGreaterThanOrEqual(136);
+    }
   });
 });
 
@@ -339,14 +379,28 @@ describe("a keepsake offered", () => {
     expect(page).toContain(html(ev.name));
     for (const c of ev.choices) {
       expect(page, c.label).toContain(html(c.label));
-      if (!c.walk) expect(page, c.label).toContain(html(choiceLine(c)));
+      if (!c.walk) expect(textOf(page), c.label).toContain(html(choiceLine(c)));
     }
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
     if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
-    expect(said).toContain(html(done.said));
+    expect(textOf(said)).toContain(html(done.said));
     expect(drawn(said)).toContain("Go on");
+  });
+
+  // Regression (seen on the pages, 2026-12-22): Keld's bust hung beside her picture, taller than it and outside its row,
+  // so it covered the first words of the story under them. A bust stands in the picture's row and is no taller.
+  it("stands an event's keeper in the row of its picture, no taller, clear of the words under it", () => {
+    for (const id of [FRAME.bench, FRAME.cache]) {
+      const page = pageOf(storeOf(frame(id)));
+      const styleOf = (attr: string) => page.match(new RegExp(`<span[^>]*${attr}="[^"]*"[^>]*style="([^"]*)"`))?.[1] ?? "";
+      const tall = (style: string) => Number(style.match(/(?:^|;)height:(\d+)px/)?.[1]);
+      const bust = styleOf("data-host"), picture = styleOf("data-event-art");
+      expect(bust, id).not.toContain("position");
+      expect(tall(picture), id).toBeGreaterThan(0);
+      expect(tall(bust), id).toBeLessThanOrEqual(tall(picture));
+    }
   });
 
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
@@ -484,6 +538,18 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     for (const line of CREDITS) expect(credits).toContain(html(line));
     expect(credits).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(credits).not.toContain(`data-control="${CONTROL.credits}"`);
+  });
+
+  // The next run is one press from every page of the ending, on the difficulty just played (2026-12-22: three presses a start).
+  it("starts the next run in one press from each page, saying the difficulty it plays", () => {
+    const won = storeOf(frame(FRAME.summary));
+    const pages = [pageOf(won)];
+    won.send({ kind: "local", msg: { t: "credits" } });
+    pages.push(pageOf(won), pageOf(storeOf(frame("ending-lost"))));
+    const lost = JSON.parse(JSON.stringify(frame("ending-lost"))) as ReturnType<typeof frame>;
+    (lost.inner.run as { difficulty: string }).difficulty = "hard";
+    for (const p of pages) expect(p).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Regular<`));
+    expect(pageOf(storeOf(lost))).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Hard<`));
   });
 
   it("names, when Wren falls, the fight she fell in and how deep she got, over the place she fell", () => {

@@ -90,6 +90,16 @@ describe("a new game's wiki, from what it declares", () => {
     expect(statuses(registry).filter((id) => unmet.includes(id))).toEqual([]);
     expect(statuses()).toEqual(expect.arrayContaining(unmet));
   });
+
+  it("gives the questions a term's page answers in its glossary entry, after its lines, and none to an entry without", () => {
+    const word = (id: string, name: string) => ({ id, name, kind: "term" as const, short: `What ${name} is.`, page: [`${name} is stacked.`], rules: [], makes: [], reads: [] });
+    const asked: GameTerms = { game: "fixture", terms: [word("cairn", "Cairn"), word("tide", "Tide")], questions: { "t:cairn": [{ id: "cairn-tide", q: "Does the Tide take a stone?", a: "No. The stones stay as they are." }] } };
+    const html = buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }, asked), { seeds: 4 }).files.get("glossary.html")!;
+    const entry = (id: string) => html.slice(html.indexOf(`id="t-${id}"`)).split('<div class="gl-entry"')[0]!;
+    expect(visibleText(entry("cairn"))).toMatch(/Cairn is stacked\..*Does the Tide take a stone\?.*No\. The stones stay as they are\./su);
+    expect(html.match(/class="gl-asked"/g)).toHaveLength(1);
+    expect(entry("tide")).not.toContain("gl-asked");
+  });
 });
 
 // Regression (the fourth game's W1, 2026-12-21, L112): its starter deck page said every run starts with its ten cards,
@@ -101,8 +111,12 @@ describe("the starter deck page of a game whose run opens on a choice of cards",
     // The page's words as read: a linked name's words before the comma or stop after it.
     const page = visibleText(buildWiki(packWiki({ title: "The Cairn", game: choosing }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.])/g, "$1");
     expect(page).toContain(`Before the first bout, you are offered 2 of these cards and may add one to your deck: ${a!.name}, ${b!.name} and ${c!.name}.`);
+    expect(page).not.toContain("partner");
     const plain = visibleText(buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!);
     expect(plain).not.toContain("you are offered");
+    const paired: Game = { ...keep, content: { ...keep.content, firstChoice: { at: "start", cards: [a!.id, b!.id], partners: { [a!.id]: [{ card: b!.id }, { card: c!.id }] } } } };
+    const said = visibleText(buildWiki(packWiki({ title: "The Cairn", game: paired }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.;])/g, "$1");
+    expect(said).toContain(`Each comes with a partner, and you add both: ${a!.name} with ${b!.name} or ${c!.name}.`);
   });
 });
 

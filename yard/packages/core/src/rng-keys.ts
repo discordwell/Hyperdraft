@@ -3,7 +3,7 @@
 // so a choice never changes how an unrelated roll falls. These builders are the
 // only way to make a key, which keeps the names a closed list (lint 7).
 
-import type { Brand, CaseId, EnemyOrigin, EnemyUid } from "./ids.ts";
+import type { Brand, CardId, CaseId, EnemyOrigin, EnemyUid } from "./ids.ts";
 import type { ActNo } from "./content.ts";
 
 export type RngKey = Brand<string, "RngKey">;
@@ -67,6 +67,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
+  firstChoicePartner: (card: CardId) => key(`firstChoice/partner/${card}`),
   /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */
   firstChoiceRelics: () => key("firstChoiceRelics"),
   /** Day 2's opening leads (rule 114). */
@@ -91,6 +93,11 @@ export const rngKeys = {
   miss: (enc: EncounterKey, turn: number, place: number) => key(`miss/${enc}/${turn}/${place}`),
   /** Rules 166, 168: whether the card at `place` (from 0) in rule 13's draw of `turn` has dead symbols. */
   dead: (enc: EncounterKey, turn: number, place: number) => key(`dead/${enc}/${turn}/${place}`),
+  /**
+   * A module's random pick of a hand card as a card is played (beast A4 r3, LN698, LN701: the antimemetic field discards
+   * one at random): the encounter, its turn, and the card's place among the cards played that turn, from 1.
+   */
+  handPick: (enc: EncounterKey, turn: number, place: number) => key(`handPick/${enc}/${turn}/${place}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
   /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */

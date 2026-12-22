@@ -243,6 +243,18 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
     });
 }
 
+/**
+ * Whether an event's act is a gift with a catch (core `HubActs.trap`): a choice that costs health, or whose gamble may,
+ * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing.
+ */
+export function isTrap(payload: string): boolean {
+  const m = /^event:([a-z]+):([0-9]+)$/.exec(payload);
+  const c = m === null ? undefined : EVENT_BY_ID.get(m[1]!)?.choices[Number(m[2])];
+  if (c === undefined) return false;
+  const hurts = (x: Change): boolean => x.k === "hp" && x.n < 0;
+  return [...c.pays, ...getsOf(c)].some(hurts) && getsOf(c).some((x) => !hurts(x));
+}
+
 /** Makes one change to the run; returns the course's run state as it then stands. `k` counts the cards made, for their rolls. */
 function change(sim: Sim, r: Json | null, here: EventHere, c: Change, k: { n: number }): Json | null {
   const run = sim.state.run;
@@ -349,4 +361,5 @@ export const courseHub: HubActs = {
     return given.length > 0 ? given : forgeMenu(game, run, r);
   },
   apply: (sim, r, payload) => (payload.startsWith("event:") ? eventApply(sim, r, payload) : forgeApply(sim, r, payload)),
+  trap: (_game, payload) => isTrap(payload),
 };

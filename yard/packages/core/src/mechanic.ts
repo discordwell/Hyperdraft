@@ -11,7 +11,7 @@ import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
-import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
+import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, GameState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -193,6 +193,12 @@ export type HubActs<R extends Json = Json> = {
    * Fence, so a module that ignores `at` (delve's forge) keeps off the shop.
    */
   readonly atFence?: true;
+  /**
+   * Whether an act is a gift with a catch: it gives the run something good and takes health, or may take it, or leaves
+   * the run something that hurts it. Said from what the act does in the module's own data, never by its id (the sim's
+   * bold player takes every one: sim habits.ts). Absent: the module lists none.
+   */
+  readonly trap?: (game: Game, payload: string) => boolean;
 };
 
 /**
@@ -479,9 +485,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
    * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
-   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
+   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it. `now`: the run and the
+   * fight the card is read in, so a card that counts something can say its number (rules.ts `CardNow`).
    */
-  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[]) => string | null;
+  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow) => string | null;
   /**
    * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
    * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
@@ -1005,11 +1012,12 @@ export function mechFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
 /**
  * A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face.
  * `held`: the relics the run holds, where the words are read for a run (a relic may change what a card does: delve's
- * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed.
+ * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed. `now`: where the
+ * card is read, for a number a count makes (rules.ts `CardNow`); absent, a count prints as its rule.
  */
-export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardText?.(game, card, tier, held) ?? risk?.cardText?.(game, card, tier, held) ?? null;
+  return defining.cardText?.(game, card, tier, held, now) ?? risk?.cardText?.(game, card, tier, held, now) ?? null;
 }
 
 /** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */

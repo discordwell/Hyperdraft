@@ -149,7 +149,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       {/* The stage behind the panel goes back a step, so what the panel stands over reads as behind it, not cut. */}
       <div data-scry-scrim="true" aria-hidden="true" style={at(layout.stage, { zIndex: "var(--z-dialog)", background: "var(--ink)", opacity: 0.45, pointerEvents: "none" })} />
       <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", boxSizing: "border-box" })}>
-        <Head p={p} a={a} g={g} glyph={glyph} onReset={() => set(fresh(p))} />
+        <Head p={p} a={a} g={g} glyph={glyph} phone={layout.phone === true} onReset={() => set(fresh(p))} />
         {/* The row's ground: a tap on it, after a card is picked, puts that card at the place under it. */}
         <div data-scry-row="true" aria-hidden="true" onClick={(e) => {
             if (e.target !== e.currentTarget) return;
@@ -198,7 +198,7 @@ function gapMarker(g: ScryGeometry, gap: number, kept: number) {
 }
 
 /** SCRY, what the row holds as symbols and numbers (placed, new), the line, back to as shown, and DONE. */
-function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly onReset: () => void }) {
+function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly phone: boolean; readonly onReset: () => void }) {
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
   const reset = useTip({ title: "As shown", line: "Puts every card back in the order it was shown." });
@@ -212,7 +212,8 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        {/* A phone's head is a tap high and narrower than the line: it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
+        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, overflow: "hidden", ...(props.phone ? {} : { whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
           {SCRY_LINE}
         </span>
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>

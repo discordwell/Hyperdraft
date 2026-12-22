@@ -6937,7 +6937,7 @@
     "scope": "every-game",
     "holder": {
       "kind": "check",
-      "id": "wiki.rule-word"
+      "id": "screen.hover-tooltip-click-wiki"
     },
     "proposed": []
   },
@@ -7111,10 +7111,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.hover-tooltip-click-wiki",
-      "told": "Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click."
+      "kind": "check",
+      "id": "screen.hover-tooltip-click-wiki"
     },
     "proposed": []
   },
@@ -7466,10 +7464,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.right-click-shows-upgrades",
-      "told": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes."
+      "kind": "check",
+      "id": "screen.right-click-shows-upgrades"
     },
     "proposed": []
   },
@@ -7548,10 +7544,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.right-click-holds-the-explanation",
-      "told": "Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it."
+      "kind": "check",
+      "id": "screen.right-click-holds-the-explanation"
     },
     "proposed": []
   },
@@ -7564,10 +7558,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.nested-explanations-click-to-wiki",
-      "told": "Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page."
+      "kind": "check",
+      "id": "screen.nested-explanations-click-to-wiki"
     },
     "proposed": []
   },
@@ -8434,10 +8426,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.one-symbol-a-kind-everywhere",
-      "told": "A skate area's symbol is the same symbol as its kind of trick, and each kind has one clear symbol everywhere it is shown."
+      "kind": "check",
+      "id": "screen.one-symbol-a-kind-everywhere"
     },
     "proposed": []
   },
@@ -9558,6 +9548,38 @@
     "holder": {
       "kind": "stop",
       "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6001",
+    "date": "2026-12-21",
+    "quote": "we don't need a \"like and subscribe\" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the \"new run\" button",
+    "rule": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6002",
+    "date": "2026-12-21",
+    "quote": "The end-turn button should look like the next video symbol",
+    "rule": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged."
     },
     "proposed": []
   }

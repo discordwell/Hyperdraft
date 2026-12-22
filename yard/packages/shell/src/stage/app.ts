@@ -3,8 +3,8 @@
 // the stage's time and the director decides every move; this file draws the director's rigs.
 //
 // It renders only when the picture changes: on the page's clock while the director moves something or an idle (a
-// breath, a sway) has moved a quarter pixel; once when a scene, a cue, a size or an image lands; and never while the
-// clock is held. A frozen page holds every idle at rest.
+// breath, a sway) has moved a quarter pixel; once when a scene, a cue, a size or an image lands, or the browser gives
+// back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
@@ -95,6 +95,7 @@ export class StageApp {
   private told = "";
   /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
   private toldAt = Number.NEGATIVE_INFINITY;
+  private readonly back = (): void => this.invalidate();
 
   private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
@@ -131,6 +132,9 @@ export class StageApp {
       this.tickLate();
       return true;
     });
+    // The canvas is blank when the browser gives back the graphics it took (Pixi has built its own on them again by
+    // then: its listener is the first). Regression (the kit, 2026-12-22): a still stage, its motion off, stayed blank.
+    app.canvas.addEventListener("webglcontextrestored", this.back);
   }
 
   /** A stage on the canvas, or null when WebGL is missing or fails (the fallback draws). */
@@ -467,6 +471,7 @@ export class StageApp {
     if (this.redraw !== null) clearTimeout(this.redraw);
     for (const v of this.views.values()) v.destroyed = true;
     this.backdrops.destroy();
+    this.app.canvas.removeEventListener("webglcontextrestored", this.back);
     this.app.destroy(false, { children: true });
   }
 }

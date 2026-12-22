@@ -64,11 +64,11 @@ const counts = (state: GameState): string => {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageCounts, { cage: t.cage, chalk: 0, box: { x: 0, y: 0, w: 220, h: 60 }, preview: null })));
 };
 
-function page(state: GameState): string {
+function page(state: GameState, size: { readonly w: number; readonly h: number } = { w: 1440, h: 900 }, form?: "phone"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
-  const b = boxFor({ w: 1440, h: 900 });
+  const b = form === undefined ? boxFor(size) : boxFor(size, form);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
@@ -105,5 +105,19 @@ describe("a room's bonus on the reward page", () => {
     expect(markup).toContain('data-region="bonus"');
     expect(markup).toContain(html(`For ${parts.bonus[0]!.price}: ${parts.bonus[0]!.gives}`));
     expect(markup).not.toContain(">MECH<");
+    // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
+    for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
+  });
+
+  // Regression (beast-wiki, 2026-12-20): the phone's reward page drew no bonus, and left it out of its ways too, so the
+  // offer was out of a finger's reach.
+  it("is an offer of its own on a phone too, a finger's row above the ways out, at every size a phone is held", () => {
+    const state = wonIn("showers");
+    const parts = rewardParts(modelOf(state));
+    for (const size of [{ w: 844, h: 390 }, { w: 932, h: 430 }, { w: 800, h: 360 }, { w: 750, h: 340 }]) {
+      const markup = page(state, size, "phone");
+      expect(markup, `${size.w}x${size.h}`).toContain('data-region="bonus"');
+      expect(markup, `${size.w}x${size.h}`).toContain(html(parts.bonus[0]!.name));
+    }
   });
 });

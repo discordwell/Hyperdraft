@@ -9,6 +9,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
+import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
@@ -48,7 +49,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -245,7 +246,8 @@ export type Input<Msg> =
   | { readonly kind: "look"; readonly what: string }
   /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
   | { readonly kind: "newRunPage" }
-  | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null }
+  /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
+  | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -309,7 +311,10 @@ export type DesignBox = {
   readonly size: Size;
   readonly scale: number;
   readonly offset: Point;
-  /** 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places. */
+  /**
+   * 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places.
+   * It says nothing of the width past 1440 (`GameClient.fillsWindow`): `size.w` does.
+   */
   readonly fx: number;
   /** 0 at 768 high, 1 at 900 (clamped). */
   readonly fy: number;
@@ -764,6 +769,11 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   readonly band?: (face: CardFace) => ReactNode;
   /**
+   * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
+   * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
+   */
+  readonly kind?: "centre" | "left";
+  /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
    * rarity marked by its corner alone (ask delve T7-card-metal).
@@ -1199,6 +1209,12 @@ export type GameClient<G extends GameShape> = {
    */
   readonly forms?: readonly Form[];
   /**
+   * Whether its pages fill a window wider than the desk box's shape (layout/screens.ts `boxFor`): the box is then as wide
+   * as the window, up to `WIDEST` design px, and every view, its stage and its frame's window lay out to `box.size.w`
+   * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
+   */
+  readonly fillsWindow?: boolean;
+  /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
@@ -1253,20 +1269,27 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
   readonly step: Committed<G> | null;
   /** The input in use (app/input.ts): a step's words name its gesture ("Tap", not "Click"). */
   readonly input: "mouse" | "touch" | "keys";
+  /**
+   * The player asked for the guide again in Settings: a step a game leaves out for a player who has done it on this
+   * device, or past the run's first fight, is shown.
+   */
+  readonly again: boolean;
 };
 
 /**
  * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
  * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
  * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes; the first element
- * it names that is drawn (a step whose thing is not drawn waits unshown). `when`: whether this is its moment (absent:
- * always); a step not done waits for it, and the steps after it wait too. `done`: whether the player has done it, read
- * as the fight is drawn and after every step they take.
+ * it names that is drawn (a step whose thing is not drawn waits unshown). `clear`: what else its words speak about, a
+ * selector of all of it (the things of "click a thing", their numbers too): the words never stand on it. `when`:
+ * whether this is its moment (absent: always); a step not done waits for it, and the steps after it wait too. `done`:
+ * whether the player has done it, read as the fight is drawn and after every step they take.
  */
 export type TutorialStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
   readonly at: string;
+  readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;
 };
@@ -1280,6 +1303,17 @@ export type WikiParts<G extends GameShape = GameShape> = {
   cardFace?(id: string): CardFace | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
+  /**
+   * The page of one of the game's things by the title its tooltip opens with ("Money: 30", "Flatcar 3: free"), null for
+   * none. Asked last: where the anchor names no page, no term and no card, and its title is no term whole (ui/Tip.tsx
+   * `pageOfOpen`), so a tooltip the shell draws from the game's words (a bar item, a stop, an intent) needs no page of its own.
+   */
+  thingPage?(title: string): string | null;
+  /**
+   * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
+   * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
+   */
+  readonly foes?: { readonly stills: Stills; key(enemy: string): string };
 };
 
 // ---------------------------------------------------------------------------

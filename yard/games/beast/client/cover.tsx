@@ -1,6 +1,6 @@
 // The title page as his video's cover (packet section 2, "The cover"; story 9, the title's mark; LN17, LN18, LN26): his
 // block's hall with his wall of tallies whole and the camera on its bracket, the Beast waving, the title, "Like & shut
-// the door" in his chalk, and the play disc that starts a new run. The shell's own title page (a dark page, the title,
+// the door" in his chalk, the play disc and his arrow at New Run. The shell's own title page (a dark page, the title,
 // NEW RUN, SETTINGS) read as no video at all (the verifier, 2026-12-11). Over the picture, the code-built 3D Site and
 // the Beast (skin/theatre.tsx `Broadcast`, LN367), where the browser draws it; the painted hall and the Beast stand
 // under it for a browser that cannot.
@@ -24,12 +24,14 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { DiscFace } from "./dress.tsx";
+import { DiscFace, SubscribeJoke } from "./dress.tsx";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { Broadcast } from "./skin/theatre.tsx";
+import { phoneTitleLayout } from "./phone/pages.tsx";
+import { FOOT, TAP } from "./phone/rect.tsx";
 
 /**
  * Each control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
@@ -49,6 +51,8 @@ export const COVER_LINE = "Like & shut the door";
 
 /** The play disc's size on the cover, in design px. */
 export const COVER_DISC = 76;
+/** The disc on a phone's cover (phone/pages.tsx `COVER_DISC`). */
+const PHONE_DISC = 64;
 
 /** The Beast's picture's box over its height (char.player.idle, 986 by 925), and the share of it his figure spans. */
 const HERO_ASPECT = 986 / 925;
@@ -72,8 +76,45 @@ export function Cover(props: ViewProps<Shape>) {
   const cardW = Math.min(560, Math.round(W * 0.5));
   const him = Math.round(H * 0.56);
   const boxW = Math.round(him * HERO_ASPECT);
+  // On a phone the card is laid out for a finger (phone/pages.tsx `phoneTitleLayout`): the title on one line at most 30
+  // px, the buttons a finger tall two or three to a row beside the disc, the card standing whole above the page's foot,
+  // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
+  const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, titleChars: words.title.length, hookChars: words.hook?.length ?? 0 }) : null;
+  const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
+  const saved = save.kind === "ok";
+  // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper into the
+  // bottom margin by the same amount as the space under the row, keeping every control in place. A phone's card has no
+  // room beside New Run or below it, so the joke is left out there.
+  const chalkRoom = saved || phone !== null ? 0 : 36;
+  const card: CSSProperties =
+    phone === null || phoneCard === null
+      ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }
+      : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" };
+  const disc = phone === null ? COVER_DISC : PHONE_DISC;
+  const chip: CSSProperties = phone === null ? CHIP : { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 };
+  const others: CSSProperties = phone === null ? { gap: 10, alignItems: "stretch", minWidth: 180 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
+  const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 13, whiteSpace: "nowrap" };
+  const newRunButton = (
+    <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={saved ? other : DISC_BUTTON}>
+      {!saved && <DiscFace size={disc} mark="play" />}
+      <span className="display" style={saved ? undefined : chip}>
+        NEW RUN
+      </span>
+    </TipButton>
+  );
+  const newRun =
+    phone !== null ? (
+      newRunButton
+    ) : (
+      <div style={{ position: "relative", display: "grid" }}>
+        {newRunButton}
+        <SubscribeJoke beside={saved} />
+      </div>
+    );
+  const cardIn = phoneCard ?? { x: edge, y: 0, w: cardW, h: 0 };
   // He stands clear of the cover's card, on the hall's floor.
-  const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, edge + cardW + 20 + boxW * HERO_SPAN));
+  const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, cardIn.x + cardIn.w + 20 + boxW * HERO_SPAN));
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -86,62 +127,51 @@ export function Cover(props: ViewProps<Shape>) {
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
         <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
       </div>
-      <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06), width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
-        {/* On one line: the display face's capitals run about 0.6 of their size wide. */}
-        <h1 className="display" style={{ margin: 0, fontSize: `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.6))}px)`, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <div data-region="cover" className="col" style={card}>
+        {/* Allow for the wider Arial fallback and the display face's letter spacing on this one line. */}
+        <h1 className="display" style={{ margin: 0, fontSize: phone === null ? `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.66))}px)` : phone.titlePx, lineHeight: 1, whiteSpace: "nowrap" }}>
           {words.title}
         </h1>
-        <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, fontSize: "var(--fs-lg)" }}>
+        <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, fontSize: phone === null ? "var(--fs-lg)" : 14 }}>
           {COVER_LINE}
         </p>
         {words.hook !== null && (
-          <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
+          <p data-words="story" style={{ margin: 0, fontSize: phone === null ? "var(--fs-md)" : 13 }}>
             {words.hook}
           </p>
         )}
         {/* The play disc takes up the run a save holds, and starts one where there is none; the other is a plain button.
             Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and
             CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 4 }}>
-          {save.kind === "ok" ? (
+        <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, marginTop: 4, marginBottom: chalkRoom }}>
+          {saved ? (
             <TipButton words={COVER_TIPS.continue} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
-              <span className="display" style={CHIP}>
+              <DiscFace size={disc} mark="play" />
+              <span className="display" style={chip}>
                 CONTINUE
               </span>
             </TipButton>
-          ) : (
-            <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
-              <span className="display" style={CHIP}>
-                NEW RUN
-              </span>
-            </TipButton>
-          )}
-          <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 180 }}>
-            {save.kind === "ok" && (
-              <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
-                NEW RUN
-              </TipButton>
-            )}
-            <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+          ) : newRun}
+          <div className={phone === null ? "col" : undefined} style={others}>
+            {saved && newRun}
+            <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={other}>
               SETTINGS
             </TipButton>
             {/* Regression (T7 r10, dress): the shell's title has reached the credits since round 1 (B5.26-licence;
                 page.credits-shown reads the shell's title), and round 1's cover, drawn in its place, did not, so a
                 player on the cover reached them only through the settings. */}
             {credited && (
-              <TipButton words={COVER_TIPS.credits} data-control="credits" onClick={() => props.send({ kind: "drawer", open: CREDITS_DRAWER })}>
+              <TipButton words={COVER_TIPS.credits} data-control="credits" onClick={() => props.send({ kind: "drawer", open: CREDITS_DRAWER })} style={other}>
                 CREDITS
               </TipButton>
             )}
             {history.videos.length > 0 && (
-              <TipButton words={COVER_TIPS.videos} data-control={CONTROL.videos} onClick={() => props.send({ kind: "drawer", open: DRAWER.videos })}>
+              <TipButton words={COVER_TIPS.videos} data-control={CONTROL.videos} onClick={() => props.send({ kind: "drawer", open: DRAWER.videos })} style={other}>
                 PAST VIDEOS
               </TipButton>
             )}
             {history.book.length > 0 && (
-              <TipButton words={COVER_TIPS.book} data-control={CONTROL.book} onClick={() => props.send({ kind: "drawer", open: DRAWER.book })}>
+              <TipButton words={COVER_TIPS.book} data-control={CONTROL.book} onClick={() => props.send({ kind: "drawer", open: DRAWER.book })} style={other}>
                 THE BOOK
               </TipButton>
             )}

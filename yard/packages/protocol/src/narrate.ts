@@ -340,7 +340,7 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   const kind = e.attack ? "" : " (not an attack)";
   const hp = e.amount - (e.taken ?? 0) - e.absorbed;
   const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
-  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? `taken before ${bw}`}`] : [];
+  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? w.takenBeforeBlock ?? `taken before ${bw}`}`] : [];
   const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
   // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
   // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
@@ -506,7 +506,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           break;
         }
         if (e.taken !== undefined) {
-          const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
+          const parts = w.takenAfterBlock === undefined ? `${e.taken} ${w.takenBeforeBlock ?? `taken before ${bw}`}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
           if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
           else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);

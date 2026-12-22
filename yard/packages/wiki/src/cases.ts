@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -309,7 +309,9 @@ const rowSaid = (row: number): number => row + 1;
 
 /**
  * Every way to reach a case on a game's map (core MapRules): the kind of stop that deals it, where that kind stands, the
- * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop.
+ * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop. A
+ * fight no stop deals says so: a pack may keep one for its tests and its worked examples (the Beast's two Hard fights of
+ * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
   const rules = game.content.map!;
@@ -346,6 +348,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
 
@@ -539,6 +542,13 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const effect of [c.optional?.reward ?? [], c.rival?.result ?? []]) if (readsIn(effect).includes(f.id)) mark(changes, `a reward in ${c.name}`);
     }
     for (const e of Object.values(content.enemies)) {
+      // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
+      // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
+      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      if (reads.length > 0) {
+        changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
       for (const sw of e.pattern.swaps) {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;
@@ -593,6 +603,7 @@ export function paysText(game: Game, c: CaseDef): string {
   // A tier's money is a number or a range (core `Gold`): "15", or "10 to 20".
   const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
   const n = eco.offerSize;
+  const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
@@ -608,10 +619,10 @@ export function paysText(game: Game, c: CaseDef): string {
   const head = [...money(eco.gold[c.tier]), ...heal, ...relicOffer];
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
-    return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip`].join("; ")}${more} (rules 96 and 100)`;
+    return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${[...head, `1 of ${n} cards, or skip`].join("; ")}${take} (rules 96 and 100)`;
+  return `${[...head, `1 of ${n} cards, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
 }
 
 /**

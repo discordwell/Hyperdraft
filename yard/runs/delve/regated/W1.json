@@ -1,0 +1,8 @@
+[
+  {
+    "round": 1,
+    "why": "the stage end failed on one test file that is not block world's: the third game's wiki test could not load in block world's sparse words lane (it reads the third game's art run from disk); mended on the trunk with the names read from the commit (19769a0d0), and the lane took the trunk; the other failures were timeouts under a measuring job that held the worker lock and passed when run alone",
+    "at": "2026-12-21T10:35:32.509Z",
+    "trunk": "35d6b720449302b40c5675e460f1d2c1c476f0ae"
+  }
+]

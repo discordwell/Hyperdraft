@@ -63,7 +63,11 @@ export function withSprite(html: string, glyphs: Readonly<Record<string, string>
   return html.replace("<body>", `<body>${sprite}${defs}`);
 }
 
-/** A thing pages name and link: a card, relic, enemy, case or person. `tip` is its key in the tooltip table. */
+/**
+ * A thing pages name and link: a card, relic, enemy, case, person or held thing (a flag's). `key` is its key in the
+ * tooltip table. A thing with no page (`path` ""), a foe's move, is a name all the same: its words are never a term's,
+ * and only a foe it names inside it is linked.
+ */
 export type Entity = { readonly key: string; readonly name: string; readonly path: string; readonly matchers: readonly RegExp[] };
 
 /**
@@ -115,11 +119,14 @@ export function rich(raw: string, o: RichOpts): string {
     const html = `${m[0].startsWith("rules") ? "rules" : "rule"} ${link(m[1]!)}${m[3] === undefined ? "" : ` ${m[2]} ${link(m[3])}`}`;
     hits.push({ start: m.index, end: m.index + m[0].length, html, rank: 0 });
   }
+  // A name with no page (a foe's move) links no term inside it, only a foe it names: "Call Another Debtor" links the
+  // Debtor, "Face In" no face (W1 r1 p1, looker-rules F15).
+  const inName = (text: string): string => rich(text, { ...o, terms: [], entities: (o.entities ?? []).filter((x) => x.key.startsWith("e:")) });
   for (const e of o.entities ?? []) {
     if (e.key === o.self) continue;
     for (const re of e.matchers) {
       re.lastIndex = 0;
-      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1 });
+      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: e.path === "" ? inName(m[0]) : a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1 });
     }
   }
   const linked = new Set<string>();
@@ -177,6 +184,8 @@ export type PageSpec = {
 /** The wiki as every page's frame shows it: its title, its tagline and the sections its bar links, [path, label]. */
 export type Site = {
   readonly title: string;
+  /** True: the title is drawn as written, not in capitals (own.ts `titleAsWritten`). */
+  readonly titleAsWritten?: boolean;
   readonly tagline: string;
   readonly nav: readonly (readonly [string, string])[];
   /** The line at the foot of every page, with the page it links (the licence, and the credits that state it), or none. */
@@ -218,7 +227,7 @@ export function page(site: Site, p: PageSpec): string {
 <body>
 <header class="masthead">
   <div class="masthead-inner">
-    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name">${esc(site.title)}</span><span class="brand-tag">Wiki</span></a>
+    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name${site.titleAsWritten === true ? " as-written" : ""}">${esc(site.title)}</span><span class="brand-tag">Wiki</span></a>
     <div class="search" role="search">
       <label class="vh" for="q">Search the wiki</label>
       <input id="q" type="search" placeholder="Search cards, enemies, rules…" autocomplete="off">
@@ -230,7 +239,7 @@ export function page(site: Site, p: PageSpec): string {
 <main id="main"${p.wide === true ? ' class="wide"' : ""}>
 ${crumbs}
 ${p.kind === undefined ? "" : `<p class="kind">${esc(p.kind)}</p>`}
-<h1${p.title.length > LONG_TITLE ? ' class="h1-long"' : ""}>${esc(p.title)}</h1>
+<h1${site.titleAsWritten === true && p.title === site.title ? ' class="as-written"' : p.title.length > LONG_TITLE ? ' class="h1-long"' : ""}>${esc(p.title)}</h1>
 ${p.lede === undefined ? "" : `<p class="lede">${p.lede}</p>`}
 ${p.body}${site.foot === undefined ? "" : `\n<footer class="foot"><p><small>${esc(site.foot.line)} <a href="${esc(rel(p.path, site.foot.to))}">${esc(site.foot.label)}</a></small></p></footer>`}
 </main>

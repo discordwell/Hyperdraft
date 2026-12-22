@@ -68,6 +68,7 @@ import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } fr
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
+import { processTable } from "../run/reap.ts";
 import { type RecordRoots, recordJson, recordRootsOf } from "../run/record-path.ts";
 import {
   API_GONE,
@@ -322,30 +323,51 @@ const bootedAt = (): number => {
   return env !== undefined && env !== "" ? Date.parse(env) : Date.now() - uptime() * 1000;
 };
 
-/** What a run that died with the machine is said to have stopped on, in its revive line. */
-const DIED_WITH_MACHINE = "the machine was restarted under it: it left no record, and nothing of it was written since the machine started";
+/**
+ * When the process of the Claude Code session this command runs under started, in ms, or null where it runs under none.
+ * The table gives a process's age in whole seconds, so the start is taken a second early: a run is never called dead on
+ * the rounding. `YARD_SESSION_STARTED_AT` (an ISO time) stands in for it in a test.
+ */
+const sessionStartedAt = (): number | null => {
+  const env = process.env["YARD_SESSION_STARTED_AT"];
+  if (env !== undefined && env !== "") return Date.parse(env);
+  const rows = new Map(processTable().map((r) => [r.pid, r]));
+  for (let p = rows.get(process.ppid); p !== undefined; p = rows.get(p.ppid)) if (/^(\S*\/)?claude(\s|$)/.test(p.command)) return Date.now() - (p.age + 1) * 1000;
+  return null;
+};
+
+/** What a run that left no record is said to have stopped on, in its revive line. */
+const DIED = {
+  machine: "the machine was restarted under it: it left no record, and nothing of it was written since the machine started",
+  session: "its session was restarted under it: it left no record, and nothing of it was written since the session started again",
+} as const;
 
 /**
- * A run that died with the machine: this machine holds its folder, it left no record, and nothing in its folder was
- * written since the machine started, so no process of it is left. Such a run writes no failed row and no stopped list
- * (the session that would have written them died too), and `advance` waited on it for ever (2026-12-15: four restarts
- * under three games' look rounds). A run whose folder this machine does not hold is not this machine's to call dead.
+ * What a run with no record died of, or null while it may be at work. This machine holds its folder, and nothing in the
+ * folder was written since the machine started, so no process of it is left. Such a run writes no failed row and no
+ * stopped list (the session that would have written them died too), and `advance` waited on it for ever (2026-12-15:
+ * four restarts under three games' look rounds). A run lives in the process that launched it, so a run of the session
+ * this command runs under is also over when nothing of it was written since that session's process started: a session
+ * closed and resumed keeps its id and its folder (2026-12-21: two games' runs, the machine up all along). A run of
+ * another session is not this one's to call dead by that, and neither is a run whose folder this machine does not hold.
  */
-function diedWithMachine(sessions: readonly string[], runId: string): boolean {
-  if (!/^[A-Za-z0-9_.:-]+$/.test(runId)) return false;
-  const booted = bootedAt();
+function diedOf(sessions: readonly string[], runId: string): keyof typeof DIED | null {
+  if (!/^[A-Za-z0-9_.:-]+$/.test(runId)) return null;
   for (const session of sessions) {
-    if (existsSync(join(session, "workflows", `${runId}.json`))) return false;
+    if (existsSync(join(session, "workflows", `${runId}.json`))) return null;
     const folder = join(session, "subagents", "workflows", runId);
     if (!existsSync(folder)) continue;
+    let written: number;
     try {
-      const written = [folder, ...readdirSync(folder).map((f) => join(folder, f))].map((f) => statSync(f).mtimeMs);
-      return Math.max(...written) < booted;
+      written = Math.max(...[folder, ...readdirSync(folder).map((f) => join(folder, f))].map((f) => statSync(f).mtimeMs));
     } catch {
-      return false; // being written or removed: read it at the next advance
+      return null; // being written or removed: read it at the next advance
     }
+    if (written < bootedAt()) return "machine";
+    const started = basename(session) === process.env["CLAUDE_CODE_SESSION_ID"] ? sessionStartedAt() : null;
+    return started !== null && written < started ? "session" : null;
   }
-  return false;
+  return null;
 }
 
 /**
@@ -1170,10 +1192,11 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         sessions ??= sessionsUnder(o.claude);
         const back = workflowReturn(sessions, st.run);
         if (back === null) {
-          // No record yet: the run is at work, unless the machine was restarted under it.
-          if (diedWithMachine(sessions, st.run)) {
+          // No record yet: the run is at work, unless the machine or its session was restarted under it.
+          const died = diedOf(sessions, st.run);
+          if (died !== null) {
             const t = tx();
-            st.revive = { run: st.run, stopped: [{ label: "the run", why: DIED_WITH_MACHINE }], failed: 0 };
+            st.revive = { run: st.run, stopped: [{ label: "the run", why: DIED[died] }], failed: 0 };
             t.log("failed", `failed|${g.id}|r${st.round}|p${st.part}|${st.run}`, { stage: g.id, round: st.round, part: st.part, run: st.run, stopped: st.revive.stopped, failedRows: 0 });
             commit(t);
             moved = true;

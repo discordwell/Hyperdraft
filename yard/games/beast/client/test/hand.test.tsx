@@ -89,22 +89,21 @@ describe("a hand of the most cards the game holds", () => {
     }
   });
 
-  it("keeps a spine's name where the fan leaves a name's room in sight, and leaves it to the peek past seven", () => {
-    const named = (n: number): { readonly spines: number; readonly named: number } => {
-      const m = markupOf(withHand(n, DECK), 1024, 768);
-      // A spine's face draws its glyph down its edge; its name, where the fan names it, stands under it.
+  // Regression (seen on the pages, 2026-12-22): past seven cards every card but the last lost its name, whatever room it
+  // had, so at 1728 by 934 a hand of nine was eight blank faces.
+  it("names every card where the row leaves a name's room in sight, however many it holds", () => {
+    const named = (n: number, w: number, h: number): { readonly spines: number; readonly named: number } => {
+      const m = markupOf(withHand(n, DECK), w, h);
+      // A spine's face draws its glyph down its edge; its name, where its strip has the room, stands under it.
       const spines = (m.match(/data-card-spine=""/g) ?? []).length;
       const names = (m.match(/data-spine-name=""/g) ?? []).length;
       return { spines, named: names };
     };
-    // Seven or fewer (`HAND_WHOLE_MOST`): each spine whose room holds its name keeps it.
-    const seven = named(7);
+    for (const [w, h] of [[1728, 934], [1440, 900], [2560, 1440]] as const) for (const n of [8, 9, 10]) expect(named(n, w, h).spines, `${n} cards at ${w}x${h}`).toBe(0);
+    // The narrowest page fans seven, and names each spine whose room holds its name.
+    const seven = named(7, 1024, 768);
     expect(seven.spines).toBeGreaterThan(0);
     expect(seven.named).toBeGreaterThan(0);
-    // Past seven the names would pass the fight's word budget (L108): the peek shows them.
-    const nine = named(9);
-    expect(nine.spines).toBeGreaterThan(0);
-    expect(nine.named).toBe(0);
     // Each card is named once: a whole card by its face, a spine by its own marks, never by the shell's face as well.
     const m = markupOf(withHand(7, DECK), 1024, 768);
     const faces = (m.match(/data-card-name="true"/g) ?? []).length - (m.match(/visibility:hidden"><span data-card-name="true"/g) ?? []).length;

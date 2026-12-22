@@ -1,21 +1,20 @@
+import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
-import { PORTER, figureOf, makeCast, makeFallen, makeSmudge } from "./cast.ts";
+import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
+import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { makeWorld } from "./world.ts";
 
-// The fallen (LN203 to LN208, `fallen/<role>`) are laid on the floor by `makeFallen`, and SCP-3125 (`SMUDGE`, G2) is
-// built by `makeSmudge`; every other figure is the cast's own (`makeCast`: Codex's eight of beast-v0.5, LN367, and the
-// acts' figures, beast cast-3d, 2026-12-20), the Director's among them.
+// Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {
   const figure = figureOf(key);
-  const built = figure === "fallen" ? makeFallen(key) : figure === "smudge" ? makeSmudge(key) : makeCast(key);
-  // The Porter stands in the gateway with SCP-3125 standing up behind him (story 7.3, the front gate): he is drawn in
-  // front of its pale shells, which write no depth, so the smudge never washes him out (table.tsx `sceneFigureOf`).
+  const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -1;
   return built;
 };
 
-/** How far toward the camera the Porter stands, in his heights: past SCP-3125's shells at the gate. */
+/** How far toward the camera the Porter stands, in his heights. */
 const PORTER_AHEAD = 1;
 
 const show = {
@@ -23,5 +22,25 @@ const show = {
   titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0,
 };
 
+/** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
+const IN_A_FIGHT = { size: 0.93, right: 0.125 };
+
+/**
+ * The Beast as a fight draws him: a little smaller, further in, and his raised hand by his head. Regression (seen on the
+ * pages, 2026-12-22): a rig stands centred on its whole width, and his is half as wide again as he is tall, so in every
+ * fight the hand he waves with was cut off by the window's left edge.
+ */
+export function inFight(key: string) {
+  if (key !== "hero") return cast(key);
+  const { root: him, animate } = makeCast(key, true);
+  him.scale.setScalar(IN_A_FIGHT.size);
+  him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
+  const root = new Group();
+  root.add(him);
+  return { root, animate };
+}
+
 export const Broadcast = makeTitle(show);
-export const Theatre = makeStage(show);
+export const Theatre = makeStage({ ...show, makeCast: inFight });
+/** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
+export const stills = makeStills(show);

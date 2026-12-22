@@ -6,6 +6,7 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
+import type { PassPay } from "../content.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -58,6 +59,12 @@ export type Words = {
    * first (T5 r2 looker-rules F5).
    */
   readonly takenAfterBlock?: string;
+  /**
+   * A defining module's share of a hit when it comes before Block, as the narration names it ("into the bars"): the hit
+   * then reads "M <this>, N into Block". Absent: "M taken before Block". The beast's bars take a hit's first points from
+   * a thing breaking out (A4 r3; beast LN704, LN719). A game states this or `takenAfterBlock`, not both.
+   */
+  readonly takenBeforeBlock?: string;
   /**
    * The player's Block as the screens name it (rule 72): absent, "Block", the first game's word; delve says "Guard", as
    * its cards do (T5 r3, LN32 (3): "Block" and "Guard" were two words for one number on one screen).
@@ -319,6 +326,13 @@ export function payWithoutZero(says: string, gold: number): string {
   const at = Math.min(...ends);
   return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
 }
+
+/**
+ * What passing a card pays (rewards.ts `passPay`) in the game's words: "2 health and 5 gold". A part that pays nothing
+ * now is not said.
+ */
+export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
+  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`${pay.gold} ${moneyWord(w)}`] : [])].join(" and ");
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

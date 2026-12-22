@@ -153,7 +153,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   megaphone: "show.megaphone",
   louder: "show.louder",
   taken: "bars.taken",
-  broken: "bars.broken",
+  // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
+  breaks: "bars.broken",
+  // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
+  field: "card.discard",
   paid: "cash.register",
   paidMixed: "cash.double",
   // A card word that did nothing: a dud.
@@ -173,6 +176,21 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
+  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
+  unlocked: "keys.jingle",
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
+  // looked at is its count rising, heard as the status it puts on.
+  watched: "thing.prized",
+  faced: null,
+  entered: null,
+  script: null,
+  derealized: null,
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
+  // Fright landing.
+  swung: "door.held",
+  allOne: null,
+  part: null,
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

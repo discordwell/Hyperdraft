@@ -4,6 +4,14 @@ import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plu
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
+import { GREY_MAN_FIGURES } from './grey_man.ts';
+import { O5_FIGURES } from './o5.ts';
+import { DOORMAN_FIGURES } from './doorman.ts';
+import { SCP_3125_FIGURES } from './scp_3125.ts';
+import { ACT_ONE_ELITES } from './elites1.ts';
+import { ACT_TWO_ELITES } from './elites2.ts';
+import { ACT_THREE_ELITES } from './elites3.ts';
+import { OLD_THINGS } from './old_things.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -20,7 +28,13 @@ const aliases: Readonly<Record<string, string>> = {
 const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
-const FIGURES: Readonly<Record<string, Build>> = { ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES };
+const FIGURES: Readonly<Record<string, Build>> = {
+  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES,
+  // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
+  ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
+  ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
+  ...OLD_THINGS,
+};
 
 /**
  * The kind of figure a key stands as, its key behind `enemy/` and `beast_` (through the first cast's names), or null
@@ -32,7 +46,8 @@ export function castKind(key: string): string | null {
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
 
-export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
+/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
+export function makeCast(key: string, close = false): { root: THREE.Group; animate: Motion } {
   const kind = castKind(key) ?? 'stand_in';
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
@@ -143,9 +158,9 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
       const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
       motions.push((time, attack, hit) => {
-        arm.rotation.y = -side * (wave ? 1.21 * attack : .22 + .5 * attack);
+        arm.rotation.y = -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack);
         arm.rotation.z = side * (.07 * sin(time * 2) + hit * .52);
-        elbow.rotation.z = (wave ? .18 : -1.14) + (wave ? -1.77 : -.46) * attack;
+        elbow.rotation.z = (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack;
         elbow.rotation.x = .16 + .32 * attack;
         palm.rotation.z = (wave ? .33 * sin(time * 5) : .27) * (1 - attack);
         palm.rotation.x = .95 * attack;
@@ -461,6 +476,8 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     for (const motion of motions) motion(time, attack, hit);
   };
   animate(0, 0, 0);
+  // `setFromObject` reads a skinned mesh through the world matrix of its last whole update, so give it one first.
+  root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(body, true);
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
@@ -521,49 +538,16 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
   return { root, animate };
 }
 
-// ---- SCP-3125 (G2, the unit "look", 2026-12-17) ------------------------------------------------------------------------
-//
-// The last boss at the front gate (story 7.3; LN196, LN197), as the packet draws it ("The last boss and the ending"): the
-// one thing with no ink line and no colour of its own, a soft pale oval like a thumbprint on glass, with no arm, finger,
-// limb, eye, face or joint. Built here in code as a stand-in until the 3D redo (LN193, LN200): three shells of pale cream,
-// each fainter and wider than the one inside it, lit by nothing (the floodlights do not light it) and writing no depth,
-// so what stands behind it shows through. It breathes slowly; struck, it shrinks a little (the more who look, the smaller
-// it is); its move spreads it wide and pale. The client's figure key is `SMUDGE` (client/art.tsx `ROLE_ART`).
-
 /** The art key SCP-3125 stands as, on the 2D stage and here. */
 export const SMUDGE = 'enemy/scp_3125';
 
-/** The art key the Director stands as (client/art.tsx draws her in code; skin/act2.ts builds her). */
+/** The art key the Director stands as (client/art.tsx draws her in code; skin/o5.ts builds her). */
 export const DIRECTOR = 'enemy/beast_director';
 
-/** The art key the Porter stands as, the front gate's Scene (the style's `villain`; skin/act3.ts builds him). */
+/** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
 export const PORTER = 'enemy/villain';
 
-/**
- * Which figure the 3D stage builds for a key (skin/theatre.tsx `cast`): a fallen person, SCP-3125's smudge, a kind of the
- * cast (`castKind`), or null where the cast has no figure of its own for it and builds the stand-in.
- */
+/** The stage builds fallen people separately and sends the rest through the cast. */
 export function figureOf(key: string): string | null {
-  return key.startsWith('fallen/') ? 'fallen' : key === SMUDGE ? 'smudge' : castKind(key);
-}
-
-export function makeSmudge(key: string): { root: THREE.Group; animate: Motion } {
-  const root = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group();
-  root.name = key;
-  root.add(rig);
-  rig.add(body);
-  for (const [size, opacity] of [[1, .5], [1.16, .28], [1.34, .14]] as const) {
-    const shell = new THREE.SphereGeometry(1, 32, 20).scale(.34 * size, .5 * size, .18 * size);
-    body.add(new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ color: cream, transparent: true, opacity, depthWrite: false })));
-  }
-  const bounds = new THREE.Box3().setFromObject(body, true);
-  rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
-  bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
-  const animate: Motion = (time, attack, hit) => {
-    const breath = 1 + .025 * sin(time * 1.3);
-    const shrink = 1 - .14 * hit;
-    body.scale.set(breath * shrink * (1 + .3 * attack), breath * shrink, shrink);
-  };
-  animate(0, 0, 0);
-  return { root, animate };
+  return key.startsWith('fallen/') ? 'fallen' : castKind(key);
 }

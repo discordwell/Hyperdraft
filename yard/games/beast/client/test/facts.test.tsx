@@ -190,8 +190,8 @@ describe("the scripted frames", () => {
 
   it("show the rest of the room: a guard's Cut the Bars, the boss and his count, Hard's junk, the large hands, the fallen", () => {
     expect(fightOf("guard-cut").enemies.some((e) => e.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut"))).toBe(true);
-    expect(fightOf("boss").enemies.map((e) => e.name)).toContain("The Counting Man");
-    expect(statusesOf(fightOf("boss-2").enemies.find((e) => e.name === "The Counting Man")!)["grit"]).toBeGreaterThan(0);
+    expect(fightOf("boss").enemies.map((e) => e.name)).toContain("The Grey Man");
+    expect(statusesOf(fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!)["grit"]).toBeGreaterThan(0);
     expect(obsOf("fight-hard").run.difficulty).toBe("hard");
     const junk = fightOf("fight-hard").hand.filter((h) => h.card === game.content.hardJunk).map((h) => h.uid as number);
     expect(junk.length).toBeGreaterThan(0);
@@ -278,14 +278,13 @@ describe("the screen list's frames beyond Act 1", () => {
     expect(byId(`encounter-${BOSSES_LATER.cases.director}`).tags).toEqual(expect.arrayContaining([encounterTag(BOSSES_LATER.cases.director), "act:2"]));
   });
 
-  it("walk Act 3 to the front gate, fight it with SCP-3125 and the two things walked past in its queue, and end on Day One and the end card", () => {
+  // A4 r3 (2026-12-21, LN696): the gate's fight opens on the Doorman alone; the two walked past wait in line behind him.
+  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past first behind his doors, and end on Day One and the end card", () => {
     const plan = obsOf(FRAME.runAct3);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
     const gate = fightOf(FRAME.gate);
-    expect(gate.enemies[0]?.enemy).toBe(BOSSES_LATER.enemies.scp3125);
-    // Three on the board at once (ask G2-gate-row); the two walked past wait in line behind them.
-    expect(gate.enemies).toHaveLength(3);
-    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(2);
+    expect(gate.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
+    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(4);
     const won = obsOf(FRAME.dayOne);
     expect(won.screen.view === "over" && won.screen.result).toBe("won");
     expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
@@ -383,7 +382,10 @@ describe("the facts", () => {
       want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk, VALUE.hits, VALUE.hitsPast);
       if (turn.cage.hype !== null) want.push(VALUE.hype);
       if (turn.cage.noise !== null) want.push(VALUE.noise);
-      for (const x of turn.cage.things) want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
+      for (const x of turn.cage.things) {
+        want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
+        if (!x.inCage) want.push(VALUE.frightLeft(thingFigure(x.uid)));
+      }
       for (const end of turn.ends) want.push(VALUE.takes(end.payload), VALUE.lets(end.payload));
       turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
     }
@@ -397,7 +399,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|nerve|panic|push|out):e\d+|(takes|lets):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 
@@ -469,7 +471,11 @@ describe("the facts", () => {
     const w = facts.where!(obsOf("example-1-laid"));
     const e = fightOf("example-1-laid");
     for (const c of e.hand) expect(w[WHERE.card(c.uid as number)]).toBe("hand");
-    expect(Object.values(w).filter((x) => x === "played")).toHaveLength(5);
+    // A4 r3 (LN701): the Grey Man's field throws a card of the first hand to the discard pile at every second card, so
+    // its five are each played or discarded, and the played are the turn's.
+    const played = Object.values(w).filter((x) => x === "played");
+    expect(played).toHaveLength(obsOf("example-1-laid").turn!.played.length);
+    expect(played.length + Object.values(w).filter((x) => x === "discard").length + e.hand.length).toBe(5);
     const c = obsOf("example-1-laid").turn!.cage;
     for (const x of c.things) expect(w[WHERE.thing(x.uid)]).toBe(x.inCage ? "cage" : "loose");
     const caged = facts.where!(obsOf("caged"));
@@ -512,7 +518,7 @@ describe("the facts", () => {
     }
     expect([caught, hidden, lost, hits, cuts].map((n) => n > 0), "a thing caught, a hidden intent, a move lost, a blow and Cut the Bars").toEqual([true, true, true, true, true]);
     // The Counting Man's count is held under the classic Grit key and drawn as his count.
-    const counting = fightOf("boss-2").enemies.find((e) => e.name === "The Counting Man")!;
+    const counting = fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!;
     const boss = facts.figures!(obsOf("boss-2")).find((x) => x.figure === thingFigure(counting.uid as number))!;
     expect(boss.statuses).toMatchObject({ counted: statusesOf(counting)["grit"] });
     expect("grit" in boss.statuses).toBe(false);

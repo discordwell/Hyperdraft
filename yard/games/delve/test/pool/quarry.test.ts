@@ -203,15 +203,17 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect(cracksOn(f, 100)).toBe(M() + 2 * M());
   });
 
-  it("Split the Stone: every foe loses its Cracks in health now, past Guard, with the card as the source; the Cracks stay", () => {
+  // A6 r1 (2026-12-21; LN749): the front foe gains Cracks M (5) first, so it loses 14 where it held 9.
+  it("Split the Stone: the front foe gains Cracks M, then every foe loses its Cracks in health now, past Guard, with the card as the source; the Cracks stay", () => {
     const { f } = packWork([lay(7, "split", 0)], { foes: [{ hp: 50 }, { hp: 50 }], stacks: { [stackKey(100, "cracks")]: 9, [stackKey(101, "cracks")]: 4 } });
-    expect(callsOf(f.calls, "pool").filter((c) => c.verb === "lose").map((c) => c.args)).toEqual([[100, 9, 7], [101, 4, 7]]);
-    expect([f.foes[0]!.hp, f.foes[1]!.hp, cracksOn(f, 100)]).toEqual([41, 46, 9]);
+    expect(callsOf(f.calls, "pool").filter((c) => c.verb === "lose").map((c) => c.args)).toEqual([[100, 14, 7], [101, 4, 7]]);
+    expect([f.foes[0]!.hp, f.foes[1]!.hp, cracksOn(f, 100)]).toEqual([36, 46, 14]);
   });
 
   it("Shatter hits the front foe once for twice its Cracks and spends them, so Fault Line carries none of them on", () => {
     const { f } = packWork([lay(1, "faultline", 0), lay(2, "shatter", 1)], { foes: [{ hp: 10 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 6 } });
-    expect([hitsBy(f.calls, 2), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[12], 0, 0]);
+    // A6 r1 (2026-12-21; LN749): Fault Line gives every foe Cracks M (5) as it is built, so the front foe holds 11.
+    expect([hitsBy(f.calls, 2), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[22], 0, 5]);
   });
 
   it("Run the Crack gives every other foe as many Cracks as the front foe holds, and leaves the front foe's as they were", () => {
@@ -221,20 +223,22 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
 
   it("Fault Line: a foe holding Cracks that a card's hit fells gives the new front foe its Cracks", () => {
     const { f } = packWork([lay(1, "faultline", 0), lay(2, "pick", 1)], { foes: [{ hp: 3 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 5 } });
-    expect(cracksOn(f, 101)).toBe(5);
+    // A6 r1 (2026-12-21; LN749): its own 5 as it is built, then the fallen foe's 5 and the 5 Fault Line gave it.
+    expect(cracksOn(f, 101)).toBe(15);
   });
 
   // A regression held for the class: a fall to no hit passes no rider of the Work's strike (work.ts `ride`), so a foe
   // felled by Split the Stone's tick carried nothing until the tick called the carriers itself.
   it("Fault Line: a foe that Split the Stone's tick fells gives the new front foe its Cracks too", () => {
     const { f } = packWork([lay(1, "faultline", 0), lay(2, "split", 1)], { foes: [{ hp: 4 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 6 } });
-    // The first foe falls to its 6; the second held none as the tick read it, gains the 6 and is not ticked again.
-    expect([f.foes[0]!.hp <= 0, cracksOn(f, 101)]).toEqual([true, 6]);
+    // The first foe falls to its 16 (6, Fault Line's 5 as it is built and Split the Stone's own 5 on the front foe, A6 r1);
+    // the second held Fault Line's 5 as the tick read it, gains the 16 and is not ticked again.
+    expect([f.foes[0]!.hp <= 0, cracksOn(f, 101)]).toEqual([true, 21]);
   });
 
-  it("Hold the Split gives Guard 1 for each Crack on the front foe", () => {
+  it("Hold the Split gives Guard 1 for each Crack on the front foe, and M more", () => {
     const { f } = packWork([lay(1, "holdsplit", 0)], { foes: [{}, {}], stacks: { [stackKey(100, "cracks")]: 13, [stackKey(101, "cracks")]: 40 } });
-    expect(f.guard).toBe(13);
+    expect(f.guard).toBe(13 + M());
   });
 });
 
@@ -245,7 +249,8 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks.`);
     expect(text("bar")).toContain(`Each hit an edge to its right lands on a foe with Cracks gives it ${2 * M()} more`);
     expect(text("brittle")).toContain(`Each hit a card to its right lands on a foe with Cracks gives it ${2 * M()} more`);
-    expect(text("split")).toBe("Every foe loses health equal to its Cracks now, as it does when its turn starts.");
+    // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
+    expect(text("split")).toBe(`The front foe gains ${M()} Cracks. Every foe loses health equal to its Cracks now, as it does when its turn starts.`);
     expect(text("shatter")).toBe("Hit the front foe once for twice its Cracks. It loses them all.");
     expect(text("runcrack")).toBe("Every other foe gains as many Cracks as the front foe holds.");
     expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
@@ -353,7 +358,8 @@ describe("P-quarry: the statuses in the real engine", () => {
     })();
     const [sp] = inHand(s, "split", G);
     const ev = flat(work(s, `${sp}@0`, G).events).filter((e) => e.e === "hp" && e.unit.unit === "enemy");
-    expect(ev[0]).toMatchObject({ delta: -6, cause: "bleeding", by: { src: "card", card: sp } });
+    // A6 r1 (2026-12-21; LN749): its own Cracks M on the front foe first, so the tick takes 6 and M.
+    expect(ev[0]).toMatchObject({ delta: -(6 + M()), cause: "bleeding", by: { src: "card", card: sp } });
   });
 
   it("the real port: a status by its word lands under its id, a fresh Undermined is spared its first drop, Rise is stripped whole, the different statuses are counted", () => {

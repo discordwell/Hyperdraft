@@ -40,7 +40,7 @@ function symbolsText(syms: readonly string[]): string {
 /** Whether any card of the game carries a symbol: a game whose cards carry none has no Symbols column. */
 const carriesSymbols = (model: Model): boolean => model.cards.some((c) => c.symbols.length > 0);
 
-function cardRows(model: Model, rarity: Rarity): string[][] {
+function cardRows(model: Model, rarity: Rarity, text: boolean): string[][] {
   const symbols = carriesSymbols(model);
   return model.cards
     .filter((c) => c.def.rarity === rarity)
@@ -49,7 +49,7 @@ function cardRows(model: Model, rarity: Rarity): string[][] {
       const cost = c.cost === null ? "–" : c.upgradedCost !== c.cost ? `${c.cost} (${c.upgradedCost})` : String(c.cost);
       const up = c.upgraded === null ? "no upgrade" : c.upgraded === c.text ? "same text" : c.upgraded;
       // A game with no energy pool has no cost column (X4c).
-      return [c.def.name, c.typeName, ...(hasEnergyPool(model.game) ? [cost] : []), ...(symbols ? [symbolsText(c.symbols)] : []), c.text, up];
+      return [c.def.name, c.typeName, ...(hasEnergyPool(model.game) ? [cost] : []), ...(symbols ? [symbolsText(c.symbols)] : []), ...(text ? [c.text, up] : [])];
     });
 }
 
@@ -74,14 +74,18 @@ export function buildManual(model: Model): Manual {
   return model.own.manual(model);
 }
 
-/** Every card by rarity, its opening the count, the cost's note where the game has energy, and `tail` (the game's line). */
-export function cardsSection(model: Model, tail: string): ManualSection {
+/**
+ * Every card by rarity, its opening the count, the cost's note where the game has energy, and `tail` (the game's line).
+ * With `text` false the table names each card, its type, cost and symbols, and leaves its text and upgrade to the card
+ * and its page (a game whose pool would take the manual past its words).
+ */
+export function cardsSection(model: Model, tail: string, text = true): ManualSection {
   const pool = hasEnergyPool(model.game);
   const blocks: ManualBlock[] = [{ kind: "p", text: `${model.cards.length} cards.${pool ? " Cost is in energy, with the upgraded cost in brackets where it changes." : ""}${tail}` }];
   for (const rarity of RARITY_ORDER) {
-    const rows = cardRows(model, rarity as Rarity);
+    const rows = cardRows(model, rarity as Rarity, text);
     if (rows.length === 0) continue;
-    blocks.push({ kind: "h3", text: `${cap(rarity)} cards` }, { kind: "table", head: ["Card", "Type", ...(pool ? ["Cost"] : []), ...(carriesSymbols(model) ? ["Symbols"] : []), "Text", "Upgraded"], rows });
+    blocks.push({ kind: "h3", text: `${cap(rarity)} cards` }, { kind: "table", head: ["Card", "Type", ...(pool ? ["Cost"] : []), ...(carriesSymbols(model) ? ["Symbols"] : []), ...(text ? ["Text", "Upgraded"] : [])], rows });
   }
   return { id: "cards", title: "Cards", blocks };
 }
@@ -195,7 +199,7 @@ export function packManual(model: Model): Manual {
         ],
       },
       // The run between fights, where the game tells it (own.ts `runParts`; looker-rules F9): a section a part.
-      ...(model.own.runParts ?? []).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
+      ...(model.own.runParts ?? []).filter((p) => (p.act ?? 1) <= 1).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
       ...chapters,
       cardsSection(model, ""),
       relicsSection(model, ""),

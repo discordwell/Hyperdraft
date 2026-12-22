@@ -113,7 +113,12 @@ async function fresh(page: Page, size: { readonly width: number; readonly height
   return errors;
 }
 
-for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+// Regression (the hosted phone build, 2026-12-20): on a phone's map "Each pin is a lead. You can follow one a day." covered
+// half of THE OFFICE.
+const PHONES = [{ width: 844, height: 390 }, { width: 750, height: 340 }];
+const DESKS = [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
+
+for (const size of [...PHONES, ...DESKS]) {
   test(`the office's and the map's notes stand over none of their screen's things at ${size.width} by ${size.height}`, async ({ page }) => {
     // A day the map goes out: on a day with one way on the office's door takes it, and its note waits (way-on.ts).
     const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && dayWayOn(o, noir.content) === null);
@@ -125,7 +130,9 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, 
     expect(await eachNoteClear(page, "the map", `map-${size.width}`)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
+}
 
+for (const size of DESKS) {
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
     // The first fight's showing comes before its notes (BUILD-WORDS W7).

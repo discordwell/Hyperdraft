@@ -28,7 +28,7 @@ import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { noiseOre } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
-import { sizeAt } from "./tiers.ts";
+import { sizeAt, stepsAt } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
 
 // ---- the numbers ----------------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ function cairnsStanding(game: Game, c: CourseState): number {
   let n = 0;
   for (const b of c.built) {
     const d = courseOf(game, b.card);
-    if (b.at >= 0 && !b.flat && d?.feeds === "cairn") n += d.feedsAs ?? 1;
+    if (b.at >= 0 && !b.flat && d?.feeds === "cairn") n += stepsAt(d.feedsAs ?? 1, b.tier);
   }
   return n;
 }
@@ -462,7 +462,7 @@ function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at
   es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
   toExhausted(es, uid);
   const wall = courseOf(es.game, card)?.wall as WallData | undefined;
-  const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health as Size, tier);
+  const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health, tier);
   const thing: Built = { uid, card, tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: 0 };
   const i = c.built.findIndex((b) => b.at > at);
   c.built.splice(i === -1 ? c.built.length : i, 0, thing);
@@ -608,7 +608,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   masongloves: `Your hits deal ${KEEP.masongloves.rise} more for each Cairn standing.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Raise the Fold counts from the first wall. Each Fold standing rings ${times(KEEP.masonplumb.rings)} more at every Work.`,
+  masonplumb: `Raise the Fold counts from the first other wall. Each Fold standing rings ${times(KEEP.masonplumb.rings)} more at every Work.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. Every fight opens ${said(NOISE_TUNING.sackLevels)} noise level higher.`,
   bargain: `Every card fires ${tiers(KEEP.bargain.tiers)} higher. Every arrival comes ${said(NOISE_TUNING.bargainLevels)} levels higher.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.

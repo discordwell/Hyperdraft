@@ -65,6 +65,8 @@ const tagsWith = (markup: string, attrs: Readonly<Record<string, string>>): stri
   [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => Object.entries(attrs).every(([k, v]) => t.includes(`${k}="${v}"`)));
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /**
  * The first fight of the seed the fight page's tests were written on (seed 1 before A1 r2): its first hand the Drystone
@@ -501,7 +503,7 @@ describe("the frame of a forge's raise", () => {
   // the reward with its ore spent and no tile of the card raised: the tile is the page's own, which a save does not
   // carry, and no photograph or check ever read it.
   it("draws the card raised in the forge's row once placed", () => {
-    const f = script(null).frames.find((x) => x.id === "reward-raised")!;
+    const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === "reward-raised")!;
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(f.save as DelveState);
@@ -1515,10 +1517,10 @@ describe("the page after a fight won", () => {
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
     expect(p).toContain('data-region="forge"');
-    expect(p).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
-    expect(p2).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
     for (const page of [p, p2]) expect(page).not.toContain("You have");
   });
@@ -1532,7 +1534,7 @@ describe("the page after a fight won", () => {
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(before).toContain(html(FORGE_LINE));
+    expect(textOf(before)).toContain(html(FORGE_LINE));
     expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
@@ -1541,8 +1543,8 @@ describe("the page after a fight won", () => {
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
     expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(page).toContain(html("A raise here takes 3 bluesilver ore."));
-    expect(page).not.toContain(html(FORGE_LINE));
+    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });
 
@@ -1762,16 +1764,22 @@ describe("a reward whose choice opens the next fight at once", () => {
     const o = engine.observe(x);
     expect(o.inner.screen.view).toBe("reward");
     expect(o.next?.act).toBe(2);
-    const choice = o.legal.find((l) => l.key.startsWith("skipCard")) ?? o.legal.find((l) => l.key.startsWith("takeCard"))!;
-    const r = engine.step(x, choice.key);
-    if (!r.ok) throw new Error(r.reason);
-    const heal = r.state.inner.run.hp - x.inner.run.hp;
+    const gained = (start: string): number => {
+      const r = engine.step(x, o.legal.find((l) => l.key.startsWith(start))!.key);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state.inner.run.hp - x.inner.run.hp;
+    };
+    const heal = gained("takeCard");
     expect(heal).toBeGreaterThan(0);
     expect(o.next?.heal).toBe(heal);
+    // Skipping pays its own health first, and the act's end then gives back what is still missing.
+    const paid = o.inner.screen.view === "reward" && o.inner.screen.choice?.choice === "card" ? (o.inner.screen.choice.pass?.health ?? 0) : 0;
+    const skipHeal = o.next!.skipHeal ?? heal;
+    expect(paid + skipHeal).toBe(gained("skipCard"));
     // T7 r11 fixer, 2026-12-11 (looker-screen 3): the act's end in four words and its heal as a mark by the health glyph,
     // with the sentence in its tooltip; as sentences the page held 49 words at rest against its 30, two heals in a row.
     expect(nextWords(o.next!)).toBe("Act one is over.");
-    expect(nextTip(o.next!)).toEqual({ title: "Act two", line: `It starts as soon as you take a card or skip, and you get back ${heal} more health.` });
+    expect(nextTip(o.next!)).toEqual({ title: "Act two", line: `It starts as soon as you take a card or skip, and you get back ${heal} more health${skipHeal === heal ? "" : ` (${skipHeal} if you skip)`}.` });
     const page = render(x);
     expect(page).toContain(html(nextWords(o.next!)));
     const mark = tagsWith(page, { "data-act-heal": String(heal) });
@@ -2075,7 +2083,7 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
 
 describe("the composed screens (looker-screen 1)", () => {
   it("compose the Old Country's widest course with its cards laid, as every other composed fight is", () => {
-    const f = script(null).frames.find((x) => x.tags.includes(composeTag("old-country-8")))!;
+    const f = (scriptedFrames ??= script(null).frames).find((x) => x.tags.includes(composeTag("old-country-8")))!;
     expect(f.id).toBe("hall-8-row");
     expect((f.save as DelveState).row.length).toBeGreaterThan(0);
   });
@@ -2206,7 +2214,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
     expect(tagsWith(page, { "data-value-of": VALUE.dug })).toHaveLength(1);
     expect(page).toContain(`data-value-of="${VALUE.dug}">3<`);
     expect(oreWords(2, 0, 3).line).toContain("You have dug 3 more in this fight");
-    expect(script(null).frames.length).toBeGreaterThan(0);
+    expect((scriptedFrames ??= script(null).frames).length).toBeGreaterThan(0);
     expect(render(s)).not.toContain(`data-value-of="${VALUE.dug}"`);
   });
 });

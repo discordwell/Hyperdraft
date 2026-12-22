@@ -96,7 +96,7 @@ export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fal
 /** The run policy's decision: the best-scored action, or with a spread a card reward's or board day's option drawn by its score; `key` is the public state's (model.ts). */
 export function runDecision(game: Game, obs: Observation, o: BotOptions, key: number): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
-  const drafted = o.draft === null ? null : draftKey(o.draft, obs, ranked[0]!.legal.key, key);
+  const drafted = o.draft === null ? null : draftKey(o.draft, obs, ranked[0]!.legal.key, key, o.run.weights);
   if (drafted !== null) return { key: drafted, steps: 0, search: null };
   const d = o.spread;
   const spread = obs.screen.view === "board" || (obs.screen.view === "reward" && obs.screen.choice.choice === "card");

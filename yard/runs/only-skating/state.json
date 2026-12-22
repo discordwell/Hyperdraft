@@ -255,25 +255,25 @@
       "follow": null
     },
     "T5": {
-      "status": "running",
-      "round": 8,
+      "status": "gating",
+      "round": 9,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: fights.every-fight-ends (fail: The Walking Cathedral (act 1, elite) in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns. No play wins it from there: Hands, which the player raised every turn (to 1), was back where it started by the next turn, 3 times: every turn undoes his work. The board where it was left: Act 1, day 8 (hard). Health 24/70, coin 87, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 101/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Bail Out #12 (1): Gain 11 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Brace+ #6\n  3. play Ollie 180 #4\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 14.)",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.); carried, not this round's work: content.count-twice, content.counts-explained",
       "work": [
         "play"
       ],
-      "run": "wf_4591cbd0-797",
-      "started": "2026-12-21T10:05:28.597Z",
-      "progress": "2026-12-21T10:05:28.597Z",
+      "run": "wf_d8099f7b-020",
+      "started": "2026-12-21T15:40:12.976Z",
+      "progress": "2026-12-21T16:06:23.889Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -480,6 +480,68 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 8,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 190,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
@@ -523,6 +585,22 @@
           "what": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)",
           "to": "A6",
           "note": "LN398"
+        },
+        {
+          "check": "content.count-twice",
+          "cls": "band",
+          "round": 8,
+          "what": "spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a foe at turn-end; guards the hero at turn-end; ends the fight at turn-end; pays the run at turn-end; hand the hero at turn-end; costs the hero at turn-end, and raising the line (line.line) gives back what taking spin (line.spin) away takes on 34 of 38 steps. spin: \"Every spin makes it land harder. Four is a 720.\" the line: \"Everything I've done is in the air until I land it.\"",
+          "to": "A6",
+          "note": "LN749"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 8,
+          "what": "grind (line.grind): \"Grinds are my Block. Lead with four and it stays up. Each one lands harder too.\" it says it saves the hero health or gives Block as a card is played; play shows it at the turn's end",
+          "to": "A6",
+          "note": "LN750"
         }
       ],
       "follow": null,
@@ -544,18 +622,17 @@
       ]
     },
     "T7": {
-      "status": "running",
-      "round": 5,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "status": "ready",
+      "round": 7,
+      "part": 0,
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "build",
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_83d37088-af7",
-      "started": "2026-12-20T17:25:37.862Z",
-      "progress": "2026-12-21T04:39:00.472Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T20:33:37.125Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -563,8 +640,8 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
-        "premise": false,
+        "fix": 1,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -572,9 +649,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": "due",
-        "read": null
+        "since": "2026-12-20T17:25:37.862Z",
+        "cost": "taken",
+        "read": 5
       },
       "listed": {
         "bands": [],
@@ -852,6 +929,22 @@
           "what": "figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880)",
           "to": "G1",
           "note": "LN407"
+        },
+        {
+          "check": "screen.phone-fits",
+          "cls": "gate",
+          "round": 6,
+          "what": "\"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "to": "G2",
+          "note": "LN751"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 6,
+          "what": "figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 6.6 under their feet (rows 622 to 880)",
+          "to": "G1",
+          "note": "LN752"
         }
       ]
     },
@@ -1836,7 +1929,8 @@
   "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
-    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
+    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
+    "halt|machine|T7|r5|2026-12-21T11:16:57.570Z"
   ],
   "outbox": [],
   "sentBack": [

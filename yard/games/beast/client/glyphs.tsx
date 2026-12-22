@@ -99,6 +99,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // ---- a thing: its nerve, its panic, its class, running in, a pick ----
   nerve: { svg: line("M9 3h6v18H9Z") + solid("M9 13.6h6V21H9Z") + line("M5 7h2.4M5 12h2.4M5 17h2.4", 1.6), title: "Nerve" },
+  target: { svg: line(ellipse(12, 12, 9, 9), 2.6) + dot(12, 12, 4), title: "Fright to break" },
+  exact: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M6.8 12.1l3.6 3.6 7-7.4", 2.7), title: "Exact break" },
   panic: { svg: line("M2.5 13.5l3-5 3 8 3-10 3 10 3-8 3 5", 2.2), title: "Panic" },
   // The calm (LN153): the jolt of panic settling into a flat line.
   calm: { svg: line("M2.5 10.5l2.6-4.4 2.6 8 2.4-5.4 1.8 1.8H21.5", 2.2) + line("M2.5 18.4h19", 1.4), title: "Calms the cage" },
@@ -109,7 +111,14 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // His pick (Last One In, A Hundred Days): his chalk ring round the one the card would take, and an arrow down to it.
   pick: { svg: chalk("M12 9.2a6.4 6.4 0 1 0 .01 0", 2) + chalk("M12 1.8v5M9.8 4.8L12 7l2.2-2.2", 1.6), title: "Picked" },
 
+  // A thing not in the cage: a figure on open floor.
+  loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
+
   // ---- a thing's marks and statuses: chips under their owner ----
+  // Any kind of mark: a tag tied to it.
+  mark: { svg: inked("M11.6 5.2h8.6v8.6L12 22l-8.6-8.6Z", PALETTE.cream) + dot(16.6, 8.8, 1.5) + line("M16.6 8.8C17 5 18.6 2.8 22 2.4", 1.4), title: "Mark" },
+  // The cards aimed at it this turn: an arrow into a ring.
+  aimed: { svg: line("M1.8 12h9.4M7.4 7.8l4.2 4.2-4.2 4.2", 2.8) + line(ellipse(17.8, 12, 4.4, 4.4), 2.6), title: "Cards aimed at it" },
   // Cornered: backed into the corner of the room, its hits lifted.
   cornered: { svg: line("M3.4 3v17.6H21", 2.4) + inked(burst(6, 6.8, 3.2, 0, 13.4, 11), PALETTE.lemon, 1.4), title: "Cornered" },
   // Spooked: every Loud number lands on it twice.
@@ -129,7 +138,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   cut: { svg: line("M4.5 3.5v17M19.5 3.5v17", 2.4) + line("M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6", 2) + inked(ellipse(7, 17.4, 2, 2) + ellipse(17, 17.4, 2, 2), PALETTE.lemon, 1.2), title: "Cuts the bars" },
   // A boss's call: one more thing in through the door.
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
+  // The Doorman's door: his Block, and off it an arrow back the way the move came (the Hard tuning, 2026-12-22).
+  swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
+  // A nerve in three parts, one of them gone.
+  parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
+  // A4 r3 (LN715): Derealizing, a figure going to dashes.
+  fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 
   // ---- a dare: its bet and its forfeit ----
@@ -157,7 +172,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // a toggle): a card of paper with two chevrons rising on it. Ruth's page raises a card, so nothing of it is his pink.
   raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2), title: "Raised face" },
   // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
-  // current colour, so it never reads as the end-turn control's pink play button.
+  // current colour, so it never reads as the cover's pink play button.
   videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },
   // The Site's book: Ruth's fat cream ring binder (packet "Character colours"), its rings on the spine and a label.
   book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 3v18", 1.6) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },

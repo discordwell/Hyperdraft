@@ -26,6 +26,8 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
+import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads delve's id, and the title from the manifest. */
@@ -109,7 +111,12 @@ export const words: GameWords = {
 export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
-  words,
+  // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
+  words: { ...words, terms },
+  // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
+  wiki: { cardFace, why },
+  upgradesOf: (face, m) => upgradesOf(face, m),
+  tutorial,
   engine,
   skin: skins,
   art,
@@ -125,4 +132,8 @@ export default defineGame<Shape>({
   facts,
   audio,
   hooks: null,
+  // The kit's stage 2 (2026-12-19): the owner asked to play delve on a phone, by touch alone, in landscape (phone/).
+  forms: ["desk", "phone"],
+  // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
+  fillsWindow: true,
 });

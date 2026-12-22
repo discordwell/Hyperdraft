@@ -2,16 +2,19 @@
 // beside the page. Its shape is the contract the in-game pages, the ask box and the site's ask endpoint read; its links
 // name only pages of the file; and nothing the static wiki hides (a foe first met in a game's last act) is in it.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
+import { wikiFrom } from "../bin/which-game.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import { OTHER_WORDS } from "../src/registry.ts";
+import { moveDoes } from "../src/said.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { loadSource } from "../src/game.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const PREFIX: Readonly<Record<string, string>> = { t: "term", c: "card", r: "trophy", e: "foe", u: "rule" };
 
@@ -52,19 +55,82 @@ describe("the ask file of a game the shell draws", () => {
     expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, pages: f.pages })));
   });
 
+  it("is the pack's own where the pack exports one: a game with rules of its own has no core content to read", async () => {
+    const dir = testDir("yard-ask-");
+    try {
+      const own: AskFile = { v: 1, game: "stub", title: "Own", build: "0123456789abcdef", pages: [{ id: "t:block", kind: "term", title: "Block", short: "Stops a hit.", text: "Stops a hit.", links: [], makes: [], reads: [] }] };
+      writeFileSync(join(dir, "pack.mjs"), `export const run = {};\nexport const ask = ${JSON.stringify(own)};\n`);
+      const m = readManifest("stub");
+      expect(await askFor({ ...m, pack: { module: relative(m.root, join(dir, "pack.mjs")), export: "run" } })).toEqual(own);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // The verifier of 2026-12-19 read these in the built files: a foe's move said its name twice ("Howl: Howl: gains 2
   // Rise"), a rule that makes a term was listed as if it were a thing ("Makes it: Salt."), a page said a line twice, and
   // the classic statuses a game's table carries and nothing in the game meets had pages.
   it("says each foe's move once, names a rule that makes a term as a rule, says no line twice and leaves out a status nobody meets", async () => {
     const m = readManifest("stub");
     const f = (await askFor(m))!;
-    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nSwing 6\nBrace: 3 damage and gains 4 Block");
+    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nIts moves go in order: Swing, then Brace, then round again.\nSwing: 6 damage.\nBrace: 3 damage and gains 4 Block.");
     const pack = await packGame(m);
     const block = { ...terms.terms[0]!, page: [terms.terms[0]!.short, terms.terms[0]!.short, "A hit takes Block before health."], makes: [...terms.terms[0]!.makes, { kind: "rule" as const, id: "case.spend" }] };
     const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, ...terms.terms.slice(1)] });
     const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
     expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+  });
+
+  // Regression (2026-12-22): the Beast's Grey Man has a card discarded for every second one played, which his hover and the
+  // hosted page said; his page in the game and the ask file, which the ask box answers from, gave his moves alone.
+  it("says a foe's own rules after its moves", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const [id, dummy] = Object.entries(pack.content.enemies)[0]!;
+    const field = { id: "field", name: "Antimemetic field", says: "Every second card you play discards another" };
+    const g = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, [id]: { ...dummy, traits: [field] } } } };
+    const page = shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === `e:${id}`)!;
+    expect(page.text.split("\n").at(-1)).toBe("Antimemetic field: Every second card you play discards another.");
+  });
+
+  // Regression (2026-12-22): what a game's wiki data says of a foe (how hard a thing pushes in the cage, where a foe of
+  // Last Train stands) was on its hosted page alone. Read off the data, so a game may say it in other words tomorrow.
+  it.each(["beast", "delve"])("says what the wiki data of %s has on each foe, as its hosted page does", async (id) => {
+    const m = readManifest(id);
+    const parts = (await wikiFrom(m, "the ask file's test")).game.source().own.enemyParts!;
+    const foes = (await askFor(m))!.pages.filter((p) => p.kind === "foe");
+    const own = foes.map((p) => ({ said: p.text.split("\n"), lines: parts(p.id.slice(2)).flatMap((x) => x.lines) }));
+    expect(own.some((f) => f.lines.length > 0)).toBe(true);
+    expect(own.flatMap((f) => f.lines.filter((l) => !f.said.includes(l)))).toEqual([]);
+  });
+
+  // Regression (2026-12-22): "Batter 4" and "Reload" stood on a page as they do on a foe's plate, a figure with no word
+  // for it and a move with no word at all.
+  it("says a plain hit as damage, and a move that does nothing as that", () => {
+    expect([["Bite", "Bite 8"], ["Tear", "Tear 4x2"], ["Swarm", "Swarm 3x4"], ["Batter", "Batter 14 (twice as hard on a wall)"], ["Howl", "Howl: gains 2 Rise"], ["Reload", "Reload"]].map(([name, text]) => moveDoes(name!, text!))).toEqual([
+      "8 damage",
+      "4 damage twice",
+      "3 damage 4 times",
+      "14 damage (twice as hard on a wall)",
+      "gains 2 Rise",
+      "does nothing",
+    ]);
+  });
+
+  // Regression (2026-12-22): a foe's move "Duck Away" linked the card Duck, and "Swing at the Cab" would link a term cab.
+  it("links no card and no term whose word stands inside the name of a foe's move", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const [id, dummy] = Object.entries(pack.content.enemies)[0]!;
+    const [guardId, guard] = Object.entries(pack.content.cards).find(([, c]) => c.name === "Scaffold Guard")!;
+    const [first, ...rest] = dummy.pattern.actions;
+    const actions = [{ ...first!, name: "Duck Behind Cover" }, ...rest];
+    const g = { ...pack, content: { ...pack.content, cards: { ...pack.content.cards, [guardId]: { ...guard, name: "Duck" } }, enemies: { ...pack.content.enemies, [id]: { ...dummy, pattern: { ...dummy.pattern, actions } } } } };
+    const cover = { id: "cover", name: "Cover", kind: "keyword" as const, short: "A word.", page: ["A word."], rules: [], makes: [], reads: [] };
+    const page = shellAskFile(g, "stub", m.title, { ...terms, terms: [cover, ...terms.terms] }).pages.find((p) => p.id === `e:${id}`)!;
+    expect(page.text).toContain("Duck Behind Cover: 6 damage.");
+    expect(page.links).toEqual(["t:block"]);
   });
 
   // The wiki-data verifier of 2026-12-19: a page that named a card holding a term's word linked the term too ("Behind the
@@ -83,6 +149,39 @@ describe("the ask file of a game the shell draws", () => {
     expect(g.pages.find((p) => p.id === "t:block")!.links).toContain("t:guard");
   });
 
+  // The words a player brings for a page (registry.ts `GameTerms.asks`), 2026-12-21: said in the text, where the site's ask
+  // finds a page by its words and an older one reads them too.
+  it("says the words a player brings for a page as its text's last line, a term's or a rule's, and refuses a page it does not hold", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const f = shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:block": ["shield", "take a hit"], "u:case.spend": ["pay"] } });
+    const last = (id: string) => f.pages.find((p) => p.id === id)!.text.split("\n").at(-1);
+    expect([last("t:block"), last("u:case.spend")]).toEqual([`${OTHER_WORDS}shield, take a hit.`, `${OTHER_WORDS}pay.`]);
+    expect(f.pages.filter((p) => p.text.includes(OTHER_WORDS))).toHaveLength(2);
+    expect(() => shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:nothing": ["shield"] } })).toThrow("t:nothing");
+  });
+
+  // The questions a page answers (registry.ts `GameTerms.questions`), 2026-12-22: a line of its text each, for the site's ask,
+  // and beside it as they are, for the page in the game.
+  it("says each question a page answers as a line of its text, before what makes it, links what the answers name, and refuses a page it does not hold", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const block = [
+      { id: "block-gone", q: "Does it stay?", a: "No. It goes as your next turn begins.", also: ["is it kept"] },
+      { id: "block-brace", q: "Does Scaffold Brace give it?", a: "Yes." },
+    ];
+    const f = shellAskFile(pack, "stub", m.title, { ...terms, questions: { "t:block": block, "u:case.spend": [{ id: "spend", q: "Must I pay?", a: "Yes." }] } });
+    const page = f.pages.find((p) => p.id === "t:block")!;
+    const lines = page.text.split("\n");
+    const makes = lines.findIndex((l) => l.startsWith("Makes it: "));
+    expect(lines.slice(makes - 2, makes)).toEqual(["Does it stay? No. It goes as your next turn begins.", "Does Scaffold Brace give it? Yes."]);
+    expect(page.questions).toEqual(block);
+    expect(page.links).toContain("c:scaffold_brace");
+    expect(f.pages.find((p) => p.id === "u:case.spend")!.text.split("\n").at(-1)).toBe("Must I pay? Yes.");
+    expect(f.pages.filter((p) => p.questions !== undefined).map((p) => p.id).sort()).toEqual(["t:block", "u:case.spend"]);
+    expect(() => shellAskFile(pack, "stub", m.title, { ...terms, questions: { "t:nothing": block } })).toThrow("t:nothing");
+  });
+
   it("links only pages of the file", async () => {
     const f = (await askFor(readManifest("stub")))!;
     expect(f.pages.flatMap((p) => p.links).length).toBeGreaterThan(2);
@@ -90,7 +189,7 @@ describe("the ask file of a game the shell draws", () => {
   });
 
   it("is written beside the page for a game that names its terms, and not for one that names none", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-ask-"));
+    const dir = testDir("yard-ask-");
     try {
       expect(await writeAsk(readManifest("stub"), join(dir, "stub"))).toBe(join(dir, "stub", "wiki", "ask.json"));
       expect((JSON.parse(readFileSync(join(dir, "stub", "wiki", "ask.json"), "utf8")) as AskFile).game).toBe("stub");

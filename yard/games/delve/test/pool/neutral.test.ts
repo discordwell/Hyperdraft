@@ -86,9 +86,9 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect([rich.f.ore, callsOf(rich.f.calls, "hit").map((h) => h.amount), callsOf(poor.f.calls, "hit").length]).toEqual([1, [5 * M(), 5 * M()], 0]);
   });
 
-  it("S45 forgeFree, mend and exhaustJunk reach the run through the port", () => {
-    const { f } = workOnce([laid(1, move("commission", { op: "forgeFree", n: 1 }), 0), laid(2, move("crust", { op: "mend", size: size(2) }), 1), laid(3, move("clear", { op: "exhaustJunk" }), 2)], { place: "salt" });
-    expect([verbs(f, "forgeFree"), verbs(f, "mend"), verbs(f, "exhaustJunk").length]).toEqual([[[1]], [[2 * M()]], 1]);
+  it("S45 mend and exhaustJunk reach the run through the port, and forgeFree marks the fight, once however often it fires", () => {
+    const { f, c } = workOnce([laid(1, move("commission", { op: "forgeFree" }, { op: "forgeFree" }), 0), laid(2, move("crust", { op: "mend", size: size(2) }), 1), laid(3, move("clear", { op: "exhaustJunk" }), 2)], { place: "salt" });
+    expect([c.freeRaise, verbs(f, "mend"), verbs(f, "exhaustJunk").length]).toEqual([true, [[2 * M()]], 1]);
   });
 });
 
@@ -245,14 +245,6 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     expect([total, spent, after, refused, port.ore()]).toEqual([3, true, { "2": 0, "3": 1 }, false, 1]);
   });
 
-  it("forgeFree: the run's free raises grow, as the forge reads them (forge.ts freeOf)", () => {
-    const s = cloneState(fightWith("tor", FILL));
-    const { port, es } = real(s);
-    port.forgeFree(1);
-    port.forgeFree(2);
-    expect(freeOf(es.run.mech![COURSE]!)).toBe(3);
-  });
-
   it("guardStays and reachToWalls mark the course until Wren's next turn", () => {
     const s = cloneState(fightWith("tor", FILL));
     const { port, c } = real(s);
@@ -327,14 +319,15 @@ describe("P-neutral: the neutral cards", () => {
       // block to its right empty; what is used up says so first.
       "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
       "If the block to its right is empty, the first card past the empty blocks fires twice, a tier higher for each of them. Width 2.",
-      "After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Width 1.",
+      // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
+      `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
       "After this Work, the first 2 cards left in your hand stay there for next turn. Width 1.",
       "Draw 2 cards more next turn. Width 1.",
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice. Width 1.`,
       "Every frozen block thaws, and no block freezes before your next Work. Width 1.",
       "Until your next turn, hits that reach past walls meet your walls. Width 1.",
-      "Once it fires, it is gone for the rest of the fight. The forge's next raise costs no ore. Width 1.",
+      "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
       `Once it fires, it is gone for the rest of the fight. Mend ${2 * M()} health. Width 1.`,
       "Every Rubble in your hand leaves the fight, and you draw that many more cards next turn. Width 1.",
     ]);

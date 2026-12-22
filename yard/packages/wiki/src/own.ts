@@ -5,6 +5,7 @@
 
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
+import type { Question } from "./registry.ts";
 
 /** A rule a line cites, from the page that holds it: `rule(n)` links "rule n", `refs(ns)` links each number alone. */
 export type Cite = { readonly rule: (n: number) => string; readonly refs: (ns: readonly number[]) => string };
@@ -40,8 +41,12 @@ export type OwnLines = {
  */
 export type OwnStop = { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] };
 
-/** A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[] };
+/**
+ * A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. `act`:
+ * the act it tells of, where it tells of one (a later act's events): the manual, which tells nothing past Act 1, leaves a
+ * later act's part out, and the run's page folds the spoiler act's.
+ */
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number };
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
@@ -56,13 +61,21 @@ export type WikiOwn = {
   /** The rule whose text leads the flags page, or null. */
   readonly flagsRule: number | null;
   /**
+   * True: the masthead and the front page's heading draw the title as the manifest writes it (W1 r1 p1, looker-screen 3;
+   * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.
+   */
+  readonly titleAsWritten?: boolean;
+  /**
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
    */
   readonly caseParts?: (caseId: string) => readonly OwnPart[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
-  /** The run between fights, each part a section of the manual after its start (looker-rules F9). None: no such section. */
+  /**
+   * The run between fights, each part a section of the manual after its start (looker-rules F9) and of the run's own page,
+   * `run.html` (W1 r1 p1, looker-rules F10: delve's events, rests, Trader and rewards had no page). None: neither.
+   */
   readonly runParts?: readonly OwnPart[];
   /** The map's kinds of stop, in the glossary and linked from the front page's basics. None: a game with no map. */
   readonly stops?: readonly OwnStop[];
@@ -71,4 +84,6 @@ export type WikiOwn = {
    * glossary, so a status's page and how a player comes by it are on the site (W1 r1, looker-screen 13; LN4001).
    */
   readonly termPages?: Readonly<Record<string, readonly string[]>>;
+  /** The questions each term's page answers, by its id (registry.ts `GameTerms.questions`), after its lines in the glossary. */
+  readonly termQuestions?: Readonly<Record<string, readonly Question[]>>;
 };

@@ -125,7 +125,7 @@ export type Thing = { readonly ref: Ref; readonly name: string };
  * lists whose reading gives it a side and a way is named on that side's and way's line, as `makerLines` writes it.
  */
 export async function lineFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], things: readonly Thing[], file: string): Promise<Fault[]> {
-  const { makerLineOf } = await import("../../../packages/wiki/src/roles.ts");
+  const { makerLineOf, saidAs } = await import("../../../packages/wiki/src/roles.ts");
   const { findHits, formMatchers } = await import("../../../packages/wiki/src/match.ts");
   const items = things.map((x) => ({ ...x, matchers: formMatchers([x.name]) }));
   const faults: Fault[] = [];
@@ -148,7 +148,7 @@ export async function lineFaults(held: readonly GameTerm[], made: (term: string)
     for (const m of by)
       for (const on of m.on)
         for (const way of m.ways)
-          if (!named.has(`${on} ${way} ${key(m.ref)}`)) fault(t, `the terms' reading says the ${m.ref.kind} ${m.ref.id} gives ${on} ${t.name} (${way}), and no line of ${t.name}'s page that says so names it`);
+          if (saidAs(way, m.ways) && !named.has(`${on} ${way} ${key(m.ref)}`)) fault(t, `the terms' reading says the ${m.ref.kind} ${m.ref.id} gives ${on} ${t.name} (${way}), and no line of ${t.name}'s page that says so names it`);
   }
   return faults;
 }

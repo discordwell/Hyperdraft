@@ -55,6 +55,19 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
   shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
 
+## A second machine on a trunk numbers its notes under its own name
+
+Found 2026-12-21: the Mac and the machine on Boat both work on `yard-trunk`, and between two pushes each gave a late
+note the id LN749, for different games. One trunk had one block of note numbers (`yard/harness/ledger/blocks.ts`).
+
+- A machine that shares a trunk with another names itself in its own `lanes.json` (in the folder every worktree
+  shares, `<git common dir>/yard/lanes.json`): `"notes": "<name>"`. `yard/harness/ledger/blocks.json` gives that name
+  a first number, as it gives a trunk one. The machine on Boat is `yard-trunk@boat`, from LN6001. The Mac names
+  nothing and keeps the trunk's block.
+- LN749 stands as it is on both sides: each note is cited in its own game's files, so neither is numbered again.
+  `yard/harness/ledger/clashes-kept.json` lists it, and the ledger's check passes that one clash and no other.
+- Each machine pushes the trunk after every advance that writes a run's record, and merges the remote's first.
+
 ## From yardkit
 
 - 2026-12-19 01:55 UTC, to the trunk and pelagic. What is coming from `yard-kit`, so nothing surprises a lane:
@@ -419,6 +432,132 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
   no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
   change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).
+- 2026-12-21 21:05 UTC, yardkit, to every game's coordinator, under BRIEF 5.89 (a gate advises; the current version is
+  on the main line). (1) **Delve! on the trunk now has the kit's phone form and its wiki inside the game** (`fa3d0e081`;
+  the lane's A5 r2 and W1 under it, the lane's registry of terms the one in use). Played by touch from the title to the
+  ending in Chromium at 844x390 and in WebKit at 800x360. What changed under the lane's own files: the page's own
+  hint drawing is gone and the shell's guide draws the hints (`client/hints.tsx` keeps the words and when they show;
+  `HintMark`, `hintRoom` and their tests are removed); sentences are drawn through `<Words>`, so a test that read one
+  as a single literal string reads the page's text instead; the right-click peek is the shell's held explanation; a
+  refused act offers Why?, which opens the ask with the engine's reason; on a phone the drawer's cards scroll in the
+  drawer's own box; the page of `t:gold` names the keepsakes that pay more. (2) **A phone drawer could blank the page,
+  in any game on the shell** whose drawer holds a list with a scroller of its own (React's error 185): mended in
+  `ui/ScrollMore.tsx` (`footGiven`), with its test. Take the trunk before a phone build. (3) For the Delve lane, not
+  done by the kit because they are the lane's words: the wiki answers three questions short of their figures (what a
+  raise costs, which foes snap, the card drawn for every four found), and `Next:` over a fight's name is marked as
+  the term Next. Proposed words are in the kit's handover (`open-faults.md`, "Delve!").
+- 2026-12-21 22:02 UTC, yardkit, to the Mac, boat, block world and every game's coordinator, under BRIEF 5.89. (1) **The
+  phone forms are all on the trunk now, over each lane's newest game**, so a lane builds on the version a phone can play:
+  Everybody Back In (over the redesign, with its wiki, ask box and first-fight guide), Last Train, Delve! (told at 21:05)
+  and Harrow, 1931. Each was played by touch from the title to the ending in Chromium and in WebKit; the commits played
+  are `kit-play/beast` `2c4f760ef`, `kit-play/last-train` `cd70b1021`, `kit-play/delve` `fbcd1c433`, `kit-play/four-dollars`
+  `e6ca93011`. (2) **`via` and the way back are on the trunk.** A click gesture whose control lies behind another names the
+  way in (`via` in `packages/shell/src/page.ts`), and whatever it opened is left by one control named
+  `data-control="back"` (`WAY_BACK` in the same file). The phone drive and the proof use both. Delve!'s `remove-back` is `back` now.
+  (3) **For the Beast's lane.** `client/phone/**` is the phone's page, `forms: ["desk", "phone"]` turns it on, and the
+  registry of terms is yours with one term added (`shop`). A control you add to a page must be placed there too or a
+  finger never finds it: `phone/pages.tsx` lays out the pages between fights, `phone/fight.tsx` the fight, and
+  `phone-layout`, `phone-pages` and `phone-fight` hold 44 px and no overlap at every phone size. Your trophies and the
+  take-out lay under LEAVE at 712x300; the rows shrink for it. END TURN wears the next-video mark on a phone too. The
+  joke beside NEW RUN and the cover's joke are left out on a phone, for they had no clear place there. Found Footage is
+  no maker of Creeped Out in the registry (its text pushes). Not placed on a phone: the scene's aside figure
+  (`sceneAsideOf`). The game's own press guard (`client/release.ts`) is gone, for the shell does it. (4) **For the Delve
+  lane**, not done by the kit because a change under `mechanics` sends your measures round again: the rule text of
+  `mechanics/course/index.ts:577, 581` counts Raise the Fold among its own walls ("1 with two") and the engine does not;
+  `:591, 592` state the seam's and the face's limits with no exception (Auger, Hammer and Gad, Follow the Vein break
+  them; the wiki's pages say so now); `words.ts:106` gives Drive Home's hits as bare figures, which the ask reads as
+  damage. (5) **For every game on the shell:** offline, "how does <a card> work?" finds the card (it found any term named
+  Work); a guide's step is told when the player asked for the guide again (`TutorialSeen.again`), so a game that keeps
+  its own record of steps done must not leave them out then. (6) The word checks (`kit/harness-words`) are NOT on the
+  trunk: their last verifier is at work.
+- 2026-12-21 22:58 UTC, yardkit, to every coordinator of a game on the shell. (1) **A question of what one term is ("What is
+  X?", "what does X do", "how does X work", "explain X") is answered by X's own page**, under its name and at once, on the
+  site too; no model is asked. The model's answer had taken the place of the page's, and now and then it had lost the
+  meaning ("What is Loud?": "A quiet card frightens nothing."). So a term's `short` in `games/<id>/wiki/terms.ts` is what a
+  player reads as the answer: write it to stand alone, and put what matters next in the page's first lines (up to two that
+  say something the short does not are added, sixty words in all). Any other question goes to the model as before. Code and
+  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search-meaning.test.ts`. (2) **A click on a foe or a
+  trophy opens its page from the first one on.** The wiki file was read when an explanation was first held, so in a fresh
+  session such a click did nothing. It is read a second after the page draws now, for a game that gives terms.
+- 2026-12-21 23:38 UTC, yardkit, to every coordinator of a game on the shell. (1) **Look at a phone page at 750 by 340 in
+  WebKit first.** That is what Safari leaves an iPhone held sideways, bars and safe areas off; 844 by 390 is the whole glass,
+  which a page has only from the home screen. Seen by eye there, every game's pages read well; what did not is mended in
+  each. (2) **An ending drawn with the run bar has the bar's Rules control alone.** The shell's own RULES button stood over
+  the bar's Rules and Settings on every ending, on the desk too (`theme/css.ts`; test in `gfx/input/wiki.spec.ts`). (3) **A
+  sentence your phone page draws itself needs `<Words text={...} />`** (`packages/shell/src/ui/Words.tsx`), or its keywords are
+  plain text a finger can do nothing with: Delve!'s raised card and its held lists were (mended). Check the raised card,
+  a held thing's list, and a story line. (4) **`wiki.term-figures` lets the money's own page rest on what a won fight pays**
+  (the pack's `economy.gold`), so that page can say what a hard fight and a boss pay; the Beast's does now. (5) Merged from
+  the trunk of 23:27: the Beast's new figures.
+- 2026-12-22 01:54 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone, a card drawn sideways from a
+  hand wider than its row plays now.** Such a hand's cards were `touch-action: pan-x`, so the browser took a drag that went
+  more along than up for a scroll of its own, and the card sprang back however often it was tried; it was in all three games
+  and live. The shell slides the row under the finger itself (`ui/drag.ts` `handRow`) and lifts the card once the finger leaves
+  the row. So in your own phone hand a card that can be dragged is `touch-action: none`, and only one that can be read or
+  chosen keeps `pan-x`. Only a real touch shows it: `gfx/input/drag.touch.spec.ts` in the Chromium touch project, since
+  WebKit's test finger is made of pointer events. (2) **A game's terms answer questions.** `wiki/terms.ts` takes
+  `questions` (by page id: `q`, `a`, `also`) and `asks` (a player's words for a page: "shield", "escaped"). The questions stand
+  on the page in the game and on the hosted wiki; the same question typed into the ask has its line at once, with no model,
+  and one in other words has the nearest three offered under its answer. Each answer is played: copy
+  `games/last-train/test/wiki-questions.test.ts` or the Beast's, and an answer nobody has played cannot be added. Write down how
+  two mechanics meet; the page already says what each is. (3) **A line of the story marks no term** (`data-words="line"` or
+  `"story"`): "the door" in a caption is not the cage's door. (4) **For whoever changes Delve!'s rules:** a run in progress on a
+  hosted build carries over only if that build's content ids are in `RELEASED` (`games/delve/client/engine.tsx`) with saves made by
+  it. The build of 01:41 today is not there yet: `0a5cbc942eb3e307`, and `e2f454dfb34e7104` for ring-and-a-half. (5) **The word
+  checks are on the trunk as advice**: `pnpm gfx:facts --game <id> --explain` walks every word, thing and card a page shows by
+  the mouse and by a finger (6 to 25 minutes), and six `advisory` checks list what explains itself wrongly or reaches no page.
+  They run only when asked, hold no stage, and still miss things (the list is in the kit's handover). A card's face says its
+  tier to them (`data-tier`).
+- 2026-12-22 02:52 UTC, coordinator (the Beast, Delve!), to every coordinator of a game with a reward page. BRIEF 5.95's
+  "passing a card pays a little" is being built in the core now, on `play/pass-pays`: one optional content field, off when
+  a game does not name it (so no other game's pack changes), paid on `skipCard` after a fight, with the exact health and
+  money in the page's view. Use it for yours when it is on the trunk; the words on each game's own reward page are yours.
+- 2026-12-22 03:25 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone the way to a word's page and the close
+  mark stand at the top of every popout and stay there while its words scroll** (`ui/Tip.tsx`). They were under the fold at 340 px
+  high. Nothing to do in a game. (2) **A card drawn small names itself with `<CardOf face={...} />`**, and a card's own sheet on a phone
+  has the way to its page with `<CardPage face={...} style={...} />` (`ui/card/page.tsx`): then a hold on a name tab or a chip says the
+  card's whole words, what it becomes, and gives its page. Delve!'s and the Beast's tabs and sheets have both. (3) **The wiki page of
+  a foe, a trophy or a card shows it** (`wiki/Panel.tsx` `PagePicture`): a foe by `art.figure("enemy/<id>", "idle")`, a trophy by
+  `relic/<id>`, a card by the game's `wiki.cardFace`. A game that answers those names needs nothing more. (4) **A tooltip with no term, card
+  or foe of its own finds its page by its title** through `GameClient.wiki.thingPage(title)`, asked last ("Flatcar 3: free" is the
+  flatcar's). Every tooltip a player can open should have a page one step away; Last Train's `client/test/wiki.test.tsx` reads each frame's and
+  names the exceptions. (5) On the hosted wiki a foe's and a relic's picture had no width in Safari on a wide screen, in every game's wiki;
+  mended (`packages/wiki/src/site`), so the next build of each game has it. (6) **To Last Train's two builders:** the wiki states your rules, so
+  a change of rule changes its answers. `kit/last-train-ahead` joins the wiki to `play/last-train-see` as it stood at 03:00 (a card laid over a
+  loaded carriage couples at once; a repeat is any second activation in a turn) and is kept level with it. Merge that branch in place of
+  `kit/last-train-wiki` when you land, or say so and I do it.
+- 2026-12-22 04:11 UTC, yardkit, to every coordinator of a game on the shell, under BRIEF 5.95 ("explain how the mechanic where the
+  enemy decides when it's going to try to eat works"). (1) **Every foe's page says how it picks its next move**, in the game,
+  on the hosted wiki and to the ask box: "Its moves go in order: A, then B, then round again.", "It picks each move at random:
+  Bite (about 50%), ...", "It opens with A. After that ...". It is read from the foe's pattern, so a changed pattern changes the
+  words. For a foe's hover, `foeOrder(game, def)` of `packages/wiki/src/behaviour.ts` says the same sentence; the Beast's
+  uses it, and Last Train's will. (2) **A rule of its own a foe picks by (an Eat that comes when the shield is full, a hunger,
+  a count) is a trait**: `traits: [{ id, name, says }]` on the enemy. Write `says` as one sentence that gives the rule with its
+  numbers. The page in the game, the hosted page, the ask box and a hover that draws traits then all say it. (3) What a game's
+  wiki data says of a foe (`own.enemyParts` in `games/<id>/wiki/index.ts`: how hard a thing pushes in the cage, whether it
+  snaps) stands on the page in the game too; it stood on the hosted page alone. (4) A foe's move of two words or more is a name:
+  a term's word inside it is not marked, and "Duck Away" links no card called Duck. (5) **Two phone faults, mended in the shell**:
+  a tap on END TURN while the page was busy drawing was read as a hold (one in four on a slow page: its words opened and no
+  turn ended); and the stage never came back after a phone took the page's graphics while another app was in front (the
+  Beast's 3D stage gave way to the painted one for the rest of the run, and a painted stage with motion off stayed empty).
+  A game that times a hold of its own uses `whenHeld` of `packages/shell/src/ui/hold.ts`, as the Beast's phone does. (6) The wiki
+  page of a foe drawn in 3D shows the figure, through `GameClient.wiki.foes` (`{ stills, key }`).
+- 2026-12-22 04:24 UTC, yardkit, to the lead of Harrow, 1931 (`harrow/…`, `skate/…`). **Its wiki inside the game is on `kit/harrow-wiki`** (its own
+  folders: `games/four-dollars/wiki/`, `packages/client`, a little of `packages/wiki`), and it is yours; its builder ends its proofs in both browsers and starts
+  nothing new. Done: the game's terms, 40 questions each answered and played by a test, the wiki opened over any page and closed to the same moment, a
+  hover, right click or hold that keeps words open with words to go in to, the ask box, the hosted glossary and ask file. Open: (1) a check of it by
+  somebody who did not build it; (2) 60 everyday questions were asked of its ask box, 32 answered well, and 57 with the 31 questions and 17 changed lines I add
+  to that branch as `docs/yard/harrow-ask.md`; each needs its played proof; (3) two phone faults, mended in the shell and still in `packages/client`: a
+  tap on a busy page read as a hold (`src/shared/ui/Tip.tsx`, `src/encounter/SpendClip.tsx`, `src/shared/app/App.tsx`; `packages/shell/src/ui/hold.ts` is the
+  mend) and a street that is gone for good after a phone took the page's graphics (`src/stage/StageCanvas.tsx`; `packages/shell/src/cinema/stage.tsx` shows the
+  way back); (4) specs that hold recorded states of the pool before the doubled one: 8 unit tests and 20 touch specs fail at `5c75750ec`.
+- 2026-12-22 04:24 UTC, yardkit, to the lead of the Beast and Delve!. My lines for the two are gone: what I have for them comes to `yard-trunk`, small and
+  often. (1) **Delve!'s content `4458fca0446bfda1` was hosted and is not in `RELEASED`** (`games/delve/client/engine.tsx`): list it and `298271c14047a969` with
+  their saves before its rules change again, or a run in progress will not carry over. (2) On the trunk now: how each foe picks its next move, on its page and
+  in its hover, and Delve!'s wiki answers the question; the two phone faults of 04:11. (3) `kit/beast-asks` adds 33 questions a player asks of the
+  Beast's wiki, each played; it comes to the trunk when it is whole. (4) Two of the Beast's rules read wrong, found by asking its wiki: `cage.push` says "Keter
+  things push hardest", which is not so (say "Its push is its own, whatever its class."), and signs that no words explain: the thumbs up over his head,
+  the count of eyes, "!!" for Spooked and the dots for Counted.
 
 
 ## From pelagic-trunk

@@ -42,6 +42,9 @@ import type { BerthSet, GlyphName, LtObs, Model, Shape, Stop, StopKind } from ".
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { SLOT } from "./layout.tsx";
 import { BERTHS } from "../content/keys.ts";
+import { PHONE_CHART, PhoneKey, PhoneWays, dayNamesOf, engineOf, phoneChartRight } from "./phone/chart.tsx";
+import { BAR_H as PHONE_BAR_H } from "./phone/rect.tsx";
+import { PhoneIntroRoom } from "./phone/intro.tsx";
 
 type Props = ViewProps<Shape>;
 type Board = Extract<Observation["screen"], { readonly view: "board" }>;
@@ -299,24 +302,27 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
-      left={
-        <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
-        </>
-      }
-      right={
-        <>
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
-          {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-          ))}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
+    <>
+      <PhoneIntroRoom />
+      <RunBar
+        style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+        left={
+          <>
+            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+          </>
+        }
+        right={
+          <>
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+            {o.run.relics.map((r) => (
+              <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
+            ))}
+          </>
+        }
+        variant={o.run.tuning?.name ?? null}
+      />
+    </>
   );
 }
 
@@ -347,6 +353,8 @@ const ENGINE = { w: 96, h: 40 } as const;
 
 /** What the chart's plan is made from: the act's days, today, today's ways and the days ahead with a label. */
 export type ChartInput = {
+  /** Room kept at the paper's right on the page (a phone's column of today's ways); absent, none. */
+  readonly right?: number;
   readonly days: number;
   readonly today: number;
   /** Today's sidings, open ways then shut ones, in reading order. */
@@ -399,7 +407,7 @@ export function overlap(a: Rect, b: Rect): number {
 const outside = (a: Rect, within: Rect): number => a.w * a.h - overlap(a, within);
 
 /** A sign's box: its disc at `at`, its label beside it on `side`. */
-const signBox = (at: Point, side: "right" | "left"): Rect => ({ x: side === "right" ? at.x - DISC / 2 : at.x - DISC / 2 - GAP - LABEL_W, y: at.y - DISC / 2, w: DISC + GAP + LABEL_W, h: DISC });
+const signBox = (at: Point, side: "right" | "left", M: ChartMeasures): Rect => ({ x: side === "right" ? at.x - M.disc / 2 : at.x - M.disc / 2 - M.gap - M.labelW, y: at.y - M.disc / 2, w: M.disc + M.gap + M.labelW, h: M.disc });
 
 /**
  * The design boxes the shell draws a page in run from 1024 by 768 to 1440 by 900 (shell layout/screens.ts `NARROW`,
@@ -411,16 +419,87 @@ const BOXES: readonly { readonly w: number; readonly h: number }[] = [1024, 1128
 /** Room kept round each sign when the sidings are chosen, so a choice clear at every box of `BOXES` is clear between them. */
 const SIGN_ROOM = 4;
 
+/**
+ * The chart's measures on a form (the YARD kit, last-train-phone, 2026-12-19): the desk's as they always were, and a
+ * phone's (phone/chart.tsx `PHONE_CHART`), where a station, the engine and a day's name are each a tap's size, the key
+ * folds into one chip, and the sidings are chosen over the phone's boxes.
+ */
+export type ChartMeasures = {
+  readonly form: "desk" | "phone";
+  readonly pad: number;
+  /** A station's disc, and the square a press of it takes (a tap's size on a phone). */
+  readonly station: number;
+  readonly hit: number;
+  /** A way's sign on its siding: its disc, and its words' width beside it (none on a phone: its words are in the column). */
+  readonly disc: number;
+  readonly labelW: number;
+  /** A day ahead's name beside its station: its width and height. */
+  readonly dayW: number;
+  readonly labelH: number;
+  /** A day's name's top below its station's middle, and the side of the station it stands on. */
+  readonly labelDy: number;
+  readonly dayAt: "left" | "right";
+  readonly gap: number;
+  readonly keyRow: number;
+  readonly keyW: number;
+  /** The key folded into one chip that opens it (a phone's), else drawn open (the desk's). */
+  readonly keyChip: { readonly w: number; readonly h: number } | null;
+  readonly engine: { readonly w: number; readonly h: number };
+  /**
+   * The act's name and the Devil's brand: their box, where in it the brand and the name stand, and where the box is on
+   * the paper (the top right corner on a desk; on a phone beside the key at the bottom left, under the line's climb).
+   */
+  readonly title: { readonly w: number; readonly h: number; readonly brand: Point; readonly name: Point; readonly at: "top right" | "by the key"; readonly px: number | null };
+  /** The boss's name under it: its size and its box's least width and height where it wraps (a phone's), else one line at the desk's size as wide as the boss. */
+  readonly bossName: { readonly px: number; readonly w: number; readonly h: number } | null;
+  readonly spacings: readonly number[];
+  /** Where the line starts (day 1, bottom right) and climbs to (the last day, top left), as shares of the paper. */
+  readonly a: Point;
+  readonly b: Point;
+  /**
+   * Where today's ways are pressed: on their signs on the chart (the desk's), or in a column at the right of it, each
+   * siding marked on the chart by its way's sign alone (a phone's: phone/chart.tsx `PhoneWays`).
+   */
+  readonly ways: "chart" | "column";
+  /** The boxes the sidings are chosen over at once. */
+  readonly boxes: readonly { readonly w: number; readonly h: number }[];
+};
+
+export const DESK_CHART: ChartMeasures = {
+  form: "desk",
+  pad: PAD,
+  station: STATION,
+  hit: STATION,
+  disc: DISC,
+  labelW: LABEL_W,
+  dayW: LABEL_W,
+  labelH: LABEL_H,
+  labelDy: 4,
+  dayAt: "left",
+  gap: GAP,
+  keyRow: KEY_ROW,
+  keyW: KEY_W,
+  keyChip: null,
+  engine: ENGINE,
+  title: { w: 220, h: 64, brand: { x: 34, y: 42 }, name: { x: 84, y: 22 }, at: "top right", px: null },
+  bossName: null,
+  spacings: [104, 92, 80, 70, 62, 56, 50, 116, 128],
+  a: { x: 0.84, y: 0.84 },
+  b: { x: 0.32, y: 0.24 },
+  ways: "chart",
+  boxes: BOXES,
+};
+
 /** The chart's line and fixed parts at one size: everything but today's sidings. */
 type Frame = Omit<ChartPlan, "lanes" | "discs"> & { readonly from: Point; readonly to: Point; readonly mid: Point; readonly fixed: readonly Rect[]; readonly inner: Rect };
 
-function frameOf(size: { readonly w: number; readonly h: number }, input: ChartInput): Frame {
-  const paper: Rect = { x: PAD, y: input.top + PAD / 2, w: size.w - 2 * PAD, h: size.h - input.top - input.bottom - PAD };
+function frameOf(size: { readonly w: number; readonly h: number }, input: ChartInput, M: ChartMeasures): Frame {
+  const paper: Rect = { x: M.pad, y: input.top + M.pad / 2, w: size.w - 2 * M.pad - (input.right ?? 0), h: size.h - input.top - input.bottom - M.pad };
   const n = Math.max(2, input.days);
   const today = Math.max(1, Math.min(n, input.today));
   const stretch = Math.min(today, n - 1);
-  const A: Point = { x: paper.x + 0.84 * paper.w, y: paper.y + 0.84 * paper.h };
-  const B: Point = { x: paper.x + 0.32 * paper.w, y: paper.y + 0.24 * paper.h };
+  const A: Point = { x: paper.x + M.a.x * paper.w, y: paper.y + M.a.y * paper.h };
+  const B: Point = { x: paper.x + M.b.x * paper.w, y: paper.y + M.b.y * paper.h };
   const weights = Array.from({ length: n - 1 }, (_, i) => (i + 1 === stretch ? 3 : 1));
   const total = weights.reduce((s, x) => s + x, 0);
   const stations: Point[] = [];
@@ -437,22 +516,29 @@ function frameOf(size: { readonly w: number; readonly h: number }, input: ChartI
   const mid: Point = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
 
   const boss: Rect = { x: paper.x + 12, y: paper.y + 12, w: Math.max(80, B.x - 40 - (paper.x + 12)), h: Math.max(80, B.y + 30 - (paper.y + 12)) };
-  const bossLabel: Rect = { x: boss.x, y: boss.y + boss.h + 4, w: boss.w, h: LABEL_H };
-  const keyH = input.keyRows * KEY_ROW + 12;
-  const key: Rect = { x: paper.x + 12, y: paper.y + paper.h - 12 - keyH, w: KEY_W, h: keyH };
-  const title: Rect = { x: paper.x + paper.w - 12 - 220, y: paper.y + 12, w: 220, h: 64 };
-  const labels = input.named.filter((d) => d > today && d < n).map((d) => {
-    const s = stations[d - 1]!;
-    return { day: d, box: { x: s.x - STATION / 2 - 8 - LABEL_W, y: s.y + 4, w: LABEL_W, h: LABEL_H } };
-  });
+  const bossLabel: Rect = { x: boss.x, y: boss.y + boss.h + 4, w: Math.max(boss.w, M.bossName?.w ?? 0), h: M.bossName?.h ?? M.labelH };
+  const keyH = M.keyChip?.h ?? input.keyRows * M.keyRow + 12;
+  const key: Rect = { x: paper.x + 12, y: paper.y + paper.h - 12 - keyH, w: M.keyChip?.w ?? M.keyW, h: keyH };
+  const title: Rect = M.title.at === "top right" ? { x: paper.x + paper.w - 12 - M.title.w, y: paper.y + 12, w: M.title.w, h: M.title.h } : { x: key.x + key.w + 8, y: paper.y + paper.h - 12 - M.title.h, w: M.title.w, h: M.title.h };
+  const labels =
+    M.form === "desk"
+      ? input.named.filter((d) => d > today && d < n).map((d) => {
+          const s = stations[d - 1]!;
+          return { day: d, box: { x: s.x - M.station / 2 - 8 - M.dayW, y: s.y + M.labelDy, w: M.dayW, h: M.labelH } };
+        })
+      : dayNamesOf(paper, stations, input.named.filter((d) => d > today && d < n), M, [boss, bossLabel, key, title]);
   // The engine stands where she is: just behind today's station, lifted off the line to the side the sidings leave
   // free, so it covers no station and no mark.
-  const engine = around(add(add(from, u, -(ENGINE.w / 2 + STATION / 2 + 6)), v, ENGINE.h / 2 + 14), ENGINE.w, ENGINE.h);
+  const behind = around(add(add(from, u, -(M.engine.w / 2 + M.hit / 2 + 6)), v, M.engine.h / 2 + 14), M.engine.w, M.engine.h);
+  // On a phone's narrow paper, where behind today's station leaves the paper (day 1), she stands on the other side of
+  // the line, or under her station.
+  const engine = M.form === "desk" ? behind : (engineOf(paper, from, u, v, M, [...stations.map((s) => around(s, M.hit + 4, M.hit + 4)), ...labels.map((l) => l.box)]) ?? behind);
 
   // The key's words ("Hard fight" among them) stand clear of every sign's column by two signs' height, so no plain way
   // reads as marked hard by the words under it (screen.harder-way reads what a way's column draws).
-  const keyZone: Rect = { x: key.x, y: key.y - 2 * DISC - 8, w: key.w, h: key.h + 2 * DISC + 8 };
-  const fixed: Rect[] = [...stations.map((s) => around(s, STATION + 8, STATION + 8)), ...labels.map((l) => l.box), boss, bossLabel, keyZone, title, engine];
+  // A phone's key is a chip with no words of the signs on it: it keeps only its own room.
+  const keyZone: Rect = M.keyChip !== null ? key : { x: key.x, y: key.y - 2 * DISC - 8, w: key.w, h: key.h + 2 * DISC + 8 };
+  const fixed: Rect[] = [...stations.map((s) => around(s, M.hit + 8, M.hit + 8)), ...labels.map((l) => l.box), boss, bossLabel, keyZone, title, engine];
   const inner: Rect = { x: paper.x + 6, y: paper.y + 6, w: paper.w - 12, h: paper.h - 12 };
   return { paper, stations, labels, boss, bossLabel, key, engine, title, u, v, from, to, mid, fixed, inner };
 }
@@ -477,11 +563,11 @@ function discOf(f: Pick<Frame, "from" | "to" | "v">, offset: number, t: number):
 const discBox = (p: Point): Rect => around(p, 2 * DISC_R + 2 * SIGN_ROOM, 2 * DISC_R + 2 * SIGN_ROOM);
 
 /** Today's sidings at one size, by the choice made for every size: each lane's offset off the line and the side of its label. */
-function lanesAt(f: Frame, offsets: readonly number[], sides: readonly ("right" | "left")[]): Lane[] {
+function lanesAt(f: Frame, offsets: readonly number[], sides: readonly ("right" | "left")[], M: ChartMeasures): Lane[] {
   return offsets.map((offset, i) => {
     const at = add(f.mid, f.v, offset);
     const side = sides[i]!;
-    return { at, side, box: signBox(at, side), offset };
+    return { at, side, box: signBox(at, side, M), offset };
   });
 }
 
@@ -522,11 +608,11 @@ const CHOSEN = new Map<string, Sidings>();
  * paper at some box and the other does not, and each way shut's disc where it stands clear at all of them. Pure, and
  * the same at every size of the window.
  */
-function sidingsOf(input: ChartInput): Sidings {
-  const memo = JSON.stringify(input);
+function sidingsOf(input: ChartInput, M: ChartMeasures): Sidings {
+  const memo = M.form === "desk" ? JSON.stringify(input) : `${M.form} ${JSON.stringify(input)}`;
   const had = CHOSEN.get(memo);
   if (had !== undefined) return had;
-  const frames = BOXES.map((b) => frameOf(b, input));
+  const frames = M.boxes.map((b) => frameOf(b, input, M));
   const k = input.lanes;
   const shut = Math.max(0, Math.min(input.shut, k));
   const offsetsOf = (spacing: number, shift: number): number[] =>
@@ -537,12 +623,12 @@ function sidingsOf(input: ChartInput): Sidings {
   const turned = (sides: readonly ("right" | "left")[], mask: number): ("right" | "left")[] => sides.map((x, i) => ((mask >> i) & 1 ? (x === "right" ? "left" : "right") : x));
   const masks = Array.from({ length: 1 << k }, (_, m) => m).sort((a, b) => popcount(a) - popcount(b) || a - b);
   let best: { s: Sidings; cost: number; rank: number } | null = null;
-  search: for (const spacing of [104, 92, 80, 70, 62, 56, 50, 116, 128]) {
+  search: for (const spacing of M.spacings) {
     for (const step of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
       const offsets = offsetsOf(spacing, step * 10);
       for (const mask of masks) {
         const sides = turned(preferred(offsets), mask);
-        const laid = frames.map((f) => lanesAt(f, offsets, sides));
+        const laid = frames.map((f) => lanesAt(f, offsets, sides, M));
         let c = frames.reduce((sum, f, j) => sum + costAt(f, laid[j]!), 0);
         const rank = Math.abs(step) / 2 + (104 - spacing) / 6 + popcount(mask);
         if (best !== null && (c > best.cost || (c === best.cost && rank >= best.rank))) continue;
@@ -569,11 +655,11 @@ function sidingsOf(input: ChartInput): Sidings {
  * Today's stretch of line is three times as long as any other, so its sidings have room; each sign stands clear of
  * every station, label, the boss, the key and every other sign where the paper has room for it, at every design box.
  */
-export function chartPlan(size: { readonly w: number; readonly h: number }, input: ChartInput): ChartPlan {
-  const f = frameOf(size, input);
-  const { offsets, sides, discAt } = sidingsOf(input);
+export function chartPlan(size: { readonly w: number; readonly h: number }, input: ChartInput, M: ChartMeasures = DESK_CHART): ChartPlan {
+  const f = frameOf(size, input, M);
+  const { offsets, sides, discAt } = sidingsOf(input, M);
   const { paper, stations, labels, boss, bossLabel, key, engine, title, u, v } = f;
-  const lanes = lanesAt(f, offsets, sides);
+  const lanes = lanesAt(f, offsets, sides, M);
   const discs = discAt.map((t, i) => discOf(f, lanes[lanes.length - discAt.length + i]!.offset, t));
   return { paper, discs, stations, lanes, labels, boss, bossLabel, key, engine, title, u, v };
 }
@@ -592,6 +678,9 @@ const GROUND = (act: number): string => `var(--game-chart-ground-${act}, var(--l
 const CREEK = "var(--game-chart-creek, var(--line))";
 /** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
 const CAB_WALL = "var(--game-cab-wall, var(--ground))";
+
+/** The key's look: the paper's own, ruled in ink, in the body's small words. */
+const KEY_LOOK: CSSProperties = { display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "4px 10px", color: INK, background: PAPER, border: `1px solid ${INK}`, borderRadius: 4, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)" };
 
 /** A printed slip under words the chart prints over its washes: the paper's own, so the ink reads on it. */
 const SLIP: CSSProperties = { background: PAPER, borderRadius: 3, padding: "0 6px", boxShadow: `0 0 0 1px ${INK}` };
@@ -635,9 +724,20 @@ function glyphOfDay(kind: string): GlyphName {
 }
 
 /** A station: a disc in soot (passed), lit (today) or in ink (ahead), with the sign of what was or will be there. */
-function Station(props: { readonly at: Point; readonly day: number; readonly state: "passed" | "today" | "ahead"; readonly glyph: GlyphName | null; readonly tip: TipWords }) {
+function Station(props: { readonly at: Point; readonly day: number; readonly state: "passed" | "today" | "ahead"; readonly glyph: GlyphName | null; readonly tip: TipWords; readonly hit?: number; readonly aside?: { readonly box: Rect; readonly node: ReactNode } | undefined }) {
   const fill = props.state === "passed" ? SOOT : props.state === "today" ? LAMP : PAPER;
   const ink = props.state === "passed" ? PAPER : INK;
+  // On a phone the press is a tap's square round the disc (phone/chart.tsx `PHONE_CHART.hit`), and the day's name or
+  // its signs beside it (`aside`) are the station's own: a tap on them reads the station, whose words say the same.
+  if (props.hit !== undefined && props.hit !== STATION) {
+    const r = around(props.at, props.hit, props.hit);
+    return (
+      <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={at(r)}>
+        <span style={{ width: STATION, height: STATION, flex: "none", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: fill, color: ink, boxShadow: `0 0 0 3px ${INK}` }}>{props.glyph !== null && <Glyph name={props.glyph} size={20} />}</span>
+        {props.aside !== undefined && <span style={{ position: "absolute", ...at({ ...props.aside.box, x: props.aside.box.x - r.x, y: props.aside.box.y - r.y }), display: "flex", alignItems: "center", justifyContent: "flex-start" }}>{props.aside.node}</span>}
+      </Marked>
+    );
+  }
   return (
     <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={{ ...at(around(props.at, STATION, STATION)), borderRadius: "50%", background: fill, color: ink, boxShadow: `0 0 0 3px ${INK}` }}>
       {props.glyph !== null && <Glyph name={props.glyph} size={20} />}
@@ -673,14 +773,12 @@ function PayMarks(props: { readonly o: Observation; readonly lead: string }) {
   );
 }
 
-/** A way open today: its sign on its siding, the control that takes it. */
-function WaySign(props: { readonly o: Observation; readonly way: { readonly key: string; readonly place: Stop }; readonly lane: Lane; readonly action: Action }) {
-  const s = props.way.place;
-  const tip = useTip(s.tip);
-  const right = props.lane.side === "right";
-  const heal = props.o.screen.view === "board" ? props.o.screen.restHeals : 0;
-  const label: ReactNode =
-    s.kind === "water" ? (
+/** A way's words on its sign: the water tower's heal, or a fight's name over where its trouble comes from and what it pays. */
+export function wayLabel(o: Observation, way: { readonly key: string; readonly place: Stop }, action: Action, right: boolean): ReactNode {
+  const s = way.place;
+  const props = { o, way, action };
+  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+  return s.kind === "water" ? (
       // What the water does, said on its sign: Daisy's health rises by the board's own heal (B5.29-page-says).
       <span className="display" style={{ fontSize: "var(--fs-lg)" }} {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [props.way.key] })}>
         +<span data-value-of={VALUE.restHeal}>{heal}</span>
@@ -695,6 +793,14 @@ function WaySign(props: { readonly o: Observation; readonly way: { readonly key:
         </span>
       </span>
     ) : null;
+}
+
+/** A way open today: its sign on its siding, the control that takes it. */
+function WaySign(props: { readonly o: Observation; readonly way: { readonly key: string; readonly place: Stop }; readonly lane: Lane; readonly action: Action }) {
+  const s = props.way.place;
+  const tip = useTip(s.tip);
+  const right = props.lane.side === "right";
+  const label = wayLabel(props.o, props.way, props.action, right);
   return (
     <ActionButton
       actionKey={props.way.key}
@@ -839,6 +945,7 @@ function waysLine(w: DayWays): string {
 
 /** The chart: the act's line, its stations, today's ways, the days ahead and the boss, the key. */
 export function Chart(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly berthed?: BerthSet | undefined }) {
+  const M = props.box.form === "phone" ? PHONE_CHART : DESK_CHART;
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
@@ -864,13 +971,38 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
     if (tr !== null) marks.add(tr);
   }
   const keyed = [...(["hit", "elite", "water", "shed", "shop", "on"] as const).filter((g) => signs.has(g)), ...(["ahead", "alongside", "aboard"] as const).filter((g) => marks.has(g))];
-  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, shut: t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length + (t.shut.length > 0 ? 1 : 0), top: props.top, bottom: t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H });
+  // On a phone today's ways and a Berth's cards stand in a column at the right (phone/chart.tsx `PhoneWays`).
+  const column = M.ways === "column";
+  const plan = chartPlan(props.box.size, { ...(column ? { right: phoneChartRight() } : {}), days, today, lanes: t.open.length + t.shut.length, shut: t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length + (t.shut.length > 0 ? 1 : 0), top: props.top, bottom: column ? 0 : t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H }, M);
   const st = (d: number): Point => plan.stations[d - 1]!;
   const stretchTo = Math.min(today + 1, days);
   const soot = plan.stations.slice(0, today);
   const aheadLine = plan.stations.slice(stretchTo - 1);
   const passedOf = (d: number): Stop | undefined => layer.passed[d - 1];
   const smudges = [plan.key.x + plan.key.w + 40, plan.paper.x + plan.paper.w * 0.62];
+  // A day ahead's name, or its signs, beside its station on a phone: drawn inside the station's press (`Station`).
+  const phoneAside = (d: number): { readonly box: Rect; readonly node: ReactNode } | undefined => {
+    const l = plan.labels.find((x) => x.day === d);
+    if (l === undefined) return undefined;
+    const fix = fixed.find((x) => x.day === d);
+    const ways = open.find((w) => w.day === d);
+    if (fix === undefined && ways === undefined) return undefined;
+    const tr = fix === undefined ? null : troubleOfCase(caseNamed(act, fix.name));
+    const node =
+      fix === undefined ? (
+        <span data-day-ways={String(d)} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: INK, ...SLIP }}>
+          {waysGlyphs(ways!).map((g) => (
+            <Glyph key={g} name={g} size={18} />
+          ))}
+        </span>
+      ) : (
+        <span data-day-name={String(d)} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: INK, fontFamily: "var(--font-body)", fontSize: 13, whiteSpace: "nowrap" }}>
+          {tr !== null && <TroubleMark trouble={tr} size={16} />}
+          <span style={SLIP}>{openToday.has(fix.name) ? `${LAST_DAY} ${fix.name}` : fix.name}</span>
+        </span>
+      );
+    return { box: l.box, node };
+  };
   const land = countryOf(plan.paper);
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0 }}>
@@ -886,7 +1018,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         {smudges.map((x, i) => (
           <ellipse key={i} cx={x} cy={plan.paper.y + plan.paper.h * (i === 0 ? 0.93 : 0.08)} rx={22} ry={12} fill={SOOT} opacity={0.12} />
         ))}
-        <Brand x={plan.title.x + 34} y={plan.title.y + 42} />
+        <Brand x={plan.title.x + M.title.brand.x} y={plan.title.y + M.title.brand.y} />
         {/* The line ahead, in ink, its ties drawn small. */}
         <polyline points={aheadLine.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={10} strokeDasharray="2 7" opacity={0.7} />
         <polyline points={aheadLine.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={3} />
@@ -914,7 +1046,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
       </svg>
 
       {/* The act's name, printed under the Devil's brand. */}
-      <span className="display" style={{ position: "absolute", left: plan.title.x + 84, top: plan.title.y + 22, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...SLIP }}>
+      <span className="display" style={{ position: "absolute", left: plan.title.x + M.title.name.x, top: plan.title.y + M.title.name.y, color: INK, fontSize: M.title.px ?? "var(--fs-md)", whiteSpace: "nowrap", ...SLIP }}>
         {game.content.acts[act - 1]?.name ?? ""}
       </span>
 
@@ -924,10 +1056,18 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
           <Art artKey={`char/${boss.enemies[0]?.enemy ?? "devil"}/idle`} w={Math.round(plan.boss.w)} h={Math.round(plan.boss.h)} fit="contain" alt={bossName} />
         </Marked>
       )}
-      <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
-        {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
-        <span style={SLIP}>{bossName}</span>
-      </span>
+      {M.bossName === null ? (
+        <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+          {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
+          <span style={SLIP}>{bossName}</span>
+        </span>
+      ) : (
+        // On a phone the name wraps in its box, set from the box's left under the boss (it ran off the paper set right).
+        <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "flex-start", justifyContent: "flex-start", gap: 6, color: INK, fontSize: M.bossName.px, lineHeight: `${Math.floor(plan.bossLabel.h / 2)}px` }}>
+          {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
+          <span style={{ ...SLIP, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}>{bossName}</span>
+        </span>
+      )}
 
       {/* The stations: the days passed, today, the days ahead. */}
       {plan.stations.map((p, i) => {
@@ -936,19 +1076,19 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         const where = `Day ${d}${name === null ? "" : `, ${name}`}`;
         if (d < today) {
           const s = passedOf(d);
-          return <Station key={d} at={p} day={d} state="passed" glyph={s?.glyph ?? "passed"} tip={{ title: where, line: s === undefined || s.name === "" ? "Passed." : `${s.name}. ${s.tip.line}` }} />;
+          return <Station key={d} at={p} day={d} hit={M.hit} state="passed" glyph={s?.glyph ?? "passed"} tip={{ title: where, line: s === undefined || s.name === "" ? "Passed." : `${s.name}. ${s.tip.line}` }} />;
         }
-        if (d === today) return <Station key={d} at={p} day={d} state="today" glyph={null} tip={{ title: `${where}: you are here`, line: "Daisy is here. Pick a way on." }} />;
+        if (d === today) return <Station key={d} at={p} day={d} hit={M.hit} state="today" glyph={null} tip={{ title: `${where}: you are here`, line: "Daisy is here. Pick a way on." }} />;
         const fix = ahead.find((x) => x.day === d);
         const glyph = fix === undefined ? null : glyphOfDay(fix.kind);
         const ways = open.find((w) => w.day === d);
         const already = fix !== undefined && openToday.has(fix.name) ? " It is one of today's ways: this is its last day." : "";
         const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.${already}` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.${already}` : `${fix.name} comes on this day.`;
-        return <Station key={d} at={p} day={d} state="ahead" glyph={glyph} tip={{ title: where, line }} />;
+        return <Station key={d} at={p} day={d} hit={M.hit} state="ahead" glyph={glyph} tip={{ title: where, line }} aside={column ? phoneAside(d) : undefined} />;
       })}
 
-      {/* The fixed days ahead by name, each clear of its station. */}
-      {plan.labels.map((l) => {
+      {/* The fixed days ahead by name, each clear of its station (on a phone, drawn as its station's own, above). */}
+      {!column && plan.labels.map((l) => {
         const fix = fixed.find((x) => x.day === l.day);
         const ways = open.find((w) => w.day === l.day);
         if (fix === undefined && ways !== undefined)
@@ -973,22 +1113,34 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
 
       {/* Where she is: the engine on her station, in a lamp's glow. */}
       <Marked tip={{ title: "Your engine", line: "Where you are on the line." }} label="Your engine" attrs={{ "data-here": String(today) }} style={{ ...at(plan.engine), filter: "drop-shadow(0 0 6px var(--game-lamp, var(--focus)))" }}>
-        <Art artKey="char/engine/idle" w={ENGINE.w} h={ENGINE.h} fit="contain" alt="" />
+        <Art artKey="char/engine/idle" w={M.engine.w} h={M.engine.h} fit="contain" alt="" />
       </Marked>
 
-      {/* Today's ways: each open one a control, each shut one washed out. */}
-      {t.open.map((w, i) => {
+      {/* Today's ways: each open one a control, each shut one washed out (on a phone, in the column at the right). */}
+      {column && (
+        <PhoneWays
+          size={props.box.size}
+          top={props.top}
+          open={t.open.map((w) => ({ key: w.key, tip: w.place.tip, glyph: w.place.glyph, kind: w.place.kind, label: wayLabel(o, w, w.action, true) }))}
+          shut={t.shut}
+          berth={t.berth}
+          berthed={props.berthed}
+          o={o}
+        />
+      )}
+      {!column && t.open.map((w, i) => {
         const lane = plan.lanes[i];
         return lane === undefined ? null : <WaySign key={w.key} o={o} way={w} lane={lane} action={w.action} />;
       })}
-      {t.shut.map((s, i) => {
+      {!column && t.shut.map((s, i) => {
         const lane = plan.lanes[t.open.length + i];
         return lane === undefined ? null : <ShutSign key={i} lane={lane} glyphs={s.glyphs} tip={s.tip} name={s.name} />;
       })}
 
-      {/* The key, in the story's words, for the signs on the chart now. */}
-      {keyed.length + t.shut.length > 0 && (
-        <div data-region="chart-key" style={{ position: "absolute", ...at(plan.key), display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "4px 10px", color: INK, background: PAPER, border: `1px solid ${INK}`, borderRadius: 4, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)" }}>
+      {/* The key, in the story's words, for the signs on the chart now: drawn open on a desk, folded into a chip on a phone. */}
+      {keyed.length + t.shut.length > 0 &&
+        (M.keyChip === null ? (
+        <div data-region="chart-key" style={{ position: "absolute", ...at(plan.key), ...KEY_LOOK }}>
           {keyed.map((g) => (
             <span key={g} style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
               <span style={{ display: "inline-flex", ...(g === "ahead" || g === "alongside" || g === "aboard" ? { color: DEVIL } : {}) }}>
@@ -1007,9 +1159,29 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
             </span>
           )}
         </div>
-      )}
+        ) : (
+          <PhoneKey r={plan.key} rows={keyed.length + (t.shut.length > 0 ? 1 : 0)} rowH={M.keyRow} style={KEY_LOOK}>
+          {keyed.map((g) => (
+            <span key={g} style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
+              <span style={{ display: "inline-flex", ...(g === "ahead" || g === "alongside" || g === "aboard" ? { color: DEVIL } : {}) }}>
+                <Glyph name={g} size={18} />
+              </span>
+              <span>{KEY_WORDS[g]}</span>
+            </span>
+          ))}
+          {/* The Devil's disc on a way shut (T7 r1 p1, first-timer 12: the dot had no line in the key). */}
+          {t.shut.length > 0 && (
+            <span data-key-shut="" style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
+              <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+                <circle cx={9} cy={9} r={DISC_R} fill={DEVIL} />
+              </svg>
+              <span>{SHUT_KEY}</span>
+            </span>
+          )}
+          </PhoneKey>
+        ))}
 
-      {t.berth.length > 0 ? <BerthRow berth={t.berth} o={o} /> : props.berthed !== undefined && <BerthDone set={props.berthed} o={o} />}
+      {column ? null : t.berth.length > 0 ? <BerthRow berth={t.berth} o={o} /> : props.berthed !== undefined && <BerthDone set={props.berthed} o={o} />}
     </div>
   );
 }
@@ -1044,15 +1216,15 @@ export function berthLayout(n: number): { readonly scrolls: boolean; readonly h:
 }
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
+export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
   return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
 }
 
 /** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
         <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
       </span>
@@ -1091,7 +1263,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   );
 }
 
-function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
+export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
@@ -1121,7 +1293,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      <Chart model={props.model} box={props.box} top={BAR_H} berthed={props.model.berthed} />
+      <Chart model={props.model} box={props.box} top={props.box.form === "phone" ? PHONE_BAR_H : BAR_H} berthed={props.model.berthed} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

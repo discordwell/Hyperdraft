@@ -1,12 +1,13 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import { goldRange } from "../content.ts";
-import type { RelicId } from "../ids.ts";
+import type { CardId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState } from "../state.ts";
+import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
@@ -16,7 +17,7 @@ import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, offerSlots } from "./economy.ts";
+import { economyMods, economyValue, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -51,16 +52,24 @@ export function gainGold(sim: Sim, delta: number): void {
   sim.log.emit({ e: "gold", delta, after: run.gold });
 }
 
-/** Gives a relic. A relic that changes lead lifespans (V32) changes the leads already open too, since the number is read live. */
+/**
+ * Gives a relic. A relic that changes lead lifespans (V32) changes the leads already open too, since the number is read
+ * live. One that changes the days off an act gives or takes them in the act it is gained, as well as in each act after:
+ * the days left are counted out as an act starts (days.ts), so Pullman Ticket bought at the Fence gave nothing in that
+ * act and nothing at all in the last (the doubled pool's review, 2026-12-20).
+ */
 export function giveRelic(sim: Sim, relic: RelicId): void {
+  const run = sim.state.run;
+  const daysOff = economyValue(sim.game, run, "offDutyPerAct");
   shiftOpenLeads(sim, () => {
-    sim.state.run.relics.push(relic);
+    run.relics.push(relic);
     sim.log.emit({ e: "relic", relic });
   });
+  run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
   // A relic that adds max HP adds it as it is given, and heals the same, so the HP missing stays as it was.
   const more = relicDef(sim.game.content, relic).maxHp ?? 0;
   if (more > 0) {
-    sim.state.run.maxHp += more;
+    run.maxHp += more;
     healRun(sim, more);
   }
 }
@@ -371,12 +380,24 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
     const listed = rs?.cards ?? [];
     for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
     const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw, rngKeys.firstChoice());
-    return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
+    const tier = foundTier(game);
+    const options = cards.map((card): RewardOffer => {
+      const partner = partnerOf(game, run, card);
+      return partner === null ? { card, tier } : { card, tier, partner: { card: partner, tier } };
+    });
+    return { choice: "card", options, opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r));
   return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+}
+
+/** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
+function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
+  const partners = game.content.firstChoice?.partners?.[card] ?? [];
+  for (const p of partners) if (game.content.cards[p.card] === undefined) throw new Error(`firstChoice offers ${p.card} with ${card}, which is not a card of the content`);
+  return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
 
 /** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
@@ -508,6 +529,18 @@ function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
   return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
 }
 
+/**
+ * What passing `choice` pays as the run stands (content `Economy.passPays`): the health she gains now, none when whole,
+ * and the money. The page reads it before the press and the press pays it, so the two are one number. Null where a pass
+ * gains nothing: a game that pays none, a relic choice, the run's own first choice.
+ */
+export function passPay(game: Game, run: RunState, choice: RewardChoice): PassPay | null {
+  const pays = game.content.economy.passPays;
+  if (pays === undefined || choice.choice !== "card" || choice.opening === true) return null;
+  const pay = { health: Math.min(pays.health, run.maxHp - run.hp), gold: pays.gold };
+  return pay.health > 0 || pay.gold > 0 ? pay : null;
+}
+
 /** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
@@ -519,12 +552,20 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
-    const uid = createCard(sim.state.run, offer.card, offer.tier, "run", gainPlace(sim.state, screen.later.length));
-    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, tier: offer.tier, lifetime: "run" });
+    for (const got of cardsTaken<CardOffer>(offer)) {
+      const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, screen.later.length));
+      sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
+    }
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (!(head.choice === "card" && action.t === "skipCard") && !(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
+  } else if (head.choice === "card" && action.t === "skipCard") {
+    const pay = passPay(sim.game, sim.state.run, head);
+    if (pay !== null) {
+      healRun(sim, pay.health);
+      if (pay.gold > 0) gainGold(sim, pay.gold);
+    }
+  } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();

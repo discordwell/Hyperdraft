@@ -3,18 +3,22 @@
 // (run/results/W1/r1/p1 and W1/r2/p0: looker-rules F#, looker-screen #, looker-first-timer #), read off the pages a
 // player opens. A test of round 2 says so in its name.
 
-import { closeSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { pathIn, readManifest } from "../../core/node/manifest.ts";
+import type { ActionDef, EnemyId } from "@yard/core";
+import { actionId } from "@yard/core";
 import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
-import { hasSteps, onMap } from "../src/cases.ts";
+import { describeScene, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
+import { slugOf } from "../src/glossary.ts";
 import * as pictures from "../src/pictures.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const { fillPictures, finalsIn } = pictures;
 
@@ -40,8 +44,26 @@ const game = beast.source().game;
 // The art run's kept style, and a copy of it whose every final is a picture: whether this checkout's finals were pulled
 // or are still Git LFS pointers, the site is built as if each were drawn, and the report as if two were pointers.
 const artDir = pathIn(manifest, `${manifest.art!.run}/final/${manifest.art!.style}`);
-const artFiles = readdirSync(artDir).filter((f) => /\.(webp|png)$/.test(f));
-const drawn = mkdtempSync(join(tmpdir(), "yard-beast-art-"));
+/**
+ * The names in a folder of the art run. Another game's lanes are sparse and hold no art run but their own
+ * (harness/run/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
+ * names alone, and write their own bytes. Found 2026-12-21, when block world's words stage could not end: its lane's
+ * loop could not load this file, which builds the third game's wiki.
+ */
+/** Whether this checkout holds the art run's folder on disk; false in another game's sparse lane. */
+const artOnDisk = (): boolean => existsSync(artDir);
+function namesIn(dir: string): string[] {
+  if (existsSync(dir)) return readdirSync(dir);
+  const git = (at: string, ...args: string[]) => spawnSync("git", ["-C", at, ...args], { encoding: "utf8" });
+  const top = git(import.meta.dirname, "rev-parse", "--show-toplevel").stdout.trim();
+  // Asked from the top: below it, ls-tree lists only what lies under the folder it is asked from.
+  const tree = top === "" ? null : git(top, "ls-tree", "--name-only", `HEAD:${relative(top, dir).split("\\").join("/")}`);
+  const names = tree === null || tree.status !== 0 ? [] : tree.stdout.split("\n").filter(Boolean);
+  if (names.length === 0) throw new Error(`no folder ${dir}: not on disk, and not in the commit`);
+  return names;
+}
+const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
+const drawn = testDir("yard-beast-art-");
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
 // Few seeds: these tests read the pages, not the behaviour sentences' odds.
@@ -84,6 +106,13 @@ describe("a map game's fights", () => {
     expect(shown(html("cases/beast-a2-boss.html"))).toContain("Act 2's boss, at the last stop of its map");
   });
 
+  // The pack keeps its probe's two Hard fights for its tests and worked examples, and since A4 r3 (LN703) no map deals
+  // them: their pages told no way to reach them, and did not say there is none (2026-12-21).
+  it("say of a fight no map deals that a run never meets it, and of no other", () => {
+    const never = cases.filter(([, h]) => shown(section(h, "How you reach it")).includes("No stop on any act's map deals it, so a run never meets it.")).map(([p]) => p);
+    expect(never.sort()).toEqual(["cases/beast-eyes.html", "cases/beast-monitor.html"]);
+  });
+
   it("show no steps in a game with none, and no empty section (looker-screen 6, 14)", () => {
     expect(hasSteps(game)).toBe(false);
     expect(hasSteps(wikiGame.source().game)).toBe(true);
@@ -113,15 +142,22 @@ describe("a map game's fights", () => {
     const flags = html("flags.html");
     const act2 = flags.indexOf("<h2>Act 2</h2>");
     expect(act2).toBeGreaterThan(0);
-    expect(flags.indexOf("The Copier")).toBeGreaterThan(act2);
-    expect(shown(flags)).toContain("Set by going past The Copier's stop on the map.");
+    expect(flags.indexOf('id="flag-beast-a2-clockworks-loose"')).toBeGreaterThan(act2);
+    expect(shown(flags)).toContain("Set by going past One to One's stop on the map.");
     expect(shown(flags)).not.toContain("closing");
   });
 
-  it("say when the Porter lets a thing through: every other turn from the first (W1 r2, looker-rules F4)", () => {
-    const gate = shown(html("cases/beast-a3-gate.html"));
-    expect(gate).toContain("On turns 1, 3, 5 and so on: After You: lets the next thing you walked past through the gate, if fewer than 3 are here.");
-    expect(gate).not.toMatch(/Every turn, in turn and repeating|then nothing/);
+  it("say who comes to the last gate (A4 r3: the Doorman is fought there, in the place of the Porter's Scene)", () => {
+    expect(shown(html("cases/beast-a3-gate.html"))).toContain("Every Hard fight you went past this run, in any act, sends its first thing here.");
+  });
+
+  // Read off the Porter's page until A4 r3 took him out of the gate. No room of the game has a Scene that acts now.
+  it("say a Scene's every other turn from the first by its turns (W1 r2, looker-rules F4)", () => {
+    const act = game.content.enemies["beast_moth" as EnemyId]!.pattern.actions[0]!;
+    const holds: ActionDef = { id: actionId("wiki_holds"), name: "Holds the Gate", effect: [] };
+    const told = describeScene(game, { actions: [act, holds], opener: [], then: { kind: "cycle", order: [act.id, holds.id] }, swaps: [] });
+    const said = told.sentences.map((s) => s.map((p) => (typeof p === "string" ? p : p.name)).join(""));
+    expect(said).toEqual([`On turns 1, 3, 5 and so on: ${act.name}.`, "On other turns it does nothing."]);
   });
 
   it("say a fight's end as the game does: when it is won (W1 r2, looker-rules F13)", () => {
@@ -170,7 +206,7 @@ describe("a game's own words", () => {
 
   it("say Hard and used up where the game does, not the genre's elite and exhausted (looker-rules F13)", () => {
     for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/\b(?:elite|exhausted?)\b/i);
-    expect(shown(html("enemies/beast-monitor.html"))).toContain("Role Hard");
+    expect(shown(html("enemies/beast-scp-173.html"))).toContain("Role Hard");
     expect(shown(html("examples/prize-move.html"))).toContain("Your cards used up:");
   });
 
@@ -187,7 +223,10 @@ describe("a game's own words", () => {
 
   it("show the game's parts on fights, things and the manual (looker-rules F9, F10)", () => {
     expect(html("cases/beast-laundry.html")).toContain("<h2>Bonus</h2>");
-    expect(shown(section(html("enemies/beast-counting.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    // Regression (2026-12-21): no page of the wiki showed a foe's traits, so what SCP-3125's part and its spiders do to the
+    // player (the antimemetic field, what A Hundred Days does to them) stood on their hover in a fight alone.
+    for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
     const manual = html("manual.html");
     for (const t of ["The map", "The starter deck", "Hard", "Trophies"]) expect(manual, t).toContain(`<h2>${t}</h2>`);
     expect(shown(section(manual, "Hard"))).toContain("of its nerve, rounded up");
@@ -200,6 +239,16 @@ describe("a game's own words", () => {
     expect(shown(g)).not.toContain("A status on a chip is the status's own icon");
   });
 
+  // The glossary and the manual still said "every bar is gone" of a burst after the rule changed (A4 r3, LN704, LN717; ask
+  // A4-wiki-breakout, 2026-12-21), and no page said what an antimemetic field is.
+  it("say the breakout as it is played, and what an antimemetic field does", () => {
+    for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/every bar is gone|the bars are gone/);
+    const g = shown(html("glossary.html"));
+    expect(g).toContain("each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.");
+    expect(html("glossary.html")).toContain('id="t-antimemetic-field"');
+    expect(g).toContain("While that thing is on the board, each such card discards a random card from your hand once it is done.");
+  });
+
   it("raise on Hard only a thing whose own role is Hard fight or Boss (W1 r2, looker-rules F9)", () => {
     const hard = shown(section(html("manual.html"), "Hard"));
     expect(hard).toContain("On Hard, a thing whose role is Hard fight or Boss has 110% of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.");
@@ -207,11 +256,14 @@ describe("a game's own words", () => {
   });
 
   it("name a Hard fight's thing by its room, not the setting, beside its nerve on Hard (W1 r2, looker-rules F7, looker-first-timer 3)", () => {
-    const eyes = shown(html("cases/beast-eyes.html"));
-    expect(eyes).toContain("The Thing with a Thousand Eyes Hard fight · 29 nerve, 32 on Hard");
+    // The figures are the pack's, so that tuning a thing's nerve does not fail its page (A6 tunes these).
+    const { hp, name } = game.content.enemies["beast_scp_173" as EnemyId]!;
+    const hard = Math.ceil(hp * 1.1);
+    const room = shown(html("cases/beast-room-173.html"));
+    expect(room).toContain(`${name} Hard fight · ${hp} nerve, ${hard} on Hard`);
     // A moth beside it keeps its nerve on Hard, and says no second figure.
-    expect(eyes).toContain("Hall Moth Regular · 8 nerve Hit");
-    expect(shown(html("enemies/beast-monitor.html"))).toContain("Role Hard fight Nerve 34; on Hard 38");
+    expect(room).toContain("Hall Moth Regular · 8 nerve Hit");
+    expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Nerve ${hp}; on Hard ${hard}`);
     // A thing's nerve as its tile says it is its nerve; "nerve left" is how much it has in a fight.
     for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/\bHard · \d|· \d+ nerve left|Nerve left \d/);
   });
@@ -236,7 +288,9 @@ describe("a game's own words", () => {
   });
 
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
-    expect(shown(html("glossary.html"))).toContain("However much Starstruck a thing holds, its hits are no softer than that. Short Circuit counts how much it holds.");
+    // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
+    const counters = /However much Starstruck a thing holds, its hits are no softer than that\. (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
+    expect(counters).toContain("Short Circuit");
   });
 
   it("name one rule as Rule and many as Rules (W1 r2, looker-first-timer 7)", () => {
@@ -301,7 +355,7 @@ describe("a game's intents", () => {
 
   it("key each glyph a thing shows, with what it means, and no glyph none shows (W1 r2, looker-rules F3, looker-screen 3)", () => {
     const keyed = [...glossary.matchAll(/<div class="gl-entry" id="i-([a-z]+)"><dt>[\s\S]*?<\/dt><dd><p>([\s\S]*?)<\/p>/g)];
-    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "heal", "hit"]);
+    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "heal", "hesitate", "hit"]);
     for (const [, g, line] of keyed) expect(shown(line!).trim(), g).not.toBe("");
     expect(shown(glossary)).toContain("It cuts N bars off the cage.");
   });
@@ -345,7 +399,7 @@ describe("the site's frame", () => {
 
 describe("pictures", () => {
   it("fill only the keys with a final, from any depth, and the link check takes the carried files", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       mkdirSync(join(dir, "gloss"));
       writeFileSync(join(dir, "gloss", "card.the_prize.webp"), WEBP);
@@ -369,7 +423,7 @@ describe("pictures", () => {
   });
 
   it("count a final only when its bytes are a picture, and name the pointers (W1 r2, looker-first-timer 1)", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       writeFileSync(join(dir, "card.the_prize.webp"), WEBP);
       writeFileSync(join(dir, "bg.cell.night.png"), PNG);
@@ -385,7 +439,8 @@ describe("pictures", () => {
     }
   });
 
-  it("are taken from this checkout's art run only where its finals are pictures (W1 r2, looker-first-timer 1)", () => {
+  // Reads the checkout's own files, so it is read where the checkout holds them: the game's lanes and the trunk.
+  it.skipIf(!artOnDisk())("are taken from this checkout's art run only where its finals are pictures (W1 r2, looker-first-timer 1)", () => {
     const finals = beast.finals ?? new Map<string, string>();
     for (const [name, file] of finals) expect(isPicture(file), name).toBe(true);
     expect(finals.size + (beast.pointers?.length ?? 0)).toBe(artFiles.length);

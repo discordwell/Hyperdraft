@@ -15,6 +15,7 @@
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import { passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
@@ -54,6 +55,8 @@ const rules = (...ids: string[]): number[] =>
 
 const DOOR = cageTuning(game).doorPrice;
 const PAYS = dareTuning(game).paysPerHead;
+/** The other way at a card: "or skip it for up to 2 health and 1 prize money" (core `passPay`). */
+const SKIP_PAYS = ` or skip it${game.content.economy.passPays === undefined ? "" : ` for up to ${passSaid(game.content.economy.passPays, wordsOf(game))}`}`;
 const FORFEIT = dareTuning(game).forfeit;
 const STEP = dareTuning(game).step;
 /** What a Hard fight walked past sets (content/map.ts `PLAN.passed`): its flag's meaning, the same for every Hard room. */
@@ -132,7 +135,7 @@ export const wikiData: PackWikiData = {
       // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
-      "After a fight you take a card from 3 or skip it. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
+      `After a fight you take a card from 3${SKIP_PAYS}. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
@@ -157,7 +160,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Bars against push",
-        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off.",
+        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms it takes it all.",
         rules: rules("cage.push", "cage.panic"),
       },
       {
@@ -167,7 +170,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: the bars are gone, and everything in it gets out at half its nerve, Cornered. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half its nerve, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {

@@ -27,9 +27,13 @@ import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, 
 
 /**
  * A state the strong player met in a whole Hard run on the lane before T5 r9 (test/fixtures), as its search's sample 0,
- * and the row it laid there: a card that lifts the cards to its right laid after one it lifts.
+ * and the row it laid there: a card that lifts the cards to its right laid after one it lifts. 2026-12-22: read on
+ * Regular, whose foes hit as those did (content/hard.ts grew Hard's since).
  */
-const saved = (name: string): { readonly row: readonly string[]; readonly state: GameState } => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
+function saved(name: string): { readonly row: readonly string[]; readonly state: GameState } {
+  const { row, state } = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { row: string[]; state: GameState };
+  return { row, state: { ...state, run: { ...state.run, difficulty: "regular" } } };
+}
 
 /** The strong player's row on a state (the forks' seat: t2 at beam 60, ore at 3), as kinds at their blocks from 0. */
 function strongRow(game: Game, st: GameState): string[] {

@@ -5,7 +5,6 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { holdsStage, openHarness, type Registry } from "../checks/registry.ts";
@@ -17,6 +16,7 @@ import { probe1 } from "../../packages/content-probe/src/index.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { onPlant, testRoot, type TestRoot } from "../checks/screen/test/ctx.ts";
 import { checkFiles, row, toyHarness, type Toy } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
@@ -25,7 +25,7 @@ let registry: Registry;
 let root: string;
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-ia-holds-"));
+  root = testDir("yard-ia-holds-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -107,8 +107,10 @@ describe("the harness's checks", () => {
     const checks = [...registry.checks.values()];
     // 68: the YARD kit's four wiki checks of a game's terms (wiki.term-unused, wiki.rule-word, wiki.term-figures,
     // wiki.term-makers) are gates that hold no stage. 72: its four phone checks (screen.phone-press-size,
-    // screen.phone-no-hover-only, screen.phone-fits, screen.phone-turn) are too.
+    // screen.phone-no-hover-only, screen.phone-fits, screen.phone-turn) are too. Its six explanation checks
+    // (harness/checks/screen/explain.ts) advise: no gate among them.
     expect(checks.filter((c) => c.cls === "gate").length).toBe(72);
+    expect(["screen.keyword-marked", "screen.hover-tooltip-click-wiki", "screen.right-click-holds-the-explanation", "screen.nested-explanations-click-to-wiki", "screen.right-click-shows-upgrades", "screen.one-symbol-a-kind-everywhere"].map((id) => registry.checks.get(id)?.cls)).toEqual(Array(6).fill("advisory"));
     expect(checks.filter((c) => c.holds.stage).length).toBe(Object.keys(HOLDING).length);
     // A band or a census never held a stage, and holds none now.
     expect(checks.filter((c) => c.cls !== "gate" && c.holds.stage).map((c) => c.id)).toEqual([]);

@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId } from "../ids.ts";
-import type { ActNo, EitherDoes, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -304,19 +304,38 @@ function meetCounts(
   };
   for (const [k, n] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
     for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0)) leave(r, c);
-    for (let extra = at(k).length - (n.most ?? Infinity); extra > 0; extra--) {
-      const [r, c] = pick(at(k));
-      leave(r, c);
-      if (kinds[r]![c] === k) break;
-    }
-    for (let short = (n.least ?? 0) - at(k).length; short > 0; short--) {
-      const free = kinds.flatMap((row, r) => row.flatMap((x, c): [number, number][] => (!counted.has(x) && fits(k, r, c) ? [[r, c]] : [])));
-      const plain = free.filter(([r, c]) => kinds[r]![c] === fallback);
-      if (free.length === 0) break;
-      const [r, c] = pick(plain.length > 0 ? plain : free);
-      kinds[r]![c] = k;
+    // The rows the count is met on: the whole map, or with `before` the rows before its row and the rows from it, each
+    // with its own share of the count.
+    for (const zone of countZones(n, rules.rows)) {
+      const inZone = (): [number, number][] => at(k).filter(([r]) => r >= zone.from && r < zone.to);
+      for (let extra = inZone().length - zone.most; extra > 0; extra--) {
+        const [r, c] = pick(inZone());
+        leave(r, c);
+        if (kinds[r]![c] === k) break;
+      }
+      for (let short = zone.least - inZone().length; short > 0; short--) {
+        const free = kinds.flatMap((row, r) => row.flatMap((x, c): [number, number][] => (r >= zone.from && r < zone.to && !counted.has(x) && fits(k, r, c) ? [[r, c]] : [])));
+        const plain = free.filter(([r, c]) => kinds[r]![c] === fallback);
+        if (free.length === 0) break;
+        const [r, c] = pick(plain.length > 0 ? plain : free);
+        kinds[r]![c] = k;
+      }
     }
   }
+}
+
+/**
+ * The rows a kind's count is met on, each with its share (`KindCount.before`): the rows before `before.row` hold from
+ * `before.least` to `before.most` of the kind, and the rows from it the rest of the count; with no `before`, the whole
+ * map holds the count.
+ */
+function countZones(n: KindCount, rows: number): readonly { readonly from: number; readonly to: number; readonly least: number; readonly most: number }[] {
+  const b = n.before;
+  if (b === undefined) return [{ from: 0, to: rows, least: n.least ?? 0, most: n.most ?? Infinity }];
+  return [
+    { from: 0, to: b.row, least: b.least ?? 0, most: b.most ?? Infinity },
+    { from: b.row, to: rows, least: Math.max(0, (n.least ?? 0) - (b.most ?? Infinity)), most: (n.most ?? Infinity) - (b.least ?? 0) },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -415,6 +434,10 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       const of = map.stops.filter((s) => s.kind === k);
       if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
       if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
+      const b = n.before;
+      const early = b === undefined ? 0 : of.filter((s) => s.row < b.row).length;
+      if (b?.least !== undefined && early < b.least) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, fewer than ${b.least}`);
+      if (b?.most !== undefined && early > b.most) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, more than ${b.most}`);
       for (const s of of) {
         const w = into.get(s.id) ?? 0;
         if (n.ways !== undefined && w < n.ways) out.push(`${s.id} is a ${k}, reached by ${w} way${w === 1 ? "" : "s"}, fewer than ${n.ways}`);

@@ -3,8 +3,7 @@
 // and each fight it met is booked turn by turn: what each foe turn took from them, and what it would have taken had they
 // answered nothing on their turn before it. The owner's fight with the second game's last boss was read this way.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
@@ -15,8 +14,9 @@ import { RunRecord } from "../../packages/shell/src/session/record.ts";
 import { loadGame } from "../cmd/check.ts";
 import { recordedBoards } from "../checks/fights/run.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-people-"));
+const dir = testDir("yard-people-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A run of the stub played by a seeded random choice through its client's engine, recorded as the shell records one. */

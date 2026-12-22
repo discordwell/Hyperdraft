@@ -69,8 +69,14 @@ function check(s: GameState, at: string, bad: string[], seen: Map<string, number
     const r = step(noir, s, l.action);
     if (!r.ok) continue;
     const events = flat(r.events);
-    if (!events.some((e) => e.e === "defeated" && e.enemy === lone)) continue;
-    const did = didOf(events);
+    const fell = events.findIndex((e) => e.e === "defeated" && e.enemy === lone);
+    if (fell === -1) continue;
+    // What the fall did, up to the card's next hit: a card's later hits move on to whoever came in (rule 70, LN447), and
+    // what they do then is the aim preview's own play to read (client), as a fill after the blow is. A hit the kill's
+    // own triggers deal is no attack (rule 64) and is part of the fall (the doubled pool's review, 2026-12-20: at 1500
+    // encounters Mop the Floor's hit on the kill cut the reading before Gold Tooth's Fills brought the wave).
+    const next = events.findIndex((e, i) => i > fell && e.e === "hit" && e.attack);
+    const did = didOf(next === -1 ? events : events.slice(0, next));
     seen.set(did.split(" ")[0]!, (seen.get(did.split(" ")[0]!) ?? 0) + 1);
     if (did !== promise) bad.push(`${at} ${l.key}: promised "${promise}", did "${did}"`);
   }

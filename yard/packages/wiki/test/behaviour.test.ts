@@ -5,7 +5,7 @@ import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
 import { actionId, enemiesOfCase, enemyId, stepKey } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeOrder, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -32,6 +32,16 @@ describe("enemy sentences", () => {
     // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move. Hymnal
     // 11 since Her Mark 5's whole run (Act 3's hits a quarter more).
     expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 11 replaces Hold the Note for the rest of the fight.");
+  });
+
+  // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
+  it("say what a move does on Hard where Hard has its own of it, and nothing more where it does not", () => {
+    const mugger = noir.content.enemies[MUGGER]!;
+    const actions = mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: 5 } : op)) }));
+    const pattern = { ...mugger.pattern, actions: actions as unknown as PatternDef["actions"] };
+    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 3 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
+    const same = { ...mugger.pattern, actions: mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect })) as unknown as PatternDef["actions"] };
+    expect(describePattern(noir, same).sentences).toHaveLength(1);
   });
 
   // Regression (review R37): the page said "each turn ... about 65% Punch", the long-run share, while a Goon's first pick,
@@ -62,6 +72,56 @@ describe("enemy sentences", () => {
     const opened = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: b, name: "B", effect: [] }], opener: [b], then: { kind: "pick", options: [{ action: a, weight: 1, notTwice: true }, { action: b, weight: 1, notTwice: false }] }, swaps: [] });
     expect(opened.sentences.map(plainSentence)).toEqual(["Always opens with B. On its next turn it picks at random: A (about 50%) or B (about 50%).", "After that, each turn it picks at random: A (about 35%) or B (about 65%).", "It never uses A twice in a row."]);
     expect(opened.claims.filter((c) => c.kind === "odds").map((c) => [c.action, c.percent, c.from, c.through])).toEqual([[a, 50, 1, 1], [b, 50, 1, 1], [a, 35, 2, null], [b, 65, 2, null]]);
+  });
+});
+
+// Regression (2026-12-22, the owner in BRIEF 5.95: "explain how the mechanic where the enemy decides when it's going to
+// try to eat works"): a foe's page in every game gave its moves, and none said in what order they come.
+describe("how a foe picks its next move, its moves named only", () => {
+  const order = (id: EnemyId) => foeOrder(noir, noir.content.enemies[id]!);
+  /** A pattern of moves by letter: `A7` is the move A hitting for 7, so A7 and A9 are one move that grows. */
+  const said = (opener: string, round: string): string => {
+    const ids = `${opener} ${round}`.split(" ").filter((x, i, all) => x !== "" && all.indexOf(x) === i);
+    const hit = noir.content.enemies[GOON]!.pattern.actions.find((a) => a.effect.some((op) => op.op === "attack"))!.effect;
+    const actions = ids.map((x) => ({ id: actionId(x.toLowerCase()), name: x[0]!, effect: x.length === 1 ? [] : hit.map((op) => (op.op === "attack" ? { ...op, amount: Number(x.slice(1)) } : op)) }));
+    const list = (xs: string) => xs.split(" ").filter((x) => x !== "").map((x) => actionId(x.toLowerCase()));
+    return foeOrder(noir, { pattern: { actions, opener: list(opener), then: { kind: "cycle", order: list(round) }, swaps: [] } as unknown as PatternDef });
+  };
+
+  it("says a round, an opening, a single move and a random pick with its odds", () => {
+    expect(order(MUGGER)).toBe("It does the same every turn: Swing.");
+    expect(order(GOON)).toBe("It picks its first move at random: Punch (about 50%) or Grab (about 50%). From then on: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.");
+    expect(said("", "A B")).toBe("Its moves go in order: A, then B, then round again.");
+    expect(said("A B", "C D")).toBe("It opens with A, then B. After that its moves go in order: C, then D, then round again.");
+    expect(said("A", "B")).toBe("It opens with A. After that it uses B every turn.");
+  });
+
+  it("reads an opening that ends as the round does as a part of the round, and a move that grows as one move", () => {
+    // Big Sal's content opens with Shakedown and ends its round on it.
+    expect(order(BIG_SAL)).toBe("Its moves go in order: Shakedown, then Call the Boys, then Count the Money, then round again.");
+    // Only Skating writes a hit that grows as an action a round: The Provost's opening is 27 moves long.
+    expect(said("W P7 C W P9 C W P11 C", "W P13 C")).toBe("Its moves go in order: W, then P, then C, then round again.");
+    expect(said("S P7 C P9 C", "P11 C")).toBe("It opens with S. After that its moves go in order: P, then C, then round again.");
+  });
+
+  it("tells two moves of one name apart by what they do", () => {
+    // SCP-914's 1:1 calls one more in, and in its round mends.
+    expect(said("A", "B A7")).toBe("It opens with A. After that its moves go in order: B, then A 7, then round again.");
+  });
+
+  it("says what changes it", () => {
+    expect(order(RAGMAN)).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
+  });
+});
+
+describe("a move the pattern holds and never picks", () => {
+  it("is named on the page as the fight's own, with no odds claimed for it", () => {
+    // Regression (2026-12-21, ask A4-wiki-besides): a spider's Derealizing, set by a fight's script, was on no page.
+    const a = actionId("a");
+    const z = actionId("z");
+    const b = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: z, name: "Z", effect: [] }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] });
+    expect(b.sentences.map(plainSentence)).toEqual(["Every turn: A.", "When the fight calls for it, instead: Z."]);
+    expect(b.claims.map((c) => c.kind)).toEqual(["cycle"]);
   });
 });
 

@@ -10,7 +10,7 @@ import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, 
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
-import type { Sym } from "./symbols.ts";
+import type { CardSymbol, Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 import type { TuningName } from "./tunings.ts";
 import type { Json, MechanicId } from "./mechanic.ts";
@@ -428,6 +428,8 @@ export type TurnState = {
    * discard pile until the turn ends. Absent while the tuning is off.
    */
   out?: CardUid[];
+  /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */
+  usedUp?: CardUid[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
@@ -472,6 +474,17 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /**
+   * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget): a hit of a damage part on all enemies, or on any enemy
+   * but the chosen one, aimed at one of them (`target`), so it is not re-aimed once that enemy is gone. Absent otherwise,
+   * and always where the game does not re-aim.
+   */
+  readonly fixedAim?: true;
+  /**
+   * On a `cardSpent` trigger's frame, the symbols the card was spent with (rule 21 step 1; V34c's 1 wild for a card with
+   * dead symbols), which a `subjectHas` condition reads (form F2). Absent elsewhere.
+   */
+  readonly shows?: readonly CardSymbol[];
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */
@@ -567,10 +580,16 @@ export type EncounterState = {
 /** A card offered, at its tier (CardInstance.tier). */
 export type CardOffer = { readonly card: CardId; readonly tier: number };
 
+/** A card of a card choice. `partner`: the card that comes with it (content `FirstChoice.partners`), both in one take. */
+export type RewardOffer = CardOffer & { readonly partner?: CardOffer };
+
+/** The cards one take gives: the card offered, and its partner where it has one. Reads an offer of the state or of the view. */
+export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }): readonly T[] => (offer.partner === undefined ? [offer] : [offer, offer.partner]);
+
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true; readonly opening?: true }
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }

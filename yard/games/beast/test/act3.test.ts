@@ -2,24 +2,29 @@
 // act in the pack, which joins the three acts (content/index.ts, the stage's integrator), so the gate's queue reads
 // every act's Hard rooms walked past: its cases deal only things the pack has and the cage's check
 // holds; its plans meet the map's rules on every dev seed (ask G2-act3-unknown); the front gate shows its queue, holds
-// at most three things on the board at once and loses none of them (asks G2-gate-crowd, G2-gate-row, T5-walked-hard);
-// the Porter is never in the fight; SCP-3125 forgets on a turn no card is aimed at it and not on one a card is (12.4);
-// the act's seams and ending are the bible's; and whole runs of the act end for the random and the greedy player on
-// both difficulties.
+// at most three things on the board at once (asks G2-gate-crowd, G2-gate-row); the act's seams and ending are the
+// bible's; and whole runs of the act end for the random and the greedy player on both difficulties.
+//
+// A4 r3 (the act-three author, 2026-12-21): the front gate is the Doorman's in two forms (LN696), then the open door of
+// SCP-3125's room, the choice (LN697), and the script inside it (LN699, LN711, LN715, LN723, LN725); mechanics/cage/gate.ts.
+// The tests under "the front gate" and "SCP-3125's room" are its regressions.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, legalAction, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { EventBlock, GameEvent } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, legalAction, legalActions, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/text.ts";
-import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
+import { encounterState, greedyPolicy, makeBot, playRun, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import { ACT_THREE, ACT_THREE_CAST, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
-import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, FORGETS } from "../content/act3/things.ts";
+import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON } from "../content/act3/things.ts";
+import { FIGHT_TURNS, LAST_TURN, PORTAL_SAYS, SCRIPT, UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
-import { cageCheck, queueOf } from "../mechanics/cage/data.ts";
+import { cageCheck, caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -50,7 +55,13 @@ describe("act three's encounters", () => {
   });
 
   it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
-    const used = new Set(ACT_THREE.cases.flatMap((c) => allOf(c).map((e) => e.enemy as string)));
+    // A room's things, its calls, and the front gate's chain (A4 r3: his second form, SCP-3125's part, the spiders, and
+    // the figures that stand aside).
+    const chainOf = (c: (typeof ACT_THREE.cases)[number]): string[] => {
+      const g = caseDataOf(joined, c.id).gate;
+      return g === undefined ? [] : [g.risen, g.door, g.part, g.terminal, g.portal, g.spider];
+    };
+    const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
@@ -72,11 +83,25 @@ describe("act three's encounters", () => {
     expect(unmet.map((x) => x.piece)).toEqual([]);
   });
 
-  it("never puts the Porter in a fight: he is the gate's Scene, and no thing is named for him", () => {
+  it("puts the Doorman in the gate's fight, alone, in the Porter's place: no Scene acts there and no thing is the Porter (LN696)", () => {
     const gate = joined.content.cases[GATE]!;
-    expect(gate.scene.name).toBe("The Porter");
-    expect(gate.scene.pattern?.actions.map((a) => a.name)).toEqual(["After You", "Holds the Gate"]);
+    expect(gate.enemies.map((e) => e.enemy)).toEqual([foeId("gate_one")]);
+    expect(gate.scene.pattern).toBeNull();
     expect(ACT_THREE.enemies.some((e) => /porter/i.test(e.name))).toBe(false);
+    expect(story.cast.find((c) => c.id === "villain")!.name).toBe("the Doorman");
+  });
+
+  it("stands its famous SCPs in its three Hard rooms, SCP-079 before the middle and SCP-682 last (LN703, LN729, LN738)", () => {
+    const hard = ACT_THREE_PIECES.filter((p) => p.kind === "hard");
+    expect(hard.map((p) => [p.scene, p.things[0]])).toEqual([["a3-machine-room", "scp_079"], ["a3-mask", "scp_035"], ["a3-reptile", "scp_682"]]);
+    const day = (k: string) => story.scenes.find((x) => x.key === k)!.day;
+    expect(hard.map((p) => day(p.scene))).toEqual([4, 7, 7]);
+  });
+
+  it("says the Doorman's line and the portal's tooltip in the owner's exact words (LN696, LN699)", () => {
+    const boss = story.scenes.find((x) => x.key === "a3-boss")!;
+    expect(boss.lines!.filter((l) => l.by === "villain").map((l) => l.text)).toContain(UNLOCKED_SAYS);
+    expect(ACT_THREE.enemies.find((e) => e.id === foeId("portal"))!.traits?.map((t) => t.says)).toEqual([PORTAL_SAYS]);
   });
 });
 
@@ -102,12 +127,12 @@ describe("act three on the plan", () => {
     expect(at("a3-home")?.row).toBe(0);
   });
 
-  it("opens on the bible's opening and ends on its ending, eleven pictures holding every line of Day One", () => {
+  it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {
     const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
     const ending = ACT_THREE.act.ending ?? [];
-    expect(ending.length).toBe(11);
+    expect(ending.length).toBe(12);
     const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.map((l) => l.says)).toEqual(lines.map((l) => l.text));
+    expect(said.map((l) => l.says).sort()).toEqual(lines.map((l) => l.text).sort());
     expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);
     expect(ACT_THREE.act.closing).toBeUndefined();
   });
@@ -118,10 +143,11 @@ describe("act three on the plan", () => {
 /** The walked-past flags of every Hard room the pack holds, the three acts' in order: nine, three an act. */
 const WALKED = HARD.map((c) => LOOSE[c]!);
 
-function gateFight(flags: readonly string[]): GameState {
+/** The gate's fight on Regular with the starter's ten, and `extra` kinds added to the deck. */
+function gateFight(flags: readonly string[], extra: readonly string[] = []): GameState {
   return encounterState(
     joined,
-    { caseId: GATE as CaseId, difficulty: "regular", soured: false, deck: ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"].map((k) => ({ card: kindId(k as "surprise"), upgraded: false, tier: 0 })), relics: [], flags: flags as never, hp: 70 },
+    { caseId: GATE as CaseId, difficulty: "regular", soured: false, deck: ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello", ...extra].map((k) => ({ card: kindId(k as "surprise"), upgraded: false, tier: 0 })), relics: [], flags: flags as never, hp: 70 },
     1,
   );
 }
@@ -150,10 +176,50 @@ function cageThese(s: GameState, places: readonly number[]): GameState {
   }
   st.bars = 999;
   c.run.hp = c.run.maxHp;
+  // Block past any turn's hits, so the rule under test is the room's and not his health (the spiders hit hard).
+  es.enc.player.block = 999;
   return c;
 }
 
 const board = (s: GameState): string[] => (s.screen.screen === "encounter" ? sim(s).enc.enemies.map((e) => e.enemy as string) : []);
+
+/** The gate's chain data: its things and the script's two flags (mechanics/types.ts `GateData`). */
+const CHAIN = caseDataOf(joined, GATE as CaseId).gate!;
+/** The Doorman's first form, the gate's own thing. */
+const ONE = foeId("gate_one") as string;
+
+/** The mech events a step's events hold, as `ev` and the module's words. */
+const said = (events: readonly GameEvent[] | undefined): { readonly ev: string; readonly told: string }[] =>
+  (events ?? []).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [{ ev: e.ev, told: e.told ?? "" }] : []));
+
+/** A step's events, its blocks opened. */
+const leaves = (events: readonly (GameEvent | EventBlock)[]): GameEvent[] => events.flatMap((e) => ("children" in e ? leaves(e.children) : [e]));
+
+/** One action by its key, with its events. */
+function actTold(s: GameState, k: string): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+  const l = legalAction(joined, s, k);
+  if (l === null) throw new Error(`${k} is not legal: ${legalActions(joined, s).map((x) => x.key).join(", ")}`);
+  const r = step(joined, s, l.action, { events: true });
+  if (!r.ok) throw new Error(`${k} was refused`);
+  return { state: r.state, events: leaves(r.events ?? []) };
+}
+
+/** Shuts in every thing of these kinds on the board at the turn's end (`cageThese`), then ends the turn with `payload`. */
+function shutAndEnd(s: GameState, kinds: readonly string[], payload = "press"): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+  const at = board(s).flatMap((e, i) => (kinds.includes(e) ? [i] : []));
+  return actTold(cageThese(s, at), `endTurn:${payload}`);
+}
+
+/** The gate fight to the open door of SCP-3125's room: his first form shut in, then his second. */
+function toTheDoor(flags: readonly string[] = [], extra: readonly string[] = []): GameState {
+  let s = gateFight(flags, extra);
+  s = shutAndEnd(s, [ONE]).state;
+  // His second form sits out the things' turn it came in on: shut it in on its first turn of its own.
+  return shutAndEnd(s, [CHAIN.risen]).state;
+}
+
+/** The gate's own two, last in its line. */
+const OWN = [foeId("gate_guard"), foeId("fence_walker")] as readonly string[];
 
 describe("the front gate", () => {
   it("lines up every Hard room walked past, in the order walked past, each room's first thing", () => {
@@ -161,90 +227,363 @@ describe("the front gate", () => {
     const want = queueOf(joined, flags);
     expect(want).toEqual(flags.map((f) => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === f)![0] as CaseId]!.enemies[0]!.enemy));
     const s = gateFight(flags);
-    expect(cageOf(s).waiting).toEqual(want);
-    // Written from the start, so progress never falls as they come (promise 23).
-    expect(cageOf(s).written).toBe(3 + want.length);
+    expect(cageOf(s).waiting).toEqual([...want, ...OWN]);
+    // Written from the start, so progress never falls as they come (promise 23): the Doorman, his two calls, the queue,
+    // and the chain's own (his second form, SCP-3125's part and its five spiders).
+    expect(cageOf(s).written).toBe(1 + 2 + want.length + 2 + FIGHT_TURNS.length);
     // Shown before any comes through (story 6.2).
-    expect(renderObservation(observe(joined, s))).toMatch(/Waiting at the gate, in line: /);
+    const names = want.map((e) => joined.content.enemies[e as never]!.name);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names.join(", ")}, Gatehouse Guard and Fence Walker.`);
   });
 
-  it("holds no queue where none was walked past, and none in any other room", () => {
-    expect(cageOf(gateFight([])).waiting).toBeUndefined();
+  it("holds only the yard's own two where none was walked past, and no line in any other room", () => {
+    expect(cageOf(gateFight([])).waiting).toEqual(OWN);
     const other = encounterState(joined, { caseId: pieceCaseId(ACT_THREE_PIECES[0]!), difficulty: "regular", soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: WALKED as never, hp: 70 }, 1);
     expect(cageOf(other).waiting).toBeUndefined();
   });
 
-  it("lets one through on After You while fewer than three stand, none on Holds the Gate, and never more than three", () => {
-    let s = gateFight(WALKED.slice(0, 4));
-    const queue = [...cageOf(s).waiting!];
-    expect(board(s).length).toBe(3);
-    // Turn 1 (After You): one yard thing shut in, so two stand as the Porter acts: the first in line comes through.
-    s = act(cageThese(s, [2]), "endTurn:press");
-    expect(board(s).length).toBe(3);
-    expect(board(s)[2]).toBe(queue[0]);
-    // Turn 2 (Holds the Gate): one more shut in, and no one comes.
-    s = act(cageThese(s, [2]), "endTurn:press");
-    expect(board(s).length).toBe(2);
-    // Turn 3 (After You): the next in line.
-    s = act(cageThese(s, []), "endTurn:press");
-    expect(board(s)).toContain(queue[1]);
-    expect(board(s).length).toBeLessThanOrEqual(3);
+  // Regression (LN696): the Doorman is fought alone first; shut in, he unlocks his own cell, says the owner's line, and
+  // his second form is in the fight (the room does not clear and the fight is not won).
+  it("starts with the Doorman alone; shut in, he unlocks his cell with the owner's line, and his second form fights on", () => {
+    const s = gateFight(WALKED.slice(0, 3));
+    expect(board(s)).toEqual([ONE]);
+    const r = shutAndEnd(s, [ONE]);
+    expect(r.state.screen.screen).toBe("encounter");
+    expect(board(r.state)).toEqual([CHAIN.risen]);
+    const unlocked = said(r.events).find((x) => x.ev === "unlocked");
+    expect(unlocked?.told).toContain(UNLOCKED_SAYS);
+    // Its opener calls in the yard's things, and then its doors let the queue through.
+    let t = r.state;
+    for (let turn = 0; turn < 3; turn++) t = actTold(cageThese(t, []), "endTurn:press").state;
+    expect(board(t).length).toBeGreaterThan(1);
   });
 
-  it("brings the rest in as the board clears, three at most at once, until every one is fought and the gate is won", () => {
-    let s = gateFight(WALKED);
-    const queue = [...cageOf(s).waiting!];
-    expect(queue.length).toBe(WALKED.length);
-    const first = new Set(sim(s).enc.enemies.map((e) => e.uid as number));
-    const came = new Map<number, string>();
-    for (let turn = 0; turn < 20 && s.screen.screen === "encounter"; turn++) {
-      s = act(cageThese(s, board(s).map((_, i) => i)), "endTurn:press");
-      expect(board(s).length).toBeLessThanOrEqual(3);
-      if (s.screen.screen === "encounter") for (const e of sim(s).enc.enemies) if (!first.has(e.uid)) came.set(e.uid, e.enemy);
+  // Regression (LN696): shutting in the second form ends the fight for good: whatever it called flees, no one else
+  // comes through the gate, and the open door of SCP-3125's room stands in the empty room.
+  it("shut in, his second form takes everything loose with it, nothing more comes, and the open door stands", () => {
+    let s = gateFight(WALKED.slice(0, 3));
+    s = shutAndEnd(s, [ONE]).state;
+    for (let turn = 0; turn < 3; turn++) s = actTold(cageThese(s, []), "endTurn:press").state;
+    expect(board(s).length).toBeGreaterThan(1);
+    s = shutAndEnd(s, [CHAIN.risen]).state;
+    expect(s.screen.screen).toBe("encounter");
+    expect(board(s)).toEqual([CHAIN.door]);
+    expect(cageOf(s).waiting ?? []).toEqual([]);
+  });
+
+  // Regression (LN697, LN698): the choice is the turn's end at the open door, and its words say what each costs. No card
+  // aims at the door.
+  it("offers walking away or going in at the door, and walking away wins without the script's flag", () => {
+    const s = toTheDoor();
+    const ends = legalActions(joined, s).filter((l) => l.key.startsWith("endTurn:")).map((l) => l.key).sort();
+    expect(ends).toEqual(["endTurn:enter", "endTurn:press"]);
+    expect(legalActions(joined, s).some((l) => /^play:\d+:e/.test(l.key))).toBe(false);
+    const text = renderObservation(observe(joined, s));
+    expect(text).toMatch(/walk away/);
+    expect(text).toMatch(/go into SCP-3125's room/);
+    const won = actTold(s, "endTurn:press").state;
+    expect(won.screen.screen).not.toBe("encounter");
+    expect(won.run.lastEncounter?.result).toBe("victory");
+    expect(won.run.flags).not.toContain(CHAIN.won);
+  });
+
+  it("refuses going in anywhere but at the open door", () => {
+    expect(legalActions(joined, gateFight([])).map((l) => l.key)).not.toContain("endTurn:enter");
+  });
+
+  // Regression (A4 r3, Regular dev seed 1000017): the greedy player held the Doorman at his last 2 nerve behind 80 bars
+  // for a hundred turns, laying Block each turn, because the leaf read his second form and the bars the door would spend
+  // as the price of shutting him in. What a clear brings and what its door spent are now the leaf's (value.ts
+  // `roomsBrought`), so it shuts him in.
+  it("is shut on the Doorman at his last nerve by the greedy player, not held behind its bars", () => {
+    const s0 = gateFight([]);
+    const held = structuredClone(s0);
+    const es = sim(held);
+    es.enc.enemies[0]!.hp = 2;
+    (es.enc.mech![CAGE] as unknown as CageState).bars = 80;
+    const p = es.enc.piles;
+    const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
+    const hand = all.filter((u) => ["hello", "duck"].some((k) => held.run.deck[u]!.card === kindId(k as "duck")));
+    p.hand = hand.map((uid) => ({ uid, paired: false }));
+    p.unseen = all.filter((u) => !hand.includes(u));
+    p.window = [];
+    p.discard = [];
+    const player = makeBot(joined, { bot: "greedy" });
+    player.reset();
+    let s = held;
+    for (let i = 0; i < 10 && s.screen.screen === "encounter"; i++) {
+      const k = player.decide(observe(joined, s), publicModel(joined, s)).key;
+      s = act(s, k);
+      if (k.startsWith("endTurn")) break;
     }
-    expect(s.screen.screen).not.toBe("encounter");
-    expect(s.run.lastEncounter?.result).toBe("victory");
-    // Every one in line came in, and nothing else did.
-    expect([...came.values()].sort()).toEqual([...queue].sort());
+    expect(board(s)).toEqual([CHAIN.risen]);
+    expect(cageOf(s).gate?.stage).toBe("two");
   });
 });
 
-describe("SCP-3125", () => {
-  /** SCP-3125's Fright now: its nerve less its nerve left. */
-  const frightOf = (s: GameState): number => {
-    const e = sim(s).enc.enemies.find((x) => x.enemy === foeId("scp_3125"))!;
-    return e.maxHp - e.hp;
-  };
-  const frighten = (s: GameState, n: number): GameState => {
-    const c = structuredClone(s);
-    const e = sim(c).enc.enemies.find((x) => x.enemy === foeId("scp_3125"))!;
-    e.hp = e.maxHp - n;
-    c.run.hp = c.run.maxHp;
-    return c;
+// The Hard tuning (2026-12-22): the shape of the Doorman's fight. A turn that hurts is one the player saw coming, what he
+// calls in can be answered, and no deck outruns him in a turn.
+describe("the Doorman's doors", () => {
+  const nerveOf = (s: GameState, enemy: string): number => sim(s).enc.enemies.find((e) => e.enemy === enemy)!.hp;
+  const second = (flags: readonly string[] = []): GameState => shutAndEnd(gateFight(flags), [ONE]).state;
+  /** Ends the turn with this much Block and nothing in the cage. */
+  const endWith = (s: GameState, block: number) => {
+    const c = cageThese(s, []);
+    sim(c).enc.player.block = block;
+    return actTold(c, "endTurn:press");
   };
 
-  it("hides, and on a turn no card is aimed at it, forgets some of the Fright on it at its move", () => {
-    const s = frighten(gateFight([]), 30);
-    const uid = sim(s).enc.enemies[0]!.uid;
-    expect(sim(s).enc.enemies[0]!.enemy).toBe(foeId("scp_3125"));
-    expect(JSON.stringify(observe(joined, s))).toMatch(new RegExp(`it forgets you at its move: ${FORGETS} of its Fright is gone`));
-    const after = act(s, "endTurn:press");
-    expect(frightOf(after)).toBe(30 - FORGETS);
-    expect(cageOf(after).found).not.toContain(uid);
+  it("swings back on him where the Block takes the whole move, and not where a point of it reaches the player", () => {
+    const s = gateFight([]);
+    const hit = ACT_THREE_THINGS.gate_one.moves[0].hit;
+    const held = endWith(s, hit);
+    expect(nerveOf(s, ONE) - nerveOf(held.state, ONE)).toBe(DOOR_SWINGS);
+    expect(said(held.events).filter((x) => x.ev === "swung")).toHaveLength(1);
+    const through = endWith(s, hit - 1);
+    expect(nerveOf(through.state, ONE)).toBe(nerveOf(s, ONE));
+    expect(said(through.events).some((x) => x.ev === "swung")).toBe(false);
+    // Promise 3: never his last point, so he never waits past his nerve through the things' turn.
+    const low = structuredClone(s);
+    sim(low).enc.enemies[0]!.hp = 9;
+    expect(nerveOf(endWith(low, hit).state, ONE)).toBe(1);
   });
 
-  it("forgets nothing on a turn a card was aimed at it, and hides again after its move", () => {
-    let s = frighten(gateFight([]), 30);
-    const es = sim(s);
-    const uid = es.enc.enemies[0]!.uid;
-    const card = es.enc.piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId("surprise"));
-    expect(card).toBeDefined();
-    s = act(s, `play:${card}:e${uid}`);
-    expect(cageOf(s).found).toContain(uid);
-    const before = frightOf(s);
-    const after = act(s, "endTurn:press");
-    expect(frightOf(after)).toBe(before);
-    expect(cageOf(after).found).not.toContain(uid);
+  it("frightens his second form for each thing he let in that is shut in, and never for his own first cell", () => {
+    const s = second();
+    expect(nerveOf(s, CHAIN.risen)).toBe(ACT_THREE_THINGS.gate_two.nerve);
+    const called = actTold(cageThese(s, []), "endTurn:press").state;
+    expect(board(called)).toEqual([CHAIN.risen, foeId("gate_guard")]);
+    const r = shutAndEnd(called, [foeId("gate_guard")]);
+    expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE);
+  });
+
+  it("takes one part of his nerve a turn from the cards at most, and says so on his plate", () => {
+    const s = second();
+    const part = Math.ceil(ACT_THREE_THINGS.gate_two.nerve / ACT_THREE_THINGS.gate_two.parts!);
+    const c = structuredClone(s);
+    cageOf(c).given = { [String(sim(c).enc.enemies[0]!.uid)]: part - 2 };
+    const surprise = legalActions(joined, c).find((l) => l.action.t === "play" && c.run.deck[l.action.card]!.card === kindId("surprise"))!;
+    const r = actTold(c, surprise.key as string);
+    expect(nerveOf(c, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(2);
+    expect(said(r.events).filter((x) => x.ev === "part")).toHaveLength(1);
+    expect(renderObservation(observe(joined, r.state))).toContain("This turn's part is gone.");
+  });
+
+  // Regression (the Hard tuning, 2026-12-22): the room's own two came in first, so in a fight of five turns the run met
+  // one of up to nine things it had walked past.
+  it("lets in what the run walked past before the yard's own two", () => {
+    let s = second(WALKED.slice(0, 1));
+    const came: string[] = [];
+    for (let turn = 0; turn < 6; turn++) {
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+      came.push(...board(s).filter((e) => e !== CHAIN.risen && !came.includes(e)));
+    }
+    expect(came).toEqual([...queueOf(joined, WALKED.slice(0, 1)), OWN[0]]);
+  });
+
+  it("lets no one in on the turn of his three hits, nor on two turns running", () => {
+    const t = ACT_THREE_THINGS.gate_two;
+    const lets = (m: (typeof t.moves)[number]): boolean => m.cage?.ev === "call" || m.cage?.ev === "open";
+    const round = [...t.opener!, ...t.moves, ...t.moves];
+    expect(round.filter((m) => lets(m) && m.times > 1)).toEqual([]);
+    expect(round.filter((m, i) => lets(m) && round[i + 1] !== undefined && lets(round[i + 1]!))).toEqual([]);
+  });
+
+  it("is the biggest thing in his act in both forms, the second the bigger", () => {
+    const most = Math.max(...ACT_THREE_THING_KEYS.filter((k) => ACT_THREE_THINGS[k].role === "elite").map((k) => ACT_THREE_THINGS[k].nerve));
+    expect(ACT_THREE_THINGS.gate_one.nerve).toBeGreaterThan(most);
+    expect(ACT_THREE_THINGS.gate_two.nerve).toBeGreaterThan(ACT_THREE_THINGS.gate_one.nerve);
+  });
+});
+
+describe("SCP-3125's room", () => {
+  /** Goes in, and shuts in SCP-3125's part at the first turn's end: the script starts the next turn (its T1). */
+  function toTheScript(): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+    const s = actTold(toTheDoor(), "endTurn:enter").state;
+    expect(board(s)).toEqual([CHAIN.part]);
+    // It sits out the things' turn it came in on; shut it in on its first turn of its own.
+    return shutAndEnd(s, [CHAIN.part]);
+  }
+  const count = (s: GameState, enemy: string) => board(s).filter((e) => e === enemy).length;
+
+  // A4 r3 (the integrator, 2026-12-21; LN698, cage/field.ts): the part's antimemetic field, strength 1: while it stands,
+  // every card played takes a random card from the hand once it is done; shut in, its field goes with it, and the
+  // script's turns play with a whole hand. A regression of the field: before it, no card took another from the hand.
+  it("takes a card from the hand at every card played while SCP-3125's part stands, and none once it is shut in", () => {
+    const hand = (s: GameState): number => sim(s).enc.piles.hand.length;
+    const playFirst = (s: GameState): { readonly state: GameState; readonly field: number } => {
+      const l = legalActions(joined, s).find((x) => x.action.t === "play");
+      if (l === undefined) throw new Error("no play offered");
+      const r = actTold(s, l.key as string);
+      return { state: r.state, field: said(r.events).filter((x) => x.ev === "field").length };
+    };
+    let s = actTold(toTheDoor(), "endTurn:enter").state;
+    expect(board(s)).toEqual([CHAIN.part]);
+    const before = hand(s);
+    const one = playFirst(s);
+    expect(one.field).toBe(1);
+    expect(hand(one.state)).toBe(before - 2);
+    const two = playFirst(one.state);
+    expect(two.field).toBe(1);
+    expect(hand(two.state)).toBe(before - 4);
+    s = toTheScript().state;
+    const full = hand(s);
+    const after = playFirst(s);
+    expect(after.field).toBe(0);
+    expect(hand(after.state)).toBe(full - 1);
+  });
+
+  // Regression (LN699, LN711, LN723, LN725): the script's turns, as the owner wrote them.
+  it("plays the script: T1 the command line, T2 a reset and the portal, a spider each turn T3 to T7, the portal gone at T7", () => {
+    let r = toTheScript();
+    let s = r.state;
+    expect(board(s)).toEqual([CHAIN.terminal]);
+    expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told)).toEqual(SCRIPT[1]!.map((l) => expect.stringContaining(l.text)));
+    // T2: his health back to full and his Block gone, and the portal.
+    const hurt = structuredClone(s);
+    hurt.run.hp = 20;
+    const es = sim(hurt);
+    es.enc.player.block = 12;
+    r = actTold(hurt, "endTurn:press");
+    s = r.state;
+    expect(s.run.hp).toBe(s.run.maxHp);
+    expect(sim(s).enc.player.block).toBe(0);
+    expect(count(s, CHAIN.portal)).toBe(1);
+    expect(count(s, CHAIN.spider)).toBe(0);
+    for (const t of FIGHT_TURNS) {
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+      expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
+      expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
+    }
+  });
+
+  // Regression (LN715): T8 is a free turn; every spider still out says Derealizing, hits nothing, and vanishes as T8 ends
+  // unless it is in a cell; the fight is won with the script's flag, and a caged spider sets the kept flag.
+  it("turns every spider to Derealizing at T8, and as it ends they vanish, the fight is won and the flags are set", () => {
+    let s = toTheScript().state;
+    s = actTold(cageThese(s, []), "endTurn:press").state;
+    // Each step ends the turn before T and starts T. The first spider is shut in as T3 ends; the rest stay out.
+    for (const t of [...FIGHT_TURNS, LAST_TURN]) s = t === 4 ? shutAndEnd(s, [CHAIN.spider]).state : actTold(cageThese(s, []), "endTurn:press").state;
+    expect(cageOf(s).gate).toMatchObject({ stage: "script" });
+    const loose = sim(s).enc.enemies.filter((e) => e.enemy === CHAIN.spider && !cageOf(s).inCage.includes(e.uid));
+    expect(loose.length).toBe(4);
+    const def = joined.content.enemies[CHAIN.spider as never]!;
+    for (const e of loose) expect(def.pattern.actions.find((a) => a.id === e.intent?.action)?.name).toBe("Derealizing");
+    const end = actTold(s, "endTurn:press");
+    expect(said(end.events).some((x) => x.ev === "derealized")).toBe(true);
+    expect(end.state.screen.screen).not.toBe("encounter");
+    expect(end.state.run.lastEncounter?.result).toBe("victory");
+    expect(end.state.run.flags).toEqual(expect.arrayContaining([CHAIN.won, CHAIN.kept]));
+  });
+
+  it("sets no kept flag where no spider is in a cell", () => {
+    let s = toTheScript().state;
+    for (let t = 1; t <= LAST_TURN; t++) s = actTold(cageThese(s, []), "endTurn:press").state;
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.flags).toContain(CHAIN.won);
+    expect(s.run.flags).not.toContain(CHAIN.kept);
+  });
+});
+
+// ---- A Hundred Days at the gate, and the Hard rooms' size (A4 r3, the fixer, 2026-12-21; LN746) -----------------------
+
+/** Two of A Hundred Days beside the starter's ten. */
+const TWO_HUNDREDS = ["hundred_days", "hundred_days"] as const;
+
+/** Moves a card of A Hundred Days not yet played into his hand. */
+function hundredInHand(s: GameState): GameState {
+  const c = structuredClone(s);
+  const p = sim(c).enc.piles;
+  const isIt = (u: unknown): boolean => c.run.deck[u as never]!.card === kindId("hundred_days");
+  if (p.hand.some((h) => isIt(h.uid))) return c;
+  const uid = [...p.window, ...p.unseen, ...p.discard].find(isIt);
+  if (uid === undefined) throw new Error("no A Hundred Days left to draw");
+  p.window = p.window.filter((u) => u !== uid);
+  p.unseen = p.unseen.filter((u) => u !== uid);
+  p.discard = p.discard.filter((u) => u !== uid);
+  p.hand = [...p.hand, { uid, paired: false }];
+  return c;
+}
+
+/** Puts the things of these kinds on the board into the cage at their nerve with `bars` up, and keeps him standing. */
+function inCageWith(s: GameState, kinds: readonly string[], bars: number): GameState {
+  const c = cageThese(s, board(s).flatMap((e, i) => (kinds.includes(e) ? [i] : [])));
+  (sim(c).enc.mech![CAGE] as unknown as CageState).bars = bars;
+  return c;
+}
+
+/** Plays A Hundred Days from his hand, with the step's events. */
+function playHundred(s: GameState): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+  const c = hundredInHand(s);
+  const l = legalActions(joined, c).find((x) => x.action.t === "play" && c.run.deck[x.action.card as never]!.card === kindId("hundred_days"));
+  if (l === undefined) throw new Error(`A Hundred Days is not playable: ${legalActions(joined, c).map((x) => x.key).join(", ")}`);
+  return actTold(c, l.key as string);
+}
+
+describe("A Hundred Days at the gate (LN746)", () => {
+  // Regression (A4 r3, the fixer; LN746, from the balance paper: one copy shut the last boss on its second turn in a
+  // played run): no trait and no rule said what a hundred-day cell does to the gate's bosses and SCP-3125's room. Now
+  // each says it in a trait, which its hover on the fight's page shows (client/test/fight.test.tsx "a thing's hover"),
+  // and the cage's rule says it of every cell, naming no thing, since the manual quotes it before Act 2.
+  it("is said in the traits of both of the Doorman's forms, SCP-3125's part and the spider entity, and in the cage's rule", () => {
+    const card = joined.content.cards[kindId("hundred_days")]!.name;
+    for (const k of ["gate_one", "gate_two", "scp_3125", "spider"] as const) {
+      const traits = joined.content.enemies[foeId(k)]!.traits ?? [];
+      expect(traits, k).toContainEqual(expect.objectContaining(HUNDRED_DAYS_ON[k]));
+      expect(HUNDRED_DAYS_ON[k].says, k).toContain(card);
+    }
+    const rule = CAGE_RULES.find((r) => r.id === "cage.win")!.text;
+    expect(rule).toContain(`whether the door or ${card} shut it`);
+    expect(rule).toContain("Only a thing that says so on it gets out of a cell");
+  });
+
+  // What his first form's trait says: a hundred-day cell is a cell, and he unlocks it the same as one the door shut.
+  it("shuts the Doorman's first form whatever the bars, and he unlocks that cell and comes back changed", () => {
+    const s = inCageWith(gateFight([], TWO_HUNDREDS), [ONE], 0);
+    const r = playHundred(s);
+    expect(said(r.events).map((x) => x.ev)).toEqual(expect.arrayContaining(["locked", "unlocked"]));
+    expect(board(r.state)).toEqual([CHAIN.risen]);
+    expect(cageOf(r.state).gate?.stage).toBe("two");
+  });
+
+  it("shuts his second form whatever the bars, and that cell holds: the open door stands in the empty room", () => {
+    const one = playHundred(inCageWith(gateFight([], TWO_HUNDREDS), [ONE], 0)).state;
+    const r = playHundred(inCageWith(one, [CHAIN.risen], 0));
+    expect(board(r.state)).toEqual([CHAIN.door]);
+    expect(cageOf(r.state).gate?.stage).toBe("door");
+  });
+
+  it("shuts SCP-3125's part whatever the bars, and that cell holds: its field is gone and the script begins", () => {
+    const s = actTold(toTheDoor([], TWO_HUNDREDS), "endTurn:enter").state;
+    expect(board(s)).toEqual([CHAIN.part]);
+    const r = playHundred(inCageWith(s, [CHAIN.part], 0));
+    expect(board(r.state)).toEqual([CHAIN.terminal]);
+    expect(cageOf(r.state).gate?.stage).toBe("script");
+  });
+
+  it("shuts one spider in a cell of its own whatever the bars, and leaves the bars up for the next", () => {
+    let s = actTold(toTheDoor([], TWO_HUNDREDS), "endTurn:enter").state;
+    s = shutAndEnd(s, [CHAIN.part]).state;
+    // T1, then T2: at T3's start the first spider comes through.
+    for (let t = 1; t < FIGHT_TURNS[0]!; t++) s = actTold(cageThese(s, []), "endTurn:press").state;
+    expect(board(s).filter((e) => e === CHAIN.spider).length).toBe(1);
+    const r = playHundred(inCageWith(s, [CHAIN.spider], 7));
+    expect(board(r.state)).not.toContain(CHAIN.spider);
+    expect(cageOf(r.state).cells.filter((c) => c.kinds.includes(CHAIN.spider)).map((c) => c.hundred)).toEqual([true]);
+    expect(cageOf(r.state).bars).toBe(7);
+  });
+
+  // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
+  // owner's engine decks landed 157 to 432 Fright on their big turns at the gate and shut an Act 3 Hard room in 1 to 3
+  // turns, where its SCP stood at 50 to 58 nerve. Read as the fight starts on Hard (on Hard only since 2026-12-22, the
+  // Hard tuning): each Hard room's SCP has more nerve than such a turn lands, so not even all of it on that one thing
+  // runs it in.
+  it("stands each Hard room's SCP past a drawing deck's big turn of Act 3 on Hard", () => {
+    for (const p of ACT_THREE_PIECES.filter((x) => x.kind === "hard")) {
+      const s = encounterState(joined, { caseId: pieceCaseId(p) as CaseId, difficulty: "hard", soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 }, 1);
+      const lead = sim(s).enc.enemies.find((e) => e.enemy === foeId(p.things[0]!))!;
+      expect([p.key, lead.hp > ELITE_TURN]).toEqual([p.key, true]);
+    }
   });
 });
 
