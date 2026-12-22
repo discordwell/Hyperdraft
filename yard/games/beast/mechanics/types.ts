@@ -238,11 +238,11 @@ export type CardData = {
  *   in frightens every loose thing by n percent of its own nerve, 33 a third exactly; Everybody Back In 33, B12), `wild`
  *   (n: Hype +n for each thing a door shuts on; The Crowd Goes Wild), `amp` (n 0: every Loud number of the big noise's
  *   size counts once more for each copy; Make Some Noise!, B2).
- * - For this turn: `megaphone` (n 0; promise 16), `louder` (n 0: every Loud number counts twice for each Louder!
- *   played this turn; B3).
+ * - For this turn: `megaphone` (n 0; promise 16), `louder` (every Loud number counts n times more; copies add, with
+ *   `amp` too; B3).
  * - Readers of Hype: `barsByHype` (n bars a Hype; Crowd Barrier's reader, its floor a `bars` before it), `reveal`
  *   (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
- *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (n 0: Hype + the panic in the cage, then calm it; Reaction Shot).
+ *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (Hype + n percent of the panic in the cage, then calm it; Reaction Shot).
  * - Readers of the big noise this turn (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
@@ -294,17 +294,22 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   and the count (`scareByEscapes` n for each time it got out; `uncorner` takes off its Cornered and its escapes;
  *   `uncount` lowers its count by n; `unbonus`: its next move takes no hit bonus), Spooked on every loose thing
  *   (`spookLoose`), `findAll` (every hider found), `weld` (no move takes bars off until his next turn), `hushNext` (the
- *   next card this turn lands Loud 0), `drawMore` (power: n more cards after each turn's deal), `barsByHundreds` (n bars
+ *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal), `barsByHundreds` (n bars
  *   for each cell A Hundred Days shut on the block).
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
  *   gives Hype; `stream` power: Hype n each turn for each On Camera thing), `hypeByNoise` (Hype n percent of the big noise
- *   this turn), `hypeBlock` (power: at each turn's start, Block of all the Hype, which is spent), `hypeLoud` (power: each
+ *   this turn), `hypeBlock` (power: as much Block for each Hype he gains, and n more once a card), `hypeLoud` (power: each
  *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each),
- *   `blockByHype` (n Block for each Hype, the Hype kept; A3 r2 referee G3, Thumbnail Face).
+ *   `blockByHype` (n Block for each Hype, the Hype kept; A3 r2 referee G3, Thumbnail Face). The cards round,
+ *   2026-12-22: `hypeByLoose` (n Hype for each loose thing), `hypeByCamera` (n for each On Camera on the board),
+ *   `hypeByPush` (1 for every n of the push in the cage), `hypeTurn` (power: n at each turn's start), `hypeMore` (power:
+ *   a card that gives Hype gives n more, once a card).
  * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `aimByNoise` (n on it for each point of
  *   big noise this turn), `stack` (power: each card of the big noise's size puts up n percent of its Loud as bars),
  *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (what its card
- *   frightens runs in, then the cage is calmed: Mic Drop, and since 2026-12-21 Bump in the Night).
+ *   frightens runs in, then the cage is calmed: Mic Drop, and since 2026-12-21 Bump in the Night), `loudAsTop` (its card is
+ *   as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
+ *   better face, 2026-12-22).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
  *   every loose thing, `creepOthers` n on every other loose thing, `doubleCreep` (its stack doubles), `haunt` (power: each
  *   tick first adds n), `tickNow` (every loose thing takes n percent of its stack now, then has none), `scareByCreep`
@@ -327,17 +332,18 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   percent more), `holdNow` (the door shuts now at the door's price a bar short; refused when the price would end the
  *   run, or on an empty cage).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
- *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`; `giveAll` (use up the hand); `giveaway` (power: each card used up
+ *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
+ *   n more) and `loudByGiven` (Loud n for each), Jumble Sale's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
  */
 export const POOL_WORDS = {
   marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "scareByEscapes", "uncorner", "uncount", "unbonus", "spookLoose", "findAll", "weld", "hushNext", "drawMore", "barsByHundreds"],
-  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype"],
-  volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter"],
+  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype", "hypeByLoose", "hypeByCamera", "hypeByPush", "hypeTurn", "hypeMore"],
+  volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
   dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "runAll"],
   build: ["spareTurn", "cheapHold", "releaseOne", "blockToBars", "aimRattle", "barsUp", "holdNow"],
-  giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway"],
+  giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
 export type FamilyId = keyof typeof POOL_WORDS;
@@ -361,7 +367,7 @@ export const AIMED_EVS: readonly CageCardEv[] = [
  */
 export const POWER_EVS: readonly CageCardEv[] = [
   "scaffold", "echo", "wild", "amp",
-  "drawMore", "stream", "hypeBlock", "hypeLoud", "stack", "haunt", "contagion", "creepOnDoor", "doubleTick", "barsOnRun", "barsUp", "giveaway",
+  "drawMore", "stream", "hypeTurn", "hypeBlock", "hypeLoud", "hypeMore", "stack", "haunt", "contagion", "creepOnDoor", "doubleTick", "barsOnRun", "barsUp", "giveaway",
 ];
 
 /**
@@ -398,13 +404,15 @@ export type ScalesCount =
   // "heads in the cage" takes over from "things in the cage" once Head Count reads heads (synthesis 9.2: P-rules moves it).
   | "its Creeped Out" | "Creeped Out on what is loose" | "Fright on what is loose" | "heads in the cage" | "the push of each runner"
   | "On Camera things" | "Starstruck on it" | "times it got out" | "Hype a card gives" | "your Block" | "cards that put up bars"
-  | "cards used up this fight" | "cells A Hundred Days shut";
+  | "cards used up this fight" | "cells A Hundred Days shut"
+  // The cards round, 2026-12-22: Hype Man, The Front Row, Encore.
+  | "loose things" | "Hype you gain" | "the loudest card this turn";
 export const SCALES_COUNTS: readonly ScalesCount[] = [
   "your Hype", "the big noise this turn", "loud cards of 3 or more", "your bars", "the push in the cage",
   "things in the cage", "classes in the cage", "panic in the cage", "statuses on it", "its Fright", "cards drawn this turn",
   "its Creeped Out", "Creeped Out on what is loose", "Fright on what is loose", "heads in the cage", "the push of each runner",
   "On Camera things", "Starstruck on it", "times it got out", "Hype a card gives", "your Block", "cards that put up bars",
-  "cards used up this fight", "cells A Hundred Days shut",
+  "cards used up this fight", "cells A Hundred Days shut", "loose things", "Hype you gain", "the loudest card this turn",
 ];
 
 // ---- the cage's fight state and run state (2.4 to 2.9, 7, 12.2) ----------------------------------------------------
@@ -467,11 +475,15 @@ export type CageState = {
    * (`barsByCalm`, `drawByCalm`), paid as the card is done (rules.ts `payCalm`). Absent between cards.
    */
   calming?: { taken: number; pays: { ev: "barsByCalm" | "drawByCalm"; n: number }[] };
+  /** The Loud the card being played has by its own count (Encore, Jumble Sale), where it is over its printed one. Absent between cards. */
+  loudAs?: number;
+  /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
+  loudest?: number;
   /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
   /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */
   noise: number;
-  /** Louder! and Megaphone played this turn, each a count set to 0 at the turn's start (B3, B4: copies stack). */
+  /** The times more every Loud number counts this turn (Louder!), and the Megaphones played: each set to 0 at the turn's start (B3, B4: copies add). */
   louder: number;
   megaphone: number;
   powers: Powers;

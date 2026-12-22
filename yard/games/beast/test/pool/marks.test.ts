@@ -315,6 +315,28 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect(r.fright(1)).toBe(10);
   });
 
+  // The cards round, 2026-12-22: its better face hushes the next 2.
+  it("Quiet on Set!'s better face hushes the next two cards, and the third is loud again", () => {
+    const r = room([{ nerve: 60, push: 3 }]);
+    playOn(r, "quiet_set", null, { uid: 1, better: true });
+    for (const [uid, fright] of [[2, 0], [3, 0], [4, 5]] as const) {
+      playOn(r, "lights_out", null, { uid });
+      expect([uid, r.fright(1)]).toEqual([uid, fright]);
+    }
+  });
+
+  it("a hush played under a hush is one of the cards it covers, and covers its own cards after it", () => {
+    const hushed = (first: boolean, second: boolean): number => {
+      const r = room([{ nerve: 60, push: 3 }]);
+      playOn(r, "quiet_set", null, { uid: 1, better: first });
+      playOn(r, "quiet_set", null, { uid: 2, better: second });
+      let n = 0;
+      while (r.fright(1) === 0) playOn(r, "lights_out", null, { uid: 3 + n++ });
+      return n - 1;
+    };
+    expect([hushed(false, false), hushed(true, false), hushed(false, true), hushed(true, true)]).toEqual([1, 1, 2, 2]);
+  });
+
   it("Quiet on Set! holds against a lift: a card hushed under Up to Eleven lands quiet", () => {
     const r = room([{ nerve: 60, push: 3 }]);
     playOn(r, "eleven", null, { uid: 1 });
@@ -452,7 +474,7 @@ describe("words, worth and growth", () => {
     expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next card you play this turn is quiet. Draw a card, and 1 more for every 8 panic calmed. Gain 5 Block. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
     expect(textAt("lose_count", 0)).toBe("Lower a thing's count by 4. Frighten it 4. Used up. Quiet.");

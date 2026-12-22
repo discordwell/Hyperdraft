@@ -19,7 +19,7 @@ import { toExhausted } from "../../../../packages/core/src/index.ts";
 // ---- the noise rule --------------------------------------------------------------------------------------------------
 
 /** The cards that are their noise, or multiply it: the only ones whose better face may be louder. */
-const LOUDER: readonly KindKey[] = ["lights_out", "encore", "make_noise", "mic_drop", "hello"];
+const LOUDER: readonly KindKey[] = ["lights_out", "make_noise", "mic_drop", "hello"];
 /**
  * Cards whose two faces differ in noise alone, so the plain face's Loud would leave them one card: each waits on a better
  * face that needs a new word (the round's parts 2c and 2e). The leave ends by itself as that face is written.
@@ -85,6 +85,7 @@ const READS = {
   camera: (s: GameState) => onCameraOf(cageIn(s), thingAt(s, 0)),
   guest: (s: GameState) => guestsOf(cageIn(s), thingAt(s, 0)),
   hype: (s: GameState) => cageIn(s).hype,
+  noise: (s: GameState) => cageIn(s).noise,
   bars: (s: GameState) => cageIn(s).bars,
   block: (s: GameState) => read(s).enc.player.block,
   panic: (s: GameState) => Object.values(cageIn(s).panic).reduce((a, b) => a + b, 0),
@@ -113,21 +114,26 @@ const ROWS: readonly Row[] = [
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },
   { card: "crowd_barrier", from: { hype: 5 }, plain: { bars: 6 + 2 * 5, him: 1 }, better: { bars: 6 + 3 * 5, him: 1 } },
   { card: "cool_down", from: { hype: 5 }, plain: { block: 5 + 3 * 5, hype: 0 }, better: { block: 5 + 4 * 5, hype: 0 } },
-  // The calm inside its Hype is the one calm, so its bars read it: half of 4 + 3, rounded down.
-  { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 5, hype: 2 + 7, panic: 0, bars: 0 }, better: { block: 5, hype: 2 + 7, panic: 0, bars: 3 } },
+  // Half again of 4 + 3, rounded down.
+  { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 5, hype: 2 + 7, panic: 0, bars: 0 }, better: { block: 5, hype: 2 + 10, panic: 0, bars: 0 } },
   { card: "like_sub", from: { caged: [0] }, plain: { camera: 1, hype: 2, panic: 2 }, better: { camera: 1, hype: 2 + 2, panic: 2 } },
+  { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
+  { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
   { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 1, him: 0 }, better: { hype: 1 + 13, hand: 1, him: 0 } },
-  { card: "live_stream", from: { caged: [0] }, plain: { hype: 2, panic: 1 }, better: { hype: 3, panic: 1 } },
+  // The turn's start gives the better face's 1 with nothing On Camera, and 1 for the On Camera on the Counting Man.
+  { card: "live_stream", then: ["door"], plain: { hype: 2 }, better: { hype: 2 + 1 } },
+  { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },
   { card: "go_viral", from: { hype: 5 }, plain: { hype: 10, him: 4 }, better: { hype: 14, him: 4 } },
   { card: "crowd_wild", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { hype: 2 + 2 * 2, cells: 1 }, better: { hype: 2 + 3 * 2, cells: 1 } },
   { card: "big_reveal", from: { hype: 5 }, plain: { him: 4 + 3 * 5, hype: 0 }, better: { him: 4 + 4 * 5, hype: 0 } },
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 8, him: 1, hand: 1 } },
-  { card: "front_row", from: { caged: [0] }, plain: { hype: 0, panic: 2 }, better: { hype: 2, panic: 2 } },
-  { card: "superfan", from: { caged: [0] }, plain: { hype: 2, him: 2 + 2, panic: 2 + 2 }, better: { hype: 3, him: 2 + 3, panic: 2 + 3 } },
+  // Like and Subscribe's Loud reaches three things On Camera, so its card pays Hype three times, and the 1 more comes once.
+  { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
+  { card: "superfan", from: { caged: [0] }, then: ["wait_for_it"], plain: { hype: 2 + 3, him: 2 + 2 + 3, block: 5 }, better: { hype: 3 + 4, him: 2 + 3 + 4, block: 5 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 4 * 4 }, better: { him: 3 + 5 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 3 * 4 }, better: { bars: 6 + 4 * 4 } },
-  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 + 2 * 5, hand: 0 }, better: { him: 2 + 2 * 5, hand: 1 } },
+  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 2 * 5 }, better: { him: 3 * 1 + 3 * 5, noise: 3 * 5 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", plain: { him: 7 + 1 }, better: { him: 7 + 1 } },
@@ -160,12 +166,16 @@ const ROWS: readonly Row[] = [
   { card: "bars_house", from: { used: 3 }, plain: { bars: 6 + 3 * 3 }, better: { bars: 6 + 5 * 3 } },
   { card: "giveaway", then: ["free_samples"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
   { card: "bury_tape", from: { used: 3 }, plain: { hype: 2 * 3 }, better: { hype: 3 * 3 } },
+  { card: "gift_card", from: { used: 3 }, plain: { block: 6, hand: 1, used: 4 }, better: { block: 6 + 2 * 3, hand: 1, used: 4 } },
+  // It gives away the four spare cards, draws as many or one more, and is as loud as that.
+  { card: "jumble_sale", plain: { used: 4, hand: 4, him: 4, noise: 4 }, better: { used: 4, hand: 5, him: 4, noise: 4 } },
+  { card: "quiet_set", from: { caged: [8] }, then: ["lights_out", "lights_out"], plain: { panic: 5, him: 5, hand: 2 }, better: { panic: 0, him: 0, hand: 2 } },
   { card: "knitted", plain: { him: 1, creep: 3, guest: 1 }, better: { him: 1, creep: 3, guest: 2 } },
 ];
 
 /** Cards of the hand a give-away takes, beside the row's own. */
 const SPARE = 4;
-const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "bury_tape"];
+const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "bury_tape", "jumble_sale"];
 
 /** Answers every ask with the hand's last Duck, a spare card. */
 function answered(s: GameState): GameState {
@@ -198,7 +208,7 @@ function board(row: Row, tier: 0 | 1): GameState {
     es.enc.player.block = o.block ?? 0;
   });
   s = edit(s, (es) => {
-    for (const k of [row.card, ...then]) toHand(es, deckOf(s, k)[0]!);
+    [row.card, ...then].forEach((k, i, all) => toHand(es, deckOf(s, k)[all.slice(0, i).filter((x) => x === k).length]!));
     if (GIVES.includes(row.card)) for (const uid of es.enc.piles.unseen.filter((u) => es.run.deck[u]!.card.endsWith("_duck")).slice(0, SPARE)) toHand(es, uid);
   });
   for (const k of [row.card, ...(row.then ?? [])]) {

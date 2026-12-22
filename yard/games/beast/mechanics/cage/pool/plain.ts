@@ -48,7 +48,8 @@ export const PLAIN_KINDS = {
   // it draws the card it took the place of, so the hush has a card to land on in the same hand.
   // 2026-12-21 (LN743): and one more for every 8 panic it takes off, more cards for the hush. The leaf prices a card at 5
   // bars (value.ts), so 8 is under a bar a point even if a card is worth half as much again in a game with no energy.
-  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext"), c("draw", 1), c("drawByCalm", 8)), upgraded: face(0, c("calm"), c("hushNext"), c("draw", 1), c("drawByCalm", 8), block(5)) },
+  // 2026-12-22 (the cards round): its better face hushes one card more, where it gave Block, Reaction Shot's and Duck's.
+  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext", 1), c("draw", 1), c("drawByCalm", 8)), upgraded: face(0, c("calm"), c("hushNext", 2), c("draw", 1), c("drawByCalm", 8)) },
   // Draft-1 109 (Counting Gloves, draft-1 443; Sixth Sense, draft-2 545): a card more every turn for the rest of the fight.
   night_shift: { name: "Night Shift", group: "plain", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("drawMore", 1)), upgraded: face(0, c("drawMore", 1), c("draw", 1)) },
 } as const satisfies Record<string, Kind>;

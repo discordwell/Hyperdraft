@@ -327,7 +327,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   hype_man: (t) => {
     const { s, uid } = one("eyes", "hype_man", t);
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 1))]).toEqual([num("hype_man", t, "hype"), loud("hype_man", t)]);
+    expect([cageIn(after).hype, moved(s, after, thingAt(s, 1))]).toEqual([num("hype_man", t, "hype") + read(s).enc.enemies.length * num("hype_man", t, "hypeByLoose"), loud("hype_man", t)]);
   },
   wait_for_it: (t) => {
     const { s, uid } = one("eyes", "wait_for_it", t);
@@ -355,7 +355,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   reaction_shot: (t) => {
     const { s, uid } = one("eyes", "reaction_shot", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([3 + opt("reaction_shot", t, "hype"), {}]);
+    expect([cageIn(after).hype, cageIn(after).panic]).toEqual([Math.floor((3 * num("reaction_shot", t, "hypeByPanic")) / 100) + num("reaction_shot", t, "hype"), {}]);
   },
   unboxing: (t) => {
     const { s, uid } = one("eyes", "unboxing", t, (_es, c) => void (c.hype = 2));
@@ -412,9 +412,9 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   louder: (t) => {
     const { s, uids } = opening("eyes_alone", [["louder", t], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
-    expect(cageIn(after).louder).toBe(1);
-    // Its Loud counts twice; its Fright on every loose thing is no Loud (T5 r9).
-    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe(2 * loud("hello", 0) + num("hello", 0, "scareLoose"));
+    expect(cageIn(after).louder).toBe(1 + t);
+    // Its Loud counts once more, or twice more on the better face; its Fright on every loose thing is no Loud (T5 r9).
+    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe((2 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"));
   },
   encore: (t) => {
     const { s, uid } = one("eyes", "encore", t);

@@ -164,6 +164,11 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   stream: { later: [T.hype], reads: [T.camera] },
   hypeByNoise: { makes: [T.hype], reads: [T.noise] },
   hypeBlock: { later: [T.block], reads: [T.hype] },
+  hypeByLoose: HYPE,
+  hypeByCamera: { makes: [T.hype], reads: [T.camera] },
+  hypeByPush: { makes: [T.hype], reads: [T.push] },
+  hypeTurn: { later: [T.hype] },
+  hypeMore: { later: [T.hype] },
   // Each card that gives Hype is louder by it, the card's own Hype after it too.
   hypeLoud: { makes: [T.noise] },
   premiere: scare(T.hype),
@@ -173,6 +178,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   stack: { later: [T.bars] },
   loudUp: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
+  loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
   creepOthers: CREEP,
@@ -211,6 +217,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
+  blockByUsed: { makes: [T.block], reads: [T.used] },
+  drawByGiven: NONE,
+  // Its Loud is by what it gives away, so its face's own is none: the noise lands all the same.
+  loudByGiven: { makes: [T.fright, T.panic, T.noise] },
 };
 
 const cage = cageTuning(game);

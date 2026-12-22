@@ -90,7 +90,7 @@ const SCALES_SAID = {
   "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
-  "the push in the cage": "the push in the cage",
+  "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b/i,
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
@@ -110,7 +110,7 @@ const SCALES_SAID = {
   "heads in the cage": "for each head in the cage",
   "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
-  "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera on a loose thing\b/i,
+  "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "times it got out": "for each time it got out",
   "Hype a card gives": "for each Hype it gives",
@@ -119,6 +119,10 @@ const SCALES_SAID = {
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
   "cells A Hundred Days shut": "for each cell A Hundred Days shut",
+  // The cards round, 2026-12-22: Hype Man, The Front Row, Encore's better face.
+  "loose things": "for each loose thing",
+  "Hype you gain": /\beach time you gain Hype\b/i,
+  "the loudest card this turn": "the highest Loud number on a card you have played this turn",
 } as const;
 
 /**
@@ -145,14 +149,14 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 62 scalers (2026-12-22: Selfie's better face
- * reads Starstruck; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 66 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck, and in the cards round Hype Man, Like and Subscribe, Encore and Gift Card read a count; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
  * the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 62 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 66 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

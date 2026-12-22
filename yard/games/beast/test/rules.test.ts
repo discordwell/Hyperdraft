@@ -535,19 +535,19 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.spooked.filter((u) => u === 1).length, r.fright(1) - before]).toEqual([2, 9]);
   });
 
-  it("Louder! doubles every Loud number the rest of the turn, its own among them, each copy again (B3), and the turn's start ends it", () => {
+  it("Louder! counts every Loud number once more the rest of the turn, its own among them, each copy once more again (B3), and the turn's start ends it", () => {
     const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect(r.fright(1)).toBe(2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
     expect(r.fright(1)).toBe(2 + 10);
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 20]);
+    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 15]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([0, 32 + 5]);
+    expect([r.s.louder, r.fright(1)]).toEqual([0, 27 + 5]);
   });
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
@@ -556,9 +556,9 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 0, () => "")).toBe("for the rest of this turn, every Loud number counts twice");
+    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud number counts once more");
   });
 
   it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
@@ -781,7 +781,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     const r = fakeRoom([at(MOTH, 3), at(MOTH, 2), BIG], { inside: [1, 2], s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     applyCardEv(r.s, r.port, "doubleHype", 0, null, r.ctx);
     expect(r.s.hype).toBe(8);
-    applyCardEv(r.s, r.port, "hypeByPanic", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "hypeByPanic", 100, null, r.ctx);
     expect([r.s.hype, r.s.panic]).toEqual([8 + 3 + 2, {}]);
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
     expect([r.s.dares, r.s.hype]).toEqual([1, 13 + T.pleaser]);

@@ -107,11 +107,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 26 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 28 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(26);
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(28);
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {
@@ -137,7 +137,7 @@ describe("scales: what each cage card grows with (LN14)", () => {
 
   it("the adders say what they add and never a count: Hype, bars and Fright put on as a number", () => {
     const g = wordsGame();
-    const adders: readonly KindKey[] = ["hype_man", "wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
+    const adders: readonly KindKey[] = ["wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
     for (const k of adders) {
       const words = wordsAt(g, g.content.cards[kindId(k)]!);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
@@ -189,15 +189,15 @@ describe("breaks of the cage's statement and words", () => {
     expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("peer_pressure")}`]]);
   });
 
-  it("break: an adder worded \"for each Hype\" (Hype Man), caught by the agreement example and by mechanic.scales-said", async () => {
+  it("break: an adder worded \"for each Hype\" (Wait For It), caught by the agreement example and by mechanic.scales-said", async () => {
     const forEach: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);
-      return c.id === kindId("hype_man") && text !== null ? text.replace(/Gain (\d+) Hype\./, "Gain $1 Hype, and 1 more for each Hype.") : text;
+      return c.id === kindId("wait_for_it") && text !== null ? text.replace(/Gain (\d+) Hype\./, "Gain $1 Hype, and 1 more for each Hype.") : text;
     };
     const worded = planted({ cardText: forEach });
-    expect(disagreements(worded)).toEqual(["Hype Man at tier 0: says your Hype, states nothing", "Hype Man at tier 1: says your Hype, states nothing"]);
+    expect(disagreements(worded)).toEqual(["Wait For It at tier 0: says your Hype, states nothing", "Wait For It at tier 1: says your Hype, states nothing"]);
     const v = await saidCheck.run(worded, ctx);
-    expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("hype_man")}`]);
+    expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("wait_for_it")}`]);
   });
 
   it("break: a scaler worded as an adder (Head Count's \"for each head in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {

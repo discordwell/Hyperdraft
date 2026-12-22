@@ -10,6 +10,9 @@
 //   of its Loud, as it landed, as bars. Copies add their percent (the fixer's F4).
 // - `loudUp n` (Up to Eleven): every card played after it this turn is Loud n more, quiet cards too, so they cross the big
 //   line. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
+// - `loudAsTop` (Encore's better face, 2026-12-22): the card is as loud as the highest Loud number printed on a card he has
+//   played this turn (`CageState.loudest`), and at least its own printed one. As printed, so one Encore never reads what
+//   another read.
 // - `calmAfter` (Mic Drop, Bump in the Night): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 //
@@ -93,6 +96,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "calmAfter":
       vol(w.s).calm += 1;
       return;
+    case "loudAsTop":
+      w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.s.loudest ?? 0);
+      return;
     default:
       throw new Error(`the Volume has no word ${String(ev)}`);
   }
@@ -159,6 +165,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
       return "after what it frightens has run in, calm the cage";
+    // The face's last sentence, its Loud's (words.ts `clausesOf`).
+    case "loudAsTop":
+      return `as loud as the highest Loud number on a card you have played this turn, and at least Loud ${num}`;
     default:
       return ev;
   }
@@ -187,6 +196,8 @@ function line(ev: string, n: number): string | null {
  */
 const LOOSE = 1.5;
 const CARDS_AFTER = 2;
+/** The Loud Encore's better face finds over its own. */
+const LOUDER_BY = 1.5;
 /**
  * The Loud of the big cards a fight lands once Speaker Stack is down, in a deck built for the big noise: two cards at the
  * big line. A deck with none gets nothing from it (`value`), as Make Some Noise! is priced.
@@ -209,6 +220,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The panic in the cage as it lands, and what its own noise and Fright put there (value.ts `panicMet`), taken off.
     case "calmAfter":
       return BAR * k.panic;
+    // A deck built for the big noise plays a card of its size first in half its hands, a Lights Out as often as a smaller
+    // one: about a point and a half of Loud over its own.
+    case "loudAsTop":
+      return LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
     default:
       return 0;
   }
@@ -234,6 +249,7 @@ const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   mosh: "panic in the cage",
   aimByNoise: "the big noise this turn",
   stack: "loud cards of 3 or more",
+  loudAsTop: "the loudest card this turn",
 };
 
 export const volume: Family = {

@@ -20,6 +20,12 @@ import type { CageCardEv, CardGroup, Route, RouteRole } from "../types.ts";
 /** Every key of the pack's content tables starts with this. */
 export const PREFIX = "beast_";
 
+/**
+ * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
+ * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
+ */
+export const HAND_CAP = 40;
+
 /** One operation of a kind's face, before it is made a core operation. The cage's trailing `loud` is the face's `loud`, never listed here. */
 export type KindOp =
   | { readonly cage: Exclude<CageCardEv, "aimed" | "loud">; readonly n: number }

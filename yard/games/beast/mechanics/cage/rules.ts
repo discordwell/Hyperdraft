@@ -6,7 +6,7 @@
 // Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Peer Pressure rounds half the push up
 // (`(boxPush + 1) // 2`); Rattle the Bars, Behind the Bars, Everybody Back In and Cornered round down; a burst leaves a
 // thing at half its nerve rounded down. Where the words decide a case the simulation played another way, the words win, each
-// named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts twice,
+// named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts among those it lifts,
 // and Check the Locks draws for every 8 bars with no top.
 //
 // A3 r1's contract (2026-12-17; the run's results/A3/r1/p1/contract.md): every pool word goes to its family's file
@@ -23,7 +23,7 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
@@ -236,9 +236,10 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Up to Eleven, Quiet on
  * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of the big noise's size
  * as printed is Loud `bullhorn` more, and a card aimed after a big card this turn `bullhornAimed` more. Indoor Voice: a
- * card that is then Loud 1 makes no noise. What lands: times 1 + the Make Some Noise! played this fight on a card of the
- * big noise's size (B2), times 2 for each Louder! played this turn (B3: "for the rest of this turn"), its own card's Loud
- * among them. It lands on everything not shut in, once more on a Spooked thing for each Spooked on it wherever it stands
+ * card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of the
+ * big noise's size (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
+ * card's Loud among them. The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
+ * Lights Out+ land 63 and an Air Horn+ after it 318). It lands on everything not shut in, once more on a Spooked thing for each Spooked on it wherever it stands
  * (B7), and not in the cage under Earplugs. A card whose Loud is the big noise's size adds what landed to the big noise.
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
@@ -266,9 +267,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
     return;
   }
   const isBig = loud >= ctx.t.bigLoud;
-  let landed = loud;
-  if (isBig && s.powers.amp > 0) landed *= 1 + s.powers.amp;
-  if (s.louder > 0) landed *= 2 ** s.louder;
+  const landed = loud * (1 + (isBig ? s.powers.amp : 0) + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
   if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
   for (const th of port.things()) {
@@ -337,16 +336,10 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
   if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
   port.cage(views.map((th) => th.uid));
-  if (ctx.r.ring_light && ctx.t.ringLight > 0) {
-    s.hype += ctx.t.ringLight;
-    port.emit("ringHype", ctx.t.ringLight);
-  }
+  if (ctx.r.ring_light) addHype(s, port, ctx, ctx.t.ringLight, "ringHype");
   // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype."). A3 r2
   // (judge-bold B20): it pays by the head, so a Special Guest raises it, the Crowd's multiplier into the Show's count.
-  if (s.powers.wild > 0 && heads > 0) {
-    s.hype += s.powers.wild * heads;
-    port.emit("wildHype", s.powers.wild * heads);
-  }
+  addHype(s, port, ctx, s.powers.wild * heads, "wildHype");
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is
   // done. Its Fright is for each head past the first (the fixer's F1: two heads give it once, six five times).
   if (ctx.r.chalk && heads >= 2) {
@@ -436,10 +429,16 @@ function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void 
   port.emit("barsUp", n);
 }
 
-function addHype(s: CageState, port: CagePort, n: number): void {
+/**
+ * He gains n Hype, told as `ev`: the one way Hype comes in within a fight, whatever gives it, so a rule that hears a gain
+ * (The Front Row) hears them all, a turn's start's among them. The families' `hypeGiven` folds what is given first.
+ */
+function addHype(s: CageState, port: CagePort, ctx: RuleCtx, n: number, ev: CageEvent = "hypeUp", foe?: number): void {
   if (n <= 0) return;
-  s.hype += n;
-  port.emit("hypeUp", n);
+  const got = acts("hypeGiven") ? at.hypeGiven({ s, ctx, card: port.card() }, n) : n;
+  s.hype += got;
+  port.emit(ev, got, foe);
+  if (acts("hyped")) at.hyped({ ...pointCtx(s, port, ctx), n: got });
 }
 
 /** Draw n cards a card makes him draw, counted for Previously On. */
@@ -517,7 +516,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     headsOf: (th) => headsOf(s, th, ctx),
     heads: () => headsIn(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
-    addHype: (n) => addHype(s, port, n),
+    addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
     draw: (n) => draw(s, port, n),
@@ -602,14 +601,19 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
-      const card = acts("beforeLoud") || acts("played") ? port.card() : null;
+      const card = port.card();
+      // The card's own count may make it louder than it is printed (Encore, Jumble Sale: `loudAs`).
+      const own = Math.max(n, s.loudAs ?? 0);
+      delete s.loudAs;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });
       if (s.chalk.ready > 0) {
         const chalk = s.chalk.ready;
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk);
       }
-      noise(s, port, n, ctx);
+      noise(s, port, own, ctx);
+      // As printed, so an Encore never reads what another Encore read.
+      if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
       runIn(s, port, ctx);
       s.chalk.ready += s.chalk.pending;
       s.chalk.pending = 0;
@@ -624,7 +628,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       addBars(s, port, ctx, n);
       return;
     case "hype":
-      addHype(s, port, n);
+      addHype(s, port, ctx, n);
       return;
     case "draw":
       draw(s, port, n);
@@ -663,9 +667,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       port.emit("megaphone", 0);
       return;
     case "louder":
-      // B3: a count of the copies played this turn.
-      s.louder += 1;
-      port.emit("louder", 0);
+      // B3: the times more each Loud number counts this turn, every copy's added.
+      s.louder += n;
+      port.emit("louder", n);
       return;
     case "barsByHype":
       addBars(s, port, ctx, n * hypeRead(s, ctx));
@@ -680,12 +684,12 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "doubleHype":
       if (s.hype === 0) idle(port, "noHype");
-      addHype(s, port, s.hype);
+      addHype(s, port, ctx, s.hype);
       return;
     case "hypeByPanic": {
       const panic = calm(s, port, ctx);
       if (panic === 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPanic");
-      addHype(s, port, panic);
+      addHype(s, port, ctx, pct(panic, n));
       return;
     }
     case "scareByNoise":
@@ -769,10 +773,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "dared":
       s.dares += 1;
-      if (ctx.r.pleaser && ctx.t.pleaser > 0) {
-        s.hype += ctx.t.pleaser;
-        port.emit("pleaserHype", ctx.t.pleaser);
-      }
+      if (ctx.r.pleaser) addHype(s, port, ctx, ctx.t.pleaser, "pleaserHype");
       if (acts("dared")) at.dared(pointCtx(s, port, ctx));
       return;
     default: {
@@ -851,6 +852,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.drawn = 0;
   s.bigPlayed = 0;
   s.popperCount = 0;
+  delete s.loudest;
   s.marks = [];
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.

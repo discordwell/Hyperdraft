@@ -109,7 +109,7 @@ describe("the registry: every pool word has one family, the one its part builds"
       r.playing.card = null;
     };
     play(1, "eleven", [["loudUp", 3]], 0);
-    play(2, "quiet_set", [["hushNext", 0]], 0);
+    play(2, "quiet_set", [["hushNext", 1]], 0);
     const before = r.fright(1);
     play(3, "hello", [], 4);
     expect(r.fright(1) - before).toBe(0);

@@ -13,7 +13,7 @@
 //   for one move keeps the times, and the turn's start sizes them again. The count is core's hit bonus under `COUNTED`.
 // - Spooked on the room (`spookLoose`): one more stack on every loose thing, as `spook` adds one (B7, rules.ts).
 // - `findAll` (every hider found), `weld` (no move takes bars down until his next turn: the cage's `cut` point),
-//   `hushNext` (the next card this turn lands quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
+//   `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4), `barsByHundreds` (bars for each cell A Hundred Days shut this run: the block's, read as the fight
 //   starts, and this fight's).
 //
@@ -48,6 +48,8 @@ export type MarksState = {
   welded: boolean;
   /** Quiet on Set!: the card that made the next card quiet (its uid; -1 where the port names no card), or null. */
   hush: number | null;
+  /** The cards it still makes quiet, where they are more than one. */
+  hushLeft?: number;
   /** Cut to Black: the things whose next move takes no hit bonus this turn, by thing. */
   unbonus: Record<string, Unbonus>;
   /** Cells A Hundred Days shut on the block before this fight (the run's), read as the fight starts. */
@@ -176,10 +178,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       marksOf(s).welded = true;
       port.emit("marks:welded", 0);
       return;
-    case "hushNext":
-      marksOf(s).hush = port.card()?.uid ?? -1;
-      port.emit("marks:hush", 0);
+    case "hushNext": {
+      const m = marksOf(s);
+      // This card is itself one of the cards an earlier hush still makes quiet.
+      const left = Math.max(n, (m.hush === null ? 0 : (m.hushLeft ?? 1)) - 1);
+      m.hush = port.card()?.uid ?? -1;
+      delete m.hushLeft;
+      if (left > 1) m.hushLeft = left;
+      port.emit("marks:hush", left);
       return;
+    }
     case "drawMore":
       if (n <= 0) return;
       marksOf(s).drawMore += n;
@@ -236,7 +244,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
       return "weld the bars: nothing can cut them until your next turn";
     case "hushNext":
-      return "the next card you play this turn is quiet";
+      return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
     case "drawMore":
       return `for the rest of the fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} at the start of each turn`;
     case "barsByHundreds":
@@ -326,7 +334,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BAR;
     // Its noise would have panicked the cage, a bar a point, as Duck's calm is priced.
     case "hushNext":
-      return BAR * 2 * k.caged;
+      return BAR * 2 * k.caged * Math.max(1, n);
     case "drawMore":
       return n * CARD * TURNS_LEFT;
     case "barsByHundreds":
@@ -441,6 +449,7 @@ export const marks: Family = {
       if (m === undefined) return;
       m.welded = false;
       m.hush = null;
+      delete m.hushLeft;
       const board = new Set(port.things().map((th) => th.uid));
       // Cut to Black's move is made: the count comes back after the cage counts the move (its Cornered, the cage sized
       // again from the times it got out).
@@ -459,7 +468,11 @@ export const marks: Family = {
     },
     played: ({ s, card }) => {
       const m = s.fam?.marks;
-      if (m !== undefined && m.hush !== null && card !== null && card.uid !== m.hush) m.hush = null;
+      if (m === undefined || m.hush === null || card === null || card.uid === m.hush) return;
+      const left = (m.hushLeft ?? 1) - 1;
+      delete m.hushLeft;
+      if (left > 1) m.hushLeft = left;
+      if (left < 1) m.hush = null;
     },
     // A3 r2 (judge-sameness 1.3): under The Seeker's Lamp each Jittery counts its times (content/relics.ts).
     aim: ({ s, port, ctx, kit, th }) => {
@@ -481,7 +494,7 @@ export const marks: Family = {
   shown: (s, _ctx, say) => {
     const m = s.fam?.marks;
     if (m === undefined) return { fight: [], turn: [] };
-    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded ? [say("weld", 1)] : []), ...(m.hush !== null ? [say("hushNext", 1)] : [])] };
+    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded ? [say("weld", 1)] : []), ...(m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [])] };
   },
   // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
   marks: { names: ["Jittery"], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? ["Jittery"] : []) },
