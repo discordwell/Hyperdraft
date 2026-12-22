@@ -900,7 +900,7 @@ describe("a signal's page", () => {
   });
 
   it("is found by a word of its story, which does not say where the word stands", () => {
-    expect(lookUp("postcard").map((e) => e.title)).toEqual(["A Postcard", "In a signal: Somebody's Sister"]);
+    expect(lookUp("card with a hill").map((e) => e.title)).toEqual(["A Card with a Hill", "In a signal: Somebody's Sister"]);
     for (const id of Object.keys(book.signals)) {
       const root = rootOf(id), { picture, says, choices } = taleOf(id);
       for (const word of [picture, says, ...Object.values(choices)].join(" ").match(/[A-Za-z]{5,}/g) ?? []) {

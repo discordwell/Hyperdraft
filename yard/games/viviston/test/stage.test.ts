@@ -585,10 +585,10 @@ test("a gun that loads says what it will fire and when, caught or not, and one t
     const all = written.map((q) => q.s);
     expect(clashes()).toEqual([]);
     stage.dispose();
-    return all.filter((q) => ["16", "next turn", "scrapes 1", "✕"].includes(q)).sort();
+    return all.filter((q) => ["16", "next turn", "burns 1", "✕"].includes(q)).sort();
   };
-  expect(await at({ hull: 40 })).toEqual(["16", "next turn", "scrapes 1"].sort());
-  expect(await at({ hull: 40, pull: 30 })).toEqual(["16", "next turn", "scrapes 1"].sort());
+  expect(await at({ hull: 40 })).toEqual(["16", "next turn", "burns 1"].sort());
+  expect(await at({ hull: 40, pull: 30 })).toEqual(["16", "next turn", "burns 1"].sort());
   expect(await at({ hull: 5 })).toEqual(["✕"]);
 });
 
@@ -609,7 +609,7 @@ test("why nothing came of a drop is read first: the card of the same ship does n
   await lies(stage, s);
   const f = seen.p("f2");
   stage.move({ ...f }); frame?.(400); frame?.(416);
-  expect(card).toBe("Tagalong");
+  expect(card).toBe("Follower");
   stage.down({ ...seen.p("a0") }); stage.move({ x: f.x, y: f.y + 200 }); stage.move({ ...f }); stage.up({ ...f });
   // The hand of whoever plays moves on over the same ship.
   stage.move({ x: f.x + 12, y: f.y + 9 });
@@ -618,7 +618,7 @@ test("why nothing came of a drop is read first: the card of the same ship does n
   expect(card).toBeNull();
   // Read, it makes room.
   for (let i = 1; i < 30; i++) frame?.(516 + 400 * i);
-  expect([noted, card]).toEqual([null, "Tagalong"]);
+  expect([noted, card]).toEqual([null, "Follower"]);
   stage.dispose();
 });
 
@@ -647,8 +647,8 @@ test("without the long ship its windows are dark, and when nothing can come of t
     await lies(stage, f as never);
     frame?.(300); frame?.(316);
     expect(rules.over(f)).toBe(over);
-    expect(written.some((q) => q.s === "Window")).toBe(there);
-    expect(written.some((q) => /lit/.test(q.s))).toBe(false);
+    expect(written.some((q) => q.s === "Cell")).toBe(there);
+    expect(written.some((q) => /warm/.test(q.s))).toBe(false);
     const seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[] };
     expect(stage.under(seen.p("f1")) === "f1").toBe(there);
     expect(seen.legalFor("a0").some((m) => m.to === "f1")).toBe(there);
@@ -836,7 +836,7 @@ test("what a ship scrapes off her is a word, and a drop at a ship is what the sh
     (s.foes[0] as { bleeds: number }).bleeds = bleeds;
     await lies(stage, s);
     const said = written.map((q) => q.s);
-    expect(said).toContain("scrapes 2");
+    expect(said).toContain("burns 2");
     expect(said.filter((q) => q.startsWith("−") && !q.endsWith("next turn"))).toEqual(bleeds > 0 ? ["−5"] : []);
     expect(said.includes("→45")).toBe(bleeds > 0);
     expect(clashes()).toEqual([]);

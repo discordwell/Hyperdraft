@@ -66,7 +66,7 @@ test("a caught ship is said to do nothing only when its own line names nothing i
 test("what a hand's words add to the squeeze is said once, in the ship's card and in its own", () => {
   const s = board({ hand: ["goodSilver:3", "palm:3", "palm:3"], foes: [{ kind: "picket", hull: 90, acts: [] }], on: { a0: "f1", a1: "f1", a2: "f1" }, turn: 2 }) as unknown as Fight;
   const lost = rules.ends(s).events.reduce((n, e) => n + (e.t === "hurt" && e.id === "f1" ? (e.n ?? 0) : 0), 0);
-  expect(rules.tell(s, "f1")?.now).toContain(`Loses ${lost} this turn, 3 of it by The Good Silver.`);
+  expect(rules.tell(s, "f1")?.now).toContain(`Loses ${lost} this turn, 3 of it by the Scoring Edge.`);
   expect(rules.tell(s, "a0")?.now).toContain("It adds 3 to what all hands on it do together, once.");
   expect(rules.tell(s, "a1")?.now ?? "").not.toContain("adds");
 });
@@ -167,6 +167,6 @@ test("what still bleeds in the next turn is a number only when it is known, and 
 test("the hands to come say why it is not certain how many do", () => {
   const at = (deck: string[]): string => { const f = board({ hand: ["palm"], deck, foes: ["picket"], turn: 2 }) as unknown as Fight; return rules.tell(f, "d")?.words ?? ""; };
   const some = ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "seam"];
-  expect(at([...some, "greatArm"])).toBe("Great Arm, Palm ×7, Seam. Great Arm takes two places, so fewer hands may come.");
-  expect(at(some)).toBe("Palm ×7, Seam");
+  expect(at([...some, "greatArm"])).toBe("Great Arm, Palm ×7, Suture. Great Arm takes two places, so fewer hands may come.");
+  expect(at(some)).toBe("Palm ×7, Suture");
 });
