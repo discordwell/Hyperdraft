@@ -601,6 +601,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
 // phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
 // phone/pages.tsx `PHONE_PAGES: PhonePages` (T7 r5)
+// cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
 // standins.tsx  `standIn(art, pose)`: every figure, plate and picture with no final, drawn in code in vigil's inks

@@ -156,6 +156,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
   forms: FORMS_LAID,
+  // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
+  fillsWindow: true,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
