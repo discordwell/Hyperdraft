@@ -32,7 +32,7 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
+import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
 import { LINE_UID, LandMark, SkateMark, Sticker, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
@@ -161,16 +161,16 @@ function AimAt(props: { readonly card: string; readonly foe: string; readonly ac
 }
 
 /**
- * What a finger's tap on a hand card with a foe to pick does: picks it up, or puts it back where it is held already; null
- * for a card with no foe to pick, whose tap is its own play (its control's key, `HandControl`) or nothing.
+ * What a finger's tap on a hand card does: picks it up, or puts it back where it is held already; null for a card nothing
+ * plays now. A tap never spends a card (the owner, 2026-12-12, BRIEF 5.99): the next one, on the foe or the stage, does.
  */
 export function tapPick(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], aim: number | null, uid: number): { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | null {
-  if (plays.length === 0 || !plays.every((x) => x.target !== null)) return null;
+  if (plays.length === 0) return null;
   return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
 }
 
 /** What a hand card's tap does, in its tooltip's words, after the card's own words (its face shows none at rest). */
-export const TAP_LINE = { play: "Tap it to play it, or drag it up onto the stage.", aim: "Tap it, then tap the one it's for. Or drag it onto them.", aimed: "Now tap the one it's for, or tap the card again to put it back.", never: "Nothing plays it. It only takes a place in your hand.", not: "It can't be played now.", pick: "Tap it to pick it." } as const;
+export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there.", up: "Now tap the stage to play it, or tap the card again to put it back.", aim: "Tap it, then tap the one it's for. Or drag it onto them.", aimed: "Now tap the one it's for, or tap the card again to put it back.", never: "Nothing plays it. It only takes a place in your hand.", not: "It can't be played now.", pick: "Tap it to pick it." } as const;
 
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
 function HandControl(props: { readonly card: HandCard; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
@@ -178,17 +178,11 @@ function HandControl(props: { readonly card: HandCard; readonly plays: readonly 
   const fan = { "data-fan": "hand" };
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
-  const how = props.choosing ? TAP_LINE.pick : free !== null ? TAP_LINE.play : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : never ? TAP_LINE.never : TAP_LINE.not;
+  const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : never ? TAP_LINE.never : TAP_LINE.not;
   const tip = useTip({ title: h.name, line: h.text === "" ? how : `${h.text} ${how}` });
   if (props.choosing)
     return (
       <ActionButton actionKey={props.chosen} tip={tip} style={props.style} attrs={fan}>
-        {props.children}
-      </ActionButton>
-    );
-  if (free !== null)
-    return (
-      <ActionButton actionKey={free.key} tip={tip} style={props.style} attrs={fan}>
         {props.children}
       </ActionButton>
     );
@@ -242,8 +236,9 @@ export function PhoneFight(props: Props) {
   const aimName = aim === null ? "" : (held.hand.find((x) => x.uid === aim)?.name ?? "the card");
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
-  // A card dragged that plays with no foe lights the stage it can go on (LN503; looker-rules 3).
-  const stageLit = dragged !== null && heldFor.some((x) => x.target === null);
+  // A card held that plays with no foe lights the stage it can go on (LN503; looker-rules 3).
+  const stageLit = freePlay(heldFor) !== null;
+  const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const pick = (uid: number) => {
@@ -308,6 +303,7 @@ export function PhoneFight(props: Props) {
           </div>
         );
       })}
+      {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch />}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {(m.said != null || spokenLines(enc.stage.line).length > 0) && (

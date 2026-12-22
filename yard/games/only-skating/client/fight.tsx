@@ -8,8 +8,8 @@
 //   foe it can land on ringed while it is held (LN503);
 // - the band: Energy as a skate wheel, the piles, the hand of taped cut-outs, UNDO and the kicktail sticker.
 //
-// A card with no target is played by a click on it, or dragged onto the stage (T7 r5, LN503, LN508: the gesture a person
-// tries). A card with a target is dragged onto its foe, or onto the stage when one foe is all it can be for, or picked up
+// A click never spends a card: it picks the card up, and the next click plays it. A card with no target is played by that
+// next click on the stage, or dragged there (T7 r5, LN503, LN508: the gesture a person tries). A card with a target is dragged onto its foe, or onto the stage when one foe is all it can be for, or picked up
 // by a click and then its foe clicked (its plate or its figure), however many foes stand. While such a card is held, by a
 // drag or a click, it stands raised over the hand and every foe it can be played on is ringed, at its plate and at its
 // feet; a click on it again or anywhere off a foe puts it back, as Escape does. A finger's tap on a fanned card's spine
@@ -45,7 +45,7 @@ import type { LineChip } from "./line.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
-import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
@@ -81,30 +81,31 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly
 /** Whether a card's plays are each at a foe (Pressure Flip, Carve): a click picks it up, and its foe is clicked next. */
 export const aims = (plays: readonly { readonly target: number | null }[]): boolean => plays.length > 0 && plays.every((x) => x.target !== null);
 
+/** A card's play with no foe to pick, which the stage takes; null for a card with a foe to pick or none to play. */
+export const freePlay = (plays: readonly { readonly key: ActionKey; readonly target: number | null }[]): ActionKey | null => plays.find((x) => x.target === null)?.key ?? null;
+
+/** What a pointer's click on a hand card does: picks it up or puts it back, shows a fanned card first, or nothing. */
+export type CardClick = { readonly t: "pick" } | { readonly t: "show" } | { readonly t: "none" };
+
 /**
- * The play a click on a card makes at once: its one play, where it takes no foe; null for a card with a foe to pick or
- * none to play. The owner's play, 2026-12-19 ("I can't seem to play pressure flip!"; LN503, LN508): Pressure Flip, which
- * takes no foe in the T4 r4 pool, did nothing on a click, as every card did, and was played only by a drag.
+ * A pointer's click on a hand card (`Fight`), from what the press was. A click or a tap never spends a card (the owner,
+ * 2026-12-12, BRIEF 5.99: "sometimes I will click on a card and I don't actually want to play it"): it picks the card up,
+ * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that lifted
+ * the card into a drag clicks nothing, and a finger's tap on a spine shows its card.
  */
-export function clickPlay(plays: readonly { readonly key: ActionKey; readonly target: number | null }[]): ActionKey | null {
-  return plays.length === 1 && plays[0]!.target === null ? plays[0]!.key : null;
+export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
+  if (c.lifted) return { t: "none" };
+  if (c.touch && c.spine && !c.aimed) return { t: "show" };
+  return c.plays.length > 0 ? { t: "pick" } : { t: "none" };
 }
 
-/** What a pointer's click on a hand card does: plays it, picks it up or puts it back, shows a fanned card first, or nothing. */
-export type CardClick = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "pick" } | { readonly t: "show" } | { readonly t: "none" };
-
 /**
- * A pointer's click on a hand card (`Fight`), from what the press was: a press that lifted the card into a drag clicks
- * nothing; a finger's tap on a spine shows its card, and on a spine already shown puts a card picked up back and plays
- * nothing (the shell's hand); any other click plays a card with one play and no foe (`clickPlay`), and picks up or puts
- * back a card with a foe to pick. Null: the click is left to the card's button.
+ * The stage while a card with no foe to pick is up: one place to press, and the press plays the card. It lies over the
+ * landing marks, so the press that plays a card never lands the line.
  */
-export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick | null {
-  if (c.lifted) return { t: "none" };
-  if (c.touch && c.spine) return !c.aimed ? { t: "show" } : aims(c.plays) ? { t: "pick" } : { t: "none" };
-  const key = clickPlay(c.plays);
-  if (key !== null) return { t: "play", key };
-  return aims(c.plays) ? { t: "pick" } : { t: "none" };
+export function StageTake(props: { readonly card: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly touch: boolean }) {
+  const tip = useTip({ title: `Play ${props.card}`, line: props.touch ? "Tap here to play it." : "Click here to play it." });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>{null}</ActionButton>;
 }
 
 /** What a click on the fight takes for itself: a control, a card, a plate (an aimed card's foe). */
@@ -237,17 +238,19 @@ function AimButton(props: { readonly card: HandCard; readonly plays: number; rea
 export const AIM_LINE = "Click it, then click the one it's for. Or drag it onto them.";
 
 /**
- * A card with one play and no foe to pick: played by a click on it (its slot takes the pointer's click: `Fight`), a drop
- * on the stage, or Enter once focused. Its tooltip says so: "Play Ollie" alone invited a click that did nothing (T7 r1
+ * A card with one play and no foe to pick: picked up by a click on it (its slot takes the pointer's click: `Fight`) and
+ * played by the next on the stage, by a drop there, or by Enter once focused. Its tooltip says so: "Play Ollie" alone invited a click that did nothing (T7 r1
  * p1 fixer, 2026-12-15; the first-timer's found 3), and the click it invited did nothing until T7 r5 (LN503, LN508). A
  * card with a foe is never one, even with one foe to pick: drawn so, Pressure Flip took no press and rang no foe, and
  * its foe's plate took no press after it (the owner's play, 2026-12-19).
  */
-export const PLAY_LINE = "Click it to play it, or drag it onto the stage.";
-function PlayButton(props: { readonly card: HandCard; readonly k: ActionKey; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip({ title: `Play ${props.card.name}`, line: PLAY_LINE });
+export const PLAY_LINE = "Click it, then click the stage. Or drag it up there.";
+/** The same card once it is up. */
+export const LIFTED_LINE = "Now click the stage to play it, or click the card again to put it back.";
+function PlayButton(props: { readonly card: HandCard; readonly k: ActionKey; readonly up: boolean; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: `Play ${props.card.name}`, line: props.up ? LIFTED_LINE : PLAY_LINE });
   return (
-    <ActionButton keyboardOnly actionKey={props.k} tip={tip} style={props.style} attrs={props.attrs}>
+    <ActionButton keyboardOnly actionKey={props.k} tip={tip} style={props.style} attrs={props.up ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
       {props.children}
     </ActionButton>
   );
@@ -419,17 +422,18 @@ export function Fight(props: Props) {
   // The card held now, by a drag or picked up by a click: every foe it can be played on is ringed while it is.
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
-  // A card dragged that plays with no foe can go anywhere on the stage, and the stage says so while it is held.
-  const stageLit = dragged !== null && heldFor.some((x) => x.target === null);
+  // A card held that plays with no foe can go anywhere on the stage, and the stage says so while it is held.
+  const stageLit = freePlay(heldFor) !== null;
+  const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const held = presentedHand(m)!;
   // A choice from the hand the engine waits on: the hand's cards answer it, and DONE takes the sticker's place.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  // A card is played by a click on it, a drop (on its foe, or on the stage) or Enter once focused; a click picks up a
-  // card with a foe to play on, one or more. No finger's tap on a fanned card's spine plays it (the shell's hand,
+  // A card is played by a drop (on its foe, or on the stage), by a click on it and a second there, or by Enter once
+  // focused. No finger's tap on a fanned card's spine plays it (the shell's hand,
   // gfx/input/hand.spec.ts): the first shows it.
   const pick = (uid: number) => {
-    if (aims(playsOf(m.legal, uid))) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (playsOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -505,6 +509,7 @@ export function Fight(props: Props) {
           </div>
         );
       })}
+      {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (
@@ -546,7 +551,7 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 && plays[0]!.target === null ? (
-                <PlayButton card={h} k={plays[0]!.key} style={style} attrs={fan}>
+                <PlayButton card={h} k={plays[0]!.key} up={aim === h.uid} style={style} attrs={fan}>
                   {face}
                 </PlayButton>
               ) : (
@@ -555,7 +560,7 @@ export function Fight(props: Props) {
                 </AimButton>
               );
             // A fanned card shows its whole face when pointed at or focused (the peek). A pointer's click is taken here,
-            // its button taking the keys alone: it plays a card with one play and no foe, and picks up a card with a foe.
+            // its button taking the keys alone: it picks the card up, or puts it back.
             // A finger's tap on a spine shows the card first, and no tap on a spine plays it (the shell's hand).
             return (
               <div
@@ -574,11 +579,9 @@ export function Fight(props: Props) {
                   if (e.detail === 0 || choice !== null) return;
                   const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: r.spine, aimed: aim === h.uid, plays });
                   liftedSincePress.current = false;
-                  if (did === null) return;
                   e.preventDefault();
                   e.stopPropagation();
-                  if (did.t === "play") act(did.key);
-                  else if (did.t === "pick") pick(h.uid);
+                  if (did.t === "pick") pick(h.uid);
                   else if (did.t === "show") send({ kind: "local", msg: { t: "aim", card: h.uid } });
                 }}
               >

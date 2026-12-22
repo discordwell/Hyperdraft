@@ -384,6 +384,7 @@ export const DROP = {
 /** Named controls (`data-control`). `line` is the line under her feet: the drag that lands it starts there. */
 export const CONTROL = {
   endTurn: "end-turn",
+  playHere: "play-here",
   line: "line",
   deck: "deck",
   map: "map",
