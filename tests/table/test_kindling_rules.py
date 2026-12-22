@@ -251,3 +251,11 @@ def test_the_judge_fells_whoever_is_hurt_already():
         st.sides[1].front.hurt = hurt
         C.do(st, moves(st, "attack")[0])
         assert (st.sides[1].front is None) is falls
+
+
+def test_undertow_pulls_theirs_though_mine_is_held_and_never_a_rooted_one():
+    st = scene("flitter", "acornguard", hand=["undertow", "slipaway"], bench=["snitch"], foe_bench=["munch"])
+    st.sides[0].front.stuck = True
+    assert {m.source for m in moves(st, "play")} == {"h0"}
+    st.sides[0].front.stuck, st.sides[1].front = False, scene("doorstone", "doorstone").sides[1].front
+    assert {m.source for m in moves(st, "play")} == {"h1"}

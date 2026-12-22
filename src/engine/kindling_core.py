@@ -613,7 +613,9 @@ def playable(st: State, side: int, card: Card) -> bool:
     """Whether a charm would do anything at all."""
     me, foe = st.sides[side], st.sides[1 - side]
     for d in card.does:
-        if d.op == "swap" and (me.front is None or me.front.stuck):
+        if d.op == "swap" and card.aim[0] == "bench" and (me.front is None or me.front.stuck):
+            return False
+        if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and own(st, foe.front, "rooted"):
             return False
         if d.op == "relight" and me.candles >= CANDLES:
             return False

@@ -171,7 +171,7 @@ vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hu
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
 small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
+small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 1), once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, Per(2, "haunts", 3)), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])

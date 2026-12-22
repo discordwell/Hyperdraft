@@ -266,8 +266,10 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
             return "Nobody on your bench holds a light" if side.front is not None else "Nobody stands in front"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
-        if d.op == "swap" and side.front is not None and side.front.stuck:
+        if d.op == "swap" and card.aim[0] == "bench" and side.front is not None and side.front.stuck:
             return "Your creature in front is held fast"
+        if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and C.own(st, foe.front, "rooted"):
+            return f"Nothing pulls {foe.front.form.name} off the front"
         if d.who == "foe" and foe.front is None:
             return "Nobody stands in front of you"
         if d.who == "bench unlit":
