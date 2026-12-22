@@ -139,3 +139,11 @@ What they said before, plain / practised, and what the tries showed (two copies 
 - Jet: 3 damage before, 4 now (both tiers). -4.9 +-1.8; at 1 Heat in place of 1 and 1 Heat -3.8 +-2.4.
 - Stir the Silt: "Drop 1 food for each card you have played this turn, this one too." / "... played or drawn ...". Now also "Your biggest follower gulps 2." -3.4 +-2.1; one food more and gulps 3 -6.5 +-3.0; one food more alone +0.9 +-1.1 (the -3.8 of the first set did not come again).
 Settle and Hot Light: being tried on w2 (tries-settle, tries-vent).
+
+## 17:36 Act 1 for the player by looks (93a263b51, landed as ea3e544a8)
+- Tools: mkfoes.sh <commit> (tree /tmp/foes-tree here and on w2, whose foes take what FOES says), act1.ts (whole Act 1s by looks or bold, several ways on the same seeds), act1read.py. Files /tmp/a1, w2 ~/results/a1.
+- As it was (ecad85755), Hard, seeds 1-400: 110 past Act 1. Plain fights cost 15.2, hard 21.7, Broadbill 28.3. Six tenths of a plain fight's cost fell on frenzied turns (from turn 6; its fights last 7.3 turns, it tells 2.4 to guard and 1 to strike). Turn 2 took 2.3 to 4.6, turn 3 0.5.
+- Ways, seeds 1-200 (55 past): one strike on turn 2 in place of two 51; frenzy a turn later 101; frenzy of two strikes 76; a seventh less health 76. Seeds 201-400 (55): later in all six 111, in the plain three alone 83.
+- After (all six): plain 9.7, hard 14, Broadbill 31 to the looks player: inside the aims at the head of foes.ts.
+- The bold player, 24 seeds: 23 past for 21; plain fights cost 1.7 for 3.9 and are free 59% for 40%, hard 2.7 for 6.6. Lowest on the way 61 for 50. So whoever knows pays less still.
+- Settle on w2 (45 pairs): a card always -7.0 +-3.6, the other ways about -3 +-3. Hot Light: nothing helps (-0.7, +0.2). Cannonball in Vent decks: nothing (cheap -1.2 +-1.2).

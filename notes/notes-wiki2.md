@@ -9,3 +9,4 @@
 - 16:42 look committed (ff5210eaa: other games' sites byte for byte as before), then own.foe / own.pays / look.name / look.front; tests: games/pelagic/test/wiki-look.test.ts (every frame drawn), packages/wiki/test/look.test.ts, kin's round in wiki-foes.test.ts. skin/name.ts is the drawn name moved out of client/title.tsx.
 - Next: compare on the worker again, merge pelagic/screen, typecheck + tests on the worker, full build, weights, land, board line.
 - 16:57 LANDED ee4d32c26 on pelagic/screen, pushed. Left: read /tmp/wiki2/worker-compare2.log (other games byte for byte) and /tmp/wiki2/worker-tests.log (packages/wiki, games/pelagic/test/wiki*, pnpm typecheck), mend what they show, report to the lead.
+- 17:24 worker: compare 0 files differ x6; typecheck clean; wiki tests 652/655 (Beast's SCP-682 reading, older; two timeouts that pass alone). DONE, reported.
