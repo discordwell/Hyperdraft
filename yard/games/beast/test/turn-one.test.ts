@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones and in Over the Fence
-// (content/act3 `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out and
+// Over the Fence (content/act3 `Piece.hitFirst`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
