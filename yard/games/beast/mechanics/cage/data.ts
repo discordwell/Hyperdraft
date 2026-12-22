@@ -1,7 +1,7 @@
 // The cage's data on content, read at the boundary (types.ts `ThingData`, `CardData`, `CaseData`), the trophies the run
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
-import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
@@ -234,6 +234,17 @@ export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<strin
  * simulated fights (2026-12-20) had about two thirds of a fight's time here, making the same ids again.
  */
 let trophyIds: readonly (readonly [TrophyKey, string])[] | null = null;
+/**
+ * The run's row the run stands on, which a cell is chalked with (types.ts `Cell`): every row of the acts before this one,
+ * each act's boss on a row of its own, then the plan's row plus one; 0 off the plan. Regression (a first-time player,
+ * 2026-12-22): the boss of an act and the first fight of the next stood on one row, so that fight's page added his cell
+ * to its own and said +7 for the 3 it paid.
+ */
+export function runRow(game: Game, run: Pick<RunState, "act" | "map">): number {
+  const stop = run.map?.stops.find((x) => x.id === run.map!.at);
+  return stop === undefined ? 0 : (run.act - 1) * ((game.content.map?.rows ?? 0) + 1) + stop.row + 1;
+}
+
 /** The last answer, by the trophies it was of: a search asks for the same ones at every play (2026-12-22). */
 let lastTrophies: { readonly of: string; readonly held: Trophies } | null = null;
 
