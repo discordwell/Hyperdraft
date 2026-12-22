@@ -244,7 +244,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
   /** One hit of `strike`'s, and what it dealt; null for one not made. */
   const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
-    if (!port.foes().includes(f)) return null;
+    if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
     const lift = own + lifted(card, f, opts);

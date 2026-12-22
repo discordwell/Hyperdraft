@@ -151,7 +151,7 @@ const OP_SAYS: OpSays = {
   stone: (o) => ({ reads: whoReads(o.who) }),
   light: () => ({ makes: [T.light] }),
   edgeTier: () => ({ reads: [T.edge] }),
-  foldMend: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
+  foldMend: (o) => ({ reads: [...countTerms(o.count), ...(o.who === null ? [] : whoReads(o.who))] }),
   loose: () => ({ makes: [T.ore, T.noise] }),
   oreHits: (o) => ({ reads: [T.ore, ...whoReads(o.who)] }),
   status: (o) => gives(o.who, o.status, ["puts"]),

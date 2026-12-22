@@ -99,6 +99,17 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
     { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
   ],
+  // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
+  rampart: [
+    { card: "turf", says: "With two walls standing, each blow goes back three times." },
+    { card: "raisecourse", says: "Every wall gains health, and the Rampart Guard for its own." },
+    { card: "staggered", says: "Your second wall gains all the first one has, and 5 more." },
+  ],
+  spit: [
+    { card: "turf", says: "Behind one wall each blow goes back twice, 5 harder each time." },
+    { card: "gatepost", says: "The wall meets every hit, and what it stops goes back." },
+    { card: "peg", says: "Its Rise is yours, and all you send back is harder for it." },
+  ],
 };
 
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */

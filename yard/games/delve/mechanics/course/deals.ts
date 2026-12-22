@@ -2,15 +2,16 @@
 // sets. Each is asked where the course already does the thing it changes, and changes nothing in a run that plays under
 // another deal or none.
 
-import type { CardId, CardUid, EncSim, EnemyId, Game } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyId, Game, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import {
   addEnemy, arrivalOrigin, createCard, deckCards, gainPlace, gainedOnTheWay, loseForRun, playsDeal, raiseTier, starterTier, toDiscard, toExhausted, toHandOrDiscard, zoneOf,
 } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WorkRules } from "../types.ts";
+import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WallStruck, WorkRules } from "../types.ts";
 import { cardData, rowView, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
-import { emitAbout } from "./port.ts";
+import { onCourse } from "./ops/counts.ts";
+import { OF_THE_COURSE, emitAbout, hitOutside } from "./port.ts";
 import { grown } from "./row.ts";
 import { idleAt } from "./tiers.ts";
 import { freeBlocks } from "./work.ts";
@@ -215,6 +216,42 @@ export function handWaits(es: EncSim, c: CourseState, row: readonly Laid[]): rea
 
 /** The turn's draw: none while the hand that waited is there. */
 export const drawnTo = (es: EncSim, n: number): number => (oneCard(es.game) && es.enc.turn > 1 && es.enc.piles.hand.length > HAND_SPENT ? 0 : n);
+
+// ---------------------------------------------------------------------------
+// Stop Hitting Yourself: nothing she lays hurts a foe. What her Guard and walls stop of a foe's blow goes back at him, and
+// once more for each wall standing as it lands.
+
+/** Whether no card of hers hurts a foe. */
+export const harmsNone = (game: Game): boolean => playsDeal(game, "stop-hitting-yourself");
+
+/** The ops that do nothing but hit, or make a hit more. */
+const HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>([
+  "hit", "hits", "hitStanding", "hitPer", "hitStatus", "hitPerStatuses", "hitGuard", "hitBack", "strikeOff", "oreHits", "topple", "cairnfall", "robWalls", "oreOnFall", "statusOnHits", "statusByNext", "statusLifts",
+]);
+const hurtsNone = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !HITS.has(op.op)).map((op) => (op.op === "foldMend" ? { ...op, who: null } : op));
+
+/** A card as a run under the deal plays it: with no hit, so its face says none; the walls by a Raise the Fold gain and strike nobody. */
+export const harmless = (d: CourseCardData): CourseCardData => ({ ...d, ops: hurtsNone(d.ops), ...(d.onBuild === undefined ? {} : { onBuild: hurtsNone(d.onBuild) }), ...(d.onFace === undefined ? {} : { onFace: hurtsNone(d.onFace) }) });
+
+/**
+ * What goes back at the foe whose blow has landed (core's `afterHit`): the part of it that did not reach her health, once
+ * from the wall or the Guard that stopped it, and once more from each wall that stood as it landed, one it broke too.
+ * Each is a hit like any other. A foe one of them fells takes no more, and does no more of its move.
+ */
+export function sendBack(es: EncSim, c: CourseState, blow: LandedOnYou, struck: readonly WallStruck[]): void {
+  if (!harmsNone(es.game) || blow.source.src !== "enemy") return;
+  const by = blow.source.enemy;
+  const amount = blow.amount - (blow.lost ?? 0);
+  if (amount <= 0) return;
+  const broke = struck.filter((w) => w.fell !== null).map((w) => ({ uid: w.uid, at: w.at }));
+  const standing = c.built.filter((b) => onCourse(b) && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).map((b) => ({ uid: b.uid, at: b.at }));
+  const walls = [...standing, ...broke].sort((a, b) => b.at - a.at);
+  const first = struck[0];
+  for (const w of [first === undefined ? { uid: OF_THE_COURSE, at: -1 } : { uid: first.uid, at: first.at }, ...walls]) {
+    if (es.enc.outcome !== null || !es.enc.enemies.some((e) => e.uid === by)) return;
+    hitOutside(es, c, by, { card: w.uid, block: w.at, width: 1, laid: false, edge: false, amount });
+  }
+}
 
 // ---------------------------------------------------------------------------
 
