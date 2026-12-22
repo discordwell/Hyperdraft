@@ -95,7 +95,7 @@ describe("a phone's fight with Names on", () => {
   // its block, under the hand's tabs or the band, at 750 by 340, 800 by 360 and 844 by 390 in both browsers.
   it("prints no name under a block's chips, so a wall's forecast stands in its block as with Names off", () => {
     let walls = 0;
-    for (const id of ["fell-lit", "fell-told", "tor-flat", "tor-stood", "two-folds", "example-2", "example-2-start", "fell-face-wall"])
+    for (const id of ["fell-lit", "fell-woken", "tor-flat", "tor-stood", "two-folds", "example-2", "example-2-start", "fell-face-wall"])
       for (const s of PHONES) {
         const named = onPhone(frame(id), s, true);
         const plain = onPhone(frame(id), s, false);
@@ -124,7 +124,7 @@ describe("a phone's fight with Names on", () => {
     let lines = 0;
     let named = 0;
     let quiet = 0;
-    for (const id of ["fell-told", "tor-stood", "salt-crawlers", "salt-row", "fell-broken", "tor", "fight"])
+    for (const id of ["fell-woken", "tor-stood", "salt-crawlers", "salt-row", "fell-broken", "tor", "fight"])
       for (const s of PHONES) {
         const on = onPhone(frame(id), s, true);
         const off = onPhone(frame(id), s, false);

@@ -13,19 +13,20 @@ const CUT = { regular: 1, hard: 2 } as const;
 const cut = (hard: boolean): number => (hard ? CUT.hard : CUT.regular);
 
 export const clerk: Foe = {
-  says: (hard) => `As your turn ends, he cuts you for ${cut(hard)} for each card left in your hand.`,
+  says: (hard) => `While he's loose as your turn ends, he cuts you for ${cut(hard)} for each card left in your hand.`,
   more: [
-    "He does it from inside the cage too, before the door is judged, so on the turn you shut him in as well.",
+    "In the cage he cuts for nothing, whether the door shuts or the cage bursts.",
+    "He cuts last, just before the door is judged, so a noise a Typewriter types can still run him in first.",
     "Each Clerk cuts for every card. Block stops it.",
     "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
     "It's always that much: Cornered doesn't make a cut harder, and Starstruck doesn't make it softer.",
   ],
-  at: {
-    turnEnd: (x) => {
-      const left = x.port.hand().flatMap((card) => (card.junk === true ? [] : [card.uid]));
-      if (left.length === 0) return;
-      x.sign("cuts", { cards: left }, cut(x.hard));
-      x.strikeFlat(left.length * cut(x.hard));
-    },
+  // Regression (a fresh player, 2026-12-22): he cut from inside the cage, so on the turn the door shut on the last of them
+  // END TURN showed a won fight and he lost 4 health.
+  last: (x) => {
+    const left = x.port.hand().flatMap((card) => (card.junk === true ? [] : [card.uid]));
+    if (left.length === 0) return;
+    x.sign("cuts", { cards: left }, cut(x.hard));
+    x.strikeFlat(left.length * cut(x.hard));
   },
 };

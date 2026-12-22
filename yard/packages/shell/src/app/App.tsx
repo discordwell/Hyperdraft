@@ -35,8 +35,9 @@ import { stagePart } from "../stage/Stage.tsx";
 import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { useComingPart } from "./later.ts";
-import { ahead, plainOrder, sparing } from "../art/ahead.ts";
+import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { letGo } from "../art/coming.ts";
+import { leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
@@ -266,7 +267,7 @@ export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageK
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pagesNow().ids));
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills())));
   }, [game, obs]);
   useEffect(() => () => ahead.stop(), []);
 }
@@ -530,7 +531,7 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
-        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp)) {
+        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp, from)) {
           e.preventDefault();
           e.stopPropagation();
           swallowClick.current = true;

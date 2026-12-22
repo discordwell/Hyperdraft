@@ -111,6 +111,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(won(1, { lit: 0 })).toMatchObject({ lit: 1, last: "lit" });
     },
   },
+  "win-heals": {
+    says: "fact", shows: "two lights, and a win with 2 energy left at 40 health",
+    run: () => {
+      const s = withEnergy(fight(["beam", ...FILL], { lit: 2, room: "1_shore", foes: [1] }), 3);
+      s.run.hp = 40;
+      const over = play(s, "play:1:e1").run;
+      expect(lanternOf(over)).toMatchObject({ lit: 0, last: "out", healed: 6 });
+      expect(over.hp).toBe(46);
+    },
+  },
   "beacon-takes": {
     says: "fact", shows: "the last fight of Act 1 won with two lights in the lantern, and 1 energy left",
     run: () => {

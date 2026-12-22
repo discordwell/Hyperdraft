@@ -10,10 +10,12 @@
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { BACK_TO_FRONT_EARMUFFS } from "./back-to-front-earmuffs.ts";
 import { ENORMOUS_TROUSERS } from "./enormous-trousers.ts";
+import { ONE_MORE_CRISP } from "./one-more-crisp.ts";
 import { SAME_AGAIN_PORRIDGE } from "./same-again-porridge.ts";
 
 export const DEALS: Readonly<Record<string, DealFile>> = {
   "enormous-trousers": ENORMOUS_TROUSERS,
   "same-again-porridge": SAME_AGAIN_PORRIDGE,
   "back-to-front-earmuffs": BACK_TO_FRONT_EARMUFFS,
+  "one-more-crisp": ONE_MORE_CRISP,
 };

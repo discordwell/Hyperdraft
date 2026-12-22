@@ -36,7 +36,7 @@ it("holds what a commit made now would hold", () => {
   git("add", "yard/games/two/staged.ts");
   const before = git("status", "--porcelain");
 
-  copyOut(root, snapshot(root, "one"), ["yard", "docs/yard"], out);
+  copyOut(root, snapshot(root, ["yard/games/one"]), ["yard", "docs/yard"], out);
   const at = (f: string): string | null => (existsSync(join(out, f)) ? readFileSync(join(out, f), "utf8") : null);
   expect(["yard/games/one/rules.ts", "yard/games/one/page.ts", "yard/packages/core.ts", "docs/yard/HOW.md"].map(at)).toEqual(["new", "not added yet", "new", "old"]);
   expect(["yard/games/one/gone.ts", "yard/games/one/pictures/a.png", ".git"].map(at)).toEqual([null, null, null]);

@@ -96,7 +96,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How does a foe choose its next move?",
-      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, on every other turn where a fight opens with two of them, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
       also: [
         "How does the enemy decide what to do?",
         "Do foes attack at random?",
@@ -228,7 +228,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-card-digs",
       q: "Must the next card be on the seam's face for a Brace to give more?",
-      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
@@ -340,18 +340,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:tell": [
+  "t:arrival": [
     {
       id: "stop-what-comes",
-      q: "Can I stop something that is already coming?",
-      a: "Not for good. Clear the room before it comes in, and it goes on ahead to wait with the act's boss. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
+      q: "Can I stop what the noise wakes?",
+      a: "Yes, before it wakes: a Hush in the same Work can hold the noise under the mark, and it sleeps on. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
         "How do I stop an arrival?",
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
-        "Something stirs in the dark, can I stop it?",
+        "Can I keep it asleep?",
       ],
     },
   ],
