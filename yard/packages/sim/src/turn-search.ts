@@ -659,6 +659,20 @@ function killCanWin(es: EncSim): boolean {
 }
 
 /**
+ * The health and Block to get through before a kill ends the encounter (killCanWin): for each step left, the weakest foe
+ * whose defeat fills it, or the whole room where clearing it passes the case, whichever is less. Infinity where no kill can.
+ */
+export function leftToKill(es: EncSim): number {
+  if (!killCanWin(es)) return Infinity;
+  const { enemies, progress, tier } = es.enc;
+  const stands = (e: (typeof enemies)[number]): number => e.hp + e.block;
+  const steps = progress.beats.flatMap((b) => b.steps.filter((s) => !s.filled));
+  const named = steps.length === 0 ? Infinity : steps.reduce((sum, s) => sum + Math.min(...s.def.goals.flatMap((g) => (g.goal === "defeat" ? enemies.filter((e) => (typeof g.enemy === "object" ? e.cast === g.enemy.cast : e.enemy === g.enemy)).map(stands) : []))), 0);
+  const room = tier === "normal" ? enemies.reduce((sum, e) => sum + stands(e), 0) : Infinity;
+  return Math.min(named, room);
+}
+
+/**
  * A line of plays that wins the encounter this turn, found depth first over the plays that meet no hidden information,
  * or null. The beam keeps a depth's best leaves, so a winning line that needs a set-up play whose own leaf looks poor
  * (an energy card before the blow, an Exposed before the second hit) can fall out of it; no competent player misses a
@@ -717,7 +731,7 @@ function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
 export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
   const leafCtx = ctx ?? rootContext(game, root, params, counter);
-  if (listsMoves(game)) return searchWide(game, root, params, counter, leafCtx, killCanWin);
+  if (listsMoves(game)) return searchWide(game, root, params, counter, leafCtx);
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));

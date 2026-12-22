@@ -20,7 +20,7 @@ import { applyInPlace, chanceMark, determinize, metChance, mix, outcomeKey, simI
 import type { RankedMove } from "./moves.ts";
 import { canMake, rankedMoves, sameMove, turnMoves } from "./moves.ts";
 import type { Leaf, Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
-import { leafValue, pendingChoice, resolvePending, takesOne } from "./turn-search.ts";
+import { leafValue, leftToKill, pendingChoice, resolvePending, takesOne } from "./turn-search.ts";
 
 /** Steps a search may make for each node of `maxNodes`, where the decision sets no lower bound (T2Params.maxSteps). */
 const STEPS_A_NODE = 400;
@@ -39,8 +39,8 @@ type Node = {
   readonly state: GameState;
   readonly plays: readonly Action[];
   readonly leaf: Leaf;
-  /** The foes' health and Block left standing. */
-  readonly foes: number;
+  /** What is left to get through before a kill wins (turn-search.ts leftToKill). */
+  readonly toKill: number;
   /** Its moves, listed when it is first looked at, and how many of them have been made. */
   moves: readonly RankedMove[] | null;
   made: number;
@@ -48,12 +48,10 @@ type Node = {
   bestChildValue: number;
 };
 
-const foesLeft = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies.reduce((a, e) => a + e.hp + e.block, 0) : 0);
-
 /** The first of the greatest by `score`, or undefined of none. */
 const greatest = <T>(xs: readonly T[], score: (x: T) => number): T | undefined => xs.reduce<T | undefined>((a, x) => (a === undefined || score(x) > score(a) ? x : a), undefined);
 
-export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, canWin: (es: EncSim) => boolean): SearchResult {
+export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext): SearchResult {
   const w = params.weights;
   const leafOf = (s: GameState): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, params.beam, params.probes === true);
   const start = counter.steps;
@@ -66,7 +64,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     resolvePending(es, counter);
   };
 
-  const node = (state: GameState, plays: readonly Action[]): Node => ({ state, plays, leaf: leafOf(state), foes: foesLeft(state), moves: null, made: 0, bestChild: null, bestChildValue: -Infinity });
+  const node = (state: GameState, plays: readonly Action[]): Node => ({ state, plays, leaf: leafOf(state), toKill: leftToKill(simIn(game, state)), moves: null, made: 0, bestChild: null, bestChildValue: -Infinity });
   const endPlan = (plays: readonly Action[], leaf: Leaf): Plan => ({ plays, end: leaf.payload, value: leaf.value, chance: false, kind: leaf.kind });
   const levels: Node[][] = [[node(root, [])]];
   const seen = new Set([outcomeKey(simIn(game, root))]);
@@ -172,7 +170,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   };
 
   const whole = (n: Node): boolean => n.moves !== null && n.made === n.moves.length;
-  const forKill = !oneMove && canWin(simIn(game, root));
+  const forKill = !oneMove && levels[0]![0]!.toKill < Infinity;
   const climbed = new Set<Node>();
   const climbedToKill = new Set<Node>();
   let done = false;
@@ -180,9 +178,9 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     const beam = FIRST_BEAM * 2 ** pass;
     const ways = pass === 0 && !oneMove ? FIRST_WAYS : Infinity;
     for (let depth = 0; depth < levels.length; depth++) {
-      // Sorting keeps the first found of equals first. Half as many again are the nodes that leave the foes least.
+      // Sorting keeps the first found of equals first. Half as many again are the nodes nearest to a kill that wins.
       const nodes = [...levels[depth]!].sort((a, b) => b.leaf.value - a.leaf.value);
-      for (const n of new Set([...nodes.slice(0, beam), ...(forKill ? nodes.sort((a, b) => a.foes - b.foes).slice(0, beam / 2) : [])])) expand(n, depth, ways);
+      for (const n of new Set([...nodes.slice(0, beam), ...(forKill ? nodes.sort((a, b) => a.toKill - b.toKill).slice(0, beam / 2) : [])])) expand(n, depth, ways);
       if (oneMove) break;
     }
     done = oneMove || levels.every((l) => l.every(whole));
@@ -192,10 +190,10 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       climbed.add(top);
       climb(top, (_es, line) => line.value);
     }
-    const low = forKill && !won ? greatest(levels.flat().filter((n) => !climbedToKill.has(n)), (n) => -n.foes) : undefined;
+    const low = forKill && !won ? greatest(levels.flat().filter((n) => !climbedToKill.has(n)), (n) => -n.toKill) : undefined;
     if (low !== undefined) {
       climbedToKill.add(low);
-      climb(low, (es) => (es.enc.outcome === "victory" ? Infinity : es.enc.outcome === null ? -foesLeft(es.state) : -Infinity));
+      climb(low, (es) => (es.enc.outcome === "victory" ? Infinity : es.enc.outcome === null ? -leftToKill(es) : -Infinity));
     }
   }
 
@@ -217,7 +215,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     const left = Math.max(0, start + all - counter.steps);
     const known = (state: GameState, steps: number): Plan => {
       const c: SearchCounter = { steps: 0, cap: Math.max(FEWEST_STEPS, Math.floor(steps)) };
-      const best = searchWide(game, state, { ...params, chanceSamples: 0 }, c, ctx, canWin).plans[0]!;
+      const best = searchWide(game, state, { ...params, chanceSamples: 0 }, c, ctx).plans[0]!;
       counter.steps += c.steps;
       return best;
     };

@@ -99,6 +99,19 @@ describe("the search of a turn with ways of playing a card and acts", () => {
     expect(plan.plays.map(actionKey)).toEqual(["play:2:e1>true"]);
   });
 
+  it("finds a long kill on the one foe whose fall ends the fight, with a stronger foe beside it", () => {
+    const g = smithyGame({ spare: 3, helpers: 2 });
+    const s = smithyTurn(g, [CALL, JAB, CALL, JAB, JAB, SWING, JAB, SWING], {
+      at: TWO,
+      edit: (st) => {
+        if (st.screen.screen === "encounter") [st.screen.enc.enemies[0]!.hp, st.screen.enc.enemies[1]!.hp] = [32, 69];
+      },
+    });
+    const plan = best(g, s, { ...KNOWN, maxSteps: 50_000 }, { steps: 0, cap: 50_000 });
+    expect(plan.end).toBeNull();
+    expect(plan.value).toBeGreaterThan(100);
+  });
+
   it("keeps to its steps in a wide turn, with draws or without, and looks at each card's likely ways first", () => {
     const g = smithyGame({ spare: 3, helpers: 2 });
     for (const hand of [[SWING, SWING, JAB, JAB, CALL, GUARD, SWING, JAB], [SWING, PEEK, PEEK, JAB, LOOK, CALL, PICK, PEEK]]) {
