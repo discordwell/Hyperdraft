@@ -131,6 +131,9 @@ describe("how a thing stands while its rule holds it so", () => {
     // SCP-096 sits with its back to him until a card is aimed at it.
     const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
     expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
+    // The last dog of a pack sits back at its nerve while it waits for tomorrow.
+    const pack = foeFight([{ key: "kennel_dog", fright: 19 }, { key: "kennel_dog", fright: 19 }], ["hello"], { bars: 20 });
+    expect([pack, playIn(pack, 0)].map((g) => stance(g)[1])).toEqual([null, "listens"]);
     // SCP-035 lies there once whoever wore it is in.
     const worn = foeFight(["scp_035", { key: "monitor", fright: lineOf(foeFight(["monitor"]), 0).nerve - 1 }], ["surprise", "duck"], { bars: 0 });
     expect([worn, playIn(worn, 0, 1)].map((g) => stance(g)[0])).toEqual([null, "fell"]);

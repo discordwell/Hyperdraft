@@ -116,6 +116,15 @@ describe("the Thing in the White Room's day", () => {
     expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
   });
 
+  it("stands over the last Kennel Dog of a pack too", () => {
+    const near = { key: "kennel_dog", fright: 19 } as const;
+    const f = foeFight([near, near], ["hello"], { bars: 40 });
+    expect(drawn(page(f, 0), "data-due")).toEqual([{ v: "tomorrow", then: true }]);
+    const g = playIn(f, 0);
+    expect(tagged(page(g), "data-due-of").map(({ v }) => Number(v))).toEqual([f.things[1]]);
+    expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
+  });
+
   // Regression (2026-12-22): its rule let no Fright panic it any more, and its hover still said that more Fright was panic.
   it("its hovers say that Fright past its nerve is lost until it is in, where another waiting thing's is panic", () => {
     const f = foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars: 20 });
