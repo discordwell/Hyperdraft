@@ -8,6 +8,7 @@ import pytest
 
 from src.ai.kindling.bot import HARD, REGULAR, Bot
 from src.ai.kindling.port import PORT, THINKING, KindlingGame, new_game
+from src.ai.kindling.quick import pick
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.table.game import table_game
@@ -63,6 +64,14 @@ def test_a_fallen_creature_puts_out_a_candle_for_each_size_and_leaves_its_ghost(
     held = len(st.sides[1].front.lights)
     C.do(st, C.Move("feed", "x1", ("y10",)))
     assert len(st.sides[1].front.lights) == held + out and st.sides[1].front.gifts and not st.sides[1].ghosts
+
+
+def test_the_quick_player_sends_the_creature_whose_coming_wins():
+    st = scene("downy", "gryphon", bench=["downy", "twinblade", "halberds"])
+    st.phase, st.sides[0].front = "promote", None  # its own fell in the attack: whoever comes does not strike this turn
+    st.sides[1].front.hurt, st.sides[1].candles = 2, 1
+    C.do(st, pick(st, random.Random(1)))
+    assert st.winner == 0
 
 
 def test_an_attack_on_nobody_puts_out_one_candle():
