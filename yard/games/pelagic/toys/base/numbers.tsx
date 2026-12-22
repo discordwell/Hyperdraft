@@ -31,12 +31,13 @@ function Pinned(props: { readonly name: string; readonly at: Pin | undefined; re
 
 const PILL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", boxSizing: "border-box" };
 
-export function Plate(props: { readonly fig: string; readonly p: Fish["plate"]; readonly hers: boolean; readonly size: number; readonly doomed: boolean; readonly children?: ReactNode }) {
+export function Plate(props: { readonly fig: string; readonly p: Fish["plate"]; readonly hers: boolean; readonly size: number; readonly doomed: boolean; /** How many times it strikes, where that is more than once. */ readonly times?: number | undefined; readonly children?: ReactNode }) {
   const { p, size } = props;
   const tone = (is: string): string => (is === "more" ? "var(--game-glow)" : is === "less" ? LOSS : "var(--paper)");
   return (
     <span data-plate={props.fig} data-dies={props.doomed ? "" : undefined} className="display" style={{ ...PILL, position: "relative", height: Math.round(size * 1.46), padding: `0 ${Math.round(size * 0.46)}px`, gap: 1, borderRadius: size, fontSize: size, background: props.doomed ? DOOM : "var(--ink)", color: "var(--paper)", border: `2px solid ${props.doomed ? LOSS : props.hers ? "var(--line)" : "var(--game-hunt)"}` }}>
       <span style={{ color: tone(p.powerIs) }}>{p.power}</span>
+      {(props.times ?? 1) > 1 && <span data-times={props.times} style={{ fontSize: Math.round(size * 0.8), color: "var(--game-glow)" }}>×{props.times}</span>}
       <span aria-hidden="true">/</span>
       <span style={{ color: tone(p.toughnessIs) }}>{Math.max(0, p.toughness)}</span>
       {props.children}
@@ -201,7 +202,7 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
       </div>
       {[...b.kin, ...b.fish].map((x) => (
         <Pinned key={x.fig} name={`plate:${x.fig}`} at={pins.get(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={x.fig} p={x.plate} hers={"order" in x} size={size} doomed={x.dies !== null}>
+          <Plate fig={x.fig} p={x.plate} hers={"order" in x} size={size} doomed={x.dies !== null} times={t.toy.times?.(t, x.fig)}>
             {(hits.get(x.fig) ?? 0) > 0 && !b.playing && <span style={{ position: "absolute", ...(u.phone ? { right: "calc(100% - 5px)", top: "50%", transform: "translateY(-50%)" } : { left: "50%", bottom: "calc(100% - 3px)", transform: "translateX(-50%)" }) }}><Tag size={small} tone="hunt">−{hits.get(x.fig)}</Tag></span>}
             {t.toy.tail?.(t, x.fig, view)}
           </Plate>

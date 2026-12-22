@@ -71,7 +71,8 @@ export type Toy<X> = {
   readonly view?: (t: Table<X>, v: View, f: Fight<X>) => View;
   /** Told of each thing as it plays out. */
   readonly sees?: (t: Table<X>, e: Happened, s: Scene) => void;
-  /** Said in a creature's plate after its numbers; and the page's own layer over everything but `front`. */
+  /** How many times a creature strikes, said after its power; what is said in its plate after its numbers; and the page's own layer over everything but `front`. */
+  readonly times?: (t: Table<X>, fig: FigureId) => number;
   readonly tail?: (t: Table<X>, fig: FigureId, v: View) => ReactNode;
   /** How what a way did plays out, in place of one thing after another (`score`); the next card taken hold of ends it at once. */
   readonly play?: (t: Table<X>, way: Way<X>, from: Fight<X>, run: Run<X>) => { readonly cues: Cue[]; readonly end: number } | undefined;
