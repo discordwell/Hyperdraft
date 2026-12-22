@@ -98,6 +98,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
+  const pressedAt = useRef({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
@@ -484,7 +485,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // What it shows may push the row along: a second touch where the first was means what that one aimed at, not what has slid there.
     const was = touch && s.hold && shownAt.current?.spot === s.aim ? shownAt.current : null;
     const again = was && s.asked.spots.has(was.spot) && Math.hypot(x - was.x, y - was.y) < STILL ? was.spot : null;
-    const spot = again ?? (!kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null);
+    // A card in the hand rises when it is pressed, and then the finger may be nearer to the one beside it: the one pressed is meant.
+    const itself = (kept || dataset(target, 'hand') !== null) && id !== null && s.asked.spots.has(thing(id)) ? thing(id) : null;
+    const spot = again ?? itself ?? (kept ? null : spotAt(x, y, touch));
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
@@ -576,6 +579,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const target = e.target as Element;
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
+      pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       setLooking(null);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
@@ -799,7 +803,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),

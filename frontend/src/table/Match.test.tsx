@@ -524,6 +524,17 @@ describe('a match in the page', () => {
         await waitFor(() => expect(moves()).toEqual(['burn-rock']));
       });
 
+      // Touched low down, a card rose from under the finger, and the one beside it was pointed out (2026-12-22).
+      it('is the card that was touched, though it rises and the one beside it is nearer then', async () => {
+        const rock = await asked(), hand = screen.getByLabelText('Your hand');
+        rock.getBoundingClientRect = () => new DOMRect(10, 60, 90, 120);
+        screen.getByLabelText('Bolt').getBoundingClientRect = () => new DOMRect(-64, 100, 90, 120);
+        under(hand);
+        point('pointerdown', rock, 30, 200, 'touch');
+        point('pointerup', window, 30, 200, 'touch');
+        expect(screen.getByText('burn-rock')).toBeInTheDocument();
+      });
+
       it('is given by a touch on where it goes, which is lit', async () => {
         const rock = await asked(), fire = document.querySelector('[data-place=fire]')!;
         tapAt(fire, performance.now() + 900);
@@ -954,6 +965,27 @@ describe('a match in the page', () => {
     await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
     expect(screen.queryByText('Next')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
+  // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was
+  // not heard: only a second press where the first one was is not meant for it (2026-12-22, Finance).
+  it('a press on End turn counts, however soon after the card it comes', async () => {
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    under(imp);
+    moved = page([step(1, board({}, { units: [] }), { source: 'bolt', targets: ['imp'] })], { moves: [{ ...MOVES[2], label: 'End turn and pay 3' }] });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    point('pointermove', window, 600, 500);
+    await waitFor(() => expect(document.querySelector('.t-end[data-move=end]')).toBeTruthy());
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    const end = document.querySelector('.t-end')!;
+    point('pointerdown', end, 600, 500);
+    point('pointerup', end, 600, 500);
+    fireEvent.click(end, { detail: 1, clientX: 600, clientY: 500 });
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 

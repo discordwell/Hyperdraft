@@ -18,7 +18,7 @@
 .yg-bank { fill: rgb(24 28 52 / .34); }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
-.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; }
+.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
 
 /* ---- a block */
@@ -354,6 +354,7 @@
 .yg-tray { position: absolute; left: 50%; top: 50%; z-index: 18; display: grid; gap: 12px; width: max-content; max-width: min(1100px, calc(100% - 16px)); max-height: 82%; padding: 14px 20px 20px; overflow: auto; transform: translate(-50%, -54%); background: rgb(28 33 64 / .95); color: #fff6e2; box-shadow: 0 20px 60px rgb(10 10 40 / .5); animation: yg-in .16s; }
 /* While your own card is held the cards to pick from stay over the river: what you hold, and where it could be set, stay free. */
 .yg-tray[data-held] { top: 0; max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
+.yg-tray[data-clear] { top: var(--yg-from); max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
 .yg-tray-head { display: flex; align-items: center; gap: 12px; }
@@ -456,8 +457,31 @@
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
+.yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); }
+/* There it has the room of your hand and no more: each name stands beside its card. */
+.yg[data-phone] .yg-tray[data-clear] section { flex: 1; }
+.yg[data-phone] .yg-tray[data-clear] .yg-pick { display: flex; align-items: center; gap: 12px; width: calc(50% - 8px); }
+.yg[data-phone] .yg-tray[data-clear] .yg-pick .yg-face { flex: none; width: 84px; }
+.yg[data-phone] .yg-tray[data-clear] .yg-answer-name { margin: 0; text-align: left; }
 .yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
 .yg[data-phone] .yg-tray-head > span:not(.yg-tray-ways) { order: 1; flex-basis: 100%; }
+
+/* ---- the last blow: the loser's half of the court breaks */
+.yg-ruin { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.yg-ruin i { position: absolute; left: 0; right: 0; top: 0; height: var(--water); background: rgb(16 18 48 / .42); }
+.yg-ruin[data-side=you] i { top: var(--water); bottom: 0; height: auto; }
+.yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.yg-ruin path { fill: #120f1f; }
+.yg-ruin .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
+.yg-ruin[data-shown] i { animation: yg-in .7s .1s both; }
+.yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
+.yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }
+.yg-life-floor b { grid-area: 1 / 1; font-weight: 400; clip-path: polygon(-20% -30%, 58% -30%, 44% 22%, 61% 48%, 40% 80%, 47% 130%, -20% 130%); transform: translate(-.07em, .03em) rotate(-7deg); }
+.yg-life-floor b + b { clip-path: polygon(58% -30%, 120% -30%, 120% 130%, 47% 130%, 40% 80%, 61% 48%, 44% 22%); transform: translate(.09em, .12em) rotate(9deg); }
+.yg-court:has(> .yg-ruin[data-shown]) .yg-life-floor b { animation: yg-parts .4s cubic-bezier(.2, .8, .3, 1.3) backwards; }
+@keyframes yg-splits { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(100% at var(--x) var(--y)); } }
+@keyframes yg-parts { from { transform: none; } }
+@keyframes yg-jolt { 15% { transform: translate(0, 9px); } 40% { transform: translate(-4px, -4px); } 70% { transform: translate(2px, 2px); } }
 
 /* ---- the match in one picture, on its last page. The blue is a lighter one than the board's, to stand as a line. */
 .yg-story { --you: #3a5bc4; --foe: #b8202f; width: 100%; }

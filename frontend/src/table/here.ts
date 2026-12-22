@@ -66,6 +66,8 @@ export interface Play<B extends Board = Board> {
   looking: Look | null;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  /** Where it was last pressed down. */
+  pressedAt: MutableRefObject<{ x: number; y: number }>;
   /** Where the held card was let go, for it to land from. */
   landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
 
