@@ -4,12 +4,14 @@
 // a clause means: `COUNTS` what it may count, `ACTS` what it may do, `MOMENTS` when. A new card is one entry of data; a
 // new word is one row here, and nothing else is written beside it.
 //
-// A trick's clauses listen from its place in the line, in line order, and a Style's from in play, in the order played,
-// the line first. A clause that did something says so (`LINE_EV.fired`), which a Style in play flashes on and the measures
-// count.
+// A trick's clauses listen from its place in the line, in line order, a part's (`parts.ts` `fx`) from the run's bar, in
+// the order got, and a Style's from in play, in the order played: the line first, then the parts, then the Styles. A
+// clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
-import type { CardUid, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
-import { addBlock, andList, capitalize, dealHit, defOf, emitMech, enemyByUid, faceOf, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EffectSource, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
+import { addBlock, andList, capitalize, dealHit, defOf, emitMech, enemyByUid, faceOf, hesitate, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import type { PartKey } from "../../content/keys.ts";
+import { part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo } from "../state.ts";
 import type { ActKey, Arm, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, StandKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
@@ -19,6 +21,7 @@ import { doAgain } from "./cardop.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
 import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
+import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -26,11 +29,17 @@ const PLAYER = { unit: "player" } as const;
 
 // ---- where a clause stands as it happens -----------------------------------------------------------------------------------
 
-/** A clause as it happens: the fight, whose words they are, its place in the line (null for a Style), and what the moment brought. */
+/** Whose clause it is: a card's, by its uid, or a part's of hers, by its key. */
+export type By = CardUid | PartKey;
+const isPart = (by: By): by is PartKey => typeof by === "string";
+/** What a loss or a hit that a clause makes is put down to. */
+const sourceOf = (by: By): EffectSource => (isPart(by) ? { src: "relic", relic: part(by) } : { src: "card", card: by, attack: false });
+
+/** A clause as it happens: the fight, whose words they are, its place in the line (null for a Style or a part), and what the moment brought. */
 export type At = {
   readonly es: EncSim;
   readonly s: LineState;
-  readonly by: CardUid;
+  readonly by: By;
   readonly mine: LineCard | null;
   readonly on: Moment;
   /** The bar and Grip before the card's own print went on, which a reader counts, and the Block she holds as it happens. */
@@ -161,7 +170,7 @@ function hurtable(es: EncSim, uid: EnemyUid): number {
 function hitFoe(at: At, uid: EnemyUid, n: number): boolean {
   const e = enemyByUid(at.es, uid);
   if (e === null) return false;
-  dealHit(at.es, { src: "card", card: at.by, attack: false }, null, { unit: "enemy", uid }, Math.min(n, hurtable(at.es, uid) + e.block), false);
+  dealHit(at.es, sourceOf(at.by), null, { unit: "enemy", uid }, Math.min(n, hurtable(at.es, uid) + e.block), false);
   return true;
 }
 
@@ -247,7 +256,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   top: {
     apply: (at) => {
-      if (!at.es.enc.piles.discard.includes(at.by)) return false;
+      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by)) return false;
       toDrawTop(at.es, at.by);
       return true;
     },
@@ -257,7 +266,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   hand: {
     apply: (at) => {
-      if (!at.es.enc.piles.discard.includes(at.by) || at.s.next.back.includes(at.by)) return false;
+      if (isPart(at.by) || !at.es.enc.piles.discard.includes(at.by) || at.s.next.back.includes(at.by)) return false;
       at.s.next.back.push(at.by);
       return true;
     },
@@ -293,7 +302,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   drain: {
     apply: (at, n) => {
-      for (const e of [...at.es.enc.enemies]) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), { src: "card", card: at.by, attack: false });
+      for (const e of [...at.es.enc.enemies]) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), sourceOf(at.by));
       return true;
     },
     say: (n, by) => `every foe loses ${figure(n)} health${by}`,
@@ -352,6 +361,16 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     say: () => "turn every flip on the bar into a spin",
     worth: (_n, p) => 0.5 * p.symbol("spin"),
     terms: ["spin"],
+  },
+  flinch: {
+    // In their own turn the foe's present move is under way: it is the one he shows next that goes.
+    apply: (at) => {
+      if (at.foe !== null) return !at.s.flinch.includes(at.foe) && at.s.flinch.push(at.foe) > 0;
+      return [...at.es.enc.enemies].filter((e) => hesitate(at.es, e.uid)).length > 0;
+    },
+    say: (_n, _by, _d, on) => (on === "hit" ? "it loses its next turn" : "the foes lose their turn"),
+    worth: (_n, p) => 14 * p.block,
+    terms: [],
   },
   pastTwo: isSo({
     say: (n) => `each spin past the second adds ${figure(n)} more to the multiplier`,
@@ -427,6 +446,7 @@ type MomentRow = { readonly trick: string; readonly style: string; readonly perP
 export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   play: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   ride: { trick: "Ride: ", style: "When you ride on, ", perPlay: 0.7, perFight: 1.5, terms: ["ride"] },
+  firstRide: { trick: "", style: "The first time you ride on in a fight, ", perPlay: 0, perFight: 0.8, terms: ["ride"] },
   land: { trick: "Land: ", style: "When you land, ", perPlay: 0.7, perFight: 1.5, terms: ["land"] },
   hurt: { trick: "While this is in the line, ", style: "When you lose health, ", perPlay: 0.7, perFight: 2, terms: [] },
   hit: { trick: "While this is in the line, when a foe hits you, ", style: "When a foe hits you, ", perPlay: 1, perFight: 4, terms: [] },
@@ -469,14 +489,15 @@ function without(s: LineState, mine: LineCard | null): At["was"] {
   return { bar, grip: Math.max(0, s.grip - mine.put.hands) };
 }
 
-/** A clause did something, by the card that says it. */
-function heard(es: EncSim, by: CardUid, c: Clause, style: boolean, n: number): void {
+/** A clause did something, by the card or the part that says it. */
+function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
+  if (isPart(by)) return partDid(es, by, n);
   emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style, lineTuning(es.game).bargain)}`, { card: by });
 }
 
-/** Runs one card's clauses for a moment. */
-function run(es: EncSim, s: LineState, by: CardUid, mine: LineCard | null, on: Moment, brings: Brings): void {
-  for (const c of clausesOf(es, by)) {
+/** Runs one card's or part's clauses for a moment. */
+function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment, brings: Brings): void {
+  for (const c of isPart(by) ? (PART_ROWS[by].fx ?? NONE) : clausesOf(es, by)) {
     if (c.on !== on || es.enc.outcome !== null || (c.if !== undefined && !IFS[c.if].so(s))) continue;
     let spent = 0;
     if (c.spend !== undefined) {
@@ -492,7 +513,7 @@ function run(es: EncSim, s: LineState, by: CardUid, mine: LineCard | null, on: M
       const n = amountOf(d, at);
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
-    if (ops.length > 0) pushEffect(es, ops, { source: { src: "card", card: by, attack: false }, target: null, subject: null, paired: false }, null);
+    if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
     if (did > 0) heard(es, by, c, mine === null, did);
   }
 }
@@ -502,10 +523,14 @@ export function firePlay(es: EncSim, s: LineState, by: CardUid): void {
   run(es, s, by, [...s.cards].reverse().find((c) => c.uid === (by as number)) ?? null, "play", {});
 }
 
-/** A moment comes: every clause that listens for it, the line's `cards` in order (the line's own unless given), then the Styles in play. */
+/** A moment comes: every clause that listens for it, the line's `cards` in order (the line's own unless given), then her parts, then the Styles in play. */
 export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brings: Brings = {}, cards: readonly LineCard[] = s.cards): void {
   if (es.enc.outcome !== null) return;
   for (const c of [...cards]) run(es, s, c.uid as CardUid, c, on, brings);
+  for (const r of es.run.relics) {
+    const key = partKey(r);
+    if (key !== null && PART_ROWS[key].fx !== undefined) run(es, s, key, null, on, brings);
+  }
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
 
@@ -558,9 +583,10 @@ export function spendGrip(es: EncSim, s: LineState, n: number): void {
 }
 
 /** Health lost to the line's own rules or to a card, no hit: Block does not stop it, and what listens for health lost hears it. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: CardUid | null = null): void {
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | null = null): void {
+  if (s.bailed) return;
   const before = es.run.hp;
-  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : { src: "card", card: by, attack: false });
+  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : sourceOf(by));
   const lost = before - es.run.hp;
   if (lost > 0) fire(es, s, "hurt", { lost });
 }

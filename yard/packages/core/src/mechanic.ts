@@ -37,6 +37,8 @@ export type MechAbout = {
   readonly card?: CardUid;
   readonly block?: number;
   readonly foe?: EnemyUid;
+  /** The relic that did it, for what one of the run's relics does by a module's rule: the screen lights it. */
+  readonly relic?: RelicId;
   /**
    * The cards that made what the event lands, each by its share (ask only-skating T5-strength-credit: a line's landing
    * deals damage at the turn's end that no card's play holds). The measures credit the damage that follows the event in
@@ -416,6 +418,18 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   };
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
+  /**
+   * The cost printed on this hand card as the run plays it, before anything takes off it (a relic's "every card costs 1").
+   * The defining module's only; read without changing the state. Absent: its face's.
+   */
+  readonly costs?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
+  /**
+   * She is at 0 health: true where the module kept her up, her health set above 0 by it, and the fight goes on (a
+   * relic's "pay 75 and stay at 1"). The defining module's only. Absent: she is lost.
+   */
+  readonly keepsUp?: (es: EncSim, s: S) => boolean;
+  /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
+  readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
   /**
    * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
    * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
@@ -971,6 +985,23 @@ export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by
 export function mechHabitWorth(es: EncSim, card: CardUid): number {
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
   return modulesOf(es.game).reduce((n, m) => n + (m.habitWorth?.(es, card) ?? 0), 0);
+}
+
+/** The cost on this hand card before anything comes off it (`costs`), or its face's. */
+export function mechCosts(es: EncSim, card: CardUid, face: CardFace): number {
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.costs?.(es, mechState(es, m), card, face) ?? face.cost;
+}
+
+/** Whether the defining module keeps her up at 0 health (`keepsUp`). */
+export function mechKeepsUp(es: EncSim): boolean {
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.keepsUp?.(es, mechState(es, m)) === true && es.run.hp > 0;
+}
+
+/** Whether the defining module lets a run be offered this relic (`offersRelic`). */
+export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
+  return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */

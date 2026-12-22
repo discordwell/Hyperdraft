@@ -4,7 +4,7 @@
 // The sum, in order (2.3): trick points times the line's multiplier (spin's figure by the arm's curve, its spot curve at a
 // spin spot, the 720 its jump at four; and on top of it the additions for each trick and for the kinds, LN665 and LN666),
 // and plain points after; the codex arm's length rule; Trench Wheels' points for each ride she paid for (the session arm;
-// the codex arm doubles its ride term); then Blood In and the Dark God's Wheels as shares of the whole; rounded down
+// the codex arm doubles its ride term) and the Strongbox's for her coin; then Blood In and the Dark God's Wheels as shares of the whole; rounded down
 // once; then the marks last, the Bought's fifth and the lord's sand. Edge counts one more spin. A part's or a blessing's flat points are no trick's, so spin does
 // not multiply them; a card's own (Shrine Nose, Cracked Deck) are its trick points, added as it is played (`cardop.ts`).
 //
@@ -117,7 +117,13 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   } else if (holds(es, "trench_wheels") && s.paidRides > 0) {
     const n = t.parts.trenchWheels * s.paidRides;
     sum += n;
-    items.push({ what: "part", n, words: `+ ${n} for the rides` });
+    items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
+  }
+  // The Strongbox: the coin in her pocket as she lands.
+  const boxed = holds(es, "strongbox") ? t.parts.strongbox * Math.floor(es.run.gold / t.parts.strongboxPer) : 0;
+  if (boxed > 0) {
+    sum += boxed;
+    items.push({ what: "part", n: boxed, words: `+ ${boxed} for the coin`, by: "strongbox" });
   }
 
   if (blessingWorks(es, "bloodIn")) {
@@ -129,7 +135,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   if (awake > 0) {
     const n = 1 + t.parts.wheelsShare * awake;
     sum *= n;
-    items.push({ what: "part", n, words: `× ${said(n)} for the blessings` });
+    items.push({ what: "part", n, words: `× ${said(n)} for the blessings`, by: "gods_wheels" });
   }
   // The codex arm's flat blessings, after every multiplier (they are no trick's points): Hunger on her first landing of
   // the fight, Spite on every one, Echo for each symbol of the longest kind, Thorns for each trick card in the line.
