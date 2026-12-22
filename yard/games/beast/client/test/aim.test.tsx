@@ -445,6 +445,36 @@ describe("a click or a tap never spends a card", () => {
     }
   });
 
+  // Regression (the fresh player, 2026-12-22): a drag begun on the Loud mark in the corner of a card's picture lifted
+  // nothing, on every card that has one there.
+  it("a drag begun on the Loud mark over a card's picture lifts the card, as one begun on its face does", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    const page = t.draw();
+    const slot = pathTo(page, handCard(card))!;
+    const from = page.indexOf(slot[slot.length - 1]!);
+    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    const win = new EventTarget();
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));
+    try {
+      const at = (x: number, y: number) => ({ pointerId: 1, pointerType: "mouse", button: 0, buttons: 1, isPrimary: true, clientX: x, clientY: y });
+      const down = { ...at(300, 700), target: { closest: (sel: string) => (path.some((x) => x.includes(` ${sel.slice(1, -1)}=`)) ? {} : null) }, currentTarget: {}, nativeEvent: at(300, 700) };
+      for (const tag of [...path].reverse()) {
+        const id = / data-hit="(\d+)"/.exec(tag)?.[1];
+        (id === undefined ? undefined : (hits.props.get(id)?.["onPointerDown"] as ((e: unknown) => void) | undefined))?.(down);
+      }
+      win.dispatchEvent(Object.assign(new Event("pointermove"), at(330, 600)));
+      expect(drags.get()?.uid).toBe(card);
+      win.dispatchEvent(Object.assign(new Event("pointercancel"), at(330, 600)));
+      expect(drags.get()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["duck", "surprise", "put_up_bars", "hello"] as const)("%s on a phone: a second tap on its tab puts it back, and a card that aims at no thing is played by a tap on any column of the room", (k) => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");

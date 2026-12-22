@@ -1289,6 +1289,12 @@ export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; re
   return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${props.over ? 14 : 7}%, transparent)`, boxShadow: `inset 0 0 ${props.over ? 120 : 90}px color-mix(in srgb, var(--focus) ${props.over ? 70 : 55}%, transparent)`, borderRadius: "var(--radius)" }} />;
 }
 
+/** Whether a press lands on a card itself, which has its own handler, and not on a mark drawn over it. */
+const ownPress = (target: EventTarget | null): boolean => (target as Partial<Element> | null)?.closest?.("[data-card-uid]") != null;
+
+/** The card drawn in a hand slot `el`, or `el` where it is the card. */
+const cardOf = (el: Element): Element => (el.hasAttribute?.("data-card-uid") ? el : (el.querySelector?.("[data-card-uid]") ?? el));
+
 /** Whether a click in the room plays the card held: every click there but one a control of its own takes. */
 export const roomClick = (target: EventTarget | null): boolean => (target as Partial<Element> | null)?.closest?.("button") == null;
 
@@ -1861,7 +1867,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       uid,
       from: ZONE.hand,
       event: e.nativeEvent,
-      card: designRect(e.currentTarget),
+      card: designRect(cardOf(e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
       onDrop: (c, target) => {
         const r = dropKey(latest.current.legal, c, target);
@@ -2113,8 +2119,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   if (el !== null) cardEls.current.set(h.uid, el);
                   else cardEls.current.delete(h.uid);
                 }}
-                style={spot}
+                style={down === undefined ? spot : { ...spot, touchAction: "none" }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
+                // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it
+                // up too. A press on the card itself is the card's own. Regression (the fresh player, 2026-12-22): a drag
+                // that began on the Loud mark in the picture's corner lifted nothing.
+                onPointerDown={(e) => down !== undefined && !ownPress(e.target) && down(e)}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
                 onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
                 // The keyboard's focus points at a card; a focus the page moves as a clicked card leaves does not.
