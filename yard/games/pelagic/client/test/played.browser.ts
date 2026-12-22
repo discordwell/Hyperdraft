@@ -50,16 +50,8 @@ function differs(a: unknown, b: unknown, at = ""): string {
   return at;
 }
 
-/** Whether a mouse can do it yet: a card with several ways at one target and an ink cannot, and are taken by the page's hook and counted apart. */
-function byMouse(s: PgState, key: string): boolean {
-  if (key.startsWith("mech:fall:ink:")) return false;
-  if (!key.startsWith("play:")) return true;
-  const at = (k: string): string => k.split(">")[0]!;
-  const ways = engine.legal(engine.observe(s)).map((l) => l.key as string).filter((k) => at(k) === at(key));
-  const whole = ways.filter((k) => !k.includes(">young"));
-  const one = whole.length > 0 ? whole : ways;
-  return one.length === 1 && one[0] === key;
-}
+/** Whether a mouse can do it yet: an ink cannot, and is taken by the page's hook and counted apart. */
+const byMouse = (key: string): boolean => !key.startsWith("mech:fall:ink:");
 
 type Player = (s: PgState) => readonly ActionKey[];
 const bot = (): Player => {
@@ -108,7 +100,7 @@ async function playFrom(name: string, start: PgState, next: Player): Promise<voi
     for (const key of keys) {
       const r = engine.step(s, key);
       if (!r.ok) { fault(name, key, "the copy refused", r); over = true; break; }
-      const hand = byMouse(s, key);
+      const hand = byMouse(key);
       try {
         const how = hand ? await perform(page, key) : "hook";
         if (!hand) await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key as string);
