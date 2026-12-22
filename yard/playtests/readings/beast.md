@@ -1,4 +1,4 @@
-# Everybody Back In: the build of 22 December 2026, 12:02 (4104a24a9), read by 12:28
+# Everybody Back In: the build of 22 December 2026, 12:02 (4104a24a9), read by 12:26
 
 - **On Hard our test players cannot win it: 1 of 132 runs, with a deck of Creeped Out.** The strongest player's own choice 0 of 12, the player with habits 0 of 12; with a kind of deck forced Creeped Out 1 of 26, the Crowd 0 of 27, Bars 0 of 21, the Show 0 of 15, the Giveaway 0 of 10, the Volume 0 of 9. The shortest runs come in first and the longest are won more often, so the true rate is a little higher. In this game the test player plays its cards well and chooses its decks badly; where runs end, and what a fight takes, is the part to trust.
 - **Act 2 is where it ends: 92 of the 131 lost runs, 18 in Act 1, 21 in Act 3.** On the seeds played on both builds 1 of twenty gets to Act 3, where 7 did on the build before (753e07f22).
