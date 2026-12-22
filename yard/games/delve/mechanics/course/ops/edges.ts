@@ -4,16 +4,17 @@
 //
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
-//   - Temper, Edge on Edge and Bellows Chain count the edges laid (`countedEdge`: every edge, as `temperBar` decides);
-//   - Draw the Edge doubles the next card when it is an edge (`twiceIf`);
+//   - Temper, Edge on Edge, Drill the Line and Bellows Chain count the edges laid (`countedEdges`: as `temperBar` decides);
 //   - the Anvil lifts the edges to its right for as long as it stands (`liftEdges`);
-//   - Hone, Keld's Mark and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`: the next card, every
-//     edge to the Mark's right, the Heirloom itself after each fire).
+//   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`), Keld's Mark every edge's (`edgesKeep`).
+// 2026-12-22: Draw the Edge makes the next card an edge for one Work, read from the row as laid (`edgesOn`), so nothing
+// lasts that the screen does not show (LN456). `edgesOn` is the one answer to "is it an edge, and how many?": the Work asks
+// it once as it starts (`WorkCtx.edges`), and every reader reads that.
 
 // This file imports nothing that reads the pack (data.ts, words.ts, scales.ts, ops/index.ts): work.ts imports it first,
 // and a cycle through the registry would read this family before it is defined.
 
-import type { Count, CourseCardData, CourseTuning, LaidCard, Tier } from "../../types.ts";
+import type { Count, CourseCardData, CourseTuning, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
@@ -37,8 +38,32 @@ const nextAtLeaf = (at: number, width: number, len: number): number => (at < 0 ?
 /** The blocks to a thing's right at the leaf (value.ts `reached` "right"); none beside the course. */
 const rightAtLeaf = (at: number, width: number, len: number): number => (at < 0 ? 0 : Math.max(0, len - (at + width)));
 
-/** Whether the card in block `b` is an edge laid or standing there this Work. */
-const edgeAt = (x: WorkCtx, b: number): boolean => x.slots[b]?.data.kind === "edge";
+/** A card on the course as the count of edges reads it: laid or standing, by its first block. */
+export type EdgeSlot = { readonly tier: Tier; readonly width: number; readonly data: CourseCardData };
+
+/**
+ * How many edges the card in each block is this Work, 0 for a card that is none: an edge is one, or as many as its face
+ * says (Sledge two); and the card just after a Draw the Edge is an edge whatever it is, and counts as many more as that
+ * says at its own metal. It is read from the row as laid, so Temper counts an edge drawn to its right though it fires
+ * first. A Draw the Edge that fires twice gives its tiers twice and counts once.
+ */
+export function edgesOn(slots: readonly (EdgeSlot | null | undefined)[]): number[] {
+  const out = Array.from(slots, (s) => (s?.data.kind === "edge" ? (s.data.edgesAs ?? 1) : 0));
+  slots.forEach((s, b) => {
+    if (s === null || s === undefined) return;
+    const next = b + s.width;
+    if ((slots[next] ?? null) === null) return;
+    for (const op of s.data.ops) if (op.op === "asEdge") out[next] = Math.max(1, out[next]!) + stepsAt(op.n, s.tier);
+  });
+  return out;
+}
+
+/** The cards of a row by their first block, on a course of `len` blocks: what the counts below read outside a Work. */
+export function onBlocks<S extends EdgeSlot & { readonly at: number }>(len: number, cards: readonly S[]): (S | null)[] {
+  const out = new Array<S | null>(len).fill(null);
+  for (const l of cards) if (l.at >= 0) out[l.at] = l;
+  return out;
+}
 
 /**
  * Whether a card is an edge Temper counts, outside a Work (the first hand's deal, the leaf, the page): standing.ts
@@ -48,17 +73,34 @@ export function countedCard(cd: CourseCardData, tier: Tier, t: CourseTuning, sta
   return counted({ kind: cd.kind, tier }, t, starterTier, seamMetal);
 }
 
-/** Whether a laid card is an edge Temper counts in this Work (Temper's, Edge on Edge's and Bellows Chain's count). */
-export function countedEdge(x: WorkCtx, l: LaidCard): boolean {
-  return counted({ kind: l.data.kind, tier: l.tier }, x.r.t, x.r.starterTier, x.c.seam.metal);
+/** The edges on the blocks past `after` that Temper counts (`temperBar`'s bar read at each card's own metal), each as many as it counts as. */
+export function countEdges(slots: readonly (EdgeSlot | null | undefined)[], after: number, t: CourseTuning, starterTier: Tier, seamMetal: Tier): number {
+  return edgesOn(slots).reduce((n, edges, b) => (b > after && edges > 0 && counted({ kind: "edge", tier: slots[b]!.tier }, t, starterTier, seamMetal) ? n + edges : n), 0);
 }
 
+/** `countEdges` of the course as this Work laid it (Temper's, Edge on Edge's, Drill the Line's and Bellows Chain's count). */
+export const countedEdges = (x: WorkCtx, after = -1): number => countEdges(x.slots, after, x.r.t, x.r.starterTier, x.c.seam.metal);
+
 /**
- * The tiers a card keeps for the fight (`tierKeep`: Hone, Keld's Mark, Keld's Heirloom; `CourseState.kept`), which the
- * Work adds to the tier it fires at (work.ts), in every Work of the fight it is laid or stands in.
+ * The tiers the card in block `b` keeps for the fight, which the Work adds to the tier it fires at (work.ts), in every
+ * Work it is laid or stands in: its own (`tierKeep`: Hone, Keld's Heirloom; `CourseState.kept`), and every edge's
+ * (`edgesKeep`: Keld's Mark; `CourseState.edgeUp`).
  */
-export function keptTiers(x: WorkCtx, s: { readonly uid: number }): number {
-  return x.c.kept?.[String(s.uid)] ?? 0;
+export function keptTiers(x: WorkCtx, s: { readonly uid: number }, b: number): number {
+  return (x.c.kept?.[String(s.uid)] ?? 0) + ((x.edges[b] ?? 0) > 0 ? (x.c.edgeUp ?? 0) : 0);
+}
+
+/** The card keeps `n` tiers more for the rest of the fight. */
+function keep(x: WorkCtx, uid: number, b: number, n: number): void {
+  const kept = (x.c.kept ??= {});
+  kept[String(uid)] = (kept[String(uid)] ?? 0) + n;
+  x.port.emit("kept", n, b < 0 ? { card: uid } : { card: uid, block: b });
+}
+
+/** After a fire of a honed card (`CourseState.honed`): the tiers it gains each time it fires, so its next fire is already higher. */
+export function honeAfter(x: WorkCtx, s: { readonly uid: number }, b: number): void {
+  const n = x.c.honed?.[String(s.uid)] ?? 0;
+  if (n > 0) keep(x, s.uid, b, n);
 }
 
 /** The bar an edge's metal clears to count, as a card says it (standing.ts `counted` under `temperBar`); none under "every". */
@@ -71,11 +113,9 @@ const EDGES_SCALE: ScaleWord = "course:edges laid this Work";
 /** What a count an op of this family reads grows with: the edges, the one count its cards read. */
 const scaleOf = (count: Count): readonly ScaleWord[] => (count === "edges" ? [EDGES_SCALE] : []);
 
-/** The words of the count an op reads after "for each": the edges as this family says them, the rest as counts.ts says them. */
-const perWords = (count: Parameters<typeof countWords>[0]): string => (count === "edges" ? "edge you lay this Work" : countWords(count));
-
 const SMALL = ["no", "one", "two", "three", "four", "five", "six"] as const;
-const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${SMALL[n] ?? String(n)} tiers`);
+const numberWord = (n: number): string => SMALL[n] ?? String(n);
+const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${numberWord(n)} tiers`);
 
 /**
  * What Temper counts, as the rules say it (rule course.temper-row, course/index.ts; the page's keyword for an edge):
@@ -86,47 +126,61 @@ export function edgeBarWords(t: CourseTuning, starter: Tier): string | null {
   return t.temperBar === "every" ? null : `Temper counts only the edges ${barWords(t, starter)}`;
 }
 
-export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf"> = {
+export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer" | "asEdge"> = {
   // The Anvil (A4 r2, LN456: a plain act in place of working an edge): while it stands, every edge to its right fires
   // `n` tiers higher. A stone lifts every card; the Anvil lifts only edges, and more.
   liftEdges: {
     part: "P-edge",
     fields: { at: is.word("right"), n: is.whole },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) if (edgeAt(x, b)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
+      for (const b of x.reach(op.at, x.end)) if (x.edges[b]! > 0) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
     },
     words: (op, s) => `every edge to its right fires ${tiersWord(s.n(op.n))} higher`,
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * rightAtLeaf(thing.at, thing.width, r.c.len),
     scales: () => [],
   },
-  // Hone (S15, cap 7): the next card fires `n` tiers higher for the rest of the fight. A4 r2 (LN456): Keld's Mark gives
-  // every edge to its right the same (`at` "right", `edges`), and Keld's Heirloom gives itself one after each fire
-  // (`at` "self"). Its tiers add each time it fires, with no top.
+  // Hone and Keld's Heirloom (S15, cap 7; 2026-12-22): a tier after each fire, for the rest of the fight, with no top. Hone
+  // gives the next card that, so a card that stands, or fires twice, climbs by itself; a second Hone on it adds another.
+  // The Heirloom is honed as it comes, by its own fire, so it keeps nothing where it digs.
   tierKeep: {
     part: "P-edge",
-    fields: { at: is.oneOf(["next", "right", "self"]), n: is.whole, edges: is.opt((v) => v === true) },
+    fields: { at: is.oneOf(["next", "self"]), n: is.whole },
     fire: (op, x) => {
       const n = stepsAt(op.n, x.s.tier);
-      const kept = (x.c.kept ??= {});
-      const keep = (uid: number, b: number): void => {
-        kept[String(uid)] = (kept[String(uid)] ?? 0) + n;
-        x.port.emit("kept", n, { card: uid, block: b });
-      };
-      if (op.at === "self") return keep(x.s.uid, x.b);
+      if (op.at === "self") return keep(x, x.s.uid, x.b, n);
       for (const b of x.reach(op.at, x.end)) {
         const s = x.slots[b];
-        if (s === null || s === undefined || (op.edges === true && s.data.kind !== "edge")) continue;
-        keep(s.uid, b);
+        if (s === null || s === undefined) continue;
+        const honed = (x.c.honed ??= {});
+        honed[String(s.uid)] = (honed[String(s.uid)] ?? 0) + n;
+        x.port.emit("honed", n, { card: s.uid, block: b });
       }
     },
-    words: (op, s) =>
-      op.at === "self"
-        ? `each time it fires, it fires ${tiersWord(s.n(op.n))} higher for the rest of the fight`
-        : `${op.at === "next" ? "the next card" : op.edges === true ? "every edge to its right" : "every card to its right"} fires ${tiersWord(s.n(op.n))} higher for the rest of the fight`,
-    // As `tier` is priced at the leaf (value.ts `opYield`): its tiers on the blocks it reaches, at one Work; on itself,
-    // one tier at the next fire.
-    worth: (op, _n, thing, r) =>
- FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * (op.at === "self" ? 1 : op.at === "next" ? nextAtLeaf(thing.at, thing.width, r.c.len) : (op.edges === true ? EDGE_SHARE : 1) * rightAtLeaf(thing.at, thing.width, r.c.len)),
+    words: (op, s) => (op.at === "self" ? `each time it fires, it fires ${tiersWord(s.n(op.n))} higher for the rest of the fight` : `the next card gains ${tiersWord(s.n(op.n))} each time it fires, for the rest of the fight`),
+    // As `tier` is priced at the leaf (value.ts `opYield`): one tier at the next fire of the card it is on.
+    worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * (op.at === "self" ? 1 : nextAtLeaf(thing.at, thing.width, r.c.len)),
+    scales: () => [],
+  },
+  // Keld's Mark (2026-12-22; it was a move that gave each edge to its right a kept tier): it stands, and after each Work in
+  // which an edge to its right fired, every edge fires higher for the rest of the fight, as often as it fired. What it has
+  // given is its number (`Built.n`), on the stone.
+  edgesKeep: {
+    part: "P-edge",
+    fields: { at: is.word("right"), n: is.whole },
+    fire: (op, x) => {
+      const self = x.self;
+      if (self === null) return;
+      x.later(() => {
+        if (!x.edges.some((edges, b) => b > x.end && edges > 0 && x.w.firedAt[b] !== null)) return;
+        const n = stepsAt(op.n, x.s.tier);
+        x.c.edgeUp = (x.c.edgeUp ?? 0) + n;
+        self.n += n;
+        x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
+      });
+    },
+    words: (op, s) => `after each Work in which an edge to its right fires, your edges fire ${tiersWord(s.n(op.n))} higher for the rest of the fight`,
+    // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
+    worth: (op, _n, thing, r) => (rightAtLeaf(thing.at, thing.width, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
   },
   // Edge on Edge (S15): the next card, if an edge, fires once more for each of `count` laid this Work (the edges).
@@ -135,24 +189,28 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "timesPer" | "twiceIf">
     fields: { at: is.word("next"), count: is.counted },
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) {
-        if (!edgeAt(x, b)) continue;
+        if (x.edges[b] === 0) continue;
         x.w.extra[b]! += x.count(op.count, { built: x.self, end: x.end });
       }
     },
-    words: (op) => `the next card, if it is an edge, fires once more for each ${perWords(op.count)}`,
+    words: (op) => `the next card, if it is an edge, fires once more for each ${countWords(op.count)}`,
     // One more fire of the block it reaches, as `twice` is priced at the leaf.
     worth: (_op, _n, thing, r) => FOE_HP * r.b.m * nextAtLeaf(thing.at, thing.width, r.c.len),
     scales: (op) => scaleOf(op.count),
   },
-  // Draw the Edge (S15): the next card fires twice when it is an edge. A4 r2 (LN456): it reads the edge itself, not a mark.
-  twiceIf: {
+  // Draw the Edge (2026-12-22; it doubled an edge): whatever the next card is, it is an edge this Work (`edgesOn`), so what
+  // counts edges counts a Drive Home, and what lifts them lifts it.
+  asEdge: {
     part: "P-edge",
-    fields: { at: is.word("next"), if: is.word("edge") },
+    fields: { at: is.word("next"), n: is.whole },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) if (edgeAt(x, b)) x.w.extra[b]! += 1;
+      for (const b of x.reach(op.at, x.end)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
     },
-    words: () => "if the next card is an edge, it fires twice",
-    worth: (_op, _n, thing, r) => FOE_HP * r.b.m * EDGE_SHARE * nextAtLeaf(thing.at, thing.width, r.c.len),
+    words: (op, s) => {
+      const n = s.n(op.n);
+      return `the next card is an edge this Work. It counts as ${n === 1 ? "one edge" : `${numberWord(n)} edges`} more, and gains ${tiersWord(n)}`;
+    },
+    worth: () => 0,
     scales: () => [],
   },
 };

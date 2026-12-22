@@ -431,7 +431,7 @@ function observe(es: EncSim, s: Json): Json {
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,
@@ -464,7 +464,13 @@ function observe(es: EncSim, s: Json): Json {
     // A4 r2 (LN444): the one count of light, as the cards read it.
     lights: lightsLit(c, r.data),
     // A4 r2 fixer (2026-12-19; LN449, LN450): the tiers a card keeps for the fight, so its face in the hand shows them.
-    kept: Object.fromEntries(Object.entries(c.kept ?? {}).filter(([, n]) => n > 0)),
+    // 2026-12-22: Keld's Mark's tiers are every edge's, so each edge shows them too.
+    kept: Object.fromEntries(
+      Object.values(es.run.deck)
+        .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
+        .filter(([, n]) => n > 0),
+    ),
+    honed: { ...c.honed },
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
       name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,
@@ -551,7 +557,7 @@ const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. An edge counts as one, or as many as its card says. The card after Draw the Edge is an edge for that Work alone, from the Work's start, for every card that counts or lifts edges. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -565,7 +571,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given." },
+  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it

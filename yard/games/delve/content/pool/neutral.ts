@@ -54,8 +54,10 @@ export const NEUTRAL_KINDS = {
   hail: { name: "Hail of Stones", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hits", who: "every", size: s(1), times: 2 }] } },
   getbehind: { name: "Get Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "reachToWalls" }] } },
   salt: { name: "Sand the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }] } },
-  peg: { name: "Take Down a Peg", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise" }] } },
-  sap: { name: "Sap", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 3) }] } },
+  // 2026-12-22: what it takes, Wren has, so it answers a foe that has climbed and starts her own; and it hits when none has.
+  peg: { name: "Take Down a Peg", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise", gain: true }, { op: "hit", who: "front", size: s(1) }] } },
+  // 2026-12-22: the one card that reads how much a foe is Undermined, which Adze, Find the Grain and the Cold Chisel add to.
+  sap: { name: "Sap", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 2) }, { op: "hitStatus", who: "front", status: "undermined", per: s(1), clear: false }] } },
   findgrain: { name: "Find the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "every", status: "undermined", stacks: [1, 1, 2, 3, 4] }] } },
   // L28: a hit for each different status on the front foe; bounded by the statuses there are, a limit that stays.
   weakspot: { name: "Every Weak Spot", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitPerStatuses", who: "front", size: s(2) }] } },

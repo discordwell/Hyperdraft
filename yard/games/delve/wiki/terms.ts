@@ -160,9 +160,15 @@ const OP_SAYS: OpSays = {
   },
   hitStatus: (o) => ({ reads: [statusTerm(o.status), ...whoReads(o.who)] }),
   hitPerStatuses: (o) => ({ reads: [...countTerms("statuses"), ...whoReads(o.who)] }),
-  strip: (o) => ({ reads: o.what === "rise" ? [T.rise] : [T.guard] }),
+  strip: (o) => {
+    const reads = o.what === "rise" ? [T.rise] : [T.guard];
+    if (o.gain !== true) return { reads };
+    return o.what === "rise" ? { status: { term: T.rise, on: "you", ways: ["passes"] }, reads } : { makes: [T.guard], reads };
+  },
   hitGuard: () => ({ reads: [T.guard] }),
-  statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status), ...(o.by === "edge" ? [T.edge] : [])] }),
+  statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status)] }),
+  statusLifts: (o) => ({ reads: [statusTerm(o.status), T.edge] }),
+  statusByNext: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["puts"] } }),
   carryStatus: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["passes"] }, reads: [statusTerm(o.status)] }),
   tierPer: (o) => ({ reads: countTerms(o.count) }),
   countDouble: (o) => ({ makes: countTerms(o.count), reads: countTerms(o.count) }),
@@ -170,9 +176,10 @@ const OP_SAYS: OpSays = {
   guardRise: (o) => ({ makes: [T.guard], reads: countTerms(o.count) }),
   cairnfall: (o) => ({ reads: [T.cairn, ...whoReads(o.who)] }),
   liftEdges: () => ({ reads: [T.edge] }),
-  tierKeep: (o) => ({ reads: o.edges === true ? [T.edge] : [] }),
+  tierKeep: () => NONE,
+  edgesKeep: () => ({ reads: [T.edge] }),
   timesPer: (o) => ({ reads: countTerms(o.count) }),
-  twiceIf: () => ({ reads: [T.edge] }),
+  asEdge: () => ({ makes: [T.edge] }),
   mendWalls: () => ({ reads: [T.wall] }),
   guardFrom: () => ({ makes: [T.guard], reads: [T.wall] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
@@ -593,7 +600,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["edges?"],
       short: "A tool that hits. The cards that lift edges lift every card whose words start with Edge.",
-      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them."],
+      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them.", "Draw the Edge makes the next card an edge for that Work alone, whatever it is."],
       rules: ["course.temper-row", "course.count"],
     }),
     row({

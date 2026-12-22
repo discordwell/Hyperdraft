@@ -122,7 +122,7 @@ describe("the wiki's pages of delve's things", () => {
 
   // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     const compiled = compileTerms(terms, MANIFEST.title);
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);

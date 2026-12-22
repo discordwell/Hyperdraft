@@ -16,17 +16,20 @@ export const statusGlyph = (w: StatusWord): string => `{glyph:${STATUS_ID[w]}}`;
 /** The foes a line names, after its number, as the course's own lines mark them (table.tsx `WHO`). */
 const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const RIGHT = "→→";
+const NEXT = "→";
 
-export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "carryStatus"> = {
+export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
   status: (op, tier, t) => `${statusGlyph(op.status)}${typeof op.stacks === "number" ? op.stacks : sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,
   statusPer: (op, tier, t, counted) => (counted === undefined ? `${statusGlyph(op.status)}${sizeAt(t, op.per, tier)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${statusGlyph(op.status)}${counted}${WHO[op.who]}`),
   tick: (op) => `${statusGlyph(op.status)}${g("hit")}${WHO[op.who]}`,
   double: (op) => `${statusGlyph(op.status)}×2${WHO[op.who]}`,
   copyStatus: (op) => `${g("front")}${statusGlyph(op.status)}→${WHO[op.to].trim() || "all"}`,
-  hitStatus: (op, _tier, _t, counted) => (counted === undefined ? `${g("hit")}${op.per}×${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : ""),
+  hitStatus: (op, tier, t, counted) => (counted === undefined ? `${g("hit")}${typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier)}×${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : ""),
   hitPerStatuses: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${g(countGlyph("statuses"))}${WHO[op.who]}`,
-  strip: (op) => `${op.what === "guard" ? g("guard") : statusGlyph(op.what)}0${WHO[op.who]}`,
+  strip: (op) => `${op.what === "guard" ? g("guard") : statusGlyph(op.what)}0${WHO[op.who]}${op.gain === true ? ` ${op.what === "guard" ? g("guard") : statusGlyph(op.what)}+` : ""}`,
   hitGuard: (op) => `${g("hit")}=${g("guard")}${WHO[op.who]}`,
-  statusOnHits: (op, tier, t) => `${RIGHT}${g(op.by === "edge" ? "edge" : "hit")}${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}`,
+  statusOnHits: (op, tier, t) => `${RIGHT}${g("hit")}${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}`,
+  statusLifts: (op) => `${RIGHT}${g("edge")}${g("hit")}+${op.per}×${statusGlyph(op.status)}`,
+  statusByNext: (op, tier, t) => (op.stacks === "dealt" ? `${NEXT}${g("hit")} ${statusGlyph(op.status)}=${g("hit")}` : `${NEXT}${g("hit")} ${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}`),
   carryStatus: (op) => `${statusGlyph(op.status)}→${g("front")}`,
 };

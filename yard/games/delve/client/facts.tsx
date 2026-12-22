@@ -108,7 +108,7 @@ export const facts: FactsTable<Shape> = {
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
     for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = s.count;
     // A block's fires in the Work as laid: the tier of its last, and how many.
-    for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
+    for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.next, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });

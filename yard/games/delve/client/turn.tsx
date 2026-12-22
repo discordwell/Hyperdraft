@@ -6,21 +6,21 @@
 // writes nothing.
 
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, statusKit, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Preview, Struck } from "../mechanics/course/forecast.ts";
-import { forecastWork, preview } from "../mechanics/course/forecast.ts";
+import { forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { countedCard } from "../mechanics/course/ops/edges.ts";
+import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveTimes, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import type { CourseCardData, CourseOp } from "../mechanics/types.ts";
+import type { CourseCardData, CourseOp, CourseState, WorkRules } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { Ground, Put } from "./rearrange.ts";
 import { putInto } from "./rearrange.ts";
@@ -149,7 +149,7 @@ export function dugOf(p: Preview | null): Record<number, number[]> {
   for (const d of p?.dug ?? []) out[d.card] ??= [];
   for (const [k, f] of fires.entries()) {
     const mine = out[f.uid];
-    if (mine !== undefined) mine.push(p!.dug.filter((d) => d.fire === k).reduce((a, d) => a + d.n, 0));
+    if (mine !== undefined && f.after !== true) mine.push(p!.dug.filter((d) => d.fire === k).reduce((a, d) => a + d.n, 0));
   }
   return out;
 }
@@ -165,6 +165,14 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 }
 
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
+
+/** The health a foe's damage over time (its Cracks) takes as its turn starts, before it moves (core rule 77): never more than it has. */
+function biteOf(game: Game, s: GameState, uid: number, hp: number): number {
+  if (s.screen.screen !== "encounter") return 0;
+  const held = s.screen.enc.enemies.find((e) => (e.uid as unknown as number) === uid)?.statuses as Readonly<Record<string, number>> | undefined;
+  const n = statusKit(statusTableOf(game)).byBehaviour.overTime.reduce((sum, id) => sum + (held?.[id] ?? 0), 0);
+  return Math.min(hp, n);
+}
 
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null): Outcome {
@@ -189,13 +197,16 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, seen };
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, seen, bite: down || now === undefined || now.justIn === true ? 0 : biteOf(game, after, e.uid as number, now.hp) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
   const course = enc?.mech?.[COURSE] as CourseView | undefined;
   const walls = (course?.blocks ?? []).flatMap((b) => (b.stands?.wall === true && !b.stands.flat ? [{ at: b.at, health: b.stands.health }] : []));
+  // What Keld's Mark gives the edges in this Work, and the cards honed once it is done (2026-12-22).
+  const upNow = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands?.edgesUp === undefined ? [] : [[b.stands.uid, b.stands.edgesUp] as const])) ?? []);
+  const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
@@ -206,7 +217,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next }, foes, came, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next }, foes, came, won, walls, edgesUp, honed: course?.honed ?? {}, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**
@@ -255,7 +266,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   const ended = f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
   for (const e of flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE) continue;
-    if (e.ev === "fired") k++;
+    if (startsFire(e.ev)) k++;
     const fire = fires[k - 1];
     if ((e.ev !== "nothing" && e.ev !== "alone") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
     out.push(e.ev === "alone" ? { at: fire.at, uid: fire.uid, why: "alone", right: e.n } : { at: fire.at, uid: fire.uid, why: "nothing" });
@@ -270,7 +281,7 @@ export function struckBy(f: Forecast, fires: readonly Fire[]): number[][] {
   if (f === null) return out;
   let k = 0;
   for (const e of flat(f.events)) {
-    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") k++;
+    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) k++;
     else if (e.e === "hit" && e.target.unit === "enemy" && k > 0) out[k - 1]?.push(e.amount);
   }
   return out;
@@ -308,7 +319,7 @@ function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]):
     name: b.name,
     n: b.grows > 0 ? b.n : 0,
     grows: b.grows,
-    fires: fires.filter((x) => x.at < 0 && x.uid === b.uid),
+    fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));
 }
 
@@ -351,6 +362,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
     if (op !== undefined) scalers.set(l.uid, { op, end: l.at + l.width - 1, laid: true });
   }
   if (scalers.size === 0) return {};
+  const edgesLaid = edgeSlots(c, r, laid);
   const out: Record<number, Scale> = {};
   const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => ({ op: "hitStanding", count: fedCount(c, r.data, op.count), times: driveTimes(op, c, r.data) });
   const rang = new Set<number>();
@@ -386,14 +398,11 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
-        // The Work's own lift: a Temper it fired holds it as its number, and the count is the one `temperTiers` gives
-        // that lift for (A3 r3, 2026-12-18; LN426: the count was read by the metal alone and showed 0 beside a Work that
-        // lifted). Where no one count gives the lift (no lift in the Work it is set, under `temperSet` "fewer" or
-        // "waits"), or the Work never reaches the Temper, the fight over first, the row is read as the deck is outside a
-        // Work (`countedCard`, A4 r2: the edges `temperBar` counts).
+        // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
+        // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
+        // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
-        const fits = lift === null ? [] : laid.map((_, i) => i + 1).concat(0).filter((k) => temperTiers(r.t, k, s.laid) === lift);
-        const count = fits.length === 1 ? fits[0]! : laid.filter((l) => (s.end < 0 || l.at > s.end) && countedCard(l.data, l.tier, r.t, r.starterTier, c.seam.metal)).length;
+        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal);
         out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
         break;
       }
@@ -401,6 +410,24 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   }
   return out;
 }
+
+/**
+ * How many edges each card a Draw the Edge changes counts as in the Work as laid, by uid (2026-12-22): the count every
+ * reader of edges makes (ops/edges.ts `edgesOn`), less what the card is with no Draw the Edge before it.
+ */
+export function drawnOf(game: Game, inner: GameState, payload: string): Record<number, number> {
+  const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
+  const row = rowOf(payload);
+  const c = courseOf(es);
+  if (row === null || rowProblem(rowView(es, c), row) !== null) return {};
+  const r = workRules(game, c.place);
+  const slots = edgeSlots(c, r, laidCards(es, row, r.t));
+  const own = edgesOn(slots.map((s) => (s === null ? null : { ...s, data: { ...s.data, ops: [] } })));
+  return Object.fromEntries(edgesOn(slots).flatMap((n, b) => (n === own[b] ? [] : [[slots[b]!.uid, n] as const])));
+}
+
+/** The course as a row lays it, block by block, for what counts its edges (ops/edges.ts). */
+const edgeSlots = (c: CourseState, r: WorkRules, laid: ReturnType<typeof laidCards>) => onBlocks(c.len, [...c.built.map((b) => ({ uid: b.uid, at: b.at, tier: b.tier, width: b.width, data: r.data(b.card) })), ...laid]);
 
 export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
   if (!waits(inner)) return null;
@@ -437,6 +464,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
+    drawn: drawnOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).

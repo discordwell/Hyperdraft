@@ -81,6 +81,8 @@ export function fieldLine(d: CourseCardData, own: number): string {
   const parts: string[] = [];
   const as = stepsAt(d.feedsAs ?? 1, own);
   if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
+  // 2026-12-22 (Sledge): an edge that counts as more than one.
+  if (d.edgesAs !== undefined) parts.push(`${g("edge")}×${d.edgesAs}`);
   if (d.footing !== undefined) parts.push(`${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }
