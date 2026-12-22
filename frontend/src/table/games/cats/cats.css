@@ -1,5 +1,5 @@
 /* Cats: a room you live in. Everything stands in pixels from layout.ts; --k is how large the drawing is against its plan. */
-.cats { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#2f716c 52%, #83698b 52%); color: #fdf3df; font-family: var(--t-font); user-select: none; -webkit-user-select: none; isolation: isolate; }
+.cats { position: absolute; inset: 0; overflow: clip; background: linear-gradient(#2f716c 52%, #83698b 52%); color: #fdf3df; font-family: var(--t-font); user-select: none; -webkit-user-select: none; isolation: isolate; }
 .cats-room, .cats-hedge, .cats-lap, .cats-curtain, .cats-blanket { position: absolute; }
 .cats-room, .cats-hedge, .cats-lap, .cats-curtain { pointer-events: none; }
 

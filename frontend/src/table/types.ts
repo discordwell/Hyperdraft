@@ -58,8 +58,8 @@ export type Beat = {
   /** From this beat on the card that was played stands on the board, and is no longer held up over it. */
   down?: boolean;
   /** Its line in the log. After the name of `by`, from its verb on ("springs the trap Jaws"); without `by`, a whole line.
-   * Default: made of the names and numbers above. */
-  says?: string;
+   * Default: made of the names and numbers above. Null: the step's own line has said it. */
+  says?: string | null;
   by?: Who;
   /** Which of the nine sounds it makes; null for none. Default: what its numbers say (`heard.ts`). */
   sound?: Sound | null;

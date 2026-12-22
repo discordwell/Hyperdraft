@@ -1,7 +1,7 @@
 /* Magic on a tapestry. Sizes are in units (`--u`, set on the table by the board). */
 @font-face { font-family: Grenze; src: url(./grenze.woff2) format('woff2'); font-weight: 500 800; font-display: swap; }
 .ty, .t-held { --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; }
-.ty { position: relative; width: 100%; height: 100%; overflow: hidden; background: #33243d; color: var(--ink); font-family: Grenze, Palatino, serif; font-feature-settings: 'lnum'; }
+.ty { position: relative; width: 100%; height: 100%; overflow: clip; background: #33243d; color: var(--ink); font-family: Grenze, Palatino, serif; font-feature-settings: 'lnum'; }
 .ty > *, .ty-woven > * { position: absolute; }
 .ty-woven { inset: 0; isolation: isolate; }
 .ty-sheet { position: absolute; transition: opacity .4s; }

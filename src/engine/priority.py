@@ -21,6 +21,7 @@ import functools
 import inspect
 import re
 
+from . import faults
 from .types import (
     GameState, Event, EventType, CardType, ZoneType, PendingChoice, Color,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -1326,7 +1327,7 @@ class PrioritySystem:
         cards of mana value N or more in all, or a creature to blight."""
         if optional.kind == "collect_evidence":
             from src.cards.interceptor_helpers import collect_evidence
-            return collect_evidence(player_id, optional.amount, self.state) is not None
+            return bool(faults.effect(self.state, None, "cost", collect_evidence, player_id, optional.amount, self.state))
         return bool(self._optional_cost_candidates(optional, player_id))
 
     def _ask_optional_cost_pick(self, action: PlayerAction, card, optional: OptionalCost) -> list[Event]:

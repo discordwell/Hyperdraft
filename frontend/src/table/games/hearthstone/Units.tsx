@@ -60,6 +60,20 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   );
 }
 
+/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), and a skull when that is enough. */
+function Threat({ who, side }: { who: Who; side: Side }) {
+  const { preview, board } = usePlay<Hearthstone>();
+  const will = preview?.board[who] as Side | undefined, then = will && typeof will.threat === 'number' ? will : side;
+  if (board.phase !== 'main' || (!side.threat && !then.threat)) return null;
+  const kills = then.threat >= Number(then.life) + Number(then.armor), says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat} with what is in play`;
+  return (
+    <span className="hs-threat" title={says} aria-label={says} data-kills={kills ? '' : undefined}
+      data-change={then.threat === side.threat ? undefined : (then.threat < side.threat) === (who === 'you') ? 'good' : 'bad'}>
+      <Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b>
+    </span>
+  );
+}
+
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
   const { card, table, preview, board } = usePlay<Hearthstone>();
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
@@ -75,6 +89,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" />
         <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} />
+        <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
         <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined}>
@@ -104,6 +119,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
   const deck = (
     <span className="hs-deck" data-low={side.deck <= LOW ? '' : undefined}>
       <Pile of={`${who}.deck`} label={`${name} deck`}><Back edge={edge} /></Pile>
+      {side.next_turn_draw_takes > 0 && <Gem kind="mana" n={-side.next_turn_draw_takes} className="hs-burnt" label="The next turn’s draw takes the oldest stones:" />}
       {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label="The next turn’s draw hurts" />}
     </span>
   );

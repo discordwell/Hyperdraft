@@ -33,6 +33,8 @@ export interface About {
   text?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
+  /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
+  glance?: boolean;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -79,6 +81,9 @@ export interface GameModule<B extends Board = Board> {
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
+  /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
+   * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
+  spoken?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;

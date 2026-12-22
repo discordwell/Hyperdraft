@@ -3,11 +3,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { pic, usePlay } from '../../kit';
 import { PACES, readPace } from '../../memory';
 import { beatMs } from '../../useTable';
-import { END, HAUNT, acted, draw, stageOf, strikeOf, type Spot, type Strike } from './strikes';
+import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 const LASTS = 1150;

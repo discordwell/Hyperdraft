@@ -632,6 +632,7 @@ def _finish(f: Floor) -> None:
         return
     n = f.rate(f.active) * s.debt
     if n:
+        f.tell("bill", seat=f.active, rate=f.rate(f.active))
         f.lose(f.active, n, "rate")
         s.paid += n
         for fn, p in f.hooks("paid"):
@@ -764,14 +765,18 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
     out: list[tuple[Move, Optional[str]]] = []
     if f.phase == "block":
         me = 1 - f.active
-        taken = set(f.blocks.values())
+        blocked = {b: a for a, b in f.blocks.items()}
         for b in f.seats[me].floor:
-            if b.id in taken:
+            if b.id in blocked:
                 out.append((("unblock", b.id), None))
-                continue
+                if not refused:                        # straight to another attacker is two moves in one: for hands, not for a search
+                    continue
             for a in f.sent:
-                if a not in f.blocks and f.can_block(b, f.find(a)):
-                    out.append((("block", b.id, a), None))
+                if blocked.get(b.id) == a:
+                    continue
+                why = _block_refusal(f, b, f.find(a))
+                if why is None or refused:
+                    out.append((("block", b.id, a), why))
         out.append((("done",), None))
         return out
     me = f.active
@@ -813,6 +818,18 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
     else:
         out.append((("end",), None))
     return out
+
+
+def _block_refusal(f: Floor, b: Piece, attacker: Piece) -> Optional[str]:
+    if b.spent:
+        return "It attacked: it cannot block until its next turn"
+    if "no block" in b.now_words:
+        return "It cannot block this turn"
+    if f.has(attacker, SLIPS):
+        return f"{attacker.card.name} slips past: nobody can block it"
+    if attacker.id in f.blocks:
+        return "One Trader to each attacker: this one is blocked"
+    return None
 
 
 def _refusal(f: Floor, seat: int, card: Card) -> Optional[str]:
@@ -936,9 +953,13 @@ def _block_move(f: Floor, move: Move) -> Optional[str]:
     kind = move[0]
     if kind == "block":
         b, a = f.find(move[1]), f.find(move[2])
-        if b is None or b.seat == f.active or a is None or a.id not in f.sent or a.id in f.blocks \
-                or b.id in f.blocks.values() or not f.can_block(b, a):
+        if b is None or b.seat == f.active or a is None or a.id not in f.sent or f.blocks.get(a.id) == b.id:
             return "It cannot block that"
+        why = _block_refusal(f, b, a)
+        if why is not None:
+            return why
+        for other in [cid for cid, by in f.blocks.items() if by == b.id]:
+            del f.blocks[other]
         f.blocks[a.id] = b.id
         return None
     if kind == "unblock":
