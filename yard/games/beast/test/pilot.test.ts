@@ -10,7 +10,6 @@
 // the job's pilot (harness/jobs/A2.job.ts: the turn search on the game's run policy). Each position is a fight of the
 // pack with the hand it names, the rest of the deck in the draw pile, and its things as it sets them.
 
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -62,6 +61,8 @@ type Position = {
   readonly relics?: readonly TrophyKey[];
   /** Make Some Noise!'s power already down. */
   readonly amp?: true;
+  /** The cards drawn this turn after the deal, their panic calmed since. */
+  readonly dug?: number;
 };
 
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
@@ -95,6 +96,7 @@ function position(p: Position): GameState {
       c.bars = p.bars ?? 0;
       c.hype = p.hype ?? 0;
       if (p.amp === true) c.powers.amp = 1;
+      if (p.dug !== undefined) c.dug = { cards: p.dug, panic: 0 };
     },
     pack,
   );
@@ -432,19 +434,25 @@ both(
   },
 );
 
-// Party Popper draws at the turn's first card of Loud 3 or more: Jump Scare is a draw, and the search valued a line
-// that stops at a draw by small searches of the rest of the turn, which ranked the draw last (the fixture: dev seed
-// 1000584, Cell Nine's second turn at 8 health: Last One In ran the rats in first, Jump Scare's noise then panicked
-// them, and the door was held for 2 more).
-describe("a draw first (the chance line's polish, A2 r1)", () => {
-  const saved = JSON.parse(readFileSync(new URL("./fixtures/a2-draw-first.json", import.meta.url), "utf8")) as { readonly made: string; readonly state: GameState };
-  for (const pilot of PILOTS)
-    it(`plainly right (Jump Scare, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
-      const t = seen(turnOf(pilot.bot(), saved.state));
-      expect(kinds(t)).toContain("jump_scare");
-      if (kinds(t).includes("last_one")) expect(placeOf(t, "jump_scare")).toBeLessThan(placeOf(t, "last_one"));
-    }, 60_000);
-});
+// A card that draws, at the turn's first draw and at its fifth (rules.ts `dig`: the first is free, each after it gives the
+// cage 1 panic more than the last). First, before a card that runs a thing in: the search once valued a line that stops at
+// a draw by small searches of the rest of the turn, which ranked the draw last (A2 r1, dev seed 1000584).
+both(
+  "a draw first, and a draw's price",
+  {
+    what: "Encore, a free card and Loud 3, before Last One In runs a moth onto bars that just hold it: after it, its noise is 3 panic",
+    at: { fight: "moths", hand: ["last_one", "encore"], pile: ["duck", "duck", "duck", "duck", "duck", "duck"], things: [{ fright: 4 }, { fright: 0 }], bars: 4 },
+    holds: (t) => {
+      expect(placeOf(t, "encore")).toBe(0);
+      expect([kinds(t).includes("last_one"), t.end]).toEqual([true, "press"]);
+    },
+  },
+  {
+    what: "Read Me the Rules after four cards drawn: 9 panic for two Hellos, on bars that just hold a moth",
+    at: { fight: "moths", hand: ["read_rules"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 4, dug: 4 },
+    holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
+  },
+);
 
 // The beam ranks a depth's lines by ending the turn there, so a five-card hand's Duck went first and its noise last
 // (the job's count, A2 r1: 131 turns in 100 runs held the door for 2 to 24 health more than the same cards in another

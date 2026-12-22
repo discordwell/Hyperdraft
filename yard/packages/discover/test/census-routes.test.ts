@@ -46,7 +46,7 @@ describe("a card meant for a route", () => {
     const tinder = j.cards.find((c) => c.card === TINDER)!;
     expect(tinder.routes[0]!.route).toBe("fire");
     expect(tinder.routes[0]!.pay.lo).toBeGreaterThan(0);
-    const t = liftTable({ ...m, deck: ["scaffold_strike"] });
+    const t = liftTable({ ...m, deck: ["scaffold_strike"] }, 70);
     expect(t.contexts.map((c) => c.route ?? "plain")).toEqual(["plain", "fire"]);
     expect(t.contexts[1]!.deck).toEqual(["scaffold_strike", PYRE, TINDER]);
     expect(t.contexts[1]!.cards[TINDER]!.lo).toBeGreaterThan(0);

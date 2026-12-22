@@ -28,18 +28,18 @@
 //     front foe moves the rest on, and each draws its own snap;
 //   - a hit with `overflow` (S38) carries what it dealt past its foe's health on to the foe behind, as one more hit.
 
-import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { STATUS_WORDS } from "../types.ts";
 import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace } from "./keepsakes.ts";
 import { countOf, isLit, isWall, onCourse, rise } from "./ops/counts.ts";
-import { dig, digsHere, faceOps } from "./ops/dig.ts";
+import { dig, digsHere, faceOps, shakeLoose } from "./ops/dig.ts";
 import { countedEdge, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { againAfterWork } from "./ops/row.ts";
-import { magnitudeAt, sizeAt } from "./tiers.ts";
+import { idleAt, magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
 const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.at + b.width;
@@ -55,16 +55,16 @@ export type FellRead = Pick<WorkPort, "toFell">;
 
 /**
  * The blocks a word names from a card whose last block is `end`, on a course of `len` blocks (2.4). Nothing points left.
- * A thing beside the course is on no block: "next" reaches nothing from there, and "right" reaches every block (A3 r1
- * P-lamplight, LN167 R2: Light the Room beside the course lifts every card laid, a count that needs no block).
+ * A thing beside the course fires before block 1: "next" reaches block 1 from there, and "right" every block (A3 r1
+ * P-lamplight, LN167 R2: Light the Room beside the course lifts every card laid).
  */
 function reach(at: Where, end: number, len: number): number[] {
-  if (end < 0) return at === "right" ? Array.from({ length: len }, (_, i) => i) : [];
+  const first = Math.max(0, end + 1);
   switch (at) {
     case "next":
-      return end + 1 < len ? [end + 1] : [];
+      return first < len ? [first] : [];
     case "right":
-      return Array.from({ length: Math.max(0, len - end - 1) }, (_, i) => end + 1 + i);
+      return Array.from({ length: Math.max(0, len - first) }, (_, i) => first + i);
   }
 }
 
@@ -138,12 +138,12 @@ type Fold = { readonly uid: number; readonly more: number; readonly who: Who; re
  * of its ops when its tier reaches the seam; used-up cards leave the fight; the Work stops when the fight ends. After
  * the Work, a thing built in it that goes beside the course moves there.
  */
-export const work: WorkFn = (c, row, port, r) => {
+export const work: WorkFn = (c, row, port, r, up = 0) => {
   const t = r.t;
   const len = c.len;
   const slots = layOut(c, row, port, r);
   /** By block, this Work: tiers gained from the left (`tier`), extra fires (`twice`), digs made quiet (`muffle`). */
-  const gain = new Array<number>(len).fill(0);
+  const gain = new Array<number>(len).fill(up);
   const extra = new Array<number>(len).fill(0);
   const quiet = new Array<boolean>(len).fill(false);
   const builtNow: Built[] = [];
@@ -206,7 +206,7 @@ export const work: WorkFn = (c, row, port, r) => {
     }
   };
   /** A sized hit at the card's tier, a tier higher per `litTier` against a lit foe. */
-  const sized = (tier: Tier, size: { readonly m: number; readonly plus: number }) => {
+  const sized = (tier: Tier, size: Size) => {
     const all = port.foes();
     return (f: FoeRef): number => sizeAt(t, size, tier + (litFoe(f, all) ? t.litTier : 0));
   };
@@ -370,14 +370,14 @@ export const work: WorkFn = (c, row, port, r) => {
   };
 
   /**
-   * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for their health;
-   * while a Fold stands, that times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow). A3 r1
+   * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for their health,
+   * while a Fold stands that times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow), and for `more`
+   * (2026-12-22: with no wall to its left it still hits). A3 r1
    * (synthesis 7): the walls are those the Fold counts, every card that feeds `wall`, so not the Fold and not a wall
    * that is no wall for the count (Tailings Heap).
    */
-  const topple = (uid: number, b: number, who: Who): void => {
+  const topple = (uid: number, b: number, who: Who, more: number): void => {
     const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && r.data(w.card).feeds === "wall" && r.data(w.card).wall !== undefined);
-    if (walls.length === 0) return;
     const times = t.toppleFold > 0 && foldNow() !== null ? 1 + t.toppleFold * walls.length : 1;
     let sum = 0;
     for (const w of walls) {
@@ -385,10 +385,10 @@ export const work: WorkFn = (c, row, port, r) => {
       c.built.splice(c.built.indexOf(w), 1);
       port.toppled(w.uid);
     }
-    port.emit("toppled", walls.length, { card: uid, block: b });
+    if (walls.length > 0) port.emit("toppled", walls.length, { card: uid, block: b });
     // A3 r2 (the true-text C1, C2): its foes by the Work's spread at its block, and its block named, so a standing
     // applier to its left reads its hit.
-    strike(uid, foesOf(spreadAt(b, who)), () => sum * times, { block: b });
+    strike(uid, foesOf(spreadAt(b, who)), () => sum * times + more, { block: b });
   };
 
   /**
@@ -396,16 +396,18 @@ export const work: WorkFn = (c, row, port, r) => {
    * a Swing Through before an empty block showed as fired, and nothing more).
    */
   const nextEmpty = (s: Slot, b: number, end: number): void => {
+    const rightWord = s.data.ops.some((op) => reaches(op, "right"));
     // A3 r1: every op that reaches "next" or "right" by its `at`, the pool's among them (`reaches`); Rebuild's is not,
-    // since an empty next block is the one it stands a wall in (P-mason).
-    if (s.data.ops.some((op) => op.op !== "rebuild" && reaches(op, "next")) && (slots[end + 1] ?? null) === null) port.emit("nothing", 1, { card: s.uid, block: b });
+    // since an empty next block is the one it stands a wall in (P-mason). Nor are the tiers a raise gives the next card
+    // (tiers.ts `LIFT`) while they are none, or beside a word that reaches every card to the right.
+    const next = (op: CourseOp): boolean => reaches(op, "next") && op.op !== "rebuild" && !(op.op === "tier" && (rightWord || idleAt(op, s.tier)));
+    if (s.data.ops.some(next) && (slots[end + 1] ?? null) === null) port.emit("nothing", 1, { card: s.uid, block: b });
     // The same for a word that reaches every block to its right, with nothing there, and for a Temper on its block with
     // no edge to its right (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no
     // line said so).
     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
     // Its count is the cards to its right, none of them one it changes, so a Temper before a Swing Through and a Drive
     // Home is not said to have nothing to its right (T5 r6 F3).
-    const rightWord = s.data.ops.some((op) => reaches(op, "right"));
     if ((rightWord && right.length === 0) || (isTemper(s.data) && !right.some((x) => x.data.kind === "edge"))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
@@ -466,6 +468,7 @@ export const work: WorkFn = (c, row, port, r) => {
   const fireOps = (ops: readonly CourseOp[], fx: FireCtx, self: Built | null, b: number, end: number, tier: Tier): void => {
     for (const op of ops) {
       if (port.over()) return;
+      if (idleAt(op, fx.s.tier)) continue;
       // A3 r1: the pool's ops fire through their family (ops/index.ts); the ops below are the course's own.
       if (isPoolOp(op)) {
         firePool(op, fx);
@@ -498,7 +501,7 @@ export const work: WorkFn = (c, row, port, r) => {
           port.guard(sizeAt(t, op.size, tier));
           break;
         case "tier":
-          for (const x of reach(op.at, end, len)) gain[x]! += op.n;
+          for (const x of reach(op.at, end, len)) gain[x]! += stepsAt(op.n, fx.s.tier);
           break;
         case "twice":
           for (const x of reach(op.at, end, len)) extra[x]! += 1;
@@ -510,7 +513,7 @@ export const work: WorkFn = (c, row, port, r) => {
           for (const x of reach(op.at, end, len)) quiet[x] = true;
           break;
         case "topple":
-          topple(fx.s.uid, b, op.who);
+          topple(fx.s.uid, b, op.who, sizeAt(t, op.more, tier));
           break;
         case "stone": {
           const hit = sized(tier, op.size);
@@ -522,16 +525,7 @@ export const work: WorkFn = (c, row, port, r) => {
           break;
         }
         case "loose":
-          // The ore it shakes loose is ore dug, not the seam's, and its falling is the card's ring (section 3). A3 r1
-          // (LN167 R5): it is ore beyond the seam's own, the count `oreBeyond`.
-          c.loose += op.n;
-          c.beyond = (c.beyond ?? 0) + op.n;
-          // T5 r8 F4 (player-model-a: "Struck Lode on block 1 rings: 1 noise." and no line named the ore): heard, the ore
-          // is said as it falls, then its ring.
-          if (t.lodeHeard && !(quiet[b] ?? false)) {
-            port.emit("loosed", op.n, aboutAt(fx.s.uid, b));
-            port.emit("rang", 1, aboutAt(fx.s.uid, b));
-          } else port.emit("quiet", op.n, aboutAt(fx.s.uid, b));
+          shakeLoose(fx, stepsAt(op.n, fx.s.tier));
           break;
         case "light":
         case "edgeTier":
@@ -553,11 +547,11 @@ export const work: WorkFn = (c, row, port, r) => {
   };
 
   // Things beside the course fire first, in the order they were set (T4 round 4): a Temper reads the row, Light the
-  // Room grows and strikes, a Lampstone's fire does nothing. None is to any card's left, so none raises a card.
+  // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
   for (const thing of c.built.filter((x) => x.at < 0)) {
     if (port.over()) return unfired(0);
-    port.fired(-1, thing.uid, thing.tier, 1);
-    fire({ uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing }, -1, thing.tier);
+    port.fired(-1, thing.uid, thing.tier + up, 1);
+    fire({ uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing }, -1, thing.tier + up);
   }
 
   for (let b = 0; b < len; b++) {

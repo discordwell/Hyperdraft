@@ -5,7 +5,7 @@
 // `mech` events) beside the cage's forecast, and a card's preview is the pack's step of it on a copy, read through the
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
-import type { Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -116,6 +116,25 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
   return ends.sort((a, b) => END_PAYLOADS.indexOf(a.payload) - END_PAYLOADS.indexOf(b.payload));
 }
 
+/** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
+const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
+
+/**
+ * The state a play is tried on, and the things whose move it would give away (2026-12-22). A card that turns a thing's
+ * move into Fright is tried with each hidden move as one that hits for none, so nothing the page shows before the play
+ * tells what he has not seen: those things' numbers are the least the play does (`atLeast`).
+ */
+function triedOn(game: Game, state: GameState, card: number, cage: CageView | undefined): { readonly state: GameState; readonly unseen: ReadonlySet<number> } {
+  const held = state.run.deck[card as CardUid];
+  const def = held === undefined ? undefined : game.content.cards[held.card];
+  const face = def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
+  const unseen = new Set(face?.effect.some((op) => op.op === "mech" && GIVES_BACK.has(op.ev)) === true ? (cage?.things ?? []).filter((x) => x.marks.some((m) => m.id === "hiding")).map((x) => x.uid) : []);
+  if (unseen.size === 0) return { state, unseen };
+  const copy = cloneState(state);
+  if (copy.screen.screen === "encounter") for (const e of copy.screen.enc.enemies) if (unseen.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, hesitate: true };
+  return { state: copy, unseen };
+}
+
 /**
  * What each legal play would do to the cage (2.4: the push a thing will have is on the screen before the play that
  * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it, with his Hype as
@@ -128,9 +147,11 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 export function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, PlayPreview> {
   const out: Record<string, PlayPreview> = {};
   const was = new Set(cageStateOf(state)?.inCage ?? []);
+  const seen = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   for (const l of legal) {
     if (l.action.t !== "play") continue;
-    const r = step(game, state, l.action, { events: false });
+    const tried = triedOn(game, state, l.action.card, seen);
+    const r = step(game, tried.state, l.action, { events: false });
     if (!r.ok || r.state.screen.screen !== "encounter") continue;
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
@@ -144,7 +165,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}) }])),
     };
   }
   return out;

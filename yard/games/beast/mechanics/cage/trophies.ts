@@ -32,7 +32,7 @@ import { NOISE_CARRIERS, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES, carryBpsOf }
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
 import { kindId } from "./cards.ts";
 import { cageOps } from "./data.ts";
-import { statusNames, statusesOn } from "./rules.ts";
+import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
 import { famOf } from "./ops/index.ts";
 import { cageTuning } from "./tuning.ts";
@@ -231,10 +231,10 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     text: (game) => `Each fight starts with ${N.tally_wall.block} Block for each cell ${hundredName(game)} shut.`,
     worth: () => N.tally_wall.block * FIGHT.hundredCells * BLOCK,
   },
-  // Prop Box counts and says the statuses and marks Never Seen This Before counts, from the one list the cage keeps of
-  // them (rules.ts `STATUS_LIST`, TT-0.4): a mark the list gains, Prop Box counts and says.
+  // Prop Box counts the marks Never Seen This Before counts, from the one list the cage keeps of them (rules.ts
+  // `statusesOn`, TT-0.4), and says them as it does (2026-12-22).
   prop_box: {
-    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each of these on it: ${andList(statusNames())}.`,
+    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each kind of mark on it.`,
     worth: () => N.prop_box.fright * FIGHT.aimed * FIGHT.marked * FOE_HP,
   },
   teleprompter: {

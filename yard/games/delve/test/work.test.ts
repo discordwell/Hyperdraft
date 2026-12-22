@@ -329,11 +329,10 @@ function promise22(m: Course): void {
   expect(eventsOf(one.calls, "rang")).toEqual([1]);
   expect(hitsBy(one.calls, 1)).toEqual([3, 3]);
   expect([c.loose, c.dug, c.seam.ore]).toEqual([1, 0, c.seam.start]);
-  // A Muffle to its left quiets its ore: no ring.
+  // A Muffle to its left does not quiet it (2026-12-22): ore shaken loose is no dig.
   const muffled = fakeFight([{}, {}]);
   m.work(c, [lay(2, "muffle", 0)], muffled.port, r);
-  expect(eventsOf(muffled.calls, "rang")).toEqual([]);
-  expect(eventsOf(muffled.calls, "quiet")).toEqual([1]);
+  expect([eventsOf(muffled.calls, "rang"), eventsOf(muffled.calls, "quiet")]).toEqual([[1], []]);
   // Burst the Vein counts its ore (A3 r1, LN167 R5: loose ore is ore beyond the seam's own, which it reads at its own
   // size a count, P-lode's); the seam's own dug ore does not move.
   const burst = fakeFight([{}, {}]);
@@ -687,7 +686,7 @@ describe("the Work's promises", () => {
   it("promise 12: the growing spikes read forty after forty Works; the Fold's step at Work 40 is its step at Work 2; Temper beside stone edges lifts nothing and does not ring", () => promise12(real));
   it("promise 18: a spike that is a wall lies flat, keeps its block and stands again at its next fire; Topple to its right throws down a drystone wall and frees its block", () => promise18(real));
   it("promise 19: no card digs while a wall stands on the last block; a prop moves the face past it", () => promise19(real));
-  it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle quiets it", () => promise22(real));
+  it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle does not quiet it", () => promise22(real));
   it("promise 25: Drive Home makes 1 + c(c+1)/2 separate hits for the c Cairns standing as it fires (A3 r1, bold B2); nothing else adds, and Temper does not raise it", () => promise25(real));
   it("promise 28: while the Fold stands every wall mends (w-1)w/2 times its M more and strikes for it; a wall built under it strikes at once; two Folds' steps add (A3 r1 cap 5)", () => promise28(real));
   it("promise 29: Temper stands on its block and lifts the edges to its right by 1, 3, 6, from the Work it is set (temperSet whole, as decided: A3 r1, bold B1); two Tempers' lifts add", () => promise29(real, "whole"));
@@ -910,7 +909,8 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
       real.work(c, [lay(5, "topple", 4)], f.port, r);
       return hitsBy(f.calls, 5);
     };
-    expect([thrown(0), thrown(1)]).toEqual([[90], [90 * 4]]);
+    // Topple's own M more (2026-12-22), once: 5 at stone.
+    expect([thrown(0), thrown(1)]).toEqual([[90 + M(STONE)], [90 * 4 + M(STONE)]]);
   });
 
   it("temperPer 3 (three-a-step, round 6's step) and 1 (LN167 R1's arm 2): Temper's steps are 3, 9, 18 and 1, 3, 6", () => {
@@ -955,7 +955,7 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
 
 describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: a card whose next reaches left, caught by promise 1's order example", async () => {
-    const m = await planted(["return end + 1 < len ? [end + 1] : [];", "return end - 1 >= 0 ? [end - 1] : [];"]);
+    const m = await planted(["return first < len ? [first] : [];", "return end - 1 >= 0 ? [end - 1] : [];"]);
     expect(() => promise1(m)).toThrow(/expected/);
   });
 
@@ -1134,7 +1134,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("each planted copy is the real module with its one line put back: every example passes on an unchanged copy", async () => {
-    const m = await planted(["return end + 1 < len ? [end + 1] : [];", "return end + 1 < len ? [end + 1] : [];"]);
+    const m = await planted(["return first < len ? [first] : [];", "return first < len ? [first] : [];"]);
     for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22, promise25, promise28, promise32, muffledDig, toppleLeft, leftUntouched]) example(m);
     for (const set of ["fewer", "waits", "whole"] as const) promise29(m, set);
   });

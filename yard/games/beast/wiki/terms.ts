@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
+import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
 import { acts, actsNamed, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
@@ -52,6 +53,7 @@ export const T = {
   camera: "on-camera",
   creeped: "creeped-out",
   guest: "special-guest",
+  mark: "mark",
   used: "used-up",
   dare: "dare",
   forfeit: "forfeit",
@@ -96,6 +98,9 @@ const CREEP: Says = { makes: [T.creeped] };
 const NONE: Says = {};
 const scare = (...reads: TermId[]): Says => ({ ...SCARE, reads });
 
+/** What a card that counts the kinds of mark on a thing reads: the word, and each mark with a page of its own. */
+const MARKS = [T.mark, T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest] as const;
+
 /** Each word a card says to the cage. The record holds every word: one added to the cage must say its terms here. */
 export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   aimed: NONE,
@@ -105,7 +110,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   prize: NONE,
   scareByHype: scare(T.hype),
   scareByPush: scare(T.push),
-  scareByStatuses: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  scareByStatuses: scare(...MARKS),
   doubleFright: scare(T.fright),
   // Its Loud number: every word but `loud` itself is read before it (cardRoles reads n).
   loud: NONE,
@@ -151,9 +156,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   starLoose: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
-  scareByEscapes: scare(T.cornered),
   uncorner: { reads: [T.cornered] },
-  uncount: { reads: [T.counted] },
+  uncount: { reads: [T.cornered, T.counted] },
   unbonus: { reads: [T.cornered, T.counted] },
   spookLoose: { makes: [T.spooked] },
   findAll: NONE,
@@ -214,6 +218,16 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
+  // The next hit is one more card aimed at it: what answers it is the thing's Jittery and a trophy's, not the card's own.
+  aimAgain: NONE,
+  scareByAims: SCARE,
+  hypeByMarks: { makes: [T.hype], reads: MARKS },
+  scareByLost: scare(T.cornered, T.counted),
+  prizeBack: { ...SCARE, reads: [T.intent] },
+  prizeAllBack: { ...SCARE, reads: [T.intent] },
+  scareByStars: scare(T.starstruck),
+  unstarLoose: { reads: [T.starstruck] },
+  blockByLoose: { makes: [T.block], reads: [T.loose] },
 };
 
 /** Core's ops that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile. */
@@ -329,7 +343,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   // A thing's cut takes half the bars it would: more stay up.
   gaffer: BARS,
   tally_wall: { makes: [T.block] },
-  prop_box: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  prop_box: scare(...MARKS),
   sticky_note: NONE,
   teleprompter: { reads: [T.hype] },
   studio_audience: HYPE,
@@ -404,7 +418,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["whistle", [T.bars], "a card of Loud 3 or more is played"],
       ["echo_chamber", [T.noise], "a turn ends with a big noise to carry"],
       ["feedback_loop", [T.noise], "a turn ends with a big noise to carry"],
-      ["prop_box", [T.fright, T.panic], "a card is aimed at a thing holding a status or a mark"],
+      ["prop_box", [T.fright, T.panic], "a card is aimed at a thing with a mark on it"],
       ["seekers_lamp", [T.fright], "a card is aimed at a Jittery thing"],
       ["blackout", [T.fright, T.panic], "Creeped Out lands on a Spooked thing"],
       ["bedtime", [T.creeped], "a card gives a thing Creeped Out"],
@@ -772,7 +786,11 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Jittery"],
       short: "Each card you aim at it frightens it more, by the Jittery on it, until it is caged.",
-      page: ["Peekaboo gives a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery.", "It stays until the thing is caged."],
+      page: [
+        "Each card you aim at a Jittery thing frightens it 1 more for each Jittery on it.",
+        "A card that acts on a thing twice or more counts each time as a card you aim at it, so Jittery answers each time.",
+        "It stays until the thing is caged.",
+      ],
       rules: [],
     }),
     row({
@@ -801,6 +819,20 @@ export const terms: GameTerms = {
       forms: ["Special Guests?"],
       short: "In the cage it counts as more heads, at its door, in its cell and in a dare.",
       page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
+      rules: [],
+    }),
+    // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
+    row({
+      id: T.mark,
+      name: "mark",
+      kind: "term",
+      forms: ["marks?"],
+      short: `What a card or a burst leaves on a thing: ${listedAnd(statusNames())}.`,
+      page: [
+        `A mark is what a card or a burst leaves on a thing. The kinds of mark are ${listedAnd(statusNames())}.`,
+        "A card that counts the kinds of mark on a thing counts each kind once, however much of it the thing has.",
+        "A thing's class, its count and its hiding are not marks.",
+      ],
       rules: [],
     }),
     row({
@@ -863,6 +895,7 @@ export const terms: GameTerms = {
         `As a fight closes, each cell pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${n === 1 ? "one thing" : numberWord(n)}`).join(", ")}.`,
         `A Hard fight pays ${hardPays} more, and the boss of each floor but the last ${bossPays} more.`,
         "A won dare pays it too, and so do a few rooms' bonuses.",
+        ...((game.content.economy.passPays?.gold ?? 0) > 0 ? [`Skipping the cards a fight offers pays ${game.content.economy.passPays!.gold}.`] : []),
       ],
       rules: ["cage.win", "dare.won"],
     }),

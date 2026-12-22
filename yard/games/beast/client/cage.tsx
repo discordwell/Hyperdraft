@@ -46,7 +46,7 @@ import { headWord } from "../mechanics/dare/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { CHALK } from "./skin.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
 import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -300,7 +300,7 @@ export function pushOfLine(x: CageThing): string {
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
   // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a
   // Keter that pushes 5 (the wiki's page on class says the same: a push is a thing's own).
-  return `${where} Its mark is its class, ${CLASS_NAME[x.cls]}.`;
+  return `${where} The sign on it is its class, ${CLASS_NAME[x.cls]}.`;
 }
 
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
@@ -316,26 +316,38 @@ export function corneredLine(out: number): string {
 }
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
-export function pickWords(pick: "runNow" | "lockOne"): TipWords {
+export function pickWords(pick: CardPick): TipWords {
+  if (pick === "runTwo") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, it takes the two with the most nerve, so this one runs into your cage now." };
   if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, this one has the most nerve, so it runs into your cage now." };
   return { title: `${LOCK_ONE ?? "This card"} takes this one`, line: `It pushes hardest in your cage, so it is shut in a cell of its own, with ${CAGE_TUNING.hundred} days on its door, whatever the bars. The bars stay up.` };
 }
 
-/** The cage word a card's faces carry that picks a thing for it (Last One In's `runNow`, A Hundred Days' `lockOne`), or null. */
-export function picksBy(card: string | null): "runNow" | "lockOne" | null {
+/** The pick a card's face makes for itself (Last One In's one or two, A Hundred Days' one), or null. */
+export function picksBy(card: string | null, tier = 0): CardPick | null {
   const def = card === null ? undefined : game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return null;
-  for (const f of [def.base, def.upgraded]) for (const op of f.effect) if (op.op === "mech" && op.id === CAGE && (op.ev === "runNow" || op.ev === "lockOne")) return op.ev;
+  for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
+    if (op.op !== "mech" || op.id !== CAGE) continue;
+    if (op.ev === "lockOne") return op.ev;
+    if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
+  }
   return null;
+}
+
+/** The things the cage names for a pick now (`CageView.picks`): none where nothing fits. */
+export function picksOn(cage: CageView, by: CardPick | null): readonly number[] {
+  if (by === null) return [];
+  const { runNow, runNext, lockOne } = cage.picks;
+  return (by === "lockOne" ? [lockOne] : by === "runTwo" ? [runNow, runNext ?? null] : [runNow]).filter((u): u is number => u !== null);
 }
 
 /**
  * `ThingLine`'s `pick` for a thing (T3-noise-count (3)): the pick of the card held or pointed at (its content id), on the
  * thing the cage names for that card now (`CageView.picks`), and null on every other thing and with any other card.
  */
-export function thingPick(cage: CageView, card: string | null, uid: number): "runNow" | "lockOne" | null {
-  const by = picksBy(card);
-  return by !== null && cage.picks[by] === uid ? by : null;
+export function thingPick(cage: CageView, card: string | null, uid: number, tier = 0): CardPick | null {
+  const by = picksBy(card, tier);
+  return picksOn(cage, by).includes(uid) ? by : null;
 }
 
 /**
@@ -389,6 +401,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (pv === null) return null;
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
+  if (pv.atLeast === true) return { mark: "fright", title: `${pv.fright} Fright or more`, line: "Its move is hidden. This card also gives it, as Fright, all that move would have hit you for." };
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
@@ -424,7 +437,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       className="display"
       style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
-      {pv.fright !== x.fright && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>}
+      {(pv.fright !== x.fright || pv.atLeast === true) && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span>{pv.atLeast === true && "+"}</span>}
       {mark === "exact" && (
         <>
           <Glyph name="exact" size={18} />

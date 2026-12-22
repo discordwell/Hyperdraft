@@ -95,6 +95,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the panic from drawing go away?", "Does the cage's panic last until next turn?"],
     },
   ],
+  "t:jittery": [
+    {
+      id: "hits-count",
+      q: "Does a card that frightens a thing three times count as three cards?",
+      a: "Each time counts as a card you aim at it, so Jittery, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
+      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does Jittery work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
+    },
+  ],
   "t:cage": [
     {
       id: "caged-hurt",

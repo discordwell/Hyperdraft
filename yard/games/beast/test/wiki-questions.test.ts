@@ -200,6 +200,36 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       },
     ],
   },
+  "hits-count": {
+    says: "fact",
+    shows: "Over Your Shoulder on a Jittery SCP-096 lands its Jittery twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
+    plays: [
+      {
+        setup: fight(pieceCaseId({ key: "room_096" }), { Y: 1, G: 2 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
+        script: [
+          play("Peek", "Y"),
+          now(...thing(0, { fright: 6 })),
+          // Twice: its 3 Jittery and 4; then Loud 1, on it and on the guard.
+          play("Shoulder", "Y"),
+          now(...thing(0, { fright: 6 + 2 * (3 + 4) + 1 }), ...thing(1, { fright: 1 })),
+          // Its 3 Jittery, 4, and 4 for each of the five times before it; then Loud 1.
+          play("Again", "Y"),
+          now(...thing(0, { fright: 21 + 3 + 4 + 4 * 5 + 1 })),
+        ],
+      },
+      {
+        setup: fight(pieceCaseId({ key: "room_096" }), { Y: 1, G: 2 }, [card("Thumb", "thumbnail"), card("Mega", "megaphone"), card("Shoulder", "over_shoulder"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
+        script: [
+          play("Thumb", "Y"),
+          play("Mega"),
+          now(...thing(0, { fright: 7 }), seen("hype", 2)),
+          // His 2 Hype and 4, which On Camera pays 1 for; then his 3 and 4, paid 1 again; then Loud 1.
+          play("Shoulder", "Y"),
+          now(...thing(0, { fright: 7 + (2 + 4) + (3 + 4) + 1 }), seen("hype", 4)),
+        ],
+      },
+    ],
+  },
   "calm-stays": {
     says: "no",
     shows: "Duck and then Hold Still on a moth 4 past its nerve: half its panic, then none, and it is in the cage all the while.",
