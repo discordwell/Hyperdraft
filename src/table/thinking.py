@@ -152,7 +152,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     before, said = match.board(seat=seat), []
     for w in told_apart(fared, own, SHOWN):
         if said and w.line not in own and time.monotonic() > start + seconds:
-            break
+            continue
         own_part = w.line[:-1] if len(w.line) > 1 and w.line[-1].kind in telling.ENDS else w.line
         shown = match.ahead([m.id for m in own_part], seat)  # what it leaves, before their turn begins
         if not shown["played"]:
