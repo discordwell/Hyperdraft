@@ -668,16 +668,16 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
   );
 }
 
-/**
- * The run's body between fights: the heading, the act's chart and under it what the stop stood on offers, in the box
- * under the bar from `top` down (the water tower's page keeps its note over it).
- */
 /** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
 export function stripOf(m: Model, box: DesignBox): number {
   const o = pageObs(m)?.inner;
   return o === undefined || box.form === "phone" ? 0 : stripFor(box.size.h, underMap(m, o, runParts(m)).h);
 }
 
+/**
+ * The run's body between fights: the heading, the act's chart and under it what the stop stood on offers, in the box
+ * under the bar from `top` down (the water tower's page keeps its note over it).
+ */
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly strip?: number }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
