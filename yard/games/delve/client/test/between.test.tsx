@@ -325,7 +325,8 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const o = store.obs()!;
         const f = forgeOffers(o, o.legal).find((x) => x.card?.card === kindId(want) && x.card.tier === 1)!;
         const at = before.places.indexOf(`${kindId(want)}@1`);
-        press(store, f.key);
+        expect(press(store, f.key), `${name}, ${want}`).toBeNull();
+        store.settleNow();
         const after = row();
         expect(after.places.slice(0, before.places.length), `${name}, ${want} raised`).toEqual(before.places.with(at, `raised ${f.card!.uid}`));
         if (box.form !== "phone") expect(after.still, `${name}, ${want}: the row's first tile`).toBe(before.still);
