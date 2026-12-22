@@ -615,7 +615,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   for (const k of v.kin) lines.push(kinLine(k, mine));
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
   const ends = [
-    ...(v.reaches === null ? [] : [`${v.reaches === 0 ? "Nothing" : `${v.reaches} damage`} will reach you${v.hunter?.dark === true ? " beside what the dark hides" : ""}.`]),
+    ...(v.reaches === null ? [] : [`${v.reaches === 0 ? "nothing" : `${v.reaches} damage`} will reach you${v.hunter?.dark === true ? " beside what the dark hides" : ""}.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
     ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "None" : v.fallAfter} of the food will be left.`]),
   ];
