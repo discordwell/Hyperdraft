@@ -400,7 +400,7 @@ export function playAside(es: EncSim, s: FallState): void {
     if (lies(es, uid, s) !== "spent") continue;
     moveCard(es, s, uid, "hand");
     cheaper(es, s, uid, { n: 1, until: null });
-    tell(es, s, FALL_EV.back, uid, { who: { c: uid }, cause: { by: "keepsake", key: "torn_sail" } });
+    tell(es, s, FALL_EV.back, 1, { who: { c: uid }, cause: { by: "keepsake", key: "torn_sail" } });
   }
 }
 

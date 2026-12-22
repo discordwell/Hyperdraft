@@ -166,7 +166,7 @@ const sunkCards = (c: Ctx): readonly number[] => spentOf(c.es, c.s).filter((u) =
 const takeBack = (c: Ctx, uid: number | null): void => {
   if (uid === null || lies(c.es, uid, c.s) !== "spent") return;
   moveCard(c.es, c.s, uid, "hand", c.cause);
-  tell(c.es, c.s, FALL_EV.back, uid, { who: { c: uid }, cause: c.cause });
+  tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, cause: c.cause });
 };
 /** Raises these one after another, as far as each still lies in the spent pile when it comes to it. */
 const raiseEach = (c: Ctx, uids: readonly number[], quick: unknown, then: (f: Follower) => void = () => {}): void => {
@@ -533,7 +533,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const uid = cardIn(c.me as Any);
     if (uid === null || !yes) return;
     moveCard(c.es, c.s, uid, "hand", c.cause);
-    tell(c.es, c.s, FALL_EV.back, uid, { who: { c: uid }, cause: c.cause });
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, cause: c.cause });
   }),
   wait: v("n half", 1, (c, _n, half) => {
     const uid = cards(c).find((u) => lies(c.es, u, c.s) === "hand") ?? dearest(c.es, handOf(c.es));

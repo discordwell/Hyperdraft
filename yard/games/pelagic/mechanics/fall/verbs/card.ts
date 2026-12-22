@@ -127,7 +127,7 @@ function taken(es: EncSim, s: FallState, l: Look, took: CardUid, left: readonly 
   countTurn(s.ledger, "looks");
   toHandOrDiscard(es, took);
   // She was not asked, so she is told.
-  if (s.flags[ENDED] === 1) tell(es, s, FALL_EV.back, took, { who: { c: took }, cause: l.cause });
+  if (s.flags[ENDED] === 1) tell(es, s, FALL_EV.back, 1, { who: { c: took }, cause: l.cause });
   if (!l.spend) {
     for (const uid of left) under(es, uid);
     return;

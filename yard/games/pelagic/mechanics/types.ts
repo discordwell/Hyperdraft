@@ -384,7 +384,7 @@ export const FALL_EV = {
   fused: "fused", // several are one from now on; n: how many bodies it has
   borrows: "borrows", // one that has what the others have (Siphonophore) has more or less of it than before; n: how many keywords
   swallows: "swallows", // a follower swallows a kin whole: about.foe; n: the kin's power
-  back: "back", // a card comes to her hand from her spent pile, or from a look nobody was asked about; n: its uid
+  back: "back", // a card comes to her hand from her spent pile, or from a look nobody was asked about; who: it, n: 1
   heals: "heals", // Maren gets health back; n: how much
   sounds: "sounds", // a line of a creature, a held trick or a keepsake happens; n: 0. Its cause is who did it
   // the round
