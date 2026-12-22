@@ -28,7 +28,7 @@ export const HAND_FILE = "hand.json";
 
 /** Each fault of the walk, by its code, and what mends it. */
 export const HAND_CODES: Readonly<Record<HandFaultKind, { readonly code: string; readonly fix: string }>> = {
-  "click-spends": { code: "screen.click-spends-card", fix: "a press on a card of the hand picks it, and a second press puts it back; only a drag to its place or a press on its place plays it (packages/shell/src/ui/Button.tsx AimButton)" },
+  "click-spends": { code: "screen.click-spends-card", fix: "a press on a card of the hand picks it, and a second press puts it back; only a drag to its place or a press on its place plays it (the hand of cards in packages/shell/src/ui/hand/Hand.tsx does this)" },
   "click-hides": { code: "screen.click-hides-card", fix: "keep a picked card drawn in the hand, marked as picked" },
   "let-go-spends": { code: "screen.let-go-spends-card", fix: "start the drag with the shell's startDrag (packages/shell/src/ui/drag.ts): let go over the hand, or on no drop, the card goes back" },
   "drag-dead": { code: "screen.drag-plays-nothing", fix: "the place the card's gesture names (`gesture(key).to`) takes the drop: a `data-drop` the drag's `drops` lists" },

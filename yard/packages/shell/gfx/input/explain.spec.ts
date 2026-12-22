@@ -264,9 +264,15 @@ test("a right click during the foe's turn leaves the next click its own: END TUR
 /** A hand card with a target whose words hold a term (the aim fixture's Strike: "Deal 6 damage."): its word's centre, and the foe's. */
 async function aimFight(page: Page) {
   return fightWhere(page, () => {
+    const yard = (window as unknown as Win).__yard;
+    // The cards a legal play drags to a place of its own, not the open table.
+    const aimed = yard.legal().flatMap((l) => {
+      const g = yard.gesture(l.key);
+      return g?.kind === "drag" && !g.to.includes("stage") ? [...document.querySelectorAll(g.from)] : [];
+    });
     for (const w of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"] [data-term]')) {
       const card = w.closest<HTMLElement>("[data-card]")!;
-      if (card.closest('[data-control="aim"]') === null) continue;
+      if (card.closest('[data-control="aim"]') === null || !aimed.some((c) => c.contains(card) || card.contains(c))) continue;
       const r = w.getBoundingClientRect();
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;

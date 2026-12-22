@@ -104,7 +104,7 @@ function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): strin
 function CardControl(props: { readonly card: HandCard; readonly how: string; readonly isUp: boolean; readonly looked: boolean; readonly children: ReactNode }) {
   const { card } = props;
   const rule = card.rule !== undefined && card.rule !== card.face.text ? card.rule : null;
-  const tip: TipProps = useTip(card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: `${rule ?? card.face.text} ${props.how}` });
+  const tip: TipProps = useTip(card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? props.how : `${rule} ${props.how}` });
   // Where the look says the card's words, a tooltip over it opens only for what the look does not say.
   const quiet: TipProps = !props.looked || rule !== null || !lifts(card) ? tip : { ...tip, onPointerEnter: () => undefined, onPointerMove: (e) => e.pointerType !== "mouse" && tip.onPointerMove?.(e), onFocus: () => undefined };
   const attrs = { "data-fan": "hand" };

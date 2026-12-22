@@ -35,11 +35,16 @@ test("every card a legal action drags takes no pan of the browser's, and the pag
   await fightWhere(page, draggable);
   const read = await page.evaluate(() => {
     const y = (window as unknown as Win).__yard;
+    // A box round the card that takes no pan takes the card's too.
+    const allowed = (el: HTMLElement): string => {
+      for (let at: HTMLElement | null = el; at !== null; at = at.parentElement) if (getComputedStyle(at).touchAction === "none") return "none";
+      return getComputedStyle(el).touchAction;
+    };
     const sources = y
       .legal()
       .map((l) => y.gesture(l.key))
       .flatMap((g) => (g?.kind === "drag" ? [...document.querySelectorAll<HTMLElement>(g.from)] : []));
-    return { page: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY, sources: sources.map((el) => [el.getAttribute("data-card-uid"), getComputedStyle(el).touchAction]) };
+    return { page: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY, sources: sources.map((el) => [el.getAttribute("data-card-uid"), allowed(el)]) };
   });
   expect(read.sources.length, "a card a legal action drags").toBeGreaterThan(0);
   for (const [uid, action] of read.sources) expect(action, `card ${uid}'s touch-action`).toBe("none");
@@ -206,7 +211,11 @@ test.describe("on a phone, a hand wider than its row", () => {
     await opened(page);
     const drag = await found(page);
     test.skip(drag === null, "no scripted frame's hand is wider than its row on a phone");
-    expect(await page.evaluate((s) => getComputedStyle(document.querySelector(s)!).touchAction, drag!.from), "the browser takes no pan from the card").toBe("none");
+    const kept = (s: string) => {
+      for (let at = document.querySelector(s); at !== null; at = at.parentElement) if (getComputedStyle(at).touchAction === "none") return true;
+      return false;
+    };
+    expect(await page.evaluate(kept, drag!.from), "the browser takes no pan from the card").toBe(true);
     const f = await finger(page, browserName);
     const before = await revision(page);
     await f.down(drag!.start);

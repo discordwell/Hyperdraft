@@ -23,6 +23,28 @@ where things are.
 A card is data: a cost and a list of verbs, `face(1, hit(6), block(4))`. The forty verbs are in `packages/core/src/ops.ts`, and its text is
 printed from them (`packages/core/src/text/render.ts`), so a card cannot say one thing and do another. A foe's moves are the same verbs.
 
+## The hand
+
+The hand is the shell's (`packages/shell/src/ui/hand/Hand.tsx`): the row, the look at a card, picking up, dragging, the number keys, a pick from
+the hand, and one rule for playing a card, `plays.ts`. A press never spends one. The game says which cards it holds and where each can go, and
+draws the table under it. From the template's `client/fight.tsx`:
+
+```tsx
+<Hand
+  cards={cards}                                  // { uid, face, ways: [{ key, at }] }; `answer` while a card is picked for a question
+  up={m.aim}
+  onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
+  row={l.hand}
+  spots={layHand(cards.length, l.hand.w, HAND_LAY)}
+  table={{ rect: l.ground, says: "the table" }}  // the open ground: `at: TABLE`
+  places={foes}                                  // [{ name, says, rect }]: a way's `at` is a place's name
+/>
+```
+
+A place may be a creature, a source, the hero or a pile; another card of the hand is `cardPlace(uid)`. `any` on a card is a cost of any number of
+things. `useHandNow` tells the page which card is held and what is under it, for what it will do. A card too narrow for its rules shows its name
+and `face.marks`, two or three things it gives (`marksOf`).
+
 ## A rule of its own
 
 When the game's idea is not a verb, it is a module: hooks at the start and end of a turn, state in the fight and in the run, its own words on the
