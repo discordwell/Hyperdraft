@@ -281,10 +281,36 @@ describe("Crust of Bread", () => {
     }
   });
 
-  it("with nothing lost it mends nothing, and a second fire mends only what the first left", () => {
-    expect(mended(crust(1, undefined))).toBe(0);
+  it("hits the front foe for all the turn took, however much of it is mended, at every fire; the mend is never more than it took", () => {
+    for (const t of TIERS) expect([t, crust(t, 60).hurt, crust(t, 4).hurt]).toEqual([t, 60, 4]);
     const twice = press({ row: [["swing", 0], ["crust", 1]], fight: (c, s) => { s.run.hp = 20; c.lost = 13; } });
-    expect([twice.said.filter((e) => e.startsWith("healed")), twice.course.lost]).toEqual([["healed:10", "healed:3"], 0]);
+    expect([twice.said.filter((e) => e.startsWith("healed")), twice.hurt]).toEqual([["healed:10", "healed:3"], 26]);
+  });
+
+  it("counts what the walls lost in that turn as well, a wall that broke among them, for the hit and not for the mend", () => {
+    const health = (c: CourseState): number => c.built.reduce((n, b) => n + b.health, 0);
+    const first = press({ standing: [["wall", 1], ["wall", 2]], row: [["brace", 0]], pile: BRACES, fight: (c, now) => { now.run.hp = 900; now.run.maxHp = 900; c.built[0]!.health = 30; c.built[1]!.health = 3; } });
+    let [s, walls, took] = [first.next, health(first.course), 0];
+    for (let turn = 0; turn < 6; turn++) {
+      const c = courseIn(s, game);
+      expect([turn, c.wallsLost ?? 0]).toEqual([turn, walls - health(c)]);
+      took += c.wallsLost ?? 0;
+      walls = health(courseIn(forecastWork(game, s, "")!.after, game));
+      s = work(s, "", game).state;
+    }
+    expect(took).toBeGreaterThan(0);
+    const b = press({ row: [["crust", 0]], fight: (c, now) => { now.run.hp = 20; c.lost = 4; c.wallsLost = 22; } });
+    expect([mended(b), b.hurt]).toEqual([4, 26]);
+  });
+
+  it("with nothing lost it mends nothing and hits for nothing", () => {
+    const b = crust(1, undefined);
+    expect([mended(b), b.hurt]).toEqual([0, 0]);
+  });
+
+  it("is an attack: Bright as Day fires it from the hand, and it is gone for the fight", () => {
+    const b = press({ standing: [["lamp", -1]], row: [["noon", 0]], held: ["crust"], fight: (c, s) => { s.run.hp = 20; c.lost = 13; } });
+    expect([mended(b), b.hurt, read(b.next, game).enc.piles.exhausted.includes(b.held[0]!)]).toEqual([10, 13, true]);
   });
 
   it("the course counts what the foes' turn took, that turn alone, and never what a Work's own snap took", () => {
@@ -302,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend the health you lost in the foes' last turn, at most ${2 * M(1)}.`);
+    expect(text("crust")).toBe(`Once it fires, it is gone for the rest of the fight. Mend what the foes' last turn took from you, at most ${2 * M(1)}, and hit the front foe for what it took from you and your walls.`);
   });
 });
 

@@ -310,13 +310,13 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
  */
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
-  const lost = courseOf(encSim({ game, state: inner, log: createLog(false) })).lost ?? 0;
+  const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
     if (data === null || out.some((i) => i.at === x.at)) continue;
     // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
-    const spent = data.ops.some((op) => op.op === "mend") && lost === 0;
+    const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }

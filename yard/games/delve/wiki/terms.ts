@@ -119,6 +119,7 @@ function countTerms(c: Count): TermId[] {
       return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
     case "hand":
+    case "lost":
     case "own":
       return [];
   }

@@ -117,8 +117,8 @@ export type Size = { readonly m: number; readonly plus: number; readonly d?: num
  * - `hand`: the cards left in the hand, junk among them: those not laid this Work (2026-12-22, Clear the Rubble);
  * - `own`: a spike's own number.
  */
-export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "oreLeft" | "marks" | "foes" | "dark" | "statuses" | "kinds" | "cracksFront" | "hand" | "own";
-export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "oreLeft", "marks", "foes", "dark", "statuses", "kinds", "cracksFront", "hand", "own"];
+export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "oreLeft" | "marks" | "foes" | "dark" | "statuses" | "kinds" | "cracksFront" | "hand" | "lost" | "own";
+export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "oreLeft", "marks", "foes", "dark", "statuses", "kinds", "cracksFront", "hand", "lost", "own"];
 
 /**
  * A status as a card names it (A3 r1 section 5). The game's table holds each under its id (content/statuses.ts):
@@ -348,7 +348,7 @@ export type PoolOp =
   | { readonly op: "forgeFree" }
   /** S45: spend `n` ore from the pack, then do `then`; with too little ore, nothing (Pay Dirt). */
   | { readonly op: "spendOre"; readonly n: number; readonly then: readonly CourseOp[] }
-  /** S45 (2026-12-22): Wren mends the health the foes' last turn took, at most `size` a fire (Crust of Bread). */
+  /** S45 (2026-12-22): Wren mends the health the foes' last turn took, at most `size` a fire and never more than it took (Crust of Bread). */
   | { readonly op: "mend"; readonly size: Size }
   /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
@@ -554,8 +554,9 @@ export type CourseState = {
    * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
    */
   sand?: { [block: string]: number };
-  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took and no card has mended yet. Absent: none. */
+  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, and from her walls. Absent: none. */
   lost?: number;
+  wallsLost?: number;
   /**
    * The tiers a card came back higher for the rest of the fight, by its uid (Rebuild, 2026-12-22). Its own metal is that
    * much higher (data.ts `metalOf`), so a Cairn that came back hands on more, where a tier it `kept` would change nothing.

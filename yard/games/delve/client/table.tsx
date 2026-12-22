@@ -1665,11 +1665,13 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }
 
-/** For a card that mends what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
+/** For a card that mends and hits for what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
 function lostSoFar(o: Observation, data: CourseCardData | null): string {
   if (data?.ops.some((op) => op.op === "mend") !== true) return "";
-  const lost = (encounterOf(o)?.mech?.["course"] as CourseView | undefined)?.lost;
-  return lost === undefined ? "" : lost === 0 ? " Their last turn took nothing." : ` Their last turn took ${lost}.`;
+  const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
+  if (c === undefined) return "";
+  const took = [...(c.lost > 0 ? [`${c.lost} from you`] : []), ...(c.wallsLost > 0 ? [`${c.wallsLost} from your walls`] : [])];
+  return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
 /** A card the page draws: its face and the sentence its tooltip says. */
