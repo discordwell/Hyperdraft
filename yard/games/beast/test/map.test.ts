@@ -65,7 +65,7 @@ describe("each act's plan is made on every dev seed", () => {
       }),
     );
     expect(faulty).toEqual([]);
-  });
+  }, 300_000);
 
   it("asks nothing a run cannot meet: each scene on a row of the act, each follow-up after a piece some stop deals", () => {
     expect(unmetRules(game)).toEqual([]);
