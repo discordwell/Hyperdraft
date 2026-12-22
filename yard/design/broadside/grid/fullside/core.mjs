@@ -255,10 +255,11 @@ export function wheel(s, by, how) {
   say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
   return true
 }
-/** The last one alone turns away and the fight is won. It stays while it is astern of her, where she has no guns, and while one hit of it could sink her.
+/** The last one alone turns away and the fight is won. It stays while it is astern of her, where she has no guns, and while one hit of it could sink her within two turns.
  *  (The lead, 2026-12-22, when somebody waited two turns for a Freighter that could do nothing: "A fight is over when nothing can change any more". Counted: README.md.) */
 export const last = (s) => { const left = foes(s).filter((p) => p.kind !== 'torpedo'); return !s.over && !s.late.length && left.length === 1 ? left[0] : null }
-const stays = (s, p) => zone(p) === 'back' || s.hull <= FOES[p.kind].most
+const soon = (p) => (!rams(p) ? p.wait : beside(zone(p)) ? ring(p) - NEAR : 9) // at which END it strikes, 0 the next one; her bow turns a Freighter off
+const stays = (s, p) => zone(p) === 'back' || (s.hull <= FOES[p.kind].most && soon(p) < 2) // (The lead, 2026-12-22, when somebody with one light left loaded for two turns against a Freighter far out: "Can the last one alone turn away sooner?")
 function won(s) {
   if (s.over || s.late.length) return
   const p = last(s); if (p ? stays(s, p) : foes(s).some((q) => q.kind !== 'torpedo')) return
@@ -390,7 +391,8 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = 2 + 2 * ships(s); p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  const n = 2 + 2 * ships(s), due = s.pieces.filter((p) => p.bombers && --p.due <= 0); for (const p of due) p.bombers = 0 // all that strike now strike together: the first came home before the second had hit, which then found one ship less (a player, 2026-12-22, counted 6 on a 5 that stayed afloat)
+  for (const p of due) { home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)

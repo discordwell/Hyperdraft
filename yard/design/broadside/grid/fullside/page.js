@@ -46,7 +46,7 @@ function marks(t, future) {
     }
   }
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
-  for (const q of now.foes) foe(t, q, falls.has(q.id))
+  const bombs = strikes(t, future); for (const q of now.foes) foe(t, q, falls.has(q.id), bombs[q.id])
   apart(t)
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
@@ -54,13 +54,21 @@ function marks(t, future) {
   coming(t, future)
 }
 
+/** The card a key lays, by its name. */
+const cardOf = (t, key) => (/^card:/.test(key ?? '') ? t.seen.hand.find((c) => c.uid === key.split(':')[1])?.id : null)
 /** Whom her torpedoes meet, before they are sent: with one lifted, at every place it can go; with one under way, beside it. */
 function runs(t, future) {
-  const up = t.root.classList.contains('carrying') && t.spots().filter((q) => /^card:/.test(q.key) && t.seen.hand.find((c) => c.uid === q.key.split(':')[1])?.id === 'torpedo'), sc = t.scene
+  const up = t.spots().filter((q) => cardOf(t, q.key) === 'torpedo'), sc = t.scene
   const say = (q, long) => { const at = sc.flat(q.at), who = q.kind && kinds[q.kind].name, late = q.in ? (q.in > 1 ? `in ${q.in} turns ` : 'next turn ') : ''
     t.tag(at, 0, !who ? (long ? 'meets nobody' : '–') : q.wrecks ? (long ? `${late}wrecks the ${who}` : `✕ ${q.hull}`) : long ? `${late}meets the ${who}<br>${q.n} is not enough for ${q.hull}` : `${q.n} < ${q.hull}`, `meets${q.wrecks ? ' good' : ''}${long ? ' long' : ''}${from(t.seen.me, q.at)[1] < 0 ? ' port' : ''}`) }
-  if (up?.length) for (const p of up) say(rules.meets(t.state, p.key).at(-1), p.key === t.over)
+  if (up.length) for (const p of up) say(rules.meets(t.state, p.key).at(-1), p.key === t.over)
   else for (const q of rules.meets(future.state)) say(q, true) // with the order under the pointer done already
+}
+
+/** Whom her Bombers wreck, or for whom they are too few, with one lifted at every foe it can go to, and while they fly: { f3: 'Bombers: 4, too few' }. */
+function strikes(t, future) {
+  const sent = t.spots().filter((q) => cardOf(t, q.key) === 'bombers'), all = [...rules.bombs(future.state), ...sent.filter((p) => p.key !== t.over).map((p) => rules.bombs(t.state, p.key).find((q) => q.id === p.who?.id))].filter(Boolean)
+  return Object.fromEntries(all.map((q) => [q.id, t.root.classList.contains('phone') ? (q.n ? (q.wrecks ? `✕ ${q.n}` : `${q.n} < ${q.hull}`) : '–') : `Bombers${q.in ? '' : ' now'}: ${q.n ? `${q.n}${q.wrecks ? ' wreck it' : ', too few'}` : 'it is gone by then'}`]))
 }
 
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
@@ -81,22 +89,23 @@ const through = (v, shot) => {
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
 function gun(t, g, struck, out) {
   const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins
-  if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff2d62', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
+  if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff2d62', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'fired' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]; sc.high.line([sc.flat(by(me, f, l * 1.25)), at], 1.6, g.laid ? '#9fb2d2' : '#ffe39a', 0.8, { y: sc.UP * 0.6 })
   t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${tug ? ' flat' : ''}${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
-function foe(t, q, falls) {
-  const n = q.wait, breaks = q.rams, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+function foe(t, q, falls, bombs) {
+  const n = q.wait, breaks = q.rams, [ahead, l] = from(t.seen.me, q.at), off = breaks && ahead > 0 && Math.abs(l) < 2, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${off ? '' : n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? (off ? 'glances off ' : 'hits ') : ''}${said}</span>` : ''}${bombs ? `<em>${bombs}</em>` : q.carries ? `<em>${cards[q.carries].name}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
-/** Two marks that would lie on each other, as when one foe lies behind another astern: the later one goes a line down, or up. (On a phone "8 hits in 2" covered the "4 in 2" beside it, 2026-12-22.) */
+/** Two marks that would lie on each other: the later one goes a little aside, or else a line up or down. (On a phone "8 hits in 2" covered the "4 in 2" beside it; at the bow the mark of the one behind lay on the Barge, 2026-12-22.) */
 function apart(t) {
   const put = []
   for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) {
-    const { left, right, top, height } = e.getBoundingClientRect(), hit = (d) => put.some((q) => q.left < right && left < q.right && Math.abs(q.top - top - d) < height), by = [0, 1, -1, 2, -2].map((k) => k * (height + 2)).find((d) => !hit(d)) ?? 0
-    if (by) e.style.marginTop = `${by}px`
-    put.push({ left, right, top: top + by })
+    const { left, right, top, height } = e.getBoundingClientRect(), on = (x, y) => put.filter((q) => q.left < right + x && left + x < q.right && Math.abs(q.top - top - y) < height)
+    const aside = on(0, 0).flatMap((q) => [q.right - left + 2, q.left - right - 2]).filter((x) => Math.abs(x) < 0.6 * (right - left)).sort((a, b) => Math.abs(a) - Math.abs(b)), [x, y] = [[0, 0], ...aside.map((x) => [x, 0]), ...[-1, 1, -2, 2].map((k) => [0, k * (height + 2)])].find((d) => !on(...d).length) ?? [0, 0]
+    if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
+    put.push({ left: left + x, right: right + x, top: top + y })
   }
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
@@ -109,7 +118,7 @@ function coming(t, future) {
   const full = new Set([...stand, ...all.map(({ q }) => q.at), ...(future.turns[0]?.shots.filter((s) => !s.mine).flatMap((s) => s.lines.flatMap((l) => l.cells)) ?? []), ...[-1, 1].flatMap((l) => [-3, -4, -5].flatMap((f) => [2, 3].map((k) => by(me, f, l * k))))].map(String))
   for (const { q, i } of all) {
     const [f, l] = from(me, q.at), beside = (k) => (t.root.classList.contains('phone') ? [1, 2, 3, 4] : [1, 2]).map((n) => String(by(me, f + k * n, l))), k = [1, -1].find((k) => !beside(k).some((c) => full.has(c))); off = stand.includes(String(q.at)) ? (k ?? 1) * (t.root.classList.contains('phone') ? 1.9 : 1.2) : 0; if (k) for (const c of beside(k)) full.add(c)
-    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ', on the side you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
+    t.outline(sc.low, q.cells, '#5f9dff', i ? 0.45 : 0.9, { w: 2, dash: 7 }); t.tag(sc.flat(off ? by(me, f + off, l) : q.at), 0, `<b>${q.hull}</b>${k ? `<span>${kinds[q.kind].name}, ${i ? 'the turn after' : 'next turn'}${q.quiet && !t.root.classList.contains('phone') ? ',<br>where you load less' : ''}</span>` : ''}`, `needs comes${i ? ' two' : ''}${k === -1 ? ' left' : k ? '' : ' mute'}`)
   }
 }
 
@@ -142,7 +151,7 @@ function land(what, d, t) {
     t.root.querySelectorAll('.tag.chip,.tag.bare').forEach((e) => e.remove()); for (const q of chips) gun(t, q); t.scene.high.done()
     return !d.dmg
   }
-  if (what === 'hit' && d.to !== 'me') { if (d.stopped) t.fly(d.cell, `${d.stopped} is not enough`, 'weak'); return true }
+  if (what === 'hit' && d.to !== 'me') { if (d.stopped) t.fly(d.cell, d.by === 'bombers' ? `Bombers: ${d.stopped} is not enough for ${t.seen.foes.find((q) => q.id === d.to)?.hull ?? 'it'}. Nothing breaks` : `${d.stopped} is not enough`, d.by === 'bombers' ? 'why' : 'weak'); return true }
   return false
 }
 // ------------------------------------------------ before the first fight; afterwards it is in the menu

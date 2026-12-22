@@ -39,6 +39,12 @@ export const WORDS = {
   // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
   astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   through: (n) => `The Gun Barge ahead fires in ${n}: 5 lights, and no gun stops it. The wheel answers one turn late.`, // the first line of a fight on Hard
+  // why a small ship or the Winch cannot go to a foe. It: { torpedo, rams: comes on and does not shoot, has: one is there already, beside: her }
+  not: {
+    bombers: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'Bombers are on their way there' : 'A gun of hers faces it'),
+    fighters: (it) => (it.rams ? 'It does not shoot' : 'Fighters are there already'),
+    tow: (it) => (it.beside ? 'No room to pull it to' : 'Only a foe beside you'),
+  },
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
