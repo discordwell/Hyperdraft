@@ -1,0 +1,75 @@
+// What the foes' own rules do to her things is on the page before Work, from the fight's own signs (2026-12-22, the
+// foes' round): the mark on the course and the number on the foe's head, changed by every card laid.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import client from "../index.tsx";
+import { engine } from "../engine.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
+import { intentOf } from "../table.tsx";
+
+const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
+
+function render(state: DelveState, box: keyof typeof BOXES): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state);
+  const b = boxFor(BOXES[box], box);
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** A Hard fight with the foes `puts` and the row of the hand's cards laid. */
+function laid(puts: readonly FoePut[], row: Row): DelveState {
+  const f = foeFight(puts, row, { hard: true, lit: true });
+  let s: DelveState = { inner: f.s, row: [] };
+  for (const pair of f.payload.split(",").filter(Boolean)) {
+    const [uid, at] = pair.split("@").map(Number) as [number, number];
+    const r = engine.step(s, KEY.lay(uid, at));
+    if (!r.ok) throw new Error(r.reason);
+    s = r.state;
+  }
+  return s;
+}
+
+/** The chips over the first foe's head, as [glyph, number]. */
+function head(s: DelveState): (readonly [string, number | null])[] {
+  const o = engine.observe(s);
+  if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+  const e = o.inner.screen.enemies[0]!;
+  return intentOf(o.turn!.after.foes[0]!.counted ?? e.intent, e.intentHidden === true, e.justIn)!.chips.map((c) => [c.glyph, c.n] as const);
+}
+
+describe("the Lake Eel on the page", () => {
+  const EEL: FoePut = { key: "eel", move: "Shock" };
+
+  it("has the number of its Shock on its head and under the stretch, both the fight's, and both change with the row", () => {
+    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 30], [["pick", "pick", null, "pick", "pick"], 12]] as const) {
+      const s = laid([EEL], row);
+      expect(head(s)).toEqual([["hit", n], ["stretch", null]]);
+      expect(engine.observe(s).turn!.after.signs.map((x) => x.n)).toEqual([n]);
+      for (const box of ["desk", "phone"] as const) {
+        const page = render(s, box);
+        const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
+        expect(sign, box).toContain(`>${n}<`);
+        expect(page, box).toContain("Its shock runs the longest unbroken stretch of your row, 6 for each block.");
+      }
+    }
+  });
+
+  it("with nothing laid shows its Shock at 0, never a move that fizzles", () => {
+    const s = laid([EEL], [null]);
+    expect(head(s)).toEqual([["hit", 0], ["stretch", null]]);
+    expect(render(s, "desk")).not.toContain("data-sign=");
+  });
+});
