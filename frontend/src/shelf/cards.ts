@@ -42,7 +42,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'New cats in all six decks.', at: '2026-12-22T09:50:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'The four fleets are even now.', at: '2026-12-22T13:22:00Z' } },
+    news: { said: 'A guard shows what gets through', at: '2026-12-22T14:42:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'See what the curtain could hide', at: '2026-12-22T11:45:00Z' } },
