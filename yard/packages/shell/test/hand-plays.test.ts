@@ -68,6 +68,17 @@ describe("a card of the hand", () => {
     for (const c of [free, sole, several]) for (const [x, y] of [IN_HAND, NOWHERE]) expect(letGo(c, x, y)).toEqual(BACK);
   });
 
+  it("goes back from a place that is full, which is known while the card is over it", () => {
+    const full = [...PLACES, { ...place("car", 450), shut: "FULL" }];
+    const at = spotsOf(sole, full);
+    const over = spotUnder(at, HAND, GROUND, 500, 350);
+    expect(over).toBe("car");
+    expect(dropCard(sole, at, over, REST)).toEqual(BACK);
+    expect(outcome(sole, at, over, REST, true)).toEqual({ over: "car", key: null });
+    // It is no place to go by the keys.
+    expect(enterCard(sole, at, [])).toEqual(play("one"));
+  });
+
   it("is played by Enter where it has one place, and shows its places where it has several", () => {
     expect(oneKey(sole)).toBe("one");
     expect(enterCard(free, spots(free), [])).toEqual(play("free"));

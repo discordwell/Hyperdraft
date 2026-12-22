@@ -42,6 +42,8 @@ export type Place = {
    * card that is not the plain one (a card laid on a car instead of played).
    */
   readonly exact?: boolean;
+  /** Its word while it takes no card ("FULL"): said while a card it can't take is held over it, and let go there the card goes back. */
+  readonly shut?: string;
 };
 
 /**
@@ -76,8 +78,8 @@ export type HandCard = {
 
 type Playable = Pick<HandCard, "ways" | "any">;
 
-/** What a place does to the card held: plays it, takes a mark, or lets a card of any number go. */
-type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null };
+/** What a place does to the card held: plays it, takes a mark, lets a card of any number go, or sends it back. */
+type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null } | { readonly t: "shut"; readonly word: string };
 
 /** A place of one held card, or a part of a place that takes it in two ways. */
 export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line"> & { readonly id: string; readonly does: Does };
@@ -109,9 +111,9 @@ export function spotsOf(card: Playable, places: readonly Place[], marked: readon
     const base = { ...p, exact: p.exact === true };
     const ways = card.ways.filter((w) => w.at === p.name);
     if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key, ...(w.claims === undefined ? {} : { claims: w.claims }) } }));
-    if (card.any === undefined) return [];
-    if (card.any.of.includes(p.name)) return [{ ...base, id: p.name, rect: p.rect, does: { t: "mark", marked: marked.includes(p.name) } }];
-    return p.name === TABLE ? [{ ...base, id: p.name, rect: p.rect, does: { t: "go", key: card.any.go(marked) } }] : [];
+    if (card.any?.of.includes(p.name) === true) return [{ ...base, id: p.name, does: { t: "mark", marked: marked.includes(p.name) } }];
+    if (card.any !== undefined && p.name === TABLE) return [{ ...base, id: p.name, does: { t: "go", key: card.any.go(marked) } }];
+    return p.shut === undefined ? [] : [{ ...base, id: p.name, does: { t: "shut", word: p.shut } }];
   });
 }
 
@@ -127,7 +129,7 @@ function marking(any: AnyNumber, marked: readonly string[], name: string): Then 
 /** What a press on one of the places of the card held does. */
 export function pressSpot(card: Playable, spot: Spot, marked: readonly string[]): Then {
   if (spot.does.t === "mark") return card.any === undefined ? up(marked) : marking(card.any, marked, spot.name);
-  return spot.does.key === null ? up(marked) : { t: "play", key: spot.does.key };
+  return spot.does.t === "shut" || spot.does.key === null ? up(marked) : { t: "play", key: spot.does.key };
 }
 
 /** The place a card let go on the open table goes to: its only one that is not `exact`. */
@@ -144,6 +146,7 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
   if (over === null) return BACK;
   const spot = spots.find((s) => s.id === over) ?? onlyPlace(spots);
   if (spot === null) return spots.length === 0 ? BACK : up(held.marked);
+  if (spot.does.t === "shut") return BACK;
   // A card that may be let go with nothing marked is not spent by its first drop: it stays up and shows what it can take.
   if (spot.does.t === "go" && !held.up && held.marked.length === 0) return up();
   return pressSpot(card, spot, held.marked);
@@ -155,8 +158,8 @@ export function enterCard(card: Playable, spots: readonly Spot[], marked: readon
     const key = marked.length > 0 ? card.any.go(marked) : null;
     return key === null ? null : { t: "play", key };
   }
-  const only = spots.length === 1 ? spots[0]! : null;
-  return only === null ? null : pressSpot(card, only, marked);
+  const open = spots.filter((s) => s.does.t !== "shut");
+  return open.length === 1 ? pressSpot(card, open[0]!, marked) : null;
 }
 
 const holds = (r: Rect, x: number, y: number, by = 0): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + by;

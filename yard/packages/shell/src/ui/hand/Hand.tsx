@@ -141,11 +141,12 @@ function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; read
   const style: CSSProperties = { ...at(spot.rect), ...RING, ...props.ring, ...(props.lit || marked ? RING_LIT : {}), pointerEvents: "auto", cursor: "pointer", zIndex: 1 };
   const attrs = { "data-spot": spot.id, ...(spot.exact ? { "data-exact": "" } : {}), ...(marked ? { "data-marked": "true" } : {}), ...(spot.does.t === "play" && spot.does.claims !== undefined ? saysAttrs(spot.does.claims) : {}) };
   const words = spotWords(spot);
+  const key = "key" in spot.does ? spot.does.key : null;
   const control = spot.name === TABLE ? "play-here" : spot.does.t === "mark" ? "mark" : spot.exact ? "lay-here" : "aim-at";
   return (
     <span style={{ display: "contents" }} onPointerEnter={() => props.onAt(true)} onPointerLeave={() => props.onAt(false)} onFocus={() => props.onAt(true)} onBlur={() => props.onAt(false)}>
-      {spot.does.t !== "mark" && spot.does.key !== null ? (
-        <ActionButton actionKey={spot.does.key} tip={tip} control={control} attrs={attrs} style={style}>
+      {key !== null ? (
+        <ActionButton actionKey={key} tip={tip} control={control} attrs={attrs} style={style}>
           {words}
         </ActionButton>
       ) : (
@@ -192,6 +193,8 @@ export function Hand(props: HandProps) {
   const markedOf = (uid: number): readonly string[] => (marks.uid === uid ? marks.marked : []);
   const marked = held === null ? [] : markedOf(held.uid);
   const spots = held === null ? [] : spotsOf(held, wanted(held), marked);
+  /** The places that take it. */
+  const open = spots.filter((s) => s.does.t !== "shut");
   const dragged = drag !== null && held !== null;
 
   const settle = (uid: number, then: Then | null): void => {
@@ -380,7 +383,7 @@ export function Hand(props: HandProps) {
   const size = typeof props.look === "object" ? props.look : LOOK;
   const looked = lookCard === null || lookSpot === undefined || !looks(lookSpot) ? null : lookCard;
   const isHeld = looked !== null && looked.uid === held?.uid;
-  const clear = isHeld ? spots.filter((s) => s.name !== TABLE).map((s) => s.rect) : (props.places ?? []).map((p) => p.rect);
+  const clear = isHeld ? open.filter((s) => s.name !== TABLE).map((s) => s.rect) : (props.places ?? []).map((p) => p.rect);
   const lookRect = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, page, finger !== null || pinned !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
   const last = stand[cards.length - 1];
   /** A game's own face says itself that it is up. */
@@ -389,7 +392,7 @@ export function Hand(props: HandProps) {
   const span = last === undefined ? 0 : last.x + last.w;
   const scrolls = span > row.w + 1;
   const close = () => settle(props.up ?? -1, { t: "back" });
-  const lit = aimedSpot(spots, dragged ? dragOver : pointed, dragged)?.id ?? null;
+  const lit = aimedSpot(spots, dragged ? dragOver : pointed, dragged);
 
   return (
     <div ref={root} data-hand="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -399,13 +402,13 @@ export function Hand(props: HandProps) {
       ))}
       {held !== null && (
         <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)" }}>
-          {spots.map((s) =>
+          {open.map((s) =>
             dragged ? (
-              <div key={s.id} data-play-ring={s.id} aria-hidden="true" style={{ ...at(s.rect), ...RING, display: "grid", placeItems: "center", ...props.ring, ...(lit === s.id || (s.does.t === "mark" && s.does.marked) ? RING_LIT : {}) }}>
+              <div key={s.id} data-play-ring={s.id} aria-hidden="true" style={{ ...at(s.rect), ...RING, display: "grid", placeItems: "center", ...props.ring, ...(lit?.id === s.id || (s.does.t === "mark" && s.does.marked) ? RING_LIT : {}) }}>
                 {spotWords(s)}
               </div>
             ) : (
-              <SpotControl key={s.id} spot={s} card={held} lit={lit === s.id} ring={props.ring} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on) => setPointed((p) => (on ? s.id : p === s.id ? null : p))} />
+              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} ring={props.ring} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on) => setPointed((p) => (on ? s.id : p === s.id ? null : p))} />
             ),
           )}
         </div>
@@ -457,6 +460,11 @@ export function Hand(props: HandProps) {
         faceOf={(uid) => cardAt(uid)?.face ?? null}
         draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={14} nameLeast={14} />)}
       />
+      {dragged && lit?.does.t === "shut" && (
+        <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px dashed var(--hot)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+          <span className="display" style={{ marginTop: -14, padding: "1px 10px", borderRadius: 5, background: "var(--hot)", color: "var(--on-hot)", fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>{lit.does.word}</span>
+        </div>
+      )}
     </div>
   );
 }
