@@ -10,7 +10,7 @@
 // phone/views.tsx `PhoneRest`, drawn from the same parts.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -200,14 +200,17 @@ function Alike(props: { readonly n: number }) {
   );
 }
 
-/** A card of an open list: a press spends the night on it. `as`: the face it is drawn with, its own or the raised one's. */
-export function NightPick(props: { readonly pick: NightCard; readonly work: NightWork; readonly o: DelveObs; readonly size: Size; readonly raised?: boolean }) {
+/**
+ * A card of an open list: a press spends the night on it. `raised`: drawn as Keld would make it. `tipBy`: what its tooltip
+ * stands by in place of the card, so it covers no other card of the list.
+ */
+export function NightPick(props: { readonly pick: NightCard; readonly work: NightWork; readonly o: DelveObs; readonly size: Size; readonly raised?: boolean; readonly tipBy?: () => HTMLElement | null }) {
   const { pick, work, size } = props;
   const c = pick.card;
   const uid = c.uid as unknown as number;
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
-  const tip = useTip(words);
+  const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
   const to = props.raised === true ? pick.to : null;
   const f = (to === null ? null : nextFace(c, uid, props.o.inner, to)) ?? faceOf(c, uid, props.o.inner);
   const layout = size.w === SMALL.w ? smallLayout(names) : size;
@@ -362,6 +365,7 @@ function PaneFace(props: { readonly faced: Faced; readonly tier: number }) {
 function NightList(props: { readonly work: NightWork; readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
   const { work, picks, o, room } = props;
   const [over, setOver] = useState<ActionKey | null>(null);
+  const faces = useRef<HTMLDivElement | null>(null);
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   const at = picks.find((p) => p.key === over) ?? picks[0]!;
   const uid = at.card.uid as unknown as number;
@@ -379,12 +383,12 @@ function NightList(props: { readonly work: NightWork; readonly picks: readonly N
           <div data-zone={work} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, gap: LIST.gap, padding: 8, maxHeight: Math.max(SMALL.h + 16, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => (
               <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--hot)" : undefined, outlineOffset: 2 }}>
-                <NightPick pick={p} work={work} o={o} size={SMALL} />
+                <NightPick pick={p} work={work} o={o} size={SMALL} tipBy={() => faces.current} />
               </span>
             ))}
           </div>
           <div data-night-pane={String(uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 12 }}>
-            <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "center" }}>
+            <div ref={faces} className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "center" }}>
               <PaneFace faced={now} tier={at.card.tier} />
               {next !== null && (
                 <>
