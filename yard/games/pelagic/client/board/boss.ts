@@ -123,7 +123,7 @@ export function inFlight(x: Blade, to: Actor, clock: number): BladeAt {
 export const INSIDE = 48;
 const SEATS: readonly Pt[] = [{ x: -34, y: -12 }, { x: 22, y: -22 }, { x: 0, y: 22 }, { x: 50, y: 8 }, { x: -58, y: 14 }, { x: 34, y: 28 }];
 export const seatOf = (i: number): Pt => SEATS[i % SEATS.length]!;
-export const WHISK = { x: -84, y: 30, h: 44 } as const;
+export const WHISK = { x: -64, y: 26, h: 46 } as const;
 
 /** The middle of her mouth: before she is first drawn, about there. */
 export const mawOf = (s: Pick<Scene, "marks">, H: Pick<Actor, "x" | "y" | "w" | "h">): Pt => s.marks.get("maw") ?? { x: H.x - H.w * 0.16, y: H.y + H.h * 0.12 };

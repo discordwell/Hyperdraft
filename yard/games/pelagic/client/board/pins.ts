@@ -59,7 +59,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     // By her lamp: how much more health puts it out.
     if (c !== null && b.hunter.own?.count?.what === "health to go") {
       const q = lamp(c);
-      out.set("lamp", { x: q.x - 74, y: Math.max(22, q.y + 2), fade: c.fade });
+      out.set("lamp", { x: q.x - 34, y: Math.max(22, q.y + 2), fade: c.fade });
     }
     // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes.
     if (c !== null && b.hunter.fate?.word === "smallest") for (const x of b.hunter.fate.meals) {

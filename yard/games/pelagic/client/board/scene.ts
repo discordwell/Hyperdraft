@@ -1844,7 +1844,7 @@ export class Scene {
       // While he has his sword he lies along the strike it makes, the point of it where that begins; without it he cannot keep still.
       if (levels(h) && !felled) {
         const wild = this.calm ? 0 : turned;
-        Object.assign(H.goal, { rot: lerp(swordAt(b, m).rot, 0.04, turned), x: H.goal.x + wild * 9 * Math.sin(this.clock * 5.1), y: H.goal.y + wild * 7 * Math.sin(this.clock * 8.3) });
+        Object.assign(H.goal, { rot: lerp(swordAt(b, m).rot, 0.04, turned), x: H.goal.x + wild * 9 * Math.sin(this.clock * 5.1), y: H.goal.y - 18 * turned + wild * 7 * Math.sin(this.clock * 8.3) });
       }
       // Risen, he is larger than he was.
       if (h.fate?.word === "smallest") H.goal.s = 1 + 0.17 * turned;

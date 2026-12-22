@@ -25,6 +25,7 @@ const BOSS = {
   blood: (a: number): string => `rgba(74,4,22,${a})`,
   white: (a: number): string => `rgba(255,255,250,${a})`,
   lamp: (a: number): string => `rgba(214,255,170,${a})`,
+  wild: (a: number): string => `rgba(8,44,84,${a})`,
   run: "rgba(232,250,255,.9)",
   thread: "#f3a9b6",
   arm: "#e2405a",
@@ -107,9 +108,11 @@ function outline(g: G, at: BladeAt, clock: number, alpha: number): void {
 function wildWater(g: G, s: Scene, H: Actor, k: number): void {
   if (k < 0.03) return;
   const { m, clock } = s;
+  g.fillStyle = BOSS.wild(0.3 * k);
+  g.fillRect(-20, -20, m.W + 40, m.H + 40);
   g.save();
   g.lineCap = "round";
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 46; i++) {
     const speed = 0.55 + 0.75 * dice(i, 1);
     const u = (clock * speed + dice(i, 2)) % 1;
     const x = lerp(m.W + 90, H.x - 760, u);
@@ -117,7 +120,7 @@ function wildWater(g: G, s: Scene, H: Actor, k: number): void {
     const lane = H.y - 210 + 470 * dice(i, 3);
     const y = lane + 26 * Math.sin(u * 6 + i) + (lane - H.y) * 0.25 * Math.exp(-(((x - H.x) / 210) ** 2));
     const long = 60 + 130 * dice(i, 4);
-    g.globalAlpha = k * 0.4 * Math.sin(Math.PI * u) * (0.45 + 0.55 * dice(i, 5));
+    g.globalAlpha = k * 0.78 * Math.sin(Math.PI * u) * (0.45 + 0.55 * dice(i, 5));
     g.strokeStyle = BOSS.run;
     g.lineWidth = 2 + 3.4 * dice(i, 6);
     g.beginPath();

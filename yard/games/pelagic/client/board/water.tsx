@@ -527,7 +527,7 @@ export function Water(props: Props) {
       {b.hunter?.own?.count?.what === "toughness" && <Pinned name="belly" at={pin("belly")} k={k} style={{ zIndex: 3 }}><Tag size={size} tone="hunt"><span>{b.hunter.own.count.n}</span>{b.hunter.own.then !== null && <span>→ {b.hunter.own.then}</span>}<span style={{ fontWeight: 650, opacity: 0.8 }}>/ {b.hunter.own.count.of}</span></Tag></Pinned>}
 
       {/* How much more health puts her light out, by the light; and whom he will eat, and how much harder that has him strike. */}
-      {b.hunter?.own?.count?.what === "health to go" && <Pinned name="lamp" at={pin("lamp")} k={k} style={{ zIndex: 3 }}><LampNumber own={b.hunter.own} playing={b.playing} size={size} /></Pinned>}
+      {b.hunter?.own?.count?.what === "health to go" && <Pinned name="lamp" at={pin("lamp")} k={k} style={{ zIndex: 3 }}><span style={{ display: "inline-flex", transform: "translateX(-50%)" }}><LampNumber own={b.hunter.own} playing={b.playing} size={size} /></span></Pinned>}
       {!b.playing && b.hunter?.fate?.word === "smallest" && b.hunter.fate.meals.map((x) => (
         <Pinned key={x.who} name={`meal:${x.who}`} at={pin(`meal:${x.who}`)} k={k} style={{ zIndex: 4 }}>
           <Tag size={small} tone="strike" attrs={{ "data-meal-of": x.who }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{x.n}</Tag>
@@ -936,7 +936,7 @@ function HunterAnchor(props: AnchorProps) {
 
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
 /** What a mark beside a strike's number means: its rule's first sentence, up to the first creature in the way. */
-const flagSaid = (g: GlyphName): string => fallRules(fallTuning(game)).find((r) => r.id === `${FALL}.${g}`)!.text.replace(/\. .*$/, ".").replace(/(?:, less \d+ more at the \w+)+/, "");
+const flagSaid = (g: GlyphName): string => g === "sword" ? "It is made with his sword: a guard that lives through it keeps that." : fallRules(fallTuning(game)).find((r) => r.id === `${FALL}.${g}`)!.text.replace(/\. .*$/, ".").replace(/(?:, less \d+ more at the \w+)+/, "");
 /** The strike's own sentence with its number in it. */
 const strikeSaid = (n: number): string => termShort(TERM.strikeIntent).replace(/\bN\b/, String(n));
 
