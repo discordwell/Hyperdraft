@@ -53,6 +53,8 @@ async function open(page: Page, url: string): Promise<void> {
 
 /** Reads every animation frame in the page from now until it has been still for `quiet` ms (or `max` ms), while `during` runs. */
 async function frames(page: Page, during: () => Promise<unknown>, o: { readonly quiet: number; readonly max: number }): Promise<Frame[]> {
+  // The page takes a press from the first frame read: a wait for it in `during` would be read as the page being still.
+  await pressable(page);
   const taken = page.evaluate(
     ({ quiet, max }) =>
       new Promise<Frame[]>((done) => {
