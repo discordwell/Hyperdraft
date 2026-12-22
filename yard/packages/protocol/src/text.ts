@@ -303,7 +303,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
-    ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
+    ...(uses("energy") ? [v.oneStore === true ? `Energy ${v.energy}, and a turn adds ${v.energyPerTurn === 0 ? "none" : v.energyPerTurn}` : `Energy ${v.energy}/${v.energyPerTurn}`] : []),
     ...(uses("block") ? [`${blockWord(w)} ${v.block}`] : []),
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
@@ -376,7 +376,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
-  if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
+  if (v.paying !== undefined) lines.push(v.paying.ways.length === 1 ? `Closed now, it pays ${v.paying.now.text}.` : `Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;

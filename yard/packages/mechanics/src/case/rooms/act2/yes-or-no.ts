@@ -24,7 +24,7 @@ export const yesOrNoRule: RoomRule<Said | null> = {
     },
     traits: (es, _s, foe) => {
       const { enemy, each } = dataOf(es);
-      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hates_long_answers", name: "Hates a long answer", says: `His swing is ${each} more for each different symbol you pitch.` }] : [];
+      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hates_long_answers", name: "Hates a long answer", says: `His swing is ${each} more for each different symbol you spend.` }] : [];
     },
   },
 };
