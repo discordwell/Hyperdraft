@@ -73,7 +73,7 @@ This turn and the next shot:
 
 This turn only: 0 to 4, with any plan and any part.
 
-**The fights by themselves.** The menu decks with 12 lights, 60 fights each. The first three turn when nobody is beside her, as anybody does. PARK never steers. TAIL stays behind the foes.
+**The fights by themselves.** The menu decks with 10 lights, 60 fights each. (An earlier table said 12 and was counted with 10 as well.) The first three turn when nobody is beside her, as anybody does. PARK never steers. TAIL stays behind the foes.
 
 | Deck | Player | The Chain Ferries | The Depot Ship | The Winter Convoy | The Last Depot |
 |---|---|---|---|---|---|
@@ -139,7 +139,8 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - **A Depot Ship that no gun breaks (size 20).** Whoever does not come down on it by chance never ends the fight: 25 of 60 for PARK.
 - **A Depot Ship that sends a Freighter every third turn until she lies on top of it.** Whoever looks one shot ahead broke the Freighters for ever: 31 of 40 fights did not end.
 - **A Depot Ship that casts off after some turns as a Laden Freighter.** Five turns or seven, it changed nothing: 98 of 100 for three turns ahead and 58 to 68 for a blind wheel.
-- **A chain in place of the ferry's own shot.** Three turns ahead still won 98 of 100. With both it is 85.
+- **A chain in place of the ferry's own shot.** Three turns ahead still won 98 of 100. With both it is 85, and with ferries of size 5 it is 78.
+- **Other things for The Depot Ship:** loads that make it 1 smaller or none, a torpedo every third turn, a berth nearer her line. None moved the count by more than 5 of 100.
 - **Ice on her while she is already swinging.** No order gets her out then, so it is not thrown.
 - **Foes that stand still in the dark.** Then Lights out crushed four or five ships at once. A player that only loads and fires, and puts the wheel over blindly when its bays are full, waited for 4 lights and won the last fight 93 times of 100, which is more than a player who looks three turns ahead. With one space to get away it was hardly less. With two, that player wins about none. With no limit the dark was worth nothing.
 - Lights out for a turn in which nobody fires and nothing else. Players who had not ordered the wheel a turn before got nothing from it.
