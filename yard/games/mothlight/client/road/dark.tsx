@@ -25,7 +25,6 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   const [asking, setAsking] = useState<string | null>(null);
   const asked = choice.answers.find(a => a.id === asking) ?? null;
   const left = wideOf(props.box) - 690;
-  const none = choice.answers.every(a => a.not !== null);
   return (
     <Place box={props.box} region="dark" picture={pictureOf(choice.id, props.act)} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
       <style>{roadStyle}</style>
@@ -34,7 +33,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
           <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.lines.map(l => <span key={l} style={{ display: "block" }}>{l}</span>)}</p>
           {choice.answers.map(a => <AnswerRow key={a.id} answer={a} ask={() => setAsking(a.id)} />)}
-          {none && <ActionButton actionKey={answerKey("on")} className="road-answer" moveOn="on"><strong style={{ fontSize: 23 }}>Sail on</strong></ActionButton>}
+          <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
         </div>
       )}
     </Place>

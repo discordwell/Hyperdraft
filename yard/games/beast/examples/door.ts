@@ -3,7 +3,7 @@
 // Owed, by id: past-nerve, push-by-class, panic-duck, loud-everything, run-in, door-shuts, empty-keeps, hold-door,
 // hold-not-offered, burst, burst-odd (half an odd nerve, rounded down), cornered-twice (played twice: a second burst
 // beside what the first left), tenant-burst (the owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut,
-// forecast-hold, forecast-burst, last-bursts, last-shut, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
+// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-bursts, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
@@ -47,6 +47,9 @@ const MOTHS = fightId("moths");
 const LAB = pieceCaseId({ key: "a2_lab" });
 /** SCP-1048 and the bear it has built, the two of Bear Hugs. */
 const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
+/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, Drain Hands, a Night Guard and The Same Thing. */
+const FEEDING = pieceCaseId({ key: "feeding" });
+const FOUR_ASLEEP = { Bear: 1, Hands: 2, Guard: 3, Same: 4 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 /** Lab Specimens run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
@@ -545,6 +548,38 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [...thing(0, { panic: 1, push: 6, inCage: true }), seen("bars", 6)] },
       end(),
       { expect: [events("shut:1", "taken:6", "paid:2"), { check: "ended", result: "victory" }, { check: "turn", is: 2 }] },
+    ],
+  },
+  // ---- cage.one-hand (2026-12-22) --------------------------------------------------------------------------------------
+  {
+    id: "one-hand-rungs",
+    title: "Feeding Time is one hand long: two shut in pay 10 prize money and a card made better, and the two still asleep hit nobody",
+    teaches: [],
+    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], { enemies: FOUR_ASLEEP }),
+    script: [
+      { expect: [seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
+      // The bear 6, then its last 2 from Loud; the hands 1, 7, then their last 3 and 3 panic: the two push 3 + 4 + 2.
+      play("SurpriseA", "Bear"),
+      play("SurpriseB", "Hands"),
+      play("SurpriseC", "Hands"),
+      { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep", [3, 4])] },
+      play("BarsA"),
+      play("BarsB"),
+      end(),
+      { expect: [events("shut:2", "taken:12", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-bursts",
+    title: "A cage that bursts in Feeding Time: the bear that got out hits once, the three asleep do not, and the room is over with nothing paid",
+    teaches: [],
+    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise")], { enemies: FOUR_ASLEEP }),
+    script: [
+      play("SurpriseA", "Bear"),
+      play("SurpriseB", "Bear"),
+      { expect: [...thing(0, { inCage: true }), seen("oneHand.rungs.0.now", "held")] },
+      end(),
+      { expect: [events("burst:1"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 0 }] },
     ],
   },
   {
