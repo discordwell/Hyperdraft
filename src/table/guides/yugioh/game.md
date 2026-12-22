@@ -6,7 +6,7 @@ Battle compares ATK with ATK, or with DEF when the target stands in defence. An 
 
 A card set face-down works from the next turn on. It answers what it names: an attack, a summon, a turn's end. You are asked when yours could answer. Letting it pass is a move too, and they see what your card let pass.
 
-Once a turn you may guess what one of their face-down cards answers. Right destroys it, wrong costs you 1000.
+A card that let an attack or a summon pass may be guessed at, once a turn: say what it answers. Right destroys it, wrong costs you 1000.
 
 Cards decide matches more than life does. Every trade that costs them two cards and you one is worth about 2000 life points.
 
@@ -24,7 +24,7 @@ Set what works on their turn; a plain spell face-down fools them only while they
 
 ## Guessing
 
-A card that watched a strong attack go by seldom answers attacks. A card set on the turn they had nothing else to do is often a spell for show. Guess when the read is better than even, or when one more answer would ruin the turn you have planned. Below 2000 life do not.
+Open with an attack you can afford to lose. If it goes through, the cards that watched it can be guessed at in the same battle, before your strong attacker goes in. One that let 1900 by is seldom for attacks, unless they save it for more than one monster; one laid down by a player with nothing else to do is often a spell for show. Guess when the read is better than even, or when one more answer would ruin the turn. Below 2000 life do not.
 
 ## Heavy Storm
 
