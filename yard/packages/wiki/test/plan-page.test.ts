@@ -12,7 +12,7 @@ import { writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
-import type { RunPlan } from "../src/plan/plan.ts";
+import type { RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const count = (n: number) => ({ least: n, most: n, mean: n });
@@ -75,6 +75,15 @@ describe("the page a run is planned from", () => {
     expect(stop("Fight")).toContain("You choose 1 of 2 cards");
     expect(stop("Fight")).toContain("Common 75%");
     expect(stop("Hard fight")).toContain("At random 1 charm");
+  });
+
+  it("says what does not come again, and in a shop nothing of what he left", () => {
+    const pools = { ...plan.pools, charms: { ...plan.pools["charms"]!, leaves: "left" as const } };
+    const shop: Stop = { id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "charms" }] }] };
+    const page = words(planPage({ ...plan, pools, stops: [...plan.stops, shop] }, { back: { href: "index.html", name: "The wiki" } }));
+    expect(words(html).split("One you have never comes again.")).toHaveLength(2);
+    expect(page.split("One you have never comes again, and one you left only when the others run out.")).toHaveLength(2);
+    expect(page.split("One you have never comes again.")).toHaveLength(2);
   });
 
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));

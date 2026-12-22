@@ -497,8 +497,9 @@ function partnerPool(game: Game): Pool {
 function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
   const waits = waitsFor(game, own.late?.(run) ?? run);
+  const leaves = game.content.economy.leftLast === true ? "left" : "owned";
   const poolOf = (from: readonly RelicDef[]): Pool => ({
-    leaves: "owned",
+    leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
       return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
