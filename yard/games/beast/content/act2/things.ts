@@ -45,8 +45,7 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import { tallyTrait } from "../../mechanics/cage/tally-words.ts";
-import type { Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
+import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 
@@ -80,8 +79,6 @@ type ThingTwo = {
   readonly moves: NonEmpty<Move>;
   readonly hides?: true;
   readonly counts?: number;
-  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
-  readonly tally?: Tally;
 };
 
 const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
@@ -110,9 +107,8 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6. What each asks is in
   // mechanics/cage/foes/clerk.ts (2026-12-22).
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
-  // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types every card he plays (2026-12-22): his
-  // hand of five is free, and a turn that draws more has to shut it in first.
-  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", tally: { of: "played", free: 5 }, moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
+  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8.
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
@@ -207,7 +203,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   }));
   const opened = t.opener?.length ?? 0;
   const cycle = actions.slice(opened).map((a) => a.id);
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }), ...(t.tally === undefined ? {} : { tally: t.tally }) };
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
   return {
     id: actTwoThingId(key),
     name: t.name,
@@ -217,7 +213,6 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     pattern: { actions: nonEmpty(actions, `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
-    ...(t.tally === undefined ? {} : { traits: [{ id: `${PREFIX}a2_${key}_tally`, ...tallyTrait(t.tally) }] }),
   };
 }
 

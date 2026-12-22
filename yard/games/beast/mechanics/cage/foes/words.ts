@@ -11,6 +11,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
+  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

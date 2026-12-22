@@ -12,6 +12,7 @@ import { clerk } from "./clerk.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { specimen } from "./specimen.ts";
+import { typewriter } from "./typewriter.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -19,6 +20,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   crawler,
   fence_walker: fenceWalker,
   clerk,
+  typewriter,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
