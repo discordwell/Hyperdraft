@@ -14,14 +14,17 @@
 //     foes in the room, and each road's kind and scaler standing is worth a little more, outside the mend's cap, but
 //     only while the road's other half is in the deck (the T3 r6 referee's finding 7; LN90);
 //   - where a Cairn stands (`CAIRN_PLACE`; LN89, LN90): its tier for the cards to its right is priced again outside
-//     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat.
+//     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat;
+//   - what the foes' own questions hold against her (`FOES_TERM`; 2026-12-22): a card carried off, a block gone or shut,
+//     a stone, the lights in a sack, the foes a Mender can still get up.
 
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
-import { cardData, frontOf, isNight } from "./data.ts";
-import { counted, foldSteps, temperTiers } from "./standing.ts";
+import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
+import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
+import { foesOwn, shutBlocks } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
@@ -147,6 +150,12 @@ export const WIDER_TURNS = 3;
 export const STAY_TERM = 0.2;
 export const SAND_TERM = 0.6;
 
+/**
+ * The foes' round (2026-12-22; LN90): what a foe's own question holds against her past the leaf, at this weight. Each is
+ * a price the leaf has already, read the other way (`foesHold`).
+ */
+export const FOES_TERM = 1;
+
 /** The leaf's sizes. The module's are `LEAF`; a planted copy (a break's test) sets them otherwise. */
 export type Leaf = {
   /** `STAND_CAP`; `Infinity` is no cap (the leaf as round 2 built it). */
@@ -162,6 +171,8 @@ export type Leaf = {
   readonly wallHold: number;
   /** `LODE_TERM`; 0 is a leaf blind to the lode's count to come. */
   readonly lodeTerm: number;
+  /** `FOES_TERM`; 0 is a leaf blind to what the foes hold against her. */
+  readonly foesTerm: number;
 };
 export const LEAF: Leaf = {
   standCap: STAND_CAP,
@@ -173,6 +184,7 @@ export const LEAF: Leaf = {
   cairnPlace: CAIRN_PLACE,
   wallHold: WALL_HOLD,
   lodeTerm: LODE_TERM,
+  foesTerm: FOES_TERM,
 };
 
 /** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
@@ -314,9 +326,9 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
   switch (op.op) {
     case "hit":
       return FOE_HP * sizeAt(t, op.size, thing.tier) * targets(op.who, b);
-    // No card that stands holds it; valued as one plain hit if one did.
+    // No card that stands holds it: read for one a foe carries (`fireOver`), at its hits by what stands.
     case "hitStanding":
-      return FOE_HP * sizeAt(t, op.size, thing.tier) * targets(op.who, b);
+      return FOE_HP * sizeAt(t, op.size, thing.tier) * driveTimes(op, c, r.data) * targets(op.who, b);
     // A3 r1 S15b: `per` may be a Size at the thing's tier, and every count is read by ops/counts.ts.
     case "hitPer":
       return FOE_HP * (typeof op.per === "number" ? op.per : sizeAt(t, op.per, thing.tier)) * countAtLeaf(c, r.data, op.count, n) * targets(op.who, b);
@@ -383,10 +395,10 @@ const builtUids = (c: CourseState): ReadonlySet<number> => new Set(c.built.map((
 const handSize = (c: CourseState, t: CourseTuning): number => (t.draw === "over" ? c.len + t.drawOver : t.drawFixed);
 
 /**
- * The share of turns the deck draws one of the cards `pick` names that are not standing: their copies times the hand
- * over the cards that cycle (the deck less what is built, which waits in the exhausted pile while it stands), at most 1.
+ * How many of the cards `pick` names that are not standing a turn's hand holds: their copies times the hand over the
+ * cards that cycle (the deck less what is built, which waits in the exhausted pile while it stands).
  */
-function drawShare(es: EncSim, c: CourseState, t: CourseTuning, pick: (d: CourseCardData, tier: number) => boolean): number {
+function drawn(es: EncSim, c: CourseState, t: CourseTuning, pick: (d: CourseCardData, tier: number) => boolean): number {
   const deck = Object.values(es.run.deck);
   const up = builtUids(c);
   const n = deck.filter((d) => {
@@ -394,9 +406,11 @@ function drawShare(es: EncSim, c: CourseState, t: CourseTuning, pick: (d: Course
     const cd = cardData(es.game, d.card);
     return cd !== null && pick(cd, d.tier);
   }).length;
-  if (n === 0) return 0;
-  return Math.min(1, (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length));
+  return (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length);
 }
+
+/** The share of turns the deck draws one of the cards `pick` names that are not standing. */
+const drawShare = (es: EncSim, c: CourseState, t: CourseTuning, pick: (d: CourseCardData, tier: number) => boolean): number => Math.min(1, drawn(es, c, t, pick));
 
 /** Whether the deck holds a card `pick` names, standing or not. */
 function deckHolds(es: EncSim, pick: (d: CourseCardData, tier: number) => boolean): boolean {
@@ -443,6 +457,12 @@ function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   return orePrice * (run.ore + (run.free + (c.freeRaise === true ? 1 : 0)) * forge);
 }
 
+/**
+ * The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the
+ * place's cards). A block a foe carries off adds none, or what stands would be worth more for its loss.
+ */
+const turnsLeft = (c: CourseState, t: CourseTuning, foeHp: number, m: number): number => Math.min(HORIZON, foeHp / Math.max(1, 0.7 * Math.max(c.len, t.lengths[placeIndex(c.place)]!) * m));
+
 /** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
 function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number, data: (card: string) => CourseCardData, leaf: Leaf): number {
   const pi = placeIndex(c.place);
@@ -451,7 +471,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const m = magnitudeAt(t, placeTier(c.place));
   let foeHp = 0;
   for (const e of es.enc.enemies) foeHp += e.hp + e.block / 2;
-  const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+  const horizon = turnsLeft(c, t, foeHp, m);
   v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
@@ -500,15 +520,48 @@ export function courseWonValue(es: EncSim, c: CourseState, oreShare = 1): number
   return ore * orePaid(c, t) + packWorth(es, c, t, ore);
 }
 
+/** What a card in a foe's arms would do in the turn to come over the plain cards its blocks could hold, at the share of turns the deck draws it. */
+function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
+  const card = es.run.deck[uid]?.card;
+  // A light a foe holds comes back lit beside the course, not to the hand: its price is that it does not stand.
+  if (card === undefined || isLight(r.data(card))) return 0;
+  const laid: Built = { uid, card, tier: metalOf(es, uid), at: 0, width: widthOf(es, uid, r.data(card), r.t), health: 0, flat: false, n: 0 };
+  return Math.min(1, handSize(r.c, r.t) / Math.max(1, Object.keys(es.run.deck).length - r.c.built.length)) * Math.max(0, workYield(r, laid, 0));
+}
+
+/**
+ * What the foes' own questions hold against her (`FOES_TERM`; 2026-12-22), in health, `turns` the fight's left:
+ *   - a card a foe carries: one turn's fire of it. No more, since the King takes what hurt him most: priced over the
+ *     fight, his best answer was the best card kept in the hand for good, and a card he takes has struck once first;
+ *   - a block he carried off: what a block gained is worth, the other way (`WIDER_TURNS`);
+ *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
+ *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;
+ *   - what a foe strikes for by what it has in its sack, each turn left;
+ *   - the foes a Mender can still get up, standing or lying, as their health in the room, and never more than the Mender's
+ *     own, whose fall ends it. Only the lying priced, a Miner at 1 health was worth more than the same Miner felled.
+ */
+function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number {
+  const { c, t, b } = r;
+  const hit = FOE_HP * b.m;
+  const cards = Object.values(c.foes ?? {}).flatMap((me) => me.holds ?? []);
+  let v = Math.min(cards.reduce((a, uid) => a + fireOver(es, uid as CardUid, r), 0), STAND_CAP * FOE_HP * foeHp);
+  v += Math.max(0, t.lengths[placeIndex(c.place)]! - c.len) * WIDER_TURNS * hit;
+  v += shutBlocks(c).size * hit;
+  v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
+  const own = foesOwn(es, c);
+  v += own.blows * turns;
+  for (const { by, health } of own.raises) v += FOE_HP * Math.min(health, by.hp + by.block / 2);
+  return v;
+}
+
 export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
   const t = courseTuning(es.game);
   const ore = orePrice(es.game, es.run, c.place, t);
   const going = es.enc.outcome === null;
   // A written wave still to come, as foes already in the room, while the fight goes on.
   const data = (card: string): CourseCardData => keptData(es.run.relics, cardData(es.game, card) ?? { kind: "move", ops: [] }, card);
-  const paid = oreShare * ore * orePaid(c, t) - (going ? leaf.waveTerm * wavesToCome(es) : 0) + poolTerms(es, c, t, oreShare * ore, data, leaf);
-  // What stands is worth what it yields past the leaf, only while the fight goes on.
-  if (!going || es.enc.enemies.length === 0 || c.built.length === 0) return paid;
+  const carried = oreShare * ore * orePaid(c, t) - (going ? leaf.waveTerm * wavesToCome(es) : 0) + poolTerms(es, c, t, oreShare * ore, data, leaf);
+  if (!going || es.enc.enemies.length === 0) return carried;
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
@@ -530,8 +583,10 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   const folds = c.built.filter((x) => onCourse(x) && foldOf(data(x.card)) !== undefined);
   const fold = folds.reduce<Built | null>((best, x) => (best === null || x.tier > best.tier ? x : best), null);
   const r: Reading = { c, t, b, data, fold };
-  // The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the place's cards).
-  const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+  const horizon = turnsLeft(c, t, foeHp, m);
+  const paid = carried - leaf.foesTerm * foesHold(es, r, horizon, foeHp);
+  // What stands is worth what it yields past the leaf, only while the fight goes on.
+  if (c.built.length === 0) return paid;
   const whole = Math.floor(horizon);
   const part = horizon - whole;
   let stands = 0;

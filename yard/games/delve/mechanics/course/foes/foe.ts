@@ -102,4 +102,9 @@ export type Foe = {
   readonly falls?: (x: FoeCtx) => void;
   /** Another foe has fallen while it stands. */
   readonly sees?: (x: FoeCtx, fallen: FallenFoe) => void;
+  // What only its own state knows and the test player has to (value.ts `foesHold`), as numbers of its rule, never prices.
+  /** The full health of every foe it can still get up, standing or lying. */
+  readonly raises?: (x: FoeCtx) => number;
+  /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
+  readonly blows?: (x: FoeCtx) => number;
 };

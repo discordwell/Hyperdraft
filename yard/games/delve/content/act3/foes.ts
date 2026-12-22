@@ -148,11 +148,10 @@ const FOES = {
     name: "Lamp-thief", hp: 420, role: "elite",
     moves: [move("Snatch", "reach", reach(9, 3)), move("Cosh", "club", batter(22)), move("Slip Away", "fist", hit(8), guard(30), rise(3))],
   },
-  // New, an elite (story a3.bearer): the King's shield-bearer. His Shield Wall covers him and every Mender beside him,
-  // and strikes with its rim; his Shield Bash breaks walls; his Shove pushes twice.
+  // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {
-    name: "Shield-bearer", hp: 240, role: "elite",
-    moves: [move("Shield Bash", "club", batter(24)), move("Shield Wall", "club", hit(10), guard(40), { k: "guardFor", n: 20, foe: "tender2" }), move("Shove", "fist", hit(14, 2))],
+    name: "Shield-bearer", hp: [215, 264], role: "elite",
+    moves: [move("Set the Shield", "club", hit([10, 15])), move("Bash", "club", batter([20, 30])), move("Shove", "fist", hit([12, 17], 2))],
   },
   // New: the King's rank. They stand in front of him, close ranks round him (Guard on the King) and strike; they leave
   // the moment he falls.

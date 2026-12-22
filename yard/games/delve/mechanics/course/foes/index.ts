@@ -12,6 +12,7 @@ import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
+import { bearer } from "./bearer.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hound } from "./hound.ts";
@@ -20,12 +21,15 @@ import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { eel, hound, household };
+export const FOES: { readonly [key: string]: Foe } = { bearer, eel, hound, household };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** Whether a kind of foe's move is counted from her row (foe.ts `blow`), so its number changes with every card laid. */
+export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined;
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
 export function ruleOf(enemy: string): readonly string[] {
@@ -261,6 +265,15 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
   const t = noiseTuning(es.game);
   const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
+}
+
+/** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, and the health each can still get up. */
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+  let blows = 0;
+  const raises: { by: EnemyState; health: number }[] = [];
+  each(es, c, "blows", (hook, x) => void (blows += hook(x)));
+  each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
+  return { blows, raises };
 }
 
 /** The blocks a foe holds shut now: no card may be laid there. */
