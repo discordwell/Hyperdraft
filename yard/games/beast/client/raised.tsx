@@ -246,7 +246,7 @@ function FaceDrawn(props: { readonly face: BeastFace; readonly w: number; readon
 
 /**
  * The face drawn beside its card: the card made better, with its words a tooltip, a ring of the focus ink and the
- * raised mark on a chip over its top edge, so it never reads as one more card offered or of the hand. A picture, never a
+ * raised mark on a chip that stands on its top edge, off its name (a first-time player, 2026-12-22), so it never reads as one more card offered or of the hand. A picture, never a
  * control: a press on it goes no further (React carries a portal's events to its parents: an offered card is its take
  * button), and a right-click on it shuts it.
  */
@@ -279,7 +279,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>
-      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", top: -RAISED_BADGE / 2, width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
+      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", bottom: "calc(100% - 4px)", width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
         <Glyph name="raised" size={RAISED_BADGE - 8} />
       </span>
     </div>

@@ -45,6 +45,17 @@ describe("the table", () => {
   });
 });
 
+// The page hides every hit where the end clears the room (client/turn.tsx `clears`), so the last things shut in may ask nothing
+// that costs him health first. Regression (a fresh player, 2026-12-22): the Clerk did, from inside.
+describe("a door that shuts on all that is left", () => {
+  it.each(Object.keys(FOES))("%s, alone in the cage with five cards left in the hand: costs him nothing", (key) => {
+    for (const hard of [false, true]) {
+      const end = asShown(foeFight([{ key, in: true }], ["surprise", "duck", "encore", "put_up_bars", "hello"], { bars: 60, hard }));
+      expect(end.after.s.screen.screen === "encounter" && end.after.s.screen.enc.outcome === null ? "goes on" : end.lost).toSatisfy((x: unknown) => x === 0 || x === "goes on");
+    }
+  });
+});
+
 // Regression (2026-12-22): the Extra Dog's page said it alternates sitting and fetching, and the Masked Man's that
 // something else comes "when the fight calls for it", so no turn of either could be planned from it.
 describe("a move a thing's own rule puts in", () => {

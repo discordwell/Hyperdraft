@@ -36,10 +36,22 @@ describe("the Clerk", () => {
     expect(cuts(asShown(junk))).toEqual([cut(junk, 2, 1)]);
   });
 
-  it("does it from inside the cage before the door is judged, so on the turn he is shut in too", () => {
+  // Regression (a fresh player, 2026-12-22): he cut from inside the cage too, so with the last of them caught and two cards
+  // left END TURN showed only the shut door, and 4 health went.
+  it("cuts for nothing from inside the cage, whether its door shuts or it bursts", () => {
     const f = foeFight([{ key: "clerk", fright: 8 }, "security"], ["surprise", "surprise"], { hard: true, bars: 8 });
+    expect(cuts(shown(f))).toHaveLength(1);
     const end = asShown(playIn(f, 0, 0));
-    expect([end.does, cuts(end)]).toEqual(["shut", [cut(f, 2, 1)]]);
+    expect([end.does, cuts(end)]).toEqual(["shut", []]);
+    const burst = asShown(foeFight([{ key: "clerk", in: true }, "security"], ["duck"], { hard: true }));
+    expect([burst.does, cuts(burst)]).toEqual(["burst", []]);
+  });
+
+  it("cuts last, so one a Typewriter's noise runs in has cut for nothing", () => {
+    const f = playIn(foeFight(["typewriter", { key: "clerk", fright: 7 }], ["encore", "duck"], { hard: true, bars: 40 }), 0);
+    expect([lineOf(f, 1).inCage, cuts(shown(f))]).toEqual([false, []]);
+    const end = asShown(f);
+    expect([end.signs.map((x) => x.kind), end.does]).toEqual([["types"], "shut"]);
   });
 
   it("each Clerk cuts, one that hides too, and Block stops it", () => {

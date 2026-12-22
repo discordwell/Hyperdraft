@@ -14,7 +14,7 @@
 // `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
+import type { Beat, BedAt, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
@@ -32,7 +32,7 @@ export const SOUNDS = [
   // The cage's bars
   "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.held", "door.burst", "door.locked", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle",
@@ -143,7 +143,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
   // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
   sign: "thing.runs",
-  shut: "door.shut",
+  // Heard as the door hits, 0.3 s on, on the cue its cell falls shut by (`slam`). It was heard as he set off for the door
+  // (2026-12-22).
+  shut: null,
   held: "door.held",
   burst: "door.burst",
   locked: "door.locked",
@@ -204,6 +206,16 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   allOne: null,
   part: null,
 };
+
+/**
+ * What the door sounds like as it hits, as big as the slam is drawn (client/skin/foe-bodies.ts `slamOf`): 0 for a door on
+ * one thing, 1 on five or more. The door itself falls lower the more it shuts on, and from two things up the floor
+ * under it is heard too, louder with each (the coordinator, 2026-12-22: the slam climbs in sound as it does in size).
+ */
+export function slam(force: number): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const door = { sound: "door.shut", rate: 1 - 0.2 * force, dip: 3 + 6 * force } as const;
+  return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
+}
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {

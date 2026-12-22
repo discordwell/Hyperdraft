@@ -185,6 +185,24 @@ function fallenOf(state: GameState): readonly Fallen[] {
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 
+/** The state behind each page seen, for the pages behind its ways on. */
+const seen = new WeakMap<BeastObs, GameState>();
+
+/**
+ * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
+ * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
+ */
+export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
+  const state = seen.get(o);
+  if (state === undefined || o.screen.view !== "board") return [];
+  const g = played(state), kinds = g.content.map?.kinds, stops = state.run.map?.stops ?? [];
+  const shops = o.legal.filter(({ action: a }) => a.t === "travel" && kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence");
+  return shops.map((l) => () => {
+    const r = step(g, state, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 export const engine: Engine<Shape> = {
@@ -200,7 +218,9 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    seen.set(page, state);
+    return page;
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).

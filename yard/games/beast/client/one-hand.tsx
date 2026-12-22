@@ -7,7 +7,7 @@
 // nobody got to three). At the feet of each thing left out stands what it would add and what its door would then cost
 // him (`Mores`), and over END TURN what he leaves behind by ending now (`Leaving`), shorter with each one he shuts in.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Intent, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -45,7 +45,7 @@ export function idleSign(room: RoomNow | undefined, uid: number, then: Room | un
 export function rungTip(r: Rung, name: string | null): TipWords {
   const pays = rungPays(r);
   const told = (r.trophies ?? []).map((t) => `${t.name}: ${t.text}`).join(" ");
-  const line = r.pays === "trophy" ? told : `${pays.charAt(0).toUpperCase()}${pays.slice(1)}.`;
+  const line = r.pays === "trophy" ? told : r.pays === "copy" && r.card != null ? `A second ${r.card.name}: ${r.card.text}` : `${pays.charAt(0).toUpperCase()}${pays.slice(1)}.`;
   return { title: r.push !== undefined ? `Shut the door on a push of ${r.push}` : `Shut in ${r.heads !== undefined ? (r.heads === 1 ? "one" : numberWord(r.heads)) : (name ?? "it")}`, line };
 }
 
@@ -56,6 +56,13 @@ const addsTip = (rungs: readonly Rung[], name: string, more: Room["more"][number
 type Plays = readonly (PlayPreview | null)[];
 /** Whether the nth sign is his as the cage stands, or would be by the card he holds, wherever he lets it go. */
 const stateOf = (r: Rung, i: number, plays: Plays): "lit" | "held" | "off" => (r.now !== undefined ? "lit" : plays.length > 0 && plays.every((p) => p?.oneHand?.rungs[i]?.now !== undefined) ? "held" : "off");
+
+/** The card a copy would be of once the card he holds is played, wherever he lets it go: that card, but for one no deck has. */
+function copiedThen(r: Rung, i: number, plays: Plays): Pick<Rung, "card"> {
+  if (r.pays !== "copy") return {};
+  const cards = plays.map((p) => p?.oneHand?.rungs[i]?.card);
+  return cards.length > 0 && cards.every((c) => c != null && c.uid === cards[0]?.uid) ? { card: cards[0]! } : {};
+}
 
 /** The signs as rows of what a tap on a phone's cage lists, and on a thing: whether it sleeps, and on what. */
 export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.on === undefined).map((r) => rungTip(r, null));
@@ -69,7 +76,7 @@ export function sleepRows(room: RoomNow | undefined, uid: number, name: string):
 function Pays(props: { readonly r: Rung; readonly size: number; /** The number is a sign's own already, and this one repeats it. */ readonly plain?: boolean }) {
   const { r, size } = props;
   if (r.pays === "trophy") return <>{(r.trophies ?? []).map((t) => <span key={t.relic} style={{ display: "inline-flex", width: size, height: size, flex: "none" }}><Art artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" /></span>)}</>;
-  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : "exhausted"} size={size} />;
+  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "exhausted"} size={size} />;
   return (
     <>
       <Glyph name="prize" size={Math.round(size * 0.8)} />
@@ -135,24 +142,37 @@ export function signRows(signs: readonly { readonly x: number; readonly wide: nu
   return rows;
 }
 
+/** Draws the card a copy would be of, by its uid in his deck (twice.tsx). */
+type DrawCopy = (uid: number) => ReactNode;
+/** The sign a copy sleeps on: once he has played a card, on the desk that card itself, and on a phone its name beside the picture word. */
+function CopySign(props: { readonly r: Rung; readonly size: number; readonly drawn: DrawCopy | undefined }) {
+  const card = props.r.card ?? null;
+  if (card !== null && props.drawn !== undefined) return <>{props.drawn(card.uid)}</>;
+  return <><Pays r={props.r} size={props.size} />{card !== null && <span>{card.name}</span>}</>;
+}
+
 /**
  * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
  * many. After it what the door would then cost him, once the bars would not hold: its health, or a burst he could not
  * hold. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
  */
-function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean }) {
+function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
   const { rungs, now, phone, costs, name } = props;
   const words = addsTip(rungs, name, now === "lit" ? null : { uid: props.uid, wins: [], costs });
   const tip = useTip(words, { focusable: false });
   const size = addSize(phone, props.bed);
   // In a row of its own (`at` null) it stands where the row puts it.
-  const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (phone ? 8 : 0), top: props.at.y, transform: phone ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
+  // A whole card stands beside its feet too, for it is as tall as the thing, and what it costs stands under it: beside it
+  // the last thing's went past the edge of the picture.
+  const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
+  const beside = phone ? 8 : whole ? 70 : null;
+  const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (beside ?? 0), top: props.at.y, transform: beside === null ? "translate(-50%, -100%)" : "translateY(-100%)", zIndex: 2 };
   return (
     <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
-        {rungs.map((r, i) => <Pays key={i} r={r} size={size} />)}
+      <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
+        {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
         {now !== "lit" && costs !== 0 && (
-          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
+          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
             <Glyph name={costs === null ? "burst" : "health"} size={phone ? 10 : 18} />
             {costs !== null && <>−{costs}</>}
           </span>
@@ -167,7 +187,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
  * thing, as they stand once it is played. On a phone those already his stand in one row before the cage, whose things are
  * nearer together than their signs are wide. `feetOf`: where a thing stands, null once it is shut away.
  */
-export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null }) {
+export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null; readonly drawn?: DrawCopy }) {
   const phone = useForm() === "phone";
   const room = props.cage.oneHand;
   if (room === undefined) return null;
@@ -180,7 +200,7 @@ export function Mores(props: { readonly cage: CageView; readonly plays: Plays; r
     if (at === null || rungs.length === 0) return [];
     const goesIn = after !== undefined && !after.more.some((x) => x.uid === uid);
     const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
-    return [{ uid, rungs: rungs.map((i) => room.rungs[i]!), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
+    return [{ uid, rungs: rungs.map((i) => ({ ...room.rungs[i]!, ...copiedThen(room.rungs[i]!, i, props.plays) })), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
   });
   const row = phone ? signs.filter((x) => x.now === "lit") : [];
   const loose = signs.filter((x) => !row.includes(x));
@@ -188,7 +208,7 @@ export function Mores(props: { readonly cage: CageView; readonly plays: Plays; r
   const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
   return (
     <>
-      {loose.map((x, i) => <Adds key={x.uid} {...x} at={{ x: x.at.x, y: x.at.y - up[i]! * addSize(phone, x.bed) * 1.6 }} phone={phone} />)}
+      {loose.map((x, i) => <Adds key={x.uid} {...x} at={{ x: x.at.x, y: x.at.y - up[i]! * addSize(phone, x.bed) * 1.6 }} phone={phone} drawn={props.drawn} />)}
       {row.length > 0 && (
         <div style={{ position: "absolute", left: mid, top: Math.max(...row.map((x) => x.at.y)), transform: "translate(-50%, -100%)", display: "flex", zIndex: 2 }}>
           {row.map((x) => <Adds key={x.uid} {...x} at={null} phone={phone} />)}

@@ -44,11 +44,13 @@
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
-//   `ACT_THREE_FIELDS`. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
+//   `ACT_THREE_FIELDS`. Each card it takes is 5 Block for him (2026-12-22; mechanics/cage/room-words.ts), so a card played
+//   into the field is a choice. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
 //   forms of the Doorman, the part, and five spider entities.
 // - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7. The owner's
 //   example sizes, as given: 125 nerve, a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its
-//   push). On the script's last turn its move is Derealizing (`fade`): it does not attack, and vanishes as the turn ends
+//   push). Only the one in front reaches him, and the others wait behind it, counting (2026-12-22; gate.ts `inLine`). On the
+//   script's last turn its move is Derealizing (`fade`): it does not attack, and vanishes as the turn ends
 //   unless it is in a cell.
 // - The figures that stand aside (`aside`, mechanics/types.ts): the open door of SCP-3125's room (the choice), the
 //   terminal Ruth reaches (its moves are its turns: a spinner verb each fight turn), and the portal (its trait is its
@@ -64,6 +66,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
+import { BEHIND, FIELD_BLOCK, LOST_THERE } from "../../mechanics/cage/room-words.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
@@ -95,6 +98,8 @@ export type ActThreeThing = {
   readonly moves: NonEmpty<Move>;
   /** The name of the turn a room has it wait before its own order, for nothing, its next hit over its head (`actThreeWaits`). */
   readonly waits?: string;
+  /** A room has it wait two turns (`Piece.waits`). */
+  readonly long?: true;
   /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (the spider's Derealizing). */
   readonly besides?: readonly Move[];
   readonly hides?: true;
@@ -131,6 +136,8 @@ const mends = (name: string, mend: number): Move => ({ name, how: null, hit: 0, 
  * part: every card (1).
  */
 export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>>> = { scp_3125: 1 };
+/** What SCP-3125's part's field does, in its trait's words and in the open door's: its Block with it (room-words.ts). */
+const PART_FIELD = fieldSays(ACT_THREE_FIELDS.scp_3125 ?? 1, "it", FIELD_BLOCK);
 
 /**
  * The big turn a drawing deck lands on an Act 3 Hard room (A4 r3, the fixer, 2026-12-21; LN746, from the balance paper's
@@ -208,7 +215,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
+  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)], waits: "Reach Up", long: true },
   // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
   // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
@@ -221,8 +228,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
-  // rolls over, which had come on turn two with the moth's dive, 25 at once.
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
+  // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
+  // were 10 of the 17 health its room cost, and on the same boards it costs 14 now.
+  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 13, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
@@ -317,13 +325,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "Spider Entity", role: "regular", nerve: 125, push: 55, cls: "keter", counts: 5,
     moves: [move("Rip Through", "reach", 25)],
     besides: [{ name: "Derealizing", how: null, hit: 0, times: 1, cage: { ev: "fade", n: 0 } }],
-    traits: [HUNDRED_DAYS_ON.spider],
+    // 2026-12-22 (the coordinator): only the first in reaches him (mechanics/cage/gate.ts `inLine`); its numbers are the owner's.
+    traits: [BEHIND, HUNDRED_DAYS_ON.spider],
   },
   door: {
     name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Stands Open")],
     // A4 r3 (the integrator; LN698): the field's cost read before going in, in the field's own words.
-    traits: [{ name: "SCP-3125's room", says: `Go in, and its part's antimemetic field is on you: ${fieldSays(ACT_THREE_FIELDS.scp_3125 ?? 1, "it").replace(/^E/, "e")} Then five turns of what comes through. Walk away, and the night is over.` }],
+    traits: [{ name: "SCP-3125's room", says: `Go in, and its part's antimemetic field is on you: ${PART_FIELD.replace(/^E/, "e")} Then five turns of what comes through. ${LOST_THERE} Walk away, and the night is over.` }],
   },
   // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715).
   terminal: {
@@ -351,10 +360,11 @@ function effectOf(m: Move): Op[] {
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
 
-/** What a room has a thing open with where it waits a turn (content/act3 `Piece.hitFirst`), for `ActThreeThing.waits`. */
-export function actThreeWaits(key: string): readonly ActionDef["id"][] {
-  if (!isActThree(key) || ACT_THREE_THINGS[key].waits === undefined) throw new Error(`content/act3: ${key} has no turn it waits`);
-  return waitIds(`a3_${key}`);
+/** What a room has a thing open with where it waits a turn or two (content/act3 `Piece.hitFirst`, `waits`), for `ActThreeThing.waits`. */
+export function actThreeWaits(key: string, turns = 1): readonly ActionDef["id"][] {
+  const t = isActThree(key) ? ACT_THREE_THINGS[key] : undefined;
+  if (t?.waits === undefined || turns > (t.long === true ? 2 : 1)) throw new Error(`content/act3: ${key} has no ${turns} turns it waits`);
+  return waitIds(`a3_${key}`, turns > 1);
 }
 
 /** The move a thing of Act 3 makes first in its own order, for a room that has it make it once more before (content/act3 `Piece.twoOnTwo`). */
@@ -369,7 +379,8 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
   const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
-  const wait: ActionDef[] = t.waits === undefined ? [] : [{ id: actThreeWaits(key)[0]!, name: t.waits, effect: [{ op: "mech", id: CAGE, ev: "winds" satisfies CageEnemyEv, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] }];
+  const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf((t.opener ?? t.moves)[0]!) } as Op] });
+  const wait: ActionDef[] = t.waits === undefined ? [] : [waits(actThreeWaits(key)[0]!, "winds"), ...(t.long === true ? [waits(actThreeWaits(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);
@@ -384,11 +395,11 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.bag === undefined ? {} : { bag: t.bag }),
     ...(t.wanes === undefined ? {} : { wanes: t.wanes }),
     ...(t.aside === true ? { aside: true as const } : {}),
-    ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
+    ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key], fieldBlock: FIELD_BLOCK }),
   };
   // A4 r3 (the integrator; LN698, LN741): a thing with a field shows it as a trait, in the field's own words.
   const field = ACT_THREE_FIELDS[key];
-  const own = field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }];
+  const own = field === undefined ? [] : [{ name: FIELD_NAME, says: PART_FIELD }];
   const traits: TraitDef[] = [...own, ...(t.traits ?? [])].map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
   return {
     id: actThreeThingId(key),
