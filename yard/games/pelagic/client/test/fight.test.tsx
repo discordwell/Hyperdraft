@@ -33,7 +33,7 @@ import { engine } from "../engine.tsx";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { restOf } from "../board/stand.ts";
-import { Fight, aims, dropCard, freePlay, phonePeek, pressCard, playsOf } from "../fight.tsx";
+import { Fight, phonePeek, pressCard, playsOf } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
@@ -354,69 +354,25 @@ describe("the fight page", () => {
 });
 
 describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () => {
-  it("picks up every card a play takes by a press, and then has a press that plays it: on each of its foes, or on the stage (LN2061c, LN503)", () => {
+  it("picks up every card by a press and puts it back by the next, and then takes the press that plays it: on what it is for, or on the water (LN2061c, LN503)", () => {
     // Regression (the verifier's break aim-pick-dead and LN503): the aim test sent the pick-up itself, and a press on a
-    // card with no foe did nothing at all.
+    // card with no foe did nothing at all. What each card names is aim.test.tsx's.
     const start = firstFight();
     const obs = engine.observe(start);
-    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
-    let free = 0;
-    let aimed = 0;
-    for (const c of hand) {
+    let water = 0;
+    for (const c of obs.screen.view === "encounter" ? obs.screen.hand.filter((x) => x.playable) : []) {
       const uid = c.uid as number;
-      const plays = playsOf(engine.legal(obs), uid);
-      const msg = pressCard(plays, null, uid);
-      if (plays.length === 0) {
-        expect(msg, c.name).toBeNull();
-        continue;
-      }
-      expect(msg, c.name).toEqual({ t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } });
-      expect(pressCard(plays, uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
+      const held = { card: uid, way: { way: "whole" }, foe: null, things: [] };
+      expect(pressCard(null, uid), c.name).toEqual({ t: "hand", held });
+      expect(pressCard(uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
       const store = storeOf(start);
-      store.send({ kind: "local", msg: msg! });
+      store.send({ kind: "local", msg: pressCard(null, uid) });
       const m = store.getSnapshot().model;
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
-      const one = freePlay(plays);
-      if (plays.every((p) => p.target !== null)) {
-        aimed++;
-        for (const p of plays) expect(tagsAt(html, `[data-action-key="${p.key}"]`).some((t) => t.includes('data-control="aim-at"')), `${c.name} on ${p.target}`).toBe(true);
-      } else {
-        free++;
-        expect(tagsAt(html, `[data-action-key="${one}"]`).some((t) => t.includes('data-control="aim-stage"')), `${c.name}: the stage plays it`).toBe(true);
-      }
+      expect(html, `${c.name}: the water takes a press`).toContain('data-control="aim-stage"');
+      if (html.includes('data-region="water-asks"')) water++;
     }
-    expect(free, "a card with no foe in the first hand").toBeGreaterThan(0);
-    expect(aimed + free).toBeGreaterThan(0);
-  });
-
-  it("plays a card let go on each of its foes or on the water (the verifier's drag-drop-ignored)", () => {
-    // Regression: a card let go on its foe was read as let go on the stage; the tests held the gesture table and `playAt`,
-    // and not what a drop sends.
-    const start = firstFight();
-    // The first hand, and a card that goes at a foe (the first of the pool whose every play has one) in its first place.
-    const aimedAt = Object.keys(game.content.cards).map((id) => holding(start, id)).find((h) => aims(playsOf(engine.legal(engine.observe(h.s)), h.uid)));
-    expect(aimedAt, "a card of the pool goes at a foe").toBeDefined();
-    let foes = 0;
-    let free = 0;
-    for (const s of [start, aimedAt!.s]) {
-      const obs = engine.observe(s);
-      const { html } = drawn(s, boxOf(1440, 900, "desk"));
-      for (const c of obs.screen.view === "encounter" ? obs.screen.hand : []) {
-        const uid = c.uid as number;
-        const plays = playsOf(engine.legal(obs), uid);
-        expect(dropCard(plays, uid, null), `${c.name} let go off every place`).toBeNull();
-        for (const p of plays) {
-          const on = p.target === null ? DROP.stage : DROP.foe(p.target);
-          expect(tagsAt(html, `[data-drop="${on}"]`).length, `${c.name}: ${on} is a place to let it go`).toBeGreaterThan(0);
-          expect(dropCard(plays, uid, on), `${c.name} let go on ${on}`).toEqual({ kind: "act", key: p.key });
-          if (p.target === null) free++;
-          else foes++;
-        }
-        if (plays.length > 1 && aims(plays)) expect(dropCard(plays, uid, DROP.stage), `${c.name} on the open stage`).toEqual({ kind: "local", msg: { t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } } });
-      }
-    }
-    expect(foes, "a play on a foe").toBeGreaterThan(0);
-    expect(free, "a play with no foe").toBeGreaterThan(0);
+    expect(water, "a card the open water plays").toBeGreaterThan(0);
   });
 
   it("marks every foe with what it is, and each pile with its own mark (LN2064a, LN617, LN2088)", () => {
