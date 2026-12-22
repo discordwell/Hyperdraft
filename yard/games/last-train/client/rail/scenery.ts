@@ -272,7 +272,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         layers.set(layer, on);
       }
       inPainting(at, on.gear);
-      const whole = gear.dress(who, at, on.gear, going);
+      // One who has come aboard has left his trolley on the line.
+      const aboard = scene?.figures.find((x) => x.id === who)?.rides !== undefined;
+      if (aboard) on.gear.visible = false;
+      const whole = !aboard && gear.dress(who, at, on.gear, going);
       fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
       wide.dress(who, FIG.engine, at.art, on.burned, layer.pivot);
       cows.dress(who, on.herd, layer.pivot);

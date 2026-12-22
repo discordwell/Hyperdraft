@@ -127,9 +127,8 @@ async function alphaBox(src: string): Promise<readonly [number, number, number, 
   return [Math.floor(left / s), Math.floor(top / s), Math.min(w, Math.ceil((right + 1) / s)), Math.min(h, Math.ceil((bottom + 1) / s))];
 }
 
-/** Measures every figure final: its header size here, its alpha box in one browser, which it closes. */
-async function measureAll(dir: string): Promise<Record<string, FinalSize>> {
-  const names = figureFinals(dir);
+/** Measures figure finals, every one unless named: its header size here, its alpha box in one browser, which it closes. */
+export async function measureAll(dir: string, names: readonly string[] = figureFinals(dir)): Promise<Record<string, FinalSize>> {
   const { launch } = await import("../../../packages/shell/gfx/browser.ts");
   const browser = await launch();
   const out: Record<string, FinalSize> = {};
