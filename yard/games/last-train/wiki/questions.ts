@@ -71,6 +71,12 @@ const SHOT = ((): { readonly n: number; readonly times: string } => {
   if (a?.do !== "hit") throw new Error("wiki/questions.ts: a coupled Buckshot has no hit");
   return { n: a.n, times: `${numberWord(a.times ?? 1)} times` };
 })();
+/** The Block a coupled Ash Blanket gives for each Cinder that burns. */
+const PER_CINDER = ((): number => {
+  const a = KINDS.ash_blanket.coupled[0].find((x) => x.do === "on")?.then.find((x) => x.do === "block");
+  if (a?.do !== "block") throw new Error("wiki/questions.ts: a coupled Ash Blanket gives no Block for a Cinder");
+  return a.n;
+})();
 /** The Heat a coupled Well Done waits for. */
 const DONE = ((): number => {
   const a = flatActs(KINDS.well_done.coupled[0]).find((x) => x.do === "if");
@@ -209,7 +215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "cinder-win", q: "Do my Cinders burn me if I win as I end my turn?", a: "No. If your carriages beat the last foe, the fight is won before your Cinders burn.", also: ["do Cinders hurt me when I win", "do I take Cinder damage on the last turn"] },
   ],
   "t:ash": [
-    { id: "ash-good", q: "Are Cinders ever good for me?", a: `Yes. ${card("ash_hopper")} deals ${n("ash_hopper", "played", "hit")} damage for each one it burns when you play it, ${card("clinkers_rake")} turns one into Heat, and ${fit("ash_pan")} makes ${t.ashPan} Heat a pass from each one riding on your train.`, also: ["what are Cinders good for", "can I use Cinders", "which cards use Cinders"] },
+    { id: "ash-good", q: "Are Cinders ever good for me?", a: `Yes. ${card("ash_hopper")} deals ${n("ash_hopper", "played", "hit")} damage for each one it burns when you play it, ${card("clinkers_rake")} turns one into Heat and a card, and ${fit("ash_pan")} makes ${t.ashPan} Heat a pass from each one riding on your train.`, also: ["what are Cinders good for", "can I use Cinders", "which cards use Cinders"] },
     { id: "ash-pan-drag", q: `Does ${fit("ash_pan")} still make Heat from a Cinder that sits out?`, a: "Yes. It counts every Cinder on your train, even one that Drag holds or a foe stands on.", also: ["does Drag stop Ash Pan", "does Ash Pan work with a foe on the Cinder"] },
   ],
   "t:dead-carriage": [
@@ -357,7 +363,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "catcher-when", q: `When does a cow climb aboard ${card("cowcatcher")}?`, a: "Each time your Block stops the whole of a foe's hit, on you or on a carriage. If any gets through, no cow comes.", also: ["how do I get cows from Cowcatcher", "why did Cowcatcher get no cow"] },
   ],
   "c:ash_blanket": [
-    { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${n("ash_blanket", "coupled", "block")} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
+    { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

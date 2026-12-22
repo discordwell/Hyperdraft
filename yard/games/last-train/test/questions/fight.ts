@@ -318,7 +318,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat and a card. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -326,7 +326,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_drovers", DROVE, [c("Rake", "clinkers_rake"), ...cinders(2), ...spare(7)]),
-        script: [now(seen("heat", 0)), play("Rake"), now(seen("heat", actOf("clinkers_rake", "played", "heat").n), cindersAre(1))],
+        script: [now(seen("heat", 0)), play("Rake"), now(seen("heat", actOf("clinkers_rake", "played", "heat").n), cindersAre(1), seen("drawnPast", 1))],
       },
       {
         setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)], bolted("ash_pan")),

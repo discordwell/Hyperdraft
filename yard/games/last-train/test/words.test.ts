@@ -157,7 +157,7 @@ describe("a card's words, read from its acts", () => {
       well_done: "Play: Deal 15 damage. If it fells the foe, gain 2 energy and draw a card. Couple: If you have 12 Heat or more, spend it all and deal 4 damage for each.",
       trip_hammer: "Play: Deal 6 damage, twice if a carriage has repeated this turn. Couple: Deal 4 damage. The first card you play each turn activates this carriage again.",
       kitchen_car: "Play: Deal 4 damage for each card you've played this turn. Couple: Whenever you play a card, deal 3 damage.",
-      ash_blanket: "Play: Gain 7 Block, and 5 more for each Cinder in your hand. Couple: Whenever a Cinder burns, gain 6 Block.",
+      ash_blanket: "Play: Gain 7 Block, and 5 more for each Cinder in your hand. Couple: Gain 2 Block. Whenever a Cinder burns, gain 6 Block.",
       cow_tipping: "Play: Deal damage equal to your Block. Couple: Deal damage equal to half of your Block.",
       powder_car: "Play: Deal 6 damage to every foe. Couple: When this carriage is destroyed, deal 15 damage to every foe.",
       kerosene: "Play: Set your two back carriages alight. Couple for 1: Set the carriage ahead alight.",
