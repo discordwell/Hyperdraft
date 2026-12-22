@@ -140,6 +140,18 @@ def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
     assert after["you"] > before["you"]
 
 
+def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
+    """A land made a creature stood in the fight with no toughness left, and nothing said that it would die (2026-12-22)."""
+    match = table({"board": ["Forest"] * 3, "hand": ["Badgermole Cub"]}, {"board": ["Sentinel of the Nameless City"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Cast Badgermole Cub")
+    do(match, "Choose your Forest (3 of 3)")
+    do(match, "Attack them with Forest")
+    do(match, "Declare the attack")
+    fight = next(s.board["combat"] for s in match.steps if s.board["combat"] and any(l["blockers"] for l in s.board["combat"]["lanes"]))
+    assert fight["lanes"][0]["dies"]
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")
