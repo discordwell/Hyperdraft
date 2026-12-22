@@ -159,10 +159,7 @@ def make_castable_from_zone(
             lib_zone = state.zones.get(f"library_{owner_id}")
             if lib_zone is None or not lib_zone.objects:
                 return False
-            # Convention: the "top" of the library is the LAST element of the
-            # zone's objects list (mirrors how src/engine/library_search.py
-            # treats library top).
-            if lib_zone.objects[-1] != card_id:
+            if lib_zone.objects[0] != card_id:  # the next one drawn
                 return False
 
         return True
