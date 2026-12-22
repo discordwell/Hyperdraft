@@ -204,7 +204,7 @@ export function PhoneNewRun(props: Props) {
         <div style={BUTTONS}>
           <span role="radiogroup" aria-label="Difficulty" style={{ display: "contents" }}>
             {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
-              <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
+              <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} style={BUTTON} />
             ))}
           </span>
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })} style={BUTTON}>
