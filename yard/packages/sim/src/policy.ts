@@ -48,7 +48,11 @@ export type PlayRates = {
   readonly pays?: Readonly<Record<string, Features>>;
   /** What Drunk takes from the deck being read (deckRates; never in a table). Absent, Drunk is read as the table's `drink` weight alone. */
   readonly drunk?: DrunkRead;
-  /** The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth; ratesIn sets it, never a table): a card is then priced by what the deck is worth with it over without it. */
+  /**
+   * The deck being read, where a module of the game says what a whole deck is worth (core Mechanic.deckWorth: a card is then
+   * priced by what the deck is worth with it over without it) or what a relic is worth to one (Mechanic.relicInDeck).
+   * ratesIn sets it, never a table.
+   */
   readonly deck?: readonly DeckCard[];
 };
 
@@ -101,11 +105,15 @@ export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRate
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
 export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
   const rates = p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
-  return deckWorthOf(game) === undefined ? rates : { ...rates, deck };
+  return deckWorthOf(game) === undefined && relicInDeckOf(game) === undefined ? rates : { ...rates, deck };
 }
 
 /** What the game's modules say a whole deck is worth (core Mechanic.deckWorth), or undefined where none does. */
 const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
+/** What they say a relic is worth to a deck (core Mechanic.relicInDeck), or undefined where none does. */
+const relicInDeckOf = (game: Game) => modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+/** Whether a card's price is read in the whole deck (`cardFeatures`). */
+const deckPriced = (game: Game, rates: PlayRates): boolean => rates.deck !== undefined && deckWorthOf(game) !== undefined;
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -770,7 +778,7 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  */
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  const inDeck = game === undefined || rates.deck === undefined ? undefined : modulesOf(game).find((m) => m.relicInDeck !== undefined)?.relicInDeck;
+  const inDeck = game === undefined || rates.deck === undefined ? undefined : relicInDeckOf(game);
   if (inDeck !== undefined) return { misc: inDeck(game!, def.id, rates.deck as readonly CoreDeckCard[]) * perEncounter };
   const x: Features = {};
   const floor = floorOf(def.passives, rates, game?.content.tuning);
@@ -1651,7 +1659,7 @@ export function eliteRisk(hp: number, rates: PlayRates): { readonly death: numbe
 function gainFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = cardFeatures(game, card, upgraded, rates, shares);
   // A price read in the whole deck holds what one more card dilutes.
-  if (rates.deck !== undefined) return x;
+  if (deckPriced(game, rates)) return x;
   add(x, "takeDeck", Math.max(0, deckSize - 16));
   add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
@@ -1664,7 +1672,7 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
  */
 function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = gainFeatures(game, deckSize, day, card, upgraded, rates, shares);
-  return rates.deck !== undefined ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
+  return deckPriced(game, rates) ? x : { ...x, take: replacesItself(game, card, upgraded) ? 0 : 1 };
 }
 
 /** A take's features, summed over the cards it gives: a card with a partner (core `RewardOffer`) is priced as both, the second into a deck one larger. */

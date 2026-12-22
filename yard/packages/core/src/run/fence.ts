@@ -113,7 +113,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   if (attacks < 0 || attacks > eco.fence.cards || (attacks > 0 && part(attacks - 1) !== "offered")) throw new Error(`fence.attacks is ${attacks}: from 0 to the stock's plain reward cards`);
   const reward = mechOfferCards(game, run, rewardCards(game));
   const pools = { attack: reward.filter((c) => c.type === "attack"), reward, shopOnly: mechOfferCards(game, run, shopOnlyCards(game)) };
-  // So many hundredths off everything here (`Economy` "fenceLess"), the removal aside.
+  // So many hundredths off everything here (`Economy` "fenceLess"), the removal with it.
   const less = economyValue(game, run, "fenceLess");
   const off = (price: number): number => price - idiv(price * Math.min(100, less), 100);
   const firstShelf = (poolAt: (i: number, pool: readonly RewardCard[]) => readonly RewardCard[], count: number): FenceCard[] =>
@@ -147,7 +147,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
   const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => off(secondShelfPrice(game, c)));
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
-  const removal = { removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
+  const removal = { removalPrice: off(removalPrice(game, run)), removalUsed: eco.fence.removal === "none" };
   const trays = eco.fence.trays;
   const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
   if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
