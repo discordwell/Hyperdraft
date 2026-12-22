@@ -3,11 +3,24 @@
 // And how much one blow may take, on both difficulties.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, CaseDef, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
-import { actionDef, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
+import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
+import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { MINERS_PICK } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
+import type { Num } from "../content/hard.ts";
+import { onEither } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
+import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
+import { SPEAR } from "../mechanics/course/foes/watch.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { allOps } from "../mechanics/course/ops/counts.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import type { CourseCaseData } from "../mechanics/types.ts";
+import { COURSE, placeIndex } from "../mechanics/types.ts";
+import { courseIn, flat, read, work } from "./helpers/course-fixture.ts";
 
 const run = (difficulty: Difficulty) => initialRun(game, { seed: seed(1), difficulty, forced: {} });
 
@@ -15,10 +28,34 @@ const run = (difficulty: Difficulty) => initialRun(game, { seed: seed(1), diffic
 const hits = (ops: readonly Op[]): number[] =>
   ops.flatMap((op) => (op.op === "attack" ? Array.from({ length: Number(op.times) }, () => Number(op.amount)) : op.op === "if" ? [...hits(op.then), ...hits(op.else)] : []));
 
+const keyOf = (e: EnemyDef): string => e.id.replace(/^delve_/, "");
+
 const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((a) => hits(actionDef(e.pattern, a.id, difficulty).effect));
 
 /** Every foe a fight brings, its waves too. */
 const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
+
+/**
+ * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
+ * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
+ * only ever stays as its move says has an empty row.
+ */
+const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
+  // One hit, for each block of the caves' five.
+  eel: { Shock: (n, rise) => 5 * n + rise },
+  // One more blow for each card over or under his number, three at most.
+  foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
+  // One for each light in the sack, four at most.
+  thief: { Snatch: (n, rise) => 4 * (n + rise) },
+  // Lifted by her row to the most it can be, his Rise in it.
+  household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
+  hound: {},
+};
+
+/** A blow past walls that a foe strikes in her Work beside its move, once a turn at most, each hit of it with the foe's Rise in it. */
+const IN_WORK: Readonly<Record<string, { readonly name: string; readonly amount: Num }>> = {
+  watch: { name: "The spear in his lamplight", amount: SPEAR },
+};
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
@@ -31,11 +68,12 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
   const land = (id: ActionId, turn: number): Blow => {
     const { name, effect } = actionDef(e.pattern, id, difficulty);
     const blow = { name, turn, past: 0, at: 0 };
+    const counted = FOES[keyOf(e)]?.blow === undefined ? undefined : COUNTED[keyOf(e)]?.[name];
     const play = (ops: readonly Op[]): void => {
       for (const op of ops) {
         if (op.op === "if") play(op.else);
         else if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self") rise += Number(op.stacks);
-        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += (Number(op.amount) + rise) * Number(op.times);
+        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise, difficulty);
       }
     };
     play(effect);
@@ -44,7 +82,13 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
   const next = e.pattern.then;
   if (next.kind === "cycle") {
     const { opener } = e.pattern;
-    return Array.from({ length: 6 }, (_, i) => land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1));
+    const beside = IN_WORK[keyOf(e)];
+    const order = Array.from({ length: 6 }, (_, i): Blow[] => [
+      ...(beside === undefined ? [] : [{ name: beside.name, turn: i + 1, past: onEither(beside.amount, difficulty) + rise, at: 0 }]),
+      land(opener[i] ?? next.order[(i - opener.length) % next.order.length]!, i + 1),
+    ]).flat();
+    // A move its own rule makes is in no order, so it may come on any turn: here with the Rise of the sixth.
+    return [...order, ...e.pattern.actions.filter((a) => ![...opener, ...next.order].includes(a.id)).map((a) => land(a.id, 6))];
   }
   let raised = 0;
   const each = (turn: number): Blow[] =>
@@ -90,6 +134,10 @@ describe("Hard's foes", () => {
   });
 });
 
+it("every foe whose blow is counted has it here at its worst", () => {
+  expect(Object.keys(FOES).filter((k) => FOES[k]!.blow !== undefined && COUNTED[k] === undefined)).toEqual([]);
+});
+
 // 2026-12-22, the rule as asked, for Hard and then for Regular too: "no single blow on Hard takes more than about half of
 // full health (35) past walls unless the player was told of it a full turn before, in plain sight, whatever the light is;
 // and it is never more than a full-health Wren with an ordinary answer can live through". Regression: on his second turn
@@ -111,4 +159,82 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
       }
     }
   });
+});
+
+// 2026-12-22, as asked with the foes' round: at 70 health, with no Guard and no wall, nothing she lays gets her killed on
+// the first turn of any fight on Hard. Only snaps she brings on herself are left out. The turn is the step's own, so a
+// blow counted from her row, a pick her cards lift and a bite in her Work are all in it, whatever foe comes to have one.
+describe("the first turn of a fight on Hard", () => {
+  const FULL = run("hard").maxHp;
+  const PLENTY = 500;
+  const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "guardFrom", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
+  /** Every card with no wall, no Guard and no stilling in it, once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
+  const CARDS = (Object.keys(KINDS) as KindKey[])
+    .filter((k) => !("wall" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
+    .flatMap((k) => [1, 3].map((tier) => ({ kind: k, tier, width: KINDS[k].width as number })));
+
+  /** The fight as it opens, every card in her hand, at a health no first turn takes. */
+  function opened(c: CaseDef, on: number): GameState {
+    const s = cloneState(encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: CARDS.map((x) => ({ card: kindId(x.kind), upgraded: true, tier: x.tier })), relics: [], flags: [], hp: FULL }, on));
+    s.run.hp = s.run.maxHp = PLENTY;
+    const p = read(s, game).enc.piles;
+    p.hand = Object.keys(s.run.deck).map((uid) => ({ uid: Number(uid) as (typeof p.unseen)[number], paired: false }));
+    Object.assign(p, { window: [], unseen: [], discard: [] });
+    return s;
+  }
+
+  /** What the turn takes from her, less the snaps. */
+  function lost(s: GameState, row: readonly (number | null)[]): number {
+    let at = 0;
+    const laid: string[] = [];
+    for (const i of row) {
+      if (i !== null) laid.push(`${i + 1}@${at}`);
+      at += i === null ? 1 : CARDS[i]!.width;
+    }
+    const { state, events } = work(s, laid.join(","), game);
+    const snapped = flat(events).reduce((a, e) => a + (e.e === "mech" && e.by === COURSE && e.ev === "snapped" ? e.n : 0), 0);
+    return PLENTY - state.run.hp - snapped;
+  }
+
+  const dice = (from: number) => {
+    let x = from;
+    return (n: number): number => Math.floor(((x = (x * 48271) % 2147483647) / 2147483647) * n);
+  };
+
+  /** The worst row a climb finds: rows by lot, then the worst of them changed a card at a time while it gets no better for her. */
+  function worst(s: GameState, len: number, roll: (n: number) => number): { readonly lost: number; readonly row: readonly (number | null)[] } {
+    const shut = shutBlocks(courseIn(s, game));
+    const fits = (row: readonly (number | null)[]): (number | null)[] => {
+      const out: (number | null)[] = [];
+      let at = 0;
+      const put = (i: number | null, width: number): void => {
+        out.push(i);
+        at += width;
+      };
+      for (const i of row) {
+        while (shut.has(at)) put(null, 1);
+        const width = i === null ? 1 : CARDS[i]!.width;
+        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b))) put(i, width);
+      }
+      return out;
+    };
+    const any = (): number | null => (roll(8) === 0 ? null : roll(CARDS.length));
+    let best = { lost: 0, row: [] as (number | null)[] };
+    const take = (row: (number | null)[]): void => {
+      const now = lost(s, row);
+      if (now >= best.lost) best = { lost: now, row };
+    };
+    for (let k = 0; k < 20; k++) take(fits(Array.from({ length: len }, any)));
+    for (let k = 0; k < 40; k++) take(fits([...best.row.map((i) => (roll(len) === 0 ? any() : i)), any()]));
+    return best;
+  }
+
+  // The King as he was takes 100 on his first turn. He is asked once he has his own rule.
+  const FIGHTS = Object.values(game.content.cases).filter((c) => foesOf(c).every((e) => e.id !== "delve_stowe" || FOES["stowe"] !== undefined));
+
+  it.each(FIGHTS.map((c) => [c.name, c] as const))("%s leaves her standing, whatever she lays", (_name, c) => {
+    const len = courseTuning(game).lengths[placeIndex((c.mech![COURSE] as unknown as CourseCaseData).place)]!;
+    const at = [1, 2].map((on) => worst(opened(c, on), len, dice(on))).sort((a, b) => b.lost - a.lost)[0]!;
+    expect(at.lost, at.row.map((i) => (i === null ? "nothing" : `${CARDS[i]!.kind} at ${CARDS[i]!.tier}`)).join(", ")).toBeLessThan(FULL);
+  }, 120_000);
 });

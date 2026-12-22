@@ -625,10 +625,10 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
-  /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
-  lamp?: true;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
+  /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
+  lamp?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
