@@ -148,18 +148,33 @@ function layersOf(k: Colour): HTMLCanvasElement[] {
 }
 
 const SPEED = [3, 9, 34];
-/** The piece of a country seen through a pane `w` by `h` that stands at `x`: panes of one kind side by side show one view. */
-export function drawCountry(g: G, k: Colour, x: number, w: number, h: number, t: number, sky: [string, string]): void {
+/** The layers at the height they are looked at in: a pane then copies its piece and nothing has to be made smaller again and again. */
+const fitted = new Map<string, HTMLCanvasElement[]>();
+function layersAt(of: Colour, h: number): HTMLCanvasElement[] {
+  const name = `${of}${h}`, done = fitted.get(name);
+  if (done) return done;
+  if (fitted.size > 14) fitted.delete(fitted.keys().next().value!); // a window that is pulled to another size
+  const z = h / 176, made = layersOf(of).map((c) => {
+    const s = document.createElement('canvas'), g = Object.assign(s, { width: Math.round(TW * z), height: Math.ceil(TH * z) }).getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, 0, 0, s.width, s.height);
+    return s;
+  });
+  fitted.set(name, made);
+  return made;
+}
+/** The piece of a country seen through a pane `w` by `h` that stands at `x`, all in the canvas's own pixels: panes of one kind side by side show one view. */
+export function drawCountry(g: G, of: Colour, x: number, w: number, h: number, t: number, sky: [string, string]): void {
   g.fillStyle = vgrad(g, 0, h * 0.62, ...sky);
   g.fillRect(0, 0, w, h);
-  const z = h / 176, th = TH * z, y0 = h - th * 0.985, tw = TW * z;
-  layersOf(k).forEach((c, i) => {
-    let o = -((t * SPEED[i] * z) % tw) - x;
+  layersAt(of, h).forEach((c, i) => {
+    const tw = c.width, y0 = Math.round(h - c.height * 0.985);
+    let o = -((t * SPEED[i] * h / 176) % tw) - x;
     while (o > 0) o -= tw;
     while (o + tw <= 0) o += tw;
     for (; o < w; o += tw) {
-      const sx = Math.max(0, -o), ex = Math.min(tw, w - o);
-      if (ex > sx) g.drawImage(c, sx / z * K, 0, (ex - sx) / z * K, TH * K, o + sx, y0, ex - sx, th);
+      const sx = Math.max(0, Math.floor(-o)), n = Math.min(tw - sx, w + 2);
+      if (n > 0) g.drawImage(c, sx, 0, n, c.height, o + sx, y0, n, c.height);
     }
   });
 }
