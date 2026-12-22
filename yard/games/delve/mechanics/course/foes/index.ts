@@ -12,10 +12,11 @@ import { cardName, foeName, stateOf } from "../port.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { bare } from "./stones.ts";
+import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { eel };
+export const FOES: { readonly [key: string]: Foe } = { eel, watch };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
