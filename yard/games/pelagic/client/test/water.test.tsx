@@ -455,8 +455,9 @@ describe("where everyone stands", () => {
           if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
           add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
-        const lane = restOf(b, u, new Map()).ways.get("h");
-        if (lane !== undefined) add("the hunter's strike", along(lane.way, hunterTag(marked, u)), px * 2.4, px * 1.6);
+        // Each of the hunter's strikes: the second's number stood on its life (Pelagic's screen, 2026-12-22). With its marks a
+        // strike's number is wider still, for which a small phone has no room beside a sixth kin that waits.
+        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
         read += rects.length;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;
