@@ -25,7 +25,7 @@ const USES = {
   tow: ({ key }) => (key.includes(':#') && /:-?\d$/.test(key) ? 1 : 0),
   battery: ({ events }) => { let ahead = false, n = 0; for (const e of events) if (e.t === 'gun') ahead = e.gun === 0; else if (ahead && e.t === 'hit' && e.dmg) n++; return n },
   passage: ({ was, side }) => { const c = side && was.guns[other[side]][2]; return c?.ready && C.CARDS[c.card].shoots ? 1 : 0 },
-  deck: ({ key, now }) => (key === 'end' ? now.hand.filter((c) => /b\d+$/.test(c.uid)).length : 0),
+  deck: ({ key }) => (/^card:\d+d:/.test(key) ? 1 : 0),
   magazine: ({ side, laid }) => (side && laid.has(`${side}1`) ? 1 : 0),
   anchor: ({ key, was }) => (key.startsWith('wheel') && was.delay === 1 ? 1 : 0), fires: ({ key }) => (key === 'fires' ? 1 : 0),
 }

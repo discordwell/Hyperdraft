@@ -77,9 +77,12 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
     const jf = Math.abs(f) < 3 && kind !== 'breaker' && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
     if (t) s.late.push({ t, kind, f: jf, l: l * mirror, wait, quiet }); else come(s, kind, jf, l * mirror, wait ?? 1 + ((s.next - 1) % 2))
   }
-  plans(s); draw(s, RULES.hand)
+  plans(s); draw(s, RULES.hand); fly(s)
   return s
 }
+/** Flight Deck: every second turn Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+ *  (Counted 2026-12-22 on Hard, the last fight won of 100, 43 without a part: every turn 89, every second turn 60. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck.) */
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 2) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -109,7 +112,7 @@ const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g
 const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
 function gone(s, p, why = 'destroyed') {
   s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why })
-  if (p.fighters) home(s, 'fighters'); if (p.bombers) home(s, 'bombers'); if (p.kind === 'barge') home(s, 'barge', why === 'destroyed')
+  if (p.fighters === 1) home(s, 'fighters'); if (p.bombers) home(s, 'bombers'); if (p.kind === 'barge') home(s, 'barge', why === 'destroyed')
 }
 /** Gives back what is left of the shot. Power against toughness, and no damage stays. */
 function hit(s, p, n, by, cell_ = at(s, p)) {
@@ -135,11 +138,13 @@ function hitGun(s, S, g, n, by, who) {
 export const value = (s, c) => CARDS[c.card].count(s, c)
 export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(s, c) : 0), 0)
 
+/** Costs no order: a small ship that has just been called home, or a card whose own words say so. */
+export const free = (s, c) => !!(c.free || CARDS[c.id].free?.(s))
 /** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
 export function lay(s, i, S, g, x) {
   const card = s.hand[i]?.id, C = CARDS[card]
-  const { free } = s.hand[i] ?? {}
-  if (!card || (s.orders < 1 && !free) || s.over) return false
+  const { free: many, own } = s.hand[i] ?? {}, paid = card && !free(s, s.hand[i])
+  if (!card || (s.orders < 1 && paid) || s.over) return false
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
     if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
@@ -147,7 +152,7 @@ export function lay(s, i, S, g, x) {
     say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
   } else if (card === 'fighters') {
     if (!t || t.side !== 'foe' || t.fighters) return false
-    say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); home(s, card) } else t.fighters = 1
+    say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); if (!own) home(s, card) } else t.fighters = own ? 2 : 1
   } else if (card === 'bombers') {
     if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || watched(s, t)) return false // only where no gun of hers can look
     say({ t: 'use', id: card }); t.bombers = 1; t.due = 2
@@ -164,8 +169,8 @@ export function lay(s, i, S, g, x) {
     if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
     s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
-  if (free > 1) s.hand[i] = { ...s.hand[i], free: free - 1 }; else s.hand.splice(i, 1)
-  if (!free) s.orders--
+  if (many > 1) s.hand[i] = { ...s.hand[i], free: many - 1 }; else s.hand.splice(i, 1)
+  if (paid) s.orders--
   return true
 }
 
@@ -176,13 +181,13 @@ export const strength = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.car
 export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
 const SMALL = ['barge', 'fighters', 'bombers']
-export const away = (s) => s.out.filter((c) => SMALL.includes(c)).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + !!p.fighters + !!p.bombers, 0)
+export const away = (s) => s.out.filter((c) => SMALL.includes(c)).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + (p.fighters === 1) + !!p.bombers, 0)
 /** All of them come back to the hand, and cost no order this turn. (Counted 2026-12-22: orders are scarce here and cards are not. When each still cost one, the card did nothing for The Boats.) */
 function callHome(s) {
-  const back = (id) => { const c = s.hand.find((q) => q.id === id && q.free); if (c) s.hand[s.hand.indexOf(c)] = { ...c, free: c.free + 1 }; else s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 }) } // one card for all of a kind: ten cards in a hand cannot be read
+  const back = (id) => { const c = s.hand.find((q) => q.id === id && q.free && !q.own); if (c) s.hand[s.hand.indexOf(c)] = { ...c, free: c.free + 1 }; else s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 }) } // one card for all of a kind: ten cards in a hand cannot be read
   for (const p of s.pieces.slice()) {
     if (p.kind === 'barge') { s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why: 'home' }); back('barge') }
-    if (p.fighters) { p.fighters = 0; back('fighters') }
+    if (p.fighters === 1) { p.fighters = 0; back('fighters') }
     if (p.bombers) { p.bombers = 0; back('bombers') }
   }
   for (const c of s.out) if (SMALL.includes(c)) back(c)
@@ -259,7 +264,7 @@ const line = (s, p) => { const z = zone(p), out = []; for (let r = ring(p) - 1; 
 function shoot(s, { p, z, hits, torpedo }) {
   p.wait = FOES[p.kind].load
   const by = name(p)
-  if (p.fighters) { p.fighters = 0; home(s, 'fighters', 1); say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: true }); return }
+  if (p.fighters) { if (p.fighters === 1) home(s, 'fighters', 1); p.fighters = 0; say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: true }); return }
   if (torpedo) {
     const [df, dl] = { L: [0, 1], R: [0, -1], front: [-1, 0], back: [1, 0] }[z], t = { id: s.next++, kind: 'torpedo', side: 'foe', f: p.f + df, l: p.l + dl, df, dl, needs: 1, wait: 1, to: null, fresh: 1 }
     const q = s.pieces.find((o) => over(o, t.f, t.l))
@@ -373,7 +378,7 @@ export function end(s) {
   won(s)
   s.turn++
   if (s.over) return s
-  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
-  plans(s); draw(s, RULES.hand)
+  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.filter((c) => !c.own).flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
+  plans(s); draw(s, RULES.hand); fly(s)
   return s
 }

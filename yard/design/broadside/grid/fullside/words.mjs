@@ -14,7 +14,7 @@ const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her, not sideways.`,
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
-  deck: `Small ships come home to your hand. ${guns('deck').replace('p', 'P')} hold no cards.`,
+  deck: `Every second turn, Fighters fly from it and cost no order. Small ships come home to your hand. ${guns('deck').replace('p', 'P')} hold no cards.`,
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
   anchor: 'The wheel answers at once: she swings at the end of this turn, not of the next.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
