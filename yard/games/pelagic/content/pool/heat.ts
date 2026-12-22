@@ -136,13 +136,13 @@ export const HEAT: Cards = {
     name: "Jet", rarity: "common", step: 3, builds: ["ink", "vent"],
     cost: cost(1, "heat"),
     plain: {
-      text: "3 damage to a foe. If you Vented this turn, it comes back to your hand.",
-      rule: ["cast: hit(aim,3); comeback(vented>0)"],
+      text: "4 damage to a foe. If you Vented this turn, it comes back to your hand.",
+      rule: ["cast: hit(aim,4); comeback(vented>0)"],
       ask: one("foe"),
     },
     practised: {
-      text: "3 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.",
-      rule: ["cast: hit(aim,3+played); comeback(vented>0)"],
+      text: "4 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.",
+      rule: ["cast: hit(aim,4+played); comeback(vented>0)"],
       ask: one("foe"),
     },
   }),

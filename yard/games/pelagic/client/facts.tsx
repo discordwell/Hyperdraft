@@ -87,7 +87,7 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
  * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
  * each to the turn the engine plays.
  */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|ghost[0-9]+:(power|toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";

@@ -239,12 +239,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "light-up": {
-    // This turn, all followers have +1 power for each trick you have played, this one too. (One that joins later has it too.)
+    // This turn, all followers have +1 power for each trick you have played, this one too. Draw a card. (One that joins later has it too.)
     plain: [
       [{ floor: ["rockfish"], hand: ["scraps", "krill", "light-up", "moray"] }, (w) => w.cast("scraps").cast("krill").cast("light-up").cast("moray"), { floor: ["rockfish 4/2", "krill 3/1", "moray 5/2"], dealt: 4 }],
+      [{ floor: ["rockfish"], hand: ["light-up"], deck: ["krill"] }, (w) => w.cast("light-up"), { floor: ["rockfish 3/2"], hand: ["krill"] }],
       [{ floor: ["rockfish"], hand: ["light-up"] }, (w) => w.cast("light-up").end(), { floor: ["rockfish 2/2"] }],
     ],
-    // This turn, all followers have +1 power for each card you have played, this one too.
+    // This turn, all followers have +1 power for each card you have played, this one too. Draw a card.
     practised: [[{ floor: ["rockfish"], hand: ["scraps", "krill", "light-up+"] }, (w) => w.cast("scraps").cast("krill").cast("light-up+"), { floor: ["rockfish 5/2", "krill 4/1"] }]],
   },
   "flashlight-fish": {
@@ -479,10 +480,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["tripod-fish+"], hand: ["scraps", "scraps"] }, (w) => w.cast("scraps").cast("scraps"), { floor: ["tripod-fish 4/6"], food: 4 - 1 - 2 }]],
   },
   "stir-the-silt": {
-    // Drop 1 food for each card you have played this turn, this one too.
-    plain: [[{ hand: ["scraps", "krill", "stir-the-silt"] }, (w) => w.cast("scraps").cast("krill").cast("stir-the-silt"), { food: 2 + 3 }]],
-    // Drop 1 food for each card you have played or drawn this turn, this one too. (Two as the turn started, and Little Fry's.)
-    practised: [[{ hand: ["little-fry", "stir-the-silt+"] }, (w) => w.cast("little-fry").cast("stir-the-silt+"), { food: 2 + 3 }]],
+    // Drop 1 food for each card you have played this turn, this one too. Your biggest follower gulps 2. (With none, nobody eats.)
+    plain: [
+      [{ floor: ["rockfish"], hand: ["scraps", "krill", "stir-the-silt"] }, (w) => w.cast("scraps").cast("krill").cast("stir-the-silt"), { food: 2 + 3 - 2, floor: ["rockfish 4/4", "krill 1/1"] }],
+      [{ hand: ["scraps", "stir-the-silt"] }, (w) => w.cast("scraps").cast("stir-the-silt"), { food: 2 + 2 }],
+    ],
+    // Drop 1 food for each card you have played or drawn this turn, this one too. Your biggest follower gulps 2. (Two drawn as the turn started, and Little Fry's.)
+    practised: [[{ hand: ["little-fry", "stir-the-silt+"] }, (w) => w.cast("little-fry").cast("stir-the-silt+"), { food: 2 + 3 - 2, floor: ["fry 3/3"] }]],
   },
   "marine-snow": {
     // For the rest of the fight, as your turn starts, drop 1 food, and 1 more than the last time.
@@ -683,16 +687,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   jet: {
-    // 3 damage to a foe. If you Vented this turn, it comes back to your hand.
+    // 4 damage to a foe. If you Vented this turn, it comes back to your hand.
     plain: [
-      [{ hand: ["jet"] }, (w) => w.cast("jet", { at: "hunter" }), { dealt: 3, hand: [], spent: ["jet"] }],
+      [{ hand: ["jet"] }, (w) => w.cast("jet", { at: "hunter" }), { dealt: 4, hand: [], spent: ["jet"] }],
       [{ hand: ["boil-up", "jet"], kin: ["kin-thread-1"] }, (w) => w.cast("boil-up").cast("jet", { at: "kin-thread-1" }), { dealt: 6, kin: [], hand: ["jet"], spent: ["boil-up"] }],
     ],
-    // 3 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.
+    // 4 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.
     practised: [
-      [{ hand: ["jet+"], turn: { vented: 1 } }, (w) => w.cast("jet+", { at: "hunter" }).cast("jet+", { at: "hunter" }).end().cast("jet+", { at: "hunter" }), { dealt: 3 + 4 + 5 }],
+      [{ hand: ["jet+"], turn: { vented: 1 } }, (w) => w.cast("jet+", { at: "hunter" }).cast("jet+", { at: "hunter" }).end().cast("jet+", { at: "hunter" }), { dealt: 4 + 5 + 6 }],
       // Happening twice, it is played once.
-      [{ hand: ["same-again", "jet+"], turn: { vented: 1 } }, (w) => w.cast("same-again").cast("jet+", { at: "hunter" }).cast("jet+", { at: "hunter" }), { dealt: 3 + 3 + 4, hand: ["jet+"] }],
+      [{ hand: ["same-again", "jet+"], turn: { vented: 1 } }, (w) => w.cast("same-again").cast("jet+", { at: "hunter" }).cast("jet+", { at: "hunter" }), { dealt: 4 + 4 + 5, hand: ["jet+"] }],
     ],
   },
   punch: {
@@ -787,13 +791,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "false-bottom": {
-    // For the rest of the fight, when a follower joins, the hunter takes 1.
+    // For the rest of the fight, when a follower joins, the hunter takes 1 and your biggest follower grows 1.
     plain: [
-      [{ hand: ["false-bottom", "spawning-run"] }, (w) => w.cast("false-bottom").cast("spawning-run"), { dealt: 2, spent: ["spawning-run"] }],
-      [{ hand: ["false-bottom", "krill"] }, (w) => w.cast("false-bottom").end().cast("krill"), { dealt: 1 }],
+      [{ floor: ["moray"], hand: ["false-bottom", "spawning-run"] }, (w) => w.cast("false-bottom").cast("spawning-run"), { dealt: 2, floor: ["moray 5/4", "fry 1/1", "fry 1/1"], spent: ["spawning-run"] }],
+      [{ hand: ["false-bottom", "krill"] }, (w) => w.cast("false-bottom").end().cast("krill"), { dealt: 1, floor: ["krill 2/2"] }],
     ],
-    // For the rest of the fight, when a follower joins, the hunter takes 1 for each that joined this turn.
-    practised: [[{ hand: ["false-bottom+", "rockfish", "grouper", "moray"] }, (w) => w.cast("false-bottom+").cast("rockfish").cast("grouper"), { dealt: 1 + 2 }]],
+    // For the rest of the fight, when a follower joins, the hunter takes 1 and your biggest follower grows 1, for each that joined this turn.
+    practised: [[{ hand: ["false-bottom+", "rockfish", "grouper", "moray"] }, (w) => w.cast("false-bottom+").cast("rockfish").cast("grouper"), { dealt: 1 + 2, floor: ["rockfish 5/5", "grouper 2/3"] }]],
   },
   "octopus-squid": {
     // When a kin blocks it or strikes it, Dazzle that kin and take this back to your hand unhurt. (She draws two after.)
@@ -908,14 +912,15 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["bloody-belly+", "scraps", "boil-up", "undertow"] }, (w) => w.cast("bloody-belly+").cast("undertow", { name: ["bloody-belly"] }), { dealt: 12, paid: 2 }]],
   },
   "change-colour": {
-    // Gain 1 mana of any colour, or 2 if you inked this turn.
+    // Gain 1 mana of any colour. If you inked this turn, gain 1 more and draw a card.
     plain: [
       [{ hand: ["change-colour"] }, (w) => w.cast("change-colour"), { paid: -1, spent: ["change-colour"] }],
-      [{ hand: ["change-colour", "nip"] }, (w) => w.ink("nip:g").cast("change-colour"), { paid: -2 }],
+      [{ hand: ["change-colour", "nip"], deck: ["krill"] }, (w) => w.ink("nip:g").cast("change-colour"), { paid: -2, hand: ["krill"] }],
     ],
-    // Gain 1 mana of any colour. When you ink, this comes back to your hand. (From the spent pile, and where it is the ink itself.)
+    // Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand. (From the spent pile, and where it is the ink itself.)
     practised: [
       [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g"), { paid: -1, hand: ["change-colour+"], spent: ["nip"] }],
+      [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g").cast("change-colour+"), { paid: -1 - 2 }],
       [{ hand: ["change-colour+"] }, (w) => w.ink("change-colour+:h"), { dealt: 1, hand: ["change-colour+"], spent: [] }],
     ],
   },

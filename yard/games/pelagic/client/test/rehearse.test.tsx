@@ -193,7 +193,8 @@ describe("the turn as it plays", () => {
         expect(meals.reduce((n, q) => n + q.meal.length, 0)).toBe(Math.min(lies, meals.reduce((n, q) => n + q.f.ate, 0)));
         for (const { f, meal } of meals) {
           scene.play({ beat: "own", move: "eat", who: f.fig, n: f.ate, ms: 210 }, 0.21);
-          run(0.21, () => {
+          // A mouthful every 0.09 s: a meal of four ends as the next beat has begun.
+          run(Math.max(0.21, 0.09 * meal.length), () => {
             for (const q of meals) for (const p of q.meal) if (!p.gone) {
               expect(p.of, `${q.f.name}'s food stays its own`).toBe(q.f.fig);
               expect(Math.hypot(p.x - q.a.x, p.y - q.a.y), "at its mouth").toBeLessThan(q.a.w * 0.75);

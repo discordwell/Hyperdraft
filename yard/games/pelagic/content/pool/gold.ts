@@ -113,12 +113,12 @@ export const GOLD: Cards = {
     name: "False Bottom", rarity: "uncommon", step: 2, builds: ["rise", "shoal", "bones"],
     cost: cost(1, "glow", "drift"),
     plain: {
-      text: "For the rest of the fight, when a follower joins, the hunter takes 1.",
-      rule: ["keep: joins yours: hit(hunter,1)"],
+      text: "For the rest of the fight, when a follower joins, the hunter takes 1 and your biggest follower grows 1.",
+      rule: ["keep: joins yours: hit(hunter,1); grow(big,1)"],
     },
     practised: {
-      text: "For the rest of the fight, when a follower joins, the hunter takes 1 for each that joined this turn.",
-      rule: ["keep: joins yours: hit(hunter,joined)"],
+      text: "For the rest of the fight, when a follower joins, the hunter takes 1 and your biggest follower grows 1, for each that joined this turn.",
+      rule: ["keep: joins yours: hit(hunter,joined); grow(big,joined)"],
     },
     fact: "Ships' sounders once showed a sea floor that rose at night. It was lanternfish.",
   }),

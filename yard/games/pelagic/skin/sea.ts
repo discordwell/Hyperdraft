@@ -63,7 +63,8 @@ export function floor(act: Act, edge = 391) {
 }
 
 const silhouettes = new Map<string, { far: string, near: string, ridge: string }>()
-function planes(act: Act, kind: Place) {
+/** The far and the near rock and weed of a place, as flat shapes on 1600 by 800. */
+export function planes(act: Act, kind: Place) {
   const cached = silhouettes.get(act + kind)
   if (cached) return cached
   const layers: { j: FlatJoint, d: number, name: string }[] = []

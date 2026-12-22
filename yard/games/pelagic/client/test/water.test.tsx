@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { DesignBox, GameShape, Input } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, GameShape, Input } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -645,6 +645,20 @@ describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)
     const r = engine.step(s, engine.observe(s).turn!.end.key!);
     if (!r.ok) throw new Error(r.reason);
     expect(mechOf(engine.observe(r.state))!.fall.followers.find((f) => f.id === b.ghosts[0]!.id)?.plate).toMatchObject({ power: b.ghosts[0]!.plate.power, toughness: b.ghosts[0]!.plate.toughness });
+  });
+
+  // Regression (the lead, 2026-12-22): held over a guard's spot it was drawn awake; let go it slept, and the strike came through.
+  it("draws who comes with the card in the hand asleep, as it will be, and one with Quick awake", () => {
+    const water = new Water({ hunt: "a1-shark", floor: ["fry"], hand: ["moray", "elephant-seal+"] });
+    water.s.mana = { glow: 9, drift: 9, heat: 9, any: 0 };
+    const s: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+    for (const [card, sleeps] of [[1, true], [2, false]] as const) {
+      const key = `play:${card}` as unknown as ActionKey;
+      expect(boardOf(modelOf(s), { t: "key", key })!.ghosts, `card ${card}`).toMatchObject([{ sleeps }]);
+      const r = engine.step(s, key);
+      if (!r.ok) throw new Error(r.reason);
+      expect(boardOf(modelOf(r.state))!.fish.at(-1)!.fresh, `card ${card} let go`).toBe(sleeps);
+    }
   });
 
   it("draws the strike that sinks a guard, where that very death wins the fight", () => {
