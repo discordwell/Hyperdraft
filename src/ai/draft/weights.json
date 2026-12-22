@@ -1,0 +1,7 @@
+{"power": 1.0, "tough": 0.55, "land": 1.0, "card": 2.6, "life_span": 14.0, "life_scale": 22.0,
+ "words": {"flying": [0.3, 0.55], "reach": [0.3, 0.0], "first strike": [0.3, 0.2], "double strike": [0.2, 1.0],
+  "deathtouch": [1.2, 0.0], "lifelink": [0.2, 0.45], "trample": [0.0, 0.15], "vigilance": [0.1, 0.15], "haste": [0.0, 0.05],
+  "menace": [0.1, 0.25], "hexproof": [0.4, 0.1], "indestructible": [1.5, 0.3], "shadow": [0.0, 0.5], "unblockable": [0.0, 0.5],
+  "cannot block": [-0.5, -0.1], "undying": [1.2, 0.2], "prowess": [0.4, 0.0], "evolve": [0.8, 0.0], "too big for power 2": [0.1, 0.1],
+  "mentor": [0.6, 0.0], "battle cry": [1.0, 0.0]},
+ "table": {}, "hand": {}}

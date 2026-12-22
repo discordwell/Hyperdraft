@@ -1,0 +1,212 @@
+# white
+Thraben Inspector
+Soul Warden
+Healer's Hawk
+Boros Elite
+Ajani's Pridemate
+Adanto Vanguard
+Kor Skyfisher
+Selfless Spirit
+Charming Prince
+Flickerwisp
+Blade Splicer
+Banisher Priest
+Angel of Vitality
+Abzan Falconer
+Inspiring Overseer
+Restoration Angel
+Hero of Bladehold
+Cloudgoat Ranger
+Archangel of Thune
+Condemn
+Ephemerate
+Gods Willing
+Journey to Nowhere
+Raise the Alarm
+Valorous Stance
+Glorious Anthem
+Unbreakable Formation
+Fumigate
+# blue
+Faerie Seer
+Cloudfin Raptor
+Pteramander
+Looter il-Kor
+Thrummingbird
+Augur of Bolas
+Ninja of the Deep Hours
+Prosperous Thief
+Man-o'-War
+Pestermite
+Archaeomancer
+Murmuring Mystic
+Phantasmal Dragon
+Sower of Temptation
+Mulldrifter
+Tolarian Terror
+Keiga, the Tide Star
+Opt
+Slip Through Space
+Essence Flux
+Rapid Hybridization
+Mana Leak
+Into the Roil
+Exclude
+Claustrophobia
+Chart a Course
+Think Twice
+Curiosity
+# black
+Carrion Feeder
+Changeling Outcast
+Blood Artist
+Shambling Ghast
+Reassembling Skeleton
+Vampire Nighthawk
+Marauding Blight-Priest
+Gorging Vulture
+Midnight Reaper
+Phyrexian Rager
+Gravedigger
+Ravenous Chupacabra
+Disciple of Bolas
+Gray Merchant of Asphodel
+Okiba-Gang Shinobi
+Throat Slitter
+Gurmag Angler
+Grave Titan
+Fatal Push
+Tragic Slip
+Village Rites
+Dead Weight
+Doom Blade
+Vicious Offering
+Unearth
+Read the Bones
+Victimize
+Vraska's Contempt
+# red
+Monastery Swiftspear
+Mogg Fanatic
+Goblin Bushwhacker
+Young Pyromancer
+Electrostatic Infantry
+Kari Zev, Skyship Raider
+Bloodrage Brawler
+Viashino Pyromancer
+Legion Warboss
+Guttersnipe
+Keldon Raider
+Flametongue Kavu
+Beetleback Chief
+Siege-Gang Commander
+Charging Monstrosaur
+Zealous Conscripts
+Glorybringer
+Burst Lightning
+Flame Slash
+Arc Trail
+Fling
+Claim the Firstborn
+Hordeling Outburst
+Faithless Looting
+Goblin Bombardment
+Temur Battle Rage
+Banefire
+Impact Tremors
+# green
+Llanowar Elves
+Experiment One
+Sakura-Tribe Elder
+Satyr Wayfinder
+Elvish Visionary
+Scavenging Ooze
+Strangleroot Geist
+Eternal Witness
+Reclamation Sage
+Rishkar, Peema Renegade
+Splinterfright
+Steel Leaf Champion
+Penumbra Spider
+Briarpack Alpha
+Armorcraft Judge
+Kessig Cagebreakers
+Thragtusk
+Verdurous Gearhulk
+Rancor
+Prey Upon
+Ram Through
+Blossoming Defense
+Travel Preparations
+Cultivate
+Overrun
+Garruk's Uprising
+Hardened Scales
+Call of the Herd
+# two colours
+Soulherder
+Cloudblazer
+Brago, King Eternal
+Ingenious Infiltrator
+Baleful Strix
+Fallen Shinobi
+Mayhem Devil
+Judith, the Scourge Diva
+Terminate
+Leafkin Avenger
+Bloodbraid Elf
+Rhythm of the Wild
+Good-Fortune Unicorn
+Selesnya Charm
+Armadillo Cloak
+Indulging Patrician
+Mortify
+Ayli, Eternal Pilgrim
+Crackling Drake
+Balmor, Battlemage Captain
+Electrolyze
+Rhizome Lurcher
+Grisly Salvage
+Izoni, Thousand-Eyed
+Heroic Reinforcements
+Lightning Helix
+Figure of Destiny
+Shambleshark
+Fathom Mage
+Zegana, Utopian Speaker
+# no colour
+Bonesplitter
+Skullclamp
+Loxodon Warhammer
+Mind Stone
+Bottle Gnomes
+Perilous Myr
+Solemn Simulacrum
+Hangarback Walker
+Triskelion
+Smuggler's Copter
+# lands
+Plains
+Island
+Swamp
+Mountain
+Forest
+# tokens: a Scryfall search each
+token:clue -t:equipment
+token:soldier c:w pow=1 tou=1 -o:flying -o:lifelink -o:haste -t:human -t:kithkin
+token:kithkin c:w pow=1 tou=1
+token:golem pow=3 tou=3 t:phyrexian -o:toxic
+token:"bird illusion" c:u
+token:"frog lizard"
+token:treasure
+token:zombie c:b pow=2 tou=2 -o:decayed -o:menace -o:flying -o:deathtouch
+token:goblin c:r pow=1 tou=1 -o:haste -o:mountainwalk -o:first
+token:ragavan pow=2 tou=1
+token:elemental c:r pow=1 tou=1 -o:haste -o:flying -o:trample
+token:spider c:b pow=2 tou=4
+token:wolf c:g pow=2 tou=2 -o:forestwalk
+token:beast c:g pow=3 tou=3 -o:trample -o:deathtouch
+token:elephant c:g pow=3 tou=3
+token:insect c=bg pow=1 tou=1 -o:flying -o:deathtouch
+token:knight c:w pow=2 tou=2 o:vigilance
+token:thopter pow=1 tou=1 id=c o:flying
