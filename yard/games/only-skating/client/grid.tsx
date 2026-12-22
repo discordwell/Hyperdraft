@@ -36,6 +36,7 @@ import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
+import { POCKET } from "./skin/palette.ts";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
@@ -446,18 +447,18 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} style={{ position: "absolute", inset: 0 }}>
         <defs>
           <radialGradient id="under-lamp" cx=".84" cy=".4" r=".62">
-            <stop offset="0" stopColor="#7d1f26" />
-            <stop offset=".45" stopColor="#30121a" />
-            <stop offset="1" stopColor="#0a0c10" />
+            <stop offset="0" stopColor={POCKET.lamp} />
+            <stop offset=".45" stopColor={POCKET.dim} />
+            <stop offset="1" stopColor={POCKET.dark} />
           </radialGradient>
         </defs>
-        <path d={d} fill="url(#under-lamp)" stroke="#05060a" strokeWidth={5} strokeLinejoin="round" />
+        <path d={d} fill="url(#under-lamp)" stroke={POCKET.rim} strokeWidth={5} strokeLinejoin="round" />
         {[0, 1, 2].map((k) => (
-          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? "#6d3440" : "#43232c"} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
+          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
         ))}
-        <path d={d} fill="none" stroke="#b9a37a" strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
+        <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
-      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: "0 1px 2px #000" }}>
+      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
         <span className="display" style={{ fontSize: props.across ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
         {props.across && <span style={{ color: "var(--game-spin)" }}>Pays {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}</span>}
       </div>
