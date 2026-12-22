@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { legalActions } from "../../../../packages/core/src/index.ts";
-import { cageIn } from "../helpers/cage-fixture.ts";
+import { cageIn, inHand } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -66,11 +66,25 @@ describe("the Thing in the White Room", () => {
     expect(inside(playIn(now(asShown(h).after), 0, 0))).toHaveLength(1);
   });
 
-  it("with the Head of the Table loose it waits until both let go, then goes in with the Head", () => {
+  // The critic's ruling (2026-12-22): Lights Flicker as his first card is what ran it in, whatever its Fright came from.
+  it("Lights Flicker, his first card, ran it in: up go bars equal to its push, its panic in it, and as his second card none", () => {
+    const day = now(asShown(spent(0, { pile: ["flicker", ...Array.from({ length: 10 }, () => "duck" as const)] })).after);
+    const flicker = day.hand.indexOf(inHand(day.s, "flicker", day.game)[0]!);
+    const g = playIn(day, flicker);
+    expect(inside(g)).toHaveLength(1);
+    const { push } = lineOf(g, 0);
+    expect(push).toBeGreaterThanOrEqual(20);
+    expect(viewOf(g)).toMatchObject({ bars: push, push });
+    expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
+    const duck = playIn(day, flicker === 0 ? 1 : 0);
+    expect(inside(duck)).toHaveLength(1);
+    expect(viewOf(playIn(duck, flicker)).bars).toBe(0);
+  });
+
+  it("the Head of the Table waits for it too, and goes in behind it on that first card", () => {
     const pile = Array.from({ length: 10 }, () => "surprise" as const);
-    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 17 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
-    const g = playIn(day, 0, 1);
-    expect([inside(g), lineOf(g, 1).waits]).toEqual([[], true]);
-    expect(inside(playIn(g, 1, 0))).toEqual(day.things);
+    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 24 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
+    expect([inside(day), lineOf(day, 0).waits]).toEqual([[], true]);
+    expect(inside(playIn(day, 0, 1))).toEqual([day.things[1], day.things[0]]);
   });
 });

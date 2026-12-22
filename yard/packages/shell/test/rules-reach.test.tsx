@@ -10,10 +10,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
-import type { DesignBox, GameShape, Intro, StageProps } from "../src/game.ts";
+import type { DesignBox, GameClient, GameShape, Intro, StageProps } from "../src/game.ts";
 import { App } from "../src/app/App.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
+import { titleOf } from "../src/app/early-draw.tsx";
 import type { Store } from "../src/app/store.ts";
 import { IntroPanel } from "../src/app/Intro.tsx";
 import { boxOf } from "../src/layout/screens.ts";
@@ -114,6 +115,18 @@ describe("the way to the page a run is planned from", () => {
           expect(tagsWith(page(planned, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(1);
           expect(tagsWith(page(none, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(0);
         }
+      }
+  });
+
+  // The title before the script (app/early.ts) is drawn by itself, in Node: what the app stands over its title is on it too.
+  it("stands on the title before the script as on the script's, and so does every other control", () => {
+    const controls = (html: string) => [...html.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1]);
+    const game = { ...tiny, words: { ...tiny.words, terms: TERMS } };
+    for (const [w, h] of SIZES)
+      for (const planned of [false, true]) {
+        const early = controls(titleOf(game as unknown as GameClient<GameShape>, { save: false, runs: 0, streak: false, device: null }, planned)(at(w, h)));
+        expect(early.includes("plan"), `${w}x${h}`).toBe(planned);
+        expect(early, `${w}x${h}`).toEqual(controls(page(testStore({ planned, game }).store, w, h)));
       }
   });
 

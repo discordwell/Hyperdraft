@@ -14,6 +14,7 @@ import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
+import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { head } from "./head.ts";
@@ -21,6 +22,7 @@ import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
+import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
 import { pole } from "./pole.ts";
@@ -34,6 +36,7 @@ import { white } from "./white.ts";
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   chair,
+  shoes,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -55,6 +58,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  scp_173: scp173,
+  scp_096: scp096,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -210,6 +215,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   return sent ? [...new Set(on)] : null;
 }
 
+/** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
+export function foeMisses(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
 export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
   const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);
@@ -245,7 +256,7 @@ export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly
 // ---- the door ----------------------------------------------------------------------------------------------------------------
 
 /** The steps before the bars are counted, in order. */
-const BEFORE_DOOR = ["types", "walks", "pulls"] as const;
+const BEFORE_DOOR = ["types", "walks", "overnight", "pulls"] as const;
 
 /** Whether any thing on the board may change the cage before a door at the turn's end is judged. */
 export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFORE_DOOR.some((k) => a.foe[k] !== undefined));

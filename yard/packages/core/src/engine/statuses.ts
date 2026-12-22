@@ -8,7 +8,7 @@ import { statusKit, statusTableOf } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
 import { fireHook, hasStatic } from "./triggers.ts";
-import { loseHp } from "./damage.ts";
+import { loseHp, twinsOf } from "./damage.ts";
 import { idiv } from "../math.ts";
 
 /** The unit's statuses (player or enemy): every status of the game's table, whatever its type names (statuses.ts). */
@@ -45,6 +45,11 @@ export function changeStacks(es: EncSim, unit: UnitRef, status: StatusKey, delta
 export function applyStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks: number, ctx: EffectCtx): void {
   // Rule 70: nothing happens to an enemy that is gone; applying nothing is not an application.
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
+  putStatus(es, unit, status, stacks, ctx);
+  for (const twin of twinsOf(es, unit)) putStatus(es, twin, status, stacks, ctx);
+}
+
+function putStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks: number, ctx: EffectCtx): void {
   const def = statusKit(statusTableOf(es.game)).byId.get(status);
   if (def === undefined) throw new Error(`status ${status} is not one the game states`);
   const had = (statusesOf(es, unit) as StatusStacks)[status] ?? 0;

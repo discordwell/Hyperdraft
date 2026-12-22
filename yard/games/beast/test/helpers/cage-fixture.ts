@@ -9,7 +9,7 @@ import type { ActionDef, CardUid, CaseDef, Content, Economy, EncSim, EnemyDef, E
 import { CHASSIS_WORDS, actionId, caseId, cardId, cloneState, createLog, encSim, enemyId, indexById, leadId, legalAction, relicId, step } from "../../../../packages/core/src/index.ts";
 import { rules } from "../../../../packages/mechanics/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, PREFIX, STARTER, cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
@@ -108,7 +108,6 @@ const FIGHTS: readonly CaseDef[] = [
   fight("call_counting", ["caller"], { calls: ["counting"] }),
   // One of each class: a Keter, a Euclid and a Safe thing.
   fight("mixed", ["eyes", "guard", "moth"]),
-  // A moth beside a thing that counts the cards he draws.
   // A room that a wave of two moths walks into as it is cleared.
   fight("wave", ["moth"], { waves: [["moth", "moth"]] }),
 ];
@@ -154,11 +153,12 @@ const content: Content = {
   hardJunk: cardId(`${PREFIX}junk`),
 } as unknown as Content;
 
-/** The statuses the cage writes (content/keys.ts): Cornered and the count never tick; Starstruck lasts one move. */
+/** The statuses the cage writes (content/keys.ts): Cornered, the count and the bag never tick; Starstruck lasts one move. */
 export const STATUSES: StatusTable = [
   { id: CORNERED, behaviour: "hitBonus", ticks: "never", name: "Cornered" },
   { id: STARSTRUCK, behaviour: "dealsLess", ticks: "sideEnd", name: "Starstruck" },
   { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted" },
+  { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag" },
 ];
 
 /** The stub risk module: a dare card's bet is counted in its own state, and nothing else. */

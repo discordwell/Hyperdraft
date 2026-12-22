@@ -9,6 +9,7 @@ import { act1City } from "./city.ts";
 import { act1Elites } from "./elites.ts";
 import { act1Enemies } from "./enemies.ts";
 import { act1Flags } from "./flags.ts";
+import { fightPack } from "./fights/index.ts";
 import { act1LeadBringers, act1LeadCorners, act1LeadHooks, act1LeadPictures } from "./hooks.ts";
 import { act1Leads } from "./leads.ts";
 import { act1People } from "./people.ts";
@@ -18,15 +19,20 @@ import { wineCellar } from "./wine-cellar.ts";
 
 export const act1: ActPack = {
   act: act1Def,
-  enemies: [...act1Enemies, ...act1Elites, ...act1Boss],
-  cases: [...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases],
-  leads: [...act1Leads, ...streetLeads],
-  people: act1People,
-  flags: act1Flags,
-  cards: act1Cards,
+  enemies: [...act1Enemies, ...act1Elites, ...act1Boss, ...fightPack.enemies],
+  cases: [...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases, ...fightPack.cases],
+  leads: [...act1Leads, ...streetLeads, ...fightPack.leads],
+  people: [...act1People, ...fightPack.people],
+  flags: [...act1Flags, ...fightPack.flags],
+  cards: [...act1Cards, ...fightPack.cards],
   relics: [],
-  hooks: { says: act1LeadHooks, by: act1LeadBringers, pictures: act1LeadPictures, corners: act1LeadCorners },
-  city: act1City,
+  hooks: {
+    says: { ...act1LeadHooks, ...fightPack.hooks.says },
+    by: { ...act1LeadBringers, ...fightPack.hooks.by },
+    pictures: { ...act1LeadPictures, ...fightPack.hooks.pictures },
+    corners: act1LeadCorners,
+  },
+  city: { where: { ...act1City.where, ...fightPack.city.where }, contact: { ...act1City.contact, ...fightPack.city.contact } },
 };
 
 export * from "./boss.ts";

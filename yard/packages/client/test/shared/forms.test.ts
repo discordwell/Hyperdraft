@@ -1,10 +1,11 @@
 // The phone form beside the desk's (layout/screens.ts `frameOf`, `CLIENT_FORMS`; the YARD kit, DESIGN 1.1-1.2). A window
-// the desk's box fits gets exactly the frame it always got, to the bit, held here to a frozen copy of `frameFor` as it
-// stood before the phone form, over a grid of windows; the phone's box is the viewport at scale 1 between 712 by 300 and
-// 932 by 430; a phone held upright is asked to turn, and a window too small either way says so.
+// under 1440 wide that the desk's box fits gets exactly the frame it always got, to the bit, held here to a frozen copy
+// of `frameFor` as it stood before the phone form, over a grid of windows; a wider one gets that frame filled to its
+// edges; the phone's box is the viewport at scale 1 between 712 by 300 and 932 by 430; a phone held upright is asked to
+// turn, and a window too small either way says so.
 
 import { describe, expect, it } from "vitest";
-import { CLIENT_FORMS, FORMS, frameFor, frameOf, smallestFor } from "../../src/shared/layout/screens.ts";
+import { CLIENT_FORMS, FORMS, WIDEST, frameFor, frameOf, smallestFor } from "../../src/shared/layout/screens.ts";
 
 /** `frameFor` as it was before the phone form (2026-12-19), frozen. */
 function frozenFrameFor(viewport: { readonly w: number; readonly h: number }) {
@@ -33,9 +34,9 @@ for (const s of [
   grid.push({ w: s[0], h: s[1] });
 
 describe("the forms", () => {
-  it("gives every window the desk's box fits exactly the desk frame it always had", () => {
+  it("gives every window under 1440 wide that the desk's box fits exactly the desk frame it always had", () => {
     let desk = 0;
-    for (const v of grid) {
+    for (const v of grid.filter((g) => g.w < 1440)) {
       const old = frozenFrameFor(v);
       expect(frameFor(v)).toEqual(old);
       if (!old.ok) continue;
@@ -43,7 +44,33 @@ describe("the forms", () => {
       const now = frameOf(v, CLIENT_FORMS);
       expect(now).toEqual({ ok: true, frame: { ...old.frame, form: "desk" } });
     }
-    expect(desk).toBeGreaterThan(1000);
+    expect(desk).toBeGreaterThan(500);
+  });
+
+  // Regression (2026-12-22): the owner's window, 1728 by 934, showed every page with a dark band 117 px wide at each side.
+  it("fills a wider window to both edges, as tall and as large as before, until the box is WIDEST", () => {
+    let filled = 0;
+    for (const v of grid.filter((g) => g.w >= 1440)) {
+      const old = frozenFrameFor(v);
+      const now = frameOf(v, CLIENT_FORMS);
+      if (!old.ok) continue;
+      const at = `${v.w}x${v.h}`;
+      expect(now.ok, at).toBe(true);
+      if (!now.ok) continue;
+      const { size, scale, offset, fx, fy } = now.frame;
+      expect([size.h, scale, fx, fy], at).toEqual([old.frame.size.h, old.frame.scale, 1, old.frame.fy]);
+      expect(size.w, at).toBeGreaterThanOrEqual(1440);
+      expect(size.w, at).toBeLessThanOrEqual(WIDEST);
+      if (size.w < WIDEST && old.frame.offset.y < 1e-6) {
+        filled++;
+        expect(offset.x, at).toBeCloseTo(0, 6);
+        expect(size.w * scale, at).toBeCloseTo(v.w, 6);
+      }
+    }
+    expect(filled).toBeGreaterThan(100);
+    const his = frameOf({ w: 1728, h: 934 }, CLIENT_FORMS);
+    expect(his.ok && his.frame.offset.x).toBeCloseTo(0, 6);
+    expect(his.ok && his.frame.size.w).toBeCloseTo(1665.1, 1);
   });
 
   it("draws a phone held landscape in the phone's box at scale 1, and asks one held upright to turn", () => {

@@ -160,18 +160,11 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
   },
 ];
 
-/** The act whose foes the wiki keeps to itself (packages/wiki/src/ask.ts `hiddenAct`): the last of several. */
-const HIDDEN_ACT = game.content.acts.length > 1 ? Math.max(...game.content.acts.map((a) => a.act)) : 0;
-
 /**
- * A thing's wiki page by its enemy id (`e:<id>`, what wiki/ask.json holds), or null where the wiki holds none: an id the
- * pack lacks, or a thing first met in the act the wiki keeps to itself (ask.ts `spoilerFoe`), whose page is left out.
+ * A thing's wiki page by its enemy id (`e:<id>`, what wiki/ask.json holds), or null for an id the pack lacks. A thing first
+ * met in the last act has its page held back until a run has come there: the shell opens no page it holds back.
  */
-export function foePage(enemy: string): string | null {
-  const def = (game.content.enemies as Readonly<Record<string, { readonly acts: readonly number[] } | undefined>>)[enemy];
-  if (def === undefined) return null;
-  return def.acts.length > 0 && Math.min(...def.acts) === HIDDEN_ACT ? null : `e:${enemy}`;
-}
+export const foePage = (enemy: string): string | null => (enemy in game.content.enemies ? `e:${enemy}` : null);
 
 /** A trophy's wiki page by its id (`r:<id>`, what wiki/ask.json holds for every trophy of the pack), or null for an id the pack lacks. */
 export function trophyPage(relic: string): string | null {

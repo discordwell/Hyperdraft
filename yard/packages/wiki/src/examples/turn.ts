@@ -32,7 +32,7 @@ export const habitAndEnergy: RunExample = {
     after({ check: "turn", is: 1 }),
     expect({ check: "turn", is: 2 }, { check: "pile", pile: "habits", is: ["Filing"] }, { check: "hand", is: ["Duck", "RoughUp", "Jab", "SweetTalk"] }),
     endTurn("Jab", "SweetTalk"),
-    after({ check: "hp", is: 69 }, { check: "block", is: 0 }),
+    after({ check: "hp", is: 67 }, { check: "block", is: 0 }),
   ],
 };
 
@@ -307,12 +307,12 @@ export const bluff: RunExample = {
     enemies: ninthFoes,
   }),
   script: [
-    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 5" }),
+    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 6" }),
     play("Bluff", "Pickpocket"),
     // The Mugger still swings for 3 (tune-attrition, 2026-12-05: he swings from his first turn).
-    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 3 }),
+    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 4 }),
     endTurn(),
-    after({ check: "hp", is: 67 }),
+    after({ check: "hp", is: 66 }),
     expect({ check: "turn", is: 2 }, { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" }),
   ],
 };

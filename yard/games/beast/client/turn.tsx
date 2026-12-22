@@ -159,14 +159,33 @@ function triedOn(game: Game, state: GameState, card: number, cage: CageView | un
   return { state: copy, unseen };
 }
 
-/** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), and every sign of the things' own rules. */
-type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "prized">>; readonly signs: readonly FoeSign[] };
+/** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), every sign of the things' own rules, and the Fright a noise typed again gives each thing (`CageTurn.typed`). */
+type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "prized">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>> };
+
+/** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
+function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
+  if (e.e === "hp" && e.cause === "bleeding" && e.delta < 0 && e.unit.unit === "enemy") return { on: e.unit.uid as unknown as number, n: -e.delta };
+  if (e.e !== "mech" || e.by !== CAGE || e.ev !== "panicked" || e.n <= 0) return null;
+  const on = e.about?.foe as unknown;
+  return typeof on === "number" ? { on, n: e.n } : null;
+}
 function aheadOf(game: Game, state: GameState): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
   const signs: FoeSign[] = [];
-  const plan = planOf(es, forecastTurn(es, cageStateOf(state)?.foes === undefined ? {} : { listen: (e) => void signs.push(...signsIn([e])) }));
+  const typed: Record<string, number> = {};
+  // From a Typewriter's sign until what it scared runs in, all the Fright there is is that noise's.
+  let typing = false;
+  const listen = (e: GameEvent): void => {
+    const now = signsIn([e]);
+    signs.push(...now);
+    if (now.length > 0) typing = now.at(-1)!.kind === "types";
+    else if (e.e === "mech" && e.by === CAGE && (e.ev === "ran" || e.ev === "shut" || e.ev === "burst")) typing = false;
+    const got = typing ? frightIn(e) : null;
+    if (got !== null) typed[String(got.on)] = (typed[String(got.on)] ?? 0) + got.n;
+  };
+  const plan = planOf(es, forecastTurn(es, cageStateOf(state)?.foes === undefined ? {} : { listen }));
   const moves = new Map(plan.actors.flatMap((a) => (a.uid === null || a.statuses === null || a.arrival !== null || a.unknown ? [] : [[a.uid as unknown as number, { intent: a.intent, statuses: a.statuses }] as const])));
-  return { moves, signs };
+  return { moves, signs, typed };
 }
 
 /** The signs among some events, in order. */
@@ -214,7 +233,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       does: signsIn(r.events),
       signs: next.signs,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
+      typed: next.typed,
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
     };
   }
   return out;
@@ -229,6 +249,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn
   return {
     cage,
     signs: now.signs,
+    typed: now.typed,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
     ends: endsOf(game, state, o, cage),
     previews: previewsOf(game, state, o.legal, now),

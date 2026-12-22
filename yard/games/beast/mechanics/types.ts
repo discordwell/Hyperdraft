@@ -632,9 +632,10 @@ export type CageState = {
   /**
    * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
    * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
-   * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. Kept until the card is done.
+   * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
+   * reached and missed whole, by uid (cage/foes `misses`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
+  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[] };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
@@ -912,6 +913,7 @@ export const ACT_KINDS = [
   "types",
   "barks",
   "rolls",
+  "misses",
   "forgets",
   "caps",
   "takes",
