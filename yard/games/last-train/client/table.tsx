@@ -7,9 +7,11 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
+import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/words.ts";
-import type { FoeData, FoeRole } from "../mechanics/types.ts";
+import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { carWords, rulesAt } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -196,7 +198,7 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 /** A status's words for its tooltip, by its behaviour in the game's table. */
 const STATUS_LINE: Readonly<Record<string, string>> = {
   hitBonus: "Each of its hits deals that much more.",
-  takesMore: "Each hit on it deals that much more.",
+  takesMore: "Every hit on it deals half again as much, for that many turns.",
   dealsLess: "Each of its hits deals that much less.",
   overTime: "Loses that much health each turn.",
 };
@@ -220,6 +222,7 @@ export function trainGlyph(ev: string): string {
   if (ev.startsWith("board:")) return "board";
   if (ev === "hook" || ev === "pull") return ev;
   if (ev === "town") return "build";
+  if (ev.startsWith("light:")) return "light";
   return "act";
 }
 
@@ -390,6 +393,9 @@ export type TrainCard = {
   readonly line: string;
   readonly paint: Paint | null;
   readonly sits: FlatcarView["sits"];
+  /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
+  readonly cows: number;
+  readonly alight: number | null;
 };
 
 /** What a flatcar holds as the page draws it: the card coupled there, the card marked to lay there, and whether it fires next. */
@@ -420,7 +426,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
-  const card = (uid: number): Omit<TrainCard, "line" | "sits"> => {
+  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "alight"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
@@ -431,12 +437,12 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, alight: held?.alight ?? null };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
     const line = laid === null || laid.kind === null ? "" : (carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
-    const marked = laid === null ? null : { ...laid, line, sits: null, lift };
+    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }
@@ -457,10 +463,18 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly {
   return legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === uid ? [{ key: l.key, target: l.action.action.target as number | null }] : []));
 }
 
-/** The end of the turn the page offers: END TURN (the marked lays, no highball) and HIGHBALL (with it), each by its key. */
-export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null } {
-  const ends = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "endTurn" ? [{ key: l.key, hb: l.action.action.payload.endsWith(":hb") }] : []));
-  return { endTurn: ends.find((e) => !e.hb)?.key ?? null, highball: ends.find((e) => e.hb)?.key ?? null };
+/** The ends of the turn the page offers, the marked lays with each: the lever at End turn, at Highball and at Wide open, by their keys. */
+export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null; readonly wide: ActionKey | null } {
+  const at = (lever: Lever): ActionKey | null => legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn" && parsePayload(l.action.action.payload)?.lever === lever)?.key ?? null;
+  return { endTurn: at("end"), highball: at("highball"), wide: at("wide") };
+}
+
+/** The foes the sight can be moved to now, each with the act that moves it there. */
+export function aimsOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, ActionKey> {
+  return new Map(legal.flatMap((l) => {
+    const foe = l.action.t === "inner" && l.action.action.t === "mech" ? aimedAt(l.action.action.payload) : null;
+    return foe === null ? [] : [[foe, l.key] as const];
+  }));
 }
 
 /**

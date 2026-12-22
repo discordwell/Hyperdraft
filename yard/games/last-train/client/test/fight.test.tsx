@@ -92,6 +92,9 @@ function look(s: LtState): LtObs {
       highballCost: highballCost(ctx),
       end: ahead(endKey(lays, false)),
       highball: ahead(endKey(lays, true)),
+      wide: null,
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === endKey(lays, true)) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      unreached: {},
       aim: aimOf(ctx),
       aimed: [],
     },
@@ -281,12 +284,11 @@ describe("the fight page", () => {
         }
         const bare = els.filter((e) => isControl(e) && !anchorsTip(e)).map((e) => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.tag);
         expect(bare).toEqual([]);
-        // The money, the steam, and END TURN on the whistle's disc with its plain words.
+        // The money, the steam, and End turn on the lever with its plain words.
         expect(select(els, `[data-value-of="${VALUE.gold}"]`).length).toBe(1);
         const end = select(els, `[data-control="${CONTROL.endTurn}"]`);
         expect(end.length).toBe(1);
-        expect(end[0]!.text).toContain("END TURN");
-        expect(select(els, `[data-glyph="whistle"]`).length).toBeGreaterThan(0);
+        expect(end[0]!.text.replace(/\s/g, "")).toContain("ENDTURN");
       });
 
   it("draws each coupled card on its carriage and each marked card on its carriage as the lift's button, never in the hand", () => {
@@ -309,7 +311,7 @@ describe("the fight page", () => {
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
   });
 
-  it("shows the steam left after the marked lays' cost, and HIGHBALL with its cost while the engine offers it", () => {
+  it("shows the energy left after the marked lays' cost, and HIGHBALL with its price, pressed only while the engine offers it", () => {
     const store = storeOf(markedOne);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[2]!.box));
@@ -317,12 +319,10 @@ describe("the fight page", () => {
     expect(o.fight!.reserved).toBeGreaterThan(0);
     const hb = endsOf(o.legal).highball;
     const button = select(els, `[data-control="${CONTROL.highball}"]`);
-    if (hb === null) expect(button).toEqual([]);
-    else {
-      expect(button.length).toBe(1);
-      expect(button[0]!.attrs["data-action-key"]).toBe(hb);
-      expect(button[0]!.text).toContain(String(o.fight!.highballCost));
-    }
+    expect(button.length).toBe(1);
+    expect(button[0]!.text).toContain(String(o.fight!.highballCost));
+    expect(button[0]!.attrs["data-action-key"]).toBe(hb ?? undefined);
+    expect("disabled" in button[0]!.attrs).toBe(hb === null);
   });
 
   it("rings the carriage the forecast activates first", () => {
@@ -610,7 +610,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     const end = select(elements(drawn(storeOf(coupledAndMarked), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
     expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train runs as your next turn starts/);
+    expect(line).toMatch(/whole train activates as your next turn starts/);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });

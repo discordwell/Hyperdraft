@@ -44,8 +44,8 @@ const onTurn = (s: GameState): boolean => s.screen.screen === "encounter" && s.s
 const coreTakes = (s: GameState, payload: string): boolean => legalAction(played(s), s, END + payload) !== null;
 
 /**
- * The legal actions on a fight's turn against core: exactly one END TURN, of the marked lays; HIGHBALL only as their
- * highball; one lift a marked lay; each lay one core takes with the marked ones; every lay core takes offered; and the
+ * The legal actions on a fight's turn against core: exactly one END TURN, of the marked lays; HIGHBALL and Wide open
+ * only with the same lays; the sight's moves; one lift a marked lay; each lay one core takes with the marked ones; every lay core takes offered; and the
  * energy shown is the pack's less the lays' cost.
  */
 function checkTurn(s: LtState, o: LtObs): void {
@@ -59,8 +59,8 @@ function checkTurn(s: LtState, o: LtObs): void {
   const end = END + payloadOf({ lays: s.lays, lever: "end" });
   const hb = END + payloadOf({ lays: s.lays, lever: "highball" });
   expect(ends[0]).toBe(end);
-  expect(ends.slice(1).every((k) => k === hb)).toBe(true);
-  expect(ends.length).toBeLessThanOrEqual(2);
+  const wo = END + payloadOf({ lays: s.lays, lever: "wide" });
+  expect(ends.slice(1)).toEqual([hb, wo].filter((k) => ends.includes(k)));
   for (const k of ends) expect(legalAction(played(inner), inner, k), k).not.toBeNull();
   const lifts = o.legal.filter((l) => l.action.t === "lift").map((l) => l.key as string);
   expect(lifts).toEqual(s.lays.map((l) => liftKey(l.card) as string));
@@ -77,8 +77,8 @@ function checkTurn(s: LtState, o: LtObs): void {
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
-  // The order the page draws them in: plays, END TURN, HIGHBALL, lays, lifts.
-  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : 0) : l.action.t === "lay" ? 2 : 3));
+  // The order the page draws them in: plays, the lever's notches, the sight's moves, lays, lifts.
+  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   const packEnergy = inner.screen.enc.player.energy;
   expect(o.fight!.energy).toBe(packEnergy - o.fight!.reserved);
