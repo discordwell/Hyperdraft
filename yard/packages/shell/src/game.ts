@@ -283,6 +283,8 @@ export type ModelInput<G extends GameShape> = {
   readonly legal: readonly Legal<G>[];
   readonly local: LocalOf<G>;
   readonly shell: ShellState;
+  /** What the player has done over all runs, as the next run would start from it. */
+  readonly profile: ProfileOf<G>;
 };
 
 export type Slice<G extends GameShape> = {
@@ -390,7 +392,7 @@ export type Views<G extends GameShape> = {
   over(model: ModelOf<G>): { readonly name: string; readonly view: View<G> } | null;
   /** What the stage stands now, or null for a page with no stage. */
   stage(model: ModelOf<G>, box: DesignBox): StageScene | null;
-  /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes. */
+  /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z and Command+Z undo. */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
 };
 
@@ -834,6 +836,11 @@ export type PlateModel = {
   readonly mark?: string;
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
+  /**
+   * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
+   * draws that part striped. Absent: none.
+   */
+  readonly soon?: { readonly hp: number; readonly loses: number };
 };
 
 // ---------------------------------------------------------------------------

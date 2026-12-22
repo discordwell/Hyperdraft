@@ -29,7 +29,7 @@ export const PARITY: readonly ParityLine[] = [
   { table: REF, screen: "Combat", frames: ["fight"] },
   { table: REF, screen: "Card reward", frames: ["reward", FRAME.rewardPeek] },
   { table: REF, screen: "Combat rewards", frames: ["reward", FRAME.rewardPaid, FRAME.rewardKeepsake] },
-  { table: REF, screen: "Rest site", frames: [FRAME.rest, FRAME.forgePeek], waits: [{ ask: "G2-house", what: "one thing built on the house an act" }] },
+  { table: REF, screen: "Rest site", frames: [FRAME.rest, FRAME.restSit, FRAME.restBurn, FRAME.forgePeek], waits: [{ ask: "G2-house", what: "one thing built on the house an act" }] },
   { table: REF, screen: "Merchant", frames: [FRAME.trader] },
   // A4 r3 (2026-12-19; LN469, LN480): the map's events, drawn from a pool, each a page of choices; what one gave.
   { table: REF, screen: "Event (? room)", frames: [FRAME.piece, FRAME.bench, FRAME.cache] },
@@ -46,7 +46,7 @@ export const PARITY: readonly ParityLine[] = [
   { table: OWN, screen: "Crafting table and recipe book", frames: [FRAME.forgeAll] },
   { table: OWN, screen: "Furnace", frames: [] },
   { table: OWN, screen: "A chest", frames: [] },
-  { table: OWN, screen: "Sleeping and the night", frames: [FRAME.rest] },
+  { table: OWN, screen: "Sleeping and the night", frames: [FRAME.rest, FRAME.restSlept] },
   { table: OWN, screen: "Death and respawn", frames: ["ending-lost"] },
   { table: OWN, screen: "Goals screen", frames: [] },
   { table: OWN, screen: "The map", frames: ["run"] },

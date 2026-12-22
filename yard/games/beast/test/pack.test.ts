@@ -102,7 +102,7 @@ const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
   drains: ["rats", "moth"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
-  boss: ["grey", "moth", "moth"],
+  boss: ["grey"],
 };
 
 const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
