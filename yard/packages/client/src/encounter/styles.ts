@@ -95,6 +95,9 @@ export const ENCOUNTER_CSS = `
 }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
+/* Gone by and never filled: as one that waits, struck through. */
+.enc-tile[data-tone="over"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
+.enc-tile[data-tone="over"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--on-step-wait) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)); }
 .enc-tile[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); border: 2px solid var(--on-step-done); --cut: var(--step-done); }
 .enc-tile[data-tone="lost"] { background: var(--chip-harm); color: var(--on-chip-harm); border: 2px solid var(--chip-harm-rim); --cut: var(--chip-harm); }
 .enc-tile[data-tone="optional"] { background: none; color: var(--step-join); border: 2px dashed var(--step-join); --cut: var(--step-band); }
