@@ -8,13 +8,62 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "idle" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
+
+/** The turns before a run is cut off that say whether its player could have done more. */
+const LAST = 10;
+
+/** How a fight stands: over, or each foe's health and the symbols and steps done. */
+type Stands = "won" | "lost" | { readonly foes: ReadonlyMap<number, number>; readonly done: number };
+
+function stands(s: GameState): Stands {
+  if (s.screen.screen !== "encounter") return s.run.hp > 0 ? "won" : "lost";
+  const { enemies, progress } = s.screen.enc;
+  return { foes: new Map(enemies.map((e) => [e.uid, e.hp])), done: core.progressSteps(progress).reduce((n, x) => n + x.placed + (x.filled ? 1 : 0), 0) };
+}
+
+/** Whether `now` is further on than `then`: won, a step or symbol more, or one of `then`'s foes hurt or gone. A foe who came between them says nothing. */
+function further(now: Stands, then: Stands): boolean {
+  if (typeof now === "string" || typeof then === "string") return now === "won" && then !== "won";
+  return now.done > then.done || [...then.foes].some(([uid, hp]) => (now.foes.get(uid) ?? 0) < hp);
+}
+
+/** The most answers a play may ask for before it has done what it does. */
+const ANSWERS = 10;
+
+/**
+ * Whether the turn that was ended with `plain` could have done more: a play, answered by the first thing offered where it
+ * asks, that takes the fight further by itself, or another end of the turn that leaves it further than `plain` did. The
+ * foes' own turn is in both of two ends, and in no play: a foe who heals then hides no hit, and one who is hurt by himself is no hit.
+ */
+function couldDoMore(game: Game, state: GameState, plain: Action): boolean {
+  const after = (s: GameState, action: Action): GameState | null => {
+    const r = core.step(game, s, action, { events: false });
+    return r.ok ? r.state : null;
+  };
+  const played = (action: Action): GameState | null => {
+    let s = after(state, action);
+    for (let i = 0; i < ANSWERS && s?.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) {
+      const [answer] = core.legalActions(game, s);
+      s = answer === undefined ? null : after(s, answer.action);
+    }
+    return s;
+  };
+  const [before, waited] = [stands(state), after(state, plain)];
+  if (waited === null) return false;
+  const ended = stands(waited);
+  return core.legalActions(game, state).some(({ action }) => {
+    const ends = action.t === "endTurn";
+    const s = ends ? after(state, action) : played(action);
+    return s !== null && further(stands(s), ends ? ended : before);
+  });
+}
 
 export class RunRecord {
   private readonly game: Game;
@@ -28,6 +77,8 @@ export class RunRecord {
   private readonly rests: { readonly place: string; readonly rest: KitRow["rests"][number] }[] = [];
   private readonly forks: KitRow["forks"][number][] = [];
   private readonly gifts: Gift[] = [];
+  /** The last turns of the fight under way, each as its player ended it. */
+  private ends: { readonly state: GameState; readonly action: Action }[] = [];
 
   constructor(game: Game, start: GameState) {
     this.game = game;
@@ -38,6 +89,7 @@ export class RunRecord {
   /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
   step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
     if (obs.screen.view !== "encounter") this.between(before, obs, action);
+    this.ends = obs.screen.view !== "encounter" ? [] : action.t === "endTurn" ? [...this.ends, { state: before, action }].slice(-LAST) : this.ends;
     this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
@@ -64,6 +116,7 @@ export class RunRecord {
     const home = owned.filter((c) => out.has(c.uid));
     return {
       result,
+      ...(result === "capped" && this.fighting ? { idle: this.ends.some((e) => couldDoMore(this.game, e.state, e.action)) } : {}),
       act: run.act,
       day: run.day,
       end: died === null ? null : { case: died.case, name: died.name, tier: died.tier, hpIn: died.hpIn, maxHp: died.maxHp },

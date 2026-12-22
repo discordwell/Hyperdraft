@@ -137,10 +137,13 @@ export type GateState = { stage: GateStage; since: number };
  * stand at the end of the line. Each is `written` from the start. `waited` (the Hard tuning, 2026-12-22): the percent of
  * its nerve a thing the run walked past has lost by the time it comes in, for having waited (index.ts `letThrough`).
  *
+ * `again` (2026-12-22): its calls bring one in every time they are made, and may never be: by SCP-914's rule he brings the
+ * copy or he doesn't. None is counted among the fight's things until it is in.
+ *
  * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
  * no net.
  */
-export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts

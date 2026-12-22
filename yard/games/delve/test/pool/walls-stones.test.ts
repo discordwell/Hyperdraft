@@ -238,10 +238,10 @@ describe("Counting Stones", () => {
   it("it is a Cairn", () => {
     expect(press([["counting", 0], ["drive", 1]]).hurt[0]).toBe(2 * M(1));
   });
-  it("a wall laid as the fourth is built and gains at once, and strikes for it under a Fold", () => {
+  it("a wall laid as the fourth is built and gains at once, and strikes for none of it under a Fold", () => {
     const b = press([["wall", 1]], { standing: [["counting", 0, { n: 3 }], ["fold", 3, { health: 50 }]] });
     expect(b.health(1)).toBe(3 * M(1));
-    expect(b.hurt[0]).toBe(M(1) + M(1) + M(1));
+    expect(b.hurt[0]).toBe(0);
   });
 });
 
@@ -249,8 +249,8 @@ describe("Through-Stone and Claim Cairn", () => {
   it("Through-Stone is a wall and a Cairn", () => {
     expect(by((t) => press([["throughstone", 0, { tier: t }]]), (b) => b.health(0))).toEqual(each((t) => 2 * M(t)));
     expect(by((t) => press([["drive", 1]], { standing: [["throughstone", 0, { tier: t, health: 20 }]] }), (b) => [b.health(0), b.hurt[0]])).toEqual(TIERS.map((t) => [20 + M(t), 2 * M(1)]));
-    // The Fold counts it from the second wall, and Topple throws it.
-    expect(press([], { standing: [["throughstone", 0, { health: 20 }], wall(1), ["fold", 2, { health: 20 }]] }).hurt[0]).toBe(3 * 2 * M(1));
+    // The Fold counts it as the second wall, so a card laid beside the Fold gives 3 times M, and Topple throws it.
+    expect(press([["counting", 3]], { standing: [["throughstone", 0, { health: 20 }], wall(1), ["fold", 2, { health: 20 }]] }).hurt[0]).toBe(3 * M(1));
     const thrown = press([["topple", 1]], { standing: [["throughstone", 0, { health: 20 }]] });
     expect([thrown.health(0), thrown.hurt[0]]).toEqual([null, 20 + M(1) + M(1)]);
   });
@@ -272,7 +272,7 @@ describe("Through-Stone and Claim Cairn", () => {
   });
 });
 
-/** Walls on blocks 0, 1 and 2, and a Fold after them: under it every wall hits the front foe for what it gains. */
+/** Walls on blocks 0, 1 and 2, and a Fold after them: under it every wall hits the front foe for what cards give it. */
 const WALLS: readonly Put[] = [wall(0, 10), wall(1, 20), wall(2, 30)];
 const gains = (b: Board, was: readonly Put[]): number => was.reduce((a, [, at, x]) => a + (b.health(at)! - x!.health!), 0);
 
@@ -294,7 +294,7 @@ describe("Staggered Stones", () => {
   });
 });
 
-describe("with Raise the Fold standing, every wall hits the front foe for all it gains", () => {
+describe("with Raise the Fold standing, every wall hits the front foe for all a card gives it, and for none of its own gain", () => {
   const FOLD: Put = ["fold", 3, { health: 40 }];
   const ALL = [...WALLS, FOLD];
   type Case = { readonly name: string; readonly row: readonly Put[]; readonly standing?: readonly Put[] };
@@ -303,16 +303,19 @@ describe("with Raise the Fold standing, every wall hits the front foe for all it
     { name: "raisecourse", row: [["raisecourse", 5]] },
     { name: "gatepost laid before them", row: [["gatepost", 0]], standing: [wall(1, 10), wall(2, 20), FOLD] },
     { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]] },
-    { name: "buttress", row: [["buttress", 5]] },
     { name: "counting stones, the fourth a Raise a Course", row: [["raisecourse", 5]], standing: [...WALLS, FOLD, ["counting", 4, { n: 3 }]] },
   ];
   it.each(CASES)("$name", ({ row, standing = ALL }) => {
     const lift = (t: number) => press(row.map(([k, at], i): Put => [k, at, { tier: i === row.length - 1 ? t : 1 }]), { standing });
     for (const t of TIERS) {
       const b = lift(t);
-      expect([t, b.hurt[0]]).toEqual([t, gains(b, standing.filter(([k]) => k === "wall" || k === "fold"))]);
+      const walls = standing.filter(([k]) => k === "wall" || k === "fold");
+      expect([t, b.hurt[0]]).toEqual([t, gains(b, walls) - walls.length * M(1)]);
       expect(b.hurt[0]).toBeGreaterThan(0);
     }
+  });
+  it("a Buttress laid apart from them gives them nothing, so they hit for nothing", () => {
+    expect(press([["buttress", 5]], { standing: ALL }).hurt[0]).toBe(0);
   });
   it("Topple throws every wall but the Fold, and Rebuild brings each back once", () => {
     const b = press([["topple", 5]], { standing: [...ALL, ["rebuild", 6]] });

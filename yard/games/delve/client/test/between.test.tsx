@@ -30,7 +30,7 @@ import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { RESTED_TAG, script } from "../facts.tsx";
+import { RESTED_TAG } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
@@ -45,6 +45,7 @@ import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, offerWords, raisedCard, rewardParts, route, runForge, tookWren } from "../views.tsx";
+import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
