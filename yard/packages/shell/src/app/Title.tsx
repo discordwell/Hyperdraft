@@ -32,9 +32,9 @@ export function Title() {
     );
   // His wins in a row and his last runs (session/past.ts), for a browser that finished a run; nothing for a new one.
   const past = store.past.last.length === 0 ? null : (
-    <div className="col" data-region="past" style={{ gap: 2, alignItems: phone ? "flex-start" : "center" }}>
+    <div className={phone ? "row" : "col"} data-region="past" style={{ gap: phone ? PHONE.gap : 2, alignItems: "center", flexWrap: "nowrap", alignSelf: phone ? "flex-start" : "center" }}>
       <StreakLine style={phone ? { fontSize: "var(--fs-sm)" } : undefined} />
-      <LastRuns style={phone ? { marginLeft: -14 } : undefined} />
+      <LastRuns />
     </div>
   );
   const controls = (
