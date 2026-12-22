@@ -1764,7 +1764,7 @@ export class Scene {
     const shownNow = new Set(b.lanes.map((l) => l.ref));
     for (const [ref, l] of this.lanes) {
       const { lane, way } = l.way;
-      l.live = lane.comes && shownNow.has(ref) && !past.struck.has(ref) && b.verdict !== "wins";
+      l.live = lane.comes && shownNow.has(ref) && !past.struck.has(ref);
       follow(l, "open", l.live ? 1 : 0, 8, dt);
       const guards = b.fish.filter((f) => postOf(b, f)?.ref === ref && hand?.id !== f.id).map((f) => ({ f, j: postOf(b, f)!.j })).sort((x, y) => x.j - y.j);
       const inHand = hand !== null && sameKind(hand.order, "g") && hand.order.guards === ref;

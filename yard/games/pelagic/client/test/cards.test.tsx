@@ -144,7 +144,7 @@ describe("what the client gives the shell's explanations and wiki", () => {
 describe("a card in her hand", () => {
   it("shows the body it would join with now and what it costs now, and what is printed where nothing changed them", () => {
     // Regression (the player of 2026-12-22): a Lanternfish back in the hand grown was 3/3 by the engine and 1/1 on its card.
-    const w = new Water({ hand: ["lanternfish^2", "undertow", "krill"], floor: ["grouper"] });
+    const w = new Water({ hunt: "a1-shark", hand: ["lanternfish^2", "undertow", "krill"], floor: ["grouper"] });
     const o = engine.observe({ inner: w.state, draft: null, spending: false });
     const hand = o.screen.view === "encounter" ? o.screen.hand : [];
     const fall = mechOf(o)!.fall;

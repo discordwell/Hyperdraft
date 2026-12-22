@@ -90,8 +90,8 @@ export type Kin = {
 
 export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; readonly does: Does; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null };
 
-/** One that would come with the key in the hand: a pale shape where it would stand. `goes`: it sinks, or leaves, by that key too. */
-export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean };
+/** One that would come with the key in the hand: a pale shape where it would stand. `goes`: it sinks, or leaves, by that key too. `late`: no key brings it, it joins by itself once the turn is ended. */
+export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean; readonly late: boolean };
 /** Kin still to come, by the turn they come on. */
 export type Coming = { readonly turn: number; readonly kin: readonly { readonly name: string; readonly art: string }[] };
 
@@ -289,16 +289,18 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, guards: [] }));
-  // Of a dark strike the outcome says nothing, not even that it comes: it does, unless its foe is gone by then.
+  // Of a dark strike the outcome says nothing, not even that it comes: it does, unless the fight is won or its foe gone by then.
   const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
-  const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
+  const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? key?.won !== true && after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
 
   // Who comes with it, in the order they join. One that boards another is no body of its own, and is not told here.
-  const ghosts = Object.values(key?.hers ?? {}).filter((x) => x.fresh).map((x): Ghost => {
+  const cast = Object.values(key?.hers ?? {}).filter((x) => x.fresh).map((x): Ghost => {
     const view = key!.fall.followers.find((f) => f.id === x.id);
     const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
-    return { id: x.id, name: view?.name ?? cards[x.kind]?.name ?? x.kind, art: figureOf("follower", x.kind), plate: view?.plate ?? plateOf(x.body, x.body, 0), goes: x.fate !== "joins" };
+    return { id: x.id, name: view?.name ?? cards[x.kind]?.name ?? x.kind, art: figureOf("follower", x.kind), plate: view?.plate ?? plateOf(x.body, x.body, 0), goes: x.fate !== "joins", late: false };
   });
+  // Regression (the player of 2026-12-22): a Coelacanth that comes from the hand as the fourth of hers sinks was in no number before END TURN.
+  const ghosts = [...cast, ...(playing ? [] : (out?.joins ?? [])).map((f): Ghost => ({ id: f.id, name: f.name, art: figureOf("follower", f.kind), plate: f.plate, goes: false, late: true }))];
 
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && hunter.dies && after.hp > 0;

@@ -359,11 +359,15 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
   const hidden = a.blind.length > 0 && a.hunt !== null;
   const end = endRead(es, a);
   const late = a.hunt === null ? [] : a.told.slice(a.hunt);
+  const [then, s1] = [quiet(a.after), fallOf(quiet(a.after))!];
+  const had = new Set(s.followers.flatMap((f) => [f.id, ...f.guests.map((g) => g.id)]));
+  const comes = new Set(s1.followers.filter((f) => !had.has(f.id)).map((f) => f.id));
   return {
     told: a.told,
     hunt: a.hunt,
     huntEats: late.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
+    joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
     strikes: shownStrikes(es).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = read.hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, guards: h?.guards ?? [] };
@@ -372,7 +376,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     stings: a.stings,
     eats: end?.eats ?? [],
     reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
-    after: withDoubt(read, hidden, new Set((fallOf(quiet(a.after))?.followers ?? []).filter((f) => !f.tapped).map((f) => f.id))),
+    after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
 }
 

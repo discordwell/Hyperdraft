@@ -111,6 +111,9 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   const six = new Map(placesOfSix(spots, b.fish));
   const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
   take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)]);
+  // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
+  const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
+  for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) six.set(g.id, freed.shift()!);
   let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
   return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
 }

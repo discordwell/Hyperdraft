@@ -25,20 +25,20 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "../after.tsx";
 import { bodyLine, kinLine } from "../body.tsx";
-import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
+import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
 import { ORDER } from "../foes.ts";
 import { TERM, besideLanes, layoutFor, presentedHand, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
-import { putAt, sameOrder } from "../turn.tsx";
+import { ahead, putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { actKeyOn } from "./act.ts";
-import type { Board, Fish, Kin, Lane, Rider } from "./board.ts";
+import type { Board, Fish, Ghost, Kin, Lane, Rider } from "./board.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
@@ -294,7 +294,11 @@ export function Water(props: Props) {
       if (does !== null) send(does);
       return;
     }
-    if (now.legal.some((l) => l.key === key)) send({ kind: "act", key });
+    if (!now.legal.some((l) => l.key === key)) return;
+    // Regression (the player of 2026-12-22): a guard put on one strike went back to the Beckon strike without a word.
+    const a = live.scene?.actor(FIG.follower(fish));
+    if (a !== undefined && latest.current.turn !== null && ahead(latest.current.turn, { t: "fish", follower: fish, order })?.outcome?.pulled.includes(fish) === true) live.say("Beckon pulls your smallest: it goes there", "water", { x: a.x, y: a.y - 88 });
+    send({ kind: "act", key });
   };
 
   const grab = (f: Fish) => (e: ReactPointer<HTMLElement>): void => {
@@ -496,12 +500,7 @@ export function Water(props: Props) {
       {/* Who would come with what is in the hand: its numbers, where it would stand. */}
       {b.ghosts.map((x) => {
         const p = ghosts.get(x.id);
-        const h = fishSize(x).h * 0.92;
-        return p === undefined ? null : (
-          <span key={x.id} data-ghost={x.id} data-goes={x.goes ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + h / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86 }}>
-            <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />
-          </span>
-        );
+        return p === undefined ? null : <GhostAnchor key={x.id} x={x} at={p} k={k} size={size} read={x.late && heldId === null && b.planning} />;
       })}
 
       {/* The kin still to come, each turn's under its number. */}
@@ -635,6 +634,17 @@ const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, paddi
 
 const nothing = (): void => undefined;
 
+/**
+ * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
+ * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
+ */
+function saysNow(f: Pick<FollowerView, "text" | "young" | "counts">): string {
+  if (f.young !== null) return `It is young and needs ${f.young} more food to grow up.`;
+  if (f.text === "") return "";
+  const text = /[.!?)]$/.test(f.text) ? f.text : `${f.text}.`;
+  return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
+}
+
 function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own size it is drawn (stand.ts `roomy`). */ readonly wide: number; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly names: Names | null; /** The held card is over it. */ readonly on: boolean; /** While an Act waits for one of them: the pointer comes to this one, or leaves it. */ readonly onPoint: ((on: boolean) => void) | null; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
   const { f, k } = props;
   // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
@@ -647,7 +657,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     if (named) props.onPoint?.(on);
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
-  const line = [bodyLine(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.
   const boards = named && props.names!.full !== null;
@@ -684,6 +694,21 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
       />
       {full && <span data-full={f.id} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}><Tag size={props.phone ? 12 : 15} tone="plain">Full</Tag></span>}
     </Pinned>
+  );
+}
+
+/** One that is not there yet: its numbers under its pale shape. `read`: it joins by itself once the turn is ended, and says so. */
+function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: number; readonly size: number; readonly read: boolean }) {
+  const { x, at: p, k, size } = props;
+  const { w, h } = fishSize(x);
+  const tip = useTip({ title: x.name, line: `If you end the turn now, it joins your floor before your next turn, ${x.plate.power}/${x.plate.toughness}.` });
+  return (
+    <>
+      {props.read && <span {...tip} style={{ position: "absolute", left: 0, top: 0, width: w * k, height: h * k, transform: placed(p, k), pointerEvents: "auto", zIndex: 1 }} />}
+      <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86 }}>
+        <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />
+      </span>
+    </>
   );
 }
 
@@ -810,7 +835,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
-      {says && (lane.comes || lane.hidden) && b.verdict !== "wins" && (
+      {says && lane.comes && (
         <span {...tip} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
             {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (

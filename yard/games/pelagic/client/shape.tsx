@@ -114,6 +114,8 @@ export type Outcome = {
   readonly huntEats: number;
   /** Each follower a Beckon strike pulls in front of it in the hunt's turn, whatever she had told it. */
   readonly pulled: readonly number[];
+  /** Who joins her floor by itself before the hunt's turn has ended, and stands then: with the food it cost, or as others sink. */
+  readonly joins: readonly FollowerView[];
   /** Each strike the hunt shows, and what becomes of it. */
   readonly strikes: readonly StrikeAhead[];
   /** Each striker as it strikes, by follower id: its power and toughness with what it eats first, and the parts of its strike. */
