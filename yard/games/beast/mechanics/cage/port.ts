@@ -90,7 +90,6 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
-    ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
     hit,

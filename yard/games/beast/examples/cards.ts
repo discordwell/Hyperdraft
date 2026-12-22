@@ -572,31 +572,33 @@ const stillWatched: ModuleExample = {
 
 const shyFaced: ModuleExample = {
   id: "shy-faced",
-  title: "SCP-096 saw you look: Surprise! aimed at it makes every hit it makes 2 harder, and Surprise! aimed at the guard beside it does not",
+  title: "SCP-096 only sobs until you look: Surprise! aimed at the guard beside it changes nothing, and Surprise! aimed at SCP-096 has it run at you for 12, that turn and the next",
   teaches: [],
-  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
-    expect({ check: "intent", actor: "Y", is: "Sob 4" }, { check: "status", unit: "Y", status: COUNTED, is: 0 }),
-    play("Surprise1", "Y"),
-    expect(said("faced:2/Surprise1"), { check: "status", unit: "Y", status: COUNTED, is: 2 }, { check: "intent", actor: "Y", is: "Sob 6" }),
-    play("Surprise2", "G"),
-    expect({ check: "status", unit: "Y", status: COUNTED, is: 2 }),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise1", "G"),
+    expect({ check: "intent", actor: "Y", is: "Hide Its Face: winds up, and hits for 4 next turn" }),
+    play("Surprise2", "Y"),
+    expect(said("faced:0/Surprise2"), { check: "intent", actor: "Y", is: "Run at You 12" }),
+    end(),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Y", is: "Run at You 12" }),
   ],
 };
 
 // 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
 const hitsAimed: ModuleExample = {
   id: "hits-aimed",
-  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: Jittery answers the second and the third, and Got You Again counts all three",
   teaches: [],
-  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
     // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
     play("Peek", "Y"),
-    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    expect(shown("things.0.fright", 6)),
     // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
     play("Again", "Y"),
-    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1)),
   ],
 };
 
