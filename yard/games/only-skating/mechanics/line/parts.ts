@@ -517,10 +517,10 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {
     works: (c) => c.card.rarity === "starter",
-    says: () => "It eats the first card you play each fight, for good. Every fight starts with all the tricks it has eaten on the bar.",
+    says: () => "It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar.",
     did: (n) => `${n} on the bar`,
-    // A symbol a fight, over the fights still to come, and a weak card fewer after each.
-    worth: (w) => 4 * w.symbol("spin") + 2 * w.card,
+    // Seven tricks at the middle of what is left of the run, on every landing, the later ones worth less than the first; the cards they were are what it costs.
+    worth: (w) => w.landings * 4 * w.symbol("grind") - 2 * w.card,
     makes: ["bar"],
   },
   finders_keepers: {
