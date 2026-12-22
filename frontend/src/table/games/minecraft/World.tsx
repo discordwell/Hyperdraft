@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
-import { Controls, Hand, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign } from './art';
 import { meets } from './beats';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard, type Side } from './board';
@@ -36,11 +36,11 @@ const around = (...boxes: Box[]): Box => {
 };
 
 /** A place of the frame that lies over a box of the scene; what is in it is set by the scene's measures too. */
-function Spot({ name, box, label, className = '', children }: { name: string; box: Box; label: string; className?: string; children?: ReactNode }) {
+function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; 'data-refuses'?: string }) {
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
-      <Place name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
+      <Place {...rest} name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
     </Origin.Provider>
   );
 }
@@ -78,6 +78,8 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
 function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean }) {
   const hurt = (card.health ?? 0) < (card.max_health ?? 0) ? '' : undefined;
   const mob = MOBS.has(card.kind);
+  // who cannot act shows it in the blade's place: a mark over its head would lie on the numbers of the lane above
+  const blade = card.frozen ? <Sign of="ice" title="Frozen" /> : card.tired ? <Sign of="sleep" title="Tired: it does not guard" /> : <Sign of="sword" />;
   if (ghost) {
     return (
       <span className="mc-plate">
@@ -88,7 +90,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   }
   return (
     <span className="mc-plate" data-quiet={!mob ? '' : undefined}>
-      {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack"><Sign of="sword" /></Stat>}
+      {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
       <span className="mc-hp" data-hurt={hurt}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
     </span>
   );
@@ -103,9 +105,10 @@ function Piece({ id, card, at, places, line = null, crowd }: { id: string; card:
   const flies = card.keywords.includes('Flies');
   const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
+  const foot = box.top + box.height;
+  const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-crowd={crowd ? '' : undefined} style={line === null ? style : { ...style, '--under': `${line + 4 - box.top - box.height}px` } as CSSProperties}>
-      {card.frozen ? <Sign of="ice" className="mc-over" title="Frozen" /> : mob && card.tired && <Sign of="sleep" className="mc-over" title="Tired: it does not guard" />}
+    <Thing id={real} ghost={ghost} className="mc-body" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={crowd ? '' : undefined} style={{ ...style, '--under': `${under}px` } as CSSProperties}>
       {card.name !== 'Torch' && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
   );
@@ -171,8 +174,15 @@ function Square({ who, q, board, places }: Standing & { who: Who; q: number }) {
   );
 }
 
+/** The torches whose light keeps out the card that has just been refused. */
+function useRefuses(): readonly string[] {
+  const { notes, table } = usePlay<McBoard>();
+  return notes?.at ? table.moves.find((m) => m.why_not === notes.words && notes.at === `thing:${m.source}`)?.targets ?? [] : [];
+}
+
 function Lane({ n, board, places }: Standing & { n: number }) {
   const lane = board.lanes[n];
+  const refuses = useRefuses();
   const theirs = [n, n + 3, n + 6];
   const mid = places.phone ? 0.52 : 0.5;
   const torch = places.round(places.torch(n), 12, 24 * (places.phone ? 0.85 : 1));
@@ -187,7 +197,11 @@ function Lane({ n, board, places }: Standing & { n: number }) {
         <Gives who="you" n={n} board={board} places={places} />
         <Folk who="you" n={n} board={board} places={places} />
       </Spot>
-      {lane.torch && <Spot name={`torch${n}`} box={torch} label="The torch" />}
+      {lane.torch && (
+        <Spot name={`torch${n}`} className="mc-torch" box={torch} label="The torch" data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}>
+          <span className="mc-plate"><span className="mc-num"><Sign of="Burns" /></span></span>
+        </Spot>
+      )}
     </Spot>
   );
 }
@@ -363,7 +377,7 @@ const digs = (label: string): Mats => Object.fromEntries([...label.matchAll(/(\d
 function Says() {
   const { sent, aim, aimed, hold, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : comesTo(aimed.label);
+  const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : /^torch/.test(aimed.placement ?? '') ? ['The torch goes out'] : comesTo(aimed.label);
   useLayoutEffect(() => {
     const box = own.current;
     const at = aim && el(aim)?.getBoundingClientRect();
@@ -428,7 +442,6 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         if (at) corners(at, 0.5 * grown, 0.44 * grown, theirs ? RED : SKY, a);
       } else if (/^place:ground/.test(spot)) corners(places.node('you', n), (places.phone ? 0.42 : 0.62) * grown, (places.phone ? 0.5 : 0.46) * grown, GOLD, a);
       else if (/^place:base/.test(spot)) corners(where(meets(board, 'you', n)) ?? places.square('foe', n), tile * grown, (L.W[n] / 32) * 0.92 * grown, RED, a);
-      else if (/^place:torch/.test(spot)) corners(places.torch(n), 0.34 * grown, 0.34 * grown, RED, a);
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
@@ -451,7 +464,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const lane = n < 0 ? null : board.lanes[n];
       const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
-        const [mx, my] = places.out('you', n, aimed.kind === 'mine');
+        const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
         const from = Math.min(...raiders.map((m) => m.at[0]));
         for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });
@@ -536,6 +549,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
+  const world = useCanvasKey(canvas);
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -552,9 +566,9 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => made.close();
+    return () => { setReady(false); made.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [world]);
 
   const { seen, light, ghosts } = useScene(board);
   const { decks } = table.page ?? {};
@@ -595,7 +609,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
-      <canvas ref={canvas} className="mc-world" aria-hidden />
+      <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}

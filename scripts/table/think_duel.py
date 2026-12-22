@@ -106,6 +106,7 @@ def main() -> None:
     ask.add_argument("--search", type=float, default=2.0, help="seconds for finding the lines")
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
+    ask.add_argument("--seed", type=int, default=1, help="another one deals other matches")
     ask.add_argument("--decks", default="", help="only these for the thinker")
     ask.add_argument("--same", action="store_true", help="the same deck on both sides, which leaves out who has the better one")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
@@ -113,7 +114,7 @@ def main() -> None:
     if ask.time:
         ask.tries = 0
     with multiprocessing.get_context("spawn").Pool(ask.procs) as pool:
-        parts = pool.map(work, [(n + 1, ask) for n in range(ask.procs)])
+        parts = pool.map(work, [(ask.seed + n, ask) for n in range(ask.procs)])
     won: dict[str, list[float]] = defaultdict(list)
     tally: dict[str, float] = defaultdict(float)
     for w, t in parts:
