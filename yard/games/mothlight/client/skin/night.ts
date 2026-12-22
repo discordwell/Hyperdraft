@@ -51,15 +51,15 @@ export type Frame = {
   beacon: { readonly lamp: number; readonly beam: number; readonly fog: number; readonly turn: number };
   /** How much of the moon is covered. */
   cover: number;
-  /** 0 to 1 each: the sea held still, the moon turned to blood, every light but the last put out. */
-  calm: number; blood: number; dark: number;
+  /** 0 to 1 each: the sea held still, the moon turned to blood, morning coming up behind it all, every light but the last put out. */
+  calm: number; blood: number; dawn: number; dark: number;
 };
 
 const HEAVEN = /* glsl */ `
   uniform vec3 zenith, upper, haze, moonColor;
   uniform vec4 moon;
   uniform vec2 thick;
-  uniform float cover, shine, blood, dark, clock;
+  uniform float cover, shine, blood, dawn, dark, clock;
   uniform sampler2D clouds;
   float moonAway(vec2 d) { return length(d - moon.xy) / moon.z; }
   vec3 moonTint() { return mix(moonColor, vec3(1., .07, .05), blood); }
@@ -77,6 +77,7 @@ const HEAVEN = /* glsl */ `
     float k = smoothstep(thick.x, thick.y, v) * smoothstep(.0, .07, e);
     vec3 lining = mix(m, aura, .7) * open * (.05 + .46 * exp(-r * .75)) + haze * .10;
     c = mix(c, lining * (1.25 - .75 * k), k * .8);
+    c += dawn * (vec3(1., .36, .13) * exp(-e * 7.) + vec3(.72, .30, .34) * .34 * exp(-e * 2.2) + vec3(1., .5, .22) * .3 * k * exp(-e * 3.)) * (.55 + .45 * exp(-abs(d.x - .1) * 1.8));
     return c * (1. - .86 * dark);
   }
   vec3 soften(vec3 c) { return mix(c, .7 + .3 * (1. - exp(-(c - .7) / .55)), step(.7, c)); }
@@ -139,7 +140,10 @@ const SEA = /* glsl */ `
     vec3 a = texture2D(ripples, q + vec2(clock * .021, clock * .034)).rgb;
     vec3 b = texture2D(ripples, q * 2.35 + vec2(-clock * .031, clock * .047)).rgb;
     vec3 w = texture2D(ripples, q * .37 + vec2(clock * .008, clock * .013)).rgb;
-    vec2 lean = ((a.xy - .5) + (b.xy - .5) * .7 + (w.xy - .5) * 1.5) * 2.;
+    // Small water, seen only close by.
+    float close = 1. - smoothstep(2.5, 11., away);
+    vec3 s = texture2D(ripples, q * 6.7 + vec2(clock * .06, -clock * .043)).rgb;
+    vec2 lean = ((a.xy - .5) + (b.xy - .5) * .7 + (w.xy - .5) * 1.5 + (s.xy - .5) * .8 * close) * 2.;
     float crest = a.b * .4 + b.b * .3 + w.b * .3;
     float amp = swell * still / (1. + away * .018);
     vec3 warm = vec3(0.);
@@ -169,18 +173,22 @@ const SEA = /* glsl */ `
     c = mix(c, seen.rgb, seen.a * (.34 + .5 * pow(grazing, 1.5)));
     c += seen.rgb * (1. - seen.a) * .55;
     // Every lamp: a pool about it as far as it reaches, and its own broken road.
+    float winks = mix(smoothstep(.54, .84, a.b * .55 + b.b * .45 + .3 * (w.b - .5)), pow(max(0., 1. - 3.2 * abs(s.b - b.b * .6 - a.b * .4)), 5.) * smoothstep(.25, .7, w.b * .6 + a.b * .4), .85 * close);
     for (int i = 0; i < ${LIGHTS}; i++) {
       vec3 to = glowAt[i].xyz - p;
       float flat2 = dot(to.xz * vec2(1., .8), to.xz * vec2(1., .8)), reach = glowAt[i].w;
       float fall = max(0., 1. - flat2 / (reach * reach)); fall *= fall;
       float shade = 1.;
       if (i == 0) for (int k = 0; k < ${FOES}; k++) {
-        vec2 s = p.xz - glowAt[0].xz, f = vec2(foe[k].x, 0.) - glowAt[0].xz;
-        float u = dot(f, s) / max(dot(s, s), .001);
-        shade *= 1. - .8 * step(.05, u) * (1. - smoothstep(.82, 1., u)) * (1. - smoothstep(foe[k].y * .45, foe[k].y * 1.15, length(s * u - f))) * step(.01, foe[k].y);
+        vec2 e = p.xz - glowAt[0].xz, f = vec2(foe[k].x, 0.) - glowAt[0].xz;
+        float u = dot(f, e) / max(dot(e, e), .001);
+        shade *= 1. - .8 * step(.05, u) * (1. - smoothstep(.82, 1., u)) * (1. - smoothstep(foe[k].y * .45, foe[k].y * 1.15, length(e * u - f))) * step(.01, foe[k].y);
       }
-      float glint = pow(max(dot(r, normalize(to)), 0.), 60.);
-      vec3 shed = glowColor[i] * (fall * shade * (.030 + .34 * crest * crest) + glint * (.28 + .75 * crest) * min(1., reach * .35) * mix(1., shade, .6) / (1. + dot(to, to) * .05));
+      // Lit water is clear, not sand: a little of the light comes back out of it with the sea's own colour, the rest off the faces that catch it.
+      float toward = max(dot(r, normalize(to)), 0.), glint = pow(toward, 60.), sheen = pow(toward, 7.);
+      vec3 body = mix(dot(glowColor[i], vec3(.45, .45, .1)) * vec3(.34, .66, .82), glowColor[i], .25) * (.011 + .05 * crest * crest);
+      vec3 faces = glowColor[i] * (winks * (.15 + .62 * sheen) + .04 * sheen);
+      vec3 shed = fall * shade * (body + faces) + glowColor[i] * glint * (.28 + .75 * crest) * min(1., reach * .35) * mix(1., shade, .6) / (1. + dot(to, to) * .05);
       c += shed / (1. + .85 * shed.r);
     }
     c += warm;
@@ -225,7 +233,10 @@ const BEAM = {
     }`,
 };
 
-const spot = () => new THREE.Vector4(), hue = (c: string) => new THREE.Color(c);
+const spot = () => new THREE.Vector4(0, 0, 0, 0), hue = (c: string) => new THREE.Color(c);
+
+/** What only adds light. It leaves alpha alone, or the water's picture would take a beam for something solid. */
+const LIGHT = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 
 function dot(): THREE.CanvasTexture {
   const image = document.createElement("canvas");
@@ -259,7 +270,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   const heaven = {
     zenith: { value: hue(night.zenith) }, upper: { value: hue(night.upper) }, haze: { value: haze }, moonColor: { value: hue(night.moon) },
     moon: { value: new THREE.Vector4(night.at[0] / EYE, (night.at[1] - HORIZON) / EYE, night.size / EYE, 0) }, thick: { value: new THREE.Vector2(...night.cloud) },
-    cover: { value: 0 }, shine: { value: night.shine }, blood: { value: 0 }, dark: { value: 0 }, clock: { value: 0 }, clouds: { value: maps.clouds },
+    cover: { value: 0 }, shine: { value: night.shine }, blood: { value: 0 }, dawn: { value: 0 }, dark: { value: 0 }, clock: { value: 0 }, clouds: { value: maps.clouds },
   };
   const eye = { value: new THREE.Vector3(0, HORIZON, EYE) };
 
@@ -313,10 +324,12 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   land.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
   warmth.target.position.set(0, 1, SHORE_Z);
 
+  // Cut into many lengths: a beam widens as it goes, and one long quad would be lit on one side of its diagonal only.
+  const reach = () => new THREE.PlaneGeometry(1, 1, 48, 2);
   const beams = [0, Math.PI].map((turn) => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    const mesh = new THREE.Mesh(reach(), new THREE.ShaderMaterial({
       uniforms: { way: { value: new THREE.Vector3(1, 0, 0) }, run: { value: 1 }, narrow: { value: 0.34 }, wide: { value: 5.4 }, color: { value: hue("#ffe6ae") }, power: { value: 0 }, clock: heaven.clock, clouds: { value: maps.clouds } },
-      ...BEAM, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      ...BEAM, ...LIGHT, side: THREE.DoubleSide,
     }));
     mesh.frustumCulled = false;
     mesh.position.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position);
@@ -324,7 +337,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     land.add(mesh);
     return { mesh, turn };
   });
-  const flare = (color: string) => new THREE.Sprite(new THREE.SpriteMaterial({ map: maps.dot, color, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  const flare = (color: string) => new THREE.Sprite(new THREE.SpriteMaterial({ map: maps.dot, color, fog: false, opacity: 0, ...LIGHT }));
   const halo = flare("#ffcf7d"), core = flare("#fff3d0");
   for (const s of [halo, core]) { s.position.copy(beams[0]!.mesh.position); s.position.z += 0.5; s.renderOrder = 41; land.add(s); }
 
@@ -338,7 +351,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     (tower.material as THREE.MeshStandardMaterial).fog = false;
     const glow = flare("#ffd58c"), star = flare("#fff4d4");
     for (const s of [glow, star]) { s.position.set(wx, 5.3, z + 1); s.renderOrder = 39; land.add(s); }
-    const ray = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), beams[0]!.mesh.material.clone());
+    const ray = new THREE.Mesh(reach(), beams[0]!.mesh.material.clone());
     ray.material.uniforms = { ...THREE.UniformsUtils.clone({ way: { value: new THREE.Vector3(1, 0, 0) }, run: { value: 26 }, narrow: { value: 0.5 }, wide: { value: 5 }, color: { value: hue("#ffdf9f") }, power: { value: 0 } }), clock: heaven.clock, clouds: { value: maps.clouds } };
     ray.position.set(wx, 5.3, z);
     ray.frustumCulled = false;
@@ -366,6 +379,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     heaven.clock.value = f.time;
     heaven.cover.value = f.cover;
     heaven.blood.value = f.blood;
+    heaven.dawn.value = f.dawn;
     heaven.dark.value = f.dark;
     // The window's own projection: z 0 fills the glass exactly, from wherever the eye stands.
     eye.value.set(f.sway, HORIZON, EYE);

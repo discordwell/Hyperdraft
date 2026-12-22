@@ -12,7 +12,7 @@ export const tint = (hex: string): Tint => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-const SHAPES = ["dot", "orb", "star", "ring", "smoke", "shard", "slash", "moth", "flame", "drop", "streak", "pane", "ember", "burst", "bubble", "hook"] as const;
+const SHAPES = ["dot", "orb", "star", "ring", "smoke", "shard", "slash", "moth", "flame", "drop", "streak", "pane", "ember", "burst", "bubble", "hook", "glass", "fire"] as const;
 export type Shape = (typeof SHAPES)[number];
 const CODE = Object.fromEntries(SHAPES.map((s, i) => [s, i])) as Readonly<Record<Shape, number>>;
 
@@ -38,11 +38,12 @@ const QUAD = {
     ${NOISE}
     void main() {
       float d = length(p), u = is.z, cover = 0., white = 0.;
+      vec3 dye = paint.rgb;
       int k = int(is.y + .5);
       if (k == 0) cover = exp(-d * d * 4.6) * (1. - smoothstep(.75, 1., d));
       else if (k == 1) { white = 1. - smoothstep(.12, .42, d); cover = max(1. - smoothstep(.3, .46, d), exp(-d * 3.4) * (1. - smoothstep(.7, 1., d))); }
       else if (k == 2) { float g = exp(-sqrt(abs(p.x * p.y)) * 13.) * pow(max(0., 1. - d), 1.6); cover = g + exp(-d * d * 60.); white = exp(-d * d * 26.); }
-      else if (k == 3) { float w = .012 + .16 * u; cover = exp(-pow((d - (.97 - 2. * w)) / w, 2.)) + .10 * smoothstep(.2, .9, d) * step(d, .95 - w); }
+      else if (k == 3) { float w = .012 + .16 * u; cover = exp(-pow((d - (.97 - 2. * w)) / w, 2.)) + .05 * smoothstep(.3, .9, d) * step(d, .95 - w); }
       else if (k == 4) { float n = noise(p * 2.1 + u) * .6 + noise(p * 5. - u) * .4; cover = smoothstep(1., .15, d + (n - .5) * .95) * (.55 + .45 * n); }
       else if (k == 5) { float s = 1. - (abs(p.x) * (1.2 - .3 * p.y) + abs(p.y)); float body = smoothstep(0., .05, s); float rim = body * (1. - smoothstep(.05, .2, s));
         cover = body * (.42 + .3 * step(0., p.x)) + rim * .6; white = rim * .65; }
@@ -60,6 +61,19 @@ const QUAD = {
       else if (k == 10) { float t = max(0., 1. - abs(p.x)), w = .75 * sqrt(t) * (.35 + .65 * smoothstep(-1., .7, p.x)); float r = abs(p.y) / max(w, .001); cover = exp(-r * r * 3.) * smoothstep(0., .1, t); white = exp(-r * r * 15.) * smoothstep(-.9, .6, p.x); }
       else if (k == 11) { vec2 b = abs(p) - vec2(.8, .8); float s = -(length(max(b, 0.)) + min(max(b.x, b.y), 0.) - .16); float body = smoothstep(0., .03, s), rim = body * (1. - smoothstep(.03, .13, s));
         float sheen = smoothstep(.1, 0., abs(p.x * .7 + p.y * .7 + .9 - u * 2.4)); cover = body * .2 + rim * .75 + sheen * body * .5; white = rim * .35 + sheen * .5; }
+      else if (k == 16) {
+        // A lump of sea glass: six cut sides, each catching the light its own way.
+        float s = 9., facet = 0.;
+        ${[[1, 0, 0.8, 0.9], [-1, 0.1, 0.84, 0.25], [0.52, 0.854, 0.97, 0.55], [-0.4, 0.917, 0.92, 1], [0.62, -0.785, 0.98, 0.15], [-0.3, -0.954, 0.93, 0.4]].map(([x, y, d, f]) => `{ float e = ${d!.toFixed(3)} - dot(p, vec2(${x!.toFixed(3)}, ${y!.toFixed(3)})); if (e < s) { s = e; facet = ${f!.toFixed(2)}; } }`).join(" ")}
+        float body = smoothstep(0., .03, s), bevel = body * (1. - smoothstep(.25, .28, s)), edge = body * (exp(-pow(s * 26. - .8, 2.)) + .6 * exp(-pow((s - .265) * 34., 2.)));
+        float sheen = body * smoothstep(.16, 0., abs(p.x * .6 + p.y * .8 + .9 - u * 2.6)), cloud = noise(p * 2.3 + 4.);
+        cover = body * (.17 + .13 * cloud) + bevel * (.06 + .46 * facet) + edge * .55 + sheen * .45; white = bevel * facet * .35 + edge * .5 + sheen * .5; }
+      else if (k == 17) {
+        // Fire: ragged and rising, red where it thins.
+        float y = p.y * .5 + .5, n = noise(vec2(p.x * 2.3 + u, p.y * 1.6 - u * 2.4)) * .6 + noise(vec2(p.x * 5.6 - u, p.y * 3.4 - u * 4.6)) * .4;
+        float heat = (1. - pow(abs(p.x) / (1. - .72 * y * y), 2.)) * (1.05 - .8 * y) + (n - .5) * 1.35 - .22 * y;
+        heat *= smoothstep(0., .1, y);
+        cover = smoothstep(.05, .34, heat); white = smoothstep(.62, 1.15, heat) * .8; dye *= mix(vec3(.82, .2, .07), vec3(1.), smoothstep(.1, .62, heat)); }
       else if (k == 12) { vec2 b = abs(p); float s = 1. - max(b.x, b.y); cover = smoothstep(0., .35, s); white = smoothstep(.5, .95, s) * .7; }
       else if (k == 13) { float a = atan(p.y, p.x) / 6.2831853 + .5, n = floor(a * 17.), l = .34 + .66 * hash(vec2(n, floor(u * 97.))); float f = abs(fract(a * 17.) - .5) * 2.;
         cover = smoothstep(l, l * .3, d + f * f * .35) + exp(-d * d * 16.); white = exp(-d * d * 9.) + .3 * smoothstep(l * .7, 0., d); }
@@ -68,7 +82,7 @@ const QUAD = {
         float shank = exp(-pow(q.x - .42, 2.) * 260.) * step(-.35, q.y) * step(q.y, .75); cover = max(curve, shank); white = cover * .5; }
       float a = clamp(cover, 0., 1.4) * paint.a;
       if (a < .003) discard;
-      vec3 c = mix(paint.rgb, vec3(1.), clamp(white, 0., 1.) * .8);
+      vec3 c = mix(dye, vec3(1.), clamp(white, 0., 1.) * .8);
       c = mix(c, pow(c, vec3(2.2)), mirrored);
       gl_FragColor = vec4(c * a, min(1., a) * (1. - is.x));
     }`,
@@ -79,7 +93,7 @@ const BAND = {
     attribute vec4 color; attribute vec4 how;
     varying vec4 paint; varying vec4 is;
     void main() { paint = color; is = how; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  // how: across -1 to 1, along 0 to 1, add, and what it is made of: 0 light, 1 water, 2 smoke, 3 silk.
+  // how: across -1 to 1, along 0 to 1, add, and what it is made of: 0 light, 1 water, 2 smoke, 3 silk, 4 solid.
   fragmentShader: /* glsl */ `
     varying vec4 paint; varying vec4 is;
     uniform float mirrored, clock;
@@ -89,8 +103,9 @@ const BAND = {
       if (is.w < .5) { cover = exp(-x * x * 4.5) * smoothstep(1., .7, x); white = exp(-x * x * 34.) * .85; }
       else if (is.w < 1.5) {
         float n = noise(vec2(is.y * 26. - clock * 5., is.x * 3. + clock * 1.3)), top = smoothstep(.25, .98, is.x + (n - .5) * .5);
-        cover = smoothstep(-1., -.55, is.x) * (.34 + .24 * n) * smoothstep(1., .93, is.x) + top * .8 * smoothstep(1., .9, is.x); white = top * (.45 + .5 * n); }
+        cover = smoothstep(-1., -.75, is.x) * (.46 + .26 * n) * smoothstep(1., .93, is.x) + top * .8 * smoothstep(1., .9, is.x); white = top * (.45 + .5 * n); }
       else if (is.w < 2.5) { float n = noise(vec2(is.y * 9. - clock * 1.6, is.x * 2.)) * .6 + noise(vec2(is.y * 21. - clock * 2.8, is.x * 4.5)) * .4; cover = smoothstep(1., .1, x + (n - .5) * .9) * (.5 + .5 * n); }
+      else if (is.w > 3.5) cover = smoothstep(1., .8, x);
       else { cover = smoothstep(1., .75, x) * (.35 + .65 * step(.5, fract(is.x * 5.5))) + exp(-pow((x - .9) * 9., 2.)) * .7; white = exp(-pow((x - .9) * 9., 2.)) * .5; }
       float a = clamp(cover, 0., 1.2) * paint.a;
       if (a < .003) discard;
@@ -99,7 +114,7 @@ const BAND = {
       gl_FragColor = vec4(c * a, min(1., a) * (1. - is.z));
     }`,
 };
-const MADE = { light: 0, water: 1, smoke: 2, silk: 3 } as const;
+const MADE = { light: 0, water: 1, smoke: 2, silk: 3, solid: 4 } as const;
 
 const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 
@@ -151,28 +166,29 @@ export function makePen(most = 1800, longest = 4200) {
     v++;
   };
 
-  /** A band along `path`, `wide(u)` to each side of it and `alpha(u)` strong, u running 0 to 1 from its first point. */
-  function band(path: readonly (readonly [x: number, y: number])[], wide: (u: number) => number, paint: Tint, alpha: (u: number) => number, made: keyof typeof MADE = "light", add = 1, z = 3) {
-    const last = path.length - 1;
+  type Line = readonly (readonly [x: number, y: number])[];
+  /** What lies between two lines of as many points, from `foot` (across -1) to `lip` (across 1), `alpha(u)` strong along them. */
+  function sheet(foot: Line, lip: Line, paint: Tint, alpha: (u: number) => number, made: keyof typeof MADE = "light", add = 1, z = 3) {
+    const last = foot.length - 1;
     if (last < 1 || v + last * 6 > longest) return;
-    let from: readonly [number, number, number, number, number] | null = null;
-    path.forEach(([x, y], i) => {
-      const [ax, ay] = path[Math.max(0, i - 1)]!, [bx, by] = path[Math.min(last, i + 1)]!;
-      const long = Math.hypot(bx - ax, by - ay) || 1, u = i / last, w = wide(u);
-      const nx = (-(by - ay) / long) * w, ny = ((bx - ax) / long) * w;
-      const to = [x, y, nx, ny, u] as const;
-      if (from !== null) {
-        const a0 = alpha(from[4]), a1 = alpha(u);
-        const q = (p: typeof to, a: number, s: number) => corner(p[0] + p[2] * s, p[1] + p[3] * s, z, paint, a, s, p[4], add, MADE[made]);
-        q(from, a0, -1); q(to, a1, -1); q(to, a1, 1);
-        q(from, a0, -1); q(to, a1, 1); q(from, a0, 1);
-      }
-      from = to;
+    const q = (i: number, top: boolean) => { const [x, y] = (top ? lip : foot)[i]!; corner(x, y, z, paint, alpha(i / last), top ? 1 : -1, i / last, add, MADE[made]); };
+    for (let i = 0; i < last; i++) {
+      q(i, false); q(i + 1, false); q(i + 1, true);
+      q(i, false); q(i + 1, true); q(i, true);
+    }
+  }
+  /** A band along `path`, `wide(u)` to each side of it, u running 0 to 1 from its first point. */
+  function band(path: Line, wide: (u: number) => number, paint: Tint, alpha: (u: number) => number, made: keyof typeof MADE = "light", add = 1, z = 3) {
+    const last = path.length - 1;
+    const side = (s: number) => path.map(([x, y], i) => {
+      const [ax, ay] = path[Math.max(0, i - 1)]!, [bx, by] = path[Math.min(last, i + 1)]!, w = (wide(i / last) * s) / (Math.hypot(bx - ax, by - ay) || 1);
+      return [x - (by - ay) * w, y + (bx - ax) * w] as const;
     });
+    sheet(side(-1), side(1), paint, alpha, made, add, z);
   }
 
   return {
-    root, put, band,
+    root, put, band, sheet,
     start(time: number) { n = v = 0; clock.value = time; },
     end() {
       quads.instanceCount = n;

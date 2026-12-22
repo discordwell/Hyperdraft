@@ -43,8 +43,8 @@ export type Lights = {
 
 /** What the blows under way do to the light, the sea and the sky: filled afresh each frame (strikes.ts). */
 export type Weather = {
-  /** 0 to 1 each: the sea held still, the moon turned to blood, every light but the blow's put out. */
-  calm: number; blood: number; dark: number;
+  /** 0 to 1 each: the sea held still, the moon turned to blood, morning come early, every light but the blow's put out. */
+  calm: number; blood: number; dawn: number; dark: number;
   readonly glows: Glow[]; readonly rings: Ring[];
   /** How far the picture is knocked, in the glass's units. */
   knock: number;
@@ -232,7 +232,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       air.put("star", wx, wy, 0.5 * beat, 0.5 * beat, 0, PALE, 0.9, 1, 0, -2.6);
       air.put("dot", wx, wy, 0.5, 0.5, 0, tint("#a9d4ff"), 0.4 * beat, 1, 0, -2.7);
     }
-    const sky: Weather = { calm: 0, blood: 0, dark: l.dark, glows: [], rings: [], knock: 0 };
+    // The last beacon lit is the end of the night.
+    const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
     strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, ground, half, time }, sky);
     const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
@@ -241,20 +242,21 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, calm: sky.calm, blood: sky.blood, dark: sky.dark,
+      time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
-    const seen = (1 - 0.9 * l.cover) * (1 - sky.dark), dawn = l.beacon.beam;
+    const seen = (1 - 0.9 * l.cover) * (1 - sky.dark);
     moon.intensity = 3.4 * night.night.shine * seen;
-    heavens.intensity = 0.34 + 0.44 * seen + 0.6 * dawn;
+    heavens.intensity = 0.34 + 0.44 * seen + 0.6 * l.beacon.beam + 0.7 * sky.dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
     lantern.intensity = 4.6 * burn;
     lantern.color.copy(glows[0]!.color);
     const b = blows[0];
-    blow.intensity = b === undefined ? 0 : b.power * 9;
+    blow.intensity = b === undefined ? 0 : Math.min(2.4, b.power) * 4.5;
     if (b !== undefined) {
-      blow.position.set(b.x, b.y, 1.6);
+      // From the lantern's side of it, so a foe struck is lit on one side and stays dark on the other.
+      blow.position.set(b.x + 0.55 * Math.sign((lamp?.x ?? 0) - b.x), b.y + 0.25, 1.25);
       blow.distance = b.reach * 2;
       blow.color.copy(b.color);
     }

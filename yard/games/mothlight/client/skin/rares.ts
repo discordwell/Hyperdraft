@@ -2,7 +2,7 @@
 // says how long each takes to come; strikes.ts draws every other card by its plan.
 
 import type { Cut, Gift, Look, P } from "./strikes.ts";
-import { C, beam, burning, burst, clamp, crest, drip, fade, fallen, flames, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
+import { C, beam, burning, burst, clamp, crest, drip, fade, flames, front, gather, heading, into, lerp, mark, middle, mix, moth, out, over, pane, part, ripple, rise, rnd, scatter, shine, slash, smoke, soft, splash, strikeOf, trail } from "./strikes.ts";
 
 const TAU = Math.PI * 2;
 const { sin, cos, min, max } = Math;
@@ -23,18 +23,21 @@ function bell(c: Cut, x: number, y: number, size: number, swing: number, alpha: 
 
 /** A lens of cut glass, ring within ring, seen a little from the side. */
 function lens(c: Cut, [x, y]: P, size: number, on: number, burn: number) {
-  for (let i = 0; i < 5; i++) { const s = size * (1 - i * 0.19) * out(on * 1.4 - i * 0.08); c.pen.put("ring", x, y, s * 0.56, s, 0, i % 2 ? C.pale : C.glass, on * (0.85 + 0.3 * burn), 0.8, 0.12 + 0.05 * i); }
-  c.pen.put("pane", x, y, size * 0.5, size * 0.95, 0, C.glass, on * 0.5, 0.7, on * 1.2);
-  c.pen.put("dot", x, y, size * (0.8 + burn), size * (1.1 + burn), 0, C.gold, burn * 0.85);
+  for (let i = 0; i < 6; i++) { const s = size * (1 - i * 0.165) * out(on * 1.4 - i * 0.08); c.pen.put("ring", x, y, s * 0.62, s, 0, i % 2 ? C.pale : C.glass, on * (0.75 + 0.25 * burn), 0.75, 0.07 + 0.035 * i); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, r = size * 0.46; c.pen.put("streak", x + cos(a) * r * 0.62, y + sin(a) * r, 0.14, 0.05, a, C.pale, on * 0.8); }
+  c.pen.put("orb", x, y, size * 0.6, size * 0.96, 0, C.sea, on * 0.28, 0.4);
+  c.pen.put("star", x, y, size * (0.5 + 0.7 * burn), size * (0.4 + 0.4 * burn), 0, C.gold, burn * 0.9);
 }
 
+/** Where the sun of a Daybreak comes up: out of the open sea, whoever stands before it. */
+const SUN = 1.75;
 function sun(c: Cut, up: number, alpha: number) {
-  const x = c.to.x * 0.35 + 0.9, y = mix(-0.35, 0.85, up);
-  c.pen.put("dot", x, y, 7.5, 5.5, 0, C.ember, 0.6 * alpha, 1, 0, -2.8);
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + 0.05 * c.spots.time; c.pen.put("streak", x + cos(a) * 1.55, y + sin(a) * 1.55, 1.5, 0.16, a + Math.PI, C.fire, 0.65 * alpha, 1, 0, -2.75); }
-  c.pen.put("orb", x, y, 2.9, 2.9, 0, C.fire, alpha, 0.4, 0, -2.7);
-  c.pen.put("dot", x, y, 1.7, 1.7, 0, C.white, alpha, 1, 0, -2.65);
-  shine(c, [x, y], 6, 1.5 * alpha, C.fire);
+  const x = SUN, y = mix(-0.3, 0.95, up);
+  c.sky.dawn = max(c.sky.dawn, alpha);
+  c.pen.put("dot", x, y, 6.4, 4.6, 0, C.ember, 0.5 * alpha, 1, 0, -2.8);
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.05 * c.spots.time, long = i % 2 ? 1.5 : 0.9; c.pen.put("streak", x + cos(a) * (0.95 + long * 0.5), y + sin(a) * (0.95 + long * 0.5), long, 0.13, a + Math.PI, C.fire, 0.5 * alpha, 1, 0, -2.75); }
+  c.pen.put("orb", x, y, 2.6, 2.6, 0, C.fire, alpha, 0.35, 0, -2.7);
+  shine(c, [x, y], 6, 1.3 * alpha, C.fire);
 }
 
 /** The point of the water a ray is thrown at to reach its foe from below. */
@@ -78,7 +81,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
       const p = ms / 860, { x, y, size } = c.pip;
       for (let i = 0; i < 6; i++) {
         const q = part(p, i * 0.055, 0.4 + i * 0.055), h = y - size * 0.42 + (i / 5) * size * 0.8, w = size * (0.4 + 0.16 * sin((i / 5) * Math.PI));
-        for (const [z, back] of [[-1, 1], [3, 0]] as const) c.pen.band(trail(14, (u) => { const a = Math.PI * (back + min(u, q)) + i * 0.5 * 0; return [x + cos(a) * w * (back ? 1 : -1) * (back ? 1 : 1), h + sin(a) * 0.12 * (back ? -1 : -1) + 0.1 * (u - 0.5)]; }), () => 0.085, C.silk, () => 0.9 * fade(max(0, p - 0.45) / 0.55) * min(1, q * 3), "silk", 0.15, z);
+        for (const [z, back] of [[-1, 1], [3, 0]] as const) c.pen.band(trail(14, (u) => { const a = Math.PI * (back + min(u, q)); return [x + cos(a) * w * (back ? 1 : -1), h - sin(a) * 0.12 + 0.1 * (u - 0.5)]; }), () => 0.085, C.silk, () => 0.9 * fade(max(0, p - 0.45) / 0.55) * min(1, q * 3), "silk", 0.15, z);
       }
       shine(c, [x, y], 1.6, 0.5 * fade(p), C.silk);
     },
@@ -119,19 +122,19 @@ export const OWNS: Readonly<Record<string, Own>> = {
     strike: {
       come(c, u) {
         const m = mark(c), on = c.k === 0 ? out(u * 2) : 1, [x, y] = c.from;
-        for (let i = 0; i < 5; i++) c.pen.put("flame", x + (i - 2) * 0.1, y + 0.36 * on, 0.36, (1.5 - 0.25 * Math.abs(i - 2)) * on, 0, i % 2 ? C.moon : C.white, 0.75 * on, 0.8, c.spots.time * 1.7 + i);
+        for (let i = 0; i < 5; i++) c.pen.put("flame", x + (i - 2) * 0.1, y + 0.36 * on, 0.36, (1.5 - 0.25 * Math.abs(i - 2)) * on, 0, i === 2 ? C.white : C.moon, 0.5 * on, 0.8, c.spots.time * 1.7 + i);
         gather(c, c.from, u, 12, 1, C.white);
         const go = part(u, 0.5, 1), a = heading(c.from, m), tip = lerp(c.from, m, into(go));
         if (go > 0) { beam(c, c.from, tip, 0.06, C.white, 0.9); c.pen.put("flame", tip[0] - cos(a) * 0.35, tip[1] - sin(a) * 0.35, 0.42, 1, a - Math.PI / 2, C.moon, 1, 0.8, c.spots.time * 2 + c.k); }
-        shine(c, c.from, 3.4, 1.8 * on, C.white);
+        shine(c, c.from, 3, 1.3 * on, C.moon);
       },
       land(c, ms) {
         const m = mark(c), p = ms / 380;
         beam(c, c.from, m, 0.13 * (1 - 0.6 * p), C.white, fade(p));
-        for (let i = 0; i < 5; i++) c.pen.put("flame", m[0] + (i - 2) * 0.17, m[1] + 0.3 * out(p * 3), 0.36, (1.15 - 0.2 * Math.abs(i - 2)) * out(p * 4), 0, i % 2 ? C.moon : C.white, fade(p), 0.8, c.spots.time * 1.6 + i);
+        for (let i = 0; i < 5; i++) c.pen.put("flame", m[0] + (i - 2) * 0.17, m[1] + 0.3 * out(p * 3), 0.36, (1.15 - 0.2 * Math.abs(i - 2)) * out(p * 4), 0, i === 2 ? C.white : C.moon, 0.55 * fade(p), 0.8, c.spots.time * 1.6 + i);
         burst(c, m, ms, 1.4, C.moon);
         scatter(c, "ember", m, ms, { n: 18, far: 1.1, size: 0.06, tint: C.white, up: 1.4, fall: 0.3, life: 620 });
-        shine(c, m, 4, 2.2 * fade(p), C.white);
+        shine(c, m, 3.4, 1.8 * fade(p), C.moon);
       },
       lasts: 640,
     },
@@ -209,8 +212,8 @@ export const OWNS: Readonly<Record<string, Own>> = {
       land(c, ms) {
         const m = middle(c.to), p = ms / 620;
         sun(c, 1, fade(p));
-        for (let i = 0; i < 5; i++) beam(c, [c.to.x * 0.35 + 0.9, 0.85], [m[0] + (i - 2) * 0.24, m[1] - 0.3], 0.05, C.gold, 0.8 * fade(p));
-        flames(c, m[0], m[1] - 0.35, 0.9, 1.3 * out(p * 4), 6, fade(p), c.k);
+        for (let i = 0; i < 5; i++) beam(c, [SUN, 0.95], [m[0] + (i - 2) * 0.24, m[1] - 0.3], 0.05, C.gold, 0.8 * fade(p));
+        flames(c, m[0], m[1] - 0.45, 1.1, 1.6 * out(p * 4), fade(p), c.k);
         burst(c, m, ms, 2, C.fire, C.white);
         scatter(c, "ember", m, ms, { n: 24, far: 1.4, size: 0.065, tint: C.gold, up: 1, fall: 0.6, life: 760 });
         shine(c, m, 4.4, 2.2 * fade(p), C.fire);
@@ -225,13 +228,13 @@ export const OWNS: Readonly<Record<string, Own>> = {
         const first = c.last === null, x = first ? mix(front(c)[0] + 0.4, c.to.x - 0.6, 0.45) : mix(c.last!.x, c.to.x, soft(u)), g = c.spots.ground;
         const up = first ? into(part(u, 0.35, 1)) : 1;
         if (first) for (let i = 0; i < 5; i++) { const v = soft(clamp(u * 1.7 - i * 0.1)), p = over([c.from[0], c.from[1] + 0.2], [x, g + 0.15], v, 0.9 + 0.1 * i); if (v < 1) { c.pen.put("pane", p[0], p[1], 0.24, 0.34, u * 9 + i, C.silk, 0.95, 0.1, 0.5); c.pen.put("flame", p[0], p[1] + 0.14, 0.2, 0.36, 0, C.ember, 0.9, 0.8, c.spots.time + i); } }
-        flames(c, x, g, 1.1 + 0.4 * up, 0.35 + 2.1 * up, 9, 1);
+        flames(c, x, g, 1.1 + 0.4 * up, 0.35 + 2.1 * up, 1);
         for (let i = 0; i < 4; i++) smoke(c, x + 0.2 * sin(i * 2 + u * 3), g + 1.7 * up + 0.35 * i, 0.9 + 0.25 * i, 0.4 * up, i);
         shine(c, [x, g + 0.8], 4, 1 + 1.4 * up, C.ember);
       },
       land(c, ms) {
         const p = ms / 720, m = middle(c.to), g = c.spots.ground;
-        flames(c, m[0], g, 1.5, 2.5 * out(p * 5) * (1 - 0.3 * p), 10, fade(p), c.k + 3);
+        flames(c, m[0], g, 1.7, 2.7 * out(p * 5) * (1 - 0.3 * p), fade(p), c.k + 3);
         for (let i = 0; i < 6; i++) smoke(c, m[0] + (rnd(i, 3) - 0.5) * 1.1, g + 1.5 + 1.1 * p + 0.2 * i, 0.9 + 0.9 * p, 0.45 * (1 - p), i + 12);
         burst(c, m, ms, 1.9, C.ember, C.fire);
         scatter(c, "ember", [m[0], g + 0.4], ms, { n: 34, far: 1.3, size: 0.065, tint: C.fire, up: 2.6, fall: 0.5, life: 860 });
@@ -341,7 +344,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
     },
     again: {
       land(c, ms) {
-        const m: P = [c.to.x + (rnd(Math.round(c.spots.time * 0) + c.k, 8) - 0.5) * 0.5 * c.to.size, c.to.y], p = ms / 340;
+        const m: P = [c.to.x + (rnd(c.k, 8) - 0.5) * 0.5 * c.to.size, c.to.y], p = ms / 340;
         beam(c, [m[0] - 0.9, 2.5], m, 0.045, C.gold, fade(p));
         burst(c, m, ms, 0.55, C.gold);
         moth(c, m[0] + 0.4 * p, m[1] + 0.7 * p, 0.26, 0.4, fade(p), c.k, C.silk);
@@ -355,11 +358,13 @@ function calm(c: Cut, on: number) {
   c.sky.calm = max(c.sky.calm, on);
   c.sky.dark = max(c.sky.dark, 0.3 * on);
 }
+/** The dark water under a red crest. */
+const WINE = [0.32, 0.02, 0.07] as const;
 function redder(c: Cut, u: number) {
   c.sky.blood = max(c.sky.blood, 0.75 * soft(u));
   const first = c.last === null, x = mix(first ? c.from[0] : c.last!.x, c.to.x, first ? into(u) : soft(u));
-  crest(c, x - 0.6, 0.7, 2.6, 0.8, tint2, C.blood, -1);
-  crest(c, x, 0.95, 2.4, 0.95, tint2, C.blood);
+  crest(c, x - 0.6, 0.7, 2.6, 0.8, WINE, C.blood, -1);
+  crest(c, x, 0.95, 2.4, 0.95, WINE, C.blood);
   shine(c, [x, c.spots.ground + 0.5], 2.8, 1, C.blood);
 }
 function reddened(c: Cut, ms: number) {
@@ -369,5 +374,3 @@ function reddened(c: Cut, ms: number) {
   for (let i = 0; i < 3; i++) { const q = clamp(ms / 700 - i * 0.12); c.pen.put("ring", c.to.x, c.spots.ground + 0.02, 0.6 + 2.6 * q, 0.1 + 0.4 * q, 0, C.blood, sin(clamp(q * 1.2) * Math.PI) * 0.8, 1, 0.08); }
   shine(c, middle(c.to), 2.4, 1.1 * fade(ms / 520), C.blood);
 }
-const tint2 = [0.32, 0.02, 0.07] as const;
-void fallen;

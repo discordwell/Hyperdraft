@@ -114,7 +114,7 @@ export function Crossing(props: StageProps) {
         const rise = (pose.body?.rise ?? 0) * rig.height;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + (pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0));
         // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
-        const flash = rig.side === 1 ? 0.7 : 0.38;
+        const flash = rig.side === 1 ? 0.7 : 0.1;
         let hit = pose.flash ? flash : 0;
         for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
         const size = rig.height * 0.92, down = rig.kind === "down";
