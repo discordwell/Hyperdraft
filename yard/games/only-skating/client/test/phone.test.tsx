@@ -23,6 +23,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { look } from "../art.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
@@ -263,6 +264,11 @@ describe("every page of a run on a phone", () => {
           if (a.t === "play") {
             if (!drawn(html, { "data-card-uid": String(a.card), "data-card-zone": "hand" })) missing.push(`${f.id}: ${l.key} (its card)`);
             if (a.target !== null && a.target !== undefined && !drawn(html, { "data-drop": `e${a.target}` })) missing.push(`${f.id}: ${l.key} (its foe's drop)`);
+            continue;
+          }
+          // The cart's removal is one control: the deck it opens holds the rest (shop.test.tsx).
+          if (a.t === "removeCard") {
+            if (!drawn(html, { "data-control": TAKE_OUT.open })) missing.push(`${f.id}: the cart's removal`);
             continue;
           }
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);

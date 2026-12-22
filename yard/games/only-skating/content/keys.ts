@@ -211,14 +211,22 @@ export const foe = (k: FoeKey): EnemyId => enemyId(k);
 
 // ---- fights (the story's page and its three bosses) ----------------------------------------------------------------------
 
-/** A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), and whether it is an act's first fight. */
+/**
+ * A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), whether it is an act's
+ * first fight, and whether it is the one a new player's very first run opens on (core `ActDef.firstRun`), which no map
+ * deals to anyone else.
+ */
 export type FightSpec = {
   readonly act: 1 | 2 | 3 | 4;
   readonly tier: "normal" | "elite" | "boss";
   readonly party: PartyId;
   readonly spot: SpotShape;
   readonly first: boolean;
+  readonly newcomer?: true;
 };
+
+/** The fight a new player's very first run opens on. */
+export const NEWCOMER = "a1-new-boots";
 
 const actOf = (key: string): 1 | 2 | 3 => (key.startsWith("a1-") ? 1 : key.startsWith("a2-") ? 2 : 3);
 
@@ -234,7 +242,7 @@ const BOSSES: Readonly<Record<string, FightSpec>> = {
 /** Every fight of the probe, by its key: the story's page, then the bosses. */
 export const FIGHTS: Readonly<Record<string, FightSpec>> = {
   ...Object.fromEntries(
-    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-") } satisfies FightSpec]),
+    Object.entries(page).map(([key, p]) => [key, { act: actOf(key), tier: p.stop === "hard-fight" ? "elite" : "normal", party: p.party, spot: p.spot, first: key.includes("-first-"), ...(key === NEWCOMER ? { newcomer: true as const } : {}) } satisfies FightSpec]),
   ),
   ...BOSSES,
 };

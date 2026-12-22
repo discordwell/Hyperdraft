@@ -104,7 +104,7 @@ describe("the probe pack", () => {
   });
 
   // Section 2.11's table, as the pack states it.
-  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's seven cards, three parts and a removal that rises; a Rest's three tenths", () => {
+  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's ten cards, three parts and a removal that rises; a Rest's three tenths", () => {
     const e = c.economy;
     expect([e.maxHp, e.startGold, e.energy, (c.tuning as SkateGameTuning).draw, e.handCap]).toEqual([70, 99, 3, 5, 10]);
     expect((["normal", "elite", "boss"] as const).map((t) => goldRange(game.content.economy, t))).toEqual([
@@ -114,7 +114,7 @@ describe("the probe pack", () => {
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
     expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
-    expect(e.fence).toEqual({ cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" });
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 150, uncommon: 250, rare: 300 },
