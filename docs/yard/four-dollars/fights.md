@@ -232,7 +232,7 @@ The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
 - **Built** 2026-12-22. He burned the top of your discard pile at first, and nobody could see it coming or do anything about it. Off the draw pile, face up, he is a man with your letter in his hand. On Hard, days 2 to 11 (42 a row): blind 6.2, careful 3.7, the owner's habits 3.3, by its steps in 95, 67 and 79 of 100.
 
 #### 12. Mrs. Toth's Furniture
-An eviction on Tar Street · plate `case/the_paddy_wagon_act1`, turned round, the movers' van at the curb
+An eviction on Tar Street · her own flat, `case/mrs_toths_furniture`
 
 *Six things in the flat, two movers, and whatever is still inside is your pay.*
 

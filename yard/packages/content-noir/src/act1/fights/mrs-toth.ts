@@ -55,7 +55,7 @@ export const mrsToth: Fight = {
     }),
     place: { plate: "bg/case/mrs_toths_furniture", mirror: false, ways: [] },
     opening: { who: { by: "person", person: TOTH }, says: "Thirty-one years I pay. One month I don't." },
-    people: [{ who: TOTH, at: { x: 0.215, lift: 0.04 } }],
+    people: [{ who: TOTH, at: 0.215 }],
     enemies: [slot(NOWAK), slot(NOWAK), slot(ODOM)],
     waves: [],
     scene: { name: "Tar Street", pattern: null },
