@@ -58,7 +58,7 @@ HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
 
 WON = 1e6
 EVEN = 22.0  # a lead in ``worth`` that wins about three times in four
-_WEAPONLIKE = {}
+_WEAPONLIKE: dict[str, float] = {}
 
 
 def piece_worth(c: C.Card, w: Weights) -> float:
@@ -172,8 +172,8 @@ class Lanes:
         for i, sign in ((self.a, 1), (self.d, -1)):
             for r, p in zip(s.seats[i].floor, C.powers(s, i)):
                 n += sign * robot_worth(r, p, w)
-        for p in s.yard:
-            n += 0.12 * piece_worth(p.card, w)  # the attacker picks first
+        for lying in s.yard:
+            n += 0.12 * piece_worth(lying.card, w)  # the attacker picks first
         return n
 
     def answer(self, sent: list[str]) -> tuple[float, dict[str, str], int]:
@@ -182,7 +182,7 @@ class Lanes:
         w = self.w
         for each in (w.life / (self.life + 3), 2.2, 40.0):  # what a point of workshop is held to be worth
             blocks = self._assign(sent, each)
-            gain = damage = 0
+            gain, damage = 0.0, 0
             for x in sent:
                 g, n = self.table[x].get(blocks.get(x)) or self.table[x][None]
                 gain += g
