@@ -737,6 +737,19 @@ describe("promise 21: on the meadow an unlit foe strikes past Guard, not past wa
     expect(darkHits(fixture, true)).toBe(0);
   });
 
+  // Regression (2026-12-22): who sleeps by the seam steps in front as the Work that woke it ends, so the front foe, whose
+  // blow Wren had read and laid Guard against, struck past it out of the dark.
+  it("promise 21: a foe that another steps in front of stays in the light for that turn, and is in the dark from the next", () => {
+    const guarded = (s: GameState): GameState => edit(s, (es) => void (es.enc.player.block = 9));
+    const stepped = edit(guarded(fightOf("pack", BRACES)), (es) => void addEnemy(es, foeId("wolf"), { origin: arrivalOrigin(es, foeId("wolf")), cast: null, ownStep: null, from: null, at: 0 }));
+    const read = (s: GameState): boolean[] => view(s).enemies.map((e) => e.intent !== null);
+    const met = (t: { readonly events: readonly EventBlock[] }): number[] => hitsOnWren(t.events).map((e) => (e.e === "hit" ? e.absorbed : 0));
+    const one = work(stepped, "");
+    expect([read(stepped), met(one)]).toEqual([[true, true, false], [FOE.wolf.hit, 0]]);
+    const next = guarded(one.state);
+    expect([read(next), met(work(next, ""))]).toEqual([[true, false, false], [FOE.wolf.hit, 0, 0]]);
+  });
+
   it("break: a hit out of the dark that passes a wall, caught by promise 21's example", () => {
     const planted: Mechanic = {
       ...course,
