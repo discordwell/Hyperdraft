@@ -108,6 +108,9 @@ function readFloor(es: EncSim, s: FallState): Floor {
   };
 }
 
+/** What a strike in the dark is taken to be when a guard is set before it. */
+const DARK = 12;
+
 const order = (f: Follower, kind: OrderKind, guards?: StrikeRef): Order => ({ follower: f.id, kind, ...(guards === undefined ? {} : { guards }) });
 
 /** Each of `fs` eats while the fall lasts; the others do `rest`, or nothing. */
@@ -171,21 +174,39 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
 }
 
 /**
- * Guards where they are wanted, the biggest follower to the biggest strike: one before each, and more only before a strike
- * that goes Through the ones before it. A strike without it stops at its first guard, so a second would only stand to be
- * the one that sinks. A young one, which would sink of anything, goes only before a strike that nothing else guards.
+ * Guards as a careful player sets them, the biggest strike first. The least of hers that lives through a strike stands
+ * before it. Where none does, one is given up for a strike that would take as much health as it is big: the least of them,
+ * since a strike stops at its first guard; or the thickest where it goes Through, and then more behind it that live through
+ * what is left. A young one, which would sink of anything, is given up last. Where what gets by would be the end of Maren,
+ * no strike is too small for a guard.
  */
 function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
   const { es, s } = fl;
   const t = fallTuning(es.game);
-  const at = fl.strikes.map((x) => ({ ref: x.ref, left: x.hidden === true ? Number.POSITIVE_INFINITY : x.amount, goes: x.hidden === true || x.flags.includes("through"), guards: 0 }));
-  for (const f of [...fs].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined)) {
-    const strike = at.find((x) => x.guards === 0) ?? (f.young === null ? at.find((x) => x.goes && x.left > 0) : undefined);
-    if (strike === undefined) continue;
-    into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", strike.ref));
-    strike.left -= leftOf(es, s, f) + throughLoss(t, strike.guards);
-    strike.guards += 1;
-  }
+  const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : 100)]));
+  const least = [...fs].sort((a, b) => size.get(a.id)! - size.get(b.id)! || powerOf(es, s, a) - powerOf(es, s, b) || b.joined - a.joined);
+  const set = (all: boolean): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
+    const free = [...least];
+    const guards = new Map<number, StrikeRef>();
+    let reaches = 0;
+    for (const x of fl.strikes) {
+      const goes = x.hidden === true || x.flags.includes("through");
+      let left = x.hidden === true ? DARK : x.amount;
+      for (let met = 0; left > 0; met++) {
+        const thick = goes ? [...free].sort((a, b) => leftOf(es, s, b) - leftOf(es, s, a)) : free;
+        const f = free.find((y) => leftOf(es, s, y) > left) ?? (met === 0 || all ? thick.find((y) => all || left >= size.get(y.id)!) : undefined);
+        if (f === undefined) break;
+        free.splice(free.indexOf(f), 1);
+        guards.set(f.id, x.ref);
+        left = goes ? Math.max(0, left - leftOf(es, s, f) - throughLoss(t, met)) : 0;
+      }
+      if (x.hidden !== true) reaches += left;
+    }
+    return { guards, reaches };
+  };
+  const calm = set(false);
+  const { guards } = calm.reaches < es.run.hp ? calm : set(true);
+  for (const f of fs) if (guards.has(f.id)) into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", guards.get(f.id)!));
 }
 
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
