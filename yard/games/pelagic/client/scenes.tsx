@@ -1,8 +1,8 @@
 // A picture of the story over the whole window (skin/story/), and across its foot a strip with its words and what goes on
-// from it: a screen of the run's introduction (intro.ts), a scene's picture or one of the ending's (views.tsx
-// `Pictures`), and the ending itself. On a desk the strip is a plate over the picture's foot, as an Unknown's words stand
-// on one; on a phone it is a band from side to side, so no button stands on the picture. A picture keeps what matters in
-// it clear of both (skin/story/frame.ts).
+// from it: a screen of the run's introduction (intro.ts), the picture an act begins on (views.tsx `Begun`) and the
+// ending. On a desk the strip is a plate over the picture's foot, as an Unknown's words stand on one; on a phone it is a
+// band from side to side, so no button stands on the picture. A picture keeps what matters in it clear of both
+// (skin/story/frame.ts).
 
 import type { ReactNode } from "react";
 import type { DesignBox, IntroDrawn, MotionLevel } from "../../../packages/shell/src/game.ts";
@@ -26,9 +26,8 @@ body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { displ
 
 /**
  * The page: `picture` by its art key, named `region` for what reads it; `left` and `right`, what stands at the strip's
- * ends, their feet on one line from page to page whatever is said between them (`children`; null where nobody speaks,
- * and a desk's strip is then no wider than its button). A strip with the Rules control on it has it in place of the
- * page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
+ * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
+ * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
  */
 export function ScenePage(props: { readonly picture: string; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right: ReactNode; readonly children: ReactNode }) {
   const phone = props.box.form === "phone";
@@ -37,7 +36,7 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
   const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
   const strip = phone
     ? { left: 0, right: 0, bottom: 0, gap: PHONE.gap, padding: `${PHONE.gap}px ${PHONE.edge}px`, borderWidth: "var(--stroke) 0 0", borderRadius: 0 }
-    : { right: (w - wide) / 2, ...(props.children === null ? { display: "block" } : { width: wide }), bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
+    : { left: (w - wide) / 2, width: wide, bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
   return (
     <>
       <style>{DRESS}</style>
