@@ -512,6 +512,18 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
 
+    // In SCP on a phone the second of two quick taps fell between the card, on its way up, and the hand, and played it (2026-12-22).
+    it('a second tap that falls between the lifted card and the hand puts it back', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 390, 100);
+      press(card, 'touch', 30, 300);
+      card.getBoundingClientRect = () => new DOMRect(0, 60, 110, 150);
+      press(table(), 'touch', 30, 230);
+      expect(card.dataset.held).toBeUndefined();
+      expect(moves()).toEqual([]);
+    });
+
     // A creature sent to attack wanted a third touch (2026-12-22): its place was not known for the open board it had been shown on.
     it('lifted by a touch, it goes to the only place there is by the next', async () => {
       first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
