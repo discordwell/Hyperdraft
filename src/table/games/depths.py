@@ -25,7 +25,7 @@ LOOK = Effort(beam=10, ends=14, worlds=3, steps=12, wins=1500)  # for the lines 
 #: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
 #: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
 AHEAD = 1
-SIGHT = 300  # positions looked into for a win that a turn would leave them
+SIGHT = 1000  # positions looked into for a win that a turn would leave them
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
