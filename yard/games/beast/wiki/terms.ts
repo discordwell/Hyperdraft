@@ -225,7 +225,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   barsByClean: { makes: [T.bars], reads: [T.panic] },
   blockByCalm: { makes: [T.block], reads: [T.panic] },
   soothe: { reads: [T.panic, T.push] },
-  sootheHalf: { reads: [T.panic, T.push] },
+  sootheRoom: { reads: [T.panic, T.push] },
   edge: { reads: [T.fright] },
   spareTurn: NONE,
   spareHalf: NONE,

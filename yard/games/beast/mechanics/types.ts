@@ -364,7 +364,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `softNoise` (its noise makes no panic; beside `amp`, what that copy adds to every noise makes none). `barsByRun` (n
  *   bars for each thing its card runs in), `barsByClean` (n bars for each thing in the cage with no panic), `blockByCalm`
  *   (n Block for each panic the card calmed), `soothe` (calm the thing in the cage that pushes hardest; one that had no
- *   panic pushes half as hard this turn), `sootheHalf` (calm it, and it pushes half as hard this turn), `edge` (for the
+ *   panic pushes half as hard this turn), `sootheRoom` (calm it, and each thing in the cage with no
+ *   panic pushes half as hard this turn), `edge` (for the
  *   rest of this turn Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next
  *   move and puts up n bars).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
@@ -383,7 +384,7 @@ export const POOL_WORDS = {
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
   dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
-  clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheHalf", "edge"],
+  clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
   build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "trade", "drawTraded", "box", "hypeByLeft", "creepByQuiet"],

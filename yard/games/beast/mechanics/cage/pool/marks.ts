@@ -44,7 +44,9 @@ export const MARKS_KINDS = {
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },
   // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
-  there_there: { name: "There, There", group: "marks", aimed: false, rarity: "common", base: face(0, c("soothe")), upgraded: face(0, c("sootheHalf")) },
+  // 2026-12-22: its better face halved the one it calmed, and was taken once in 200 offers: a cage brought in clean is
+  // what it pays for now, every clean thing in it.
+  there_there: { name: "There, There", group: "marks", aimed: false, rarity: "common", base: face(0, c("soothe")), upgraded: face(0, c("sootheRoom")) },
   // Draft-1 96: the answer to what has grown, a boss's count and Cornered, taken off whole (2026-12-22).
   lose_count: { name: "Lose Count", group: "marks", aimed: true, usedUp: true, rarity: "common", base: face(0, c("uncount"), c("scare", 4)), upgraded: face(0, c("uncount"), c("scare", 4), c("scareByLost", 3)) },
   // 2026-12-22: the cliffhanger, everything on the edge tonight and everyone in tomorrow (it was a stronger Selfie).
