@@ -18,7 +18,11 @@ import type { Measure } from "../board/measure.ts";
 import { measureOf } from "../board/measure.ts";
 import { placeOn, seatOf } from "../board/saddle.ts";
 import { Scene } from "../board/scene.ts";
+import { restPins } from "../board/pins.ts";
+import { restOf } from "../board/stand.ts";
+import { stepAside } from "../board/stings.ts";
 import { engine } from "../engine.tsx";
+import { phonePeek, phonePeekX } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
@@ -196,6 +200,37 @@ describe("a guest aboard", () => {
     expect(two.map((a) => [a.on, a.hangs])).toEqual([[null, null], [null, null]]);
     expect(Math.hypot(two[0]!.x - two[1]!.x, two[0]!.y - two[1]!.y), "each has a place of its own").toBeGreaterThan(60);
     expect(scene.placed()).toBe(true);
+  });
+});
+
+describe("a guest card tapped on a phone", () => {
+  const phone = boxFor({ w: 844, h: 390 }, "phone");
+  if (!phone.ok) throw new Error("no phone");
+  const w = new Water({ hunt: "a1-biggest", floor: ["wreckfish", "rockfish", "grouper", "lanternfish", "moray", "krill"], hand: ["remora", "nip"], food: 0 });
+  const s = stateOf(w);
+  const m = modelOf(s);
+  const l = layoutFor(m, phone.box)!;
+  const u = measureOf(l.stage, true);
+  const b = boardOf(m)!;
+  const rest = restOf(b, u, new Map());
+
+  it("stands clear of every fish it may ride, since the next tap names one", () => {
+    const remora = fallView(engine, s).hand.find((c) => c.aboard.length > 0)!;
+    const { w: wide } = phonePeek(l);
+    const left = phonePeekX(l, wide, remora) - l.stage.x;
+    for (const f of b.fish) {
+      const p = rest.figures.get(f.fig)!;
+      expect((p.x + p.w / 2) * u.k, f.name).toBeLessThan(left);
+    }
+    expect(left + wide).toBeLessThanOrEqual(l.stage.w);
+  });
+
+  it("has what its host comes to written inside the water's edge", () => {
+    const pins = restPins(b, u, rest);
+    const f = b.fish.reduce((a, z) => (rest.figures.get(z.fig)!.x < rest.figures.get(a.fig)!.x ? z : a));
+    const p = pins.get(`plate:${f.fig}`)!;
+    expect(stepAside(u, p, f)).toBe(0);
+    expect(stepAside(u, p, { ...f, then: { ...f.plate, power: 12, toughness: 12 } })).toBeGreaterThan(0);
   });
 });
 

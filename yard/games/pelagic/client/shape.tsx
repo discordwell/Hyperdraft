@@ -615,7 +615,8 @@ export type FightLayout = {
   readonly endTurn: Rect;
   readonly verdict: Rect | null;
   /** The toggle of the numbers' working, in the water's corner. */
-  readonly math: Rect;
+  /** Null on a phone, whose bar holds it (fight.tsx). */
+  readonly math: Rect | null;
 };
 
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------
