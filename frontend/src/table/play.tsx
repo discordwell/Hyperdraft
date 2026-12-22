@@ -282,7 +282,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
   const spotAt = useCallback((x: number, y: number, near: boolean): Spot | null => {
-    const { asked: q, hold: held } = live.current;
+    const { asked: q, hold: held, inHand: ofHand } = live.current;
     const top = document.elementFromPoint(x, y);
     if (!top || !mount?.contains(top)) return null;
     const own = onself(x, y);
@@ -295,6 +295,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const gap = gapAt(at, x);
         if (q.spots.has(`place:${row}${gap}`)) return `place:${row}${gap}`;
       }
+    }
+    // A place is meant through what stands on it, and where the hand's box lies over it: but not by a card that goes back there.
+    if (held && !own && !ofHand) {
+      const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(els.current.get(s), x, y));
+      if (under) return under;
     }
     if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {

@@ -403,6 +403,23 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual([name.toLowerCase()]));
     });
 
+    // A blocker in Magic could not be taken back: others stood where it was let go, and the hand's box reaches up there (2026-12-22).
+    it('a unit let go on a lit place goes there, though another stands on it and the hand begins there; a card goes back', async () => {
+      await sit();
+      screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 600, 100);
+      screen.getByLabelText('Your field').getBoundingClientRect = () => new DOMRect(0, 100, 600, 200);
+      for (const [name, sends] of [['Owl', []], ['Cub', ['dig']]] as const) {
+        const own = screen.getByLabelText(name);
+        under(own);
+        point('pointerdown', own, 30, 340);
+        under(screen.getByLabelText('Rock'));
+        point('pointermove', window, 300, 270);
+        point('pointerup', window, 300, 270);
+        await act(() => new Promise((done) => { setTimeout(done, 0); }));
+        expect(moves()).toEqual(sends);
+      }
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
