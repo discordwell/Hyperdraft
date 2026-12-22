@@ -793,9 +793,13 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
  */
 export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
 
-/** Each thing an end shuts in or lets out leaves the cage (page.ts `Says`), on the end's own key: the sweep holds it to the step. */
+/**
+ * Each thing an end shuts in or lets out leaves where it is (page.ts `Says`), on the end's own key: the sweep holds it to
+ * the step. One that walks in as the turn ends and gets out of the burst it meets is loose before and after. Regression
+ * (2026-12-22): the Thing in the Wall was said to leave the cage it was not in.
+ */
 export function endClaims(o: EndOffer): readonly Says[] {
-  return [...o.caught, ...o.out].map((uid) => ({ what: "leaves", of: WHERE.thing(uid), n: null, on: [o.key] }));
+  return [...o.caught, ...o.out].map((uid) => ({ what: o.out.includes(uid) && o.walksIn.includes(uid) ? "stays" : "leaves", of: WHERE.thing(uid), n: null, on: [o.key] }));
 }
 
 /** Children wrapped in one element a claim, each showing them (page.ts `saysAttrs`). */
