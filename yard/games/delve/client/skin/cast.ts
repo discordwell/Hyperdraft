@@ -529,9 +529,18 @@ function riven(m: Model, p: Creature, s: Stance) {
   for (let i = 0; i < 4; i++) b(i%2 ? I.slate : I.stone, 1+i*3,0,-3+i%2*4, 2+i%2,2,2, "rock");
 }
 
+/** The Great Tor in its own fight (tor.ts): so many boulders that have come to it, on its fists and then on its shoulders, and so many plates of slate up before it. */
+const TORS = /^r(\d)p(\d)$/;
+
 function crag(m: Model, id: string, p: Creature, s: Stance) {
   if (s.doing === "split") return riven(m, p, s);
   const b = m.add.bind(m);
+  const its = id === "tor" ? TORS.exec(s.doing) : null, boulders = Number(its?.[1] ?? 0), plates = Number(its?.[2] ?? 0);
+  const boulder = (x: number, y: number, z: number, n: number) => {
+    b(I.stone, x,y,z, n,n,n, "rock");
+    b(I.turf, x-.4,y+n-2,z-.4, n+.8,2.4,n+.8, "leaf");
+    b(I.moss, x+1,y+2,z-.5, 3,3,1, "leaf");
+  };
   const tor = id === "tor", small = id === "pebble", ring = id === "ringstone";
   const w = tor ? 20 : small ? 11 : 12;
   const h = s.down ? 3 : tor ? 23 : small ? 7 : ring ? 25 : 15;
@@ -545,12 +554,14 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     about(m, x+2,leg+h-1, s.arm, () => {
       b(p.hide, x,leg+h-7,1, 4,7,7, "rock", -1);
       b(I.slate, x+hand-1,leg+h-10+s.rise,-1, 6,6,7, "rock");
+      if (boulders > (side < 0 ? 0 : 1)) boulder(x+hand-(side < 0 ? 5 : 1),leg+h-14+s.rise,-3, 11);
       // A fist swung over its head is swung on an arm.
       if (s.arm !== 0) b(I.slate, x,leg+h-12,0, 4,6,6, "rock");
     });
     if (tor) {
       b(I.stone, x-3,leg+h-4,0, 10,10,12);
       b(I.turf, x-3,leg+h+6,0, 10,2,12, "leaf");
+      if (boulders > (side < 0 ? 2 : 3)) boulder(side < 0 ? x-10 : x+5,leg+h-3,1, 9);
     }
   }
   m.joint(s.reach, leg+h+(s.hit ? 1 : 0), 0, () => {
@@ -567,6 +578,11 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     const x = Math.floor(w/2) - 1 + (i%3 === 1 ? 2 : 0);
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
+  }
+  // Slate over its seam, course on course: the light of that is seen between them.
+  for (let i = 0; i < plates; i++) {
+    b(I.slate, i%2 ? 3 : 2,leg+.6+i*7.2,-4, w-5,6.2,3, "bed", i%2 ? 1 : 0);
+    b(I.moss, i%2 ? 12 : 4,leg+5+i*7.2,-4.5, 4,2,1, "leaf");
   }
   // The cards stuck in it, each cut in at a slant, and a crack from each.
   const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);

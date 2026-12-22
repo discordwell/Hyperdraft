@@ -7,9 +7,10 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { BossSeen } from "../plan.ts";
 import type { Lighting } from "../skin.tsx";
 import type { Blow } from "./foes.ts";
+import { modelOf } from "./cast.ts";
 import { surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
-import { Model } from "./voxels.ts";
+import { Model, cached } from "./voxels.ts";
 
 export const clamp = (x: number) => Math.min(1, Math.max(0, x));
 export const part = (t: number, a: number, b: number) => clamp((t-a)/(b-a));
@@ -34,6 +35,12 @@ export const turned = (degrees: number, build: (m: Model) => void): Model => {
   m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => build(m));
   return m;
 };
+const corners = cached(8, key => {
+  const [art, k] = key.split(":"), s = modelOf(art!, "idle").stand(false, Number(k));
+  return { x: s.x-s.raster.w/2, up: s.y };
+});
+/** Where a figure's model has its corner, in cells of the stage from the place it is stood by: `k` of them to one of its own. */
+export const corner = (art: string, k: number) => corners(`${art}:${k}`);
 /** Chips thrown up from (`x`, `y`) and down again, `s` of the way (0 to 1): so many, over so much of the floor, and so high (px). */
 export function burst(v: View, s: number, seed: number, many: number, x: number, y: number, wide: number, high: number, inks: readonly string[]) {
   if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, inks[i%inks.length]!, [x+(chance(seed, i)-.5)*wide*(1+s), y-high*(.3+.7*chance(seed, i+40))*4*s*(1-s)], 1+Math.round(chance(seed, i+80)), 1);
@@ -43,7 +50,7 @@ export function burst(v: View, s: number, seed: number, many: number, x: number,
 export type Hall = View & { readonly her: { readonly x: number; readonly y: number } };
 /** Stands a figure on the stage, as the stage stands the others. */
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
-export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number };
+export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
 /** One who comes in by a way of his own: where he is, how far off he still is (1 to 0), how he goes, and how much of his size he has there. */
 export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number };
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */

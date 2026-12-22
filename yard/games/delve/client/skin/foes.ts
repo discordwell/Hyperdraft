@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, WAKES_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -108,6 +108,17 @@ const BLOWS = {
   /** His maul comes down on the floor at his feet, and again: the Watch hears it up the stair. */
   knell: { keys: [[0,STILL],[.1,STILL],[.23,{arm:66,tilt:9,nod:8},out],[.34,{arm:3,tilt:-9,low:3,nod:-6},fall],[.49,{arm:80,tilt:11,low:0,nod:14},out],[.61,{arm:3,tilt:-10,low:3,nod:-6},fall],[.7,{low:2}],[.84,{low:0,tilt:4,nod:18}],[1,STILL]] },
 
+  /** The Great Tor rears back with both fists up, and all of it falls on her. */
+  topple: { keys: [[0,STILL],[.13,{low:3,tilt:-5}],[.34,{low:0,up:3,tilt:18,arm:172,stride:14},out],[.5,{tilt:-38,arm:74,up:0,low:3,rise:-3,stride:26},fall],[.7,{tilt:-34,low:4}],[1,STILL]], backs: { tilt: 10, arm: 160, up: 2, low: 0 } },
+  /** It goes down with both fists in the ground and shakes, as what it calls comes to it; and it stands up with that on. */
+  gather: { keys: [[0,STILL],[.16,{low:4,arm:38,tilt:-11,stride:10},out],[.24,{tilt:-7}],[.32,{tilt:-13}],[.4,{tilt:-7}],[.48,{tilt:-13}],[.56,{tilt:-8,low:4,arm:34}],[.78,{low:0,arm:132,tilt:9,rise:2},out],[.88,{arm:124,tilt:7}],[1,STILL]] },
+  /** Its shoulder down, and through whatever stands there. */
+  ram: { keys: [[0,STILL],[.2,{low:3,tilt:15,arm:-26,stride:-14},out],[.32,{tilt:-26,arm:-34,low:2,stride:24}],[.5,{tilt:-41,arm:-38,reach:-3,stride:40},fall],[.64,{tilt:-34,stride:-10}],[1,STILL]], backs: { tilt: 4, arm: -20, stride: -8, low: 2 } },
+  /** Both fists go into the ground, and what they had hold of goes up over its head. */
+  hurl: { keys: [[0,STILL],[.12,{low:5,tilt:-26,arm:34,stride:18},out],[.16,{tilt:-30}],[.27,{low:0,up:3,tilt:18,arm:176,stride:0},out],[.36,{up:0}],[.5,{tilt:11,arm:168}],[.7,{arm:148,tilt:7}],[1,STILL]], backs: { low: 5, tilt: -24, arm: 40, stride: 14 }, down: .5 },
+  /** A card of hers has struck it, and its fist is there: no wind-up worth the name. */
+  jerk: { keys: [[0,STILL],[.22,{tilt:11,arm:34,stride:-8},out],[.5,{tilt:-24,arm:98,reach:-6,stride:24},fall],[.64,{tilt:-14,arm:84}],[1,STILL]], backs: { arm: 40, tilt: 6 } },
+
   /** A man has come down on his breast: he goes over backward with him, gets a foot behind him, stands bowed for a moment, and has himself in hand again. */
   reel: { keys: [[0,STILL],[.13,{tilt:40,nod:34,arm:104,wrist:-50,reach:-3,stride:-40,low:2},out],[.3,{tilt:34,nod:22,arm:92,wrist:-40,stride:-46,low:5}],[.5,{tilt:-15,nod:-22,arm:22,wrist:-20,reach:2,stride:-18,low:6}],[.74,{tilt:-12,nod:-18,arm:16,low:4,stride:-8}],[1,STILL]] },
 
@@ -135,6 +146,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
   [MASON_STEPS]: ["heave", "stand"], [MASON_SPEARS]: ["thrust", "stand"], [MASON_CALLS]: ["hammer", "stand"], [MASON_STANDS]: ["poke", "stand"], [MASON_BREAKS]: ["wheel", "wheel"],
+  [TOR_SLAMS]: ["topple", "stand"], [TOR_GATHERS]: ["gather", "gather"], [TOR_RAMS]: ["ram", "stand"], [TOR_HAILS]: ["hurl", "stand"], [TOR_SNAPS]: ["jerk", "jerk"],
 };
 
 /** The King under a Miner that has come down on him (2026-12-22, the coordinator: "it is plain that this hurt HIM"), and for how long (ms). */

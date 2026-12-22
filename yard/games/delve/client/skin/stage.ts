@@ -18,6 +18,7 @@ import { BEHIND, BOSS_BLOWS, Foes, NEARER, OWN_MOVES, REELS, RING, passes, type 
 import { Boss, type Hall, type Stands } from "./boss.ts";
 import { King } from "./king.ts";
 import { Mason } from "./mason.ts";
+import { Tor } from "./tor.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
 import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
@@ -26,7 +27,7 @@ import { Model, cached } from "./voxels.ts";
 import { wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
-const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Boss(), maren: () => new Mason(), stowe: () => new King() };
+const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), maren: () => new Mason(), stowe: () => new King() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -213,7 +214,7 @@ export class FightStage {
       if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined, ontoOf(b));
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, hits: d.beats.reduce((n, x) => x.beat === "attack" && x.who === b.who ? x.hits : n, 0), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene) });
-      if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height }, t);
+      if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
       if (b.beat === "arrive" && this.boss.here && !this.boss.is(b.who)) this.boss.enters(b.who, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
       if (b.beat === "own" && b.move === STONE_FROM && b.n !== undefined) this.fling(b.who, b.n, t, dur);

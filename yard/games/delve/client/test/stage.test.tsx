@@ -9,7 +9,7 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -273,9 +273,32 @@ describe("The Mason's fight", () => {
   });
 });
 
+describe("The Great Tor's fight", () => {
+  // 2026-12-22, the coordinator: "Each of their moves a thing of its own that reads without a word: what he winds up, what it does to the course".
+  it("makes each of its four turns its own, and its snap, and the course jumps under the ones that come down on it", () => {
+    const f = foeFight([{ key: "tor" }], ["pick", null, null, null], { lit: true, len: 4 }), page = standing(lay(f)), jumped: boolean[] = [];
+    let s = lay(f);
+    for (let turn = 1; turn <= 4; turn++) {
+      let most = 0;
+      s = page.works(turn === 1 ? s : { inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] }, (stage) => void (most = Math.max(most, stage.shaken().size)));
+      page.rests();
+      jumped.push(most > 0);
+      expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
+    }
+    const its = page.seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])));
+    expect(its).toEqual([TOR_SNAPS, TOR_SLAMS, TOR_GATHERS, TOR_RAMS, TOR_HAILS]);
+    expect(jumped).toEqual([true, false, true, true]);
+  });
+
+  it.each([["Gather", TOR_GATHERS], ["Batter", TOR_RAMS], ["Hail", TOR_HAILS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {
+    const { seen } = played(lay(foeFight([{ key: "tor", move }], [], { len: 4 })), () => {});
+    expect(seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])))).toEqual([is]);
+  });
+});
+
 // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"; "and his fall", of the others.
 describe("A boss's fall", () => {
-  it.each([["stowe", "hallminer"], ["maren", "watch"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
+  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));

@@ -127,6 +127,8 @@ export const TOR_SLAMS = "tor-slams";
 export const TOR_GATHERS = "tor-gathers";
 export const TOR_RAMS = "tor-rams";
 export const TOR_HAILS = "tor-hails";
+/** It strikes back at a card of hers that struck it. */
+export const TOR_SNAPS = "tor-snaps";
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */
 export const MASON_HAULS = "mason-hauls";
 export const MASON_STEPS = "mason-steps";
