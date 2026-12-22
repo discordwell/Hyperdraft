@@ -56,6 +56,11 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   return [...mine].sort((a, b) => place(a) - place(b))[0] ?? null;
 }
 
+/** Nobody else comes in this run: everybody who might has been. For an example that is about the board itself. */
+export function nobodyCalls(game: Game, run: RunState): void {
+  run.called = (game.content.callers?.list ?? []).map((c) => ({ id: c.id, way: "", act: c.act, day: 0 }));
+}
+
 // ---- the answers ----------------------------------------------------------------------------------------------------
 
 function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
