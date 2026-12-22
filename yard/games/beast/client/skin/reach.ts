@@ -2,6 +2,13 @@
 // stands it. The fight makes room by these as it lays its page out, and the cast itself comes behind the title (site.tsx),
 // so they are written down here. test/look.test.tsx measures every figure against its line and says the line to write.
 
+/**
+ * How far off the floor a thing that hops is while his next card misses it, in its own heights (Left Shoes, 2026-12-22:
+ * mechanics/cage/foes/shoes.ts). In the air it is drawn by its art key with `_up` behind it (table.tsx `sceneWith`), and
+ * the room over its head is kept for the whole fight, so its next move never moves and is never covered.
+ */
+export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes": 0.45 };
+
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.319,
   "enemy/beast_a2_copy": 0.657,

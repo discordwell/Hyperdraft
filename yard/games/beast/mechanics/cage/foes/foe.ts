@@ -137,8 +137,12 @@ export type Foe = {
   readonly shut?: (x: FoeCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }) => void;
 
   // ---- its own move (core `FoeRules`) ----
-  /** The move it shows for the turn to come, by name, given the one its pattern chose. */
-  readonly shows?: (x: FoeCtx, picked: string) => string;
+  /**
+   * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
+   * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   */
+  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

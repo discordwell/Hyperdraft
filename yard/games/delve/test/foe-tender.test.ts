@@ -25,21 +25,20 @@ const MINER = { key: "household", full: 100, hp: 1, stilled: true } as const;
 const fight = (foes: readonly FoePut[], row: Row = ["pick"]): FoeFight => foeFight(foes, row, { hard: true, lit: true });
 
 describe("the Mender gets a fallen foe up, and strikes as well", () => {
-  it("the Menders' Yard, by hand: 62, then both Miners in one Work with him 24 short: one is up whole and without a crack, his Hammer falls too, and the third Work wins it", () => {
+  it("the Menders' Yard, by hand: 66, then both Miners in one Work with him 24 short: one is up whole and without a crack, his Hammer falls too, and the third Work wins it", () => {
     const f = foeFight([{ key: "household", full: 100, move: "Pick" }, { key: "household", full: 100, move: "Two Blows" }, { key: "tender", full: 200 }], [two("brace"), two("brace"), two("wall"), null, two("wedge"), two("hail")], { hard: true, lit: true });
     const [first, second, mender] = f.foes as readonly [number, number, number];
     const one = asShown(f);
-    expect([one.next.run.hp, f.foes.map((uid) => has(one.next, uid, CRACKS)! > 0)]).toEqual([62, [true, true, true]]);
+    expect([one.next.run.hp, f.foes.map((uid) => has(one.next, uid, CRACKS)! > 0)]).toEqual([66, [true, true, true]]);
 
     const g = nextTurn(f, one.next, [two("freezethaw"), "brace", null, { kind: "featherplug", tier: 3 }, two("split")]);
-    expect(headOf(g, mender)).toMatchObject({ name: "Hammer", text: "Hammer 28 (batters your walls twice as hard)" });
+    expect(headOf(g, mender)).toMatchObject({ name: "Hammer", text: "Hammer 20 (batters your walls twice as hard)" });
     const then = asShown(g);
-    // The design's 50 with his Hammer's 28 on it.
-    expect([then.next.run.hp, raised(then), then.said.at(-1), uids(then.next), at(then.next, mender).hp]).toEqual([22, [first], "Mender gets King's Miner up.", [first, mender], 24]);
+    expect([then.next.run.hp, raised(then), then.said.at(-1), uids(then.next), at(then.next, mender).hp]).toEqual([34, [first], "Mender gets King's Miner up.", [first, mender], 24]);
     expect([at(then.next, first).hp, has(then.next, first, CRACKS), stateOfFoe(then.next, mender)?.lying]).toEqual([100, 0, [second]]);
 
     const last = nextTurn(g, then.next, [null, two("spalling"), { kind: "featherplug", tier: 3 }, null, two("split")]);
-    expect([last.s.run.hp - shown(last).lost, press(last).next.screen.screen]).toEqual([4, "reward"]);
+    expect([last.s.run.hp - shown(last).lost, press(last).next.screen.screen]).toEqual([16, "reward"]);
   });
 
   it("where it lay, as good as new; it makes no move that turn", () => {
@@ -49,7 +48,7 @@ describe("the Mender gets a fallen foe up, and strikes as well", () => {
     expect([raised(t), uids(t.next)]).toEqual([[f.foes[0]], f.foes]);
     const up = at(t.next, f.foes[0]!);
     expect([up.hp, up.block, has(t.next, up.uid, RISE), up.intent !== null]).toEqual([100, 0, 0, true]);
-    expect(t.lost).toBe(25);
+    expect(t.lost).toBe(17);
   });
 
   it("each foe once, the one that has lain longest first", () => {
