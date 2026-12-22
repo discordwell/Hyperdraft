@@ -11,6 +11,7 @@ from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
+from src.table.games.cats import GAME as CATS_TABLE
 from src.table.match import Match
 
 PLACE = {name: i for i, name in enumerate(E.PLACES)}
@@ -436,3 +437,74 @@ def test_the_judge_of_one_match_says_what_its_features_weigh():
         for at in met:
             odds = sum(weights[name] * x for name, x in features(at).items())
             assert Judge(at, weights).odds(at) == pytest.approx(odds)
+
+
+@pytest.mark.parametrize("lead, answer, place, more, true", [
+    ("biscuit", "kevin", "couch", {}, lambda t: t.h.next == [3, 0] and t.at(0, "sunbeam") == {"biscuit"}),
+    ("carnage", "biscuit", "couch", {}, lambda t: t.h.next == [0, 3] and t.at(1, "couch") == {"carnage"}),
+    ("doctor", "kevin", "bowl", {"lies": "ottoman@couch"},
+     lambda t: t.at(0, "sunbeam") == {"kevin"} and t.at(0, "couch") == {"doctor", "ottoman"}),
+    ("kevin", "carnage", "couch", {}, lambda t: t.at(0, "sunbeam") == {"carnage"} and len(t.h.gone) == 1),
+    ("bartholomew", "sneaky:1", "sunbeam", {"later": ("biscuit", "")}, lambda t: t.h.next == [3, 0]),
+    ("bartholomew", "sneaky:1", "bowl", {"later": ("doctor", "")},
+     lambda t: t.at(0, "sunbeam") == {"bartholomew", "sneaky:1", "doctor"}),
+])
+def test_whoever_lay_down_does_what_it_does_then(lead, answer, place, more, true):
+    """Biscuit's gift never came when Loud Kevin, who lay down first, had sent him on: the log said he lay down."""
+    t = Table(f"{lead} sneaky:0", f"{answer} sneaky:0", **more).trick(lead, place, answer)
+    assert true(t), t.h.lie
+
+
+def comes_to(h: E.House) -> list[E.House]:
+    """Every way the winner may choose, played."""
+    if h.phase not in (E.PLACE, E.CHOOSE):
+        return [h]
+    out = []
+    for move in E.legal(h):
+        then = h.copy()
+        E.play(then, move)
+        out += comes_to(then)
+    return out
+
+
+@pytest.mark.parametrize("key", ["whiskers", "duchess", "earl", "inkblot", "pancake", "burglar"])
+def test_a_preview_counts_what_the_winner_may_choose(key):
+    """The Cat Burglar's theft came unannounced: the preview said +4 for them and nothing for me, and it was +6 and -2."""
+    met = opened = 0
+    for seed in range(200):
+        rng = random.Random(seed)
+        pool = [CATS[k] for k in rng.sample(sorted(set(CATS) - {key}), 27)] + [CATS[key]]
+        h = E.deal(((HEADS["karen"], tuple(pool[:14])), (HEADS["gary"], tuple(pool[14:]))), seed)
+        while h.phase != E.OVER:
+            move = rng.choice([m for m in E.legal(h) if m != E.PASS and h.cats[m >> 2].key == key] or E.legal(h)
+                              if h.phase in (E.LEAD, E.ANSWER) else E.legal(h))
+            if h.phase == E.ANSWER and key in (h.cats[h.trick.lead].key, h.cats[move >> 2].key):
+                me = 1 - h.leader
+                h.seen = [(1 << 32) - 1] * 2  # nothing is hidden, so what is left open is a choice
+                was, after = (E.score(h, me), E.score(h, 1 - me)), h.copy()
+                E.play(after, move)
+                if h.cats[after.trick.best or 0].power.brings is None and after.phase in (E.PLACE, E.CHOOSE):
+                    met += 1
+                    shown, side = bet(h, me, move >> 2), after.trick.winner
+                    span = shown["won" if side == me else "lost"]
+                    you, foe = span["you"]["points"], span["foe"]["points"]
+                    ends = [(E.score(w, me) - was[0], E.score(w, 1 - me) - was[1]) for w in comes_to(after)]
+                    gain = lambda end: (end[0] - end[1]) * (1 if side == me else -1)
+                    best = max(map(gain, ends))
+                    assert shown["asks"] == [("foe", "you")[side == me]]
+                    assert (you[1], foe[1]) in ends and gain((you[1], foe[1])) == best
+                    for end in ends:  # whatever is chosen was shown, unless it is a worse bargain than another one
+                        assert you[0] <= end[0] <= you[2] and foe[0] <= end[1] <= foe[2] or gain(end) < best
+                    opened += foe[0] < foe[2] or you[0] < you[2]
+            E.play(h, move)
+    assert met > 20 and opened > met / 3
+
+
+def test_an_answer_in_sight_shows_what_they_may_do_with_it():
+    """Losing to the Earl looked like nothing: that both cats may come to your full bowl was not said."""
+    h = Table("earl", "sneaky:9 sneaky:1", their_lies="sneaky:2@bowl sneaky:3@bowl sneaky:4@bowl").h
+    E.play(h, 4 * 0 + PLACE["couch"])
+    bets = CATS_TABLE.board(h, "p2")["bets"]
+    assert bets[cat_id(E.SIDE)]["lost"]["you"]["points"] == [-14, -14, 0]
+    assert cat_id(E.SIDE + 1) not in bets  # the Earl does not win against that one: a smaller number does
+    assert "they may choose more" in CATS_TABLE.tell(CATS_TABLE.board(h, "p2"))
