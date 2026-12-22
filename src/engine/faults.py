@@ -122,7 +122,8 @@ def spare(card: T, name: str, **nothing: Any) -> T:
     def on(thing: Any) -> bool:
         """Wrap what is on ``thing``; whether there was a function."""
         found = False
-        for field in getattr(thing, "__slots__", None) or list(vars(thing)):
+        # A class compiled with the cores (``scripts/compile_cores.py``) keeps no ``__dict__``.
+        for field in getattr(thing, "__slots__", None) or getattr(thing, "__dataclass_fields__", None) or list(vars(thing)):
             was = getattr(thing, field, None)
             now = spared(was, field)
             if now is not was:
