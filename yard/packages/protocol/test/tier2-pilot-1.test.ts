@@ -205,8 +205,8 @@ describe("the lead board (rules 116, 120, 122)", () => {
 describe("missing information 10: Study says it ends after the last upgrade", () => {
   it("and it does", () => {
     let s = newRun(noir, { seed: seed(3), difficulty: "regular" });
-    // Day 3, after day 2's lead: a day off may be taken (rule 109, ruling 22).
-    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 3, actLog: { followed: 1, lastOffDuty: 0 } } };
+    // Day 4, after a lead: a day off may be taken (rule 109, ruling 22).
+    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 4, actLog: { followed: 1, lastOffDuty: 0 } } };
     const r = step(noir, s, { t: "offDuty", what: "study" });
     if (!r.ok) throw new Error("study refused");
     expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);

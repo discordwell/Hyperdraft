@@ -13,7 +13,7 @@ import { createLog } from "../engine/log.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { MetCases } from "./deal.ts";
-import { casesMet, dealFor } from "./deal.ts";
+import { dealFor, metIn } from "./deal.ts";
 import { foundTier, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
@@ -51,7 +51,7 @@ export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P 
  */
 export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
   const runsPlayed = profile.runsPlayed + 1;
-  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(casesMet(state).map((c) => [c, runsPlayed])) } };
+  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
   const deals = game === undefined ? [] : dealsOf(game);
   if (deals.length === 0) return next;
   const won = state.screen.screen === "over" && state.screen.result === "won";

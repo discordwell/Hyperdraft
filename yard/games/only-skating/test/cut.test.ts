@@ -1,5 +1,5 @@
 // The session arm's cut and the run's side of the debt (unit debt-fight; docs/yard/only-skating/mechanic/synthesis.md 3,
-// 9.2; promises 46 and 51): each fight she wins that a Bailiff leaves unpaid takes 4 of her most health, never under 30,
+// 9.2; promises 46 and 51): each fight she wins that a Bailiff leaves unpaid takes `cut.maxHp` of her most health, never under 30,
 // written once as a receipt; the codex arm takes none and the debt stays; Regrowth's health. The fights are the
 // fixture's (test/helpers/fixture.ts), won by felling every foe through core and closed through the engine.
 
@@ -60,18 +60,20 @@ function lose(g: Game, s: GameState): GameState {
 
 const cutsSaid = (events: readonly GameEvent[]) => events.filter((e): e is Extract<GameEvent, { e: "mech" }> => e.e === "mech" && e.by === DEBT && e.ev === "cut");
 
+const CUT = DEBT_TUNING.cut.maxHp;
+
 // ---- promise 46: the cut ---------------------------------------------------------------------------------------------------
 
-/** Owing the Scab and the Kick at 50 of 70 health: a won fight leaves both unpaid and takes 4 of her most health for each. */
-function cutsFour(g: Game): void {
+/** Owing the Scab and the Kick at 50 of 70 health: a won fight leaves both unpaid and takes the cut of her most health for each. */
+function cutsEach(g: Game): void {
   const s = fightOf(g, FX.rail, DECK, { hp: 50, debt: owing(["grind", "flip"]) });
   const won = win(g, s);
   expect(won.state.run.maxHp).toBe(70 - 2 * DEBT_TUNING.cut.maxHp);
   expect(won.state.run.hp).toBe(Math.min(62, 50 + CASE_HEAL));
-  expect(cutsSaid(won.events).map((e) => e.n)).toEqual([4, 4]);
-  // At 32 most health the first takes 2 and the second nothing: never under 30.
-  const low = fightOf(g, FX.rail, DECK, { hp: 32, debt: owing(["grind", "flip"]) });
-  const lowWon = win(g, edit(g, low, (r) => (r.maxHp = 32)));
+  expect(cutsSaid(won.events).map((e) => e.n)).toEqual([CUT, CUT]);
+  // At 31 most health the first takes 1 and the second nothing: never under 30.
+  const low = fightOf(g, FX.rail, DECK, { hp: 31, debt: owing(["grind", "flip"]) });
+  const lowWon = win(g, edit(g, low, (r) => (r.maxHp = 31)));
   expect(lowWon.state.run.maxHp).toBe(30);
   expect(lowWon.state.run.hp).toBe(30);
 }
@@ -83,7 +85,7 @@ const edit = (g: Game, s: GameState, change: (run: GameState["run"]) => void): G
 };
 
 describe("the cut (promise 46)", () => {
-  it("promise 46: each fight she wins that a Bailiff leaves unpaid takes 4 of her most health, never under 30", () => cutsFour(fixture));
+  it("promise 46: each fight she wins that a Bailiff leaves unpaid takes `cut.maxHp` of her most health, never under 30", () => cutsEach(fixture));
 
   it("break: a cut that goes under the floor, caught by promise 46", () => {
     // The planted close takes the cut as if no floor stood under it.
@@ -92,7 +94,7 @@ describe("the cut (promise 46)", () => {
       ...Object.getOwnPropertyDescriptors(debt),
       run: { value: { ...debt.run!, close: (es: Parameters<typeof debtRunClose>[0], s: DebtState | null, r: DebtRun) => debtRunClose({ ...es, game: floorless }, s, r) } },
     }) as Mechanic;
-    failsAsExample(() => cutsFour({ ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, risk: deep } } }));
+    failsAsExample(() => cutsEach({ ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, risk: deep } } }));
   });
 
   it("promise 46: knocked out or standing at the end, an unpaid Bailiff takes his cut, and the cut is written once a fight as a receipt", () => {
@@ -100,12 +102,12 @@ describe("the cut (promise 46)", () => {
     const s = structuredClone(s0);
     defeatEnemies(read(fixture, s), [read(fixture, s).enc.enemies.find((e) => e.enemy === FOE.bailiff.grind)!.uid], "killed");
     const first = win(fixture, s).state;
-    expect(first.run.maxHp).toBe(66);
+    expect(first.run.maxHp).toBe(70 - CUT);
     const second = win(fixture, nextFight(fixture, first, FX.rail)).state;
-    expect(second.run.maxHp).toBe(62);
+    expect(second.run.maxHp).toBe(70 - 2 * CUT);
     expect(runOf(second).receipts).toEqual([
-      { id: "cut:1:1", what: "cut", debt: 1, n: 4 },
-      { id: "cut:1:2", what: "cut", debt: 1, n: 4 },
+      { id: "cut:1:1", what: "cut", debt: 1, n: CUT },
+      { id: "cut:1:2", what: "cut", debt: 1, n: CUT },
     ]);
   });
 
@@ -158,7 +160,7 @@ describe("Regrowth (the session arm)", () => {
     expect(second.run.hp).toBe(Math.min(85, first.run.hp + 6 + CASE_HEAL));
 
     const sleeping = win(fixture, fightOf(fixture, FX.rail, DECK, { hp: 40, debt: owing(["grind"], { 0: "regrowth" }) })).state;
-    expect(sleeping.run.maxHp).toBe(66);
-    expect(sleeping.run.hp).toBe(Math.min(66, 40 + CASE_HEAL));
+    expect(sleeping.run.maxHp).toBe(70 - CUT);
+    expect(sleeping.run.hp).toBe(Math.min(70 - CUT, 40 + CASE_HEAL));
   });
 });

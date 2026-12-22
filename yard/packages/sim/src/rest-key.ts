@@ -6,6 +6,9 @@
 import type { CardUid, EncSim, Json, Mechanic } from "@yard/core";
 import { deckKey } from "./deck-change.ts";
 
+/** The engine's part for modules; the oldest builds this file is laid into (kit-mend.ts) have none. */
+const modulesIn = (es: EncSim) => (es.game.rules as Partial<EncSim["game"]["rules"]>).mechanics;
+
 type Kept = { readonly mech?: Readonly<Record<string, Json>>; readonly held?: unknown };
 
 /**
@@ -16,7 +19,7 @@ type Kept = { readonly mech?: Readonly<Record<string, Json>>; readonly held?: un
  */
 function withoutCopies(es: EncSim): (key: string, v: unknown) => unknown {
   // moves.ts `listsMoves`, said here: this file is laid into builds that have no moves.ts (kit-mend.ts).
-  const named = es.game.rules.mechanics.defining.plays !== undefined;
+  const named = modulesIn(es)?.defining.plays !== undefined;
   return (_key, v) => {
     if (typeof v !== "object" || v === null || Array.isArray(v)) return v;
     const o = v as Record<string, unknown>;
@@ -32,8 +35,8 @@ function withoutCopies(es: EncSim): (key: string, v: unknown) => unknown {
 
 /** The modules' states in this fight and in the run, each as its module says they decide the rest (core mechanic.ts `position`), or whole. */
 function positions(es: EncSim, fight: Kept["mech"], run: Kept["mech"]): readonly [Kept["mech"], Kept["mech"]] {
-  const { defining, risk } = es.game.rules.mechanics;
-  const said = [defining, risk].filter((m): m is Mechanic => m?.position !== undefined && fight?.[m.id] !== undefined);
+  const modules = modulesIn(es);
+  const said = [modules?.defining, modules?.risk].filter((m): m is Mechanic => m?.position !== undefined && fight?.[m.id] !== undefined);
   if (said.length === 0) return [fight, run];
   return [
     { ...fight, ...Object.fromEntries(said.map((m) => [m.id, m.position!(es, fight![m.id]!, run?.[m.id] ?? null)])) },

@@ -13,6 +13,7 @@ import { ACT_ONE } from "./act1/index.ts";
 import { ACT_TWO } from "./act2/index.ts";
 import { ACT_THREE } from "./act3/index.ts";
 import { PREFIX } from "./keys.ts";
+import { roomsOf } from "./one-hand.ts";
 
 /**
  * A room's kind on the plan (content/map.ts `PLAN.kinds`): a cold open, a Fight, an Unknown room, a Hard fight, the
@@ -87,6 +88,9 @@ export const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post",
   middle: ACTS.flatMap((a) => a.kinds.middle),
   post: ACTS.flatMap((a) => a.kinds.post),
 };
+
+/** The rooms one hand long, each its case in every act (content/one-hand.ts; map.ts `PLAN.some`). */
+export const ONE_HAND: readonly (readonly CaseId[])[] = roomsOf(ACTS.flatMap((a) => a.pieces.map((p) => ({ id: pieceCaseId(p), ...(p.oneHand === undefined ? {} : { oneHand: p.oneHand }) }))));
 
 /** The scenes played as he comes to a row, every act's, by act and then by row (map.ts `PLAN.scenes`). */
 export const SCENES: readonly RowScene[] = ACTS.flatMap((a) => a.scenes);

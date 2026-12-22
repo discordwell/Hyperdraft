@@ -10,6 +10,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
+import { caseHere } from "../run/jobs.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
@@ -130,7 +131,7 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   // The rest of the opener from the action shown now (chosen at taken - 1), then the cycle or pick, which repeats.
   const ahead = (cursor: PatternCursor): boolean => then.includes(from) || pattern.opener.slice(Math.max(0, cursor.taken - 1)).includes(from);
   if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
-  const coming = caseDef(es.game.content, es.enc.caseId).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
+  const coming = caseHere(es).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
   const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
   return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
 }
@@ -179,10 +180,10 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
-/** A foe's move changed in the middle of a turn by a module's rule (a man the noise wakes): he makes this one as the turn ends, just in or not. */
-export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): void {
+/** Somebody a rule wakes in the middle of a turn: he makes this move as the turn ends, just in or not, whatever he showed (showMove, ops/changeIntent.ts, only changes what an acting foe shows). */
+export function rouse(es: EncSim, uid: EnemyUid, action: ActionId): void {
   const e = enemyByUid(es, uid);
-  if (e === null || e.intent?.action === action) return;
+  if (e === null || (e.intent?.action === action && !e.justIn)) return;
   e.intent = { action, hesitate: false };
   e.justIn = false;
   es.log.emit({ e: "intent", actor: uid, action, hesitate: false });

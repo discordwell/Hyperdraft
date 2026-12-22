@@ -17,6 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
+import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
@@ -26,7 +27,7 @@ import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts"
 import { landPrice, ridePrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { payHeld, rideOn } from "./ride.ts";
+import { grabber, payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -47,22 +48,15 @@ const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as En
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The foe who has her grabbed while he stands, or null. */
-function grabber(es: EncSim, s: LineState): EnemyUid | null {
-  return s.grabbedBy !== null && standing(es, s.grabbedBy) ? (s.grabbedBy as EnemyUid) : null;
-}
-
 /** The foes she may land on now: every one standing, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
   return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid);
 }
 
-/** Why she may not ride now (whistled, or grabbed, with a card in the line), or null. With an empty line she can always stay on. */
+/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
   if (!holdsCard(s)) return null;
-  const g = grabber(es, s);
-  if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on. Land on ${foeLabel(es, g)}.`;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
 }
@@ -71,14 +65,13 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
 /**
- * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632). Session: eight
- * blessings, every one awake once this landing's feats wake theirs. Codex: eight blessings and no debt left owed.
+ * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632): eight
+ * blessings, and no debt left owed once this landing's feats have paid theirs.
  */
 function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
   const held = blessingsHeld(es);
   if (held.length < debtTuning(es.game).perRun) return false;
   const gone = new Set(settle(featsInput(es, bar)).letGo.map((x) => x.debt));
-  if (lineTuning(es.game).bargain === "session") return held.every((b) => b.awake || gone.has(b.debt));
   return debtsOwed(es).every((d) => gone.has(d.id));
 }
 
@@ -173,7 +166,7 @@ function noneOf(es: EncSim): string {
 /**
  * `none` is the ride where she may ride (see `noneOf`). `menu` lists `land:<uid>` for each foe she may land on (only the
  * grabber while grabbed) when the line holds a card, then `ride`, then `skate:<uid>` where listed. `problem` refuses a
- * landing on an empty line, `ride` while whistled or grabbed with a card in the line, `skate` unless `skateFor` names that
+ * landing on an empty line, `ride` while whistled with a card in the line, `skate` unless `skateFor` names that
  * foe. `name` says the price (observe.ts). `cards` is empty: a payload commits no card. `search.seeds` are the payloads;
  * `search.reorder` is set, since a reader reads the bar as it is played.
  */
@@ -205,6 +198,8 @@ function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?:
   KINDS.forEach((k, i) => {
     if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
   });
+  const wanted = crowdCount(s);
+  if (wanted > 0) emitMech(es, LINE, LINE_EV.roared, wanted, undefined, { foe });
 }
 
 /**
@@ -252,17 +247,21 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
+  const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
   if (s.grip > 0) stood(es, s, "gripTimes");
   if (bar.flip > 0) stood(es, s, "flipTimes");
+  if (es.enc.piles.hand.length > 0) stood(es, s, "handTimes");
+  stood(es, s, "styleTimes");
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
-  if (landing.parts.some((p) => p.what === "most")) partDid(es, "training_wheels", t.parts.timesMost);
+  const most = landing.parts.find((p) => p.what === "most");
+  if (most !== undefined) partDid(es, "training_wheels", most.n);
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
@@ -288,13 +287,20 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
-    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", t.parts.patchworkDeck);
+    const kinds = kindsOn(bar).length;
+    if (kinds >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", kinds >= 4 ? t.parts.patchworkFour : t.parts.patchworkDeck);
   }
   if (es.enc.outcome === "victory") s.wonWith = { ...lies };
   const landed = s.cards;
+  // Bolts: the trick that stays is worth more each time.
+  const bolted = holds(es, "bolts") ? lastTrick(s) : null;
+  if (bolted !== null) {
+    s.trickPoints += bolted.points * (t.parts.boltsTimes - 1);
+    bolted.points *= t.parts.boltsTimes;
+  }
   const stays = staysNow(es, s);
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
-  if (es.enc.outcome === null && holds(es, "bolts") && lastTrick(s) !== null) partDid(es, "bolts", 1);
+  if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
   const { mult, trickPoints } = s;
   freshLine(es, s);
@@ -319,7 +325,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   fire(es, s, "land", { bar: lies }, landed);
   fire(es, s, "end", { bar: lies }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid }, landed);
+  // A foe that falls to what another's fall set off (Dominoes) sets it off again.
+  for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
+    const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+    fallen = up.filter((uid) => !standing(es, uid));
+  }
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -340,7 +351,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
- * Patchwork Deck's Block, then empties the line. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * Patchwork Deck's Block, then empties the line. Before either, Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
  * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
  * on her in their turn for this one, and end with it.
  */
@@ -349,6 +360,8 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.tookOnRide = false;
   s.scratched = false;
   const p = payloadOf(end);
+  if (crowdAsks(es, s)) crowdPicks(es, s);
+  if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);

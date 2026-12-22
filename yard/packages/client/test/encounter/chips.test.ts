@@ -145,13 +145,21 @@ describe("an intent's chips", () => {
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
   });
 
-  it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
+  it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
-    for (let k = 0; k < 4; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
+    const rats = e.enemies.filter((x) => x.name === "Sewer Rat");
+    const bites = rats.map((r) => r.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0));
+    expect(rats).toHaveLength(4);
+    bites.forEach((n, k) => {
+      expect(n).toBeGreaterThan(0);
+      expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: String(n), riders: [], byThen: null, faces: [] }]);
+    });
+    const all = bites.reduce((a, b) => a + b, 0);
     const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
-    expect(heart.loss).toBe(8);
-    expect(heart.tip.title).toBe("−8 if you end now");
-    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){2}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
+    expect(heart.loss).toBe(all);
+    expect(heart.tip.title).toBe(`−${all} if you end now`);
+    const said = rats.map((r, k) => `Sewer Rat ${r.uid}: ${bites[k]}`);
+    expect(heart.tip.line).toBe(`${said.slice(0, -1).join(", ")} and ${said.at(-1)}.`);
   });
 });
 

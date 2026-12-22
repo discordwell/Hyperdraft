@@ -44,7 +44,7 @@ export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtR
   };
   if (es.enc.outcome !== "victory") return answerPassed(es.game, es.run, next);
 
-  if (armOf(es.game) === "session") {
+  if (armOf(es.game) === "session" && debtTuning(es.game).cut.maxHp > 0) {
     const t = debtTuning(es.game).cut;
     for (const debt of next.owed) {
       if (!s.standing.some((b) => b.debt === debt.id) && !s.out.includes(debt.id)) continue;

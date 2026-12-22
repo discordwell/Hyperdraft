@@ -48,3 +48,7 @@ export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turn
 
 /** Cards face up are the zones' own business (no case here has any). */
 export const turnUp = (): void => {};
+
+export function noteExhausted(es: EncSim): void {
+  es.enc.turnState.exhausted = (es.enc.turnState.exhausted ?? 0) + 1;
+}
