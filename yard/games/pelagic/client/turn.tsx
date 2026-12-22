@@ -17,10 +17,11 @@ import { createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks, shownStrikes, strikesAhead } from "../mechanics/fall/block.ts";
+import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
+import { ownHeeds } from "../mechanics/fall/own.ts";
 import { mustSpend } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, StrikeRef, Told, Who } from "../mechanics/types.ts";
@@ -67,6 +68,19 @@ export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind ===
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
   return { ...d, orders: byFollower([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
 }
+
+/**
+ * The draft with no guard left before a strike that its own orders have taken away: with the striker that would have
+ * woken a sleeping hunter called back, the one set to guard against it waits, and one that strikes or eats beside does that.
+ */
+function settled(es: EncSim, d: FallPayload): FallPayload {
+  const s = fallOf(es);
+  if (s === null || !ownHeeds(es, s) || d.orders.every((o) => o.guards === undefined)) return d;
+  const come = new Set(strikesOn(es, s, d.orders).map((x) => x.ref));
+  return { ...d, orders: d.orders.flatMap((o): readonly Order[] => (o.guards === undefined || come.has(o.guards) ? [o] : o.kind === "g" ? [] : [{ follower: o.follower, kind: o.kind }])) };
+}
+/** The draft as it stands once this follower has been given this order. */
+export const ordered = (inner: GameState, d: FallPayload, follower: number, o: OrderChoice): FallPayload => settled(quiet(inner), withOrder(d, follower, o));
 
 /**
  * The order a follower takes put at a place: the attack zone, the seabed, a strike's lane, and the rest. One that can
@@ -137,8 +151,8 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spendin
   const extra = extraIn(es);
   const choices: Record<number, readonly Way[]> = {};
   if (!s.spending && fs !== null) {
-    // The shown strikes a guard may stand against, foe by foe from the left.
-    const refs = shownStrikes(es).map((x) => x.ref);
+    // The strikes a guard may stand against as the draft has them come, foe by foe from the left.
+    const refs = strikesOn(es, fs, d.orders).map((x) => x.ref);
     for (const f of [...fs.followers].sort((a, b) => a.joined - b.joined)) choices[f.id] = choicesFor(es, d, f, refs);
   }
   return { draft: d, choices, spend: extra > 0 ? { open: s.spending, extra, marked: d.spend } : null, end: endOf(extra, s, d, problemIn(es, d)) };
@@ -209,7 +223,7 @@ export function ahead(t: TurnView, held: Held): Ahead | null {
   const key = held.t === "fish" ? KEY.order(held.follower, held.order) : held.key;
   const was = memo.get(key);
   if (was !== undefined) return was;
-  const made = held.t === "fish" ? orderAhead(inner, withOrder(t.draft, held.follower, held.order)) : keyAhead(inner, t.draft, held.key);
+  const made = held.t === "fish" ? orderAhead(inner, ordered(inner, t.draft, held.follower, held.order)) : keyAhead(inner, t.draft, held.key);
   memo.set(key, made);
   return made;
 }
@@ -347,7 +361,7 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
   const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
-  return { ...NO_DRAFT, orders: byFollower(prev.orders.flatMap(left)) };
+  return settled(es, { ...NO_DRAFT, orders: byFollower(prev.orders.flatMap(left)) });
 }
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
@@ -380,7 +394,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     huntEats: late.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
     joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
-    strikes: shownStrikes(es).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
+    strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = read.hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, guards: h?.guards ?? [] };
     }),
