@@ -1,0 +1,116 @@
+/** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
+import type { CSSProperties } from 'react';
+import { Place, Thing, usePlay } from '../../kit';
+import type { Who } from '../../types';
+import { measure, paper, shadow, turned } from './figures';
+import { at, u, usePlan } from './layout';
+import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
+import { known, list, type Card, type KinBoard, type Light, type Size } from './types';
+
+const STATES = ['asleep', 'held', 'burns', 'guard', 'damage_up'] as const;
+
+/** Its lights, and what a previewed move adds or takes. */
+function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: 'comes' | 'goes' }[] {
+  if (!then) return now.map((of) => ({ of }));
+  const n = Math.max(now.length, then.length);
+  return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
+}
+
+export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
+  id: string;
+  who: Who;
+  /** In front, or which on the bench. */
+  spot: 'front' | number;
+  ghost?: boolean;
+  /** Somebody else's shadows are on the wall: a vast one stands aside for them. */
+  behind?: boolean;
+  onPoint?: (id: string | null) => void;
+}) {
+  const play = usePlay<KinBoard>();
+  const plan = usePlan();
+  const c = play.card(id);
+  if (!c?.form) return null;
+  const half = plan.half[who];
+  const front = spot === 'front';
+  const seen = ghost ? undefined : (play.preview?.board.cards[id] as Card | undefined);
+  const then = seen?.kind === 'creature' ? seen : undefined;
+  const size: Size = c.size ?? 'small';
+  const m = measure(c.form);
+  const h = front ? half.tall[size] : Math.min(half.small[size], (plan.wide ? 134 : 50) / m.r); // spread wings do not reach over the next one
+  const vast = front && size === 'vast';
+  const point = front ? half.front : half.bench(spot);
+  const cut = vast ? h * 0.1 : 0; // the vast stand behind the table, and its edge hides their feet
+  const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
+  const lights = c.lights ?? c.gives ?? [];
+  const cups = cupsOf(lights, list(then?.lights));
+  const health = known(c.health) ?? 0;
+  const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
+  const left = falls ? 0 : known(then?.health) ?? health;
+  const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
+  const struck = play.aimed?.kind === 'attack' && left < health;
+  const room = front ? plan.cup.room : 104 * (plan.wide ? 1 : 0.39);
+  const rows = front ? (cups.length > 7 ? 2 : 1) : cups.length > 4 ? 2 : 1;
+  const cup = Math.min(front ? plan.cup.front : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
+  const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
+  const now = c.attacks ?? [];
+  const grows = (c.can_become ?? []).find((b) => b.ready);
+  const last = lights[lights.length - 1];
+  const haunts = c.haunts ?? [];
+  const states = STATES.filter((s) => c[s] || then?.[s]);
+  const num = front ? plan.num.front : plan.num.bench;
+  const sign = front ? plan.sign.front : plan.sign.bench;
+  const out = half.faces === 1 ? -1 : 1; // the side away from the middle: the heart's
+  const off = (x: number, y: number): CSSProperties => ({ left: `calc(50% + ${u(x)})`, top: `calc(100% + ${u(y)})` });
+  const beat = play.table.beat;
+  const hit = beat?.kind === 'hurt' && beat.id === id;
+  const body = (
+    <Thing
+      id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who} data-behind={behind && vast ? '' : undefined}
+      data-hit={hit ? '' : undefined} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null)}
+      style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
+    >
+      <i className="kin-foot" />
+      {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
+        style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
+      <span className="kin-body" style={vast ? { height: u(h), top: 0, clipPath: `inset(-20% -20% ${u(cut)} -20%)` } : { height: '100%', bottom: 0 }}>
+        <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
+          <img src={paper(c.form)} alt="" draggable={false} />
+          <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} />
+        </span>
+      </span>
+      {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
+      <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
+        {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} />)}
+      </span>
+      <span className="kin-at" data-then={left !== health ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
+        style={{ ...off(front ? out * plan.heart[0] : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
+        <Heart share={left / Math.max(1, most)}>{falls ? '×' : left}</Heart>
+      </span>
+      {front && attacks.map((a, i) => (
+        <span key={i} className="kin-at" data-then={a.damage !== now[i]?.damage ? '' : undefined}
+          style={{ ...off(-out * plan.paw[0], plan.paw[1] - (attacks.length - 1 - i) * num * 1.12), '--s': u(num) } as CSSProperties}>
+          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{known(a.damage) ?? '?'}</Paw>
+        </span>
+      ))}
+      {haunts.map((g, i) => (
+        <span key={i} className="kin-at" style={{ ...off(front ? out * (plan.heart[0] - (plan.wide ? 4 : 2)) : out * (plan.wide ? 40 : 15), (front ? plan.heart[1] - num * 0.86 : -8) - i * sign * 1.12), '--s': u(sign) } as CSSProperties}><HauntSign name={g.name} words={g.text} /></span>
+      ))}
+      {states.map((s, i) => (
+        <span key={s} className="kin-at" style={{ ...off(front ? -out * plan.paw[0] : -out * (plan.wide ? 40 : 15), (front ? plan.paw[1] - attacks.length * num * 1.12 + num * 0.2 : -8) - i * sign * 1.2), '--s': u(sign * 1.1) } as CSSProperties}>
+          <StateSign of={s} n={typeof (then ?? c)[s] === 'number' ? ((then ?? c)[s] as number) : undefined} />
+        </span>
+      ))}
+      {!!c.powers_left && who === 'you' && <span className="kin-at kin-power" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
+      {!front && known(then?.attacks?.[0]?.damage) !== undefined && play.preview?.move.kind === 'step' && play.preview.move.source === id && (
+        <span className="kin-at" data-then="" style={{ ...off(0, -h * 0.4), '--s': u(num * 1.2) } as CSSProperties}><Paw cost={then!.attacks![0].cost} has={then!.lights?.length ?? 0}>{known(then!.attacks![0].damage)}</Paw></span>
+      )}
+    </Thing>
+  );
+  return (
+    <Place name={who === 'you' && !ghost ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} className="kin-spot" data-front={front ? '' : undefined}
+      data-size={size} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
+      {body}
+    </Place>
+  );
+}
