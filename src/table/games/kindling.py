@@ -47,8 +47,9 @@ def _attack(st: State, side: int, b: Being, a: C.Attack) -> dict[str, Any]:
     """An attack as it would strike now, whoever's it is."""
     foe = st.sides[1 - side].front
     n = C.force(st, side, b, a)
-    lacks = max(0, a.cost - len(b.lights))
-    return {"name": a.name, "cost": a.cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
+    cost = C.cost(st, side, a)
+    lacks = max(0, cost - len(b.lights))
+    return {"name": a.name, "cost": cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
             "fells": foe is not None and n * a.times >= C.left(st, foe), "text": words.attack_more(a)}
 
 

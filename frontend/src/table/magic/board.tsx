@@ -38,7 +38,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
       <span className="mx-unit-in">
         <Painting art={card ? drawn(card.art) : null} width={250} focus="50% 28%" />
-        <b className="mx-name">{card?.name}</b>
+        <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
         <Signs card={card} />
         {card?.power !== undefined && (
           <span className="mx-pt">

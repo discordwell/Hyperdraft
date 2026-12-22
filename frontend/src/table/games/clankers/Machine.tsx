@@ -1,5 +1,5 @@
 /** A robot as it is built: its painting cut out, and every part another painting bolted on in the order it was welded. */
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, memo, useId, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
 import { isPart, type Card, type Clankers, type Robot } from './types';
@@ -50,6 +50,39 @@ export function Cutout({ card, className = '', style, flip, turn, shade }: {
   return <img className={`clk-cut ${className}`} src={shade ? cut.shade : cut.src} alt="" draggable={false} style={{ ...style, transform }} />;
 }
 
+/** Where blows have gone in, and how large, in hundredths of its width and height. */
+const HOLES = [[31, 30, 8], [70, 47, 10], [40, 70, 12]] as const;
+
+/** A hole torn into it, with long tears out of it. */
+function hole([x, y, r]: readonly [number, number, number], tall: number): { cx: number; cy: number; r: number; torn: string } {
+  const cy = (y / 100) * tall, n = 26;
+  const chance = (i: number) => (Math.abs(Math.sin(i * 12.9898 + x * 78.233)) * 43758.5453) % 1;
+  const torn = Array.from({ length: n }, (_, i) => {
+    const a = ((i + chance(i + 40) * 0.8) / n) * Math.PI * 2, tear = i % 7 === 3 || i === 12;
+    const d = r * (tear ? 1.35 + chance(i) * 0.75 : 0.72 + chance(i) * 0.42);
+    return `${(x + Math.cos(a) * d).toFixed(1)} ${(cy + Math.sin(a) * d * 0.86).toFixed(1)}`;
+  });
+  return { cx: x, cy, r, torn: `M${torn.join('L')}Z` };
+}
+
+/** What the blows have left on a cut-out: `level` holes, soot around them and embers inside. It lies on the cut-out, turned as that is. */
+export const Worn = memo(function Worn({ card, level, flip, turn }: { card: Pick<Card, 'art'>; level: number; flip?: boolean; turn?: number }) {
+  const id = useId(), cut = cutOf(card);
+  if (!cut || level < 1) return null;
+  const tall = Math.round((100 * cut.h) / cut.w), mask = `url(${cut.src}) center / 100% 100% no-repeat`;
+  return (
+    <svg className="clk-worn" viewBox={`0 0 100 ${tall}`} preserveAspectRatio="none" aria-hidden style={{ mask, WebkitMask: mask, transform: `${turn ? `rotate(${turn.toFixed(1)}deg) ` : ''}${flip ? 'scaleX(-1)' : ''}` || undefined }}>
+      <radialGradient id={`${id}soot`}><stop offset=".25" stopColor="#140d10" stopOpacity=".85" /><stop offset="1" stopColor="#140d10" stopOpacity="0" /></radialGradient>
+      <radialGradient id={`${id}fire`} cy=".72"><stop stopColor="#ffb04a" /><stop offset=".28" stopColor="#a8360f" /><stop offset=".68" stopColor="#1b1012" /></radialGradient>
+      {HOLES.slice(0, level).map((h) => hole(h, tall)).map(({ cx, cy, r, torn }) => (
+        <g key={cx}><circle cx={cx} cy={cy} r={r * 2.7} fill={`url(#${id}soot)`} /><path d={torn} transform="translate(.7 .9)" fill="#ffe9c4" opacity=".6" /><path d={torn} fill={`url(#${id}fire)`} stroke="#120c0e" strokeWidth=".7" strokeLinejoin="round" /></g>
+      ))}
+    </svg>
+  );
+});
+/** A hole for each third of its body that is gone. */
+const wounds = (left: unknown, whole: unknown): number => (typeof left === 'number' && typeof whole === 'number' && left > 0 && left < whole ? Math.min(3, Math.ceil((1 - left / whole) * 3)) : 0);
+
 /** The boxes the numbers on the parts take, pushed apart where they would lie on each other. */
 function apart(at: { x: number; y: number; wide: number }[], r: number, w: number): { x: number; y: number }[] {
   const out = at.map(({ x, y }) => ({ x, y }));
@@ -93,9 +126,10 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
       <span className="clk-whole">
       {body.cart && <Cart w={w} h={h} unit={unit} />}
       <Cutout card={robot} flip={flip} className="clk-body" />
+      <Worn card={robot} flip={flip} level={wounds(robot.chassis_body, robot.chassis_full_body)} />
       {bolted(robot, parts, w, h, way).map((p) => {
         const box = { className: 'clk-part', 'data-lost': lost?.has(p.id) ? '' : undefined, style: { left: u(p.x - p.w / 2), top: u(p.y - p.h / 2), width: u(p.w), height: u(p.h) } };
-        const inside = <Cutout card={p.card} turn={p.turn} flip={p.flip} />;
+        const inside = <><Cutout card={p.card} turn={p.turn} flip={p.flip} /><Worn card={p.card} turn={p.turn} flip={p.flip} level={wounds(p.card.body, p.card.full_body)} /></>;
         return <Fragment key={p.id}>{part ? part(p.id, box, inside) : <span {...box}>{inside}</span>}</Fragment>;
       })}
       </span>

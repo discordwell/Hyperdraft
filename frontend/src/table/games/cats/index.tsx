@@ -5,6 +5,7 @@ import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
 import { BREEDS, Face } from './Face';
 import rules from './rules.json';
+import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
 
@@ -17,10 +18,12 @@ function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
   return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join(', ')}`;
 }
 
-function tell(step: Step<CatsBoard>) {
-  if (step.kind === 'lead') return `leads ${step.label}`;
-  if (step.kind === 'answer') return `answers with ${step.label.replace(/ answers$/, '')}`;
-  return step.label;
+/** A label is said to who makes the move ("Move Toby to the couch"); the log tells it of somebody ("moves Toby to the couch"). */
+function tell({ kind, label }: Step<CatsBoard>) {
+  if (kind === 'lead') return `leads ${label}`;
+  if (kind === 'answer') return `answers with ${label.replace(/ answers$/, '')}`;
+  if (kind === 'place') return `takes ${label.charAt(0).toLowerCase()}${label.slice(1)}`; // "Both cats to the couch"
+  return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
 export default defineGame<CatsBoard>({
@@ -42,7 +45,7 @@ export default defineGame<CatsBoard>({
   },
   calmDeck: true,
   intro: [
-    { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The winner takes both cats home to that place.', picture: <TrickPicture /> },
+    { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
     { title: 'Mind the bowl', text: `A bowl feeds ${rules.holds} cats. With one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
   ],
   Picture: DoorPicture,
@@ -54,5 +57,6 @@ export default defineGame<CatsBoard>({
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
+  Story,
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });

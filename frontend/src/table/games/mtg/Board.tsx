@@ -10,7 +10,7 @@ import type { BoardProps } from '../../module';
 import { Arrow, Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf } from '../../kit/compare';
 import { Asked, Buried, Uses, drawn, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
-import { Blow } from './Blow';
+import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
 import { Face } from './Face';
@@ -71,11 +71,15 @@ function useSoon(): MagicBoard | null {
 
 const open = (fight: Combat | null | undefined): Combat | null => (fight && fight.stage !== 'done' && fight.lanes.length ? fight : null);
 
-/** What the fight, the move in the hand or the spell on its way does to each creature. */
-function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, dies: (from: string, to: string | null) => boolean): Map<string, Fall> {
+/** What the fight, the move in the hand or the spell on its way does to each creature. `struck`: the blows of the fight that
+ * have fallen already, which stand on the board as damage. */
+function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: Hit[], dies: (from: string, to: string | null) => boolean): Map<string, Fall> {
   const falls = new Map<string, Fall>();
   const at = (id: string) => falls.get(id) ?? falls.set(id, { dies: false, hurt: 0 }).get(id)!;
-  for (const s of fight?.result ? (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? [] : []) at(s.to).hurt += s.amount;
+  if (fight?.result) {
+    for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
+    for (const [, to, n] of struck) at(to).hurt -= n;
+  }
   for (const id of fight?.result?.dies ?? []) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
   return falls;
@@ -375,7 +379,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), shown = open(then?.combat) ?? (then ? null : fight);
   const mode = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const stands = useStands(l, fight, mode), falls = fallsOf(board, then, shown, game.dies!);
+  const stands = useStands(l, fight, mode), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), falls = fallsOf(board, then, shown, struck, game.dies!);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;

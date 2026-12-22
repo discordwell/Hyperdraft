@@ -1,5 +1,5 @@
 /* A court in the open air, seen from its side. One unit, --u, is a pixel of a 1728 by 894 board and grows and shrinks with the window. */
-.pk { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --A: calc(344 * var(--u)); --edge: #1b2b45; --chalk: rgb(255 255 255 / .85); --t-card-w: calc(150 * var(--u)); position: absolute; inset: 0; overflow: hidden; color: var(--edge); }
+.pk { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --A: calc(344 * var(--u)); --edge: #1b2b45; --chalk: rgb(255 255 255 / .85); --t-card-w: calc(150 * var(--u)); position: absolute; inset: 0; overflow: clip; color: var(--edge); }
 .pk-place, .pk-place > div, .pk-place svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pk-place { filter: saturate(.82); }
 .pk-place::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / .12)); }
