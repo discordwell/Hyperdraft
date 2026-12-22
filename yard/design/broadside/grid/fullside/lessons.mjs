@@ -32,4 +32,4 @@ const scenes = [
   [{ state: board([['breaker', 0, 6, 9]]), keys: ['wheel:1', 'end', 'end', 'end'] }],
   [{ state: board([['toll', 2, -4, 0], ['fireboat', 0, -4, 2]], { port: { 1: 'worn', ...all('shell', 2, 3, 4, 5) } }), keys: ['end', 'fire:port'] }],
 ]
-export const where = WHERE.paragraphs.map(({ title, text }, i) => ({ title, text, scenes: scenes[i] }))
+export const where = WHERE.map((p, i) => ({ ...p, scenes: scenes[i] }))
