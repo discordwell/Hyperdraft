@@ -139,6 +139,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // One hand long (content/lift.ts): three asleep before the goods lift's doors.
   { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
+  // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["specimen", "typewriter", "copy"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.

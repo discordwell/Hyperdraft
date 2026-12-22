@@ -15,12 +15,15 @@
 // already (`inside`), the bars that hold them stand there too, and `bars` are those to spare.
 //
 // The room pays by rungs (`CaseData.oneHand`), all on the page before the first card, each another thing. A rung is
-// reached by how many are shut in, by which, the thing that sleeps on it, or by how much push one door shut on. Every rung reached is paid. The rungs are
-// the whole pay: no cell's squares and no cards (`cageOffer`, index.ts `run.close`). One reading of the cells (`gotOf`)
-// is what the page lights, what the close pays and what the players weigh.
+// reached by how many are shut in, by which, the thing that sleeps on it, or by how much push one door shut on. Every
+// rung reached is paid. The rungs are the whole pay: no cell's squares and no cards (`cageOffer`, index.ts `run.close`).
+// One reading of the cells (`gotOf`) is what the page lights, what the close pays and what the players weigh.
+//
+// One pay is his to make while the hand lasts: a second one of the last card he plays (`copy`). So he chooses it before the
+// door shuts, by what he keeps for last, and the page shows it whole.
 
-import type { EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { enemyDef, relicPool, relicText, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollRelics, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
 import { cagePort } from "./port.ts";
@@ -93,6 +96,12 @@ const gotOf = (room: OneHand, cells: readonly Pick<Cell, "heads" | "kinds">[], p
   return room.rungs.map(({ at }) => (typeof at === "number" ? heads >= at : typeof at === "string" ? cells.some((c) => c.kinds.includes(at)) : pushed >= at.push));
 };
 
+/** A card of his has been played: the last one of his deck is what a copy is made of. One the fight dealt him has none in the deck, and one that is only in his way is nobody's to want twice. */
+export function playedIn(es: EncSim, s: CageState, card: CardUid): void {
+  const own = es.run.deck[card];
+  if (s.oneHand !== undefined && own !== undefined && cardDef(es.game.content, own.card).type !== "junk") s.oneHand.last = card;
+}
+
 /** What a rung pays here: its own pay, or prize money where the run holds every trophy it could show. */
 function payOf(es: EncSim, s: CageState, rung: Rung, i: number): Exclude<Rung["pays"], { pays: "trophy" }> | { readonly pays: "trophy"; readonly trophies: readonly RelicId[] } {
   if (rung.pays.pays !== "trophy") return rung.pays;
@@ -113,6 +122,7 @@ export function closeOneHand(es: EncSim, s: CageState): number {
     const pay = payOf(es, s, rung, i);
     if (pay.pays === "money") money += pay.n;
     else if (pay.pays === "trophy") es.enc.bonusRewards.push({ grant: "relicOf", relics: pay.trophies });
+    else if (pay.pays === "copy") es.enc.bonusRewards.push({ grant: "deck", does: "copy", n: 1, of: s.oneHand?.last === undefined ? [] : [s.oneHand.last as CardUid] });
     else es.enc.bonusRewards.push({ grant: "deck", does: pay.pays === "page" ? "upgrade" : "remove", n: 1 });
   });
   return money;
@@ -123,7 +133,7 @@ export function closeOneHand(es: EncSim, s: CageState): number {
 /**
  * A rung as the page draws it: what it asks (`heads`, how many shut in; `on`, the thing that sleeps on it, by uid, null
  * once it is shut in; `push`, what one door has to shut on), what it pays, and `now`: `got`, a shut cell has it; `held`, it is his if the door shuts on the
- * cage as it stands.
+ * cage as it stands. `card`: what a copy would be of, as the turn stands: null before he has played one.
  */
 export type RungView = {
   readonly heads?: number;
@@ -132,6 +142,7 @@ export type RungView = {
   readonly pays: Rung["pays"]["pays"];
   readonly n?: number;
   readonly trophies?: readonly { readonly relic: string; readonly name: string; readonly text: string }[];
+  readonly card?: { readonly uid: number; readonly name: string; readonly text: string } | null;
   readonly now?: "got" | "held";
 };
 
@@ -142,6 +153,14 @@ export type RungView = {
 export type OneMore = { readonly uid: number; readonly wins: readonly number[]; readonly costs: number | null };
 /** A one-hand room in the cage's view: its rungs, who is asleep, who is awake and left out with a harder one to hit him in its place (`behind`), by uid, and what each thing left out would come to. */
 export type OneHandView = { readonly rungs: readonly RungView[]; readonly asleep: readonly number[]; readonly behind: readonly number[]; readonly more: readonly OneMore[] };
+
+/** The card a copy would be of, by the name and the words on its face. */
+function copied(es: EncSim, s: CageState): NonNullable<RungView["card"]> | null {
+  const own = s.oneHand?.last === undefined ? undefined : es.run.deck[s.oneHand.last as CardUid];
+  if (own === undefined) return null;
+  const def = cardDef(es.game.content, own.card);
+  return { uid: own.uid, name: cardLabel({ name: def.name, tierMark: tierMark(es.game, def, own.tier) }), text: cardTextAt({ game: es.game, combat: null }, def, own.tier) };
+}
 
 /** Nothing in a room that is a fight. `inside`: who is in the cage as the door will judge it. */
 export function oneHandView(es: EncSim, s: CageState, inside: readonly number[]): { readonly oneHand?: OneHandView } {
@@ -168,6 +187,7 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
       ...(typeof rung.at === "number" ? { heads: rung.at } : typeof rung.at === "string" ? { on: things.find((th) => th.enemy === rung.at)?.uid ?? null } : { push: rung.at.push }),
       pays: pay.pays,
       ...(pay.pays === "money" ? { n: pay.n } : pay.pays === "trophy" ? { trophies: pay.trophies.map((relic) => ({ relic, name: es.game.content.relics[relic]!.name, text: relicText({ game: es.game, combat: null }, es.game.content.relics[relic]!) })) } : {}),
+      ...(pay.pays === "copy" ? { card: copied(es, s) } : {}),
       ...(got[i] ? { now: "got" as const } : then[i] ? { now: "held" as const } : {}),
     };
   });
@@ -189,6 +209,11 @@ function rungWorth(es: EncSim, s: CageState, rung: Rung, i: number): number {
       return money * cardPrice.common;
     case "off":
       return money * removal.base;
+    case "copy": {
+      const own = s.oneHand?.last === undefined ? undefined : es.run.deck[s.oneHand.last as CardUid];
+      const rarity = own === undefined ? "starter" : cardDef(es.game.content, own.card).rarity;
+      return rarity === "common" || rarity === "uncommon" || rarity === "rare" ? money * cardPrice[rarity] : 0;
+    }
     case "trophy":
       return Math.max(money * es.game.content.economy.relicPrice.common, ...pay.trophies.map((r) => cageRelicWorth(es.game, r)));
   }

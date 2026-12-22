@@ -745,7 +745,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
   // 2026-12-22 (one-hand.ts).
-  { id: "cage.one-hand", text: "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say, for what you shut in or for how hard your cage pushed as the door shut: every sign you reach, and no other prize money or cards. Frighten nothing, and you have walked on." },
+  { id: "cage.one-hand", text: "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say, for what you shut in or for how hard your cage pushed as the door shut: every sign you reach, and no other prize money or cards. A sign for a second card is for the last one of your deck you played there. Frighten nothing, and you have walked on." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then." },
 ];
 
@@ -1610,7 +1610,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
 }
 
 /** What a rung of a one-hand room pays, in words. */
-export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies">): string {
+export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies" | "card">): string {
   switch (r.pays) {
     case "money":
       return `${r.n} prize money`;
@@ -1618,6 +1618,8 @@ export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies">): string {
       return `${castName("keeper")} reads a page, so one card of yours is made better`;
     case "off":
       return "one card out of your deck";
+    case "copy":
+      return r.card === undefined || r.card === null ? "a second one of the last card you play here" : `a second ${r.card.name}`;
     case "trophy": {
       const names = (r.trophies ?? []).map((t) => t.name);
       return names.length === 1 ? names[0]! : `a choice of ${names.join(" or ")}`;

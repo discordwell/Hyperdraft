@@ -486,7 +486,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "relicOf") bonus.push({ choice: "relicOf", relics: grant.relics });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
-    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
+    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : grant.of !== undefined ? { of: grant.of } : {}) });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
     if (grant.grant === "exhibit") setFlag(es, grant.flag);
     if (grant.grant === "rest") healRun(es, restHealOf(game, run));

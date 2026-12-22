@@ -1,14 +1,15 @@
 // The rooms one hand long and what each pays (2026-12-22; mechanics/cage/one-hand.ts). About two in three of the Unknown
 // rooms are one of them (content/map.ts `PLAN.some`), each met at most once an act. Every act has a room of the first two,
-// with its own things: Feeding Time asks how many he dares, Lost Property asks which. Room for One More is one-more.ts's, and
-// the lifts are lift.ts's.
+// with its own things: Feeding Time asks how many he dares, Lost Property asks which. Room for One More is one-more.ts's, the
+// lifts are lift.ts's and the Copy Room is copy-room.ts's.
 
 import type { ActNo, CaseId, EnemyId } from "../../../packages/core/src/index.ts";
 import type { CaseData, OneHand, RungPay } from "../mechanics/types.ts";
+import { copyRoom } from "./copy-room.ts";
 import { GOODS_LIFT, SERVICE_LIFT } from "./lift.ts";
 import { ONE_MORE } from "./one-more.ts";
 
-export type OneHandRoom = "feeding" | "lost" | "more" | "lift";
+export type OneHandRoom = "feeding" | "lost" | "more" | "lift" | "copies";
 
 /** What a thing's purse and the first rung hold: a common card's price at Nan's hatch. */
 const PURSE = 10;
@@ -38,11 +39,12 @@ const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, 
 /** The bars that stand there hold what sleeps on the purse, and no more. */
 const lost = (on: readonly EnemyId[]): OneHand => ({ bars: 4, rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
 
-/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none; in the others only nerve and push count. */
+/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none; in the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
 const ROOMS: Readonly<Record<OneHandRoom, (things: readonly EnemyId[], act: ActNo) => Pick<CaseData, "oneHand" | "plain">>> = {
   feeding: (things) => ({ oneHand: FEEDING, plain: things }),
   lost: (things) => ({ oneHand: lost(things), plain: things.slice(0, 1) }),
   more: (things) => ({ oneHand: ONE_MORE, plain: things }),
+  copies: (things) => ({ oneHand: copyRoom(things), plain: things.slice(0, 2) }),
   lift: (things, act) => ({ oneHand: act === 1 ? SERVICE_LIFT : GOODS_LIFT, plain: things }),
 };
 

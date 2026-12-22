@@ -86,6 +86,8 @@ describe("a room one hand long", () => {
 
   it.each(ROOMS.filter((c) => !BY_PUSH(c)))("%s: shows each sign's pay before the first card, and pays just that for what it asks", (id) => {
     for (const [i, sign] of cageOf(enter(id)).oneHand!.rungs.entries()) {
+      // A copy is of the last card he played, and here he plays none (copy-room.test.ts).
+      if (sign.pays === "copy") continue;
       const s = enter(id);
       const gold = s.run.gold;
       const got = given(gold, shutIn(s, sign.heads === undefined ? [i] : Array.from({ length: sign.heads }, (_, k) => k)));

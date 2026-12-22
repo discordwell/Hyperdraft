@@ -78,6 +78,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHan
       ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
       ...(byPush || inside > 0 ? ["If the cage bursts, everything in it hits you once, and you win nothing."] : []),
       inside === 0 ? "Leave them all asleep, and you walk on and lose nothing." : "Frighten nothing, and you walk on and lose nothing.",
+      ...(rungs.some((r) => r.pays.pays === "copy") ? ["The card you play last is the one you get a second of. It stands beside the thing that sleeps on it before the door shuts, and you can still leave it."] : []),
       `${byPush ? "Shut the door on a push of" : inside === 0 ? "Shut in" : `Counting those ${numberWord(inside)}, shut in`} ${and(asks)}. You get every prize you reach, and no prize money by the head count.`,
     ],
   };

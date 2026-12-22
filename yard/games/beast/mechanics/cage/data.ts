@@ -123,7 +123,7 @@ function readOneHand(raw: Json): OneHand | string {
     const push = isObj(at) && extra(at, ["push"]) === null ? at["push"] : at;
     if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(push) && push > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, all which, or all how much push";
     const { pays, n, of } = r["pays"];
-    if (typeof pays !== "string" || !["money", "page", "off", "trophy"].includes(pays)) return "has a rung that pays what the cage does not know";
+    if (typeof pays !== "string" || !["money", "page", "off", "trophy", "copy"].includes(pays)) return "has a rung that pays what the cage does not know";
     if ((pays === "money" && !(isCount(n) && n > 0)) || (pays === "trophy" && !(isCount(of) && of > 0))) return `has a rung that pays no number of ${pays}`;
   }
   return raw as unknown as OneHand;
