@@ -355,7 +355,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
   landNoise(s, port, ctx, { landed, rough });
-  if (s.foes !== undefined && landed > (s.sound?.landed ?? 0)) s.sound = { card: card?.uid ?? null, landed, rough };
+  if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);

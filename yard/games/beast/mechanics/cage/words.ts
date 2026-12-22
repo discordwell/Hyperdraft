@@ -680,7 +680,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. A thing pushes half as hard once a turn, however many cards say so." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-11: "some sort of a time eater or enemy mechanic that explicitly penalizes you for card play" (rules.ts `tallied`).
-  { id: "cage.tally", text: "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
+  { id: "cage.tally", text: "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -936,7 +936,7 @@ export function thingName(es: EncSim, uid: number): string {
 /**
  * An event's words with the thing it is about named ("Hall Moth 1 runs into the cage."), for the port's `say` (core
  * `emitMech`), which can read the board where `tell` cannot. A count a card raised is told with its new total, as
- * Block is ("You put up 6 bars, to 12.", "Typewriter counts your cards, and the cage takes 3 panic, to 5.").
+ * Block is ("You put up 6 bars, to 12.", "The Thing up the Flagpole counts your cards, and the cage takes 3 panic, to 5.").
  */
 export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: number): string | null {
   const line = cageLine(ev, n, foe === undefined ? [] : [thingName(es, foe)]);

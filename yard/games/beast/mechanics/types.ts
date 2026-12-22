@@ -650,7 +650,7 @@ export type CageState = {
    */
   whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
-  sound?: { readonly card: number | null; readonly landed: number; readonly rough: number };
+  sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
   last?: string;
   /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
@@ -925,6 +925,7 @@ export const ACT_KINDS = [
   "takes",
   "givesBack",
   "burns",
+  "types",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
