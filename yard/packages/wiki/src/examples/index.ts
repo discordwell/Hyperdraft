@@ -10,6 +10,7 @@ import { caseExamples } from "./case.ts";
 import { runExamples } from "./run.ts";
 import { turnExamples } from "./turn.ts";
 import { drunkExamples } from "./drunk.ts";
+import { formExamples } from "./forms.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
 
 const CROSS_REFERENCE = cardId("cross_reference");
@@ -346,6 +347,7 @@ export const wikiExamples: readonly (Example | RunExample)[] = [
   studyRewrite,
   ...turnExamples,
   ...drunkExamples,
+  ...formExamples,
   ...caseExamples,
   ...runExamples,
 ];

@@ -17,7 +17,7 @@ import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
 import type { PolicyTable } from "./policy.ts";
-import { RUN_TABLE, loadTable } from "./run-policy.ts";
+import { LINE_WEIGHTS, RUN_TABLE, checkLine, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
@@ -37,6 +37,8 @@ export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first";
 export type BotSpec = {
   readonly bot: BotKind;
   readonly archetype?: Sym;
+  /** A line arm (run-policy.ts lineBonus): a line of the game, or "even". */
+  readonly line?: string;
   readonly omit?: readonly string[];
   readonly prefer?: readonly string[];
   /** Study upgrades these first: card ids, or a card type ("attack"); the run policy's order among them and after them (tune-damage-census's forced builds). */
@@ -122,14 +124,15 @@ export function botOptions(spec: BotSpec): BotOptions {
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}) },
-    variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []) },
+    run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...table.weights, ...LINE_WEIGHTS }, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
+    variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []), ...(spec.line === undefined ? {} : { line: spec.line }) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,
   };
 }
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
+  if (spec.line !== undefined) checkLine(game, spec.line);
   if (spec.offers !== undefined) {
     const { offers, ...own } = spec;
     const o = botOptions(own);

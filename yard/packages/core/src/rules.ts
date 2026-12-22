@@ -9,7 +9,7 @@ import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
 import type { EnemyUid } from "./ids.ts";
-import type { OpKind, OpOf } from "./ops.ts";
+import type { Op, OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
 import type { StatusStacks, StatusTable } from "./statuses.ts";
 import type { RetiredTuning, TuningName, Tunings } from "./tunings.ts";
@@ -70,9 +70,11 @@ export type TextCtx = {
    *
    * `landed`: the attacks a damage part of a hand card landed when the copy of
    * the play ran it from a known state (text/hand.ts), in order, so a trigger
-   * between two of its hits shows in the hits after it.
+   * between two of its hits shows in the hits after it; `landedBy`, the damage
+   * operation that landed them: the part itself, or the one damage operation
+   * of the branch an `if` part ran ("Paired: deal 7 damage 3 times instead").
    */
-  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean; readonly landed?: readonly LandedHit[] } | null;
+  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean; readonly landed?: readonly LandedHit[]; readonly landedBy?: Op } | null;
   /**
    * The relics the run holds, where the text is read for a run outside a fight (its deck, an offer, the forge): a module
    * that words a card by the relics held (Mechanic.cardText's `held`; delve's keepsakes that change a card) reads them.
@@ -142,8 +144,9 @@ export type Game = {
   /** The named tuning `content` is under (tunings.ts withNamedTuning). Absent: the default. */
   readonly tuningName?: TuningName;
   /**
-   * Tunings the game had and no longer has, by the content hash their runs carried (tunings.ts continueRetired): a save
-   * of one continues on the game as it is. Beside `content`, so stating it moves no content hash.
+   * The builds the owner played whose runs go on, by the content hash their runs carried (tunings.ts continueRetired): a
+   * tuning the game had and no longer has, or the content of a build hosted before a change to the pool. A save of one
+   * continues on the game as it is. Beside `content`, so stating it moves no content hash.
    */
   readonly retired?: readonly RetiredTuning[];
   /**

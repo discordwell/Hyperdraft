@@ -886,6 +886,20 @@ export type Tuning = {
    */
   readonly playedStaysOut?: boolean;
   /**
+   * Rule 70's re-aim (LN447: a repeat's later firings are never lost): damage aimed at the enemy a card chose, once that
+   * enemy is gone, lands on the leftmost enemy standing, each hit as it comes, a later damage part of the card too. A count
+   * or condition on the target still reads the enemy first chosen, and a status or intent change aimed at it still does
+   * nothing (ops/damage.ts). Absent or false: the damage does nothing too, as the other games play rule 70.
+   */
+  readonly repeatHitsRetarget?: boolean;
+  /**
+   * Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
+   * as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6). While its text runs it is in
+   * `piles.resolving`, read after the Habits already in play (rule 13); it joins `piles.habits` as its text finishes.
+   * Absent or false: a Habit is in play only once its text has finished, as the other games play it.
+   */
+  readonly habitInPlayFirst?: boolean;
+  /**
    * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
    * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
    * in again with no step filled since it last came (its first coming counts), each of its enemies comes with `grit`

@@ -101,6 +101,30 @@ describe("hand card numbers", () => {
     expect(textOf(rats(["lead_pipe"], 30, 30, 30), 1)).toBe("Deal 4 damage to all enemies 3 times.");
     expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies 3 times.");
   });
+
+  // Found by the screen's truth test on the doubled pool's merged cards (2026-12-20): a hit after a trigger drew unseen
+  // cards between two hits was listed from the copy's guess at those cards, "27, 27, 36, 45 and 45" where 36 landed three
+  // times.
+  it("Public Record beside Back Alley Rules prints its rule when a kill between two hits draws a card nobody has seen", () => {
+    const deck = ["public_record", "back_alley_rules", "jab", "duck", "snoop", "sweet_talk", "case_file", "gumshoe", "jab", "duck"];
+    const rats = (...hps: number[]) => {
+      const s = edit(start(noir, { case: "rats_in_the_coal_cellar_act1", deck }), (c) => enc(c).enemies.forEach((e, i) => { e.hp = hps[i]!; }));
+      return playOut(s, 2, null).state;
+    };
+    // The first rat falls to the first hit, and Back Alley Rules draws from the unseen pile: the next hits read a hand
+    // that holds a card the player cannot know.
+    const s = rats(1, 30, 30);
+    expect(enc(s).piles.window).toEqual([]);
+    expect(textOf(s, 1)).toBe("Deal 6 damage to all enemies for each different symbol in your hand.");
+    const hits = playOut(s, 1, null).events.filter((e) => e.e === "hit").map((e) => (e.e === "hit" ? e.amount : 0));
+    expect(hits).toHaveLength(3);
+    expect(hits[1]).toBe(hits[2]);
+    // With no kill nothing is drawn between two hits, so the number is known and is what lands.
+    const calm = rats(30, 30, 30);
+    const n = Number(/^Deal (\d+) damage to all enemies\.$/.exec(textOf(calm, 1))?.[1]);
+    expect(n).toBeGreaterThan(0);
+    expect(playOut(calm, 1, null).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([n, n, n]);
+  });
 });
 
 // Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
