@@ -99,11 +99,11 @@ OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 4, "When it fires, gain {n} Torpe
                        art="type_vii_veteran", worth=1.0,
                        on={"fire": lambda sea, boat, target, n: sea.gain(boat.side, torpedoes=n)})
 PACK_LEADER = _boat("Pack Leader", 3, 2, 4, "Your other boats at its depth have +{n} power.", n=1,
-                    art="pack_leader_u_99", worth=1.5,
+                    art="diesel_electric_sub", worth=1.5,
                     aura=lambda sea, source, boat, n: n if source.depth == boat.depth else 0)
 THE_ACE = _boat("The Ace", 4, 5, 3, "When it sinks a boat, it loads again.", art="iron_coffin_veteran",
                 on={"kill": lambda sea, boat: sea.load(boat)}, worth=1.5)
-HAMMERHEAD = _boat("Hammerhead", 4, 4, 5, keys="ram", art="hammerhead_u_505", worth=0.5)
+HAMMERHEAD = _boat("Hammerhead", 4, 4, 5, keys="ram", art="frogman_squad", worth=0.5)
 LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When it hits the Flagship, draw {n} cards.", n=2, keys="homing", art="type_ix_long_hunter",
                     on={"hit flagship": lambda sea, boat, n: sea.draw(boat.side, n)}, worth=1.5)
 
@@ -115,7 +115,7 @@ def _load_all(sea, boat):
 
 
 WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
-                     art="convoy_hunter", on={"launch": _load_all})
+                     art="scuba_saboteur", on={"launch": _load_all})
 RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
 
@@ -147,7 +147,7 @@ def _burst_decoy(sea, boat, n):
 RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone: the enemy loses {n} Sonar and you draw a card.", n=2,
                      floor=CRUSH, art="decoy_buoy", on={"found": _burst_decoy}, worth=1.0)
 JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more.", keys="jammer",
-                    art="sonar_jammer", worth=1.0)
+                    art="pilot_cadet", worth=1.0)
 NIGHT_HUNTER = _boat("Night Hunter", 3, 4, 3, "When it sinks a boat, it goes dark.", art="u_class_stalker",
                      on={"kill": lambda sea, boat: sea.hide(boat)}, worth=1.0)
 
@@ -240,9 +240,9 @@ FLEET_CARRIER = _boat("Fleet Carrier", 5, 2, 7, "When launched, launch {n} Drone
                       on={"launch": lambda sea, boat, n: _drones(sea, boat.side, n)},
                       aura=lambda sea, source, boat, n: 1 if "drone" in boat.card.keys else 0)
 FLEET_ADMIRAL = _boat("Fleet Admiral", 5, 3, 7, "Your Drones have +1 power for each depth the light has sunk.",
-                      floor=SURFACE, art="carrier_battle_group", worth=3.0,
+                      floor=SURFACE, art="coastguard_cutter", worth=3.0,
                       aura=lambda sea, source, boat: sea.light if "drone" in boat.card.keys else 0)
-CRASH_BOAT = _boat("Crash Boat", 1, 4, 1, "Sinks after it fires.", floor=PERISCOPE, keys="spent", art="surface_skirmisher")
+CRASH_BOAT = _boat("Crash Boat", 1, 4, 1, "Sinks after it fires.", floor=PERISCOPE, keys="spent", art="crash_boat_pilot")
 
 
 def _flare(sea, me, depth):
@@ -272,7 +272,7 @@ AIR_COVER = _standing("Air Cover", 3, 0, "Nobody can guard against your Drones."
 
 # ---------------------------------------------------------------- Deep Strike: the harder it dives, the harder it hits
 PRESSURE_PROBE = _boat("Pressure Probe", 1, 1, 2, "When it dives, gain {n} Torpedo.", n=1, floor=CRUSH,
-                       art="pressure_probe", worth=1.0,
+                       art="anti_sub_drone", worth=1.0,
                        on={"dive": lambda sea, boat, n: sea.gain(boat.side, torpedoes=n)})
 BATHYSCAPHE = _boat("Bathyscaphe", 0, 0, 5, sonar=1, floor=CRUSH, keys="escort", art="bathyscaphe_mite")
 DEEP_LURKER = _boat("Deep Lurker", 2, 1, 3, floor=CRUSH, keys="pressure", art="deep_lurker", worth=0.5)
@@ -290,10 +290,10 @@ SALVAGE_DIVER = _boat("Salvage Diver", 2, 2, 3, "When it dives to Crush, take ba
                       art="salvage_diver", on={"dive": _salvage}, worth=1.0)
 PRESSURE_VETERAN = _boat("Pressure Hull Veteran", 3, 2, 5, "When it dives, draw a card.", floor=CRUSH,
                          art="submersion_veteran", on={"dive": lambda sea, boat: sea.draw(boat.side)}, worth=1.5)
-SHADOW_VECTOR = _boat("Shadow Vector", 4, 4, 4, "When it rises, it loads again.", floor=CRUSH, art="shadow_vector",
+SHADOW_VECTOR = _boat("Shadow Vector", 4, 4, 4, "When it rises, it loads again.", floor=CRUSH, art="black_sea_veteran",
                       on={"rise": lambda sea, boat: sea.load(boat)}, worth=2.0)
 BLACK_DEMON = _boat("Black Demon", 6, 5, 6, "When it dives, {n} damage to the enemy Flagship.", n=3, floor=CRUSH,
-                    art="black_demon_x_7", worth=3.0,
+                    art="steam_pinnace", worth=3.0,
                     on={"dive": lambda sea, boat, n: sea.hurt(sea.flagship(_foe(boat)), n, "Black Demon")})
 
 
@@ -361,10 +361,10 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
     return _boat(name, 0, 2, 25, text, keys="flagship, " + keys, **more)
 
 
-WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="black_sea_veteran")
+WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="shadow_vector")
 SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
                         art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
-CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="bathysphere_veteran",
+CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="wolf_at_the_door",
                          on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, sonar=n) if "drone" in boat.card.keys else None})
 DEEP_FLAG = _flagship("Flagship Leviathan", "When it dives, repair {n} of its hull.", n=2, floor=CRUSH, art="coelacanth_class",
                       on={"dive": lambda sea, flag, n: sea.mend(flag, n)})
