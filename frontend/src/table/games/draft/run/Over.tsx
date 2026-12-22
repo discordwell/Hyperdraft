@@ -28,7 +28,7 @@ export function Over({ run }: { run: Settled }) {
       <div className="dr-car dr-over-in">
         <PeopleDefs />
         <Cloth at="" />
-        <Window count={countOf(run.deck.spells, run.cards)} lit={won > 0} />
+        <Window count={countOf(list, run.cards)} lit={won > 0} />
         <header>
           <p className="dr-over-record" aria-label={`${won} won, ${lost} lost`}><Num of={won} rim="#fff9ec" /><i /><Num of={lost} rim="#fff9ec" /></p>
           <div className="dr-over-words">

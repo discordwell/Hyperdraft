@@ -169,7 +169,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
-      float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
+      float.style.animationDelay = `${Math.min(nth++, 6) * 50 + Number(el.dataset.late ?? 0)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
       within(float);

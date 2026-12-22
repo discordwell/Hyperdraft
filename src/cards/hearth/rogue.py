@@ -9,11 +9,11 @@ weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=
 
 
 def _out(g, me, src, t):
-    g.take_back(me, t, 2)
+    g.lend(me, t, 2)
     g.sides[me].extra_burns -= 1
 
 
-power(R, "Out of the Fire", 1, "Take a card back from your hearth. It costs 2 less. You may burn one more card this turn.",
+power(R, "Out of the Fire", 1, "Take a card back from your hearth: it costs 2 less this turn, and you may burn one more card.",
       "kamigawa/satoru_umezawa", _out, "own:stone",
       playable=lambda g, me: "Your hand is full" if len(g.sides[me].hand) >= 10 else None)
 
@@ -25,13 +25,13 @@ spell(R, "first_strike", "Throwing Stars", 0, "Deal {2} damage to an unhurt mini
 def _sleight(g, me, src, t):
     g.take_back(me, t)
     if g.sides[me].hearth:
-        g.question(me, "sleight", "Which other card do you take back?", cards=stones(g, me), note=1)
+        g.question(me, "sleight", "Which other card do you take back?", cards=stones(g, me), note=1, into="hand")
     else:
         _feed(g, me)
 
 
 def _feed(g, me):
-    g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand)
+    g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
 def _swapped(g, me, ask, id):
@@ -117,7 +117,7 @@ spell(R, "strike_force", "Out of the Dark", 4,
 
 
 def _grand(g, me, m, t, left=2):
-    g.question(me, "grandmaster", "Take a card back", cards=stones(g, me), note=left, skip="No more")
+    g.question(me, "grandmaster", "Take a card back", cards=stones(g, me), note=left, skip="No more", into="hand")
 
 
 def _granted(g, me, ask, id):

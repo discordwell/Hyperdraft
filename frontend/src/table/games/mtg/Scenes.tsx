@@ -1,5 +1,6 @@
 /** The two pictures of the introduction, and the cloth behind the door. */
 import type { CSSProperties, ReactNode } from 'react';
+import { Skull } from '../../kit';
 import type { Card } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
 import { crownOf } from './cloth/plants';
@@ -17,7 +18,7 @@ const ELVES = known('Llanowar Elves', '{G}', ['G'], 1, 1), CUB = known('Badgermo
 
 const GREEN: Dye[] = ['G'], BLACK: Dye[] = ['B'];
 const ground = (w: number, h: number, theirs: number, mine: number, k: number): Job => ({ what: 'ground', plan: {
-  w, h, k, scale: 0.9, theirs: { y: theirs, hang: 10, ripple: [2, 40] }, mine: { y: mine, hang: -10, ripple: [2, 33] }, dyes: { foe: BLACK, you: GREEN }, border: 0, beasts: [],
+  w, h, k, scale: 0.9, theirs: { y: theirs, hang: 10, ripple: [2, 40] }, mine: { y: mine, hang: -10, ripple: [2, 33] }, dyes: { foe: BLACK, you: GREEN }, border: null, beasts: [],
 } });
 
 function Scene({ job, children }: { job: Job; children: ReactNode }) {
@@ -44,7 +45,7 @@ function Woven({ card, x, y, k, gone = false }: { card: Card; x: number; y: numb
   return (
     <>
       <span className="ty-fig" data-doom={gone ? '' : undefined} style={{ width: u(w), height: u(h), transform: `translate(${u(x - w / 2)}, ${u(y - h)}) scale(${k})` }}><span className="ty-lift"><Body card={card} dyes={GREEN} /></span></span>
-      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt"><b>{card.power}</b><i>/</i><b>{card.toughness}</b></span></span></span>
+      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt">{gone ? <><s>{card.power}/{card.toughness}</s><Skull /></> : <><b>{card.power}</b><i>/</i><b>{card.toughness}</b></>}</span></span></span>
     </>
   );
 }

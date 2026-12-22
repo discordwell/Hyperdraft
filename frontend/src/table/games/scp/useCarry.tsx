@@ -16,7 +16,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
   const [at, setAt] = useState<Carried | null>(null);
   const live = useRef({ play, find, tapped });
   live.current = { play, find, tapped };
-  const held = useRef<{ x: number; y: number; far: boolean; move: Move | null } | null>(null);
+  const held = useRef<{ pointer: number; x: number; y: number; far: boolean; move: Move | null } | null>(null);
   const over = useCallback((x: number, y: number) => {
     const move = live.current.find(document.elementFromPoint(x, y));
     if (held.current && held.current.move !== move) {
@@ -27,7 +27,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const h = held.current;
-      if (!h) return;
+      if (!h || h.pointer !== e.pointerId) return;
       if (!h.far && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 7) return;
       h.far = true;
       setAt({ x: e.clientX, y: e.clientY, from: { x: h.x, y: h.y } });
@@ -35,7 +35,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
     };
     const up = (e: PointerEvent) => {
       const h = held.current;
-      if (!h) return;
+      if (!h || h.pointer !== e.pointerId) return;
       held.current = null;
       setAt(null);
       const { play: p } = live.current;
@@ -56,7 +56,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
     if (e.button !== 0 || !live.current.play.table.yours || live.current.play.sent) return;
     if (e.pointerType !== 'mouse' && e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     live.current.play.drop();
-    held.current = { x: e.clientX, y: e.clientY, far: false, move: null };
+    held.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, move: null };
   }, []);
   return { at, take };
 }

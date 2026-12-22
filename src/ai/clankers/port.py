@@ -1,7 +1,9 @@
 """The port of Clankers: ``src/engine/clankers_core.py`` for the table and the ladder.
 
-``HAND`` is the person's: every card in the hand has its own moves, and all ready robots can be sent at once. ``PORT`` is the bots' and the ladder's: of two
-cards alike it lists one. A move's id is its tuple joined by spaces, so ``weld c12 c7`` reads as it is played.
+``HAND`` is the person's: every card in the hand has its own moves, all ready robots can be sent at once, and a robot is
+sent "over" the line and called back to the "floor", where a drone is built alone, since all of them can also be aimed at
+robots. ``PORT`` is the bots' and the ladder's: of two cards alike it lists one. A move's id is its tuple joined by spaces,
+so ``weld c12 c7`` reads as it is played.
 """
 from __future__ import annotations
 
@@ -110,7 +112,10 @@ class Port:
         targets = (m[-1],) if len(m) > 2 and not (kind == "act" and len(m) == 3) else ()
         if kind == "pick":
             source, targets = _picked(m[1])
-        return Action(" ".join(m), C.label(s, m), kind, source=source, targets=targets, disabled_reason=why,
+        place = None
+        if self.every_copy:
+            place = "over" if kind == "send" else "floor" if kind == "back" or kind == "build" and s.names[source].drone else None
+        return Action(" ".join(m), C.label(s, m), kind, source=source, targets=targets, placement=place, disabled_reason=why,
                       chance=why is None and _shows(s, m))
 
     def apply(self, game: ClankersGame, a: Action) -> Result:

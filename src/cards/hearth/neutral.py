@@ -19,7 +19,7 @@ minion(N, "stone_breaker", "Stone Breaker", 4, 4, 3, "When played: Melt a stone 
 def _glean(g, me, m, t):
     if t:
         g.take_back(me, t)
-        g.question(me, "ash_gleaner", "Which card do you burn for it?", cards=g.sides[me].hand)
+        g.question(me, "ash_gleaner", "Which card do you burn for it?", cards=g.sides[me].hand, into="hearth")
 
 
 minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: You may take a card back from your hearth. If you do, burn a card.",

@@ -8,6 +8,7 @@ import pytest
 from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
+from src.table.games.clankers import Clankers
 
 
 def begun(seed: int, first: str, second: str) -> C.State:
@@ -315,3 +316,54 @@ def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
     C.do(s, ("set up", baffle))
     assert [m.card.name for m in s.seats[0].machines] == ["Containment Baffle"]
     assert not any(m[0] != "act" and baffle in m[1:] for m in C.moves(s))
+
+
+def test_who_is_sent_cannot_stand_in_the_way_of_the_blow_that_comes_back(s):
+    mine = stand(s, 0, "Heavy Assembly")
+    theirs = stand(s, 1, "Carbon-Steel Drudge", "Buzzsaw Arm")
+    hit = theirs.card.power + C.card("Buzzsaw Arm").power
+    assert C.struck_back(s) == C.WORKSHOP - max(0, hit - mine.card.body)
+    C.do(s, ("send", mine.id))
+    foretold = C.struck_back(s)
+    assert foretold == C.WORKSHOP - hit
+    C.do(s, ("fight",))
+    if s.phase == "block":
+        C.do(s, ("hold",))
+    C.do(s, ("end",))
+    s.seats[1].hand.clear()
+    attack(s, theirs)
+    assert s.seats[0].life == foretold
+
+
+def test_a_part_in_the_yard_says_what_it_costs_on_each_robot_and_a_card_played_what_was_paid():
+    """Somebody who welds for less (Assembly Forge's third part) read the full price on the crane and on the card held up."""
+    seen = 0
+    for seed in range(12):
+        game, rng = ClankersGame(begun(seed, "forge", "forge")), random.Random(seed)
+        while (d := HAND.decision(game)):
+            s, acts = game.state, [a for a in HAND.legal(game, d) if not a.disabled_reason]
+            me = C.to_move(s)[0]
+            had, told = s.seats[me].compute, Clankers().board(game, d.seat)
+            a = rng.choice([a for a in acts if a.kind == "yard"] or acts)
+            assert HAND.apply(game, a).ok
+            if a.kind == "yard":
+                paid = had - s.seats[me].compute
+                assert told["cards"][a.source]["cost_on"][a.targets[0]] == paid
+                assert Clankers().board(game, d.seat)["cards"][a.source]["paid"] == paid
+                seen += 1
+    assert seen
+
+
+def test_what_can_be_let_go_on_the_floor_asks_nothing_more():
+    """A drone let go on open floor asked "Build Scout Drone alone" in a box with one choice: what can be aimed at robots
+    and also done without one needs a place of its own on the floor."""
+    for seed in range(12):
+        game, rng = ClankersGame(begun(seed, "mirth", "bulwark")), random.Random(seed)
+        while d := HAND.decision(game):
+            can = [a for a in HAND.legal(game, d) if not a.disabled_reason]
+            aimed = {a.source for a in can if a.source and a.targets}
+            for source in aimed:
+                loose = [a for a in can if a.source == source and not a.targets]
+                assert all(a.placement for a in loose), [a.label for a in loose]
+                assert len({a.placement for a in loose}) == len(loose), [a.label for a in loose]
+            assert HAND.apply(game, rng.choice(can)).ok
