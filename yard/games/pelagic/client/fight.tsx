@@ -595,6 +595,15 @@ export function Fight(props: Props) {
   const hands = presentedHand(m);
   const board = boardOf(m, held);
   const riser = useRiser(m, board);
+  const handBox = useRef<HTMLDivElement>(null);
+  // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
+  const rose = useRef<number | null>(null);
+  const row = handRow(m);
+  const newest = row.at(-1)?.uid ?? null;
+  useLayoutEffect(() => {
+    if (riser !== null) rose.current = riser.view.card;
+    if ((riser !== null || (newest !== null && newest === rose.current)) && handBox.current !== null) handBox.current.scrollLeft = handBox.current.scrollWidth;
+  }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
   const z = sizesOf(box);
@@ -723,8 +732,6 @@ export function Fight(props: Props) {
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
   // ---- the hand
-  // What stands in Maren's arms has left the row.
-  const row = handRow(m);
   /** Whether Maren takes a card as ink now: then a card no play takes can be lifted too. */
   const inks = t !== null && armsOut(fall, m.local.arms.length) > 0;
   // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
@@ -852,7 +859,7 @@ export function Fight(props: Props) {
       {!phone && piles}
       {/* Its own stacking context: the cards' order and the peek over them stay under the page's panels, drawers and tips. A
           phone's hand too long for a finger's step on each card scrolls along. */}
-      <div data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
+      <div ref={handBox} data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
         {slots.map((r, i) => {
           const h = row[i];
           // An empty slot draws nothing, the cards keeping their places.
@@ -928,6 +935,8 @@ export function Fight(props: Props) {
             </div>
           );
         })}
+        {/* The room of the card a held riser would be, which the row scrolls to. */}
+        {riser !== null && <span aria-hidden="true" style={{ position: "absolute", left: handEnd - 1, top: 0, width: 1, height: 1 }} />}
         {/* What the play she holds would draw or look at: a back for each, for nobody knows them. */}
         {after !== null && after.unknown.draws > 0 && row[0] !== undefined && !handScrolls && <Backs n={after.unknown.draws} face={faceOf(row[0], row[0].uid)} x={handEnd + 8} w={l.hand.w} foot={slots[0]!.y + slots[0]!.h} card={{ w: slots[0]!.w * 0.62, h: slots[0]!.h * 0.62 }} />}
         {!phone && peeked !== null && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
