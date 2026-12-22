@@ -91,15 +91,15 @@ MANUAL = (
         ("Can I have more than {CASH_MOST} Cash?", "Yes, borrowed or from a card. Only what comes by itself each turn stops there."),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("cards", "The kinds of cards", (
-        "A Trader stays on the street, attacks, blocks and borrows. {FLOOR} fit on a side. An order happens and is gone. A fixture stays and works all the "
-        "time; {FIXTURES} fit. Gear is put on one of your Traders, and its numbers and Credit become the Trader's.",
+        "A Trader stays on the street, attacks, blocks and borrows. There is room for {FLOOR} on a side. An order happens and is gone. A fixture stays "
+        "and works all the time, up to {FIXTURES} of them. Gear is put on one of your Traders, and its numbers and Credit become the Trader's.",
         "A face-down order costs its Cash when you lay it. Then it waits, and springs by itself in the other side's turn when what it waits for happens. "
-        "{HIDDEN} fit.",
+        "You can have {HIDDEN} of them waiting.",
     ), (
         ("Can they see my face-down order?", "They see that one lies there, and not which."),
         ("Can I hold a face-down order back?", "No. It springs at the first thing it waits for."),
         ("Can I lay the same one twice?", "Not while the first still lies there."),
-        ("Why does a preview say it is not sure?", "Because an order of theirs lies face down and may spring at what you are about to do."),
+        ("Why does a preview say it is not sure?", "Because something is still open: an order of theirs lies face down and may spring, or a card will be drawn."),
     ), "test_the_kinds_of_cards_as_the_wiki_tells_it"),
     ("start", "The start and the end", (
         "Both sides have {CAPITAL} Capital and a deck of {DECK} cards. Whoever begins draws {HAND}, the other side {MORE} more. Before the first turn "

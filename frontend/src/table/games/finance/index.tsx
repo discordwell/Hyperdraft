@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
 import { beat } from './beat';
 import { Face } from './Face';
+import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
 import type { Card, FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
@@ -24,18 +25,8 @@ export default defineGame<FinanceBoard>({
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,
-  wiki: false,
-  terms: {
-    Capital: 'What you live on. At 0 you are out.',
-    Cash: 'What you spend on cards. It comes back full every turn, one more each time, up to 5.',
-    Credit: 'How much Debt a Trader can carry.',
-    Debt: 'Borrowed: 1 Cash at once and +1 Attack while it lies there. At the end of your turn each Debt costs the day’s Rate. A Trader that dies leaves you its Debt to pay.',
-    Rate: 'What each Debt costs at the end of your turn. It changes every day, and the next three days are known.',
-    Fast: 'Can attack the turn it comes.',
-    'Slips past': 'Cannot be blocked.',
-    Tramples: 'What its blocker cannot take goes on to their Capital.',
-    Insured: 'The first time it would die it stays, and its Debt is wiped out.',
-  },
+  wiki: true,
+  terms: TERMS,
   about: (card) => ({
     line: card.kind && !card.face_down ? KINDS[card.kind] : undefined,
     text: [
