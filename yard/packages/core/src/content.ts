@@ -717,6 +717,9 @@ export type FenceDef = {
   readonly odds?: "normal" | "elite";
 };
 
+/** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
+export type PassPay = { readonly health: number; readonly gold: number };
+
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
@@ -738,6 +741,14 @@ export type Economy = {
    * tier states its range one way (`goldRange` throws for both).
    */
   readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
+  /**
+   * What passing a card pays (the owner, 2026-12-22, BRIEF 5.95, for every game with a reward page: "This is where the
+   * option should be: take a card or you get some little bonus, maybe a little bit of health and some money"). It is paid
+   * as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and never on the
+   * run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly what the
+   * press pays (rewards.ts `passPay`). Absent: passing pays nothing.
+   */
+  readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25

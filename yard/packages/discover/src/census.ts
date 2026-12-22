@@ -21,9 +21,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
-import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
+import { legalAction, newRun, observe, passPay, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
+import { RUN_WEIGHTS, flat, hpAfterFight, makeBot, moneyInHealth, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { itemsOf } from "./harvest.ts";
 import type { Est } from "./stats.ts";
@@ -37,7 +37,7 @@ export const CENSUS_DEAD = "census_dead";
 /**
  * How an arm takes cards between fights. `none` takes no card (a reward is skipped, the shop's cards are not bought);
  * `first` takes the first card of every reward; `random` one of every reward's cards, drawn from the run's seed; a
- * `table` the offered card of the highest worth above 0, else skips; `own` leaves every choice to the player. Every
+ * `table` the offered card of the highest worth above what passing pays, else skips; `own` leaves every choice to the player. Every
  * drafter but `own` buys no card at the shop and removes none: the deck changes only as the drafter says.
  */
 export type Drafter = "none" | "first" | "random" | "own" | { readonly table: Readonly<Record<string, number>> };
@@ -216,6 +216,12 @@ export function censusDeck(game: Game, difficulty: Difficulty, added: readonly s
   return [...c.starterDeck.map((card) => ({ card, upgraded: false, tier: t })), ...(difficulty === "hard" ? [{ card: c.hardJunk, upgraded: false, tier: 0 }] : []), ...added.map((card) => ({ card: card as CardId, upgraded: false, tier: t }))];
 }
 
+/** What passing the open card pays (core `passPay`), in the score's unit: a point of health is its share of the most, the money at the run policy's rate. */
+function passed(game: Game, { screen, run }: GameState): number {
+  const pay = screen.screen === "reward" && screen.queue[0] !== undefined ? passPay(game, run, screen.queue[0]) : null;
+  return pay === null ? 0 : (pay.health + pay.gold * moneyInHealth(RUN_WEIGHTS, run.maxHp)) / run.maxHp;
+}
+
 /** The drafter's action on a card reward, or null to leave it to the player. `own` is the player's choice. */
 function drafted(game: Game, state: GameState, legal: readonly { readonly key: ActionKey; readonly action: Action }[], draft: Drafter, pick: () => number): ActionKey | null {
   if (draft === "own") return null;
@@ -231,7 +237,7 @@ function drafted(game: Game, state: GameState, legal: readonly { readonly key: A
     return read.length === 0 ? -Infinity : read.reduce((n, v) => n + v, 0);
   };
   const best = takes.map((l) => ({ l, v: worth(l.action) })).sort((a, b) => b.v - a.v)[0];
-  return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
+  return best !== undefined && best.v > passed(game, state) ? best.l.key : (skip?.key ?? null);
 }
 
 type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }>; cost: number[]; costFights: number[] };

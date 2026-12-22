@@ -27,8 +27,8 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, cardsForSale, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EndingPanel, FenceView, Game, Observation, PassPay } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, cardsForSale, onMap, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -42,6 +42,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -239,33 +240,45 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * The actions a page draws no part of its own for, each a button with its name: the plain controls that move on (skip,
  * leave, done), under what a page offers. `back`: Ruth's page goes back to the Rest room's choice while no card is made
  * better (core `StudyView.back`), so its finish says BACK and moves nothing on. `offered`: how many trophies the page
- * offers, which its leave names. They glide when a new window size moves them by a step (the shell's `data-glide`,
- * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's
- * deck row takes one card more or fewer moved LEAVE 141 to 169 px in one frame.
+ * offers, which its leave names. `pass`: what skipping the card pays (core `passPay`), said on the skip. They glide when
+ * a new window size moves them by a step (the shell's `data-glide`, ui/glide.ts). Regression (the resize sweep, T7 r10,
+ * 2026-12-14): dragging the window across the width where Nan's deck row takes one card more or fewer moved LEAVE 141 to
+ * 169 px in one frame.
  */
-export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   if (props.legal.length === 0) return null;
   const many = (props.offered ?? 0) > 1;
   return (
     <div className="row" data-glide="" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
       {props.legal.map((l) => (
-        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} pass={l.action.t === "skipCard" ? props.pass : undefined} />
       ))}
     </div>
   );
 }
 
+/**
+ * What skipping a card says behind its hover: what it pays now, exactly (core `passPay`; the owner, 2026-12-22, BRIEF
+ * 5.95), and at full health that it would heal too.
+ */
+export function skipTip(pay: PassPay): { readonly title: string; readonly line: string } {
+  const heal = game.content.economy.passPays?.health ?? 0;
+  const whole = pay.health === 0 && heal > 0 ? ` When you are hurt it heals you up to ${heal} too.` : "";
+  return { title: "Skip", line: `Take no card, and get ${passSaid(pay, wordsOf(game))}.${whole}` };
+}
+
 /** What leaving a trophy offer says behind its hover: what it does, in the game's words (G2: a boss's trophies). */
 export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "Take no trophy, and go on." });
 
-export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords> }) {
+export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   const l = props.l;
   const leave = useTip(leaveTip(props.many));
   const rest = useTip(props.finish?.tip ?? { title: "", line: "" });
-  const tip = l.action.t === "leaveRelic" ? leave : props.finish !== null ? rest : undefined;
+  const skip = useTip(props.pass === undefined ? { title: "", line: "" } : skipTip(props.pass));
+  const tip = l.action.t === "leaveRelic" ? leave : props.pass !== undefined ? skip : props.finish !== null ? rest : undefined;
   return (
     <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(tip === undefined ? {} : { tip })}>
-      <span data-action-label={l.key}>{props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
+      <span data-action-label={l.key}>{props.pass !== undefined ? <PassPays label="SKIP FOR" pay={props.pass} health="health" money="prize" /> : props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
     </ActionButton>
   );
 }
@@ -626,7 +639,7 @@ export type TrophyOffered = { readonly relic: string; readonly name: string; rea
 export type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
 
 /** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly pass: PassPay | undefined } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -634,7 +647,8 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
-  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+  const pass = choice?.choice === "card" ? choice.pass : undefined;
+  return { cards, trophies, bonus, pass, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
 }
 
 /**
@@ -858,7 +872,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          <Plain legal={parts.plain} offered={parts.trophies.length} />
+          <Plain legal={parts.plain} offered={parts.trophies.length} pass={parts.pass} />
         </>
       )}
     </Page>

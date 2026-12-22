@@ -11,6 +11,7 @@
 // past videos and the Site's book (`device`, history.tsx `historyAfter`), written once a run ends.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
@@ -81,8 +82,9 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
   if (step.action.t === "offDuty" && step.action.what === "rest") return { heal: step.after.run.hp - step.before.run.hp, by: "rest" };
   if (step.before.screen.view === "encounter") return null;
-  const heal = healedBefore(step.shown);
-  if (heal === null) return null;
+  // What passing the card paid stood on the control he pressed (core `passPaid`), so it is no heal to tell him of after.
+  const heal = (healedBefore(step.shown) ?? 0) - (passPaid(step.before, step.action)?.health ?? 0);
+  if (heal <= 0) return null;
   if (seamOf(step.shown) !== null) return { heal, by: "acts" };
   const bonus = step.before.screen.view === "reward" ? (step.before.screen.hub ?? []).find((h) => (h.key as string) === (step.key as string)) : undefined;
   return { heal, by: bonus === undefined ? "other" : { bonus: bonus.name } };

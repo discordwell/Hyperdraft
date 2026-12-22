@@ -6,7 +6,7 @@
 // standard error over runs, so a candidate is read against the players in
 // the players' own units.
 
-import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
+import type { Action, CaseTier, FenceCard, FenceStock, Game, PassPay } from "@yard/core";
 import { cardsForSale } from "@yard/core";
 import type { BoardInput, Features, PickOption, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
@@ -43,6 +43,8 @@ export type CardPick = {
   readonly deck: readonly (readonly [string, boolean])[];
   readonly options: readonly PickOption[];
   readonly pick: number | null;
+  /** What passing it paid (core `passPay`) and the most health the run could have; absent where a pass paid nothing. */
+  readonly pass?: { readonly pay: PassPay; readonly maxHp: number };
 };
 
 /** A card on sale at a Fence visit: card id, upgraded, price, and "second" for a card on the second shelf (LN538). */
@@ -226,7 +228,7 @@ export type PickRow = { readonly xs: readonly Features[]; readonly chosen: numbe
 /** Each card reward of `runs` as policy `p` scores it (in the deck where its table reads the deck): one feature vector per option and the one taken. */
 export function pickRows(game: Game, runs: readonly PlayerRun[], p: Pick<RunPolicy, "rates" | "readsDeck">): PickRow[] {
   return runs.flatMap((r) =>
-    r.picks.map((pick) => ({ xs: rewardFeatures(game, pick.deck, pick.day, pick.options, p), chosen: pick.pick ?? pick.options.length })),
+    r.picks.map((pick) => ({ xs: rewardFeatures(game, pick.deck, pick.day, pick.options, p, pick.pass), chosen: pick.pick ?? pick.options.length })),
   );
 }
 
