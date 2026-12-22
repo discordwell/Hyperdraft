@@ -202,3 +202,19 @@ def test_the_ladder_plays_and_replays():
     first, second = (bench.run(registry, "regular", "quick", 4) for _ in range(2))
     assert first["outcomes"]["error"] == 0, [g["error"] for g in first["games"] if g["error"]]
     assert [g["digest"] for g in first["games"]] == [g["digest"] for g in second["games"]]
+
+
+def test_a_break_in_dealt_again_still_stands_in_its_own_corridor():
+    """A bot in the middle of a break-in once thought the open doors before it were gone."""
+    s = site("corridor", "wreckers")
+    s.money = [20, 20]
+    inner, outer = hold(s, GUARDS, is_door("wall")), hold(s, GUARDS, is_door("alarm"))
+    s.acts = 20
+    s.do(("door", inner, 2))
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 2, 0, outer)
+    s.do(("run", 2))
+    s.do(("close",))
+    for seed in range(20):
+        dealt = s.clone()
+        redeal(dealt, THIEVES, random.Random(seed))
+        assert dealt.run.path == dealt.cells[2].doors

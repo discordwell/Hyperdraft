@@ -166,8 +166,7 @@ class Site:
     # ------------------------------------------------------------------ hooks
     def hook(self, side: int, name: str) -> list[tuple[int, Callable]]:
         """The cards ``side`` has on the table that answer to ``name``. The names: "turn" (its turn begins), "run"
-        (a break-in begins), "closed" (a door is closed), "broken" (a door is broken), "bitten" (a door was not
-        broken), "back" (they turned back), "steal", "lock", "lie" (one was opened), "burnt" (cards burned),
+        (a break-in begins), "closed" (a door is closed), "broken" (a door is broken), "back" (they turned back), "steal", "lock", "lie" (one was opened), "burnt" (cards burned),
         "laid" (a card is laid), "price" (what closing costs), "toll" (what breaking costs), "might" (a door's
         strength), "stake" (what a lie burns), "limit" (cards kept), "acts" (actions a turn)."""
         cards = self.cards
@@ -219,12 +218,21 @@ class Site:
             self.gone[THIEVES].append(c)
             lost.append(c)
         if lost:
-            self.tell("burn", cards=lost, n=n, why=why)
-            for c in lost:
-                f = self.cards[c].on.get("burned")
-                if f is not None and self.over is None:
-                    f(self, c)
-            self.fire("burnt", len(lost))
+            self._burnt(lost, n, why)
+
+    def burn_this(self, c: int) -> None:
+        """The thieves lose a card of their choice."""
+        self.hand[THIEVES].remove(c)
+        self.gone[THIEVES].append(c)
+        self._burnt([c], 1, "card")
+
+    def _burnt(self, lost: list[int], n: int, why: str) -> None:
+        self.tell("burn", cards=lost, n=n, why=why)
+        for c in lost:
+            f = self.cards[c].on.get("burned")
+            if f is not None and self.over is None:
+                f(self, c)
+        self.fire("burnt", len(lost))
 
     def heat(self, place: int, n: int) -> None:
         cell = self.cells[place]
@@ -324,6 +332,17 @@ class Site:
     def breakers(self, door: int) -> list[int]:
         kind, cards = self.cards[door].door, self.cards
         return [c for c in self.table[THIEVES] if kind in cards[c].breaks]
+
+    def holds(self, door: int) -> bool:
+        """Whether this door, closed, lets nobody walk on through it: a wall, or any door of a site that is anchored."""
+        return self.cards[door].door == WALL or any("anchors" in self.cards[c].on for c in self.table[GUARDS])
+
+    def look(self, place: int) -> None:
+        """The thieves see what lies in a cell."""
+        c = self.cells[place].card
+        if c >= 0 and c not in self.seen:
+            self.seen.add(c)
+            self.tell("look", place=place, card=c)
 
     def bite(self, door: int, place: int) -> int:
         f = self.cards[door].on.get("bites")
@@ -478,7 +497,7 @@ class Site:
             f = self.cards[c].on.get("way")
             if f is not None and f(self, c, door, run.place):
                 out.append(("way", c))
-        if self.cards[door].door != WALL:
+        if not self.holds(door):
             out.append(("take",))
         if not run.trapped or not out:
             out.append(("back",))
@@ -595,7 +614,7 @@ class Site:
 
     def _do_pick(self, x: Any) -> None:
         seat, kind, c, options = self.asks.pop()
-        self.cards[c].on["answer"](self, c, kind, x)
+        self.cards[c].on["answer"](self, c, kind, x, options)
 
     # ------------------------------------------------------------------ the break-in
     def _do_run(self, place: int) -> None:

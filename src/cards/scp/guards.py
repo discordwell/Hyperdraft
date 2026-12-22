@@ -60,7 +60,7 @@ def _mirror(s, c, place):
     return "wait"
 
 
-def _traded(s, c, kind, x):
+def _traded(s, c, kind, x, options):
     place = s.run.place
     if x < 0:
         s.take_away(c, place)
@@ -93,7 +93,7 @@ def _backs(s, side, c, left):
     return [("stop", 0)] + [(x, left) for x in s.gone[side]] if s.gone[side] else []
 
 
-def _heaven_picks(s, c, kind, x):
+def _heaven_picks(s, c, kind, x, options):
     card, left = x
     if card == "stop":
         return
@@ -138,10 +138,10 @@ monster("ocean", "The Basement Ocean", "core/basement-ocean",
         "The thieves must pay 4 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
 monster("clockwork", "The Clockwork Saint", "core/clockwork-saint",
         "Needs 1 heat less for each of your turns it has waited in its cell.", need=5, worth=3,
-        _need=lambda s, c, place: 5 - (max(0, (s.turn - s.cells[place].laid) // 2) if place > 0 else 0))
+        _need=lambda s, c, place: s.cards[c].need - (max(0, (s.turn - s.cells[place].laid) // 2) if place > 0 else 0))
 monster("moon", "The Borrowed Moon", "core/borrowed-moon",
         "Needs 1 heat less for each other cell with heat in it.", need=5, worth=4,
-        _need=lambda s, c, place: 5 - sum(1 for p in range(1, len(s.cells)) if p != place and s.cells[p].heat > 0))
+        _need=lambda s, c, place: s.cards[c].need - sum(1 for p in range(1, len(s.cells)) if p != place and s.cells[p].heat > 0))
 
 
 # ------------------------------------------------------------------ doors
@@ -158,7 +158,7 @@ def _taken(s, c):
         s.ask(GUARDS, "crew", c, crew)
 
 
-def _arrested(s, c, kind, x):
+def _arrested(s, c, kind, x, options):
     s.lose_from_table(x)
 
 
@@ -227,15 +227,14 @@ def _swap(s, c, target):
 
 
 post("budget", "The Midnight Budget", "core/black-budget-requisition",
-     "At the start of your turn, gain 2 money.", cost=3, _turn=lambda s, c: s.gain(GUARDS, 2))
+     "At the start of your turn, gain 1 money for each laid card.", cost=2, _turn=lambda s, c: s.gain(GUARDS, len(s.laid())))
 post("archivist", "The Night-Shift Archivist", "core/night-shift-archivist",
      "Once a turn, for 1 action: trade a laid card for one in your hand. The heat stays.", cost=1,
      _use=_swap, _use_acts=1, _targets=_swaps)
 post("theatre", "The Observation Theatre", "core/observation-theatre",
      "When the thieves open a lie, draw 2 cards.", cost=1, _lie=lambda s, c, x, heat: s.draw(GUARDS, 2))
 post("anchor", "The Reality Anchors", "core/reality-anchor-array",
-     "Your walls are 1 stronger.", cost=3,
-     _might=lambda s, c, d, p: 1 if s.cards[d].door == WALL and s.cards[d].key != "front" else 0)
+     "Nobody walks on through a closed door: shots and alarms hold like walls.", cost=3, _anchors=True)
 post("intake", "The Intake Wing", "core/red-team-the-veil",
      "The first card you lay each turn takes no action.", cost=2, _free_lay=_first_lay_free)
 post("auditor", "The Auditor", "core/o5-auditor",
@@ -303,11 +302,17 @@ def _wells(s, c):
     s.ask(GUARDS, "find", c, sorted(s.deck[GUARDS][-6:]))
 
 
-def _well(s, c, kind, x):
+def _well(s, c, kind, x, options):
     s.deck[GUARDS].remove(x)
     s.hand[GUARDS].append(x)
     s.tell("fetch", side=GUARDS, card=x)
     s.shuffle(s.deck[GUARDS])
+
+
+def _cover(s, c):
+    s.seen.update(s.hand[GUARDS])
+    s.tell("show", cards=list(s.hand[GUARDS]))
+    s.gain(GUARDS, 6)
 
 
 def _bonfire(s, c):
@@ -335,8 +340,8 @@ order("directive", "The Midnight Directive", "core/o5-midnight-directive", "3 mo
       _play=lambda s, c: setattr(s, "acts", s.acts + 3))
 order("bonfire", "Paperwork Bonfire", "core/paperwork-bonfire", "Throw away your hand and draw as many cards.",
       _if=lambda s, c: len(s.hand[GUARDS]) > 1, _play=_bonfire)
-order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Gain 6 money.", cost=1,
-      _play=lambda s, c: s.gain(GUARDS, 6))
+order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Show the thieves your hand and gain 6 money.",
+      _play=_cover)
 order("deepwell", "The Deepwell Archive", "core/deepwell-archive", "Look at the top 6 cards of your deck and take one.", cost=1,
       _play=_wells, _answer=_well)
 order("rewrite", "The Rewritten Report", "core/incident-report-rewrite",
@@ -355,7 +360,7 @@ def _box(s, c, place, heat):
         s.ask(GUARDS, "heat", c, [(p, heat) for p in s.laid()])
 
 
-def _boxed(s, c, kind, x):
+def _boxed(s, c, kind, x, options):
     s.heat(*x)
 
 

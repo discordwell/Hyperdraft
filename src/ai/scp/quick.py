@@ -2,7 +2,7 @@
 
 The searching bot (``bot.py``) plays turns out with it, on both sides, so it must be sensible and must not peek: at a
 face-down card it sees only what the other side sees. Its numbers (``GUARD``, ``THIEF``) were found by letting the two
-sides improve against each other (``scripts/scp/tune.py``). The unit is an action.
+sides improve against each other. The unit is an action.
 """
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def way_cost(s: Site, door: int, place: int, p: dict, chance: float) -> tuple[fl
                 best = (k, ("break", c), n, 0)
     kind = s.cards[door].door
     hand = len(s.hand[THIEVES])
-    if kind != WALL:
+    if not s.holds(door):
         n = s.bite(door, place)
         if kind == SHOT:
             k = n * p["card"] + (p["risk"] * (n - hand + 1) if n >= hand else 0) + (60 if n > hand else 0)
@@ -168,10 +168,15 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
 def _gear_value(s: Site, c: int) -> float:
     key = s.cards[c].key
     if any(s.cards[x].key == key for x in s.table[THIEVES]) and key != "borrowedlock":
-        return 0.4 if key in ("halokey", "van", "briefcase", "safehouse") else -1
+        return 0.4 if key in ("van", "safehouse") else -1
     late = max(0.0, 1 - s.turn / 30)
-    return {"halokey": 3.0, "van": 2.8, "briefcase": 3.4, "borrowedlock": 2.0, "safehouse": 2.8, "redstring": 2.6,
+    return {"halokey": 2.6, "van": 2.8, "briefcase": 2.4, "borrowedlock": 2.0, "safehouse": 2.8, "redstring": 2.6,
             "chapel": 2.4, "motorcade": 1.8}[key] * (.5 + .7 * late)
+
+
+def _burn_value(s: Site, c: int) -> float:
+    """What it is worth to the thieves that this card of their hand burns: some cards want to."""
+    return {"bell": 1.6, "injury": 1.2, "god": .2}.get(s.cards[c].key, -.35 * _keep_value(s, c))
 
 
 def _crew_value(s: Site, c: int) -> float:
@@ -223,15 +228,21 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
         elif kind == "gear":
             offer(_gear_value(s, c) - cost * .6, ("play", c))
         elif key == "sprint":
-            offer(2.6 + .5 * (p["hand"] - len(hand)), ("play", c))
+            if len(s.deck[THIEVES]) >= 5:
+                offer(2.6 + .5 * (p["hand"] - len(hand)), ("play", c))
         elif key == "bell":
             offer(1.6 + .5 * (p["hand"] - len(hand)), ("play", c))
         elif key == "press":
-            offer(2.0 + .8 * len(s.won[THIEVES]) + (1 if money < p["bank"] else 0) - .12 * money, ("play", c))
+            for place in laid:
+                if s.cells[place].card not in s.seen:
+                    offer(1.9 + .3 * s.cells[place].heat + (.5 if money < p["bank"] else 0), ("play", c, place))
         elif key == "injury":
-            offer(1.6 + (1 if money < p["bank"] else 0) - .12 * money, ("play", c))
+            x = max((x for x in hand if x != c), key=lambda x: _burn_value(s, x) + rnd() * .3, default=-1)
+            if x >= 0:
+                offer(1.4 + (1 if money < p["bank"] else 0) - .12 * money + _burn_value(s, x), ("play", c, x))
         elif key == "god":
-            offer(-.5, ("play", c))
+            if len(hand) > 1:
+                offer(sum(_burn_value(s, x) + .5 for x in hand if x != c) - cost, ("play", c))
         elif key == "shepherd":
             if len(s.gone[THIEVES]) >= 2:
                 offer(2.2 + .3 * (p["hand"] - len(hand)), ("play", c))
@@ -280,7 +291,13 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
             if len(good) >= 2 and "free runs" not in s.once:
                 offer(sum(good[:3]) * .5 + .4 * len(good), ("play", c))
     for c in s.table[THIEVES]:
-        if "use" in cards[c].on and c not in s.once and money >= cards[c].on.get("use_cost", 0):
+        if c in s.once or "use" not in cards[c].on:
+            continue
+        if cards[c].key == "briefcase":
+            if len(hand) > 2 and money < p["bank"]:
+                x = min(hand, key=lambda x: _keep_value(s, x) + rnd() * .3)
+                offer(2.6 - .2 * money + .4 * (len(hand) - 4) - .5 * _keep_value(s, x), ("use", c, x))
+        elif money >= cards[c].on.get("use_cost", 0):
             hidden = [q for q in laid if s.cells[q].card not in s.seen]
             if hidden:
                 offer(2.4, ("use", c, max(hidden, key=lambda q: s.cells[q].heat + rnd())))
@@ -408,13 +425,13 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
                 continue
             cost = card.cost * p["money"] * .6
             if kind == "post":
-                if any(cards[x].key == key for x in s.table[GUARDS]) and key not in ("budget", "auditor", "anchor"):
+                if any(cards[x].key == key for x in s.table[GUARDS]) and key not in ("budget", "auditor"):
                     continue
                 late = max(0.0, 1 - s.turn / 30)
-                offer({"budget": 3.6, "archivist": 2.2, "theatre": 2.4, "anchor": 2.6, "intake": 3.4, "auditor": 2.4,
+                offer({"budget": 3.0, "archivist": 2.2, "theatre": 2.4, "anchor": 3.2, "intake": 3.4, "auditor": 2.4,
                        "janitor": 2.2, "annex": 3.0}[key] * (.5 + .7 * late) - cost, ("play", c))
             elif key == "coverstory":
-                offer(3.2 + (1 if money < p["bank"] else 0) - .15 * money, ("play", c))
+                offer(3.2 + (1 if money < p["bank"] else 0) - .15 * money - .3 * len(monsters), ("play", c))
             elif key == "deepwell":
                 offer(1.9 + (1.0 if not monsters else 0), ("play", c))
             elif key == "directive":
@@ -523,6 +540,11 @@ def answer(s: Site, r: Any, p: dict) -> tuple:
         if not lies:
             return ("pick", -1)
         return ("pick", max(lies, key=lambda x: (3 if s.cards[x].kind == TRAP else 0) - _keep_value(s, x) + r.random()))
+    if kind == "press":
+        cell = s.cells[options[0][1]]
+        real = s.cards[cell.card].kind == MONSTER
+        pay = (1.6 if real else .3 + .35 * cell.heat) + (r.random() - .5) > .55 + (.8 if s.money[GUARDS] < 4 + p["keep"] else 0)
+        return ("pick", options[1 if pay else 0])
     if kind == "heat":
         return ("pick", max(options, key=lambda o: (3 if s.cards[s.cells[o[0]].card].kind == MONSTER else 0) + r.random()))
     return ("pick", options[int(r.random() * len(options))])

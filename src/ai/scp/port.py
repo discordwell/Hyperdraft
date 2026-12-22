@@ -21,7 +21,8 @@ SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
 VERB = {"end": "end_turn"}
 DRAWS = {"mold", "knife", "moth"}  # monsters that turn something up when they are locked up
-TURNS_UP = {"broadcast", "bonfire", "deepwell", "sprint", "bell", "picket", "photograph", "oracle", "blackout", "sideways", "ilya"}
+TURNS_UP = {"broadcast", "bonfire", "deepwell", "sprint", "bell", "picket", "photograph", "oracle", "blackout", "sideways", "ilya",
+            "press", "injury", "god"}
 
 
 @dataclass
@@ -151,7 +152,7 @@ class Port:
     def _play(self, s: Site, m: tuple, side: int, make: Any) -> Action:
         c, card = m[1], s.cards[m[1]]
         more: dict[str, Any] = {"source": f"k{c}", "chance": card.key in TURNS_UP}
-        name = card.name if m[0] == "play" or card.kind != "boss" else card.name
+        name = card.name
         if len(m) == 2:
             return make(name, **more)
         t = m[2]
@@ -161,6 +162,9 @@ class Port:
             doors = s.cells[t[0]].doors
             d = doors[len(doors) - 1 - t[1]]
             return make(f"{name}: into {place_name(t[0])}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+        if card.key in ("injury", "briefcase"):
+            does = "burn" if card.key == "injury" else "sell"
+            return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
             return make(f"{name}: {s.cards[t[1]].name}", targets=(f"k{t[1]}",), **more)
         if card.key == "rewrite":
@@ -185,6 +189,9 @@ class Port:
                 return make(f"Let them take {by}")
             return (make(f"Trade it for {cards[x].name}", targets=(f"k{x}",), chance=True) if self.own
                     else make("Trade it for another card", chance=True))
+        if kind == "press":
+            return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
+                    else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
         raise ValueError(kind)
@@ -193,7 +200,8 @@ class Port:
         run, verb = s.run, m[0]
         door = run.path[run.at] if run.at < len(run.path) else -1
         after = run.path[run.at + 1] if run.at + 1 < len(run.path) else -1
-        blind = after >= 0 and after not in s.shut  # what comes next is not known
+        no_way_back = run.trapped or (verb == "take" and s.cards[door].key == "theater")
+        blind = after not in s.shut if after >= 0 else no_way_back  # what comes next is not known, and comes at once
         name = s.cards[door].name if door >= 0 else ""
         if verb == "close":
             n = s.price(door, run.place)
@@ -202,7 +210,8 @@ class Port:
             return make(f"Leave {name} open" if self.own else "Leave it open", chance=True)
         if verb == "break":
             crew = s.cards[m[1]]
-            return make(f"{crew.name} breaks it: {s.toll(door, m[1], run.place)}", source=f"k{m[1]}", chance=blind or crew.key == "lucid")
+            return make(f"{crew.name} breaks it: {s.toll(door, m[1], run.place)}", source=f"k{m[1]}", chance=blind or crew.key == "lucid" or (
+                after < 0 and run.place != OFFICE and any(s.cards[c].key == "halokey" for c in s.table[THIEVES])))
         if verb == "take":
             n = s.bite(door, run.place)
             shot = s.cards[door].door == SHOT
@@ -294,8 +303,13 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
         return hidden.pop()
 
     # A trade under way: the thieves have the mirror before them, so nothing about it is hidden.
+    was = {}
     for p, i in doors:
-        s.cells[p].doors[i] = take(lambda card: bool(card.door))
+        old = s.cells[p].doors[i]
+        was[old] = s.cells[p].doors[i] = take(lambda card: bool(card.door))
+    if s.run is not None:  # the corridor they stand in has the doors just dealt
+        s.run.path = [was.get(d, d) for d in s.run.path]
+        s.run.passed_by = [was.get(d, d) for d in s.run.passed_by]
     for p, chance in zip(laid, chances):
         cell = s.cells[p]
         if rng.random() < chance:

@@ -39,6 +39,8 @@ def same(s: Site, m: tuple) -> tuple:
     card, rest = s.cards[m[1]], m[2:]
     if m[0] == "use" and card.key == "archivist":  # the card it puts in the cell comes from the hand
         rest = (rest[0][0], s.cards[rest[0][1]].key)
+    elif rest and card.key in ("injury", "briefcase") and m[0] in ("play", "use"):  # so does the one these take
+        rest = (s.cards[rest[0]].key,)
     return (m[0], m[1] if m[0] == "use" else card.key, *rest)
 
 

@@ -19,16 +19,9 @@ crew, gear, job, boss = (_of(k) for k in (CREW, GEAR, JOB, BOSS))
 
 
 # ------------------------------------------------------------------ the crew: each breaks some kind of door
-def _look(s, place):
-    x = s.cells[place].card
-    if x >= 0 and x not in s.seen:
-        s.seen.add(x)
-        s.tell("look", place=place, card=x)
-
-
 def _peeks_behind(s, c, d):
     if s.run is not None and s.run.place != OFFICE:
-        _look(s, s.run.place)
+        s.look(s.run.place)
 
 
 crew("sato", "Chief Sato", "kbo/kbo-hero-chief-sato-lastdoor", "", cost=2, breaks=(WALL,), power=3)
@@ -59,8 +52,20 @@ def _spend_lock(s, c, d):
     s.passed(d, False)
 
 
-gear("halokey", "The Halo Key", "szb/szb-halo-key-anomaly", "Every door costs 1 less to break.", cost=3,
-     _toll=lambda s, c, d, p: -1)
+def _light_under_the_door(s, c, d, first):
+    if s.run is not None and s.run.at >= len(s.run.path):
+        _peeks_behind(s, c, d)
+
+
+def _sell(s, c, x):
+    s.hand[THIEVES].remove(x)
+    s.discard(x)
+    s.tell("drop", side=THIEVES, card=x)
+    s.gain(THIEVES, 3)
+
+
+gear("halokey", "The Halo Key", "szb/szb-halo-key-anomaly",
+     "When you break the last door of a cell, you see what lies behind it.", cost=2, _broken=_light_under_the_door)
 gear("borrowedlock", "The Borrowed Lock", "szb/szb-borrowed-lock-anomaly", "Throw it away to walk past one closed door.",
      cost=1, _way=lambda s, c, d, p: True, _go=_spend_lock)
 gear("motorcade", "The Quiet Motorcade", "szb/szb-quiet-motorcade-anomaly",
@@ -70,8 +75,8 @@ gear("safehouse", "The Crowded Safehouse", "goi/goi-crowded-safehouse-anomaly",
      "Lies burn 1 card less. You may keep 2 cards more.", cost=2, _stake=lambda s, c: -1, _limit=lambda s, c: 2)
 gear("redstring", "The Red-String Office", "szb/szb-red-string-office-anomaly", "When you open a lie, draw 2 cards.", cost=1,
      _lie=_hits_lie(2))
-gear("briefcase", "The Broken Auction", "goi/goi-broken-auction-anomaly", "At the start of your turn, gain 2 money.", cost=3,
-     _turn=lambda s, c: s.gain(THIEVES, 2))
+gear("briefcase", "The Broken Auction", "goi/goi-broken-auction-anomaly", "Once a turn: throw away a card and gain 3 money.", cost=2,
+     _use=_sell, _targets=lambda s, c: s.hand[THIEVES][:])
 gear("van", "The Getaway Tunnel", "core/friendly-fire-evacuation",
      "Every break-in starts with 2 money that can only pay for its doors.", cost=2,
      _run=lambda s, c, p: setattr(s.run, "purse", s.run.purse + 2) if s.run else None)
@@ -112,7 +117,7 @@ def _crewless(s, c):
     s.ask(THIEVES, "find", c, sorted((x for x in s.deck[THIEVES] if s.cards[x].kind == CREW), key=lambda x: x))
 
 
-def _joins(s, c, kind, x):
+def _joins(s, c, kind, x, options):
     s.deck[THIEVES].remove(x)
     s.hand[THIEVES].append(x)
     s.tell("fetch", side=THIEVES, card=x)
@@ -126,7 +131,7 @@ def _cool(s, c, p):
 
 
 def _survey(s, c, p):
-    _look(s, p)
+    s.look(p)
     for d in s.cells[p].doors:
         s.seen.add(d)
 
@@ -135,10 +140,55 @@ def _robbed(s, c):
     s.gain(GUARDS, -4)
 
 
-job("sprint", "Archive Sprint", "core/archive-sprint", "Draw 3 cards.", cost=1, _play=lambda s, c: s.draw(THIEVES, 3))
+def _injure(s, c, x):
+    s.burn_this(x)
+    s.gain(THIEVES, 4)
+
+
+def _whole_hand(s, c):
+    n = len(s.hand[THIEVES])
+    s.burn(n, "ritual")
+    s.draw(THIEVES, n)
+
+
+def _files(s, c):
+    s.ask(THIEVES, "find", c, sorted(s.deck[THIEVES][-5:]))
+
+
+def _filed(s, c, kind, x, options):
+    s.deck[THIEVES].remove(x)
+    s.hand[THIEVES].append(x)
+    s.tell("fetch", side=THIEVES, card=x)
+    if len(options) > 4:
+        s.ask(THIEVES, "find", c, [y for y in options if y != x])
+    else:
+        s.shuffle(s.deck[THIEVES])
+
+
+def _unseen(s, c):
+    return [p for p in s.laid() if s.cells[p].card not in s.seen]
+
+
+def _press(s, c, p):
+    if s.money[GUARDS] < 4:
+        s.look(p)
+    else:
+        s.ask(GUARDS, "press", c, [(0, p), (1, p)])
+
+
+def _pressed(s, c, kind, x, options):
+    if x[0]:
+        s.gain(GUARDS, -4)
+        s.gain(THIEVES, 4)
+    else:
+        s.look(x[1])
+
+
+job("sprint", "Archive Sprint", "core/archive-sprint", "Look at the top 5 cards of your deck and take 2.", cost=1,
+    _if=lambda s, c: len(s.deck[THIEVES]) >= 5, _play=_files, _answer=_filed)
 job("press", "The Press Conference", "szb/szb-press-conference-anomaly",
-    "Gain 4 money, and 2 more for each monster you have stolen.", cost=0,
-    _play=lambda s, c: s.gain(THIEVES, 4 + 2 * len(s.won[THIEVES])))
+    "Point at a laid card. The guards show it to you, or pay you 4 money.", cost=0,
+    _targets=_unseen, _play=_press, _answer=_pressed)
 job("blackout", "The Broken Curfew", "szb/szb-broken-curfew-anomaly",
     "Break in. The guards can close no more doors this time.", cost=2, _targets=_runs, _play=_dark)
 job("sideways", "The Door That Opens Sideways", "core/door-that-opens-sideways",
@@ -148,7 +198,7 @@ job("oracle", "The Counterfeit Oracle", "goi/goi-counterfeit-oracle-anomaly",
     _targets=lambda s, c: s.laid(), _play=_called)
 job("photograph", "The Leaked Photograph", "goi/goi-public-leak-cell-anomaly",
     "Look at a cell: what lies in it and every door before it.", cost=0,
-    _targets=lambda s, c: [p for p in s.laid() if s.cells[p].card not in s.seen], _play=_survey)
+    _targets=_unseen, _play=_survey)
 job("embassy", "The Anomalous Embassy", "goi/goi-anomalous-embassy-anomaly",
     "Take one of the crew from your deck into your hand.", cost=0,
     _if=lambda s, c: any(s.cards[x].kind == CREW for x in s.deck[THIEVES]), _play=_crewless, _answer=_joins)
@@ -169,8 +219,8 @@ job("bell", "The Volunteer Bell", "eth/eth-volunteer-bell-anomaly",
     "Draw 2 cards. If it burns instead, draw 2 cards.", cost=1, _play=lambda s, c: s.draw(THIEVES, 2),
     _burned=lambda s, c: s.draw(THIEVES, 2))
 job("injury", "The Moral Injury", "eth/eth-moral-injury-anomaly",
-    "Gain 4 money. If it burns instead, gain 6.", cost=0, _play=lambda s, c: s.gain(THIEVES, 4),
-    _burned=lambda s, c: s.gain(THIEVES, 6))
+    "Burn a card of your choice and gain 4 money. If it burns itself, gain 4.", cost=0,
+    _targets=lambda s, c: [x for x in s.hand[THIEVES] if x != c], _play=_injure, _burned=lambda s, c: s.gain(THIEVES, 4))
 
 
 def _again(s, c):
@@ -184,7 +234,7 @@ def _shepherd(s, c):
     s.ask(THIEVES, "back", c, [("stop", 0)] + [(x, 2) for x in s.gone[THIEVES] if x != c])
 
 
-def _shepherd_picks(s, c, kind, x):
+def _shepherd_picks(s, c, kind, x, options):
     card, left = x
     if card == "stop":
         return
@@ -197,7 +247,8 @@ def _shepherd_picks(s, c, kind, x):
 
 
 job("god", "The Twelve-Minute God", "kbo/kbo-twelve-minute-god-anomaly",
-    "Gain 1 money. If it burns, it comes back to your hand.", cost=0, _play=lambda s, c: s.gain(THIEVES, 1), _burned=_again)
+    "Burn your whole hand, then draw as many cards. If it burns, it comes back to your hand.", cost=1,
+    _if=lambda s, c: len(s.hand[THIEVES]) > 1, _play=_whole_hand, _burned=_again)
 job("shepherd", "The Last Shepherd", "kbo/kbo-last-shepherd-anomaly",
     "Take up to 2 cards back from your discard pile.", cost=1, _if=lambda s, c: bool(s.gone[THIEVES]),
     _play=_shepherd, _answer=_shepherd_picks)
@@ -214,12 +265,8 @@ def _bleed(s, c, d):
         s.passed(d, False)
 
 
-def _sees(s, c):
-    return [p for p in s.laid() if s.cells[p].card not in s.seen]
-
-
 def _paid(s, c, place, x):
-    s.gain(THIEVES, 3)
+    s.gain(THIEVES, 4)
 
 
 GRAVES = boss("graves", "Felicity Graves", "goi/goi-hero-agent-felicity-graves",
@@ -230,5 +277,5 @@ KANE = boss("kane", "Captain Ferro Kane", "kbo/kbo-hero-captain-ferro-kane",
             "The first door you break each turn is wrecked.",
             _broken=lambda s, c, d, first: s.wreck(d) if first and s.cards[d].key != "front" else None)
 ILYA = boss("ilya", "Serpent-Speaker Ilya", "goi/goi-hero-serpent-speaker-ilya",
-            "Once a turn, for 1 money, look at a laid card.", _use=lambda s, c, p: _look(s, p), _use_cost=1,
-            _targets=_sees)
+            "Once a turn, for 1 money, look at a laid card.", _use=lambda s, c, p: s.look(p), _use_cost=1,
+            _targets=_unseen)

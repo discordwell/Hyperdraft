@@ -16,6 +16,7 @@ from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.telling import value
 
 MOST_IN_A_LINE = 12
 
@@ -72,6 +73,12 @@ class SCP(TableGame):
             out.append(tuple(line))
         return out
 
+    def play_out(self, game: Any, seat: str, seed: int) -> float:
+        s, rng = game.site, random.Random(seed)
+        while s.over is None:
+            s.do(quick.pick(s, rng))
+        return float(SEATS[s.over[0]] == seat)
+
     # ---------------------------------------------------------------- what a seat sees
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         s, me = game.site, SEATS.index(seat)
@@ -101,7 +108,7 @@ class SCP(TableGame):
                 return show(d, shut=False)
             ways = [s.toll(d, x, place) for x in s.breakers(d)]
             return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=s.price(d, place),
-                        break_for=min(ways) if ways else None)
+                        holds=s.holds(d), break_for=min(ways) if ways else None)
 
         def cell(p: int) -> dict[str, Any]:
             at = s.cells[p]
@@ -163,6 +170,9 @@ class SCP(TableGame):
                     picks.append(show(x))
         return {"who": "you" if seat == me else "foe", "kind": kind, "card": show(c), "cards": picks}
 
+    def tell(self, board: dict[str, Any]) -> str:
+        return _Told(board).all()
+
     # ---------------------------------------------------------------- what happened inside a move
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """The rules' own account of the move, in order, with every card this seat may not know left out."""
@@ -193,6 +203,97 @@ class SCP(TableGame):
         if e["what"] in PUBLIC or s.cards[c].side == me or not s.hidden_from(me, c):
             return f"k{c}"
         return None
+
+
+class _Told:
+    """A board in words. In a preview any part of it may be unsure, which reads "?"."""
+
+    def __init__(self, board: dict[str, Any]):
+        self.board, self.cards = board, board["cards"]
+        self.guards = board["you"]["side"] == "guards"
+
+    def name(self, c: Any) -> str:
+        known = self.cards.get(c) if isinstance(c, str) else None
+        if not isinstance(known, dict) or "name" not in known:
+            return "a hidden card"
+        return f"{value(known['name'])} [{c}]"
+
+    def door(self, d: Any) -> str:
+        known = self.cards.get(d) if isinstance(d, str) else None
+        if not isinstance(known, dict) or "name" not in known:
+            return "an open door you cannot read"
+        now = f"{self.name(d)}, {value(known['door'])}, strength {value(known['strength'])}"
+        if known.get("shut") is not True:
+            return f"{now}, open" + (f", {value(known['cost'])} to close" if self.guards else "")
+        now += ", CLOSED, " + ("nobody in the crew breaks it" if known.get("break_for") is None else f"{value(known['break_for'])} to break")
+        if known.get("holds") is False:
+            now += f", walking on {'burns' if known['door'] == 'shot' else 'heats'} {value(known['bite'])}"
+        return now
+
+    def cell(self, n: int, cell: Any) -> str:
+        if _unsure(cell):
+            return f"Cell {n}: ?"
+        doors = cell["doors"] if isinstance(cell["doors"], list) else []
+        said = "; doors from the outside in: " + "; ".join(map(self.door, doors)) if doors else "; no doors"
+        c = cell["card"]
+        if c is None:
+            return f"Cell {n}: empty{said}"
+        known = self.cards.get(c) if isinstance(c, str) else None
+        now = f"Cell {n}: {self.name(c)}, heat {value(cell['heat'])}"
+        if isinstance(known, dict):
+            if known.get("kind") == MONSTER:
+                now += f", a monster worth {value(known['worth'])}, needs {value(known['need'])} heat"
+                now += ", can be locked up now" if known.get("can_lock") is True and self.guards else ""
+            elif "name" in known:
+                now += ", a lie"
+            now += f", {value(known.get('nights', '?'))} of the guards' turns old"
+            if known.get("known") is True:
+                now += ", the thieves know it" if self.guards else ""
+        if not (isinstance(known, dict) and known.get("kind") == MONSTER):
+            now += f", burns {value(cell.get('lie_burns', '?'))} if it is a lie" if "a lie" not in now else f", burns {value(cell['lie_burns'])}"
+        return now + said
+
+    def side(self, who: str) -> str:
+        p, mine = self.board[who], who == "you"
+        names = lambda zone: ", ".join(map(self.name, p[zone])) if isinstance(p[zone], list) else "?"  # noqa: E731
+        said = [f"{'You' if mine else 'They'} are the {p['side']}: {value(p['score'])} of {value(p['target'])} points, "
+                f"{value(p['money'])} money, {value(p['actions'])} of {value(p['actions_each'])} actions left, "
+                f"{value(p['hand_size'])} cards in hand (keeps {value(p['hand_limit'])}), {value(p['library'])} in the deck"]
+        if p["hand"]:
+            said.append(f"  {'your hand' if mine else 'known in their hand'}: {names('hand')}")
+        said.append(f"  leader: {self.name(p['boss'])}" + (f"; on the table: {names('table')}" if p["table"] else ""))
+        for zone, word in (("won", "monsters won"), ("graveyard", "thrown away")):
+            if p[zone]:
+                said.append(f"  {word}: {names(zone)}")
+        return "\n".join(said)
+
+    def run(self, run: Any) -> str:
+        if _unsure(run):
+            return "A break-in is under way."
+        where = "the office" if run["office"] is True else value(run["place"]).replace("/", " ")
+        now = f"BREAK-IN into {where}: " + (f"they stand before {self.door(run['door'])}" if run["door"] else "they stand at the last door")
+        now += f"; money only for this break-in {value(run['purse'])}" if run["purse"] else ""
+        return now + ("; no turning back" if run["no_way_back"] is True else "") + f"; a lie would burn {value(run['lie_burns'])}"
+
+    def all(self) -> str:
+        b = self.board
+        said = [f"Round {value(b['turn'])} of {value(b['last_turn'])}, {'your' if b['active'] == 'you' else 'their'} turn."]
+        if b["run"]:
+            said.append(self.run(b["run"]))
+        if b["question"] and not _unsure(b["question"]):
+            q = b["question"]
+            said.append(f"{self.name(q['card'])} asks {'you' if q['who'] == 'you' else 'them'}" + (
+                ": " + ", ".join(map(self.name, q["cards"])) if q["cards"] else ""))
+        said += [self.side("you"), self.side("foe")]
+        if not _unsure(b["office"]):
+            doors = "; ".join(map(self.door, b["office"]["doors"])) if isinstance(b["office"]["doors"], list) else "?"
+            said.append(f"Office: {doors}" + ("" if b["office"]["open_to_run"] is True else "; already broken into this turn"))
+        cells = b["cells"] if isinstance(b["cells"], list) else []
+        return "\n".join(said + [self.cell(n, cell) for n, cell in enumerate(cells, 1)])
+
+
+def _unsure(part: Any) -> bool:
+    return isinstance(part, dict) and part.get("unsure") is True
 
 
 PUBLIC = {"play", "use", "close", "break", "take", "open", "lie", "steal", "lock", "wreck", "lost", "drop", "burn", "stays", "rescue"}
