@@ -42,7 +42,7 @@ const NO_PICK: Pick = { target: null, things: [] };
 function thingOf(es: EncSim, s: FallState, x: Thing): Body | CardRef | null {
   if (x.t === "f") return s.followers.find((f) => f.id === x.id) ?? null;
   if (x.t === "s") return s.sources.some((l) => l.card === x.id) ? { uid: x.id } : null;
-  return cardByUid(es, x.id) === null ? null : { uid: x.id };
+  return es.run.deck[x.id as CardUid] === undefined ? null : { uid: x.id };
 }
 function namedOf(es: EncSim, s: FallState, p: Pick): Named {
   const foe = p.target === null ? null : enemyByUid(es, p.target as EnemyUid);
@@ -454,7 +454,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {
-        const cause: Cause = { by: "card", key: cardByUid(es, card)?.key ?? "", id: card };
+        const cause: Cause = { by: "card", key: es.run.deck[card as CardUid]!.card, id: card };
         tell(es, s, FALL_EV.cloud, card, { who: { c: card }, cause });
         for (const c of colours) if (es.enc.outcome === null) cloud(es, s, c, cause);
       }
