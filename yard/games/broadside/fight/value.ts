@@ -1,7 +1,7 @@
 // How good a fight stands for the player, in points of hull: what the search players steer by. It looks one drive ahead:
 // what could be passed from here, and what would hit there.
 
-import { abeam, beside, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
+import { abeam, beside, course, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
 import { K } from "./numbers.ts";
 import { goal } from "./item.ts";
 import { bearing, covers, PARTS, tow } from "./plot.ts";
@@ -36,8 +36,8 @@ export function value(R: FightRules, s: Fight): number {
   }
   const chain = s.foes.filter((f) => R.kindOf(f).chain);
   const [head] = chain;
-  if (head) tow(drive(TRY, head.x, head.y, head.h, head.plan.len, head.plan.turn), chain);
-  s.foes.forEach((f, i) => { if (i < PLANS.length && !R.kindOf(f).chain) drive(PLANS[i]!, f.x, f.y, f.h, f.plan.len, f.plan.turn); });
+  if (head) tow(course(TRY, head, head.plan), chain);
+  s.foes.forEach((f, i) => { if (i < PLANS.length && !R.kindOf(f).chain) course(PLANS[i]!, f, f.plan); });
   const r = R.reach(s);
   const power = K.SMALL + s.drill + 3;
   let best = -1e9;
@@ -59,6 +59,7 @@ export function value(R: FightRules, s: Fight): number {
       }
     });
     for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < 0.85) { g -= m.hit * 0.7; break; }
+    for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < q.r + K.ME) { g -= K.RECOIL * 0.7; break; }
     best = Math.max(best, g);
   }
   // How long until a side bears again: far off or behind is time lost.

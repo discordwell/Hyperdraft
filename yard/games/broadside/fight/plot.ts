@@ -1,7 +1,7 @@
 // How drivers choose their courses. They know where your last drive can carry you without a card, the straight way
 // first, and spread their guns over those places. They never know what you will steer.
 
-import { abeam, ahead, beside, bit, type Drive, drive, newDrive, norm, r3, RAD, rim } from "./geo.ts";
+import { abeam, ahead, beside, bendFor, bit, course, type Drive, drive, newDrive, norm, r3, RAD, rim } from "./geo.ts";
 import { goal } from "./item.ts";
 import { K } from "./numbers.ts";
 import type { Fight, Foe, Gun, Kind, Plan } from "./state.ts";
@@ -49,19 +49,32 @@ export function chase(f: Foe, k: Kind, x: number, y: number): Plan {
   return { len: r3(len), turn: Math.round(Math.max(-k.turn, Math.min(k.turn, turn))) + 0 };
 }
 
-export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Wheel): void {
+/** The courses a driver can take at a length: even bends, or the lanes it can be in by the end of it. */
+function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
+  if (!k.lanes) return BENDS.map((q) => ({ len, turn: Math.round(q * (k.turn + (most - len) * 14)) + 0 }));
+  const on: Plan = { len, turn: 0, lane: 1 };
+  const away = Math.abs(f.h) > 90;
+  const off = norm((away ? 180 : 0) - f.h);
+  // Turned out of its lane, it first turns back along the road.
+  if (off !== 0) return [{ len, turn: Math.max(-90, Math.min(90, off)) }];
+  if (k.wish === "on") return [on];
+  return K.LANES.filter((y) => Math.abs(y - f.y) < 3.3).map((y) => ({ ...on, turn: bendFor((y - f.y) * (away ? -1 : 1), len) }));
+}
+
+/** `at`: they aim again in the middle of a turn, all at one place, and what is shut stays shut. */
+export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Wheel, at?: { readonly x: number; readonly y: number; readonly h: number }): void {
   const straight = drive(MINE, s.me.x, s.me.y, s.me.h, s.me.len, 0);
-  const g = { x: straight.x[straight.n]!, y: straight.y[straight.n]!, c: straight.c[straight.n]!, s: straight.s[straight.n]! };
+  const g = at ? { x: at.x, y: at.y, c: Math.cos(at.h), s: Math.sin(at.h) } : { x: straight.x[straight.n]!, y: straight.y[straight.n]!, c: straight.c[straight.n]!, s: straight.s[straight.n]! };
   const r = wheel.reach(s);
   FAN.forEach(([l, q], i) => {
     const len = l === 0 ? r.lo : l === 1 ? s.me.len : r.hi;
     const b = drive(MINE, s.me.x, s.me.y, s.me.h, len, q * wheel.most(s, len));
-    GX[i] = b.x[b.n]!;
-    GY[i] = b.y[b.n]!;
+    GX[i] = at ? at.x : b.x[b.n]!;
+    GY[i] = at ? at.y : b.y[b.n]!;
   });
   SEEN.fill(0);
   const to = goal(s, s.item);
-  places = s.item.done === "open" && s.item.kind !== "pass" && Math.hypot(to.x - s.me.x, to.y - s.me.y) <= r.hi + 1 ? N + 1 : N;
+  places = !at && s.item.done === "open" && s.item.kind !== "pass" && Math.hypot(to.x - s.me.x, to.y - s.me.y) <= r.hi + 1 ? N + 1 : N;
   [GX[N], GY[N]] = [to.x, to.y];
   const kindOf = (f: Foe): Kind => kinds[f.kind] as Kind;
   const chain = s.foes.filter((f) => kindOf(f).chain);
@@ -69,7 +82,7 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
   const done = new Map<string, { x: number; y: number }>();
   for (const f of s.foes) {
     const k = kindOf(f);
-    f.mute = k.swaps ? bit(s.turn % 2 === 1 ? "starboard" : "port") : 0;
+    if (!at) f.mute = k.swaps ? bit(s.turn % 2 === 1 ? "starboard" : "port") : 0;
     if (k.chain && f !== chain[0]) {
       f.plan = { len: 0, turn: 0 };
       continue;
@@ -91,19 +104,18 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
     const hi = Math.max(lo, Math.min(most, f.len + 2));
     const hits = (b: Drive, i: number): boolean => (lead ? chain.some((part, c) => bearing(part, kindOf(part)).some((u) => covers(PARTS[c]!, kindOf(part).r, u, GX[i]!, GY[i]!, K.BODY))) : bearing(f, k).some((u) => covers(b, k.r, u, GX[i]!, GY[i]!, K.BODY)));
     let best = -1e9;
-    let plan = { len: lo, turn: 0 };
+    let plan: Plan = { len: lo, turn: 0 };
     for (let li = 0; li < (hi > lo ? 3 : 1); li++) {
       const len = r3(lo + ((hi - lo) * li) / 2);
-      const wide = k.turn + (most - len) * 14;
-      for (const q of BENDS) {
-        const turn = Math.round(q * wide) + 0;
-        const b = drive(HERS, f.x, f.y, f.h, len, turn);
-        const v = like(s, kinds, f, k, b, lead ? chain : null, g, hits, done) - Math.abs(q) * 0.3;
-        if (v > best + 1e-6) [best, plan] = [v, { len, turn }];
+      const all = ways(f, k, len, most);
+      const wide = Math.max(1, ...all.map((p) => Math.abs(p.turn)));
+      for (const p of all) {
+        const v = like(s, kinds, f, k, course(HERS, f, p), lead ? chain : null, g, hits, done) - (Math.abs(p.turn) / wide) * 0.3;
+        if (v > best + 1e-6) [best, plan] = [v, p];
       }
     }
     f.plan = plan;
-    const b = drive(HERS, f.x, f.y, f.h, plan.len, plan.turn);
+    const b = course(HERS, f, plan);
     done.set(f.id, { x: b.x[b.n]!, y: b.y[b.n]! });
     if (lead) tow(b, chain);
     for (let i = 0; i < places; i++) if (SEEN[i] === 0 && hits(b, i)) SEEN[i] = 1;
@@ -124,7 +136,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
   const want = k.want ?? 3;
   let v = 0;
   const out = rim(ex, ey);
-  if (out > 0.85) v -= (out - 0.85) * 25;
+  if (out > 0.85 && !k.lanes) v -= (out - 0.85) * 25;
   if (chain) tow(b, chain);
   if (k.wish !== "cut" && k.wish !== "park") for (let i = 0; i < places; i++) if (hits(b, i)) v += (FAN[i]?.[2] ?? K.WATCH) * (SEEN[i] === 1 ? 0.6 : 3);
   if (k.wish === "point") v += 4 * facing - Math.abs(d - want) * (want > 5 ? 0.5 : 0.9);
@@ -155,6 +167,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
+  for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
   return v;
 }
 

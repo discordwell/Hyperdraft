@@ -3,6 +3,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CARDS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { EVENT_NAMES } from "../content/names.ts";
@@ -21,16 +22,18 @@ import { Picture } from "./pictures.tsx";
 import { Go, Page, type Props, barOf, isPhone } from "./parts.tsx";
 import type { Facts, Free, SceneAt } from "./stops/stage.js";
 import { mountScene } from "./stops/stage.js";
+import { roadOf, under } from "./place.tsx";
 
 type EventPage = Extract<RunPage, { readonly at: "event" }>;
 type Choice = EventPage["choices"][number];
-const ROADS = ["dawn", "noon", "sunset"] as const;
-export const roadOf = (act: number): string => ROADS[act - 1] ?? "dawn";
 /** For a harness that looks at one picture at a time. */
 export const still = (): boolean => new URLSearchParams(location.search).has("still");
 
 // ---------------------------------------------------------------------------
 // The scene, in the window's own layer.
+
+/** Fills the whole window behind the page, in the light of a road: the page itself stands in a box of fixed shape. */
+export const Behind = (props: { readonly act: number; readonly children?: ReactNode }) => createPortal(<div className="st-under" data-road={roadOf(props.act)}>{props.children}</div>, under());
 
 /** A scene that fills the window, standing in the middle of `free`; tells where its speaker is once it is drawn. */
 export function Scene(props: { readonly id: string; readonly act: number; readonly phone: boolean; readonly free: Free | null; readonly facts?: Facts; readonly at?: (scene: SceneAt) => void; readonly onDrawn: (scene: SceneAt) => void }) {
@@ -56,7 +59,7 @@ export function Scene(props: { readonly id: string; readonly act: number; readon
     scene.current.layout(innerWidth, innerHeight, f);
     newest.current.onDrawn(scene.current);
   }, [f?.x, f?.y, f?.w, f?.h]);
-  return <div className="st-under" data-road={roadOf(props.act)}><canvas ref={canvas} key={`${props.id}${props.phone}`} data-scene={props.id} data-drawn={drawn} /></div>;
+  return <Behind act={props.act}><canvas ref={canvas} key={`${props.id}${props.phone}`} data-scene={props.id} data-drawn={drawn} /></Behind>;
 }
 
 /** The part of the window between the bar and a thing at the foot of the page, for a scene to stand in. */

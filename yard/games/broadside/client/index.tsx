@@ -14,6 +14,7 @@ import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
 import { ChartPage, DockPage, EndPage, OfferPage, PickPage, ShopPage, Title } from "./screens.tsx";
 import { SEAM_CSS, SeamPage } from "./seam.tsx";
+import { SOUND } from "./sound/index.ts";
 import { STOP_CSS, StopPage } from "./stop.tsx";
 import { skins } from "./theme.ts";
 import { VOICES_CSS } from "./voices.tsx";
@@ -53,7 +54,7 @@ export default defineGame<Shape>({
   engine,
   skin: skins,
   glyphs,
-  audio: null,
+  audio: SOUND,
   hooks: null,
   forms: ["desk", "phone"],
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { deck: BAR_WORDS.deck.title }, keywords: {}, terms, hard: TITLE_WORDS.hard.line },
@@ -72,7 +73,10 @@ export default defineGame<Shape>({
   cues: {
     panels: () => [],
     beats(cue) {
-      if (cue.t !== "event" || cue.event.e !== "fought") return [];
+      if (cue.t !== "event") return [];
+      // What has no beat of its own is shown when the turn begins: with one, the new hull waits for the end of it.
+      if (cue.event.e === "now" && cue.event.late) return [{ beat: "hold", ms: 1 }];
+      if (cue.event.e !== "fought") return [];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

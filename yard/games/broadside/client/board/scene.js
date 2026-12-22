@@ -5,6 +5,7 @@ import * as T from 'three'
 import { makeStage, makeFinish } from './look/stage.js'
 import { setSoft, clearFlashes, U, GLSL, col, mix, Geo, many, clamp, smooth, lerp } from './look/kit.js'
 import * as S from './look/ships.js'
+import * as NEW from './look/standins.js'
 import { film, Paint, PAINT, put, offset, lot, streetLamps, trafficLight, cones } from './look/road.js'
 import { Fx, honk, struck, scrape, crash, dying, smoke, burning, thrust } from './look/effects.js'
 import { makeTurn, timeline } from './turn.js'
@@ -25,6 +26,7 @@ const DRIVERS = {
   tailgater: { likes: ['red', 'orange', 'yellow'], size: 1.2, high: 2.6, make: (c) => S.tailgater({ hull: c, deck: mix(c, '#ffffff', 0.25) }) },
   camper: { likes: ['yellow', 'sky', 'pink'], size: 1.15, high: 3.8, make: (c) => S.camper({ hull: c }) },
   rig: { likes: ['orange', 'sky', 'pink'], size: 1.4, high: 4.6, make: (c) => S.bigRig({ only: 'cab', hull: c }) }, load: { likes: ['orange'], size: 1.4, high: 3.8, make: (c) => S.bigRig({ only: 'trailer', hull: c }) },
+  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone },
   bus: { likes: ['yellow'], size: 1.5, high: 4.6, make: (c) => S.busPart({ front: true, hull: c }) }, trailer: { likes: ['yellow'], size: 1.45, high: 4.4, make: (c) => S.busPart({ hull: c }) },
 }
 const ME = { size: 1, high: 3.4, make: () => { const s = S.student(); s.addGuns(s.sway, [{ side: 0, x: 3.0, y: 2.35, z: 0, s: 1.15 }]); return s } }
@@ -55,7 +57,7 @@ const ZONE = (K) => ({
     }`,
 })
 
-export function makeBoard(canvas, { rules, phone = false, still = false }) {
+export function makeBoard(canvas, { rules, phone = false, still = false, calm = () => false }) {
   const { K } = rules, RX = (K.A + 0.55) * F, RZ = (K.B + 0.55) * F // the kerb: where the side of a ship touches whose middle is on the rim
   if (phone) setSoft(6, 10)
   const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.setPixelRatio(1)
@@ -79,7 +81,11 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
     // paint that never changes: the lanes that lead in, and the middle of the road, faint
     const road = new Paint({ order: -40, y: 0.02 }), q = m - 0.6
     for (const s of [-1, 1]) { for (const z of [-q, q]) road.stroke([[s * (ox + 1), z], [s * 150, z]], { w: 0.1, k: 0.85 }); road.stroke([[s * (ox + 1.5), 0], [s * 150, 0]], { w: 0.12, style: 'dash', period: 4, k: 0.8 }); road.stroke([[s * q, -oz - 1], [s * q, -140]], { w: 0.1, k: 0.85 }) }
-    road.stroke([[0, -oz - 1.5], [0, -140]], { w: 0.12, style: 'dash', period: 4, k: 0.8 }); road.stroke(arc(0, 6.28318, RX - 1.1, RZ - 1.1, 120), { w: 0.09, k: 0.55 }); road.stroke(arc(0, 6.28318, RX * 0.52, RZ * 0.52, 90), { w: 0.10, style: 'dash', period: 4, k: 0.30 })
+    road.stroke([[0, -oz - 1.5], [0, -140]], { w: 0.12, style: 'dash', period: 4, k: 0.8 }); road.stroke(arc(0, 6.28318, RX - 1.1, RZ - 1.1, 120), { w: 0.09, k: 0.55 }); if (act === 'noon') { // a road with lanes: everybody on it drives to the right
+      const edge = (y) => K.A * Math.sqrt(1 - (y / K.B) ** 2) - 0.35
+      K.LANES.slice(1).forEach((y, i) => { const m = (y + K.LANES[i]) / 2; road.stroke([[-edge(m) * F, m * F], [edge(m) * F, m * F]], { w: 0.14, style: 'dash', period: 5, k: 0.75 }) })
+      for (const y of K.LANES) for (const x of [-0.72, 0.62]) road.arrow(edge(y) * x * F, y * F, 0, 'ahead', { s: 1.25, k: 0.38 })
+    } else road.stroke(arc(0, 6.28318, RX * 0.52, RZ * 0.52, 90), { w: 0.10, style: 'dash', period: 4, k: 0.30 })
     road.arrow(-ox - 8, 3, 0, 'ahead', { s: 1.2 }); road.arrow(ox + 8, -3, Math.PI, 'ahead', { s: 1.2 }); road.arrow(-3, -oz - 7, Math.PI / 2, 'ahead', { s: 1.2 })
     const posts = [[-1.35, 1], [-1.02, 1], [-0.62, 1], [-0.32, 1], [-1.79, 1], [-2.12, 1], [-2.52, 1], [-2.82, 1]].map(([t]) => ({ x: Math.cos(t) * (ox + 1.6), z: Math.sin(t) * (oz + 1.6), a: t + Math.PI }))
     sc.add(streetLamps(posts, road, { k: act === 'noon' ? 0.05 : 0.5 })); sc.add(road.done()); w.light = trafficLight(m + 1.6, -oz - 0.6, { show: 'red', face: Math.PI / 2 + 0.12 }); w.light.scale.setScalar(1.35); sc.add(w.light)
@@ -104,28 +110,32 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
 
   // -------------------------------------------------------------- ships
   const pool = {}, recs = {}, hues = {}, turn = makeTurn()
-  let mineCones = [], conePaint = []
+  let mineCones = [], conePaint = [], gate = null
   const guns = (kind) => rules.kindOf({ kind }).guns, touches = (kind) => guns(kind)[0]?.side === 'touch', tail = (s, f) => rules.kindOf(f).chain && s.foes.find((q) => rules.kindOf(q).chain) !== f
   /** each driver a hue of its own, and a long ship one for all its parts */
   function paintAll(s) {
-    const all = [...s.foes, ...s.due], here = new Set(all.map((f) => f.id)); for (const id in hues) if (!here.has(id)) delete hues[id]
+    const all = [...s.foes, ...s.due], here = new Set([...all, ...s.blocks].map((f) => f.id)); for (const id in hues) if (!here.has(id)) delete hues[id]
     for (const f of all) { if (hues[f.id]) continue; const kin = rules.kindOf(f).chain && all.find((q) => rules.kindOf(q).chain && hues[q.id]), used = new Set(Object.values(hues)); hues[f.id] = kin ? hues[kin.id] : [...look(f.kind).likes.map((n) => HUES[n]), ...Object.values(HUES)].find((c) => !used.has(c)) ?? HUES[look(f.kind).likes[0]] }
   }
   function put3(id, kind, x, y, h) {
     const key = kind + (hues[id] ?? ''); let r = recs[id]; if (r && r.key !== key) { drop(id); r = null }
     r ??= recs[id] = { id, kind, key, ship: (pool[key] ??= []).pop() ?? look(kind).make(hues[id]), hurt: { left: 0, right: 0 }, seed: Object.keys(recs).length * 1.7, out: { left: 1, right: 1, front: 1 }, fold: 0 }
-    Object.assign(r, { x, y, h, sink: 0, bank: 0, v: 0, gone: false, slide: null, rope: null, rub: null, gaveUp: false }); r.ship.scale.setScalar(look(kind).size); r.ship.visible = true; world.fleet.add(r.ship); r.ship.damage({ ...r.hurt, bow: 0, power: 0 }); r.ship.blink(0)
+    Object.assign(r, { x, y, h, wreck: false, sink: 0, bank: 0, v: 0, gone: false, slide: null, rope: null, rub: null, gaveUp: false }); r.ship.scale.setScalar(look(kind).size); r.ship.visible = true; world.fleet.add(r.ship); r.ship.damage({ ...r.hurt, bow: 0, power: 0 }); r.ship.blink(0)
     return r
   }
   function drop(id) { const r = recs[id]; if (!r) return; r.ship.removeFromParent(); r.ship.damage({ left: 0, right: 0, bow: 0, power: 0 }); (pool[r.key] ??= []).push(r.ship); delete recs[id] }
   /** stand everything of this state on the road; a turn that was still playing is over */
   function dress(s, fresh) {
     turn.stop(); if (fresh) { for (const id in recs) drop(id); for (const id in hues) delete hues[id] } paintAll(s)
-    const alive = new Set(['me', ...s.foes.map((f) => f.id)]); for (const id in recs) if (!alive.has(id)) drop(id)
+    const alive = new Set(['me', ...s.foes.map((f) => f.id), ...s.blocks.map((q) => q.id)]); for (const id in recs) if (!alive.has(id)) drop(id)
     put3('me', 'me', s.me.x, s.me.y, s.me.h); for (const f of s.foes) { const r = put3(f.id, f.kind, f.x, f.y, f.h); r.hp = f.hp; r.max = f.max; r.burn = f.burn; if (fresh) { const w = 1 - f.hp / f.max; r.hurt = { left: w, right: w }; r.fold = f.open; r.ship.damage(r.hurt) } }
+    for (const q of s.blocks) lieDown(put3(q.id, q.kind, q.x, q.y, q.h))
     if (fresh) { const w = clamp((1 - s.hp / s.max) * 0.8); recs.me.hurt = { left: w, right: w }; recs.me.ship.damage(recs.me.hurt) }
+    gate?.removeFromParent(); gate = null; if (s.item.kind === 'cones' && s.item.done === 'open') { const [x1, y1, x2, y2] = rules.endsOf(s.item, K.CONES).map((v) => v * F); gate = cones([{ x: x1, z: y1, a: 0, s: 1.25, lit: 1 }, { x: x2, z: y2, a: 1, s: 1.25, lit: 1 }]); world.fleet.add(gate) }
     setCones(s.mines); layWakes(s); world.light.show('red'); world.marks.clear().done()
   }
+  /** a wreck that stays on the road: burnt, dark, on its side */
+  function lieDown(r) { r.wreck = true; r.gone = false; r.hurt = { left: 1, right: 1 }; r.ship.damage({ left: 1, right: 1, bow: 0.8, power: 1 }); r.ship.lamps({ head: 0, left: 0, right: 0, brake: 0, beacon: 0, red: 0, engine: 0, home: 0 }); for (const g of r.ship.guns) r.ship.setGun(g, 0, 0, 0) }
   function setCones(list) { for (const c of mineCones) c.removeFromParent(); mineCones = []; const l = list.filter((m) => !m.dead); if (l.length) { const G = cones(l.map((m, i) => ({ x: m.x * F, z: m.y * F, a: i, s: 0.72, lit: 1 }))); world.fleet.add(G); mineCones.push(G) } conePaint = l }
   const wakeLook = (s, cards) => { const d = cards.map((c) => rules.kitOf(s, c)); return d.some((k) => k.smoke) ? '#fff6ff' : d.some((k) => k.burn || k.bellows || k.flash || k.kindle) ? '#ff9a3c' : d.some((k) => k.tar) ? '#8f5be0' : '#8fe6ff' }
   function trail(P, pts, color, k = 1, wide = 1) { const w = K.WAKE * F * wide; if (pts.length < 2) { P.glow(pts[0][0], pts[0][1], 4, { color, k: 1.6 * k }); return } P.stroke(pts, { w: w * 0.8, style: 'trail', color, k: 0.62 * k }); for (const s of [-1, 1]) P.stroke(offset(pts, s * w), { w: 0.09, style: 'dash', period: 1.6, color, k: 0.9 * k }) }
@@ -155,6 +165,21 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
     mesh(pos, uv, ix, 2, '#ffffff', k, 1)
   }
   function clear() { for (const m of [...world.zones.children]) { world.zones.remove(m); m.geometry.dispose(); m.material.dispose() } world.plan.clear().done(); world.top.clear().done(); planned = null }
+  /** the examiner's item, in parking blue: where it is, and in mint once the course that is drawn does it */
+  const BLUE = '#2f5bff', LETTER = [[[-0.5, 1], [-0.5, -1], [0.15, -1], [0.55, -0.78], [0.55, -0.18], [0.15, 0.04], [-0.5, 0.04]]], TICK = [[[-0.75, 0.05], [-0.2, 0.62], [0.85, -0.7]]]
+  function test(P, s, yes) {
+    const i = s.item; if (i.done !== 'open') return
+    const c = yes ? PAINT.youDeep : BLUE, x = i.x * F, z = i.y * F, sign = (sx, sz, h) => { for (const l of yes ? TICK : LETTER) P.stroke(l.map(([a, b]) => [sx + a * h, sz + b * h * 1.45]), { w: h * 0.17, color: '#ffffff', k: 1.5 }) }
+    const ring = (cx, cz, r) => { P.fill(Array.from({ length: 40 }, (_, k) => [cx + Math.cos(k / 40 * 6.28318) * r, cz + Math.sin(k / 40 * 6.28318) * r]), { color: c, k: yes ? 1.0 : 0.95 }); P.ring(cx, cz, r, { w: 0.42, k: 1.4 }); if (yes) P.ring(cx, cz, r + 0.9, { w: 0.18, color: PAINT.you, k: 1.4 }) }
+    if (i.kind === 'spot') { ring(x, z, K.SPOT * F); sign(x, z, 2.5) }
+    if (i.kind === 'pass') { const f = s.foes.find((q) => q.id === i.who); if (f) { const r = rules.kindOf(f).r * F, R = r + K.CLOSE * F; P.fill([...Array.from({ length: 49 }, (_, k) => [f.x * F + Math.cos(k / 48 * 6.28318) * R, f.y * F + Math.sin(k / 48 * 6.28318) * R])], { color: c, k: yes ? 0.9 : 0.6 }); P.ring(f.x * F, f.y * F, R, { w: 0.42, k: 1.4 }) } }
+    if (i.kind === 'cones' || i.kind === 'line') {
+      const [x1, y1, x2, y2] = rules.endsOf(i, i.kind === 'cones' ? K.CONES : K.LINE).map((v) => v * F), dx = Math.cos(i.h * RAD), dz = Math.sin(i.h * RAD), side = (s.me.x - i.x) * dx + (s.me.y - i.y) * dz < 0 ? -1 : 1
+      const band = (a, b) => P.fill([[x1 + dx * a, y1 + dz * a], [x2 + dx * a, y2 + dz * a], [x2 + dx * b, y2 + dz * b], [x1 + dx * b, y1 + dz * b]], { color: c, k: yes ? 1.0 : 0.72 })
+      if (i.kind === 'line') { band(0, side * K.SHORT * F); P.stroke([[x1, y1], [x2, y2]], { w: 0.75, k: 1.6 }); sign(x + dx * side * 2, z + dz * side * 2, 1.35) }
+      else { band(-1.6, 1.6); P.stroke([[x1, y1], [x2, y2]], { w: 0.3, style: 'dash', period: 1.6, k: 1.5 }); P.stroke([[x + dx * side * 4.2, z + dz * side * 4.2], [x - dx * side * 4.2, z - dz * side * 4.2]], { w: 1.0, style: 'chevron', period: 2.0, k: 1.5, color: yes ? PAINT.you : '#ffffff' }) }
+    }
+  }
   let planned = null
   /** what will happen if the turn ends now. s: the state with what the hand holds already in it; fc: forecast(s); aims: the drivers that aim at where the drive ends */
   function plan(s, fc, { bright = false, hover = null, aims = new Set() } = {}) {
@@ -168,17 +193,17 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
     if (load('bow')) strip(ahead(end[0], end[1], end[2], K.FRONT * far('bow')), 0, 0, 0.25, 'me', 1, { ends: 0 })
     const back = s.ports.stern.filter((l) => !kit(l).stays); if (back.length) trail(P, toWorld(path), wakeLook(s, back.map((l) => l.c)), 0.8)
     if (fc.next) for (const m of fc.next.mines) if (m.mine && !s.mines.some((o) => o.x === m.x && o.y === m.y)) { ringOf(P, m, true); P.glow(m.x * F, m.y * F, 2, { color: PAINT.you, k: 0.8 }) }
-    const pts = toWorld(path); if (pts.length > 2) P.course(pts, 'you', { body: 1.8 }); P.ghost(recs.me.ship.outline, end[0] * F, end[1] * F, end[2] * RAD, 'you')
     // the others, each in its own hue: where it goes, what it sweeps on the way. Bright when it lands on somebody
     for (const f of s.foes) { where[f.id] = [f.x, f.y, f.h]; mute[f.id] = f.mute }
+    for (const q of s.blocks) { where[q.id] = [q.x, q.y, q.h]; P.ring(q.x * F, q.y * F, (q.r + 0.25) * F, { w: 0.16, style: 'dash', period: 1.4, color: '#ffb13c', k: 0.9 }) }
     const from = (id, a) => { const q = ev.find((v) => v.t === 'sail' && v.id === id); return q ? pathAt(q.path, q.of, a) : where[id] }
-    for (const v of ev) { if (v.t === 'mute' && !v.wake) mute[v.to] |= v.side === 'all' ? 15 : BIT[LR[v.side]] ?? 0; if (v.t === 'hurt' && v.answer) { const f = s.foes.find((q) => q.id === v.from), a = pathAt(path, mine.of, v.at); mute[v.from] |= BIT[LR[rules.sideOf(f.x, f.y, f.h, a[0], a[1])]] ?? 0 } if ((v.t === 'push' || v.t === 'towed') && where[v.to]) where[v.to] = [v.x, v.y, v.h ?? where[v.to][2]] }
+    for (const v of ev) { if (v.t === 'mute' && !v.wake) mute[v.to] |= v.quiet === 'all' ? 15 : BIT[LR[v.quiet]] ?? 0; if (v.t === 'hurt' && v.answer) { const f = s.foes.find((q) => q.id === v.from), a = pathAt(path, mine.of, v.at); mute[v.from] |= BIT[LR[rules.sideOf(f.x, f.y, f.h, a[0], a[1])]] ?? 0 } if ((v.t === 'push' || v.t === 'towed') && where[v.to]) where[v.to] = [v.x, v.y, v.h ?? where[v.to][2]]; if (v.t === 'spin' && where[v.to]) where[v.to] = [where[v.to][0], where[v.to][1], v.h] }
     const lands = new Set(ev.filter((v) => (v.t === 'hurt' && !v.answer && v.from) || (v.t === 'hit' && v.by !== 'me' && v.by !== 'fire')).map((v) => v.from ?? v.by))
     for (const f of s.foes) {
       const k = rules.kindOf(f), go = ev.find((v) => v.t === 'sail' && v.id === f.id), dim = hover && hover !== f.id ? 0.4 : 1, [wx, wy, wh] = where[f.id], r = recs[f.id], size = look(f.kind).size, color = hues[f.id], part = tail(s, f)
       const out = r ? r.ship.outline.map((o) => o.map((p) => [p[0] * size, p[1] * size])) : []
       if (aims.has(f.id)) { const R = (k.r + 0.35) * F; P.ring(f.x * F, f.y * F, R, { w: 0.34, color: '#ffe03c', k: 1.5 }); P.ring(f.x * F, f.y * F, R + 0.7, { w: 0.12, color: '#ffe03c', k: 1.1 }) }
-      if (wx !== f.x || wy !== f.y || wh !== f.h) { P.ghost(out, wx * F, wy * F, wh * RAD, 'them', { k: 0.5, color }); P.stroke([[f.x * F, f.y * F], [wx * F, wy * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) }
+      if (wx !== f.x || wy !== f.y || wh !== f.h) { P.ghost(out, wx * F, wy * F, wh * RAD, 'them', { k: 0.5, color }); if (Math.hypot(wx - f.x, wy - f.y) > 0.1) P.stroke([[f.x * F, f.y * F], [wx * F, wy * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) }
       if (!go) continue
       const p = go.path, m = p.length - 3, g = [p[m], p[m + 1], p[m + 2]], a = (hover === f.id ? 1.25 : lands.has(f.id) ? 0.95 : 0.42) * dim; ends[f.id] = g
       if (f.open) for (const u of k.guns) {
@@ -191,6 +216,12 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       for (const q of ev) if (q.t === 'mine' && q.by === f.id) ringOf(P, q, false)
       if (hover === f.id && fc.next) { const nx = fc.next.foes.find((q) => q.id === f.id); if (nx?.plan?.len) { const t = rules.track(nx.x, nx.y, nx.h, nx.plan.len, nx.plan.turn), l = t.at(-1); P.stroke(t.map((q) => [q[0] * F, q[1] * F]), { w: 0.14, style: 'dash', period: 1.4, k: 0.9 }); for (const o of out) P.stroke(put(o, l[0] * F, l[1] * F, l[2] * RAD), { w: 0.1, style: 'dash', period: 1.2, k: 0.8, shut: true }) } }
     }
+    // a wreck that is shoved, and who drives off the road and where it comes in again
+    for (const q of s.blocks) { const [x, y, h] = where[q.id], r = recs[q.id]; if (r && (x !== q.x || y !== q.y)) { P.ghost(r.ship.outline.map((o) => o.map((p) => [p[0] * look(q.kind).size, p[1] * look(q.kind).size])), x * F, y * F, h * RAD, 'them', { k: 0.6, color: '#ffb13c' }); P.stroke([[q.x * F, q.y * F], [x * F, y * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) } }
+    for (const v of ev) if (v.t === 'leaves' && ends[v.to]) { const [x, y, h] = ends[v.to]; for (const q of [x + Math.sign(x) * 0.4, -x * 0.96]) P.arrow(q * F, y * F, h * RAD, 'ahead', { s: 1.3, color: hues[v.to], k: 1.3 }) }
+    // over all of theirs: the examiner's item, and over that your own course
+    test(P, s, ev.some((e) => e.t === 'test' && e.done))
+    const pts = toWorld(path); if (pts.length > 2) P.course(pts, 'you', { body: 1.8 }); P.ghost(recs.me.ship.outline, end[0] * F, end[1] * F, end[2] * RAD, 'you')
     // who hits whom: a line from the place where it is honked to the hull it lands on
     const seen = new Set(), dull = ['crash', 'mine', 'ram', 'spark']
     for (const v of ev) {
@@ -202,12 +233,13 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
   }
 
   // -------------------------------------------------------------- the turn, played
-  /** on: { pop(x, y, dmg, whose, m), hp(id, hp), burn(id, n), flag(id), mine(hp, e, x, y), sound(name, what), done() } */
+  /** on: { test(done, where), pop(x, y, dmg, whose, m), hp(id, hp), burn(id, n), flag(id), mine(hp, e, x, y), sound(name, what), done() } */
   function play(was, all, next, on) {
-    clear(); world.light.show('green')
-    const kindOf = Object.fromEntries(was.foes.map((f) => [f.id, f.kind])), L = timeline(all.map((e) => (e.t === 'hurt' && e.from && !e.answer && kindOf[e.from] && touches(kindOf[e.from]) ? { ...e, side: undefined, touch: 1 } : e))), { mine, ev } = L, me = recs.me, cues = [], fxs = [], moves = []
+    const spot = (yes) => { clear(); if (was.item.kind !== 'pass') test(world.plan, was, yes); world.plan.done() }
+    spot(false); world.light.show('green')
+    const { item } = was, kindOf = Object.fromEntries(was.foes.map((f) => [f.id, f.kind])), L = timeline(all.map((e) => (e.t === 'hurt' && e.from && !e.answer && kindOf[e.from] && touches(kindOf[e.from]) ? { ...e, side: undefined, touch: 1 } : e))), { mine, ev } = L, me = recs.me, cues = [], fxs = [], moves = [], stays = new Set((next?.blocks ?? []).map((q) => q.id))
     const cue = (t, f) => cues.push([t, f]), show = (t0, d, draw) => fxs.push({ t0, d, draw }), now = () => turn.now.t
-    if (mine) moves.push({ r: me, path: mine.path, of: mine.of, at: L.prog, t0: 0, t1: L.T1, swing: mine.swing || 0 }), cue(0, () => on.sound('drive', { len: mine.path.length / 3 }))
+    if (mine) moves.push({ r: me, path: mine.path, of: mine.of, at: L.prog, t0: 0, t1: L.T1, swing: mine.swing || 0 }), cue(0, () => on.sound('drive', { len: was.plan.len, turn: was.plan.turn + (mine.swing || 0) }))
     for (const g of L.goes) for (const e of g.sails) { const r = recs[e.id]; if (r) moves.push({ r, path: e.path, of: e.of, t0: g.t0, t1: g.t0 + g.d, at: (q) => { const k = clamp((q - g.t0) / g.d); return k * k * (3 - 2 * k) * 0.6 + k * 0.4 } }) }
 
     // a horn, and what it lands on
@@ -219,7 +251,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       let blasts = []; const both = mineToo && ev.some((v) => v !== e && v.q !== undefined && !v.act && v.by === 'me' && Math.abs(v.q - e.q) < 0.03 && v.side !== e.side)
       cue(e.q, () => {
         const r = recs[by], to = e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to], g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : [to ? facing(r, to) : 'left']
-        blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
+        if (mineToo) quake(0.05 + 0.06 * loaded * (both ? 1.4 : 1)); blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
       })
       show(e.q, 3.4, (q) => { const r = recs[by]; if (r) for (const [side, d] of blasts) r.lean = clamp((r.lean ?? 0) + honk(world.fx, r.ship, side, q, { dist: d, lean: false, power }), -0.3, 0.3) })
     }
@@ -227,30 +259,34 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
     const sideHit = (r, e) => { const s = e.by === 'me' ? me : recs[e.by]; return s && s !== r ? facing(r, s) : 'left' }
     // everything that lands on one ship at once is one number
     const sumsUp = new Map(); for (const e of ev) if (e.t === 'hit') { const k = `${e.to}|${e.z.toFixed(2)}`; if (!sumsUp.has(k)) sumsUp.set(k, []); sumsUp.get(k).push(e) }
-    for (const l of sumsUp.values()) { const e = l[0], n = l.reduce((a, v) => a + v.dmg, 0), hp = l.at(-1).hp; cue(e.z, () => { const r = recs[e.to]; if (!r) return; r.hp = hp; land(r, sideHit(r, e), Math.min(6, 2 + l.length), n); on.pop(r.x, r.y, n, e.by === 'me' || e.by === 'fire' ? 'you' : 'them', Math.max(...l.map((v) => v.m || 1))); on.hp(e.to, hp); if (e.by === 'fire') { r.burn = Math.max(0, r.burn - 1); on.burn(e.to, r.burn) } on.sound('hit', { n, m: e.m }) }) }
-    const bang = (e, p, h, power, color) => { const t0 = now(); on.sound('crash', { power }); shake = Math.max(shake, 0.35 * power); show(t0, 4, (z) => crash(world.fx, p, h, z, { power, ...(color ? { color } : {}) })) }, between = (a, b, k) => V(lerp(a.x, b.x, k) * F, 0.9, lerp(a.y, b.y, k) * F)
+    for (const l of sumsUp.values()) { const e = l[0], n = l.reduce((a, v) => a + v.dmg, 0), hp = l.at(-1).hp; cue(e.z, () => { const r = recs[e.to]; if (!r) return; r.hp = hp; land(r, sideHit(r, e), Math.min(6, 2 + l.length), n); on.pop(r.x, r.y, n, e.by === 'me' || e.by === 'fire' ? 'you' : 'them', Math.max(...l.map((v) => v.m || 1))); on.hp(e.to, hp); if (e.by === 'fire') { r.burn = Math.max(0, r.burn - 1); on.burn(e.to, r.burn) } on.sound('hit', { n, m: e.m }); if (e.by === 'me') { quake(Math.min(0.5, n * 0.016)); punch = Math.max(punch, clamp((n - 7) / 18)) } }) }
+    const bang = (e, p, h, power, color) => { const t0 = now(); on.sound('crash', { power }); quake(0.35 * power); show(t0, 4, (z) => crash(world.fx, p, h, z, { power, ...(color ? { color } : {}) })) }, between = (a, b, k) => V(lerp(a.x, b.x, k) * F, 0.9, lerp(a.y, b.y, k) * F)
     for (const e of ev) {
       const r = () => recs[e.to]
       if (e.t === 'burn') cue(e.z + 0.1, () => { const q = r(); if (q) { q.burn = e.burn; on.burn(e.to, e.burn) } })
-      if (e.t === 'dies') cue(e.z, () => { const q = r(); if (!q || q.gone) return; q.gone = true; on.sound('die', { kind: q.kind }); on.hp(e.to, 0); show(now(), 3.6, (z) => { dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); q.sink = z > 1.3 ? (z - 1.3) ** 2 * 5 : 0; if (z > 3.2) q.ship.visible = false }) })
+      if (e.t === 'dies') cue(e.z, () => { const q = r(); if (!q || q.gone) return; q.gone = true; on.sound('die', { kind: q.kind }); quake(0.45); punch = Math.max(punch, 0.7); on.hp(e.to, 0); if (stays.has(e.to)) { show(now(), 3.6, (z) => { if (z < 1) dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); else if (!q.wreck) lieDown(q) }); return } show(now(), 3.6, (z) => { dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); q.sink = z > 1.3 ? (z - 1.3) ** 2 * 5 : 0; if (z > 3.2) q.ship.visible = false }) })
       if (e.t === 'yields') cue(e.z + 0.3, () => { const q = r(); if (q) q.gaveUp = true; on.flag(e.to) })
-      if (e.t === 'mute') cue(e.z, () => { const q = r(); if (q) for (const g of q.ship.guns) if (e.side === 'all' || LR[e.side] === g.side) q.ship.setGun(g, 0, 0, (q.out[g.side] = 0)) })
+      if (e.t === 'mute') cue(e.z, () => { const q = r(); if (q) for (const g of q.ship.guns) if (e.quiet === 'all' || LR[e.quiet] === g.side) q.ship.setGun(g, 0, 0, (q.out[g.side] = 0)) })
       if (e.t === 'ram') cue(e.z, () => { const q = r(); if (q) bang(e, between(me, q, 0.6), me.h * RAD, 1.25) })
-      if (e.t === 'crash') cue(e.z, () => bang(e, V(e.x * F, 0.9, e.y * F), (recs[e.from]?.h ?? 0) * RAD, e.to === 'me' ? 1.4 : 1.1))
+      if (e.t === 'crash') cue(e.z, () => bang(e, V(e.x * F, 0.9, e.y * F), (recs[e.from]?.h ?? 0) * RAD, e.to === 'me' ? 1.4 : Math.min(1.7, 0.8 + 0.2 * (e.n ?? 1))))
       if (e.t === 'hurt' && e.touch) cue(e.z, () => { const q = recs[e.from]; if (q && !ev.some((c) => c.t === 'crash' && c.from === e.from)) bang(e, between(me, q, 0.5), q.h * RAD, 1.4) })
       if (e.t === 'hit' && e.side === 'touch' && !ev.some((c) => c.t === 'crash' && c.from === e.by)) cue(e.z, () => { const q = r(), b = recs[e.by]; if (q && b) bang(e, between(b, q, 0.5), b.h * RAD, 1.1) })
-      if (e.t === 'push' || e.t === 'towed') cue(e.z + 0.02, () => { const o = r(); if (o) { o.rope = null; o.slide = { x: e.x, y: e.y, h: e.h ?? o.h, x0: o.x, y0: o.y, h0: o.h, t0: now() } } })
+      if (e.t === 'push' || e.t === 'towed') cue(e.z + 0.02, () => { const o = r(); if (o) { const h = e.h ?? o.slide?.h ?? o.h; o.rope = null; o.slide = { x: e.x, y: e.y, h, x0: o.x, y0: o.y, h0: o.h, t0: now() } } })
+      if (e.t === 'spin') cue(e.z + 0.04, () => { const o = r(); if (o) { o.slide = { x: o.slide?.x ?? o.x, y: o.slide?.y ?? o.y, h: e.h, x0: o.x, y0: o.y, h0: o.h, t0: now() }; on.sound('spin') } })
+      if (e.t === 'test') cue(e.z, () => { if (e.done) spot(true); else clear(); on.test(e.done, item?.kind === 'pass' ? recs[item.who] ?? me : item) })
       if (e.t === 'hook') cue(e.z, () => { const o = r(); if (o) { o.rope = { side: e.side, t0: now(), x: o.x, y: o.y, h: o.h, r: rules.kindOf(o).r + K.ME + 0.5 }; on.sound('hook') } })
       if (e.t === 'boom') cue(e.z, () => { for (const G of mineCones) hideCone(G, e); bang(e, V(e.x * F, 1.2, e.y * F), 0, 0.8, '#ff5a63') })
       if (e.t === 'mine') cue(e.z, () => { const G = cones([{ x: e.x * F, z: e.y * F, s: 0.72, lit: 1 }]); world.fleet.add(G); mineCones.push(G); on.sound('drop') })
-      if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); shake = Math.max(shake, 0.25 + e.dmg * 0.02) })
+      if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); quake(0.25 + e.dmg * 0.02) })
     }
     function hideCone(G, e) { G.children.forEach((m) => { if (!m.isInstancedMesh) return; const M = new T.Matrix4(), p = V(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); p.setFromMatrixPosition(M); if (Math.hypot(p.x - e.x * F, p.z - e.y * F) < 0.4) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true } } }) }
     turn.start({ cues, fxs, moves, total: timeline(all).total, next, on, path: mine?.path ?? [], of: mine?.of ?? 1, prog: L.prog, T1: L.T1 })
   }
 
   // -------------------------------------------------------------- the clock
-  let shake = 0, jump = 0 // how far the last turn, as it was played, ended from the state it led to
+  let shake = 0, punch = 0 // how much the picture trembles, and how far it has jumped closer at a hard hit
+  const quake = (n) => { shake = Math.max(shake, n) }
+  let jump = 0 // how far the last turn, as it was played, ended from the state it led to
   const blink = (t) => (Math.sin(t * 7.5) > -0.2 ? 1 : 0.05)
   /** let dt seconds go by. at: how many seconds into its turn she is, when one plays */
   function tick(dt, at = null) {
@@ -273,6 +309,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       if (r.slide) { const q = r.slide, k = clamp(((turn.now?.t ?? 9e9) - q.t0) / 0.45), e = 1 - (1 - k) ** 3; r.x = lerp(q.x0, q.x, e); r.y = lerp(q.y0, q.y, e); r.h = turnTo(q.h0, q.h, e) }
       if (r.rope && turn.now) { const q = r.rope, m = recs.me, h = m.h * RAD, a = q.side === 'port' ? -1 : q.side === 'starboard' ? 1 : 0, o = q.side === 'stern' ? -1.2 : q.side === 'bow' ? 1.6 : 0, k = smooth(0, 0.35, turn.now.t - q.t0); r.x = lerp(q.x, m.x - Math.sin(h) * a * q.r + Math.cos(h) * o * q.r, k); r.y = lerp(q.y, m.y + Math.cos(h) * a * q.r + Math.sin(h) * o * q.r, k); r.h = turnTo(q.h, m.h, k) }
       s.place(r.x * F, r.y * F, r.h * RAD); s.position.y = Math.sin(clock * 0.9 + r.seed) * 0.07 - (r.sink || 0)
+      if (r.wreck) { s.lean(0.3, 0.05); s.position.y -= 0.12; smoke(fx, s, clock + r.seed, { vel: 0, hurt: 1, k: phone ? 0.5 : 0.8 }); continue }
       if (!r.gone) s.lean(clamp(r.lean + (r.bank ?? 0) + Math.sin(clock * 0.7 + r.seed) * 0.008, -0.4, 0.4), 0)
       if (r.gone) continue
       const p = planned, f = p?.s.foes.find((q) => q.id === id), bend = id === 'me' ? p?.s.plan.turn : f?.plan?.turn, len = id === 'me' ? p?.s.plan.len : f?.plan?.len, was = id === 'me' ? p?.s.me.len : f?.len, aimed = !busy && p?.aims.has(id)
@@ -286,6 +323,8 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       if (!busy) for (const g of s.guns) { const side = g.side === 'left' ? 'port' : g.side === 'right' ? 'starboard' : 'bow'; let heat = 0; if (id === 'me') heat = p?.s.ports[side].some((l) => !rules.kitOf(p.s, l.c).stays) ? 0.75 + 0.2 * Math.sin(clock * 5 + g.i) : 0.12; else if (f?.open && !(f.mute & BIT[g.side]) && guns(f.kind).some((u) => u.side === side || u.side === 'round' || u.side === 'touch')) heat = 0.5 + 0.3 * Math.sin(clock * 5 + g.i); s.setGun(g, 0, heat, r.out[g.side]) }
     }
     fx.end()
+    if (calm()) shake = punch = 0
+    const zoom = 1 + 0.045 * punch * punch; if (zoom !== cam.zoom) { cam.zoom = zoom; cam.updateProjectionMatrix() } punch = Math.max(0, punch - dt * 2.2)
     if (shake > 0) { shake = Math.max(0, shake - dt * 1.8); cam.position.y += Math.sin(clock * 71) * shake * 0.5; cam.position.x += Math.sin(clock * 57) * shake * 0.5; cam.updateMatrixWorld() }
   }
   const home = V()

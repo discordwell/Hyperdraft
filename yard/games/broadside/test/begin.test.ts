@@ -2,7 +2,8 @@
 
 import { expect, test } from "vitest";
 import { book, fight, tongue } from "../content/index.ts";
-import type { Fight } from "../fight/index.ts";
+import { FOES } from "../content/foes.ts";
+import type { Fight, Kind } from "../fight/index.ts";
 import type { Begin } from "../rules/types.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -52,7 +53,7 @@ test("a microphone keeps every driver quiet for one turn, and Gloria late does t
   each((seed, group) => {
     for (const s of [start(seed, group, [], ["microphone"]), start(seed, group, ["late"])]) {
       const { events, next } = fight.forecast(s);
-      expect(events.filter((e) => e.t === "hurt" && e.from !== undefined && e.side !== undefined && !["ram", "crash"].includes(e.card ?? "") && !s.foes.some((f) => f.id === e.from && ["tailgater", "rig", "load"].includes(f.kind)))).toEqual([]);
+      expect(events.filter((e) => e.t === "hurt" && e.from !== undefined && e.side !== undefined && !["ram", "crash"].includes(e.card ?? "") && !s.foes.some((f) => f.id === e.from && (FOES as Readonly<Record<string, Kind>>)[f.kind]!.guns[0]?.side === "touch"))).toEqual([]);
       if (fight.over(next) === null && next.foes.length > 0) expect(next.foes.some((f) => f.mute === 0 || f.kind === "paper")).toBe(true);
     }
   });

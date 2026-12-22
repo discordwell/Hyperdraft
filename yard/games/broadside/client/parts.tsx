@@ -1,8 +1,7 @@
-// What every page is made of: the sea behind it, the run bar over it, the corner where the player goes on or takes a
+// What every page is made of: the place behind it, the run bar over it, the corner where the player goes on or takes a
 // step back, and the strips things are chosen from.
 
 import type { CSSProperties, ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { tongue } from "../content/game.ts";
 import { BAR_WORDS, PILE_WORDS, UNDO_WORDS } from "../content/words.ts";
 import type { Held } from "../rules/types.ts";
@@ -21,39 +20,14 @@ import type { Look } from "./local.ts";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { Voices } from "./voices.tsx";
+import { Place, roadOf, under } from "./place.tsx";
+
+export { under } from "./place.tsx";
 
 export type Props = ViewProps<Shape>;
 export const isPhone = (box: DesignBox): boolean => box.form === "phone";
 /** The run bar's height, in the page's own pixels. */
 export const barOf = (box: DesignBox): number => (isPhone(box) ? 48 : 56);
-
-/** The layer behind the page, which fills the whole window: the page itself stands in a box of fixed shape. */
-export function under(): HTMLElement {
-  let at = document.getElementById("under");
-  if (at === null) {
-    at = document.createElement("div");
-    at.id = "under";
-    document.body.prepend(at);
-  }
-  return at;
-}
-
-/** Depth lines round a shoal, drawn once each at its own size. */
-const shoal = (x: number, y: number, turn: number, sizes: readonly number[]): ReactNode =>
-  sizes.map((s) => <path key={`${x}-${s}`} d="M-50 -8C-42 -36 -8 -44 16 -34S58 -14 48 12S6 40 -20 36S-58 18 -50 -8Z" transform={`translate(${x} ${y}) rotate(${turn}) scale(${s})`} vectorEffect="non-scaling-stroke" />);
-
-function Sea() {
-  return (
-    <svg className="bs-sea" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g fill="var(--game-sea)" opacity={0.5}>{shoal(1330, 210, 14, [4.6])}{shoal(230, 700, -30, [4.2])}</g>
-      <g fill="none" stroke="var(--game-shoal)" strokeWidth={1.4} opacity={0.75}>
-        {shoal(1330, 210, 14, [1.4, 2.4, 3.5, 4.6, 6])}
-        {shoal(230, 700, -30, [1.2, 2.2, 3.2, 4.2, 5.6])}
-        {shoal(820, 980, 8, [1.6, 2.8, 4])}
-      </g>
-    </svg>
-  );
-}
 
 export function Undo() {
   const store = useStore();
@@ -91,7 +65,7 @@ function Hull({ purse }: { readonly purse: Purse }) {
 }
 
 export const Coin = (props: { readonly n: number; readonly size?: number; readonly poor?: boolean; readonly plus?: boolean }) => (
-  <b className="bs-coin" data-poor={props.poor === true}><Picture name="gold" size={props.size ?? 20} />{props.plus === true && "+"}{props.n}</b>
+  <b className="bs-coin" data-poor={props.poor === true}><Picture name="coin" size={props.size ?? 20} />{props.plus === true && "+"}{props.n}</b>
 );
 
 function Gold({ purse }: { readonly purse: Purse }) {
@@ -139,23 +113,17 @@ function Bar({ box, model, send }: Props) {
 }
 
 /**
- * A page of the run: the bar, what the page is about, and the corner. `behind` stands in the window's own layer in place
- * of the sea; `corner` is what goes on from here, beside UNDO.
+ * A page of the run: the bar, what the page is about, and the corner. `behind` stands in the window's own layer, in place
+ * of the street; `corner` is what goes on from here, beside UNDO.
  */
 export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly corner?: ReactNode; readonly behind?: ReactNode }) {
   const { box, model, send } = props;
   return (
     <div className="bs" data-form={box.form ?? "desk"} data-page={props.at} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px` } as CSSProperties}>
-      {createPortal(
-        <>
-          {props.behind ?? <Sea />}
-          <div className="bs-under-bar" style={{ height: box.offset.y + barOf(box) * box.scale }} />
-        </>,
-        under(),
-      )}
+      {props.behind === undefined ? <Place box={box} name="street" road={roadOf(model.obs?.act ?? 1)} /> : props.behind}
       <Bar box={box} model={model} send={send} />
       <main className="bs-main">{props.children}</main>
-      <Voices story={model.obs?.story ?? null} />
+      <Voices story={model.obs?.story ?? null} fight={props.at === "fight"} />
       <footer className="bs-corner">{props.at !== "end" && <Undo />}{props.corner}</footer>
     </div>
   );
@@ -165,7 +133,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
 export function Cover(props: { readonly box: DesignBox; readonly at: string; readonly children: ReactNode; readonly behind: ReactNode }) {
   return (
     <div className="bs" data-form={props.box.form ?? "desk"} data-page={props.at} style={{ width: props.box.size.w, height: props.box.size.h, "--bar": "0px" } as CSSProperties}>
-      {createPortal(props.behind, under())}
+      {props.behind}
       {props.children}
     </div>
   );

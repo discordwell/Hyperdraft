@@ -10,6 +10,10 @@ export const K = {
   /** Half the ship's width, for touching, and its size, for being hit. */
   ME: 0.5, BODY: 0.7,
   FRONT: 8,
+  /** How far behind the ship it hits a honk still goes. */
+  BEHIND: 6,
+  /** So many ships passed in one drive teach her something. */
+  HANG: 2,
   /** How near a ship must be to where your drive ends to be shoved off. */
   NEAR: 3,
   /** The small horns both sides carry without a card. */
@@ -36,6 +40,8 @@ export const K = {
   LINK: 2.15,
   /** How much harder a driver is hit that aims at you. */
   AIMS: 2,
+  /** The middles of the lanes of a road that has them, from its left side to its right. */
+  LANES: [-4.5, -1.5, 1.5, 4.5],
   /** The width of what lies on the road behind you. */
   WAKE: 0.7,
 } as const;

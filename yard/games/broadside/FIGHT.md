@@ -16,6 +16,18 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - A Tailgater's `plan` is drawn to your own end and changes with every drag.
 - New events: `cover` (`to` took a honk meant for `from`, which is a driver or `me`), `crash` with `to: "me"` or a driver and `from` the one that followed, `yields` for trailers left behind.
 
+## The Freeway's road
+
+- `f.plan.lane`: the course is a change of lanes, so it bends one way and back and ends facing as it began. Draw every course with `course(b, at, plan)` from `geo.ts`, never with `drive`.
+- `s.blocks` are the wrecks that stay, `{ id, kind, r, x, y, h }`. The `id` is the driver's own, so its ship is what lies there. They stop whoever drives into them (`crash` or `ram` with `from` or `to` the wreck), a shove moves them (`push`), a prow clears them (`dies`).
+- `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull.
+
+## What each body must show
+
+One line for whoever draws the ships. Until then a plain one stands in (`client/board/look/standins.js`).
+
+- **On the Phone**: a lit telephone as big as its wheelhouse, held up in front, and a driver whose head hangs over it. The bow is dented and mended with tape: it will not stop, it cannot see you, and its front is what hurts.
+
 ## The examiner's item
 
 - `s.item`: `kind` (`spot`, `cones`, `line`, `pass`), `x, y, h` (the way through it), `done` (`open`, `yes`, `no`), `last`. Paint it from the first turn: a spot is a circle of `K.SPOT`; `endsOf(item, K.CONES)` are the two cones and `endsOf(item, K.LINE)` the ends of the line; a `pass` is on the driver `item.who`, on your side `item.side`.
@@ -27,3 +39,26 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `crash`: `to` is what slid (or `me`), `from` what it hit (none at the rim), `n` the spaces that were left, `x, y` where. One shove can give several, each after the `push` of the ship before it: play them in their order, one knock after the other.
 - `spin`: `to` faces `h` now, and its course with it.
 - `s.pile` is what every crash does more for each space, `s.saved` what the bumpers kept for the next honk: both worth a small sign when they are not 0.
+
+## The pool grows (cards, first batch)
+
+- A card at the wheel may change what stands on the road before the turn ends: Fake Left gives every driver a new `plan`, Extra Credit a new `item`. Draw both again after every act, not only after a turn.
+- In the drivers' turn a slick gives a `push` and perhaps a `crash` right after that driver's `sail`. `burn` events carry `card: "glare"` or `"fuel"` when no honk lit them.
+- A side with Bottled Up in it gives a `pass` and no `hit` the turn it is loaded: it is quiet on purpose.
+- `s.helm.went` holds the cards spent at the wheel this turn, in order; Forgot Something takes from its end.
+
+## The pool grows (second batch)
+
+- `me.h` and `me.len` can change when a card goes to the wheel (U-Turn), and the bend can become nought (Floor It: `fight.most` is 0).
+- With Hit and Run a drive holds more than one `ram`, each with its `push`, and goes on after them.
+- A Write-Off gives a `hit` on a ship you did not pass, at the same `at` as the wreck. Litterbug gives a `mine` with `by: "me"` for each card thrown out.
+- What He Said: its hits carry its own card, not the one it repeats.
+
+## The pool grows (third batch)
+
+- `s.drill` can go down again: `s.fade` of it ends with the turn (Turn It Up). A `drill` event at the end of a drive comes from Hot Seat or Getting the Hang of It; `s.top` can grow at the same moment, without an event.
+- Rear Window honks out of the back: `hit` events with `side: "stern"` after the drive.
+- With Lost and Found a `boom` with `card: "sweep"` is a cone picked up, not blown up; `s.saved` grows by it.
+- After Ditch It a `crash` is followed by a `stop` and a `mute` on all sides for each ship that misses its turn.
+- School Zone changes every `plan` in the middle of a turn, as Fake Left does.
+- Cut Them Off pushes along the way you drive, not away from you.

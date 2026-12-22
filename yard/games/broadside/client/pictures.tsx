@@ -3,11 +3,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
-const cut = { fill: "var(--cut, var(--game-abyss))" } as const;
-const cutLine = { stroke: "var(--cut, var(--game-abyss))", fill: "none" } as const;
+const cut = { fill: "var(--cut, var(--game-paper))" } as const;
+const cutLine = { stroke: "var(--cut, var(--game-paper))", fill: "none" } as const;
 const line = (d: string, w = 4): ReactNode => <path d={d} fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
 const solid = (d: string): ReactNode => <path d={d} fill="currentColor" />;
-const card = (x: number, y: number, turn = 0): ReactNode => <rect x={x} y={y} width={18} height={26} rx={2.5} transform={`rotate(${turn} ${x + 9} ${y + 13})`} fill="currentColor" stroke="var(--cut, var(--game-abyss))" strokeWidth={2} />;
+const card = (x: number, y: number, turn = 0): ReactNode => <rect x={x} y={y} width={18} height={26} rx={2.5} transform={`rotate(${turn} ${x + 9} ${y + 13})`} fill="currentColor" stroke="var(--cut, var(--game-paper))" strokeWidth={2} />;
 
 const PICTURES = {
   // The kinds of stop.
@@ -49,6 +49,8 @@ const PICTURES = {
   power: solid("M28 2L8 27H21L17 46L40 19H27Z"),
   heal: solid("M18 6H30V18H42V30H30V42H18V30H6V18H18Z"),
   gold: <><circle cx={24} cy={24} r={18} fill="currentColor" /><circle cx={24} cy={24} r={12.5} {...cutLine} strokeWidth={2.4} /><path d="M24 16L30 24L24 32L18 24Z" {...cut} /></>,
+  /** Money itself, in its own colours wherever it lies. */
+  coin: <><circle cx={24} cy={24} r={20} fill="var(--game-ink)" /><circle cx={24} cy={24} r={16.5} fill="var(--game-gold)" /><path d="M24 14V34M19 18.5H26.5A3.7 3.7 0 0 1 26.5 24H21.5A3.7 3.7 0 0 0 21.5 29.5H29" fill="none" stroke="var(--game-ink)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></>,
   leak: <>{solid("M19 6C12 17 8 23 8 30A11 11 0 0 0 30 30C30 23 26 17 19 6ZM36 3C33 8 31 11 31 14A5 5 0 0 0 41 14C41 11 39 8 36 3Z")}</>,
   upgrade: solid("M24 4L42 22H31V31H17V22H6ZM17 34H31V38H17ZM17 41H31V45H17Z"),
   remove: <><rect x={9} y={3} width={30} height={42} rx={4} fill="currentColor" /><path d="M17 17L31 31M31 17L17 31" {...cutLine} strokeWidth={5} strokeLinecap="round" /></>,
@@ -59,6 +61,10 @@ const PICTURES = {
   hammer: <>{solid("M9 6H31L39 14V20H9Z")}{line("M21 20V43", 7)}</>,
   book: <>{solid("M5 8C12 5 19 6 23 10V42C19 38 12 37 5 40ZM43 8C36 5 29 6 25 10V42C29 38 36 37 43 40Z")}</>,
 
+  /** A horn, and one that means it. */
+  horn: <>{solid("M3 20H13C22 20 27 14 30 7V41C27 34 22 28 13 28H3Z")}{line("M36 18Q39 24 36 30", 3.6)}</>,
+  hornLoud: <>{solid("M1 20H10C18 20 22 14 25 7V41C22 34 18 28 10 28H1Z")}{line("M31 18Q34 24 31 30M36 13Q41.5 24 36 35M41 8Q49 24 41 40", 3.4)}</>,
+
   // The bar and the controls.
   deck: <>{card(9, 13, -10)}{card(20, 9, 8)}</>,
   stack: <>{solid("M11 5H37V33H11Z")}{line("M12 38H36M12 44H36", 3)}<path d="M24 11L30 19L24 27L18 19Z" {...cut} /></>,
@@ -67,6 +73,8 @@ const PICTURES = {
   undo: <>{line("M17 10L7 20L17 30M7 20H29A11 11 0 0 1 29 42H21", 5)}</>,
   go: line("M9 24H38M26 11L39 24L26 37", 5),
   right: line("M8 24H36M27 14L37 24L27 34", 4),
+  clipboard: <>{solid("M9 8H39V45H9Z")}<path d="M16 25L22 31L33 18" {...cutLine} strokeWidth={5} strokeLinecap="round" /><path d="M17 3H31V12H17Z" fill="currentColor" stroke="var(--cut, var(--game-abyss))" strokeWidth={2.4} /></>,
+  tick: line("M8 26L19 37L40 12", 7),
   close: line("M11 11L37 37M37 11L11 37", 5),
   flag: <>{line("M12 5V45", 4)}{solid("M14 6H40L33 15L40 24H14Z")}</>,
   clock: <><circle cx={24} cy={24} r={18} fill="none" stroke="currentColor" strokeWidth={4} />{line("M24 13V24L32 29", 4)}</>,
@@ -91,6 +99,8 @@ const OF_VERB: Readonly<Record<string, PictureName>> = {
   burn: "flame", bellows: "gascan", flash: "blast", hot: "flame", spark: "flame", reload: "again", far: "spyglass", cones: "cone", tar: "tar", keep: "tracks", smoke: "smoke",
   prow: "grille", tow: "hook", mute: "beams", answer: "alarm", top: "dial", skid: "spin", back: "back", bend: "bend", gas: "speed", keel: "bend", wheel: "helm", bell: "helm",
   loud: "hit", draw: "draw", hand: "draw", sides: "stack", trunk: "find", parade: "flag", leak: "ticket",
+  blind: "beams", dare: "aim", stare: "aim", decoy: "aim", feud: "aim", met: "flag", hold: "clock", kindle: "flame", over: "blast", pile: "blast", spin: "spin", about: "spin", donut: "spin", through: "right", speed: "speed",
+  burst: "shove", heavy: "shove", echo: "copy", fuel: "gascan", full: "stack", haze: "shield", litter: "cone", plow: "grille", recall: "undo", renew: "clipboard", save: "power", slick: "tar", taste: "back",
   gold: "gold", pay: "gold", heal: "heal", repair: "hammer", repairs: "hammer", hurt: "leak", hullMax: "hull", card: "deck", remove: "remove", upgrade: "upgrade", copy: "copy", draft: "deck", artifact: "find", offer: "spyglass", price: "price",
 };
 export const pictureOf = (verb: string): PictureName | null => OF_VERB[verb] ?? null;

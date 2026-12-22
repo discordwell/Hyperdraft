@@ -69,8 +69,10 @@ describe("a fight", () => {
 /** What happens when this turn is ended and the next one too, with nothing more done. */
 function ends(s: Fight): string {
   const one = fight.step(s, fight.read(s, "end")!);
-  return JSON.stringify([one.events, one.state.saved, fight.over(one.state) === null ? fight.forecast(one.state).events : []]);
+  return JSON.stringify([one.events, one.state.saved, one.state.top, one.state.hand.length, fight.over(one.state) === null ? fight.forecast(one.state).events : []]);
 }
+/** The fight but for what any card changes that goes to the wheel. */
+const rest = ({ hand: _hand, gone: _gone, out: _out, helm: { turn: _t, thrust: _g, n: _n, went: _w, ...helm }, ...s }: Fight): string => JSON.stringify({ ...s, helm });
 test("every card, tuned up or not, does something in a fight that an empty place does not", () => {
   for (const id of ids) for (const level of [0, 1]) {
     let worked = false;
@@ -84,7 +86,7 @@ test("every card, tuned up or not, does something in a fight that an empty place
             if ((a.kind !== "card" && a.kind !== "helm") || a.card !== uid) continue;
             const next = fight.step(s, a).state;
             // A card that only steers is no card: the wheel counts when it does more than any card there.
-            if (a.kind === "helm" ? next.top > s.top || next.helm.skid === 1 || next.helm.back === 1 || next.hand.length >= s.hand.length : ends(next) !== plain) worked = true;
+            if (a.kind === "helm" ? next.hand.length >= s.hand.length || rest(next) !== rest(s) : ends(next) !== plain) worked = true;
           }
         }
       });

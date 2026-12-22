@@ -1,8 +1,7 @@
 // The game's sound as the shell takes it: every sound drawn in the page, one bed for each place, and what is heard
-// when. Nothing here is fetched. A page asks for a sound by what happened (`honk`, `hit`, `heardOf`), never by its name.
+// when. Nothing here is fetched. A page asks for a sound by what happened (`honk`, `hit`, `load`), never by its name.
 
 import type { AudioSound, GameAudio, PageKind } from "../../../../packages/shell/src/game.ts";
-import type { Ev } from "../../fight/state.ts";
 import type { PageEvent, Shape } from "../engine.ts";
 import type { Stage } from "./band.ts";
 import { BED_RATE, stops } from "./band.ts";
@@ -27,7 +26,7 @@ export type Sound = Yours | `honk.${Driver}` | "honk.everybody" | keyof typeof R
  * driver's kind; one that has no horn yet gets the Sunday driver's).
  */
 export function honk(it: { readonly size?: number; readonly both?: boolean; readonly who?: string }): Sound {
-  if (it.who !== undefined && it.who !== "me") return `honk.${it.who in DRIVERS ? (it.who as Driver) : "wagon"}`;
+  if (it.who !== undefined && it.who !== "me") return `honk.${it.who in DRIVERS ? (it.who as Driver) : "sunday"}`;
   const size = Math.max(1, Math.min(5, Math.round(it.size ?? 1))) as Size;
   return it.both === true ? `honk.${size}.both` : `honk.${size}`;
 }
@@ -43,35 +42,6 @@ export const turn = (degrees: number): Sound | null => (Math.abs(degrees) >= 45 
 /** Into a side that now holds `n`: F, then A, then C. */
 export const load = (n: number): `load.${1 | 2 | 3}` => `load.${three(n, 2, 3)}`;
 export const coins = (n: number): "coins.few" | "coins.many" => (n >= 25 ? "coins.many" : "coins.few");
-
-/** What one thing of a fight sounds like, for whoever plays the fight's events in their time; null for the silent ones. */
-export function heardOf(e: Ev): Sound | null {
-  switch (e.t) {
-    case "hit":
-      return hit(e.dmg ?? 0);
-    case "hurt":
-      return (e.dmg ?? 0) > 0 ? hurt(e.dmg ?? 0) : "bumper.holds";
-    case "dies":
-      return "wreck";
-    case "crash":
-    case "ram":
-      return "crash";
-    case "push":
-      return "scrape";
-    case "burn":
-      return "flare";
-    case "boom":
-    case "mine":
-      return "cone";
-    case "hook":
-    case "towed":
-      return "tow";
-    case "stop":
-      return "brakes";
-    default:
-      return null;
-  }
-}
 
 // ---------------------------------------------------------------------------
 // The sounds.
@@ -179,11 +149,32 @@ export function bedOf(page: PageKind, at: Where): Bed {
 // ---------------------------------------------------------------------------
 // The table.
 
+type Step = (typeof STEPS)[number];
+/**
+ * What a turn brought, held until it has played: the shell lands every event of a step as the step begins, and only
+ * `now` waits for the end of it. The first to come is the one that is heard, but for the end of the run.
+ */
+let held: { sound: Step | null } | null = null;
+function eventOf(e: PageEvent): Step | null {
+  if (e.e === "fought") {
+    held = e.kind === "end" ? { sound: null } : null;
+    return said(e);
+  }
+  if (held === null) return said(e);
+  if (e.e !== "now") {
+    held.sound = e.e === "end" ? said(e) : (held.sound ?? said(e));
+    return null;
+  }
+  const { sound } = held;
+  held = null;
+  return sound;
+}
+
 /** What the run says happened, outside a fight's own events. */
-function eventOf(e: PageEvent): (typeof STEPS)[number] | null {
+function said(e: PageEvent): Step | null {
   switch (e.e) {
     case "fought":
-      return e.kind === "end" ? "green" : e.kind === "helm" ? "wheel" : e.kind === "card" ? load(loaded(e.key)) : null;
+      return e.kind === "end" ? "green" : e.kind === "card" ? load(filled(e.key)) : null;
     case "gold":
       return e.n > 0 ? coins(e.n) : "coins.few";
     case "hull":
@@ -200,12 +191,17 @@ function eventOf(e: PageEvent): (typeof STEPS)[number] | null {
       return null;
   }
 }
-/** A card's place in its side is not in its key, so the three notes go round. */
-let round = 0;
-const loaded = (key: string): number => (key.startsWith("load:") ? (round++ % 3) + 1 : 1);
+type Ports = Readonly<Record<string, readonly { readonly c: string }[]>>;
+/** What the sides hold in the state last shown: a card taken back by Undo, or kept from last turn, counts as it stands. */
+let ports: Ports = {};
+/** How many cards the side of `load:<card>:<side>` holds with this one, whether or not the state shown has it in already. */
+function filled(key: string): number {
+  const [, card, side = ""] = key.split(":");
+  return (ports[side] ?? []).filter((l) => l.c !== card).length + 1;
+}
 
 /** The sounds of the run, which the shell plays as a step lands. Every other one is the board's to say (`mouth.ts`). */
-const STEPS = ["green", "wheel", "load.1", "load.2", "load.3", "coins.few", "coins.many", "repair", "hurt.1", "hurt.2", "hurt.3", "card", "stamp", "won", "lost", "honk.everybody"] as const satisfies readonly Sound[];
+const STEPS = ["green", "load.1", "load.2", "load.3", "coins.few", "coins.many", "repair", "hurt.1", "hurt.2", "hurt.3", "card", "stamp", "won", "lost", "honk.everybody"] as const satisfies readonly Sound[];
 const ALL = table();
 export const SAID: Readonly<Record<Sound, AudioSound>> = ALL;
 
@@ -216,6 +212,7 @@ export const SOUND: GameAudio<Shape> & { readonly sounds: Readonly<Record<(typeo
   event: eventOf,
   at(obs): Where {
     const page = obs.page;
+    ports = "at" in page && page.at === "fight" ? (page.fight as { readonly ports: Ports }).ports : {};
     return { act: obs.act, boss: "at" in page && page.at === "fight" && page.rank === "boss", shop: "at" in page && (page.at === "shop" || page.at === "dock") };
   },
   bed: bedOf,

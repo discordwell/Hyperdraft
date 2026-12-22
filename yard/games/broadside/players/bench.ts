@@ -1,7 +1,7 @@
 // Fights that runs really met, played again from a whole hull by both players, in seconds: for trying a number.
 //
 //   node players/run.ts --wheel strong --habits careful --keep met.json
-//   node players/bench.ts met.json [--each 12] [--wheels person,strong] [--act 1] [--workers 6] [--try '{"K.REACH":3}']
+//   node players/bench.ts met.json [--each 12] [--wheels person,strong] [--act 1] [--rank boss] [--workers 6] [--try '{"K.REACH":3}']
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -32,8 +32,9 @@ if (!isMainThread) {
   const wheels = flag("wheels", "person,strong").split(",") as Wheel[];
   const each = Number(flag("each", "12"));
   const only = flag("act", "");
+  const rankOnly = flag("rank", "");
   const d = loose(1);
-  const kinds = [1, 2, 3].filter((a) => only === "" || a === Number(only)).flatMap((act) => (["fight", "hard", "boss"] as const).map((rank) => ({ act, rank })));
+  const kinds = [1, 2, 3].filter((a) => only === "" || a === Number(only)).flatMap((act) => (["fight", "hard", "boss"] as const).filter((r) => rankOnly === "" || r === rankOnly).map((rank) => ({ act, rank })));
   const fights = kinds.flatMap(({ act, rank }, k) => some(d, all.filter((m) => m.act === act && m.rank === rank), each).flatMap((met, i) => wheels.map((wheel) => ({ met, wheel, seed: 1 + k * 1000 + i }))));
   const n = Number(flag("workers", "6"));
   const done = (await Promise.all(Array.from({ length: n }, (_, i) => new Promise<Went[]>((good, bad) => {
