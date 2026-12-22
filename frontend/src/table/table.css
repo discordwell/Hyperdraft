@@ -214,6 +214,7 @@
 .t-guest-wait { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
 .t-guest-wait i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: t-guest-wait 1.4s ease-in-out infinite; }
 .t-guest > .t-button { align-self: flex-start; }
+.t-guest .t-button:not(.t-main, [aria-checked=true]) { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18); }
 .t-watch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
 .t-watch input { width: 20px; height: 20px; accent-color: var(--t-accent); }
 .t-said { position: absolute; z-index: 25; top: calc(var(--t-strip) + 10px); left: 12px; max-width: min(340px, 60%); padding: 10px 14px; border: 0; border-radius: 4px 16px 16px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .3); font: inherit; font-size: 15px; text-align: left; overflow-wrap: anywhere; cursor: pointer; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
