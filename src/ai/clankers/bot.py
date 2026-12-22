@@ -510,10 +510,13 @@ class Bot:
                 C.do(w, m)
             return [[*back, "keep"], ["keep"]][:most if back else 1]
         self._from = self.clock() if self.clock is not None else 0.0
+        if kind != "block" and (sure := self._sure(s)):
+            return [sure]  # nothing else is worth a look
         found = self._plans(s) if kind != "block" else [] if s.blocks else self._blocks(s)
-        sure = self._sure(s) if kind != "block" else []
-        rest = [x for x in (_to_the_fight(x.moves) for x in self._unlike(s, found)) if x != sure]
-        return [*([sure] if sure else []), *rest][:most] or [["hold"]]
+        best = self._unlike(s, found)
+        if self.level.sure and best:
+            best = self._out_of_danger(s, found, best)
+        return [_to_the_fight(x.moves) for x in best][:most] or [["hold"]]
 
     def _plans(self, root: C.State) -> list[tuple[float, list[str]]]:
         """Whole turns from here with what each is worth, best first."""
