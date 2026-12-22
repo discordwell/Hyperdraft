@@ -10,15 +10,15 @@ import { LOCAL_12 } from "./favors.ts";
 const sellers: readonly DoorDef[] = [
   { id: "sid", name: "Sid Pomeroy", by: "bust/sid_pomeroy", says: "I kept the books on a fellow who fought like you. Here's how he did it.", sells: { suits: "card" }, price: "shop" },
   { id: "stevedore", name: "The Stevedore", by: "bust/stevedore", says: "It fell off the boat, mister. I may have leaned on it.", sells: { suits: "relic" }, price: "shop" },
-  { id: "zofia", name: "Madame Zofia", by: "bust/madame_zofia", says: "Pick one, dear. They already know you.", sells: { cards: "rare", better: true }, price: 240 },
-  { id: "kid", name: "Kid Donnelly", by: "bust/kid_donnelly", says: "You drop your left, Augie. Give me one night and I'll fix it.", sells: { betters: [cardId("jab"), cardId("duck")] }, price: 180 },
-  { id: "night_man", name: "The Night Man", by: "bust/night_man", says: "I'm up all night anyhow, pal. Leave one with me and go to bed.", sells: { work: "upgrade" }, price: 90 },
-  { id: "super", name: "The Super", by: "bust/super", says: "The furnace is lit, Mr. Sloane. Anything you want gone?", sells: { work: "remove" }, price: "shop" },
-  { id: "ostrow", name: "Emil Ostrow", by: "bust/ostrow", says: "One for you and one for the drawer. Even I can't tell them apart.", acts: [1, 3], sells: { work: "copy" }, price: 130 },
-  { id: "local_12", name: "Local 12", by: "bust/striker", says: "There's twenty of us, and no supper. Whatever you're walking into, we'll stand in front of it.", sells: { favors: [LOCAL_12] }, price: 100 },
-  { id: "landlady", name: "The Landlady", by: "bust/landlady", says: "A month of suppers, paid ahead. Look at you. I've hung heavier coats.", sells: { maxHp: 10 }, price: 120 },
-  { id: "doc", name: "Doc", by: "bust/doc", says: "Sit on the stairs, Augie. It's cheaper than my table, and you'll bleed on it less.", sells: { heal: "all" }, price: 100 },
-  { id: "opal", name: "Opal Finch", by: "bust/opal_finch", says: "I can leave a call off the hook till tomorrow, hon. I can leave all of them.", sells: { waits: 1 }, price: 60 },
+  { id: "zofia", name: "Madame Zofia", by: "bust/madame_zofia", says: "Pick one, dear. They already know you.", shows: { pic: "card/palm_a_card" }, sells: { cards: "rare", better: true }, price: 240 },
+  { id: "kid", name: "Kid Donnelly", by: "bust/kid_donnelly", says: "You drop your left, Augie. Give me one night and I'll fix it.", shows: { pic: "card/jab", sign: "upgrade" }, sells: { betters: [cardId("jab"), cardId("duck")] }, price: 180 },
+  { id: "night_man", name: "The Night Man", by: "bust/night_man", says: "I'm up all night anyhow, pal. Leave one with me and go to bed.", shows: { pic: "card/midnight_oil", sign: "upgrade" }, sells: { work: "upgrade" }, price: 90 },
+  { id: "super", name: "The Super", by: "bust/super", says: "The furnace is lit, Mr. Sloane. Anything you want gone?", shows: { pic: "card/up_in_smoke", sign: "remove" }, sells: { work: "remove" }, price: "shop" },
+  { id: "ostrow", name: "Emil Ostrow", by: "bust/ostrow", says: "One for you and one for the drawer. Even I can't tell them apart.", shows: { pic: "card/double_entry", sign: "plus" }, acts: [1, 3], sells: { work: "copy" }, price: 130 },
+  { id: "local_12", name: "Local 12", by: "bust/striker", says: "There's twenty of us, and no supper. Whatever you're walking into, we'll stand in front of it.", shows: { pic: "lead/picket", sign: "owed" }, sells: { favors: [LOCAL_12] }, price: 100 },
+  { id: "landlady", name: "The Landlady", by: "bust/landlady", says: "A month of suppers, paid ahead. Look at you. I've hung heavier coats.", shows: { pic: "card/hot_toddy", sign: "heart" }, sells: { maxHp: 10 }, price: 120 },
+  { id: "doc", name: "Doc", by: "bust/doc", says: "Sit on the stairs, Augie. It's cheaper than my table, and you'll bleed on it less.", shows: { pic: "card/knuckle_up", sign: "heal" }, sells: { heal: "all" }, price: 100 },
+  { id: "opal", name: "Opal Finch", by: "bust/opal_finch", says: "I can leave a call off the hook till tomorrow, hon. I can leave all of them.", shows: { pic: "card/connections", sign: "clock" }, sells: { waits: 1 }, price: 60 },
 ];
 
 export const door: Door = { asks: 15000, kinds: DECK_KINDS.map((k) => k.cards), list: sellers };
