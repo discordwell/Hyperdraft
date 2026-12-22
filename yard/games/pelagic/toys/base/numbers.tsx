@@ -84,7 +84,8 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly k: number
 /** A strike's number at the foe that throws it: always the hunter's, a kin's where it is not the power on its plate. Cut, it says what it was and what is left. */
 function LaneNumber(props: { readonly way: LaneWay; readonly k: number; readonly size: number; readonly board: Board }) {
   const { lane, way } = props.way;
-  if (lane.ref !== "h" || !lane.comes || live.scene?.past.struck.has(lane.foe) === true) return null;
+  const { board } = props;
+  if (lane.ref !== "h" || !lane.comes || (board.playing && live.scene?.past.struck.has(lane.foe) === true)) return null;
   const cut = lane.lands !== lane.amount;
   return (
     <span data-strike="hunter" style={{ position: "absolute", left: 0, top: 0, zIndex: 4, transform: placed(along(way, 46), props.k) }}>
