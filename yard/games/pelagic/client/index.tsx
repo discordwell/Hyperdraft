@@ -39,6 +39,7 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
+import { mechOf } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { viewsOf } from "./views.tsx";
@@ -81,7 +82,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A look at her deck is the shell's shared panel in the game's faces (the owner, 2026-12-21: "we should have common code
   // for "show the next X cards and let you sort them""): Pelagic says only where the cards she does not take go. Its own
   // panel, which stood under the shell's, is gone.
-  sort: { face: (c) => faceOf(c as unknown as CardView, c.uid), letGo: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" } },
+  sort: { face: (c) => faceOf(c as unknown as CardView, c.uid), letGo: (o) => (mechOf(o)?.fall.look?.letGo === "spent" ? { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile" } : { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" }) },
 };
 
 /**
