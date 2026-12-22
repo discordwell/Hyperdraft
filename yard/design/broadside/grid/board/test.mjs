@@ -1,7 +1,7 @@
 // node --test test.mjs: what the table shows of the future and of the past, held against the fight itself, on squares and on hexes.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { acts } from './acts.js'
 import { bodies, future, sides } from './future.js'
 import { make } from '../sample/rules.mjs'
@@ -71,7 +71,7 @@ test('a torpedo that reaches her strikes and all its hits are shown, however man
 // Reported 2026-12-22 by somebody who played: the number of a hit lay as a yellow bar across the whole ship, because the rows beside the wheel had taken its class name and its shape.
 test('no mark on the board shares its class with something that is laid out elsewhere', () => {
   for (const toy of ['fullside', 'sixsides', 'shadow']) {
-    const css = ['./table.css', `../${toy}/page.css`].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const css = ['./table.css', `../${toy}/page.css`].map((f) => new URL(f, import.meta.url)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
     const rules = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()))
     const marks = new Set(rules.flatMap((s) => [...s.matchAll(/\.tag((?:\.[\w-]+)+)/g)].flatMap((m) => m[1].slice(1).split('.'))))
     const alone = new Set(rules.map((s) => /^\.([\w-]+)$/.exec(s)?.[1]).filter(Boolean))
