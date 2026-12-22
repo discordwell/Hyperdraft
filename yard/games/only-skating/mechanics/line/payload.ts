@@ -245,6 +245,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
+  const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
@@ -319,7 +320,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   fire(es, s, "land", { bar: lies }, landed);
   fire(es, s, "end", { bar: lies }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid }, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
