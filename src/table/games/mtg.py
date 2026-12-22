@@ -187,6 +187,9 @@ class MagicTable(TableGame):
             return self._lines(game, seat, deck, seconds, seed)
 
     def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        me = person(game, seat)
+        if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
+            return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
         until, made = time.monotonic() + seconds / 2, []
         while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
