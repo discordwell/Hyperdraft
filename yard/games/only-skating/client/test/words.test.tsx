@@ -1,6 +1,6 @@
 // The client's words (index.tsx `words`, hard.ts, credits.ts): every string a player reads from them is one the game
 // can stand behind. A keyword is a term the rules text a player sees says, and means it; HARD says what Hard does in
-// this pack, read against the engine; the credits are made from the bible; and no word of the voice page's list, no
+// this pack, read against the engine; the credits are made from the bible and the track; and no word of the voice page's list, no
 // rule id and no workshop word reaches a control or a tooltip (docs/yard/harness/WORDS.md rules 7 and 9).
 
 import { readFileSync } from "node:fs";
@@ -9,6 +9,8 @@ import type { Game, RunState, Seed } from "../../../../packages/core/src/index.t
 import { cardTextAt, effectiveCase, enemyMaxHp, initialRun, relicText, setPath, topTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { trackOf } from "../../../../tools/audio/tracks.ts";
+import { TRACK } from "../../audio/track.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
@@ -140,9 +142,10 @@ describe("HARD", () => {
 });
 
 describe("the credits", () => {
-  it("credit each of the bible's credits/ strings, and nothing else", () => {
+  it("credit each of the bible's credits/ strings and the track, and nothing else", () => {
     const lines = (story.strings ?? []).filter((s) => s.path.startsWith("credits/"));
-    expect(CREDITS.flatMap((p) => p.lines).length).toBe(lines.length);
+    expect(CREDITS.flatMap((p) => p.lines).length).toBe(lines.length + 1);
+    expect(CREDITS.at(-1)!.lines[0]!.line).toContain(trackOf(TRACK).title);
   });
 
   it("say a share-alike work is shared alike, as written otherwise", () => {

@@ -2,7 +2,7 @@
 // Delve's sound as the shell plays it (packages/shell/src/game.ts `GameAudio`; asks G5-shell-plays, G5-shell-audio-shape,
 // answered by harness HV-c, cce8a0d78). The effects are drawn in the page by the shared synth from the game's patches
 // (audio/patches.ts), each take seeded as the audio report's renderer seeds it (packages/client/tools/audio/render-sfx.ts
-// `renderPatch`), so the page plays what the report measured. The beds are the files audio/build.ts builds from their
+// `renderPatch`), so the page plays what the report measured. The beds are the files tools/audio/build.ts builds from their
 // pinned downloads into audio/built/, which git ignores: a checkout that has not built them names no bed, and plays
 // none. The rules are audio/cues.ts's, given as they are.
 

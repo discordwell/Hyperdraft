@@ -65,11 +65,11 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
-      const verb = pending?.choice === "exhaustFromHand" ? "exhaust" : "put on top";
-      return `${verb} ${look.card(a.card)}`;
+      if (pending?.choice !== "exhaustFromHand") return `put on top ${look.card(a.card)}`;
+      return `${pending.own?.pick ?? "exhaust"} ${look.card(a.card)}`;
     }
     case "doneChoosing":
-      return "exhaust no more";
+      return (screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.done : undefined) ?? "exhaust no more";
     case "follow": {
       const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
       const title = lead?.title ?? a.lead;

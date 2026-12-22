@@ -9,12 +9,13 @@
 // recorded, and only until it is switched off (`stopRecording`): a run's record is whole from its start, or stops.
 
 import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, Committed, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
+import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { ENVELOPE_VERSION } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
+import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, writeSlot } from "./save.ts";
 
@@ -39,6 +40,8 @@ export type SessionInit<G extends GameShape> = {
   readonly client?: ClientInfo | null;
   /** What the game's slice keeps of its local state, written into the save (Slice.kept), read when the save is written. */
   readonly kept?: () => unknown;
+  /** What the runs remembered here need of this one (past.ts), or null for a save that says none of it. */
+  readonly run?: RunKept | null;
 };
 
 /** An accepted step: what the slice and the cue table see, and what its replay plays and must end on. */
@@ -70,6 +73,8 @@ export class Session<G extends GameShape> {
   private recorder: RunRecord<G> | null = null;
   /** The run was won (Envelope.won): its save is offered still, on its ending. */
   private won = false;
+  /** What the runs remembered here need of this one (Envelope.run). */
+  private run: RunKept | null;
   revision = 0;
   profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
@@ -83,6 +88,7 @@ export class Session<G extends GameShape> {
     this.store = init.store;
     this.profile = init.profile;
     this.kept = init.kept ?? (() => null);
+    this.run = init.run ?? null;
     this.observation = this.engine.observe(state);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
@@ -95,7 +101,7 @@ export class Session<G extends GameShape> {
     if (box !== null && init.store !== null) abandonSaved(game, init.store, box);
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
-    const s = new Session(game, state, { ...init, profile, rec: null });
+    const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false } });
     // The profile newRun read, not the one it returns: a replay starts the run from the same one. A run started while
     // RECORD RUNS is off is never recorded, though it be switched on later.
     if (s.box?.enabled === true)
@@ -105,8 +111,8 @@ export class Session<G extends GameShape> {
   }
 
   /** A run continued from its save; a save whose record cannot be read is played on unrecorded. */
-  static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec">): Session<G> {
-    const s = new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec });
+  static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec" | "run">): Session<G> {
+    const s = new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec, run: env.run ?? null });
     if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
     s.won = env.won === true;
     return s;
@@ -231,6 +237,27 @@ export class Session<G extends GameShape> {
     return this.engine.variantOf(this.state);
   }
 
+  /** Whether the run has ended: nothing is legal in it. */
+  over(): boolean {
+    return this.legal().length === 0;
+  }
+
+  /** Whether the run was won. */
+  isWon(): boolean {
+    return this.won;
+  }
+
+  /** What the runs remembered here need of this one (past.ts), or null for one whose save says none of it. */
+  runKept(): RunKept | null {
+    return this.run;
+  }
+
+  /** The run's first fight has begun, or its end was counted: kept with its save. `difficulty`: for a save that names none. */
+  keepRun(difficulty: Difficulty, now: { readonly fought: boolean } | { readonly end: RunEnd }): void {
+    this.run = { difficulty, fought: true, ...this.run, ...now };
+    this.save();
+  }
+
   /** Writes the slot now (a run's slice changed what it keeps). */
   save(): void {
     if (this.mode !== "run" || this.store === null) return;
@@ -247,6 +274,7 @@ export class Session<G extends GameShape> {
       rec: this.recorder?.snapshot() ?? null,
       undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
       ...(this.won ? { won: true as const } : {}),
+      ...(this.run === null ? {} : { run: this.run }),
     };
     this.saveError = writeSlot(this.store, env);
   }
