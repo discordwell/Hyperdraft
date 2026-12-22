@@ -232,7 +232,7 @@ describe("a Style in the searching player's hands", () => {
   const HAND = ["grudge", "ollie", "ollie", "nose_grab", "take_the_hit"] as const;
   const against = (game: Game, hp: number): GameState =>
     edit(game, plantHand(game, fightOf(game, testFight("bite"), [...PACK_STARTER, "grudge", "take_the_hit"]), HAND, 3), (es) => {
-      for (const e of es.enc.enemies) e.hp = e.maxHp = hp;
+      for (const e of es.enc.enemies) e.hp = hp;
     });
   const puts = (game: Game, hp: number): boolean => turnOf(game, against(game, hp)).keys.includes(card("grudge"));
 
