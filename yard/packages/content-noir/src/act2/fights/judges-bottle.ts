@@ -64,6 +64,7 @@ export const judgesBottle: Fight = {
   story: {
     speaker: "bust/neighbor", knows: ["precinct", "hill"],
     cracked: ["It's signed. It says 'Dear Augie.' It's still legal."],
+    unpaid: ["He went home singing. He never signed a thing."],
     hands: {},
   },
 };

@@ -84,5 +84,5 @@ export const courtroom: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "flats", spot: [0.26, 0.6] },
-  story: { speaker: "augie", knows: [], cracked: [], hands: {} },
+  story: { speaker: "bust/dot", knows: [], cracked: ["He didn't object, mister. That's the first time he hasn't."], hands: {} },
 };
