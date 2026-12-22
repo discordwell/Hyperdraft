@@ -8,7 +8,8 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { crowdActs } from "./crowd.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { lineSuits } from "./fit.ts";
 import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
@@ -70,9 +71,11 @@ export const line: Mechanic<LineState, LineRun | null> = {
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
+  playing: linePlaying,
   hitWords: lineHitWords,
   foes: { gone: getUp },
   endTurn: lineEndTurn,
+  acts: crowdActs,
   // A card is aimed only to land the line, so at a foe she may land on.
   aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,

@@ -50,6 +50,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     mostTaken: [],
     downForGood: [],
     biggestOn: [],
+    called: null,
     receiver: false,
     reached: 0,
     cameOut: false,

@@ -252,7 +252,7 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
-| **The Strongbox** | boss | Every landing deals 1 more for each 3 coin you hold. | the Pay Wagon's own | Coin kept is damage. Coin spent is not. |  |
+| **The Strongbox** | boss | Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. At 150 coin it does nothing, at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, the foes lose their turn. | the Provost's own | A line held for two rides gets a turn in which nobody hits back. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
@@ -286,7 +286,7 @@ A part that only does something beside something else you have is not offered to
 | **Pit Pass** | uncommon | When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. |  |
 | **Swellbow** | common | When you wipe out, gain 20 Block. | dealt anywhere | Falling on purpose is a wall. | `wipeOut` |
 | **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
-| **Heavy Wheels** | common | Your tricks have 5 more points. Draw 1 fewer card each turn. | the run list | Fewer, bigger tricks. |  |
+| **Heavy Wheels** | common | Your tricks that cost 2 or more have 15 more points. | the run list | Fewer, bigger tricks: the 540, the Madonna, the Laser Flip. |  |
 | **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
@@ -294,7 +294,7 @@ A part that only does something beside something else you have is not offered to
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
-| **Twin Tail** | boss | Every third trick in a turn happens twice. | any boss | The order of a long turn matters. |  |
+| **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
 | **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
 | **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | dealt anywhere, while a debt is owed | Owe more, on purpose. |  |

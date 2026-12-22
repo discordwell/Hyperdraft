@@ -103,6 +103,10 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   land: { svg: board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6), title: "Land" },
   ride: { svg: look("ride"), title: "Ride on" },
   skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
+  // The Last Park's crowd: three of them, arms up.
+  crowd: { svg: dot(4.4, 12, 1.6) + dot(19.6, 12, 1.6) + dot(12, 8, 2) + pen("M1.2 7.6l1.6 6.6M7.6 7.6l-1.6 6.6M16.4 7.6l1.6 6.6M22.8 7.6l-1.6 6.6M8.1 2.7l2 8M15.9 2.7l-2 8", 1.5) + fill("M2.2 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM17.4 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM9.4 22V12.8q0 -2.2 2.2 -2.2h0.9q2.2 0 2.2 2.2V22Z"), title: "The crowd" },
+  // The Receiver's reach: a hook with a board on it.
+  hook: { svg: pen("M20 2v9a5.5 5.5 0 0 1-11 0", 2.8) + pen("M9 11l-2.6 2.6M9 11l2.6 2.6", 2) + board(17.5, 2, 16), title: "Reach" },
   sand: { svg: ring(12, 15, 6, 2.2) + dot(12, 15, 1.8) + dot(6, 4, 1.3) + dot(10, 3, 1.3) + dot(14.5, 4.5, 1.3) + dot(18.5, 3, 1.3) + dot(8, 7, 1.1) + dot(16.5, 7.5, 1.1), title: "Sand" },
   seized: { svg: pen("M10 5h10v14H10z") + pen("M6 3v8a3 3 0 0 1-3 3", 2.4) + pen("M6 11h5", 2), title: "Seized" },
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----

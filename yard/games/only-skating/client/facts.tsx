@@ -395,7 +395,7 @@ function withEnergy(s: S): S {
 
 /**
  * What a fight a moment enters is set up with: its deck (the starter when none), its board parts, the blessings she took
- * whose debts are still owed (`owes`), and those whose debts a feat let go, so they are awake (`paid`).
+ * whose debts are still owed (`owes`), and those whose debts a feat let go (`paid`).
  */
 type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[]; readonly paid?: readonly BlessingId[] };
 
@@ -409,17 +409,16 @@ function godOfBlessing(g: Game, id: BlessingId): Kind {
 
 /**
  * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
- * feat, so it is awake; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
+ * feat; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
  * gives, as many an act as the act's cap (`perAct`), so the run bar's places by act fill as a run fills them.
  */
 function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[] = []): DebtRun {
   const perAct = Math.max(1, debtTuning(g).perAct);
-  const taken = [...paid.map((id) => ({ id, awake: true })), ...owes.map((id) => ({ id, awake: false }))];
-  const blessings = taken.map((b, i) => ({ id: b.id, god: godOfBlessing(g, b.id), act: 1 + Math.floor(i / perAct), debt: i + 1, awake: b.awake }));
+  const blessings = [...paid, ...owes].map((id, i) => ({ id, god: godOfBlessing(g, id), act: 1 + Math.floor(i / perAct), debt: i + 1, awake: true }));
   return {
     blessings,
-    owed: blessings.filter((b) => !b.awake).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
-    letGo: blessings.filter((b) => b.awake).map((b) => b.debt),
+    owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
+    letGo: blessings.slice(0, paid.length).map((b) => b.debt),
     seen: [],
     nextId: blessings.length + 1,
     offer: null,
@@ -937,7 +936,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const eight = KINDS.flatMap((k) => (BLESSINGS_OF[arm] as readonly BlessingId[]).filter((id) => godOfBlessing(g, id) === k).slice(0, each)).slice(0, perRun);
     if (eight.length < perRun) throw new Missed(`the ${arm} arm has ${eight.length} blessings to hold, not ${perRun}`);
     const deck = KINDS.flatMap((k) => tricksOf(k).slice(0, 3).flatMap((c) => [c, c, c]));
-    let s = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
+    const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
+    push("last-ask", asked);
+    let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
     if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;

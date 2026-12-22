@@ -42,6 +42,12 @@ four kinds, and spin's own: 0.25 a spin, a 720's jump at four, 0.5 a spin after 
 Plain cards' points still join after the multiplier. A card that adds to the multiplier (Spin Cycle, Both Hands, Clean
 Catch) is its own part of the sum on the screen.
 
+**The crowd, at the Last Park.** As the last fight opens a crowd asks what she came to do, and she calls one of the four
+kinds. Every trick of it in a landing then adds more than the one before: a step for the first, two steps for the second,
+three for the third, with no limit (`LINE_TUNING.crowd`). The run's last test pays the run's plan: a deck built on one
+kind is paid whole, and a heap of everything gets a little. The Receiver's reach takes the other kinds' tricks first, so
+the called ones are the last to go. She sees her opening hand and how many of each kind her deck holds before she calls.
+
 ## The first forty-two
 
 Cost, print, points and Block are the card as dealt; ↑ is the fix.

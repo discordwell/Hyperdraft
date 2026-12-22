@@ -54,7 +54,7 @@ export function debtMeans(arm: Arm): string {
   // T7 r5 p1 (first-timer 1): a fight won with a debt unpaid took 4 most health, and no word on the page said so but the
   // screen reader's (the debt's `debt.cut` rule, mechanics/debt/run.ts). The cut is said wherever the debt is explained.
   return arm === "session"
-    ? `Its god's Bailiff walks into every fight until it is paid, and its blessing sleeps until then. Pay it while he stands: knock him out and he's gone till the next fight. ${CUT_WORDS}`
+    ? `Its god's Bailiff walks into every fight until it is paid. Pay it while he stands: knock him out and he's gone till the next fight.${CUT_WORDS}`
     : "Its god's Bailiff judges a line of yours before your next fight. Any feat you land lets a debt go.";
 }
 
@@ -65,7 +65,7 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** What a fight won with a debt unpaid costs her (session arm; the debt's `debt.cut`, its figure the pack's). */
-export const CUT_WORDS = `Every fight you win while it is unpaid takes ${debtTuning(game).cut.maxHp} of your most health.`;
+export const CUT_WORDS = debtTuning(game).cut.maxHp > 0 ? ` Every fight you win while it is unpaid takes ${debtTuning(game).cut.maxHp} of your most health.` : "";
 
 /** The tricks of each kind her deck holds, as its cards print them. */
 export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
