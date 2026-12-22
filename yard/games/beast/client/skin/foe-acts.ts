@@ -62,7 +62,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
   // ---- Act 2
-  // The Clerk goes up with his stamp over his head, in the cage or out of it, and brings it down as it lands on each card left.
+  // The Clerk goes up with his stamp over his head and brings it down as it lands on each card left.
   cuts: {
     ms: 760, aim: "none",
     at: (t) => ({ up: leap(t, 30, L, 0.42) + leap(t, L + 100, 700, 0.12), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
@@ -163,6 +163,8 @@ export const STANCES = {
   shoves: (t: number): FoePose => ({ attack: (0.2 + 0.35 * heave(t)) * ease(t, 0, 260), across: 0.09 * heave(t), up: 0.03 * heave(t), tall: 1 + (0.03 + 0.08 * heave(t)) * ease(t, 0, 260), tip: -0.1 * heave(t) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
+  // The last Kennel Dog of a pack sits back with its head up while it waits for tomorrow (2026-12-22), and looks from side to side.
+  listens: (t: number): FoePose => ({ tip: -0.26 * ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), spin: 0.12 * sin(t / 900) * ease(t, 320, 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it

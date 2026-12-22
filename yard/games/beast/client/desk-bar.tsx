@@ -101,6 +101,17 @@ export function deskBar(w: number, parts: readonly BarPart[]): ReadonlySet<Fold>
   return made;
 }
 
+/**
+ * The gap between a bar's items: whole, or closed as far as the row needs where that alone fits it, so it closes as the
+ * window does; and closed once something else gives way. Regression (the kit's lead, 2026-12-22): every gap closed by 6
+ * px at one width, and what stands at the bar's right jumped by 14 px while a window was resized.
+ */
+export function gapOf(w: number, parts: readonly BarPart[], made: ReadonlySet<Fold>): number {
+  if (!made.has("close")) return GAP;
+  if (made.size > 1) return CLOSE_GAP;
+  return Math.max(CLOSE_GAP, GAP - (rowWide(parts, new Set()) - w) / (parts.length - 1));
+}
+
 /** The dress with what its folds take out of it. */
 function folded(dress: BarDress, made: ReadonlySet<Fold>): BarDress {
   const { face, ...rest } = dress;
@@ -121,9 +132,7 @@ export function DeskBar(props: { readonly o: Observation; readonly dress: Dress 
   const plain = store.game.engine.variants.find((v) => v.name === tuning);
   const bar = dress === null ? null : dress.bar(o);
   const place = placeOf(act, gameAt(o));
-  const made = deskBar(
-    props.w,
-    deskParts({
+  const parts = deskParts({
       dress: bar,
       chapter: dress?.middle === undefined ? null : props.w > CHAPTER_NARROW ? `Act ${act}: ${place}` : place,
       counts: props.counts.filter((c) => c !== null).map(String),
@@ -132,12 +141,12 @@ export function DeskBar(props: { readonly o: Observation; readonly dress: Dress 
       map: o.run.map !== undefined,
       variant: store.deal()?.name ?? (plain === undefined || plain.isDefault ? null : plain.title),
       unsaved,
-    }),
-  );
+    });
+  const made = deskBar(props.w, parts);
   return (
     <RunBar
       style={props.style}
-      gap={made.has("close") ? CLOSE_GAP : GAP}
+      gap={gapOf(props.w, parts, made)}
       {...(bar === null ? {} : { dress: folded(bar, made), middle: made.has("chapter") ? undefined : dress?.middle?.(o, act) })}
       left={props.left}
       right={props.right}
