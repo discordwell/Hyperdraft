@@ -3,7 +3,7 @@
 // hits 1.2 of the simulation's), so the numbers here are the numbers a player meets. Every number is a draft's, sized
 // against a bold build of the third act (A6 tunes them).
 //
-// The four the pack had keep their keys, names and health (`household`, `tender`, `tender2`, `hungry`); the King is
+// The four the pack had keep their keys and names (`household`, `tender`, `tender2`, `hungry`); the King is
 // rebuilt and five are new: the Stone Hound, the Horn-blower, the Lamp-thief, the Shield-bearer and the Hall Miner.
 // Names are this world's (story section 12; LN48): none is on research.md's list "Belongs to one game".
 //
@@ -27,10 +27,12 @@
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
 // (ask A3-arrivals-long, Act 3's part). The King's fight wakes Hall Miners, who leave with him.
 
-import type { ActionDef, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
+import type { Num } from "../hard.ts";
+import { hardBase, onEither } from "../hard.ts";
 import { holds } from "../kit.ts";
 import { RISE } from "../statuses.ts";
 
@@ -41,21 +43,21 @@ export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | 
 
 type Flag = "batter" | "reach";
 type Part =
-  | { readonly k: "hit"; readonly n: number; readonly times: number; readonly flag?: Flag }
-  | { readonly k: "guard"; readonly n: number }
+  | { readonly k: "hit"; readonly n: Num; readonly times: number; readonly flag?: Flag }
+  | { readonly k: "guard"; readonly n: Num }
   /** Guard on every foe of a kind (core gainBlock `named`): the Hall Miners close ranks round the King. */
-  | { readonly k: "guardFor"; readonly n: number; readonly foe: Act3Key }
-  | { readonly k: "rise"; readonly n: number }
+  | { readonly k: "guardFor"; readonly n: Num; readonly foe: Act3Key }
+  | { readonly k: "rise"; readonly n: Num }
   /** One foe called in, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
   | { readonly k: "call"; readonly foe: Act3Key; readonly upTo: number }
   /** A part one way while the kit holds `piece`, the other way while it does not. */
   | { readonly k: "kit"; readonly piece: Piece; readonly held: readonly Part[]; readonly not: readonly Part[] };
 
-const hit = (n: number, times = 1): Part => ({ k: "hit", n, times });
-const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flag: "batter" });
-const reach = (n: number, times = 1): Part => ({ k: "hit", n, times, flag: "reach" });
-const guard = (n: number): Part => ({ k: "guard", n });
-const rise = (n: number): Part => ({ k: "rise", n });
+const hit = (n: Num, times = 1): Part => ({ k: "hit", n, times });
+const batter = (n: Num, times = 1): Part => ({ k: "hit", n, times, flag: "batter" });
+const reach = (n: Num, times = 1): Part => ({ k: "hit", n, times, flag: "reach" });
+const guard = (n: Num): Part => ({ k: "guard", n });
+const rise = (n: Num): Part => ({ k: "rise", n });
 const call = (foe: Act3Key, upTo: number): Part => ({ k: "call", foe, upTo });
 /** `parts` unless the kit holds `piece`. */
 const unless = (piece: Piece, ...parts: Part[]): Part => ({ k: "kit", piece, held: [], not: parts });
@@ -65,7 +67,8 @@ const move = (name: string, how: HowDone | null, ...parts: Part[]): Move => ({ n
 
 type Foe = {
   readonly name: string;
-  readonly hp: number;
+  /** As the player meets it, an elite's and a boss's on Hard too (hard.ts `hardBase`). */
+  readonly hp: Num;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
@@ -94,40 +97,35 @@ export const KING = {
 /** The King's call: one Hall Miner, while fewer than his cap stand, unless the kit holds the horn (story 7.4). */
 const kingsCall = (): Part => unless("song", call("hallminer", KING.rankCap));
 
-// The four the pack had keep their health. The Miner's and the Mender's hits are raised by about a fifth
-// (enemies.reference-ratio, the reference game's growth by act): as the pack had them the Old Country's plain foes hit no
-// harder than the caves' (a median single hit of 14 against 12, where their health is 2.4 times as much), and the
-// reference player lost no health to three King's Miners in 4 fights of 4 (dev seeds, Hard). Before: the Miner's Strike
-// 14 and Two Blows 8 twice, the Mender's Hammer 19. The Lamp-eater keeps its hits: its reach passes every wall, and
-// raised to 22 and 11 twice it took 43 health a fight from the reference player as a cold open (37.5 as it is; 100 Hard
-// runs), where one ordinary fight should not end a healthy run (L7). Its cold open, Lamp-eaters, brings its two in
-// order and not together (fights.ts, fight 17): together, they cost more than either of the act's elites.
+// The King's Miner, the Menders, the Lamp-eater and the Stone Hound each ask one question of the row (2026-12-22, the
+// foes' design; mechanics/course/foes/), and their health and hits are sized to it, Regular and Hard side by side. A
+// foe's moves come in the order written.
 const FOES = {
   // The King's Miner and the Horn-blower come up the stair into act two as well (content/act2/foes.ts `KingsFolk`):
   // one figure each for both acts, stated here.
   household: {
-    name: "King's Miner", hp: 94, role: "regular", acts: [2, 3],
-    moves: [move("Strike", "fist", hit(17)), move("Two Blows", "fist", hit(10, 2)), move("Close Ranks", null, guard(12))],
+    name: "King's Miner", hp: [90, 100], role: "regular", acts: [2, 3],
+    moves: [move("Strike", "fist", hit([14, 20])), move("Two Blows", "fist", hit([8, 12], 2)), move("Close Ranks", null, guard(12), rise([0, 2]))],
   },
   tender: {
-    name: "Mender", hp: 250, role: "regular",
-    moves: [move("Hammer", "club", batter(22)), move("Tend", null, guard(20), rise(3)), move("Tongs", "hook", hit(11, 3))],
+    name: "Mender", hp: [180, 200], role: "regular",
+    moves: [move("Tend", null, guard(20), rise(3)), move("Hammer", "club", batter([17, 25])), move("Tongs", "hook", hit([8, 12], 3))],
   },
   // The Mender who stands beside the Shield-bearer: his elite, at the elite's size. An elite's every turn asks something
   // of the player (B5.24-boss-acts), so as he tends himself he still swings his tongs.
   tender2: {
-    name: "Mender", hp: 288, role: "elite",
-    moves: [move("Hammer", "club", batter(22)), move("Tend", "hook", hit(8), guard(20), rise(3)), move("Tongs", "hook", hit(11, 3))],
+    name: "Mender", hp: [200, 242], role: "elite",
+    moves: [move("Hammer", "club", batter([19, 28])), move("Tend", "hook", hit([8, 12]), guard(20), rise(3)), move("Tongs", "hook", hit([9, 13], 3))],
   },
   hungry: {
-    name: "Lamp-eater", hp: 138, role: "regular",
-    moves: [move("Reach", "reach", reach(20)), move("Grasp", "reach", reach(10, 2)), move("Feed", null, rise(4))], weights: [5, 3, 2],
+    name: "Lamp-eater", hp: [138, 155], role: "regular",
+    moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
   },
-  // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: light, quick and many-bited, so a
-  // long fight's arrivals grow from a small kind. Its bay raises it and still bites.
+  // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
+  // arrivals grow from a small one. Its bay raises it and still bites.
   hound: {
-    name: "Stone Hound", hp: 48, role: "regular",
-    moves: [move("Bite", "bite", hit(12)), move("Worry", "bite", hit(6, 2)), move("Bay", "bite", hit(6), rise(2))], weights: [5, 3, 2],
+    name: "Stone Hound", hp: [48, 54], role: "regular",
+    moves: [move("Bite", "bite", hit([11, 16])), move("Worry", "bite", hit([6, 8], 2)), move("Bay", "bite", hit([6, 8]), rise(2))],
   },
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
@@ -174,21 +172,22 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
 
-function ops(parts: readonly Part[]): Op[] {
+function ops(parts: readonly Part[], on: Difficulty): Op[] {
   return parts.flatMap((p): Op[] => {
     switch (p.k) {
       case "hit":
-        return [p.flag === undefined ? { op: "attack", amount: p.n, times: p.times } : { op: "attack", amount: p.n, times: p.times, flags: [p.flag] }];
+        return [p.flag === undefined ? { op: "attack", amount: onEither(p.n, on), times: p.times } : { op: "attack", amount: onEither(p.n, on), times: p.times, flags: [p.flag] }];
       case "guard":
-        return [{ op: "gainBlock", amount: p.n, target: { sel: "self" } }];
+        return [{ op: "gainBlock", amount: onEither(p.n, on), target: { sel: "self" } }];
       case "guardFor":
-        return [{ op: "gainBlock", amount: p.n, target: { sel: "named", enemy: act3FoeId(p.foe) } }];
+        return [{ op: "gainBlock", amount: onEither(p.n, on), target: { sel: "named", enemy: act3FoeId(p.foe) } }];
       case "rise":
-        return [{ op: "applyStatus", status: RISE, stacks: p.n, target: { sel: "self" } }];
+        // A Rise of nothing is no part: the Miner's Close Ranks raises him on Hard alone.
+        return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
         return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo }];
       case "kit":
-        return [{ op: "if", cond: holds(p.piece), then: ops(p.held), else: ops(p.not) }];
+        return [{ op: "if", cond: holds(p.piece), then: ops(p.held, on), else: ops(p.not, on) }];
     }
   });
 }
@@ -197,8 +196,8 @@ function actionOf(key: Act3Key, m: Move, i: number): ActionDef {
   // As foes.ts: a foe that mends does so after its move's own parts, unless the kit holds the menders' bucket.
   const f: Foe = FOES[key];
   const mend: Op[] = f.mends === undefined ? [] : [{ op: "if", cond: holds("dew"), then: [], else: [{ op: "mend", amount: f.mends, target: { sel: "self" } }] }];
-  const effect = [...ops(m.parts), ...mend];
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect };
+  const [effect, hardEffect] = (["regular", "hard"] as const).map((on) => [...ops(m.parts, on), ...mend]) as [Op[], Op[]];
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect, ...(JSON.stringify(hardEffect) === JSON.stringify(effect) ? {} : { hardEffect }) };
   return m.how === null ? base : { ...base, how: m.how };
 }
 
@@ -218,7 +217,8 @@ function defOf(key: Act3Key): EnemyDef {
     name: f.name,
     acts: f.acts ?? [3],
     role: f.role,
-    hp: f.hp,
+    hp: onEither(f.hp, "regular"),
+    ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),
     pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
