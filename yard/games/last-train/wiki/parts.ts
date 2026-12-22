@@ -72,7 +72,11 @@ export function foeParts(id: string): OwnPart[] {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
   }
-  if (d.role === "hangman") lines.push(`${foe.name} takes your back car late in Act ${foe.act}. Beat it, and the back car comes home.`);
+  if (d.role === "hangman") {
+    const hook = FOES.hook_car.name;
+    lines.push(`${foe.name} takes your back car late in Act ${foe.act}. Beat it, and the back car comes home.`);
+    lines.push(`Each carriage the ${hook} takes off your train gives ${inside(foe.name)} ${t.hangmanStep} Strength, until you beat the ${hook}.`);
+  }
   return [{ title: "On the line", lines }];
 }
 

@@ -72,6 +72,17 @@ describe("the Hangman's hook", () => {
   });
 });
 
+// BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. No foe's hover here said it.
+describe("a foe's hover", () => {
+  it("says the order its moves come in after the next one, as its wiki page does, and when the smoke hides the next one too", () => {
+    const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
+    const [first, second] = game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name);
+    const order = `Its moves go in order: ${first}, then ${second}, then round again.`;
+    expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44. Next: Bull Rush: 10 damage. ${order}`);
+    expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44. You can't see what it does next. ${order}`);
+  });
+});
+
 describe("a car's mark", () => {
   const fight = { inner: { screen: { view: "encounter", case: { id: "a1_heelers" }, enemies: [] }, run: { act: 1, day: 2, hp: 50 } } } as unknown as Shape["obs"];
   const step = (action: unknown, shown: Log<LtEvent>) => ({ key: "k", action, before: fight, after: fight, shown, lines: [], ended: null }) as never;

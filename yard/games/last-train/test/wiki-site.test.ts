@@ -5,8 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { cardId } from "../../../packages/core/src/index.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { askFor } from "../../../packages/wiki/bin/ask.ts";
 import { wikiFrom } from "../../../packages/wiki/bin/which-game.ts";
-import { shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { buildWiki, report } from "../../../packages/wiki/src/build.ts";
 import type { AnyExample } from "../../../packages/wiki/src/examples.ts";
 import { viewExample } from "../../../packages/wiki/src/examples.ts";
@@ -17,7 +17,6 @@ import type { FoeKey } from "../content/keys.ts";
 import { exampleStyle, exampleWords } from "../wiki/examples.ts";
 import { wikiData } from "../wiki/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
-import { terms } from "../wiki/terms.ts";
 
 const LAST = 3;
 const manifest = readManifest("last-train");
@@ -47,10 +46,10 @@ describe("the site", () => {
     expect(missing("enemies", Object.values(FOES).filter((f) => f.act < LAST)), "foes").toEqual([]);
   });
 
-  it("names no foe and no fight of the last act on any page, in any search or tip, or in the ask box's file", () => {
+  it("names no foe and no fight of the last act on any page, in any search or tip, or in the ask box's file", async () => {
     const names = [...Object.values(FOES).filter((f) => f.act === LAST), ...Object.values(game.content.cases).filter((c) => c.act === LAST)].map((x) => x.name.replace(/^The /, ""));
     expect(names.length).toBeGreaterThan(5);
-    const files = new Map([...site.files, ["ask.json", JSON.stringify(shellAskFile(game, manifest.id, manifest.title, terms))]]);
+    const files = new Map([...site.files, ["ask.json", JSON.stringify(await askFor(manifest))]]);
     const said = [...files].flatMap(([path, text]) => names.filter((n) => new RegExp(`(?<![a-z])${n}`, "i").test(`${path} ${text}`)).map((n) => `${path}: ${n}`));
     expect(said).toEqual([]);
   });
