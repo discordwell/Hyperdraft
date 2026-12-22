@@ -17,6 +17,7 @@ from src.table.telling import short, value
 
 LINES = 10  # for an AI at the table to choose from
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
+MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
 
 def _haunt(id: str) -> dict[str, str]:
@@ -77,7 +78,8 @@ def _being(st: State, side: int, b: Being) -> dict[str, Any]:
         out["powers_left"] = sum(n not in b.used for n in range(len(t.once)))
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
              "came_this_turn": b.came == st.turn, "grew_this_turn": b.grew == st.turn}
-    return out | {k: v for k, v in state.items() if v}
+    marks = {k: words.mark(k, int(v), side == st.active) for k, v in state.items() if v and k in MARKS}
+    return out | {k: v for k, v in state.items() if v} | ({"marks": marks} if marks else {})
 
 
 def _half(st: State, i: int) -> dict[str, Any]:
@@ -158,7 +160,7 @@ def _said_attack(a: Any) -> str:
 def _said_being(cards: dict[str, Any], id: Any) -> str:
     c = cards.get(id) if isinstance(id, str) else None
     if not isinstance(c, dict) or "full_health" not in c:
-        return "?" if id is not None else "nobody"
+        return "?" if id is not None else "no creature"
     said = [f"[{short(id)}] {value(c['name'])}, {value(c['size'])}, health {value(c['health'])} of {value(c['full_health'])}",
             f"holds {_said_lights(c['lights'])}"]
     if isinstance(c.get("attacks"), list) and c["attacks"]:
@@ -218,7 +220,7 @@ class Kindling(TableGame):
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "orchard", "tent"
+        return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

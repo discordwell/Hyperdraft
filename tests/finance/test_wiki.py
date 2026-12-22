@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import random
-from pathlib import Path
 
 from src.cards.finance.floor import DECKS, deck
 from src.engine import finance_core as C
@@ -11,6 +10,7 @@ from src.engine.finance_core import CARDS
 from src.server import pictures
 from src.wiki import finance as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 
@@ -21,8 +21,8 @@ def kinds(f) -> set[str]:
 def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
-    terms = Path(__file__).parents[2] / "frontend/src/table/games/finance/terms.json"
-    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms.read_text(encoding="utf-8"))
+    terms = client_source("games/finance/terms.json")
+    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms)
     assert {c.key.name for c in page.cards} == {n for counts in DECKS.values() for n in counts}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert pictures._find("finance", art.rsplit("/", 1)[1]) is not None, art

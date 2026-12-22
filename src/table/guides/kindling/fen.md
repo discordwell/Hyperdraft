@@ -10,6 +10,10 @@ The turn before the king, leave the ghosts, unless they would eat them first. Th
 
 ## Lines
 
+A vast one by your second turn wins seven matches in ten: Second Helping, a Rot Stone and Sudden Spring can do it. Mirewyrm is the one that wins most.
+
+Whoever Eightlet hits cannot step back.
+
 Second Helping on a creature that lacks any light at all; what comes from the deck is always leaf or moon.
 
 Mirewyrm swallows a hurt creature of yours, lights and all: no candle goes out, and it heals.
@@ -26,4 +30,4 @@ Bad Bargain leaves a ghost and gives you one more feeding: eat it at once, or th
 
 ## Against First Light
 
-They strike hardest in the turn they arrive. Hold their front with Webmother or Eightlet and only a charm still changes it.
+They strike hardest in the turn they arrive. Hold their front. What Eightlet or Follow the Lantern holds stays where it is, whatever they play; Webmother's hold gives way to a charm. Sunplume breaks both.

@@ -140,7 +140,8 @@ class Words:
         ids = [i for i in P.selection(a.id) if isinstance(i, str)]
         if not mine and any(i in self.state.objects and not self.sees(i) for i in ids):
             return f"Choose {'a card' if len(ids) == 1 else f'{len(ids)} cards'}"
-        return self.choosing(a)
+        said = self.choosing(a)
+        return said if mine else re.sub(r"\byour\b", "their", said)
 
     def choosing(self, a: Action) -> str:
         """A whole answer to the open choice: the cards it names, or its source with what was said."""
@@ -209,6 +210,8 @@ def item_text(game: Any, item: Any) -> str:
         return said
     lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
     named = getattr(item, "description", "")
+    if named.startswith("Ward"):
+        return f"{named}, or what aimed at it is countered."
     word = _BY_EVENT.get(named, "")
     own = "" if named.endswith("trigger") else named   # a token's ability has no card to be read from
     return next((line for line in lines if word and word in line.lower()), lines[0] if lines else own)

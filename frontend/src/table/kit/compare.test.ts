@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../types';
-import { changeAt, fatesOf, valueAt, zoneOf, zonesOf } from './compare';
+import { agreed, changeAt, fatesOf, valueAt, zoneOf, zonesOf } from './compare';
 
 const board = (you: object, foe: object, cards: Record<string, object>, more: object = {}): Board =>
   ({ turn: 1, you, foe, cards: Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { name: id, ...c }])), ...more }) as Board;
@@ -58,5 +58,12 @@ describe('what changes between two boards', () => {
   it('shows an unknown card to come as one nobody knows', () => {
     const drew = { ...before, you: { ...before.you, hand: ['h1', 'h2', UNSURE] } } as unknown as Board;
     expect(zoneOf(before, drew, 'you.hand').map((c) => c.id)).toEqual(['h1', 'h2', '?you.hand.0']);
+  });
+
+  it('shows of two ways to make a move only what both come to', () => {
+    const now = board({ hand: [], used: ['x', 'y'] }, { life: 9 }, { x: {}, y: {}, imp: { health: 5 } });
+    const one = board({ hand: ['x'], used: ['y'] }, { life: 6 }, { x: {}, y: {}, imp: { health: 1 } });
+    const two = board({ hand: ['y'], used: ['x'] }, { life: 6 }, { x: {}, y: {}, imp: { health: 1 } });
+    expect(agreed(now, one, two)).toEqual({ ...now, foe: one.foe, cards: one.cards });
   });
 });

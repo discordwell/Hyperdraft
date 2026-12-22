@@ -308,3 +308,17 @@ def test_a_bot_with_the_match_in_hand_wins_it_now():
     s.score[GUARDS] = C.TARGET[GUARDS] - 1
     game = Game(s)
     assert Bot("guards", "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).kind == "lock"
+
+
+def test_what_the_other_side_hears_is_said_from_its_side():
+    """The guards read "1 of your cards burn" when it was the thieves' card (2026-12-22)."""
+    rng = random.Random(3)
+    heard = set()
+    for g, t in PAIRS:
+        s = site(g, t, seed=rng.randrange(999))
+        while s.over is None:
+            moves = s.moves()
+            heard |= {PORT.action(s, m).label for m in moves}
+            s.do(rng.choice(moves))
+    assert any("of their cards" in label for label in heard)
+    assert [label for label in heard if " your " in f" {label} " or " them " in f" {label} "] == []

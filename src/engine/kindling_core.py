@@ -527,8 +527,8 @@ def aimed(st: State, side: int, aim: str, actor: Optional[Being], before: tuple[
         return [g[0] for s in (me, foe) for g in s.ghosts]
     if aim == "hand":
         return [h[0] for h in me.hand]
-    if aim == "pile":
-        return [h[0] for h in me.pile]
+    if aim == "pile":  # one of each: two alike are the same to take
+        return list({c.id: id for id, c in reversed(me.pile)}.values())
     raise ValueError(aim)
 
 
@@ -601,19 +601,27 @@ def why_not_step(st: State, side: int) -> str:
     if me.stepped:
         return "One has stepped back this turn"
     if b.asleep:
-        return "It is asleep"
+        return f"{b.form.name} is asleep"
     if (b.stuck or aura(st, 1 - side, "hold foes")) and not aura(st, side, "all free step"):
-        return "It is held fast"
+        return f"{b.form.name} is held fast"
     if len(b.lights) < step_cost(st, side):
-        return f"Stepping back costs {step_cost(st, side)} of its lights"
+        return f"To step back, {b.form.name} must leave {step_cost(st, side)} light{'s' * (step_cost(st, side) > 1)}. It holds {len(b.lights) or 'none'}"
     return ""
+
+
+def held(st: State, side: int) -> bool:
+    """Whether the one in front is held where it stands."""
+    front = st.sides[side].front
+    return front is not None and front.stuck and not aura(st, side, "all free step")
 
 
 def playable(st: State, side: int, card: Card) -> bool:
     """Whether a charm would do anything at all."""
     me, foe = st.sides[side], st.sides[1 - side]
     for d in card.does:
-        if d.op == "swap" and (me.front is None or me.front.stuck):
+        if d.op == "swap" and card.aim[0] == "bench" and (me.front is None or held(st, side)):
+            return False
+        if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and own(st, foe.front, "rooted"):
             return False
         if d.op == "relight" and me.candles >= CANDLES:
             return False
@@ -755,6 +763,9 @@ def _come_forward(st: State, side: int, b: Being) -> None:
         s.estate = ()
     st.tell("front", side=side, id=b.id)
     _happen(st, side, b, "came")
+    across = st.sides[1 - side].front
+    if across is not None:
+        _happen(st, 1 - side, across, "foe came")
 
 
 def _change_places(st: State, side: int, id: str) -> None:
@@ -841,7 +852,7 @@ def _attack(st: State, who: int, m: Move) -> None:
     st.tell("attack", side=who, id=b.id, on=on.id if on else None, n=m.n)
     if on is None:
         _put_out(st, 1 - who, 1)
-        st.cause = "nobody stood in front"
+        st.cause = "the front was empty"
     else:
         for _ in range(a.times):
             dealt = force(st, who, b, a, on)
@@ -1003,6 +1014,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
             me.pile.append(held)
             st.tell("feed", side=side, id=held[0], to=x.id)
             _gain_lights(st, x, held[1].lights)
+            _happen(st, owner, x, "fed")
     elif op == "steal":  # the newest light of x comes to b
         if x.lights:
             light = x.lights[-1]

@@ -196,8 +196,8 @@ def value(w: World, me: int) -> float:
             if g:
                 v += SPECIAL.get(w.names[g], 4.0)
         rest = False
-        for p in grid:
-            if p and "bed" in pieces[p].card.keys:
+        for at in grid:
+            if at and "bed" in pieces[at].card.keys:
                 rest = True
                 break
         v += W["health"] * x.hp - (0.0 if rest else W["low"] / (x.hp + 1.0))
@@ -205,21 +205,26 @@ def value(w: World, me: int) -> float:
             v -= W["oil"] * x.oil * (1.0 + x.oil / C.OIL)
         # what the other side can send at this base: past the guards and the column, onto the player
         coming, oily = prowl[foe], drip[foe]
+        weapon = w.seats[foe].gear[0]
+        fist = max(0, (w.card(weapon).atk if weapon else 1) - plate[s])
+        blow = 0.0  # the most their own strike would add, in the lane where it gets furthest
         for n in range(3):
             left = reach[foe][n] - guard[s][n]
-            if left > 0:
+            if left + fist > 0:
                 if x.out != n:
                     for q in (n, n + 3, n + 6):
-                        p = grid[q]
-                        if p and pieces[p].owner == s:
-                            left -= pieces[p].hp
+                        at = grid[q]
+                        if at and pieces[at].owner == s:
+                            left -= pieces[at].hp
+                if left + fist > blow:
+                    blow = min(fist, left + fist)
                 if left > 0:
                     coming += left
                     if smear[foe][n]:
                         oily += min(left, smear[foe][n])
         near = w.me == s  # the other side strikes next
         v -= W["threat" if near else "far_threat"] * (coming if coming < C.HEALTH else C.HEALTH) * (1.0 if rest else 1.4)
-        if coming >= x.hp:
+        if coming + blow >= x.hp:
             v -= W["deadly_threat" if near else "deadly_far"] * (0.4 if rest else 1.0)
         if oily and x.oil + oily >= C.OIL:
             v -= W["deadly_oil" if near else "deadly_far"]
@@ -293,6 +298,7 @@ LEVELS = {"hard": Level(12, 12, 4, 6, 240), "regular": Level(3, 0, 0)}
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
 SCALE = 12.0  # a position worth this much more than the other side's is won about three times in four
+WIDER = (1, 4)  # while every line loses the match to the answer, it looks again, so many times as wide
 TRUST = 4.0   # plays that the look at an answer counts for
 
 
@@ -305,11 +311,42 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     """The lines it weighed, best first. ``spent`` is the share of its time that is gone; at 1 it goes by what it has."""
     root = world.copy()
     C.deal_hidden(root, seat, rng)
-    beam = [(value(root, seat), (), root)]
+    seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
+    weighed: list[tuple[float, tuple, World]] = []
+    lives = False
+    for wide in WIDER:
+        done = _lines(root, seat, level.beam * wide, spent)
+        if done[0][2].over == seat or not level.lines:
+            return [list(line) for _, line, _ in done]
+        met = {line for _, line, _ in weighed}
+        for n, (v0, line, w) in enumerate(apart([d for d in done if d[1] not in met], level.lines * 4, 2)):
+            if n >= level.lines and lives:
+                break
+            total, lost = 0.0, 0
+            for s in seeds:
+                c = _next_turn(w, seat, s)
+                answer(c)
+                total += value(c, seat)
+                lost += c.over == 1 - seat
+            lives = lives or lost * 4 <= len(seeds)
+            weighed.append((total / len(seeds) + 0.15 * v0, line, w))
+            if spent() >= 1.0:
+                break
+        if lives or spent() >= 1.0:
+            break
+    weighed.sort(key=lambda t: -t[0])
+    if level.finals > 1 and len(weighed) > 1:
+        weighed = played_on(weighed[:level.finals], seat, level, rng, spent) + weighed[level.finals:]
+    return [list(line) for _, line, _ in weighed]
+
+
+def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
+    """The finished turns a beam of this width comes to, the best by ``value`` first; or only one that wins."""
+    beam: list[tuple[float, tuple, World]] = [(value(root, seat), (), root)]
     done: list[tuple[float, tuple, World]] = []
     seen = {key(root)}
     for _ in range(24):
-        grown = []
+        grown: list[tuple[float, tuple, World]] = []
         for v0, line, w in beam:
             for act in sensible(w):
                 if act[0] == "end":
@@ -319,7 +356,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
                 C.apply(c, act)
                 if c.over is not None:
                     if c.over == seat:
-                        return [list(line + (act,))]
+                        return [(WIN, line + (act,), c)]
                     continue
                 k = key(c)
                 if k in seen:
@@ -329,29 +366,13 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
         if not grown:
             break
         grown.sort(key=lambda t: -t[0])
-        beam = grown[:level.beam]
+        beam = grown[:width]
         if spent() >= 1.0:
             done += [(v, line + (("end",),), w) for v, line, w in beam if ("end",) in C.legal(w)]
             if done:
                 break
     done.sort(key=lambda t: -t[0])
-    if not level.lines:
-        return [list(line) for _, line, _ in done]
-    seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
-    weighed = []
-    for v0, line, w in apart(done, level.lines, 2):
-        total = 0.0
-        for s in seeds:
-            c = _next_turn(w, seat, s)
-            answer(c)
-            total += value(c, seat)
-        weighed.append((total / len(seeds) + 0.15 * v0, line, w))
-        if spent() >= 1.0:
-            break
-    weighed.sort(key=lambda t: -t[0])
-    if level.finals > 1 and len(weighed) > 1:
-        weighed = played_on(weighed[:level.finals], seat, level, rng, spent) + weighed[level.finals:]
-    return [list(line) for _, line, _ in weighed]
+    return done
 
 
 def _next_turn(w: World, seat: int, seed: int) -> World:
@@ -366,7 +387,8 @@ def played_on(lines: list[tuple[float, tuple, World]], seat: int, level: Level, 
               spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
     """The lines, each played on by the quick player of both sides in the same deals. Each round the worse half drops out."""
     began, won, tries = spent(), [TRUST * _chance(v) for v, _, _ in lines], TRUST
-    alive, out = list(range(len(lines))), []
+    alive = list(range(len(lines)))
+    out: list[tuple[float, tuple, World]] = []
     rounds = (len(lines) - 1).bit_length()
     for r in range(1, rounds + 1):
         until = began + (1.0 - began) * r / rounds
@@ -391,7 +413,7 @@ def _chance(v: float) -> float:
 def apart(done: list[tuple[float, tuple, World]], most: int, alike: int) -> list[tuple[float, tuple, World]]:
     """The first ``most`` lines, with no more than ``alike`` of them that differ only in the squares of a base."""
     met: dict[frozenset, int] = {}
-    out = []
+    out: list[tuple[float, tuple, World]] = []
     for found in done:
         does = frozenset(Counter(tuple(p[:2] if isinstance(p, str) and p[:2] in ("sq", "fo") else p for p in act)
                                  for act in found[1]).items())
@@ -484,7 +506,7 @@ def play_on(w: World, seat: int, turns: int = 60) -> float:
 
 
 def _become(w: World, other: World) -> None:
-    for name in World.__slots__:
+    for name in C.WORLD:
         setattr(w, name, getattr(other, name))
 
 

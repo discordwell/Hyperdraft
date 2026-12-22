@@ -27,6 +27,8 @@ export interface Card {
   damage?: number;
   counters?: Record<string, number>;
   keywords?: string[];
+  /** What the other side pays more to aim at it: "2 life", "{4}". */
+  ward?: string;
   tapped?: boolean;
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
@@ -105,7 +107,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null } | null;
+  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
   stops: { hold: boolean } | null;
   cards: Record<string, Card>;
 }
@@ -130,3 +132,10 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));
+/** Of a row at home, who is drawn there while a move is weighed. Whoever is out in the fight, or would come to be, is drawn
+ * out there; whoever stands out there now and would come home is only a ghost here: let go on it, and home it goes. */
+export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: Combat | null, then: Combat | null): T[] {
+  const those = (c: Combat | null) => new Set((c?.lanes ?? []).flatMap((l) => [l.attacker, ...(l.instead ? [l.instead] : []), ...l.blockers]));
+  const out = those(now), will = those(then);
+  return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
+}
