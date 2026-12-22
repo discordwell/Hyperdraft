@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActNo, EventBlock, GameState, KitPiece, LeadId, LogEntry, Observation } from "@yard/core";
-import { contentHash, initialRun, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
+import { contentHash, initialRun, nobodyCalls, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
@@ -33,6 +33,7 @@ function board(act: ActNo, kit: readonly KitPiece[] | null, leads: readonly Lead
   if (kit !== null) run.kit = [...kit];
   run.leads = leads.map((lead) => ({ lead, lastDay: 7, soured: false }));
   run.offered = [...leads];
+  nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 1 };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });

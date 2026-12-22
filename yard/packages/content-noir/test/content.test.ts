@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content, noir } from "../src/index.ts";
+import { content, noir, noirStory } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
@@ -145,6 +145,10 @@ function flagReads(): { flag: FlagId; where: string }[] {
 /** Exhibits no case sets: a kind of lead's and a caller's. */
 const givenExhibits = [...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
 
+/** The flags no operation sets: a caller's answer (content `CallerGift` sets), and a case's own rule (Old Tuesday taken off you). */
+const stringsIn = (x: unknown): string[] => (typeof x === "string" ? [x] : x !== null && typeof x === "object" ? Object.values(x).flatMap(stringsIn) : []);
+const setElsewhere = [...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("sets" in g ? [g.sets] : [])))), ...cases.flatMap((c) => stringsIn(c.mech).filter((s): s is FlagId => s in content.flags))];
+
 /** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the kinds' exhibits. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
@@ -152,7 +156,7 @@ function flagWrites(): { flag: FlagId; where: string }[] {
   for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
   // Rule 185: the act's calendar.
   for (const act of content.acts) for (const c of act.calendar ?? []) out.push({ flag: c.flag, where: `act ${act.act} calendar day ${c.from}` });
-  for (const flag of givenExhibits) out.push({ flag, where: "a kind of lead or a caller" });
+  for (const flag of [...givenExhibits, ...setElsewhere]) out.push({ flag, where: "a kind of lead, a caller or a case's rule" });
   return out;
 }
 
@@ -571,7 +575,10 @@ describe("authoring lints (part 1 section 5)", () => {
   /** Read by every ordinary case of its act (`ActDef.joins`), not by one the run model can name. */
   const joins = new Set<string>(content.acts.flatMap((a) => (a.joins === undefined ? [] : [a.joins.flag])));
   const joined = (write: string): boolean => joins.has(write.split(" @ ")[0]!);
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write);
+  /** What a case's own closing words tell apart (`CaseStory.swap`): a flag it sets as it is played and reads as it is told. */
+  const told = new Set<string>(noirStory.cases.flatMap((c) => (c.swap ?? []).flatMap((w) => w.when.flatMap((x) => (x.cond === "flag" ? [x.flag] : [])))));
+  const toldApart = (write: string): boolean => told.has(write.split(" @ ")[0]!);
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write) || toldApart(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -629,8 +636,8 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
-    expect(unwritten.map(([site]) => site).filter((site) => !givenExhibits.some((f) => f === flagOf(site)))).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site) && !toldApart(site))).toEqual([]);
+    expect(unwritten.map(([site]) => site).filter((site) => ![...givenExhibits, ...setElsewhere].some((f) => f === flagOf(site)))).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });
