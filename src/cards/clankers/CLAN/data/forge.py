@@ -1,7 +1,7 @@
 """FORGE-Δ: one tall robot. Many mounts, many guns, and what a hit does not need goes on into the workshop."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_parts, my_robots, weld_from_yard
+from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_parts, my_robots, sealed
 from src.engine import clankers_core as C
 
 _ = maker("forge")
@@ -41,7 +41,8 @@ def _swing_options(s, q):
     rid = q.ctx[0]
     if not C.has(s, rid):
         return []
-    return [(o.id, f"Big Swing: {C.named(s, rid)} hits their {C.named(s, o.id)}") for o in s.seats[1 - q.seat].floor] + [
+    return [(o.id, f"Big Swing: {C.named(s, rid)} hits their {C.named(s, o.id)}") for o in s.seats[1 - q.seat].floor
+            if not sealed(o)] + [
         (C.SEATS[1 - q.seat], f"Big Swing: {C.named(s, rid)} hits their workshop")]
 
 
@@ -132,8 +133,8 @@ CARDS = (
     # chassis
     chassis("Carbon-Steel Drudge", 2, 1, 6, 4, "A part that comes off it goes back to your hand, whoever took it off.",
             on={"keeps_parts": True}),
-    chassis("Salvager-7", 2, 1, 4, 2, "When you build it, weld a part from the yard for nothing.",
-            on={"build": lambda s, i, r, p: weld_from_yard(s, i, "Salvager-7")}),
+    chassis("Salvager-7", 2, 1, 4, 2, "Parts from the yard cost you nothing.",
+            on={"prices": lambda s, i, holder, c, r, yard: -C.YARD_PRICE if yard else 0}),
     chassis("Smelter Frame", 3, 1, 6, 3, "When you weld a part on it, its chassis gets +1/+1 for good.",
             on={"welded_here": _grow}),
     chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
@@ -161,7 +162,7 @@ CARDS = (
     # armour and gadgets
     armour("Sacrificial Plating", 1, 0, 3, "When it comes off, you have 2 more compute next turn.",
            on={"comes_off": _more_next_turn}),
-    armour("Tungsten Carapace", 4, 1, 10, "Every hit on its robot is 1 smaller.", hard=1),
+    armour("Tungsten Carapace", 3, 1, 8, "Their programs do nothing to its robot.", on={"sealed": True}),
     gadget("Lugnut Cradle", 1, 0, 3, "Its robot has two more mounts.", on={"mounts": 2}),
     gadget("Reactor Shell", 3, 2, 3, "", acts=(C.Act("Ready it, and you may attack again", _again, cost=3),)),
     # programs and machines

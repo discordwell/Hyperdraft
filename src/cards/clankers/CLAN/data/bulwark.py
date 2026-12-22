@@ -1,7 +1,7 @@
 """BULWARK-9: the wall that fires. It stays home, repairs itself, and shoots from where it stands."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import every_robot, maker, their_robots, weld_from_yard
+from src.cards.clankers.CLAN.data.kit import in_reach, maker, sealed, their_robots, weld_from_yard
 from src.engine import clankers_core as C
 
 _ = maker("bulwark")
@@ -47,7 +47,7 @@ def _give_back(s, i, target):
 
 
 def _give_options(s, q):
-    return [(o.id, f"Repair Subroutine: hit their {C.named(s, o.id)} for {q.ctx[0]}") for o in s.seats[1 - q.seat].floor]
+    return [(o.id, f"Repair Subroutine: hit their {C.named(s, o.id)} for {q.ctx[0]}") for o in s.seats[1 - q.seat].floor if not sealed(o)]
 
 
 def _give_do(s, q, pick):
@@ -72,6 +72,8 @@ def _recall(s, i, target):
 
 def _strip(s, i, target):
     for j, r in C.robots(s):
+        if j != i and sealed(r):
+            continue
         for p in reversed(r.parts):
             s.off.append((p, j, r, None))
             C.note(s, "off", robot=r.id, part=p.id)
@@ -111,7 +113,7 @@ CARDS = (
     program("Repair Subroutine", 2, "Repair a robot of yours completely, and hit a robot of theirs for as much.", _give_back,
             lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)]),
     program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
-            every_robot),
+            in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
     machine("Containment Baffle", 3, "No robot gets more than 5 through to your workshop.", cap=5),
     machine("Workshop Sprinkler", 3, "Each robot that attacks you is hit for 1 first.", guards=1),

@@ -40,8 +40,14 @@ def their_robots(s, i, r=None, p=None):
     return [o.id for o in s.seats[1 - i].floor]
 
 
-def every_robot(s, i, r=None, p=None):
-    return [o.id for _, o in C.robots(s)]
+def sealed(r):
+    """Its owner's opponent cannot get at it with a program."""
+    return C.flag_on(r, "sealed")
+
+
+def in_reach(s, i, r=None, p=None):
+    """What a program of this seat may be used on: every robot but those of theirs that are sealed."""
+    return [o.id for j, o in C.robots(s) if j == i or not sealed(o)]
 
 
 def in_yard(s, i, r=None, p=None):
