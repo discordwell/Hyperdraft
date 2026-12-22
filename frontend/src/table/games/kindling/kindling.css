@@ -144,7 +144,7 @@
 .kin-being[data-falls] .kin-paper { filter: grayscale(1) brightness(.6); }
 .kin-being .t-fate { display: none; }
 .kin-cups { position: absolute; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--c) * .08); }
-.kin-at { position: absolute; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; }
+.kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 .kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }
 .kin-blow { position: absolute; left: 50%; top: 12%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); z-index: 4; }
@@ -252,9 +252,9 @@
 .kin-bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: kin-draws .14s both linear; animation-delay: inherit; }
 @keyframes kin-bolt { 0%, 80% { opacity: 1; } 50% { opacity: .55; } 100% { opacity: 0; } }
 @keyframes kin-draws { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.kin-pow { position: absolute; width: var(--s); height: var(--s); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, #fffbe4e6, #ffe6a05c 45%, transparent); animation: kin-pow .4s both ease-out; }
+.kin-pow { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffbe4e6, #ffe6a05c 45%, transparent); animation: kin-pow .4s both ease-out; }
 @keyframes kin-pow { from { scale: .3; opacity: 1; } to { scale: 1.2; opacity: 0; } }
-.kin-burning { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); transform: translate(-50%, -50%); animation: kin-to-mouth .22s both ease-in; }
+.kin-burning { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-to-mouth .22s both ease-in; }
 @keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: 1.25; } }
 .kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; animation: kin-burns .7s .16s both linear; }
 @keyframes kin-burns { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
@@ -265,20 +265,20 @@
 .kin-flying-light[data-goes] { animation-timing-function: ease-out; }
 .kin-soul { position: absolute; left: 0; top: 0; height: var(--s); transform-origin: 0 0; animation: kin-soul .6s both ease-in; }
 @keyframes kin-soul { from { transform: translate(var(--x0), var(--y0)) translate(-50%, -50%); opacity: 1; } to { transform: translate(var(--x1), var(--y1)) scale(.2) translate(-50%, -50%); opacity: .2; } }
-.kin-bloom, .kin-rises, .kin-snuff { position: absolute; width: var(--s); height: var(--s); transform: translate(-50%, -50%); border-radius: 50%; }
+.kin-bloom, .kin-rises, .kin-snuff { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; }
 .kin-bloom { background: radial-gradient(closest-side, #fff6cce0, #ffdf8a66 50%, transparent); mix-blend-mode: plus-lighter; animation: kin-pow .8s both; }
 .kin-rises { background: radial-gradient(closest-side, #f1f5fae0, #c9d3e8a0 45%, transparent); animation: kin-rise .85s both; }
 @keyframes kin-rise { from { scale: .4; opacity: .95; } to { scale: 1.1; translate: 0 -40%; opacity: 0; } }
 .kin-snuff { background: radial-gradient(closest-side, #f3f5fae0, #c9d3e88c 50%, transparent); animation: kin-rise .9s both; }
 .kin-snuff[data-of=relight] { background: radial-gradient(closest-side, #fff6cc, #ffd070a0 45%, transparent); mix-blend-mode: plus-lighter; animation-name: kin-pow; }
-.kin-charm { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); transform: translate(-50%, -50%); animation: kin-charm .85s both; }
+.kin-charm { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); translate: -50% -50%; animation: kin-charm .85s both; }
 .kin-charm i { position: absolute; inset: -60%; background: radial-gradient(closest-side, #fff8d8, #ffe08a80 45%, transparent); mix-blend-mode: plus-lighter; animation: kin-charm-light .85s both; }
 @keyframes kin-charm { 0% { scale: .9; } 30% { scale: 1.12; opacity: 1; } 100% { scale: 1.3; opacity: 0; } }
 @keyframes kin-charm-light { 0% { opacity: 0; scale: .3; } 45% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
-.kin-hangs { position: absolute; width: var(--w); height: var(--w); transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; animation: kin-hangs .5s both ease-in; }
+.kin-hangs { position: absolute; width: var(--w); height: var(--w); translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: kin-hangs .5s both ease-in; }
 @keyframes kin-hangs { from { scale: 5; opacity: 0; } 60% { opacity: 1; } to { scale: 1; opacity: 1; } }
-.kin-becomes { position: absolute; transform: translate(-50%, -50%); animation: kin-becomes .9s both; }
-@keyframes kin-becomes { 0% { scale: .3; opacity: 0; } 22% { scale: 1.2; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: .5; translate: 0 30%; opacity: 0; } }
+.kin-becomes { position: absolute; translate: -50% -50%; animation: kin-becomes .9s both; }
+@keyframes kin-becomes { 0% { scale: .3; opacity: 0; } 22% { scale: 1.2; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: .5; translate: -50% -20%; opacity: 0; } }
 .t-moving [data-gone]:has(> .kin-slip) { visibility: hidden; } /* it burns instead */
 .t-table[data-game=kindling] .t-line path { fill: #a8363c; stroke: #fff8e8; stroke-width: 3; }
 
@@ -322,7 +322,7 @@
 @media (prefers-reduced-motion: reduce) { .kin *, .kin *::before { animation-duration: 0s !important; transition-duration: .01s !important; } }
 
 /* The shadow comes off the wall and stands on the table. */
-.kin-walks { position: absolute; transform: translate(-50%, -50%); transform-origin: 50% 100%; background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .6, 1) forwards; }
+.kin-walks { position: absolute; transform-origin: 50% 100%; background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .6, 1) forwards; }
 .kin-walks[data-turned] { rotate: y 180deg; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .75; } 80% { opacity: .95; } to { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
 /* How much a heart or a paw changed is said above it, not over its number. */

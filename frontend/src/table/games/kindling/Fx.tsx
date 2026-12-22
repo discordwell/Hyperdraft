@@ -256,7 +256,7 @@ function show(beat: Beat, s: Stage) {
       if (wall && b.form) {
         const way = { '--dx': px(at.x - wall.x), '--dy': px(at.y + at.h / 2 - (wall.y + wall.h / 2)), '--k': (at.h / wall.h).toFixed(3) };
         s.add(<i className="kin-walks" data-turned={turned(b.form, board.you.front === b.id || board.you.bench.includes(b.id) ? 1 : -1) ? '' : undefined}
-          style={{ left: px(wall.x), top: px(wall.y), width: px(wall.w), height: px(wall.h), WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})`, ...way } as CSSProperties} />, 420);
+          style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})`, ...way } as CSSProperties} />, 420);
       }
       s.add(<span className="kin-bloom" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h * 1.5) } as CSSProperties} />, 1000);
       return;
