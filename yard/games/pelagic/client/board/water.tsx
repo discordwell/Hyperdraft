@@ -433,7 +433,7 @@ export function Water(props: Props) {
       {b.kin.map((x) => (
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={x.fig} p={x.plate} then={x.then} hers={false} size={size} doomed={x.dies !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
-            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} />}
+            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0 }} size={Math.round(size * 0.8)} />
           </Plate>
@@ -503,13 +503,17 @@ function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; /** Someb
 }
 
 /** What a foe that shows Eat gets of the food, and what it then is: "2 → 4/5"; 0 where nothing is left for it by then. */
-function WillEat(props: { readonly eats: EatView; readonly size: number }) {
+function WillEat(props: { readonly eats: EatView; readonly size: number; /** On a phone what it grows to says that it eats: three of them side by side have no room for both. */ readonly short: boolean }) {
   const { eats: e } = props;
   const small = Math.round(props.size * 0.86);
   return (
     <span data-after="eats" style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: 4, color: e.n === 0 ? "var(--paper)" : "var(--game-glow)", opacity: e.n === 0 ? 0.8 : 1, fontSize: small }}>
-      <Glyph name="eat" size={small} />
-      <span data-value-of={VALUE.foeEats(e.foe)}>{e.n}</span>
+      {!(props.short && e.n > 0 && e.body !== null) && (
+        <>
+          <Glyph name="eat" size={small} />
+          <span data-value-of={VALUE.foeEats(e.foe)}>{e.n}</span>
+        </>
+      )}
       {e.n > 0 && e.body !== null && <Then p={e.body} />}
     </span>
   );
