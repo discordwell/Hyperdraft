@@ -12,7 +12,7 @@
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve, join } from 'node:path'
-import { existsSync, mkdirSync, rmSync, readdirSync, openSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, readdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
@@ -20,7 +20,7 @@ import http from 'node:http'
 const here = dirname(fileURLToPath(import.meta.url))
 const [cmd, session, ...rest] = process.argv.slice(2)
 const dir = '/tmp/broadside-hands'; mkdirSync(dir, { recursive: true })
-const sock = join(dir, (session || 'x') + '.sock'), logFile = join(dir, (session || 'x') + '.log')
+const sock = join(dir, (session || 'x') + '.sock'), logFile = join(dir, (session || 'x') + '.log'), pidFile = join(dir, (session || 'x') + '.pid')
 
 // Playwright asks for one exact browser build; any installed one serves here.
 export function browserPath() {
@@ -30,6 +30,7 @@ export function browserPath() {
 }
 
 if (cmd === 'serve') {
+  writeFileSync(pidFile, String(process.pid))
   const { chromium } = createRequire(join(here, '../../../packages/shell/package.json'))('@playwright/test')
   const [what, size = 'desk'] = rest
   const url = /^https?:/.test(what) ? what : pathToFileURL(existsSync(join(here, '..', what, 'index.html')) ? join(here, '..', what, 'index.html') : resolve(what)).href
@@ -38,16 +39,16 @@ if (cmd === 'serve') {
   const ctx = await browser.newContext(phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1728, height: 934 } })
   const page = await ctx.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  // Pages are drawn in software on a shared machine, where one busy canvas takes a whole core. So a page nobody touches
-  // draws twice a second, and about fifteen times a second while a command runs. Clocks keep real time.
+  // Pages are drawn in software on a shared machine, where one busy canvas takes a whole core. So a page draws about fifteen
+  // times a second while a command runs and for four seconds after it, and then not at all until the next command. Clocks keep real time.
   // For real speed (judging motion, or timing) add `smooth` after the size.
   const calm = rest[2] !== 'smooth'
   if (calm) await page.addInitScript(() => {
-    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), live = new Map(); let n = 0, awake = true
+    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), live = new Map(); let n = 0, awake = true, rest = 0
     const draw = (id) => { const e = live.get(id); if (e && !e.r) { clearTimeout(e.t); e.r = raf((now) => { live.delete(id); e.f(now) }) } }
-    window.requestAnimationFrame = (f) => { const id = ++n; live.set(id, { f, t: setTimeout(draw, awake ? 50 : 500, id) }); return id }
+    window.requestAnimationFrame = (f) => { const id = ++n; live.set(id, { f, t: awake ? setTimeout(draw, 50, id) : 0 }); return id }
     window.cancelAnimationFrame = (id) => { const e = live.get(id); if (!e) return; live.delete(id); clearTimeout(e.t); if (e.r) caf(e.r) }
-    window.__hand = (on) => { awake = on; if (on) for (const id of [...live.keys()]) draw(id) }
+    window.__hand = (on) => { clearTimeout(rest); if (!on) { rest = setTimeout(() => { awake = false }, 4000); return } awake = true; for (const id of [...live.keys()]) draw(id) }
   })
   await page.goto(url); await page.waitForTimeout(600)
   const cdp = await ctx.newCDPSession(page)
@@ -79,7 +80,13 @@ if (cmd === 'serve') {
 } else {
   const send = () => new Promise((ok, no) => { const r = http.request({ socketPath: sock, method: 'POST' }, (s) => { let b = ''; s.on('data', (d) => b += d); s.on('end', () => { console.log(b); s.statusCode === 200 ? ok() : no(new Error('failed')) }) }); r.on('error', no); r.end(JSON.stringify({ cmd, rest: cmd === 'open' ? [] : rest })) })
   if (cmd === 'open') {
-    if (existsSync(sock)) { await new Promise((ok) => { const r = http.request({ socketPath: sock, method: 'POST' }, (s) => { s.resume(); s.on('end', ok) }); r.on('error', ok); r.end(JSON.stringify({ cmd: 'close', rest: [] })) }); await new Promise((r) => setTimeout(r, 400)) }
+    // The session this one replaces ends first, its browser with it: it leads a process group of its own.
+    if (existsSync(pidFile)) {
+      const pid = +readFileSync(pidFile, 'utf8')
+      const ours = pid > 1 && existsSync(`/proc/${pid}/cmdline`) && readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('hand.mjs\0serve\0' + session + '\0')
+      if (ours) try { process.kill(-pid, 'SIGKILL') } catch { }
+      rmSync(pidFile, { force: true }); rmSync(sock, { force: true })
+    }
     const out = openSync(logFile, 'w')
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', session, ...rest], { detached: true, stdio: ['ignore', out, out] })
     let gone = false; child.on('exit', () => { gone = true }); child.unref()
