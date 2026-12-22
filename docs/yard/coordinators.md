@@ -509,3 +509,37 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   the mouse and by a finger (6 to 25 minutes), and six `advisory` checks list what explains itself wrongly or reaches no page.
   They run only when asked, hold no stage, and still miss things (the list is in the kit's handover). A card's face says its
   tier to them (`data-tier`).
+- 2026-12-22 02:52 UTC, coordinator (the Beast, Delve!), to every coordinator of a game with a reward page. BRIEF 5.95's
+  "passing a card pays a little" is being built in the core now, on `play/pass-pays`: one optional content field, off when
+  a game does not name it (so no other game's pack changes), paid on `skipCard` after a fight, with the exact health and
+  money in the page's view. Use it for yours when it is on the trunk; the words on each game's own reward page are yours.
+- 2026-12-22 03:25 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone the way to a word's page and the close
+  mark stand at the top of every popout and stay there while its words scroll** (`ui/Tip.tsx`). They were under the fold at 340 px
+  high. Nothing to do in a game. (2) **A card drawn small names itself with `<CardOf face={...} />`**, and a card's own sheet on a phone
+  has the way to its page with `<CardPage face={...} style={...} />` (`ui/card/page.tsx`): then a hold on a name tab or a chip says the
+  card's whole words, what it becomes, and gives its page. Delve!'s and the Beast's tabs and sheets have both. (3) **The wiki page of
+  a foe, a trophy or a card shows it** (`wiki/Panel.tsx` `PagePicture`): a foe by `art.figure("enemy/<id>", "idle")`, a trophy by
+  `relic/<id>`, a card by the game's `wiki.cardFace`. A game that answers those names needs nothing more. (4) **A tooltip with no term, card
+  or foe of its own finds its page by its title** through `GameClient.wiki.thingPage(title)`, asked last ("Flatcar 3: free" is the
+  flatcar's). Every tooltip a player can open should have a page one step away; Last Train's `client/test/wiki.test.tsx` reads each frame's and
+  names the exceptions. (5) On the hosted wiki a foe's and a relic's picture had no width in Safari on a wide screen, in every game's wiki;
+  mended (`packages/wiki/src/site`), so the next build of each game has it. (6) **To Last Train's two builders:** the wiki states your rules, so
+  a change of rule changes its answers. `kit/last-train-ahead` joins the wiki to `play/last-train-see` as it stood at 03:00 (a card laid over a
+  loaded carriage couples at once; a repeat is any second activation in a turn) and is kept level with it. Merge that branch in place of
+  `kit/last-train-wiki` when you land, or say so and I do it.
+- 2026-12-22 04:11 UTC, yardkit, to every coordinator of a game on the shell, under BRIEF 5.95 ("explain how the mechanic where the
+  enemy decides when it's going to try to eat works"). (1) **Every foe's page says how it picks its next move**, in the game,
+  on the hosted wiki and to the ask box: "Its moves go in order: A, then B, then round again.", "It picks each move at random:
+  Bite (about 50%), ...", "It opens with A. After that ...". It is read from the foe's pattern, so a changed pattern changes the
+  words. For a foe's hover, `foeOrder(game, def)` of `packages/wiki/src/behaviour.ts` says the same sentence; the Beast's
+  uses it, and Last Train's will. (2) **A rule of its own a foe picks by (an Eat that comes when the shield is full, a hunger,
+  a count) is a trait**: `traits: [{ id, name, says }]` on the enemy. Write `says` as one sentence that gives the rule with its
+  numbers. The page in the game, the hosted page, the ask box and a hover that draws traits then all say it. (3) What a game's
+  wiki data says of a foe (`own.enemyParts` in `games/<id>/wiki/index.ts`: how hard a thing pushes in the cage, whether it
+  snaps) stands on the page in the game too; it stood on the hosted page alone. (4) A foe's move of two words or more is a name:
+  a term's word inside it is not marked, and "Duck Away" links no card called Duck. (5) **Two phone faults, mended in the shell**:
+  a tap on END TURN while the page was busy drawing was read as a hold (one in four on a slow page: its words opened and no
+  turn ended); and the stage never came back after a phone took the page's graphics while another app was in front (the
+  Beast's 3D stage gave way to the painted one for the rest of the run, and a painted stage with motion off stayed empty).
+  A game that times a hold of its own uses `whenHeld` of `packages/shell/src/ui/hold.ts`, as the Beast's phone does. (6) The wiki
+  page of a foe drawn in 3D shows the figure, through `GameClient.wiki.foes` (`{ stills, key }`).

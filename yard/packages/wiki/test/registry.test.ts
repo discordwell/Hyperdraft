@@ -13,7 +13,7 @@ import { statusTerms, termsOf } from "../src/game-terms.ts";
 import { termsShapeFaults } from "../src/load-terms.ts";
 import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
-import { compileTerms, findTerms, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
+import { compileTerms, findTerms, moveNames, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
 import type { MadeBy } from "../src/roles.ts";
 import { coreRoles, makerLineOf, makerLines, rolesOf } from "../src/roles.ts";
 
@@ -124,6 +124,14 @@ describe("finding a game's terms", () => {
     expect(names.length).toBe(Object.keys(scaffold.content.cards).length + Object.keys(scaffold.content.relics).length + Object.keys(scaffold.content.enemies).length + Object.keys(scaffold.content.cases).length);
   });
 
+  it("names a foe's move of two words or more, once, and no move of one word, which may be a term", () => {
+    const [id, dummy] = Object.entries(scaffold.content.enemies)[0]!;
+    const card = Object.values(scaffold.content.cards)[0]!.name;
+    const move = (name: string) => ({ ...dummy.pattern.actions[0]!, name });
+    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: ["Swing at the Cab", "Batter", "Swing at the Cab", card].map(move) } };
+    expect(moveNames({ content: { ...scaffold.content, enemies: { [id]: foe } } })).toEqual(["Swing at the Cab"]);
+  });
+
   it("refuses two terms of one id and an id that is no page's address", () => {
     expect(() => compileTerms({ game: "g", terms: [term({ id: "a", name: "A" }), term({ id: "a", name: "B" })] })).toThrow(/two terms have the id a/);
     expect(() => compileTerms({ game: "g", terms: [term({ id: "Leaves its block", name: "Leaves its block" })] })).toThrow(/not lower case/);
@@ -174,6 +182,12 @@ describe("makers and readers from the game's data", () => {
     expect(coreRoles({ on: "statusApplied", to: "enemy", status: "shaken", when: null, effect: [on({ sel: "subject" })] }, scaffold).find((r) => r.role === "makes")).toEqual({ term: "exposed", role: "makes", on: "foes", way: "puts" });
     expect(coreRoles([{ op: "block", amount: 5 }], scaffold, "you", "guard")).toEqual([{ term: "guard", role: "makes", on: "you", way: "puts" }]);
     expect(coreRoles([{ op: "block", amount: 5 }], scaffold)).toEqual([]);
+  });
+
+  it("F3: a count of your Block reads the game's Block term, and nothing where the game names none", () => {
+    const stiffArm = [{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }] as const;
+    expect(coreRoles(stiffArm, scaffold, "you", "guard")).toEqual([{ term: "guard", role: "reads" }]);
+    expect(coreRoles(stiffArm, scaffold)).toEqual([]);
   });
 
   // The verifier of 2026-12-19: the first draft's Rise page said "To give a foe Rise it has none of, lay Spit on Your

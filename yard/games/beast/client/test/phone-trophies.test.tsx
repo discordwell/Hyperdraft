@@ -1,6 +1,6 @@
 // A trophy's wiki page on a phone (the owner, LN496, 2026-12-19: "hovering over something should bring up a tooltip and
-// clicking should bring up the wiki"): each trophy the phone's pages draw names its page (`data-thing`), and its words
-// lead on to it. Regression (beast-wiki verify r2, 2026-12-20): the held chip, the reward's trophy rows and the shop's
+// clicking should bring up the wiki"): each trophy the phone's pages draw names its page (`data-thing`), which the WIKI
+// on its popout opens (the shell's: packages/shell/test/explain.test.ts). Regression (beast-wiki verify r2, 2026-12-20): the held chip, the reward's trophy rows and the shop's
 // trophies opened words with no way on, so a trophy's page could be reached on a phone only by typing its name.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/phone-trophies.test.tsx
 
@@ -22,7 +22,7 @@ import { terms } from "../../wiki/terms.ts";
 import { frames, script } from "../facts.tsx";
 import client from "../index.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
-import { heldWords, trophyWords } from "../phone/trophies.tsx";
+import { heldWords } from "../phone/trophies.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { trophyPage } from "../wiki.tsx";
 
@@ -70,24 +70,17 @@ describe("a trophy's wiki page", () => {
     expect(trophyPage("beast_nothing")).toBeNull();
   });
 
-  it("is a press on from a trophy's words: its More opens the wiki at its page", () => {
-    const [t] = Object.values(game.content.relics);
-    const words = trophyWords({ relic: t!.id, name: t!.name, text: "Its words." });
-    expect(words.more?.label).toBe("More");
-    words.more!.go();
-    expect(wiki.get()?.stack.at(-1)).toBe(`r:${t!.id}`);
-  });
-
-  it("is a press on from the held chip's words: its own More with one trophy, a More on each trophy's row with several", () => {
+  // One way to a page on a popout: with one trophy the chip names its page and the popout's own WIKI opens it (the drawn
+  // chip, below). Regression (2026-12-22): a "More" stood under it as well, to the same page.
+  it("is a press on from the held chip's words: the popout's WIKI with one trophy, a WIKI on each trophy's row with several", () => {
     const [a, b] = Object.values(game.content.relics).map((d) => ({ relic: d.id as string, name: d.name, text: `${d.name} works.` }));
-    const one = heldWords([a!]);
-    expect(one.title).toBe(a!.name);
-    expect(one.more).toBeDefined();
+    expect(heldWords([a!])).toEqual({ title: a!.name, line: `${a!.name} works.` });
     const two = heldWords([a!, b!]);
     // Never the desk's "+N" chip's title: the phone's chip lists every trophy, its picture and "+1" for two.
     expect(two.title).toBe("2 trophies");
     const rows = renderToStaticMarkup(createElement("div", null, two.extra?.node));
     expect(tagsOf(rows, "data-trophy-page").map((x) => x.v)).toEqual([`r:${a!.relic}`, `r:${b!.relic}`]);
+    expect([...rows.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(["WIKI", "WIKI"]);
   });
 });
 

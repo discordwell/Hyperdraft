@@ -297,7 +297,7 @@
     {
       "n": 2,
       "section": "2.1",
-      "text": "A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+      "text": "A wild symbol counts as any one of the five where a step, a pair or a text such as \"a boot card\" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
       "order": false,
       "terms": [],
       "cites": []
@@ -321,7 +321,7 @@
     {
       "n": 5,
       "section": "2.1",
-      "text": "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
+      "text": "A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own \"Whenever\".",
       "order": false,
       "terms": [],
       "cites": []
@@ -888,7 +888,7 @@
     {
       "n": 70,
       "section": "2.6",
-      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.",
+      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and \"the target\" still means the enemy that died.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1820,7 +1820,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
       "order": false,
       "terms": [],
       "cites": [

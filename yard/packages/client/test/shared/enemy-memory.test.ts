@@ -46,5 +46,7 @@ describe("the store's memory of the enemies", () => {
     const standing = obs.screen.view === "encounter" ? obs.screen.enemies : [];
     expect(standing.find((e) => e.uid === 2)).toMatchObject({ enemy: "pickpocket" });
     for (const e of standing) expect(store.getSnapshot().knownEnemies.get(e.uid), `enemy ${e.uid}`).toMatchObject({ enemy: e.enemy, cast: e.cast, maxHp: e.maxHp });
-  });
+    // The expert's two fights take 2.5 s alone on the doubled pool (2026-12-20); the default 5 s cut the test off
+    // beside the suite's other files on a loaded machine.
+  }, 30_000);
 });
