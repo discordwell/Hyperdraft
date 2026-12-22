@@ -85,7 +85,8 @@ function record(dir: string, name: string): PlayerRun {
   if (first.screen.screen === "encounter") startEncounter(first.screen.enc.caseId, first.run.day, first.run.hp);
   const final = players.replay(game, meta, lines, {
     visit: ({ line, before, after, events }: Any) => {
-      const action = core.legalActions(game, before).find((a: Any) => a.key === line.key).action;
+      // The engine takes more than it lists (any answer to a scry): asked for by its key where the build can.
+      const action = (core.legalAction?.(game, before, line.key) ?? core.legalActions(game, before).find((a: Any) => a.key === line.key)).action;
       const s = before.screen;
       if (action.t === "offDuty") offDuty[action.what as "rest" | "study" | "fence"]++;
       if (s.screen === "board") {

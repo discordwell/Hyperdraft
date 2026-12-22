@@ -135,6 +135,40 @@ describe("the shell's record of any game", () => {
     expect(started.ok ? null : started.refusal.reason).toBe("this build starts the run in another state");
   });
 
+  // An engine may take more answers than it lists: a look at the top of a pile lists a few and takes any of them.
+  describe("a run with an action the engine takes and does not list", () => {
+    const lists = (o: Parameters<typeof tinyEngine.legal>[0]) => tinyEngine.legal(o).filter((l) => l.key !== "draw");
+    const recorded = () => {
+      const s = Session.newRun(tiny, { seed: 6, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+      s.act("draw");
+      play(s, 6, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+      return { s, log: readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log };
+    };
+
+    it("replays whole", () => {
+      const { s, log } = recorded();
+      const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, legal: lists } }, log, null);
+      if (!r.ok) throw new Error(refusalText(r.refusal));
+      expect(r.run.steps.map((x) => x.entry.key)).toEqual(log.actions.map((a) => a.key));
+      expect(tinyEngine.observe(r.run.final)).toEqual(s.obs());
+      expect(r.run.steps[0]!.options.map((o) => o.key)).not.toContain("draw");
+    });
+
+    it("is refused at the first action the engine refuses, or cannot read", () => {
+      const { log } = recorded();
+      const forged = (key: string, step = tinyEngine.step) => {
+        const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, step } }, { ...log, actions: log.actions.map((a, i) => (i === 2 ? { ...a, key } : a)) }, null);
+        return r.ok ? null : r.refusal;
+      };
+      expect(forged("play:999")).toMatchObject({ at: 3, reason: "play:999 was refused (not legal: play:999)" });
+      const throws: typeof tinyEngine.step = (s, k) => {
+        if (k === "{") throw new Error("no such key");
+        return tinyEngine.step(s, k);
+      };
+      expect(forged("{", throws)).toMatchObject({ at: 3, reason: "{ was refused (no such key)" });
+    });
+  });
+
   it("a record saved with the run reads back, and one that is not a record reads as none", () => {
     expect(RunRecord.resume({ lines: [{ t: "act" }] }, null)).toBeNull();
     expect(RunRecord.resume("x", null)).toBeNull();
