@@ -40,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** Whenever a step of the case fills, it comes back to your hand from your discard pile, and costs nothing (HandCard.free). */
+  readonly returns?: "stepFilled";
   /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
   readonly once?: true;
   /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
@@ -200,7 +202,7 @@ export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[
  * bullet and fist symbol, maybe a knife ... decide whether to make them unified
  * or significant later." No rule reads it; the data keeps the kinds apart.
  */
-export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water" | "earth" | "reach";
+export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water" | "earth" | "reach" | "hatchet";
 // `earth` (Act 2's Section Four, a fall of earth) and `reach` (Act 3's Tenants, the Hollow Man, Hale's Shadow, the
 // Landlord): act2-staged.md section 13 and act3-staged.md section 9 ask 4, ruled in run-whole.md section 10 item 8.
 

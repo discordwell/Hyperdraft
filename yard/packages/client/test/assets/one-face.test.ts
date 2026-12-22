@@ -31,7 +31,6 @@ const FINALS = new URL("../../../../../art-runs/yard-noir/final/B/", import.meta
 const UNDRAWN: Readonly<Record<string, string>> = {
   // The split's ruling 12: content's person Mayor Hale stands in no case, and removing him moves every record's digest.
   "person/hale": "the person Mayor Hale, defined for no case (ruling 12)",
-  "person/company_doctor": "he calls at the office, which shows his face; no case stands him",
 };
 
 /**

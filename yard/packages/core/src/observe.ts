@@ -14,7 +14,9 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, DealtJob, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import { later } from "./ops/delay.ts";
+import { standingOr } from "./engine/later.ts";
+import type { CardOffer, Choice, DealtJob, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -1086,6 +1088,14 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   };
 }
 
+/** A line set for a later turn as the screen tells it: "Next turn: deal 24 damage to Knuckles Kilbane", whoever it lands on as things stand. */
+function lineText(es: EncSim, line: DelayedEffect): string {
+  const target = line.target === undefined ? null : standingOr(es, line.target);
+  const says = clauses(later({ game: es.game, combat: { es, ctx: { source: line.source, target, subject: null, paired: false } }, voice: "you" }, line.effect), line.effect);
+  const him = es.enc.enemies.find((e) => e.uid === target);
+  return `Next turn: ${him === undefined ? says : says.replace(" damage", ` damage to ${him.cast ?? enemyDef(es.game.content, him.enemy).name}`)}`;
+}
+
 function combatTextCtx(es: EncSim, uid: CardUid, def: CardDef, where: "habits" | "elsewhere"): TextCtx {
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false };
   return { game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } };
@@ -1256,8 +1266,8 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
   const kase = caseHere(es);
   if (enc.tier !== "normal" || kase.shut === true || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  // Nor is there a way through somebody who is not yours to hit.
-  if (touchable(es).length < enc.enemies.length) return null;
+  // Nor is there a way through somebody who is never yours to hit; one out of reach only for now has his turn.
+  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return null;
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
@@ -1559,7 +1569,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
-    nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
+    nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,
