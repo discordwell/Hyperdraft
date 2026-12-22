@@ -93,7 +93,7 @@ function stopPages(): Readonly<Record<string, string>> {
   const pages = Object.values(map?.kinds ?? {}).flatMap(({ word, does }): (readonly [string, string])[] => {
     switch (does.does) {
       case "fight":
-        return [[word, does.tier === "elite" ? "t:hard-fight" : "u:train.foes"]];
+        return [[word, does.tier === "elite" ? "t:hard-fight" : "t:fight"]];
       case "rest":
       case "study":
       case "either":
@@ -108,7 +108,7 @@ function stopPages(): Readonly<Record<string, string>> {
         return [];
     }
   });
-  return { ...Object.fromEntries(pages), ...(map === undefined ? {} : { [map.last.word]: "u:train.foes" }) };
+  return { ...Object.fromEntries(pages), ...(map === undefined ? {} : { [map.last.word]: "t:boss" }) };
 }
 
 /**

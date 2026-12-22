@@ -1,4 +1,4 @@
-// What the wiki's pages show that the train keeps in its own data (packages/wiki/src/own.ts `OwnPart`, `OwnStop`): where a
+// What the wiki's pages show that the train keeps in its own data (packages/wiki/src/own.ts): where a
 // foe stands and what that does, a boss's own way with the train, the mark a fight has on the map, and the run between
 // fights: the map with its kinds of stop, what a fight pays, the shop and Hard.
 //
@@ -9,7 +9,6 @@
 
 import { goldRange } from "../../../packages/core/src/index.ts";
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
-import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { ROOMS, markOf } from "../content/fights.ts";
 import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
@@ -19,6 +18,13 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/words.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+
+/**
+ * own.ts's `OwnPart` and `OwnStop`, which wiki/index.ts hands these to. Written out, since the client reads this file
+ * through terms.ts, and own.ts's types bring the site builder's Node files into its typecheck.
+ */
+type OwnPart = { readonly title: string; readonly lines: readonly string[] };
+type OwnStop = { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] };
 
 const t = trainTuning(game);
 const eco = game.content.economy;
@@ -156,7 +162,7 @@ export function runParts(): OwnPart[] {
     {
       title: "After a fight",
       lines: [
-        `You heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
+        `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
         `A fight pays ${pays("normal")} scrip, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
@@ -186,4 +192,11 @@ export function runParts(): OwnPart[] {
       ],
     },
   ];
+}
+
+/** The lines of one of those sections, for the page of the word it explains (terms.ts). */
+export function runLines(title: string): readonly string[] {
+  const part = runParts().find((p) => p.title === title);
+  if (part === undefined) throw new Error(`wiki/parts.ts: the run has no part ${title}`);
+  return part.lines;
 }

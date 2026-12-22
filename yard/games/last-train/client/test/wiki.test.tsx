@@ -106,7 +106,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|Unknown|Daisy|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Day \d+ of .*|Health \d+ of \d+|Healed \d+|Your deck, \d+ cards)$/;
+  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|Unknown|Daisy|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|Your deck, \d+ cards)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));

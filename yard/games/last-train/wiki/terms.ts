@@ -29,6 +29,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/words.ts";
 import type { Act, ActKind, FoeData, Hears, Tally } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { runLines } from "./parts.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "last-train";
@@ -85,6 +86,10 @@ export const T = {
   offer: "the-offer",
   hardFight: "hard-fight",
   hard: "hard",
+  map: "map",
+  fight: "fight",
+  boss: "boss",
+  health: "health",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -816,6 +821,55 @@ export const terms: GameTerms = {
       ],
       rules: [],
     }),
+    // ---- the run ----------------------------------------------------------------------------------------------------
+    // 2026-12-22: the four a player meets on every screen between fights and the wiki in the game had no page for (its
+    // hosted twin says them on its front page). None marks the bare word: "for the rest of this fight" is no rule.
+    row({
+      id: T.map,
+      name: "map",
+      kind: "term",
+      forms: ["(?<=[Tt]he )map", "Day(?= \\d)"],
+      short: "Where the train can go next. You take one stop a day, and the lines from it show which stops you can take after it.",
+      page: [`A row is a day, and day ${eco.daysPerAct} of an act is its boss.`, ...runLines("The map")],
+      rules: [],
+    }),
+    row({
+      id: T.fight,
+      name: "fight",
+      kind: "term",
+      forms: ["(?<=[Aa]fter (?:a|each) )fight", "(?<=[Aa] plain )fight"],
+      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health, get ${pays("normal")} scrip and pick a card.`,
+      page: ["The map shows where a fight's foes will be before you choose it: ahead, alongside or aboard.", ...runLines("After a fight")],
+      rules: ["train.end"],
+    }),
+    row({
+      id: T.boss,
+      name: "boss",
+      kind: "term",
+      forms: ["[Bb]oss(?:es)?"],
+      short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
+      page: [
+        `${foe("hangman")} waits at the end of Act 1, and ${inside(foe("company_town"))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
+        `A boss pays ${pays("boss")} scrip and offers you rare cards only. The last one pays nothing.`,
+        `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
+        `On Hard a boss has ${(eco.hard.eliteBossHp - 10000) / 100}% more health.`,
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.health,
+      name: "health",
+      kind: "term",
+      forms: ["Health(?= \\d)"],
+      short: "Yours lasts the whole run, and the run ends when it reaches 0. A foe falls when its own does.",
+      page: [
+        `You start a run with ${eco.maxHp}. A new fight doesn't fill it up.`,
+        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at Water, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
+        `Block takes a hit first. If the hit names a carriage, the carriage takes up to ${t.hold} of what is left, and you take the rest.`,
+        `Each Cinder you still hold when you end your turn costs you ${ash.burn}.`,
+      ],
+      rules: [],
+    }),
   ],
   questions: QUESTIONS,
   /**
@@ -862,6 +916,10 @@ export const terms: GameTerms = {
     [`t:${T.offer}`]: ["sell", "sell a card", "selling"],
     [`t:${T.hardFight}`]: ["elite", "elites"],
     [`t:${T.hard}`]: ["difficulty", "hard mode", "harder"],
+    [`t:${T.map}`]: ["chart", "route", "path", "which way", "rows", "where am I", "day"],
+    [`t:${T.fight}`]: ["reward", "rewards", "prize", "what do I get", "card choice", "skip the card"],
+    [`t:${T.boss}`]: ["end of the line", "end of the act", "next act", "final boss", "last boss"],
+    [`t:${T.health}`]: ["hp", "life", "hit points", "die", "dying", "game over", "lose the run"],
     "u:train.end": ["win a fight", "beat a fight", "fight end", "win the fight"],
   },
 };
