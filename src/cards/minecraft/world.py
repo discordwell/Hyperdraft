@@ -176,7 +176,7 @@ _add("Find Diamonds", EVENT, "1i", text="1 diamond, and 1 more if you have dug a
      does=lambda w, seat, _: C.gain(w, seat, (0, 0, 0, 0, 1 + any(d == C.DEEPEST for d in w.seats[seat].depth))))
 _add("Iron Pickaxe", GEAR, "1w1i", work="1i", slot=TOOL, text="When you mine, you get 1 iron more.")
 _add("Diamond Pickaxe", GEAR, "1w2d", keys="doubles", slot=TOOL, text="When you mine, you get everything twice.")
-_add("Iron Sword", GEAR, "2i", atk=4, slot=WEAPON, text="Your strike deals 4.")
+_add("Iron Sword", GEAR, "", atk=3, slot=WEAPON, text="Your strike deals 3.", token=True)
 _add("Bow", GEAR, "2w1i", atk=3, keys="ranged snipes", slot=WEAPON, text="Your strike deals 3, takes no hit back, and may pass the guards.")
 _add("Diamond Sword", GEAR, "1w2d", atk=6, keys="sweeps", slot=WEAPON, text="Your strike deals 6. Every other enemy mob in the lane takes 2.")
 _add("Iron Armor", GEAR, "3i", hp=1, slot=ARMOR, text="Every hit on you deals 1 less.")

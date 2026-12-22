@@ -378,7 +378,8 @@ def places(w: World, seat: int, spec: Card) -> list[str]:
     return out
 
 
-RECIPES = {"torch": cost("1w"), "wall": cost("2s")}
+RECIPES = {"torch": cost("1w"), "wall": cost("2s"), "sword": cost("1w2i")}  # what each makes is the card "Torch", "Wall", "Iron Sword"
+MADE = {"torch": "Torch", "wall": "Wall", "sword": "Iron Sword"}
 
 
 def recipe_cost(w: World, seat: int, recipe: str) -> tuple:
@@ -386,7 +387,10 @@ def recipe_cost(w: World, seat: int, recipe: str) -> tuple:
     return cost("1s") if recipe == "wall" and has(w, seat, "masonry") else need
 
 
-def recipe_places(w: World, seat: int, recipe: str) -> list[str]:
+def recipe_places(w: World, seat: int, recipe: str) -> list[Optional[str]]:
+    if recipe == "sword":  # it is worn, unless something as good is
+        weapon = gear(w, seat, WEAPON)
+        return [] if weapon and weapon.atk >= card(MADE[recipe]).atk else [None]
     free = [f"sq{q}" for q in range(SQUARES) if not w.grid[seat][q]]
     if recipe == "torch":
         return [f"lane{n}" for n in range(3) if not w.torch[n]] + free
@@ -566,16 +570,35 @@ def _step(w: World, mid: str, lane: int) -> None:
     count(w, "step")
 
 
-def _craft(w: World, recipe: str, place: str) -> None:
+def _craft(w: World, recipe: str, place: Optional[str]) -> None:
     pay(w, w.me, recipe_cost(w, w.me, recipe))
     count(w, "craft_" + recipe)
-    if recipe == "torch" and place.startswith("lane"):
+    if recipe == "sword":
+        w.tokens += 1
+        w.names = {**w.names, f"t{w.tokens}": MADE[recipe]}
+        wear(w, w.me, f"t{w.tokens}")
+    elif recipe == "torch" and place.startswith("lane"):
         w.torch[int(place[4:])] = True
         note(w, "torch", lane=int(place[4:]))
     else:
-        made = raise_token(w, w.me, recipe.capitalize(), place)
+        made = raise_token(w, w.me, MADE[recipe], place)
         if recipe == "wall" and has(w, w.me, "masonry"):
             made.hp = made.top = made.hp + 2
+
+
+def wear(w: World, seat: int, cid: str) -> None:
+    """Gear goes on; what was in its slot is gone."""
+    s, slot = w.seats[seat], SLOTS.index(w.card(cid).slot)
+    _drop(w, seat, slot)
+    s.gear[slot] = cid
+    note(w, "wear", seat=seat, id=cid, name=w.names[cid])
+
+
+def _drop(w: World, seat: int, slot: int) -> None:
+    s = w.seats[seat]
+    cid, s.gear[slot] = s.gear[slot], None
+    if cid and not w.card(cid).token:
+        s.grave.append(cid)
 
 
 def _play(w: World, cid: str, where: Optional[str]) -> None:
@@ -590,12 +613,7 @@ def _play(w: World, cid: str, where: Optional[str]) -> None:
         if spec.ask:
             ask(w, seat, cid, spec.ask(w, seat))
     elif spec.kind == GEAR:
-        slot = SLOTS.index(spec.slot)
-        if s.gear[slot]:
-            s.grave.append(s.gear[slot])
-        s.gear[slot] = cid
-        if spec.does:
-            spec.does(w, seat, None)
+        wear(w, seat, cid)
     else:
         if where.startswith("foe"):
             count(w, "inside")
@@ -892,10 +910,8 @@ def _settle(w: World) -> None:
                 continue
             _leave(w, rest)
             s.hp, s.deaths = rest.card.atk or HEALTH, s.deaths + 1
-            for slot, cid in enumerate(s.gear):
-                if cid:
-                    s.grave.append(cid)
-                    s.gear[slot] = None
+            for slot in range(len(SLOTS)):
+                _drop(w, seat, slot)
             note(w, "wake", seat=seat, bed=rest.id)
             count(w, "woke")
     if down:

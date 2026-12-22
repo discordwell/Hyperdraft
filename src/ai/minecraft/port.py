@@ -14,7 +14,7 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | ``work``    | a worker                       | ``ground0..2``                                                  |
 | ``step``    | a mob                          | ``lane0..2``                                                    |
 | ``play``    | a card in hand                 | ``lane0..2``, ``sq0..8`` (own base), ``foe0..8`` (the other base), a piece, or nothing |
-| ``craft``   | ``torch`` or ``wall``          | ``lane0..2``, ``sq0..8``                                        |
+| ``craft``   | ``torch``, ``wall``, ``sword`` | ``lane0..2``, ``sq0..8``, nothing for the sword                 |
 | ``choose``  | the card that asks             | a piece, a card of the other hand, or ``sq0..8``                |
 | ``end``     |                                |                                                                 |
 
@@ -134,7 +134,8 @@ def label(w: C.World, act: tuple, after: C.World) -> str:
         return f"{who} {verb} {at}" + (f" ({did})" if did else "")
     if kind == "craft":
         cost = materials(C.recipe_cost(w, me, act[1]))
-        return f"Craft a {act[1].capitalize()} {spot(act[2])} for {cost}"
+        made = C.MADE[act[1]]
+        return f"Craft a {made} {spot(act[2])} for {cost}" if act[2] else f"Craft an {made} for {cost}: your strike deals {C.card(made).atk}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
@@ -164,7 +165,7 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
     if kind == "step":
         return {"source": act[1], "placement": f"lane{act[2]}"}
     if kind == "craft":
-        return {"source": act[1], "placement": act[2]}
+        return {"source": act[1], "placement": act[2]} if act[2] else {"source": act[1]}
     if kind in ("strike", "hit"):
         lane, source = (act[1], seat) if kind == "hit" else (w.pieces[act[1]].lane, act[1])
         if act[2] in ("base", "torch"):
@@ -223,8 +224,8 @@ class MinecraftPort:
         for name in C.RECIPES:
             if name not in able:
                 need = C.recipe_cost(w, seat, name)
-                why = f"It costs {materials(need)}" if not C.affords(s, need) else "There is no place for it"
-                out.append(Action(f"no:{name}", f"Craft a {name.capitalize()}", "craft", source=name, disabled_reason=why))
+                why = f"It costs {materials(need)}" if not C.affords(s, need) else "Your weapon is as good" if name == "sword" else "There is no place for it"
+                out.append(Action(f"no:{name}", f"Craft {C.MADE[name]}", "craft", source=name, disabled_reason=why))
         return out
 
     def apply(self, game: MinecraftGame, a: Action) -> Result:

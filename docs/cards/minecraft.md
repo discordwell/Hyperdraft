@@ -32,7 +32,7 @@ You stand there until your next turn. With no guard in that lane, the other side
 - Some monsters burn at daybreak where it is lit.
 - A torch in a lane can be struck out, by a mob or by you.
 
-**Your base.** Blocks and buildings stand on its nine squares and are your armour. **Crafting** needs no card: a Torch for 1 wood, a Wall of 4 health for 2 stone, as often as you can pay.
+**Your base.** Blocks and buildings stand on its nine squares and are your armour. **Crafting** needs no card: a Torch for 1 wood, a Wall of 4 health for 2 stone, an Iron Sword for 1 wood and 2 iron, with which your own strike deals 3.
 
 **The Bed.** When you would fall you wake in it with 20 health, without your gear, and the Bed is gone. A hit down the hills reaches it when nothing stands before it. Oil does not care about Beds.
 

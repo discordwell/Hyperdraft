@@ -32,7 +32,7 @@ KEY = {"flies": 0.7, "ranged": 0.6, "reach": 0.2, "climbs": 0.3, "digs": 0.4, "q
 SPECIAL = {"Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 5.0, "Monster Spawner": 3.5,
            "Farm Plot": 2.5, "Enchanting Table": 2.5, "Crafting Table": 1.5, "Village Watchtower": 2.5, "Nether Portal": 1.5,
            "Sculk Catalyst": 1.5, "Sheoldred, the Whispering One": 5.0, "Vorinclex, Voice of Hunger": 2.0,
-           "Iron Pickaxe": 3.5, "Diamond Sword": 6.5, "Diamond Armor": 6.0,
+           "Iron Sword": 3.6, "Iron Pickaxe": 3.5, "Diamond Sword": 6.5, "Diamond Armor": 6.0,
            "Pillager Patrol": 1.0, "Elder Guardian": 1.0, "Sangromancer": 0.6, "Blaze": 1.2}
 
 
@@ -156,6 +156,7 @@ class Level:
     beam: int
     lines: int   # how many finished lines are weighed against an answer
     worlds: int  # deals of the hidden cards the answer is looked at in
+    ahead: int = 1  # quick turns played out after the line: the other side's answer, one's own next turn...
 
 
 LEVELS = {"hard": Level(8, 8, 2), "regular": Level(3, 0, 0)}
@@ -206,7 +207,9 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
             c = w.copy()
             C.deal_hidden(c, seat, random.Random(s))
             C.apply(c, ("end",))
-            answer(c)
+            for _ in range(level.ahead):
+                if c.over is None:
+                    answer(c)
             total += value(c, seat)
         weighed.append((total / len(seeds) + 0.15 * v0, line))
     weighed.sort(key=lambda t: -t[0])
@@ -263,7 +266,7 @@ class Bot:
         found: list[list[tuple]] = []
         while not found or clock() + 3 * took < until:
             began = clock()
-            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide), self.rng)
+            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, self.level.ahead), self.rng)
             took, wide = clock() - began, wide * 2
         return found[:4]
 
