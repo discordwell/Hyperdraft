@@ -65,7 +65,7 @@ export const facts: FactsTable<Shape> = {
       Object.assign(t, {
         [valueField.block(HERO)]: e.block, energy: e.energy,
         draw: e.unseenCount + e.window.length, discard: e.discard.length, exhausted: e.exhausted.length,
-        habits: e.habits.length, "next-turn": e.nextTurn.length,
+        "next-turn": e.nextTurn.length,
       });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
