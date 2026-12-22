@@ -164,9 +164,10 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
 /** Exercise both mid-play choices through real cards, including the resumed play. */
 function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
   const cards = ["anchor", "dusk", "moult", "hush", "soundings", "locket", "soot", "fold", "wake", "dust", "beam"];
-  const shuffle = rngKeys.shuffle(encounterKey(g.content.acts[0].coldOpens[0]!, null), 1);
+  const coldOpen = g.content.acts[0].coldOpens[0]!;
+  const shuffle = rngKeys.shuffle(encounterKey(coldOpen, null), 1);
   const run = newRun(g, {
-    seed: seed(1), difficulty: "hard",
+    seed: seed(1), difficulty: "hard", coldOpen,
     deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
     forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
   });
