@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 
 import pytest
 
@@ -140,3 +141,40 @@ def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
 
 def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
+
+
+@pytest.mark.parametrize("game", [g for g in GAMES if g != "cats"])  # its Hard is quick, and has a ceiling of its own
+def test_the_opponent_is_on_the_clock(game):
+    """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second
+    or three, because it was handed to a wrapper that had no use for it."""
+    match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
+    for bot in match.bots.values():
+        assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+
+
+@pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("seed", [31, 32])
+def test_every_move_says_what_it_is(game, seed):
+    """The person's list, the log of the other side's turn and an AI that sees no board read a move by its words, and
+    the board points at what it touches: no two moves at once under one name, no id for a name, no thing that is not
+    there."""
+    match, rng = begin(game, seed), random.Random(seed)
+    for _ in range(120):
+        if match.ended is not None:
+            break
+        hand = match.rules.hand  # as a person holding this seat reads them
+        moves = [a for a in hand.legal(match.game, hand.decision(match.game)) if not a.disabled_reason]
+        cards = match.board(seat=match.mover)["cards"]
+
+        def same(ids) -> list:  # two copies of one card are one thing to a reader
+            return [cards.get(i, {}).get("name", i) if isinstance(i, str) else i for i in ids]
+
+        told: dict[str, list] = {}
+        for a in moves:
+            does = same([a.kind, a.source, *a.targets, *a.modes, a.placement, a.x])
+            assert told.setdefault(a.label, does) == does, f"{game}: one name for two moves: {a.label}: {told[a.label]}, {does}"
+        for a in moves:
+            assert any(c.isalpha() for c in a.label), a
+            assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
+            assert a.source or a.targets or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+        match.act(rng.choice(match.legal(match.mover)).id, match.mover)

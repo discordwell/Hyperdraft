@@ -142,10 +142,10 @@ function tell(step: Step<HearthstoneBoard>, before: HearthstoneBoard) {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
   const at = step.targets.length ? step.targets.map((t) => card(t)).join(' and ') : null;
   switch (step.kind) {
-    case 'play_card': return `${step.by === 'you' ? 'play' : 'plays'} ${card(step.source)}${at ? ` on ${at}` : ''}`;
-    case 'attack': return `${step.by === 'you' ? 'attack' : 'attacks'} ${at} with ${card(step.source)}`;
-    case 'hero_power': return `${step.by === 'you' ? 'use' : 'uses'} ${card(step.source)}${at ? ` on ${at}` : ''}`;
-    case 'end_turn': return step.by === 'you' ? 'end your turn' : 'ends its turn';
+    case 'play_card': return `plays ${card(step.source)}${at ? ` on ${at}` : ''}`;
+    case 'attack': return `attacks ${at} with ${card(step.source)}`;
+    case 'hero_power': return `uses ${card(step.source)}${at ? ` on ${at}` : ''}`;
+    case 'end_turn': return 'ends the turn';
     default: return step.label;
   }
 }
