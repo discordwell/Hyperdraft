@@ -317,10 +317,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(7)], [heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)]],
     frenzy: [[heavy(7), heavy(7), heavy(7), heavy(7)]] },
   // A small body each turn that she can spare, and small ones of his left alive for him, until he falls: then none of either.
-  "boss-3": { name: "Carmine", health: 150, how: "reach",
+  "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, says: "Each turn he eats the smallest creature and strikes with its power." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(10), light(3)], [light(6), light(3)], [heavy(11), light(3)], [light(5), heavy(7), light(3)], [heavy(12), light(3)]],
-    frenzy: [[light(5), heavy(8), light(3)]], second: { health: 90, each: 10 },
+    frenzy: [[light(5), heavy(8), light(3)]], second: { health: 130, each: 10 },
     turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
 };
 
