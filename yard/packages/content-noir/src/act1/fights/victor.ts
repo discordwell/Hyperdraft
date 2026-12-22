@@ -18,7 +18,7 @@ const bothPaws = action("both_paws", "Both Paws", [attack(9, 2)], "fist");
 const hug = action("the_hug", "The Hug", [attack({ base: HUG.base, per: HUG.per, of: { count: "block" } }), apply("exposed", HUG.open, self)], "reach");
 
 export const victor: Fight = {
-  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 100, triggers: [], pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
+  enemies: [{ id: VICTOR, name: "Victor", acts: [1], role: "elite", hp: 100, triggers: [], getsUp: { after: 2, healthBps: 5000 }, pattern: cycle([paw, hug, paw, hug], [bothPaws, hug]) }],
   people: [{ id: BIXBY, name: "Colonel Bixby" }],
   case: {
     id: CASE, name: "Three Minutes with Victor", act: 1, tier: "elite", street: false,
