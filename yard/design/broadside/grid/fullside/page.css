@@ -1,4 +1,5 @@
 .tag.hp,.tag.would,.tag.hit.held{display:none}
+.tag.hit.port{margin-top:25px}.phone .tag.hit.port{margin-top:17px}
 .tag.chip{display:grid;justify-items:center;min-width:46px;padding:3px 6px 4px;border-radius:7px;background:#ffe39a;color:#2c2104;border:2px solid #fff3cf}.tag.chip i{font:600 14px/1 Barlow;margin:0}.tag.chip b{font:700 26px/.95 "Barlow Condensed"}
 .tag.chip u{position:absolute;left:6px;right:6px;bottom:2px;height:3px;background:#4e8a68;border-radius:2px}
 .tag.chip.laid{background:#101c30;color:#e3ecfa;border:2px dashed #9fb2d2}.tag.chip.struck{border:2px solid #ff2d62;box-shadow:0 0 0 3px #ff2d6288}.tag.chip.out{background:#ff2d62;color:#fff}.tag.chip.out i{text-decoration:line-through}

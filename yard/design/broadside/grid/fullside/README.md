@@ -43,11 +43,12 @@ The first question: does a deck with a plan lose by cards that are not its own? 
 
 Give It Back does not lose by them. Its plan spends cards, so every card more is fuel.
 
-The second question: on a voyage, is it better to take only what fits than to take the strongest of the three every time? Not yet.
+The second question: on a voyage, is it better to take only what fits than to take the strongest of the three every time? Not yet. In three fights the two are 5 apart, which is little more than chance; in six fights 13.
+"Only what fits" takes the strongest card first, and after it only cards of the same plan, or none.
 
 | Voyage | Never a card | Any card | Always the strongest | Only what fits |
 |---|---|---|---|---|
-| Three fights, 192 voyages | 44 | 55 | 71 | 59 |
+| Three fights, 192 voyages | 47 | 57 | 72 | 67 |
 | Six fights, 144 voyages | 21 | 42 | 64 | 51 |
 
 Two of one card added to the starting deck, which wins 68 without them: Double Charge 94, Held Breath 88, Fighters 88, Bombers 86, Grit 83, Winch 80, Shutter 79, Tug 76, Trapdoor 73, Torpedo 69, Roll Call 69.
