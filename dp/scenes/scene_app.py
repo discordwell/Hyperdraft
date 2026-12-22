@@ -37,7 +37,13 @@ def guard(s, me):
     s.sides[me].torpedoes = 4
     hand(s, me, ["Pack Leader", "The Ace", "Quick Reload", "Saturation Strike", "Wolfpack Doctrine"])
 
-SCENES = {9001: crush, 9002: post, 9003: guard}
+def jam(s, me):
+    put(s, 1 - me, [("Listening Post", 0), ("Jammer Boat", 2), ("Phantom", 3), ("Stalker", 3)], seen=("Listening Post",))
+    put(s, me, [("Drone", 0), ("Light Carrier", 0), ("Patrol Bomber", 0)])
+    s.boats[C.FLAG_IDS[1 - me]].found = True
+    hand(s, me, ["Patrol Bomber", "Recon Drone", "Jammer Boat", "Listening Post", "Crush-Depth Doctrine"])
+
+SCENES = {9004: jam, 9001: crush, 9002: post, 9003: guard}
 deal = D.Depths.deal
 def scene(self, setup):
     dealt = deal(self, setup)

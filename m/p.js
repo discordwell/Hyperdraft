@@ -20,4 +20,4 @@ const names=()=>page.evaluate(()=>[...document.querySelectorAll('.t-hand-card')]
 const settle=async()=>{ for(let i=0;i<40;i++){ const p=await P(); if(p.over) return 'OVER'; if(p.turn==='you'&&!(await page.locator('.t-controls button:has-text("Next")').count())) { await wait(700); return 'mine' } await wait(700);} return 'late' };
 const act=async(t)=>{ await go(t); await wait(900); };
 const attack=async(...ns)=>{ for(const n of ns){ await tapAt(await thing(n)); await tapAt([300,330]); await wait(500);} };
-await tcast('Blooming Marsh'); await wait(500); const a=await brief(); await tcast('Deep-Cavern Bat'); await wait(1200); await shot('j0'); await wait(1500); await shot('j1'); return [a, await brief()]
+await shot('k0'); await tcast('Swamp'); await wait(500); await tcast('Sentinel'); await wait(3500); const r=[await brief()]; await go('End turn'); await wait(1500); for(let i=0;i<5;i++){ await settle(); const b=await brief(); r.push(b); if(b[2].includes('End turn')) break; await shot('k'+(i+1)); await go(await page.evaluate(()=>document.querySelector('.t-end').innerText)); await wait(1200);} await wait(1500); await shot('k9'); return [r, await names()]

@@ -31,7 +31,7 @@ async def laid(body: dict):
     decks = tuple(body.get('decks', ('golgari_midrange_netdeck', 'mono_red_netdeck')))
     m = await asyncio.to_thread(lambda: Match(uuid.uuid4().hex[:16], Setup('mtg', decks, 0, 'hard', 1), Laid()))
     s = T._seated[m.id] = T.Seated(m, None)
-    async def nothing(): pass
+    async def nothing(): s.now = s.match.now
     s.save = nothing
     s.drive()
     return m.id
@@ -55,7 +55,7 @@ async def mid(body: dict):
     try: m = await asyncio.to_thread(lambda: Match(uuid.uuid4().hex[:16], Setup('mtg', decks, 0, 'regular', 1), Mid()))
     except RuntimeError as e: return str(e)
     s = T._seated[m.id] = T.Seated(m, None)
-    async def nothing(): pass
+    async def nothing(): s.now = s.match.now
     s.save = nothing
     s.drive()
     return m.id

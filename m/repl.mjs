@@ -11,7 +11,7 @@ async function get(size) {
   p.on('console', (m) => m.type() === 'error' && wrong.push(size + ' console: ' + m.text().slice(0, 300)))
   p.on('pageerror', (e) => wrong.push(size + ' page error: ' + String(e).slice(0, 400)))
   p.on('response', (r) => r.status() >= 400 && wrong.push(r.status() + ' ' + r.url()))
-  await p.route('**/api/**', async (r) => { await new Promise((ok) => setTimeout(ok, 60)); await r.continue().catch(() => {}) })
+  await p.route('**/api/table/**', async (r) => { await new Promise((ok) => setTimeout(ok, 60)); await r.continue().catch(() => {}) })
   await p.addInitScript(() => { if (!localStorage.getItem('hyperdraft:table:intro')) localStorage.setItem('hyperdraft:table:intro', '["mtg"]') })
   return (pages[size] = p)
 }

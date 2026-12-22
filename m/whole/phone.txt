@@ -1,0 +1,17 @@
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 200,
+ "over": null,
+ "pressed": 184,
+ "previews": 203,
+ "preview_ms": {
+  "median": 143,
+  "worst": 587
+ },
+ "wrong": {
+  "could not be made on the board: mana (Tap Soulstone Sanctuary for C)": 1,
+  "could not be made on the board: unguard (Hexing Squelcher does not block)": 1,
+  "could not be made on the board: guard (Hired Claw blocks Sentinel of the Nameless City)": 3
+ }
+}

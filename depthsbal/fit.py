@@ -17,7 +17,7 @@ n = len(won); X = csr_matrix((np.array(much, float), np.array(at), np.array(star
 often = np.bincount(at, minlength=len(index)) >= 60; X = X @ csr_matrix(np.diag(often.astype(float)))
 test = np.arange(n) % 5000 >= 4500; A, b = X[~test], y[~test]
 # "me." rows are the difference between the two seats: they are held to nought harder
-R = np.array([a.ridge * (3 if k.startswith("me.") else 1) for k in index])
+R = np.array([a.ridge * (3 if k.startswith("me.") else 4 if k.startswith("Flagship") else 1) for k in index])
 def f(w):
     z = A @ w; return float(np.sum(np.logaddexp(0, z) - b * z) + .5 * (R * w) @ w), A.T @ (1 / (1 + np.exp(-np.clip(z, -40, 40))) - b) + R * w
 w = minimize(f, np.zeros(len(index)), jac=True, method="L-BFGS-B", options={"maxiter": 800}).x; z = X[test] @ w

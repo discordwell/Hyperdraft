@@ -1,0 +1,16 @@
+Chief Sato breaks it: 1 {"from":{"x":568.5296783447266,"y":1149.5952758789062,"l":421.6531066894531,"w":293.7531433105469,"h":445.3375244140625,"t":926.926513671875},"to":[],"last":{"x":864,"y":504.88}} t-painting t-blank  < scp-leaf scp-leaf-r < scp-leaves < scp-cloth  < scp-doorway
+Chief Sato breaks it: 1 {"from":{"x":568.5296783447266,"y":1149.5952758789062,"l":421.6531066894531,"w":293.7531433105469,"h":445.3375244140625,"t":926.926513671875},"to":[],"last":{"x":864,"y":504.88}} t-painting t-blank  < scp-leaf scp-leaf-r < scp-leaves < scp-cloth  < scp-doorway
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:377:30), <anonymous>:1:39)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at now (/tmp/finb/scp/play.mjs:21:24)
+    at /tmp/finb/scp/play.mjs:83:164 {
+  log: []
+}
+
+Node.js v24.24.0

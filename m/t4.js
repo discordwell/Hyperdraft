@@ -1,0 +1,1 @@
+return await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/Shock/.test(e.name)).map(e=>[e.name.replace(/.*api/,''),Math.round(e.startTime),Math.round(e.duration),e.transferSize]));

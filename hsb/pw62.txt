@@ -1,0 +1,173 @@
+    > Looks through its hand
+    > Put back 1 card
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+--- turn 1 Warlock mana 1  chance 0.47
+   Prie 30+0 deck 24 hand 6[Burning Prayer:2, Last Rites:4, Wandering Healer:3, Ash Reader:2, Paper Ward:1, Wandering Healer:3]
+        fire[]
+        board[]
+   Warl 30+0 deck 24 hand 6[Ember Mountain:11, Pit Lord:4, Midnight Rite:2, The Last Fire:8, Grinning Goblin:1, Lord Under the Fire:9]
+        fire[]
+        board[]
+    > Burn Grinning Goblin
+    > Play Midnight Rite
+    > Burn Burning Mare
+    > End turn
+--- turn 2 Priest mana 2  chance 0.05
+   Prie 30+0 deck 22 hand 8[Burning Prayer:2, Last Rites:4, Wandering Healer:3, Ash Reader:2, Paper Ward:1, Wandering Healer:3, Call Them Back:5, Bell Ringer:1]
+        fire[]
+        board[]
+   Warl 25+0 deck 22 hand 5[Ember Mountain:9, Pit Lord:4, The Last Fire:8, Lord Under the Fire:9, Smoke Drinker:2]
+        fire[Grinning Goblin:1, Burning Mare:5]
+        board[Imp 1/1]
+    > Burn Last Rites, Ember on Imp (1/1)
+    > Play Bell Ringer
+    > Play Ash Reader on Grinning Goblin
+    > End turn
+--- turn 3 Warlock mana 3  chance 0.44
+   Prie 30+0 deck 22 hand 6[Burning Prayer:2, Wandering Healer:3, Paper Ward:1, Wandering Healer:3, Call Them Back:5, Grinning Goblin:1]
+        fire[Last Rites:4]
+        board[Bell Ringer 1/3, Ash Reader 2/3]
+   Warl 25+0 deck 20 hand 7[Ember Mountain:9, Pit Lord:4, The Last Fire:8, Lord Under the Fire:9, Smoke Drinker:2, Ash Fiend:3, Hearth Keeper:4]
+        fire[Grinning Goblin:0, Burning Mare:4]
+        board[]
+    > Burn Pit Lord
+    > Play Hearth Keeper
+    > Burn Ember Mountain
+    > End turn
+--- turn 4 Priest mana 2  chance 0.05
+   Prie 30+0 deck 20 hand 8[Burning Prayer:2, Wandering Healer:3, Paper Ward:1, Wandering Healer:3, Call Them Back:5, Grinning Goblin:1, Ash Gleaner:4, Burning Prayer:2]
+        fire[Last Rites:3]
+        board[Bell Ringer 1/3, Ash Reader 2/3]
+   Warl 25+0 deck 20 hand 4[The Last Fire:8, Lord Under the Fire:9, Smoke Drinker:2, Ash Fiend:3]
+        fire[Grinning Goblin:0, Burning Mare:4, Pit Lord:4, Ember Mountain:11]
+        board[Hearth Keeper 3/5]
+    > Burn Ash Gleaner
+    > Play Burning Prayer on Hearth Keeper (3/5)
+    > Its own Ash Reader (2/3) attacks Hearth Keeper (3/2)
+    > Its own Bell Ringer (1/3) attacks Enma the Unburnt
+    > Play Paper Ward on its own Bell Ringer (1/3)
+    > End turn
+--- turn 5 Warlock mana 5  chance 0.57
+   Prie 30+0 deck 19 hand 6[Wandering Healer:3, Wandering Healer:3, Call Them Back:5, Grinning Goblin:1, Burning Prayer:2, Mercy Turned:4]
+        fire[Last Rites:3, Ash Gleaner:4]
+        board[Bell Ringer 1/5]
+   Warl 24+0 deck 18 hand 6[The Last Fire:8, Lord Under the Fire:9, Smoke Drinker:2, Ash Fiend:3, Feed the Fire:1, Burning Mare:5]
+        fire[Grinning Goblin:0, Burning Mare:3, Pit Lord:3, Ember Mountain:10]
+        board[]
+    > Play Smoke Drinker
+    > Take back Burning Mare
+    > Play Burning Mare
+    > Its own Burning Mare (5/5) attacks Bell Ringer (1/5)
+    > Burn Ash Fiend
+    > End turn
+--- turn 6 Priest mana 3  chance 0.02
+   Prie 30+0 deck 17 hand 8[Wandering Healer:3, Wandering Healer:3, Call Them Back:5, Grinning Goblin:1, Burning Prayer:2, Mercy Turned:4, Open Heart:5, Cellar Scorpion:3]
+        fire[Last Rites:2, Ash Gleaner:3]
+        board[]
+   Warl 24+0 deck 18 hand 4[The Last Fire:8, Lord Under the Fire:9, Feed the Fire:1, Burning Mare:5]
+        fire[Grinning Goblin:0, Pit Lord:3, Ember Mountain:10, Ash Fiend:3]
+        board[Smoke Drinker 2/4, Burning Mare 5/4]
+    > Play Cellar Scorpion
+    > Its own Cellar Scorpion (1/3) attacks Smoke Drinker (2/4)
+    > Burn Grinning Goblin
+    > End turn
+--- turn 7 Warlock mana 5  chance 0.64
+   Prie 30+0 deck 17 hand 6[Wandering Healer:3, Wandering Healer:3, Call Them Back:5, Burning Prayer:2, Mercy Turned:4, Open Heart:5]
+        fire[Last Rites:2, Ash Gleaner:3, Grinning Goblin:1]
+        board[Cellar Scorpion 1/1, Imp 1/1]
+   Warl 24+0 deck 16 hand 6[The Last Fire:8, Lord Under the Fire:9, Feed the Fire:1, Burning Mare:5, Feed the Fire:1, Pyre Tender:3]
+        fire[Grinning Goblin:0, Pit Lord:2, Ember Mountain:9, Ash Fiend:2]
+        board[Burning Mare 5/4]
+    > Play Burning Mare
+    > Its own Burning Mare no. 1 (5/4) attacks Mother Hikari
+    > Burn Lord Under the Fire
+    > Its own Burning Mare no. 2 (5/5) attacks Mother Hikari
+    > Burn Pyre Tender
+    > Take back Pit Lord
+    > Play Pit Lord
+    > End turn
+--- turn 8 Priest mana 4  chance 0.00
+   Prie 20+0 deck 15 hand 8[Wandering Healer:3, Wandering Healer:3, Call Them Back:5, Burning Prayer:2, Mercy Turned:4, Open Heart:5, Steal the Fire:3, Temple Guardian:4]
+        fire[Last Rites:1, Ash Gleaner:2, Grinning Goblin:0]
+        board[Cellar Scorpion 1/1, Imp 1/1]
+   Warl 20+0 deck 16 hand 3[The Last Fire:8, Feed the Fire:1, Feed the Fire:1]
+        fire[Grinning Goblin:0, Ember Mountain:9, Ash Fiend:2, Lord Under the Fire:9, Pyre Tender:3]
+        board[Burning Mare 5/4, Burning Mare 5/5, Pit Lord 6/6]
+    > Its own Cellar Scorpion (1/1) attacks Pit Lord (6/6)
+    > Play Wandering Healer on its own Mother Hikari
+    > Burn Wandering Healer
+    > Play Burning Prayer on Burning Mare no. 1 (5/4)
+    > Its own Imp (1/1) attacks Burning Mare no. 1 (5/1)
+    > End turn
+--- turn 9 Warlock mana 6  chance 0.49
+   Prie 30+0 deck 15 hand 5[Call Them Back:5, Mercy Turned:4, Open Heart:5, Steal the Fire:4, Temple Guardian:4]
+        fire[Last Rites:1, Ash Gleaner:2, Grinning Goblin:0, Wandering Healer:3]
+        board[Wandering Healer 3/3]
+   Warl 20+0 deck 14 hand 5[The Last Fire:8, Feed the Fire:1, Feed the Fire:1, Pit Lord:4, Lord Under the Fire:9]
+        fire[Grinning Goblin:0, Ember Mountain:8, Ash Fiend:1, Lord Under the Fire:8, Pyre Tender:2]
+        board[Burning Mare 5/5]
+    > Play Pit Lord
+    > Take back Ash Fiend
+    > Play Ash Fiend
+    > Its own Burning Mare (5/5) attacks Mother Hikari
+    > Burn Lord Under the Fire
+    > Play Feed the Fire on Wandering Healer (3/3)
+    > Burn Feed the Fire
+    > End turn
+--- turn 10 Priest mana 5  chance 0.02
+   Prie 25+0 deck 13 hand 7[Call Them Back:5, Mercy Turned:4, Open Heart:5, Steal the Fire:3, Temple Guardian:4, Mercy Turned:4, Red Sky Dragon:8]
+        fire[Last Rites:0, Ash Gleaner:1, Grinning Goblin:0, Wandering Healer:2]
+        board[Wandering Healer 3/2]
+   Warl 15+0 deck 14 hand 1[The Last Fire:8]
+        fire[Grinning Goblin:0, Ember Mountain:8, Lord Under the Fire:8, Pyre Tender:2, Lord Under the Fire:9, Feed the Fire:1]
+        board[Burning Mare 5/5, Pit Lord 6/6, Ash Fiend 4/5]
+    > Play Steal the Fire on Pyre Tender
+    > Take back Last Rites
+    > Play Last Rites on Pit Lord (6/6)
+    > Its own Wandering Healer (3/2) attacks Enma the Unburnt
+    > Mercy on its own Wandering Healer (3/2)
+    > End turn
+--- turn 11 Warlock mana 6  chance 0.31
+   Prie 25+0 deck 13 hand 6[Call Them Back:5, Mercy Turned:4, Open Heart:5, Temple Guardian:4, Mercy Turned:4, Red Sky Dragon:8]
+        fire[Ash Gleaner:1, Grinning Goblin:0, Wandering Healer:2, Pyre Tender:2]
+        board[Wandering Healer 3/3]
+   Warl 12+0 deck 12 hand 3[The Last Fire:8, Midnight Rite:2, Ember Mountain:6]
+        fire[Grinning Goblin:0, Ember Mountain:7, Lord Under the Fire:7, Lord Under the Fire:8, Feed the Fire:0]
+        board[Burning Mare 5/5, Ash Fiend 4/5]
+    > Play Ember Mountain
+    > Its own Burning Mare (5/5) attacks Mother Hikari
+    > Burn Midnight Rite
+    > Its own Ash Fiend (5/6) attacks Mother Hikari
+    > End turn
+--- turn 12 Priest mana 5  chance 0.00
+   Prie 15+0 deck 11 hand 8[Call Them Back:5, Mercy Turned:4, Open Heart:5, Temple Guardian:4, Mercy Turned:4, Red Sky Dragon:8, Morning Star:9, Steal the Fire:3]
+        fire[Ash Gleaner:0, Grinning Goblin:0, Wandering Healer:1, Pyre Tender:1]
+        board[Wandering Healer 3/3]
+   Warl 12+0 deck 12 hand 1[The Last Fire:8]
+        fire[Grinning Goblin:0, Ember Mountain:7, Lord Under the Fire:7, Lord Under the Fire:8, Feed the Fire:0, Midnight Rite:2]
+        board[Burning Mare 5/5, Ash Fiend 5/6, Ember Mountain 8/8]
+    > Burn Morning Star
+    > Play Call Them Back
+    > Pit Lord
+    > Its own Wandering Healer (3/3) attacks Enma the Unburnt
+    > End turn
+--- turn 13 Warlock mana 7  chance 0.14
+   Prie 15+0 deck 11 hand 6[Mercy Turned:4, Open Heart:5, Temple Guardian:4, Mercy Turned:4, Red Sky Dragon:8, Steal the Fire:4]
+        fire[Ash Gleaner:0, Grinning Goblin:0, Wandering Healer:1, Pyre Tender:1, Morning Star:9]
+        board[Wandering Healer 3/3, Pit Lord 6/6]
+   Warl 9+0 deck 10 hand 3[The Last Fire:8, Drink the Heart:3, Grinning Goblin:1]
+        fire[Grinning Goblin:0, Ember Mountain:6, Lord Under the Fire:6, Lord Under the Fire:7, Feed the Fire:0, Midnight Rite:1]
+        board[Burning Mare 5/5, Ash Fiend 5/6, Ember Mountain 8/8]
+    > Burn Grinning Goblin
+    > Its own Ash Fiend (6/7) attacks Pit Lord (6/6)
+    > Its own Ember Mountain (8/8) attacks Mother Hikari
+    > Play The Last Fire
+   Prie 0+0 deck 11 hand 6[Mercy Turned:4, Open Heart:5, Temple Guardian:4, Mercy Turned:4, Red Sky Dragon:8, Steal the Fire:5]
+        fire[Ash Gleaner:0, Grinning Goblin:0, Wandering Healer:1, Pyre Tender:1, Morning Star:9]
+        board[Wandering Healer 3/3]
+   Warl 9+0 deck 10 hand 1[Drink the Heart:3]
+        fire[]
+        board[Burning Mare 5/5, Ash Fiend 6/1, Ember Mountain 8/8, Imp 1/1]
+winner 1 the hero fell turns 13 [0.35, 0.22] [1.3, 1.0]

@@ -1,0 +1,19 @@
+Tap Soulstone Sanctuary for C {"from":{"x":120,"y":627,"l":103,"w":34,"h":34,"t":610},"to":[],"last":{"x":195,"y":460}} t-painting  <  < mx-blank < mx-face < t-inspect-face
+Hired Claw blocks Sentinel of the Nameless City {"from":{"x":205.49999237060547,"y":566.9400024414062,"l":169.6999969482422,"w":71.59999084472656,"h":50.1199951171875,"t":541.8800048828125},"to":[{"x":285,"y":351.0234375,"l":198,"w":174,"h":319.296875,"t":191.375}],"last":{"x":285,"y":351.0234375,"l":198,"w":174,"h":319.296875,"t":191.375}} t-painting  < mx-blank < mx-face < t-inspect-face < t-inspect
+Hired Claw blocks Sentinel of the Nameless City {"from":{"x":205.49999237060547,"y":566.9400024414062,"l":169.6999969482422,"w":71.59999084472656,"h":50.1199951171875,"t":541.8800048828125},"to":[{"x":285,"y":351.0234375,"l":198,"w":174,"h":319.296875,"t":191.375}],"last":{"x":285,"y":351.0234375,"l":198,"w":174,"h":319.296875,"t":191.375}} t-painting  < mx-blank < mx-face < t-inspect-face < t-inspect
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 100,
+ "over": null,
+ "pressed": 112,
+ "previews": 103,
+ "preview_ms": {
+  "median": 132,
+  "worst": 1239
+ },
+ "wrong": {
+  "could not be made on the board: mana (Tap Soulstone Sanctuary for C)": 1,
+  "could not be made on the board: guard (Hired Claw blocks Sentinel of the Nameless City)": 2
+ }
+}

@@ -1,0 +1,192 @@
+    > Looks through its hand
+    > Put back 1 card
+    > Keep this hand
+--- turn 1 Paladin mana 1  chance 0.28
+   Pala 30+0 deck 24 hand 6[Lord of the Castle:8, Fox Guard:2, Golden Oath:4, Muster:3, Golden Oath:4, Hearth Keeper:4]
+        fire[]
+        board[]
+   Rogu 30+0 deck 24 hand 6[Red Cut:2, Silent Visitor:5, Red Sky Dragon:8, Out of the Dark:4, Ring of Blades:2, Roof Runner:3]
+        fire[]
+        board[]
+    > Burn Lord of the Castle
+    > Call a Retainer
+    > End turn
+--- turn 2 Rogue mana 2  chance 0.08
+   Pala 30+0 deck 24 hand 5[Fox Guard:2, Golden Oath:4, Muster:3, Golden Oath:4, Hearth Keeper:4]
+        fire[Lord of the Castle:8]
+        board[Retainer 1/1, Retainer 1/1]
+   Rogu 30+0 deck 22 hand 8[Red Cut:2, Silent Visitor:5, Red Sky Dragon:8, Out of the Dark:4, Ring of Blades:2, Roof Runner:3, Red Cut:2, The Lone Shadow:3]
+        fire[]
+        board[]
+    > Burn Out of the Dark
+    > Play Ring of Blades
+    > Out of the Fire on Out of the Dark
+    > Burn Out of the Dark
+    > Its own Shade no. 1 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 2 (1/1) attacks Lady Shirogane
+    > End turn
+--- turn 3 Paladin mana 2  chance 0.22
+   Pala 28+0 deck 22 hand 7[Fox Guard:2, Golden Oath:4, Muster:3, Golden Oath:4, Hearth Keeper:4, Ashborn Falconer:3, Break of Day:4]
+        fire[Lord of the Castle:7]
+        board[]
+   Rogu 30+0 deck 21 hand 7[Red Cut:2, Silent Visitor:5, Red Sky Dragon:8, Roof Runner:3, Red Cut:2, The Lone Shadow:3, The Lone Shadow:3]
+        fire[Out of the Dark:4]
+        board[Shade 1/1, Shade 1/1]
+    > Burn Fox Guard
+    > Play Ashborn Falconer
+    > End turn
+--- turn 4 Rogue mana 2  chance 0.09
+   Pala 28+0 deck 22 hand 5[Golden Oath:4, Muster:3, Golden Oath:4, Hearth Keeper:4, Break of Day:4]
+        fire[Lord of the Castle:7, Fox Guard:2]
+        board[Ashborn Falconer 3/2]
+   Rogu 30+0 deck 19 hand 9[Red Cut:2, Silent Visitor:5, Red Sky Dragon:8, Roof Runner:3, Red Cut:2, The Lone Shadow:3, The Lone Shadow:3, Quick Hands:1, Throwing Stars:0]
+        fire[Out of the Dark:3]
+        board[Shade 1/1, Shade 1/1]
+    > Burn Silent Visitor
+    > Play Throwing Stars on Ashborn Falconer (3/2)
+    > Play The Lone Shadow
+    > Its own Shade no. 1 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 2 (1/1) attacks Lady Shirogane
+    > End turn
+--- turn 5 Paladin mana 4  chance 0.11
+   Pala 26+0 deck 20 hand 7[Golden Oath:4, Muster:3, Golden Oath:4, Hearth Keeper:4, Break of Day:4, Fox Guard:2, Drill Captain:4]
+        fire[Lord of the Castle:6, Fox Guard:1, Ashborn Falconer:2]
+        board[]
+   Rogu 30+0 deck 19 hand 6[Red Cut:2, Red Sky Dragon:8, Roof Runner:3, Red Cut:2, The Lone Shadow:3, Quick Hands:1]
+        fire[Out of the Dark:3, Silent Visitor:5]
+        board[Shade 1/1, Shade 1/1, The Lone Shadow 4/4]
+    > Play Hearth Keeper
+    > Burn Drill Captain
+    > Call a Retainer
+    > Burn Golden Oath, Ember on its own Retainer no. 1 (1/2)
+    > End turn
+--- turn 6 Rogue mana 3  chance 0.06
+   Pala 26+0 deck 20 hand 4[Muster:3, Golden Oath:4, Break of Day:4, Fox Guard:2]
+        fire[Lord of the Castle:6, Fox Guard:1, Ashborn Falconer:2, Drill Captain:4, Golden Oath:4]
+        board[Hearth Keeper 3/5, Retainer 2/3, Retainer 1/2]
+   Rogu 30+0 deck 17 hand 8[Red Cut:2, Red Sky Dragon:8, Roof Runner:3, Red Cut:2, The Lone Shadow:3, Quick Hands:1, Silver Lancer:3, Night Smuggler:2]
+        fire[Out of the Dark:2, Silent Visitor:4]
+        board[Shade 1/1, Shade 1/1, The Lone Shadow 4/4]
+    > Burn Red Sky Dragon, Ember on Retainer no. 2 (1/2)
+    > Its own The Lone Shadow (4/4) attacks Lady Shirogane
+    > Play Silver Lancer
+    > Its own Silver Lancer (3/1) attacks Retainer (2/3)
+    > Its own Shade no. 1 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 2 (1/1) attacks Lady Shirogane
+    > Out of the Fire on Red Sky Dragon
+    > Burn Red Sky Dragon, Ember on Hearth Keeper (3/5)
+    > End turn
+--- turn 7 Paladin mana 6  chance 0.13
+   Pala 20+0 deck 18 hand 6[Muster:3, Golden Oath:4, Break of Day:4, Fox Guard:2, Lay Down Arms:2, Stone Breaker:4]
+        fire[Lord of the Castle:5, Fox Guard:0, Ashborn Falconer:1, Drill Captain:3, Golden Oath:3]
+        board[Hearth Keeper 3/3]
+   Rogu 30+0 deck 17 hand 6[Red Cut:2, Roof Runner:3, Red Cut:2, The Lone Shadow:3, Quick Hands:1, Night Smuggler:2]
+        fire[Out of the Dark:2, Silent Visitor:4, Red Sky Dragon:8]
+        board[Shade 1/1, Shade 1/1, The Lone Shadow 4/4, Silver Lancer 3/1]
+    > Play Lay Down Arms on The Lone Shadow (4/4)
+    > Play Break of Day
+    > Burn Muster
+    > Call a Retainer
+    > Burn Fox Guard
+    > Its own Hearth Keeper (3/3) attacks Kuro Nightblade
+    > End turn
+--- turn 8 Rogue mana 4  chance 0.04
+   Pala 20+0 deck 18 hand 2[Golden Oath:4, Stone Breaker:4]
+        fire[Lord of the Castle:5, Fox Guard:0, Ashborn Falconer:1, Drill Captain:3, Golden Oath:3, Muster:3, Fox Guard:2]
+        board[Hearth Keeper 3/3, Retainer 1/2, Retainer 1/2, Retainer 1/2]
+   Rogu 25+0 deck 15 hand 8[Red Cut:2, Roof Runner:3, Red Cut:2, The Lone Shadow:3, Quick Hands:1, Night Smuggler:2, Stone Breaker:4, Hearth Keeper:4]
+        fire[Out of the Dark:1, Silent Visitor:3, Red Sky Dragon:7]
+        board[]
+    > Play Hearth Keeper
+    > Burn The Lone Shadow
+    > Burn Night Smuggler
+    > Play Red Cut on Hearth Keeper (3/3)
+    > End turn
+--- turn 9 Paladin mana 8  chance 0.33
+   Pala 20+0 deck 16 hand 4[Golden Oath:4, Stone Breaker:4, Coal Thrower:1, Loyal Hound:1]
+        fire[Lord of the Castle:4, Fox Guard:0, Ashborn Falconer:0, Drill Captain:2, Golden Oath:2, Muster:2, Fox Guard:1]
+        board[Retainer 1/2, Retainer 1/2, Retainer 1/2]
+   Rogu 25+0 deck 15 hand 4[Roof Runner:3, Red Cut:2, Quick Hands:1, Stone Breaker:4]
+        fire[Out of the Dark:1, Silent Visitor:3, Red Sky Dragon:7, The Lone Shadow:3, Night Smuggler:2]
+        board[Hearth Keeper 3/5]
+    > Take back Golden Oath
+    > Play Golden Oath on its own Retainer no. 1 (1/2)
+    > Its own Retainer no. 1 (5/6) attacks Hearth Keeper (3/5)
+    > Play Stone Breaker on Silent Visitor
+    > Play Loyal Hound
+    > Call a Retainer
+    > Its own Retainer no. 2 (1/2) attacks Kuro Nightblade
+    > Its own Retainer no. 3 (1/2) attacks Kuro Nightblade
+    > End turn
+--- turn 10 Rogue mana 5  chance 0.01
+   Pala 20+0 deck 16 hand 2[Golden Oath:4, Coal Thrower:1]
+        fire[Lord of the Castle:4, Fox Guard:0, Ashborn Falconer:0, Drill Captain:2, Muster:2, Fox Guard:1]
+        board[Retainer 5/3, Retainer 1/2, Retainer 1/2, Stone Breaker 4/3, Loyal Hound 2/3, Retainer 1/2]
+   Rogu 23+0 deck 13 hand 6[Roof Runner:3, Red Cut:2, Quick Hands:1, Stone Breaker:4, Roof Runner:3, Coal Thrower:1]
+        fire[Out of the Dark:0, Red Sky Dragon:6, The Lone Shadow:2, Night Smuggler:1]
+        board[]
+    > Play Stone Breaker on Lord of the Castle
+    > Burn Coal Thrower, Ember on Retainer no. 1 (5/3)
+    > Play Quick Hands on Out of the Dark
+    > Take back Red Sky Dragon
+    > Burn Red Sky Dragon
+    > Retainer no. 1 (5/2)
+    > Play Red Cut on Stone Breaker (4/3)
+    > Play Out of the Dark
+    > Its own Shade no. 1 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 2 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 3 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 4 (1/1) attacks Lady Shirogane
+    > End turn
+--- turn 11 Paladin mana 6  chance 0.34
+   Pala 16+0 deck 14 hand 4[Golden Oath:4, Coal Thrower:1, Stone Breaker:4, Hearth Keeper:4]
+        fire[Fox Guard:0, Ashborn Falconer:0, Drill Captain:1, Muster:1, Fox Guard:0]
+        board[Retainer 1/2, Retainer 1/2, Loyal Hound 2/3, Retainer 1/2]
+   Rogu 23+0 deck 13 hand 2[Roof Runner:3, Roof Runner:3]
+        fire[The Lone Shadow:2, Night Smuggler:1, Coal Thrower:1, Red Sky Dragon:6]
+        board[Stone Breaker 4/3, Shade 1/1, Shade 1/1, Shade 1/1, Shade 1/1]
+    > Play Stone Breaker on The Lone Shadow
+    > Call a Retainer
+    > Its own Loyal Hound (3/4) attacks Stone Breaker (4/3)
+    > Take back Drill Captain
+    > Play Drill Captain
+    > Its own Retainer no. 1 (2/3) attacks Kuro Nightblade
+    > Its own Retainer no. 2 (2/3) attacks Kuro Nightblade
+    > Its own Retainer no. 3 (2/3) attacks Kuro Nightblade
+    > End turn
+--- turn 12 Rogue mana 4  chance 0.01
+   Pala 16+0 deck 14 hand 3[Golden Oath:4, Coal Thrower:1, Hearth Keeper:4]
+        fire[Fox Guard:0, Ashborn Falconer:0, Muster:1, Fox Guard:0]
+        board[Retainer 2/3, Retainer 2/3, Retainer 2/3, Stone Breaker 4/3, Retainer 2/3, Drill Captain 4/4]
+   Rogu 17+0 deck 11 hand 4[Roof Runner:3, Roof Runner:3, Night Smuggler:2, Twin Knives:3]
+        fire[Night Smuggler:0, Coal Thrower:0, Red Sky Dragon:5]
+        board[Shade 1/1, Shade 1/1, Shade 1/1, Shade 1/1]
+    > Burn Roof Runner
+    > Play Night Smuggler
+    > Play Twin Knives on Stone Breaker (4/3)
+    > Its own Shade no. 1 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 2 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 3 (1/1) attacks Lady Shirogane
+    > Its own Shade no. 4 (1/1) attacks Lady Shirogane
+    > End turn
+--- turn 13 Paladin mana 5  chance 0.45
+   Pala 12+0 deck 12 hand 5[Golden Oath:4, Coal Thrower:1, Hearth Keeper:4, Candle Priestess:3, The Field Marshal:6]
+        fire[Fox Guard:0, Ashborn Falconer:0, Muster:0, Fox Guard:0]
+        board[Retainer 2/3, Retainer 2/3, Retainer 2/3, Retainer 2/3, Drill Captain 4/4]
+   Rogu 17+0 deck 11 hand 1[Roof Runner:3]
+        fire[Night Smuggler:0, Coal Thrower:0, Red Sky Dragon:5, Roof Runner:3]
+        board[Shade 1/1, Shade 1/1, Shade 1/1, Shade 1/1, Night Smuggler 2/3, Twin Knives 3/3]
+    > Play Golden Oath on its own Retainer no. 1 (2/3)
+    > Its own Retainer no. 1 (6/7) attacks Kuro Nightblade
+    > Its own Drill Captain (4/4) attacks Kuro Nightblade
+    > Burn Coal Thrower, Ember on Kuro Nightblade
+    > Its own Retainer no. 2 (2/3) attacks Kuro Nightblade
+    > Its own Retainer no. 3 (2/3) attacks Kuro Nightblade
+    > Its own Retainer no. 4 (2/3) attacks Kuro Nightblade
+   Pala 12+0 deck 12 hand 3[Hearth Keeper:4, Candle Priestess:3, The Field Marshal:6]
+        fire[Fox Guard:0, Ashborn Falconer:0, Muster:0, Fox Guard:0, Coal Thrower:1]
+        board[Retainer 6/7, Retainer 2/3, Retainer 2/3, Retainer 2/3, Drill Captain 4/4]
+   Rogu 0+0 deck 11 hand 1[Roof Runner:3]
+        fire[Night Smuggler:0, Coal Thrower:0, Red Sky Dragon:5, Roof Runner:3]
+        board[Shade 1/1, Shade 1/1, Shade 1/1, Shade 1/1, Night Smuggler 2/3, Twin Knives 3/3]
+winner 0 the hero fell turns 13 [1.14, 1.09] [4.2, 3.6]

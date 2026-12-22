@@ -1,0 +1,7 @@
+309 matches; turns 13.7; 5.0 s a match, slowest move 0.9 s; who begins wins 51; {'prizes': 286, 'deck_out': 5, 'no_pokemon': 17, 'draw': 1}
+             Charizard Dragapult  Festival Gardevoir  Miraidon       all  first second
+Charizard            .     57/30     45/33     44/31     48/31        48     50     47
+Dragapult        43/30         .     68/31     57/30     50/30        55     56     53
+Festival         55/33     32/31         .     64/33     43/30        49     55     42
+Gardevoir        56/31     43/30     36/33         .     53/30        47     42     52
+Miraidon         52/31     50/30     57/30     47/30         .        51     52     51

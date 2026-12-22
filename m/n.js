@@ -1,0 +1,1 @@
+const ids=['2aabd81e1d614599','a7e99fdeecf04e2e','abd080cc683a47f0','07890cfec01a4c26','f9771763cfd6494d',].slice(0,6); for(let i=0;i<ids.length;i++){ await page.goto('http://127.0.0.1:8262/play/'+ids[i]); await page.waitForSelector('.t-play'); await wait(4500); await shot('n'+i+'-'+size);} return 1

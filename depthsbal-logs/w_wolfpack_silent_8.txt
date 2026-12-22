@@ -1,0 +1,144 @@
+
+-- turn 1 (round 1, light Surface) A = wolfpack
+   A T3 S2 hand[Coastal Raider, Old Campaigner, Old Campaigner, Sea Scout, Pack Runner] Mid: Flagship Fenris 2/25 dark
+   B T1 S1 hand[Night Hunter, Heavy Torpedo, Jammer Boat, Black Sea Doctrine, Stalker] Mid: Flagship Umbra 2/25 dark
+  A: Launch Old Campaigner at Periscope
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = silent
+   A T0 S2 hand[Coastal Raider, Old Campaigner, Sea Scout, Pack Runner] Peris: Old Campaigner 3/4 dark; Mid: Flagship Fenris 2/25 dark
+   B T4 S3 hand[Night Hunter, Heavy Torpedo, Jammer Boat, Black Sea Doctrine, Stalker, Cold Layer] Mid: Flagship Umbra 2/25 dark
+  B: Launch Jammer Boat at Deep
+  B: Look at contact 1 at Periscope (1 Sonar)
+  B: Play Heavy Torpedo on their Old Campaigner
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = wolfpack
+   A T3 S4 hand[Coastal Raider, Old Campaigner, Sea Scout, Pack Runner, Quick Reload] Mid: Flagship Fenris 2/25 dark
+   B T0 S2 hand[Night Hunter, Black Sea Doctrine, Stalker, Cold Layer] Mid: Flagship Umbra 2/25 dark; Deep: Jammer Boat 4/4 dark
+  A: Launch Old Campaigner at Periscope
+  A: Look at their Flagship at Mid (3 Sonar)
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = silent
+   A T0 S1 hand[Coastal Raider, Sea Scout, Pack Runner, Quick Reload] Peris: Old Campaigner 3/4 dark; Mid: Flagship Fenris 2/25 dark
+   B T3 S4 hand[Night Hunter, Black Sea Doctrine, Stalker, Cold Layer, Diesel Whisper] Mid: Flagship Umbra 2/25; Deep: Jammer Boat 4/4 dark
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Look at their Flagship at Mid (2 Sonar)
+  B: Launch Night Hunter at Mid
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = wolfpack
+   A T3 S3 hand[Coastal Raider, Sea Scout, Pack Runner, Quick Reload, Wolf Cub] Peris: Old Campaigner 3/4 dark; Mid: Flagship Fenris 2/25
+   B T0 S1 hand[Black Sea Doctrine, Stalker, Cold Layer, Diesel Whisper] Mid: Night Hunter 6/3 dark; Deep: Flagship Umbra 2/25 dark, Jammer Boat 4/4 dark
+  A: Launch Sea Scout at Mid and find their Flagship
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: Your Old Campaigner rises to the Surface
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = silent
+   A T2 S2 hand[Coastal Raider, Pack Runner, Quick Reload, Wolf Cub] Surfa: Old Campaigner 3/4; Mid: Sea Scout 1/1 dark; Deep: Flagship Fenris 2/25 dark
+   B T3 S3 hand[Black Sea Doctrine, Stalker, Cold Layer, Diesel Whisper, Operational Brief] Mid: Night Hunter 6/3 dark; Deep: Flagship Umbra 2/25, Jammer Boat 4/4 dark
+  B: Your Night Hunter rises to Periscope
+  B: Your Night Hunter fires at their Old Campaigner: 5 damage (4 → 0, sinks) unless it is guarded
+  A: Your Old Campaigner guards: it takes 5 damage (4 → 0, sinks) and fires back for 2 damage (3 → 1)
+  B: Look at their Flagship at Deep (3 Sonar)
+  B: Your Flagship rises to Mid
+  B: Your Jammer Boat rises to Mid
+  B: Play Black Sea Doctrine
+  B: Your Flagship fires at their Flagship: 1 damage (25 → 24) unless it is guarded
+  A: Your Sea Scout guards: it takes 2 damage (1 → 0, sinks) and fires back for 1 damage (25 → 24)
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = wolfpack
+   A T5 S4 hand[Coastal Raider, Pack Runner, Quick Reload, Wolf Cub, Wolf Cub] Deep: Flagship Fenris 2/23
+   B T0 S0 hand[Stalker, Cold Layer, Diesel Whisper, Operational Brief] Peris: Night Hunter 4/1; Mid: Flagship Umbra 2/24, Jammer Boat 4/4 dark
+  A: Your Flagship rises to Mid
+  A: Launch Wolf Cub at Periscope
+  A: Look at their Jammer Boat at Mid (1 Sonar)
+  A: Your Flagship fires at their Night Hunter: 1 damage (1 → 0, sinks) unless it is guarded
+  B: Your Jammer Boat guards: it takes 2 damage (4 → 2) and fires back for 2 damage (23 → 21)
+  A: Launch Pack Runner at Periscope
+  A: Your Pack Runner fires at their Night Hunter: 3 damage (1 → 0, sinks)
+  A: Play Quick Reload on your Flagship
+  A: Your Flagship fires at their Jammer Boat: 4 damage (2 → 0, sinks)
+  A: Launch Wolf Cub at Periscope
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = silent
+   A T0 S3 hand[Coastal Raider] Peris: Wolf Cub 1/2, Pack Runner 2/2, Wolf Cub 1/2; Mid: Flagship Fenris 2/21
+   B T3 S2 hand[Stalker, Cold Layer, Diesel Whisper, Operational Brief, Stalker] Mid: Flagship Umbra 2/24
+  B: Your Flagship rises to Periscope
+  B: Your Flagship fires at their Wolf Cub 4: 2 damage (2 → 0, sinks) unless it is guarded
+  A: Your Wolf Cub 4 guards: it takes 2 damage (2 → 0, sinks) and fires back for 1 damage (24 → 23)
+  B: Launch Diesel Whisper at the Surface
+  B: Play Cold Layer at Surface
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = wolfpack
+   A T3 S5 hand[Coastal Raider, Wolfpack Doctrine] Peris: Pack Runner 2/2, Wolf Cub 1/2; Mid: Flagship Fenris 2/20
+   B T0 S2 hand[Stalker, Operational Brief, Stalker] Surfa: Diesel Whisper 4/3 dark; Peris: Flagship Umbra 2/23
+  A: Look at their Diesel Whisper at the Surface (3 Sonar)
+  A: Your Pack Runner fires at their Diesel Whisper: 1 damage (3 → 2) unless it is guarded
+  B: Your Diesel Whisper guards: it takes 1 damage (3 → 2) and fires back for 1 damage (2 → 1)
+  A: Your Flagship rises to Periscope
+  A: Your Wolf Cub rises to the Surface
+  A: Your Wolf Cub fires at their Diesel Whisper: 2 damage (2 → 0, sinks)
+  A: Launch Coastal Raider at the Surface
+  A: Your Flagship fires at their Flagship: 4 damage (23 → 19)
+  A: Your Pack Runner rises to the Surface
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = silent
+   A T1 S2 hand[Wolfpack Doctrine] Surfa: Pack Runner 2/1, Wolf Cub 1/2, Coastal Raider 4/3; Peris: Flagship Fenris 2/20
+   B T3 S4 hand[Stalker, Operational Brief, Stalker, Nightfall, Phantom, Whisper Below] Peris: Flagship Umbra 2/19
+  B: Your Flagship rises to the Surface
+  B: Play Whisper Below
+  B: Launch Stalker at the Surface
+  B: Your Flagship fires at their Pack Runner: 2 damage (1 → 0, sinks) unless it is guarded, and stays dark (1 Sonar)
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = wolfpack
+   A T4 S4 hand[Wolfpack Doctrine, Chart Plot] Surfa: Wolf Cub 1/2, Coastal Raider 4/3; Peris: Flagship Fenris 2/18
+   B T1 S1 hand[Operational Brief, Stalker, Nightfall, Phantom] Surfa: Flagship Umbra 2/19 dark, Stalker 5/3 dark
+  A: Look at their Flagship at the Surface (3 Sonar)
+  A: Your Coastal Raider fires at their Flagship: 4 damage (19 → 15) unless it is guarded
+  B: Let it hit your Flagship: 4 damage (19 → 15)
+  A: Play Chart Plot
+  A: Your Flagship rises to the Surface
+  A: Your Flagship fires at their Flagship: 3 damage (15 → 12) unless it is guarded
+  B: Your Stalker guards: it takes 3 damage (3 → 0, sinks) and fires back for 5 damage (18 → 13)
+  A: Your Wolf Cub fires at their Flagship: 3 damage (15 → 12)
+  A: Your Wolf Cub dives to Periscope (1 Sonar)
+  A: End the turn
+
+-- turn 12 (round 6, light Periscope) B = silent
+   A T3 S0 hand[Wolfpack Doctrine, The Ace, Saturation Strike] Surfa: Flagship Fenris 2/13, Coastal Raider 4/3; Peris: Wolf Cub 1/2
+   B T4 S3 hand[Operational Brief, Stalker, Nightfall, Phantom, Black Sea Doctrine] Surfa: Flagship Umbra 2/12
+  B: Launch Phantom at the Surface
+  B: Your Flagship fires at their Flagship: 2 damage (13 → 11)
+  B: Your Flagship dives to Periscope (1 Sonar)
+  B: Play Nightfall
+  B: End the turn
+
+-- turn 13 (round 7, light Periscope) A = wolfpack
+   A T6 S2 hand[Wolfpack Doctrine, The Ace, Saturation Strike, Wolfpack Doctrine] Surfa: Flagship Fenris 2/9, Coastal Raider 4/3; Peris: Wolf Cub 1/2
+   B T0 S1 hand[Operational Brief, Stalker, Black Sea Doctrine, Stalker] Surfa: Phantom 6/4 dark; Peris: Flagship Umbra 2/12
+  A: Your Coastal Raider fires at their Flagship: 3 damage (12 → 9) unless it is guarded
+  B: Let it hit your Flagship: 3 damage (12 → 9)
+  A: Your Flagship dives to Periscope (1 Sonar)
+  A: Your Flagship fires at their Flagship: 3 damage (9 → 6) unless it is guarded
+  A: Your Wolf Cub fires at their Flagship: 3 damage (6 → 3) unless it is guarded
+  A: Launch The Ace at the Surface
+  A: Your Wolf Cub rises to the Surface
+  A: End the turn
+
+-- turn 14 (round 7, light Periscope) B = silent
+   A T2 S1 hand[Wolfpack Doctrine, Saturation Strike, Wolfpack Doctrine] Surfa: Wolf Cub 1/2, Coastal Raider 4/3, The Ace 5/3; Peris: Flagship Fenris 2/9
+   B T3 S3 hand[Operational Brief, Stalker, Black Sea Doctrine, Stalker, Rubber Decoy] Surfa: Phantom 6/4 dark; Peris: Flagship Umbra 2/3
+  B: Your Phantom fires at their Flagship: 5 damage (9 → 4) unless it is guarded, and stays dark (1 Sonar)
+  B: Your Flagship fires at their Flagship: 2 damage (4 → 2)
+  B: Launch Rubber Decoy at the Surface
+  B: End the turn
+Outcome(winner='p2', cause='The Flagship was sunk by Black Sea Doctrine', turns=14)
+{'p1': (1.18, 2.04), 'p2': (1.14, 1.74)}

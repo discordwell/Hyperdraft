@@ -69,9 +69,13 @@ def fivehand(w):
     crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "The Old Watcher", "Wither Skeleton", "Skinwalker")
 def tenhand(w):
     crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "The Old Watcher", "Wither Skeleton", "Skinwalker", "Ender Dragon", "Sheoldred, the Whispering One", "The Man from the Fog", "Furnace", "Herobrine")
+def both(w):
+    crowd(w); w.seats[0].out = w.seats[1].out = 0
+def both2(w):
+    crowd(w); w.seats[0].out = w.seats[1].out = 2
 def empty(w):
     pass
-SCENES = {9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand}
+SCENES = {9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand, 9015: both, 9016: both2}
 was = M.Minecraft.deal
 def deal(self, setup):
     d = was(self, setup)

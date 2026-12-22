@@ -1,0 +1,172 @@
+
+-- turn 1 (round 1, light Surface) A = silent
+   A T3 S2 hand[Diesel Whisper, Phantom, Phantom, Snorkel Boat, Rubber Decoy] Mid: Flagship Umbra 2/25 dark
+   B T1 S1 hand[Twin Screws, Charge Pattern, Pressure Probe, Deep Lurker, Resupply Run] Mid: Flagship Leviathan 2/25 dark
+  A: Launch Snorkel Boat at Mid
+  A: Look at their Flagship at Mid (2 Sonar)
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = deep
+   A T1 S0 hand[Diesel Whisper, Phantom, Phantom, Rubber Decoy] Mid: Flagship Umbra 2/25 dark, Snorkel Boat 6/3 dark
+   B T4 S3 hand[Twin Screws, Charge Pattern, Pressure Probe, Deep Lurker, Resupply Run, Crush-Depth Doctrine] Mid: Flagship Leviathan 2/25
+  B: Play Resupply Run
+  B: Play Charge Pattern on Mid
+  B: Launch Deep Lurker at Deep
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = silent
+   A T4 S2 hand[Diesel Whisper, Phantom, Phantom, Rubber Decoy, Phantom] Mid: Flagship Umbra 2/22 dark
+   B T2 S0 hand[Twin Screws, Pressure Probe, Crush-Depth Doctrine, Pressure Probe] Mid: Flagship Leviathan 2/25; Deep: Deep Lurker 4/3 dark
+  A: Launch Phantom at Deep
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = deep
+   A T0 S1 hand[Diesel Whisper, Phantom, Rubber Decoy, Phantom] Deep: Flagship Umbra 2/22 dark, Phantom 6/4 dark
+   B T5 S2 hand[Twin Screws, Pressure Probe, Crush-Depth Doctrine, Pressure Probe, Pressure Hull Veteran] Mid: Flagship Leviathan 2/25; Deep: Deep Lurker 4/3 dark
+  B: Play Crush-Depth Doctrine
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Play Twin Screws
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = silent
+   A T3 S3 hand[Diesel Whisper, Phantom, Rubber Decoy, Phantom, Night Hunter] Deep: Flagship Umbra 2/21 dark, Phantom 6/4 dark
+   B T0 S0 hand[Pressure Probe, Pressure Probe, Pressure Hull Veteran] Deep: Flagship Leviathan 2/25 dark, Deep Lurker 4/3 dark
+  A: Look at their Flagship at Deep (3 Sonar)
+  A: Your Phantom rises to Mid
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = deep
+   A T3 S0 hand[Diesel Whisper, Phantom, Rubber Decoy, Phantom, Night Hunter] Mid: Phantom 7/4 dark; Deep: Flagship Umbra 2/21 dark
+   B T3 S2 hand[Pressure Probe, Pressure Probe, Pressure Hull Veteran, Pressure Probe] Deep: Flagship Leviathan 2/25, Deep Lurker 4/3 dark
+  B: Your Flagship rises to Mid
+  B: Your Deep Lurker rises to Mid
+  B: Look at contact 2 at Mid (2 Sonar)
+  B: Your Flagship fires at their Phantom: 2 damage (4 → 2) unless it is guarded
+  A: Let it hit your Phantom: 2 damage (4 → 2)
+  B: Your Deep Lurker fires at their Phantom: 3 damage (2 → 0, sinks) unless it is guarded
+  A: Your Phantom guards: it takes 3 damage (2 → 0, sinks) and fires back for 5 damage (3 → 0, sinks)
+  B: Launch Pressure Hull Veteran at Periscope
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = silent
+   A T6 S2 hand[Diesel Whisper, Phantom, Rubber Decoy, Phantom, Night Hunter, Whisper Below] Deep: Flagship Umbra 2/21 dark
+   B T0 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe] Peris: Pressure Hull Veteran 2/5; Mid: Flagship Leviathan 2/25
+  A: Launch Phantom at Mid
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = deep
+   A T2 S2 hand[Diesel Whisper, Rubber Decoy, Phantom, Night Hunter, Whisper Below] Mid: Phantom 6/4 dark; Deep: Flagship Umbra 2/21 dark
+   B T3 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Salvage Diver] Peris: Pressure Hull Veteran 2/5; Mid: Flagship Leviathan 2/25
+  B: Look at contact 3 at Mid (1 Sonar)
+  B: Your Pressure Hull Veteran dives to Mid (1 Sonar)
+  B: Your Flagship fires at their Phantom: 2 damage (4 → 2) unless it is guarded
+  A: Let it hit your Phantom: 2 damage (4 → 2)
+  B: Your Pressure Hull Veteran fires at their Phantom: 2 damage (2 → 0, sinks) unless it is guarded
+  A: Your Phantom guards: it takes 2 damage (2 → 0, sinks) and fires back for 4 damage (5 → 1)
+  B: Launch Salvage Diver at Deep
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = silent
+   A T5 S4 hand[Diesel Whisper, Rubber Decoy, Phantom, Night Hunter, Whisper Below, Heavy Torpedo] Deep: Flagship Umbra 2/20 dark
+   B T1 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector] Mid: Flagship Leviathan 2/25, Pressure Hull Veteran 2/1; Deep: Salvage Diver 2/3 dark
+  A: Launch Phantom at Deep
+  A: Your Flagship fires at their Pressure Hull Veteran: 1 damage (1 → 0, sinks) unless it is guarded, and stays dark (1 Sonar)
+  A: Your Flagship rises to Mid
+  A: Launch Rubber Decoy at Deep
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = deep
+   A T0 S3 hand[Diesel Whisper, Night Hunter, Whisper Below, Heavy Torpedo] Mid: Flagship Umbra 2/20 dark; Deep: Phantom 6/4 dark, Rubber Decoy 2/1 dark
+   B T4 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector] Mid: Flagship Leviathan 2/25; Deep: Salvage Diver 2/3 dark
+  B: Your Flagship dives to Deep (1 Sonar)
+  B: Your Salvage Diver dives to Crush (1 Sonar)
+  B: Launch Deep Lurker at Crush
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = silent
+   A T3 S5 hand[Diesel Whisper, Night Hunter, Whisper Below, Heavy Torpedo, Stalker] Mid: Flagship Umbra 2/18 dark; Deep: Phantom 6/4 dark, Rubber Decoy 2/1 dark
+   B T2 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Pressure Hull Veteran] Deep: Flagship Leviathan 2/25 dark; Crush: Salvage Diver 2/3 dark, Deep Lurker 5/3 dark
+  A: Look at contact 4 at Crush (3 Sonar)
+  A: Your Phantom fires at their Deep Lurker: 5 damage (3 → 0, sinks) unless it is guarded, and stays dark (1 Sonar)
+  A: Your Rubber Decoy rises to Mid
+  A: Your Flagship rises to Periscope
+  A: End the turn
+
+-- turn 12 (round 6, light Periscope) B = deep
+   A T3 S1 hand[Diesel Whisper, Night Hunter, Whisper Below, Heavy Torpedo, Stalker] Peris: Flagship Umbra 2/18; Mid: Rubber Decoy 2/1 dark; Deep: Phantom 7/4 dark
+   B T5 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Pressure Hull Veteran, Charge Pattern] Deep: Flagship Leviathan 2/25 dark; Crush: Salvage Diver 2/3 dark
+  B: Your Salvage Diver rises to Deep
+  B: Look at contact 4 at Deep (2 Sonar)
+  B: Your Salvage Diver fires at their Phantom: 2 damage (4 → 2)
+  B: Your Flagship fires at their Phantom: 2 damage (2 → 0, sinks)
+  B: Launch Pressure Hull Veteran at Deep
+  B: End the turn
+
+-- turn 13 (round 7, light Mid) A = silent
+   A T6 S3 hand[Diesel Whisper, Night Hunter, Whisper Below, Heavy Torpedo, Stalker, Operational Brief] Peris: Flagship Umbra 2/18; Mid: Rubber Decoy 0/1
+   B T2 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Charge Pattern] Deep: Flagship Leviathan 2/25, Salvage Diver 2/3, Pressure Hull Veteran 2/5 dark
+  A: Your Rubber Decoy dives to Deep (1 Sonar)
+  A: Launch Night Hunter at the Surface
+  A: Your Flagship rises to the Surface
+  A: Your Rubber Decoy fires at their Salvage Diver: 2 damage (3 → 1) unless it is guarded
+  B: Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 2 damage (1 → 0, sinks)
+  A: End the turn
+
+-- turn 14 (round 7, light Mid) B = deep
+   A T3 S2 hand[Diesel Whisper, Whisper Below, Heavy Torpedo, Stalker, Operational Brief] Surfa: Flagship Umbra 2/18, Night Hunter 4/3
+   B T5 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Charge Pattern, Black Demon] Deep: Flagship Leviathan 2/25, Salvage Diver 2/3, Pressure Hull Veteran 2/3
+  B: Play Charge Pattern on Surface
+  B: Your Pressure Hull Veteran dives to Crush (1 Sonar)
+  B: End the turn
+
+-- turn 15 (round 8, light Mid) A = silent
+   A T6 S4 hand[Diesel Whisper, Whisper Below, Heavy Torpedo, Stalker, Operational Brief, Listening Post] Surfa: Flagship Umbra 2/14
+   B T3 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Crush-Depth Doctrine, Emergency Blow] Deep: Flagship Leviathan 2/25, Salvage Diver 2/3; Crush: Pressure Hull Veteran 2/3 dark
+  A: Launch Listening Post at the Surface
+  A: Launch Stalker at Deep
+  A: End the turn
+
+-- turn 16 (round 8, light Mid) B = deep
+   A T4 S3 hand[Diesel Whisper, Whisper Below, Heavy Torpedo, Operational Brief] Surfa: Flagship Umbra 2/14, Listening Post 0/3; Deep: Stalker 5/3 dark
+   B T6 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Crush-Depth Doctrine, Emergency Blow, Implosion] Deep: Flagship Leviathan 2/25, Salvage Diver 2/3; Crush: Pressure Hull Veteran 2/3 dark
+  B: Play Crush-Depth Doctrine
+  B: Look at contact 8 at Deep (1 Sonar)
+  B: Your Flagship fires at their Stalker: 2 damage (3 → 1) unless it is guarded
+  A: Let it hit your Stalker: 2 damage (3 → 1)
+  B: Your Salvage Diver dives to Crush (1 Sonar)
+  B: Your Pressure Hull Veteran fires at their Stalker: 1 damage (1 → 0, sinks) unless it is guarded
+  A: Your Stalker guards: it takes 1 damage (1 → 0, sinks) and fires back for 2 damage (3 → 1)
+  B: Your Pressure Hull Veteran rises to Deep
+  B: Launch Deep Lurker at Deep
+  B: End the turn
+
+-- turn 17 (round 9, light Mid) A = silent
+   A T7 S5 hand[Diesel Whisper, Whisper Below, Heavy Torpedo, Operational Brief, Black Sea Doctrine] Surfa: Flagship Umbra 2/12, Listening Post 0/3
+   B T1 S0 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Emergency Blow, Implosion] Deep: Flagship Leviathan 2/25, Pressure Hull Veteran 2/1, Deep Lurker 4/3 dark; Crush: Salvage Diver 2/3 dark
+  A: Play Black Sea Doctrine
+  A: Look at contact 6 at Deep (1 Sonar)
+  A: Play Heavy Torpedo on their Deep Lurker
+  A: End the turn
+
+-- turn 18 (round 9, light Mid) B = deep
+   A T2 S4 hand[Diesel Whisper, Whisper Below, Operational Brief] Surfa: Flagship Umbra 2/12, Listening Post 0/3
+   B T4 S2 hand[Pressure Probe, Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Emergency Blow, Implosion, Dive Order] Deep: Flagship Leviathan 2/25, Pressure Hull Veteran 2/1; Crush: Salvage Diver 2/3 dark
+  B: Launch Pressure Probe at Mid
+  B: Play Dive Order
+  B: Your Flagship rises to Deep
+  B: End the turn
+
+-- turn 19 (round 10, light Deep) A = silent
+   A T5 S6 hand[Diesel Whisper, Whisper Below, Operational Brief, Diesel Whisper] Surfa: Flagship Umbra 2/6, Listening Post 0/3
+   B T5 S0 hand[Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Emergency Blow, Implosion, Resupply Run, Triton] Deep: Flagship Leviathan 2/25, Pressure Probe 1/2; Crush: Salvage Diver 2/3 dark, Pressure Hull Veteran 2/1 dark
+  A: End the turn
+
+-- turn 20 (round 10, light Deep) B = deep
+   A T5 S6 hand[Diesel Whisper, Whisper Below, Operational Brief, Diesel Whisper] Surfa: Flagship Umbra 2/6, Listening Post 0/3
+   B T8 S2 hand[Pressure Probe, Pressure Probe, Black Demon, Shadow Vector, Shadow Vector, Black Demon, Emergency Blow, Implosion, Resupply Run, Triton] Deep: Flagship Leviathan 2/25, Pressure Probe 1/2; Crush: Salvage Diver 2/3 dark, Pressure Hull Veteran 2/1 dark
+  B: Your Pressure Probe dives to Crush (1 Sonar)
+  B: Play Implosion on your Salvage Diver
+  B: Your Flagship dives to Crush (1 Sonar)
+Outcome(winner='p2', cause='The Flagship was sunk by Crush-Depth Doctrine', turns=20)
+{'p1': (0.76, 1.08), 'p2': (0.74, 1.35)}
