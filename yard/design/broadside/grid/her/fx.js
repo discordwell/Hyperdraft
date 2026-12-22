@@ -18,35 +18,49 @@ class Layer extends T.Mesh {
       fragmentShader: `${HEAD} varying vec2 v; varying vec4 vC, vX; varying vec3 vW, vR, vU;
         void main(){ float k = vX.x, a = vX.y, r = length(v); vec4 o; if(r > 1.0 && k < 2.5) discard;
           if(k > 1.5 && k < 2.5){ float core = 1.0 - smoothstep(0.12, 0.22, r*(1.0 + 1.8*a*a)), h = (exp(-r*r*5.0) - 0.0067)*0.55*(1.0 - a) + core*2.4; o = vec4(mix(vC.rgb, vec3(1.0, 0.96, 0.88), core)*h*vC.a*(1.0 - a*a*a), min(0.5, h*0.25)*(1.0 - a)); }
-          else if(k > 3.5){ if(abs(v.x)*(0.8 + vX.z*0.7) + abs(v.y)*(1.5 - vX.z*0.6) > 1.0) discard; o = vec4(vC.rgb*(uSky*1.6 + uSunC*0.34*smoothstep(-70.0, 0.0, vW.y) + flashes(vW, vec3(0.0, 1.0, 0.0))*0.8), 1.0); }
+          else if(k > 3.5){ if(abs(v.x)*(0.8 + vX.z*0.7) + abs(v.y)*(1.5 - vX.z*0.6) > 1.0) discard; o = vec4(vC.rgb*(uSky*1.6 + uSunC*0.34*smoothstep(-70.0, 0.0, vW.y) + flashes(vW, vec3(0.0, 1.0, 0.0))*0.35), 1.0); }
           else if(k > 2.5){ float e = (1.0 - v.y*v.y)*smoothstep(-1.0, 0.5, v.x)*(1.0 - smoothstep(0.80, 1.0, v.x))*(1.0 - a); o = vec4(mix(vC.rgb, vec3(1.0, 0.95, 0.85), e*e)*e*vC.a, e*0.2); }
-          else { vec2 q = v*vX.w*0.011 + vX.z*vec2(7.1, 3.7); vec4 n = texture2D(uNoise, q), n2 = texture2D(uNoise, q*3.1 + 0.3); float d = n.r*0.62 + n2.g*0.38, e = (1.0 - r) + (d - 0.5)*1.5, th = mix(0.06, 0.66, a*a), al = smoothstep(th, th + 0.62, e)*vC.a*smoothstep(0.0, 0.05, a)*(1.0 - smoothstep(0.45, 1.0, a)); if(al < 0.005) discard;
-            vec3 N = normalize(vR*(v.x + (n2.r - 0.5)*1.2) + vU*(v.y + (n2.b - 0.5)*1.2) + cross(vR, vU)*sqrt(max(0.06, 1.0 - r*r))*0.8); float up = k > 0.5 ? smoothstep(-75.0, 5.0, vW.y) : 0.5; vec3 c = vC.rgb*(mix(uLow, uSky, 0.5 + 0.5*N.y)*1.1 + uSunC*smoothstep(-0.35, 0.9, dot(N, uSun))*0.36*up + flashes(vW, N)*0.7)*(0.75 + 0.5*d); o = vec4(c*al, al); }
+          else { vec2 q = v*vX.w*0.011 + vX.z*vec2(7.1, 3.7); vec4 n = texture2D(uNoise, q), n2 = texture2D(uNoise, q*3.1 + 0.3); float d = n.r*0.72 + n2.g*0.28, e = (1.0 - r) + (d - 0.5)*1.25, th = mix(0.02, 0.55, a*a), al = smoothstep(th, th + 0.85, e)*vC.a*smoothstep(0.0, 0.05, a)*(1.0 - smoothstep(0.45, 1.0, a)); if(al < 0.005) discard;
+            vec3 N = normalize(vR*(v.x + (n2.r - 0.5)*0.7) + vU*(v.y + (n2.b - 0.5)*0.7) + cross(vR, vU)*sqrt(max(0.06, 1.0 - r*r))*0.8); float up = k > 0.5 ? smoothstep(-75.0, 5.0, vW.y) : 0.5; vec3 amb = mix(uLow, uSky, 0.5 + 0.5*N.y); amb = mix(amb, vec3(dot(amb, vec3(0.35, 0.40, 0.25))), 0.72); vec3 c = vC.rgb*(amb*1.0 + uSunC*smoothstep(-0.35, 0.9, dot(N, uSun))*0.34*up + flashes(vW, N)*0.20)*(0.55 + 0.8*d); o = vec4(c*al, al); }
           gl_FragColor = o; ${OUT} }` }))
     this.a = a; this.n = n; this.k = 0; this.frustumCulled = false; this.renderOrder = order
   }
   put(kind, t, p, v, life, s0, s1, c, alpha = 1, seed = Math.random()) { const j = this.k++ % this.n * 4, { iP, iV, iS, iC } = this.a; iP.array.set([p[0], p[1], p[2], t], j); iV.array.set([v[0], v[1], v[2], life], j); iS.array.set([s0, s1, kind, seed], j); iC.array.set([c[0], c[1], c[2], alpha], j); this.dirty = true }
   flush() { if (!this.dirty) return; this.dirty = false; for (const k in this.a) this.a[k].needsUpdate = true }
 }
-const HOT = [1, 0.62, 0.26], PALE = [[1, 0.96, 0.98], [0.86, 0.89, 1], [1, 0.93, 0.88]], GREY = [[0.80, 0.74, 0.78], [0.62, 0.60, 0.72], [0.92, 0.84, 0.80]]
+/** What is behind her gates: a flood of light, let out over the cells. A strip for a gate, that runs out along its lane, thins, cools from gold to rose to violet, and is torn to threads. */
+export const RUN = 2.9 // how fast: it has come a part 1 - exp(-RUN * t) of its way after t seconds
+class Flood extends T.Mesh {
+  constructor(n) {
+    const g = new T.InstancedBufferGeometry(), m = 26, P = [], I = []; for (let i = 0; i <= m; i++) for (let k = 0; k < 3; k++) { P.push(i / m, k - 1, 0); if (i && k) { const q = i * 3 + k; I.push(q - 4, q - 3, q, q - 4, q, q - 1) } } g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const a = {}; for (const k of ['iA', 'iB', 'iC']) { a[k] = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); a[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, a[k]) } a.iA.array.fill(-1e6); g.instanceCount = n
+    super(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+      vertexShader: `${HEAD} attribute vec4 iA, iB, iC; varying vec2 v; varying vec4 vK; void main(){ float t = uTime - iA.w; v = vec2(position.x, position.y); vK = vec4(t, iC.x, iC.y, iB.z); vec3 u = vec3(iB.x, 0.0, iB.y), s = vec3(-iB.y, 0.0, iB.x); float x = position.x*1.04, w = mix(iC.z, iB.w, smoothstep(0.0, 0.42, x)); vec3 p = iA.xyz + u*x*iB.z + s*position.y*w; p.y += -abs(position.y)*2.0 + 5.0*sin(x*7.0 + iC.y*6.0 - t*2.0)*x - 10.0*x; gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.0); if(t < 0.0 || t > 3.4) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: `${HEAD} varying vec2 v; varying vec4 vK; void main(){ float t = vK.x, x = v.x*1.04, F = 1.0 - exp(-t*${RUN.toFixed(1)}), pour = 0.34 + 0.22*vK.y, T = t > pour ? 1.0 - exp(-(t - pour)*1.7) : -0.3; float len = vK.w;
+        float n = texture2D(uNoise, vec2(v.y*0.13 + vK.z*3.1, x*len*0.0042 - t*0.62)).r, m = texture2D(uNoise, vec2(v.y*0.62 + vK.z*7.7, x*len*0.0040 - t*1.15)).g, k = texture2D(uNoise, vec2(v.y*1.7 + vK.z*5.1, x*len*0.011 - t*2.1)).b, thread = smoothstep(0.30, 0.80, m*0.7 + k*0.3), edge = abs(v.y) + (n - 0.5)*(0.8 + 0.9*x), f = F + (n - 0.5)*0.26*F;
+        float body = smoothstep(T - 0.10, T + 0.34, x + (n - 0.5)*0.34)*(1.0 - smoothstep(f - 0.06, f, x))*(1.0 - smoothstep(0.45, 1.05, edge)), cool = exp(-t*0.85), head = exp(-pow((x - f + 0.015)/0.030, 2.0))*(1.0 - smoothstep(0.5, 1.0, edge))*cool;
+        float heat = body*vK.y*(0.10 + 1.15*thread)*(0.30 + 0.95*cool)*(1.0 - 0.40*x) + head*(0.25 + 0.75*thread); if(heat < 0.006) discard;
+        vec3 c = mix(vec3(0.16, 0.07, 0.46), vec3(0.92, 0.13, 0.22), smoothstep(0.02, 0.17, heat)); c = mix(c, vec3(1.0, 0.34, 0.045), smoothstep(0.14, 0.38, heat)); c = mix(c, vec3(1.0, 0.64, 0.20), smoothstep(0.50, 1.15, heat)); gl_FragColor = vec4(c*(0.08 + heat*1.02)*smoothstep(0.0, 0.08, heat), min(0.70, heat*0.95)); ${OUT} }` }))
+    this.a = a; this.n = n; this.k = 0; this.frustumCulled = false; this.renderOrder = 7
+  }
+  /** from p, along u, l far; w0 wide at the gate and w at the end */
+  put(t, p, u, l, w0, w, power, seed) { const j = this.k++ % this.n * 4, { iA, iB, iC } = this.a; iA.array.set([p[0], p[1], p[2], t], j); iB.array.set([u[0], u[1], l, w], j); iC.array.set([power, seed, w0, 0], j); for (const k in this.a) this.a[k].needsUpdate = true }
+}
+const PALE = [[1, 0.95, 0.97], [0.86, 0.88, 1], [1, 0.90, 0.86]], GREY = [[0.70, 0.64, 0.72], [0.56, 0.55, 0.70], [0.84, 0.76, 0.76]]
 export class Fx extends T.Group {
-  constructor(small) { super(); this.air = new Layer(small ? 2200 : 4200, 8); this.low = new Layer(400, -14); this.lamp = new T.PointLight('#ffc48a', 0, 0, 2); this.lights = []; this.r = rng(77); this.few = small ? 0.5 : 1; this.add(this.air, this.low, this.lamp) }
+  constructor(small) { super(); this.air = new Layer(small ? 1800 : 3600, 8); this.low = new Layer(400, -14); this.flood = new Flood(96); this.lamp = new T.PointLight('#ffc48a', 0, 0, 2); this.lights = []; this.r = rng(77); this.few = small ? 0.5 : 1; this.add(this.air, this.low, this.flood, this.lamp) }
   /** light that falls on her, on the ice and on the smoke for a moment */
   light(t, p, color, k, reach, life) { this.lights.push({ t, p, color, k, reach, life }) }
-  /** a gun is let go at p towards d. big: how much smoke this one makes */
-  gun(t, p, d, big = 1) {
-    const r = this.r, R = () => r() - 0.5, at = (x, y = 0) => [p[0] + d[0] * x, p[1] + d[1] * x + y, p[2] + d[2] * x], n = Math.round(9 * big * this.few)
-    for (let i = 0; i < n; i++) { const v = 16 + r() * r() * 95 * big; this.air.put(SMOKE, t + 0.03 + i * 0.012, at(5 + i * 1.6), [d[0] * v + R() * 26, R() * 12 + 5, d[2] * v + R() * 26], 1.9 + r() * r() * 2.4 * big, 4 + r() * 4, (11 + r() * 11) * (0.7 + 0.4 * big), GREY[Math.floor(r() * 3)], 0.72) }
-    for (let i = 0; i < 2; i++) this.low.put(SMOKE, t + 0.6 + r(), at(16 + r() * 40, -48 - r() * 24), [d[0] * 9 + R() * 8, 0, d[2] * 9 + R() * 8], 9 + r() * 8, 12, 30 + r() * 22, GREY[1], 0.30)
-    this.air.put(FIRE, t, at(9), [d[0] * 22, 0, d[2] * 22], 0.62, 27 * (0.8 + 0.3 * big), 0, HOT, 2.6); this.air.put(STREAK, t, at(20), [d[0] * 34, d[1] * 34, d[2] * 34], 0.55, 27 * big, 6.5, [1, 0.66, 0.30], 4.2); this.light(t, at(15, 3), '#ffb060', 5.5, 34, 0.75)
+  /** a gate opens at p, and what it held runs out along u, l far over the cells: a flame at its mouth, the flood, the ice that is thrown up where the head of it passes, and smoke, some gates much and some little */
+  gate(t, p, u, l, w = 13, power = 1) {
+    const r = this.r, R = () => r() - 0.5, n = this.few, at = (x, y = 0, z = 0) => [p[0] + u[0] * x - u[1] * z, p[1] + y, p[2] + u[1] * x + u[0] * z], big = 0.35 + 1.3 * r() * r()
+    this.flood.put(t, at(2), u, l, 5.4, w, power * (0.8 + 0.4 * r()), r()); this.air.put(FIRE, t, at(7), [u[0] * 16, 0, u[1] * 16], 0.42, 12 * power, 0, [1, 0.50, 0.16], 0.8); this.air.put(STREAK, t, at(20), [u[0] * 60, 0, u[1] * 60], 0.40, 24 * power, 4.0, [1, 0.55, 0.20], 1.2); this.light(t, at(17, 4), '#ff8c3a', 2.2 * power, 30, 0.95); this.light(t + 0.12, at(l * 0.45, -34), '#ff8a4a', 1.3 * power, 62, 1.5)
+    for (let d = 14; d < l; d += 11 + r() * 8) { const t1 = t - Math.log(1 - Math.min(0.985, d / l * 0.97)) / RUN, k = (0.35 + 1.1 * r() * r()) * power, q = at(d, 0, R() * w * 1.6)
+      if (r() < 0.8) this.air.put(MIST, t1 + r() * 0.08, [q[0], -30, q[2]], [u[0] * 14 + R() * 9, 34 + r() * 60 * k, u[1] * 14 + R() * 9], 1.0 + r() * 1.3, 2.5, (7 + r() * 9) * (0.6 + 0.5 * k), PALE[Math.floor(r() * 3)], 0.26)
+      for (let i = 0; i < 7 * n; i++) this.air.put(CHIP, t1 + r() * 0.1, [q[0] + R() * 9, -58, q[2] + R() * 9], [u[0] * 18 + R() * 22, 40 + r() * 62 * k, u[1] * 18 + R() * 22], 4.6, 0.4 + r() ** 3 * 1.5, 0, PALE[Math.floor(r() * 3)]); if (r() < 0.4) this.low.put(MIST, t1 + 0.4, [q[0], -74, q[2]], [u[0] * 3, 0, u[1] * 3], 6 + r() * 5, 12, 34 + r() * 22, PALE[1], 0.13) }
+    for (let i = 0; i < 4 * big * n; i++) { const v = 6 + r() * r() * 40; this.air.put(SMOKE, t + 0.5 + i * 0.10, at(3 + r() * 5, 2), [u[0] * v + R() * 9, 5 + r() * 8, u[1] * v + R() * 9], 1.5 + r() * 1.5, 3, 8 + r() * 9 * big, GREY[Math.floor(r() * 3)], 0.30) }
   }
-  /** a sun that bursts over a cell, and the ice it throws up from below: it takes its time to come up and longer to go */
-  sun(t, x, z, k = 1) {
-    const r = this.r, R = () => r() - 0.5, n = this.few; this.air.put(FIRE, t, [x, 3, z], [0, 0, 0], 0.7, 21 * k, 0, [1, 0.70, 0.36], 1.9); this.light(t, [x, -34, z], '#ffb46a', 2.6 * k, 40, 1.0)
-    for (let i = 0; i < 5 * n; i++) this.air.put(MIST, t + 0.10 + r() * 0.16, [x + R() * 14, -80 + r() * 8, z + R() * 14], [R() * 16, (46 + r() * 88) * k, R() * 16], 3.0 + r() * 2.2, 3.5 + r() * 3, (10 + r() * 12) * k, PALE[Math.floor(r() * 3)], 0.62)
-    for (let i = 0; i < 9 * n; i++) this.air.put(CHIP, t + 0.08 + r() * 0.12, [x + R() * 10, -80, z + R() * 10], [R() * 34, 50 + r() * 62 * k, R() * 34], 5.6, 0.45 + r() * r() * 1.7, 0, PALE[Math.floor(r() * 3)])
-    this.low.put(MIST, t + 0.3, [x, -74, z], [R() * 3, 0, R() * 3], 11 + r() * 8, 16, 40 + r() * 20, PALE[1], 0.34)
-  }
+  /** cold water on a hot wall */
+  steam(t, p, u) { const r = this.r, R = () => r() - 0.5; for (let i = 0; i < 7 * this.few; i++) this.air.put(SMOKE, t + i * 0.22 + r() * 0.2, [p[0] + R() * 7, p[1] - r() * 16, p[2] + R() * 7], [u[0] * (4 + r() * 8) + R() * 5, 9 + r() * 9, u[1] * (4 + r() * 8) + R() * 5], 2.4 + r() * 2, 3, 9 + r() * 7, PALE[Math.floor(r() * 3)], 0.24) }
   /** a shot from outside gets through: fire on her, and smoke that goes on for a while */
   wound(t, p, big = 1) { const r = this.r, R = () => r() - 0.5; this.air.put(FIRE, t, p, [0, 4, 0], 0.55, 22 * big, 0, [1, 0.42, 0.20], 2.6); this.light(t, [p[0], p[1] + 8, p[2]], '#ff7038', 4.5, 30, 0.8); for (let i = 0; i < 14; i++) this.air.put(CHIP, t, p, [R() * 60, 14 + r() * 40, R() * 60], 2.4, 0.5 + r() * 1.3, 0, [1, 0.7, 0.45]); for (let i = 0; i < 9; i++) this.air.put(SMOKE, t + i * 0.16, [p[0] + R() * 8, p[1], p[2] + R() * 8], [R() * 9, 14 + r() * 14, R() * 9], 1.8 + r() * 1.6, 3, 9 + r() * 8, [0.34, 0.27, 0.32], 0.7) }
   /** puts the lights of this moment where the surfaces find them */

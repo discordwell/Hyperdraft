@@ -30,6 +30,11 @@ const COMMON = /* glsl */`
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
   vec3 seat(vec3 v){ float c = cos(uEye.z), n = sin(uEye.z); return vec3(v.x*c - v.z*n, v.y, v.x*n + v.z*c); } // a direction said from where the table is looked at
   float burst(float t){ return t < 0.0 ? 0.0 : (1.0 - exp(-t*45.0))*(exp(-t*4.2) + 0.10*exp(-t*0.9)); }
+  // how far a place on the ice is from her side: a round body and a bow that runs out, melted into one line without a corner
+  float beside(vec2 q){ vec2 b = abs(q - vec2(-54.0, 0.0)) - vec2(82.0, 24.0); float body = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 32.0, t = clamp((q.x - 40.0)/126.0, 0.0, 1.0), bow = length(q - vec2(40.0 + 126.0*t, 0.0)) - mix(54.0, 5.0, pow(t, 1.7)), h = clamp(0.5 + 0.5*(bow - body)/40.0, 0.0, 1.0); return mix(bow, body, h) - 40.0*h*(1.0 - h); }
+  // what her windows give to the ice there: a district that is dark gives none
+  float windows(vec2 q){ float f = clamp((q.x + 156.0)/51.0 - 0.5, 0.0, 5.0), i = floor(f), u = smoothstep(0.0, 1.0, f - i); int a = int(i), b = int(min(i + 1.0, 5.0)); return mix(mix(uLit[6 + a], uLit[6 + b], u)*uHouse.y, mix(uLit[a], uLit[b], u)*uHouse.x, smoothstep(-34.0, 34.0, q.y)); }
+  float grain(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))) + hash(p*0.71) - 1.0; } // two throws of noise, one step of the screen wide each: a slow fall of light has no edges then
   // the light of her guns on a point of her own frame
   float full(vec3 q, float reach){ float s = 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 6.0) continue; vec2 g = uGun[i], d = q.xz - g; float on = g.y == 0.0 ? 1.0 : smoothstep(-46.0, -4.0, d.y*sign(g.y)); s += on*burst(t)/(1.0 + (dot(d, d) + q.y*q.y*0.3)/(reach*reach)); } return s; }
   // the curve of the first page: it keeps the gold gold
@@ -118,20 +123,20 @@ export function ice() {
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
     fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}
-      void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = max(abs(q.z) - wide(clamp(q.x, -172.0, 172.0)), abs(q.x) - 172.0);
+      void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
         // long bands, as in the ring it is a part of, and a few old cracks. All of it stays within a tenth of its own light
         vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/900.0, a.y/70.0)) - 0.5, big = softs(p/260.0 + 5.0) - 0.5, c0 = abs(softs(p/150.0 + 31.0) - 0.5), crack = smoothstep(0.012, 0.0, c0)*0.5; float light = 1.0 + band*0.55 + big*0.5;
         float sun = getShadowMask();
         vec3 al = vec3(0.30, 0.44, 0.72)*light, col = al*(vec3(1.0, 0.82, 0.74)*0.082*sun*(1.0 - 0.75*uHush) + vec3(0.030, 0.052, 0.098)*(1.0 - 0.30*uHush)); col *= 1.0 + crack*0.10;
         // her lamps on the ice beside her, the one at her bow and the light that goes round from it
-        vec3 warm = vec3(1.0, 0.58, 0.24); float h = q.z > 0.0 ? uHouse.x : uHouse.y; col += warm*light*uOn*0.40*exp(-max(off, 0.0)/14.0)*h*step(-40.0, off);
+        vec3 warm = vec3(1.0, 0.58, 0.24); col += warm*light*uOn*(0.36*exp(-max(off, 0.0)/13.0) + 0.05*exp(-max(off, 0.0)/46.0))*windows(q.xz);
         vec2 l = q.xz - vec2(${(HALF - 4).toFixed(1)}, 0.0); float d = length(l), w = 1.0 - cos(atan(l.y, l.x) - uBeam.x); col += vec3(1.0, 0.62, 0.30)*light*uOn*uBeam.y*(0.42/(1.0 + d*d*0.0016) + 0.17*(exp(-w*170.0) + 0.35*exp(-w*36.0))*smoothstep(6.0, 60.0, d)*exp(-d/170.0));
         col += vec3(0.34, 0.44, 0.66)*uRun*0.10*exp(-pow(q.z/(34.0 + max(0.0, -q.x - 172.0)*0.10), 2.0))*smoothstep(-160.0, -200.0, q.x)*exp((q.x + 172.0)/260.0)*(0.7 + 0.6*soft(p*0.12));
         // where a side has gone, the ice is gone: black water, a torn white edge, and it closes again
         float open = 0.0, torn = 0.0, n = uShots > 0 ? softs(p/14.0) - 0.5 : 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 14.0) continue; vec4 L = uLine[i]; vec2 b = L.zw - L.xy; float len = length(b); b /= max(len, 1e-3); vec2 r = p - L.xy; float x = dot(r, b), y = abs(dot(r, vec2(-b.y, b.x))), front = len*(1.0 - exp(-t*5.0)); float e = max(max(y - 25.6, x - front - 22.0), 20.0 - x) + n*9.0; open = max(open, smoothstep(3.0, -3.0, e)*(1.0 - smoothstep(5.0, 13.0, t + n*3.0))); torn = max(torn, exp(-abs(e)*0.30)*exp(-t*0.45)); }
         torn *= 1.0 - open*0.8; vec2 sg = p/9.0, si = floor(sg); float st = hash(si); vec2 so = fract(sg) - 0.5 - 0.6*(vec2(hash(si + 3.1), hash(si + 9.7)) - 0.5); vec3 deep = vec3(0.005, 0.010, 0.034) + col*0.06 + vec3(0.70, 0.80, 1.0)*step(0.80, st)*exp(-dot(so, so)*110.0)*(st - 0.78)*5.0; /* the night under the ice */ col = mix(col, deep, open*0.95); col += vec3(0.50, 0.62, 0.85)*torn*0.55;
         float fl = full(q, 55.0); col += vec3(1.0, 0.50, 0.17)*light*fl*(0.30 - 0.22*open);
-        col *= 1.0 - 0.60*smoothstep(260.0, 720.0, far); gl_FragColor = vec4(finish(col), 1.0); }` }))
+        col *= 1.0 - 0.60*smoothstep(260.0, 720.0, far); gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` }))
   const size = new T.Vector2(); m.onBeforeRender = (R, scene, cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 } // it is drawn first
   m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = -20; return m
 }

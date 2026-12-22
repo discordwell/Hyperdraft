@@ -2,7 +2,7 @@
 import N from '../names/sixsides.json' with { type: 'json' }
 const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', safeSwing: '#6a58a6', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
 export const WORDS = {
-  title: N.title, hull: 'lights', hullOne: 'light', first: N.first,
+  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, calm: 'Nobody fires on turn one.', turn: N.turn, about: {},
   clock: (n) => (n === 1 ? 'Watch: 1 turn to go' : `Watch: ${n} turns to go`),
   gate: 'cannot hurt it here', guard: 'the Tug takes it', lost: 'She stops', crash: 'She runs something over',
   /** What stands over a hit, before it lands and when it does. */

@@ -7,6 +7,12 @@ import { WORDS } from './words.mjs'
 import CSS from './page.css'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+// the menu says what is in a deck
+for (const [id, deck] of Object.entries(rules.DECKS)) {
+  const n = {}; for (const c of deck) n[c] = (n[c] ?? 0) + 1
+  const many = (c, k) => { const w = WORDS.cards[c].name; return `${k} ${k > 1 && !/s$|Grit|Breath/.test(w) ? `${w}s` : w}` }, parts = (rules.PARTS[id] ?? []).map((p, i) => p && `${WORDS.parts[p].name} at row ${i + 1}`).filter(Boolean)
+  WORDS.about[id] = `${id === 'first' ? '' : `${WORDS.about[id].split('. ')[0]}. `}${Object.entries(n).map(([c, k]) => many(c, k)).join(', ')}.${parts.length ? ` On her deck: ${parts.join(', ')}.` : ''}`
+}
 const root = document.getElementById('table'), cards = WORDS.cards, kinds = WORDS.kinds
 const same = (a, b) => String(a) === String(b)
 let speaks = 0 // until when a side is firing: its guns are not called open before they have spoken
@@ -15,44 +21,47 @@ let chips = [] // what stood in her guns when the turn ended, for as long as it 
 /** The side of her deck a gun is on, in cells from her middle: for marks that stand beside her. */
 const ahead = (me, f, l) => { const [a, b] = me.facing; return [me.at[0] + f * a - l * b, me.at[1] + f * b + l * a] }
 
+/** The number of a side lies off her stern on that side, however she lies: hardly anybody ever stands there. */
+function corner(t, me, l) { const at = t.scene.flat(ahead(me, t.root.classList.contains('phone') ? -4.6 : -3.4, l * 1.75)), [x, y] = t.scene.px(at), [hx, hy] = t.scene.px(t.scene.flat(me.at)); return [at, `${x < hx ? -50 : 50}% ${y < hy ? -50 : 50}%`] }
+
 function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (!future) { for (const c of chips) gun(t, c); return }
-  chips = v.me.guns
+  chips = v.me.loads
   const next = future.turns[0], struck = new Set(next?.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.cell).map((h) => String(h.cell)) ?? [])
   const out = new Set(next?.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.lost).map((e) => String(e.cell)) ?? [])
-  const now = t.over ? future.seen : v // with a card over a gun: as it would be
-  for (const g of now.me.guns) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)))
+  const hot = t.over?.startsWith('fire:') ? t.over.slice(5) : null, now = t.over && !hot ? future.seen : v // with a card over a gun: as it would be; with a side about to fire: as it is, and what the shot does
+  for (const g of now.me.loads) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)))
   // a side's number is the button that fires it
   for (const [side, l] of [['port', -1], ['starboard', 1]]) {
-    const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0, hot = t.over === `fire:${side}`
-    const flat = v.me.facing[0] !== 0, e = t.tag(sc.flat(ahead(v.me, -3, l * (flat ? 2.5 : 1.6))), 0, /* she lies across the picture: over and under her */ `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side ${flat ? '' : l < 0 ? 'west' : 'east'}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
+    const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0, weak = shot && !gone && shot.hits.find((h) => !h.dmg), size = weak && v.foes.find((q) => q.id === weak.to)?.hull
+    const [at, off] = corner(t, v.me, l), e = t.tag(at, 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone === 1 ? kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1 : gone}` : size ? `fire: too small for ${size}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`); e.style.translate = off
     if (!v.me.power[side]) e.querySelector('button').disabled = true
-    if (hot && shot) for (const line of shot.lines) for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5)
-    if (hot && shot) for (const q of v.foes.concat(v.small)) if (shot.gone.includes(q.id)) t.tag(sc.flat(q.at), 16, '✕', 'doom')
+    if (hot === side && shot) { // every gun that goes, every row, who is wrecked, and whom it is too small for
+      for (const line of shot.lines) { t.outline(sc.high, [line.from], '#fff3cf', 1, { w: 4, y: sc.UP + 0.6 }); for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5) }
+      for (const q of v.foes.concat(v.small)) if (shot.gone.includes(q.id)) t.tag(sc.flat(q.at), 16, '✕', 'doom')
+      for (const h of shot.hits) { const q = !h.dmg && v.foes.find((o) => o.id === h.to); if (q) t.tag(sc.flat(q.at), 0, `${h.stopped} is not enough for ${q.hull}`, 'weak') }
+    }
   }
-  for (const q of now.foes) foe(t, q)
+  const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
+  for (const q of now.foes) foe(t, q, falls.has(q.id))
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, 'keeps')
   coming(t, future)
 }
 
-/** One gun: empty, open since it fired, laid and ready next turn, or ready. */
+/** One gun: a name and a number, no more. That it is open, loaded or ready she shows herself. */
 function gun(t, g, struck, out) {
   const sc = t.scene
-  if (!g.id) {
-    if (g.open && performance.now() < speaks) return
-    const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff2d62', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 }))
-    t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return
-  }
+  if (!g.id) { if (g.open && performance.now() < speaks) return; const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff2d62', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]
-  t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`).style.setProperty('--tone', w.tone)
+  t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
 }
 /** Beside a body, on the side away from her: what stands in the next row is never covered. */
 const outer = (t, q) => { const me = t.seen.me.at, [x] = t.scene.flat(q.at), [hx] = t.scene.flat(me); return Math.abs(x - hx) < t.scene.S * 1.6 ? 'up' : x < hx ? 'west' : 'east' }
-/** A foe: the shot that wrecks it, and the turns until it shoots. */
-function foe(t, q) {
+/** A foe: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
+function foe(t, q, falls) {
   const n = q.wait, said = n === null ? '' : n === 0 ? 'now' : `in ${n}`, breaks = q.kind === 'breaker'
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : ''}`, `needs ${outer(t, q)}`)
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : ''}`, `needs ${outer(t, q)}${falls ? ' falls' : ''}`)
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
