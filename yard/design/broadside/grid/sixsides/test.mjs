@@ -33,11 +33,22 @@ test('a row beside the wheel shows what comes when that is ordered and nothing e
   everyFight((s) => {
     const D = rules.deals(s); if (D.length < 4) return
     for (const { wheel, state } of D.slice(1)) {
-      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !q.card.startsWith('safeSwing'))?.key; if (wheel && !k) continue // a Safe Swing shows a future of its own, when it is held over the row
+      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !/^(safeSwing|returnFire)/.test(q.card))?.key; if (wheel && !k) continue // these show a future of their own, when they are held over the row
       const bodies = (q) => JSON.stringify([rules.see(q).me.at, rules.see(q).me.face, rules.see(q).foes, rules.see(q).me.hull]), first = k ? rules.step(s, k).state : s; if (!k && s.wheel) continue
       assert.equal(bodies(rules.step(rules.step(first, 'end').state, 'end').state), bodies(state))
     }
   })
+})
+test('Return Fire: in two turns, and in that turn only, each hit on her also hits the foe that fired it', () => {
+  const back = [] // back[i]: whether the turn that ends next holds it, from the orders given
+  let sent = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 12; seed++) { back.length = 0; play(seed, id, 'back', (s, key, to) => {
+    if (key.startsWith('wheel:returnFire')) back[s.turn + 2] = true
+    if (key !== 'end') return
+    const shots = to.events.filter((e) => e.t === 'hit' && e.to === 'me' && !e.who && s.foes.some((f) => f.id === e.by)), given = to.events.filter((e) => e.by === 'returnFire')
+    assert.deepEqual(given.map((e) => e.to), back[s.turn] ? shots.map((e) => e.by) : []); sent += given.length
+  }) }
+  assert.ok(sent > 10, `${sent} hits sent back`)
 })
 test('what End turn says it costs is what it costs, and looking changes nothing', () => {
   everyFight((s, key, to) => { const was = JSON.stringify(s), f = future(rules, s); rules.deals(s); assert.equal(JSON.stringify(s), was); if (key === 'end') assert.equal(f.cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })

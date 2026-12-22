@@ -43,6 +43,7 @@
     "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes three hits. Does not fire, and stays when its side does.", "goes": "On a side", "piece": null },
     "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "When it is knocked out, what is left on its side fires at once.", "goes": "On a side", "piece": null },
     "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1, and 1 more for each foe that hit her last turn.", "goes": "On a side", "piece": null },
+    "returnFire": { "was": null, "name": "Return Fire", "text": "In two turns, each hit on her also hits the foe that fired it.", "goes": "Wheel, or ahead", "piece": null },
     "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 3 against a foe that another side hits too. Alone, nothing.", "goes": "On a side", "piece": null },
     "winch": { "was": "Tow Rope", "name": "Winch", "text": "Now: pull a foe to where its lane and the next one cross.", "goes": "On a lit space", "piece": null },
     "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1 for each foe in its lane, and 1 if there is none.", "goes": "On a side", "piece": null },
@@ -80,7 +81,7 @@
     { "was": "Wide Turn", "name": "The Freighter", "text": "A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat." }
   ],
   "decks": [
-    { "was": "Give it back", "name": "Give It Back", "text": "Stand still, be shot at, and answer harder. Shutter, Alarm Bell, Volunteers." },
+    { "was": "Give it back", "name": "Give It Back", "text": "Be shot at, and send it back. Return Fire, Shutter." },
     { "was": "Between two sides", "name": "Two Sides", "text": "Turn so that a foe stands before two sides at once. Duet, Winch, Spotter." },
     { "was": "The crowd", "name": "The Crowd", "text": "Swing right through them. Safe Swing, Beacon, Scattershot." }
   ],
