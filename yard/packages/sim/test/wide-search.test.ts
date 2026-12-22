@@ -109,8 +109,8 @@ describe("the search of a turn with ways of playing a card and acts", () => {
 
   it("strikes where it would guard, once a fight has gone on too long (clock.ts)", () => {
     const at = (turn: number) => {
-      const s = smithyTurn(game, [GUARD, SWING], { edit: (st, k) => {
-        foe(30)(st, k);
+      const s = smithyTurn(game, [GUARD, SWING], { edit: (st) => {
+        foe(30)(st);
         if (st.screen.screen === "encounter") Object.assign(st.screen.enc, { turn }).player.energy = 1;
       } });
       return best(game, s).plays.map(actionKey);
