@@ -22,10 +22,10 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Each class strikes its own way.', at: '2026-12-22T07:25:00Z' } },
+    news: { said: 'See which trap could spring.', at: '2026-12-22T09:45:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'New cards in three decks.', at: '2026-12-22T09:25:00Z' } },
+    news: { said: 'Izzet has a dragon now.', at: '2026-12-22T09:40:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Their turn goes quicker.', at: '2026-12-22T09:35:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
@@ -47,9 +47,9 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Some things burn who looks.', at: '2026-12-22T09:15:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'See the blow that comes back.', at: '2026-12-22T09:15:00Z' } },
+    news: { said: 'Blows leave holes and smoke.', at: '2026-12-22T09:38:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Hard now thinks several turns on.', at: '2026-12-22T09:05:00Z' } },
+    news: { said: 'Debt flies home in red slips.', at: '2026-12-22T09:43:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

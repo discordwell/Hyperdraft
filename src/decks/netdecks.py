@@ -489,10 +489,11 @@ _RECUT: dict[str, dict[str, int]] = {
     "jeskai_control_netdeck": {
         "Rest in Peace": 0, "Ultima": 1, "Spell Snare": 1, "Consult the Star Charts": 3, "Quantum Riddler": 4,
         "Marang River Regent": 1},
-    # It sat on two lands, and what it did draw could not block. Tersa's two discards wake every Monument.
+    # It sat on two lands, and its fire kills only small creatures: nothing in it ended a match. Now a dragon does.
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": {
-        "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Artist's Talent": 3, "Monument to Endurance": 3,
-        "Abandon Attachments": 2, "Tersa Lightshatter": 3, "Quantum Riddler": 3, "Mountain": 4, "Island": 6},
+        "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Abandon Attachments": 0, "Sear": 0,
+        "Iroh's Demonstration": 2, "Gran-Gran": 3, "Artist's Talent": 2, "Monument to Endurance": 2, "Tersa Lightshatter": 3,
+        "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
 }
 
 

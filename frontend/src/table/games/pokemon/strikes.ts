@@ -38,6 +38,8 @@ export interface Strike {
 }
 
 export const END = 1.7;
+/** Who asked for less motion sees none of this, and nobody waits for it. */
+export const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2;
 const to01 = (x: number) => Math.max(0, Math.min(1, x));
 const between = (t: number, from: number, till: number) => to01((t - from) / (till - from));

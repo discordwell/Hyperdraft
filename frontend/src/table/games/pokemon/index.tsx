@@ -109,10 +109,11 @@ function Once({ side }: { side: Side }) {
     ['stadium_played_this_turn', 'Play one Stadium', <FlagSign key="f" />],
     ['retreated_this_turn', 'Retreat once', <SwapSign key="s" />],
   ];
+  const no = (key: string) => board.turn === 1 && key === 'supporter_played_this_turn';
   return (
     <div className="pk-once" aria-label="Once this turn">
       {all.map(([key, words, sign]) => (
-        <span key={key} data-used={side[key] ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : words}>{sign}</span>
+        <span key={key} data-used={side[key] || no(key) ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : no(key) ? 'No Supporter on the very first turn' : words}>{sign}</span>
       ))}
     </div>
   );
@@ -193,7 +194,7 @@ function reminder(board: PokemonBoard): string | null {
   const active = you.active ? cards[you.active] : undefined;
   const attacks = !!active?.attacks?.some(ready);
   const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks) return energy ? 'Energy first: an attack ends your turn' : 'You can attack: it ends your turn';
+  if (attacks) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
   return energy ? 'No Energy attached yet' : null;
 }
 
