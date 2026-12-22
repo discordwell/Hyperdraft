@@ -41,14 +41,15 @@ Counted 2026-12-22 with 48 boards.
 
 | Player | Come home, of 100 | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 53 (Give It Back 16 of 33, All on One Side 22, The Crowd 14) | 95 won, 9.2 lights left | 81, 6.8 left | 68, 5.3 left |
-| NEXT | 22 | 78, 8.2 left | 49, 6.3 left | 58, 3.6 left |
+| THREE | 49 (Give It Back 15 of 33, All on One Side 21, The Crowd 13) | 95 won, 9.2 lights left | 76, 6.3 left | 69, 4.6 left |
+| NEXT | 14 | 78, 8.2 left | 35, 5.6 left | 52, 3.3 left |
 | NOW | none | 2 | 0 | |
 
-By fight, THREE and NEXT: the first 95 and 78, Morning Tolls 86 and 65, The Freighter 76 and 37, Close Behind 68 and 58 (only who came so far). None of the 359 fights that were won was won without the wheel.
+By fight, THREE and NEXT: the first 95 and 78, Morning Tolls 74 and 32, The Freighter 76 and 37, Close Behind 69 and 52 (only who came so far). None of the 332 fights that were won was won without the wheel.
 
 The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. The gap between the two matters more than the height. A test player who read the page lost The Freighter by one light and called it fair, so it stays as it is.
-Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has three Freighters and no Icebreaker, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders. More small ones did not part the two players.
+Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has one heavy ship more and two Toll Boats fewer, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders.
+Small ones hurt both players alike. Morning Tolls alone, 48 fights from 10 lights, THREE and NEXT: with four Toll Boats and three Freighters 79 and 50, and with two Toll Boats, three Freighters and an Icebreaker 83 and 29.
 
 What follows was counted with the fights before that change, so read each number beside its "none".
 
