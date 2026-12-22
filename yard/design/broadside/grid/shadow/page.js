@@ -129,15 +129,22 @@ function bay(t, me, c, v, hits = []) {
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 const astern = (me, [x, y]) => (x - me.at[0]) * me.facing[0] + (y - me.at[1]) * me.facing[1] < 0
 const gives = (e) => `${e.lights} ${e.lights === 1 ? 'light' : 'lights'}`
+/** Where the next shot of a Chaser lands that is not this turn's, as things stand: at her stern, or at her side when the wheel is over by then. (A fresh player, 2026-12-22: it took 3 in every fight, "that was a tax", and nothing showed that a turn would leave it astern.) */
+function next2(future, q) {
+  const { turns } = coming(rules, rules.afloat(future.state), 3), i = turns.findIndex((x, k) => (k || !q.aims) && x.shots.some((s) => s.by === q.id)); if (i < 1) return null
+  const [hit] = turns[i].shots.filter((s) => s.by === q.id).flatMap((s) => s.hits).filter((h) => h.to === 'me'), when = i === 1 ? '' : 'in 2 turns: '
+  return `${when}${!hit ? 'misses her' : hit.bay < 0 ? 'at her stern' : 'at her side'}`
+}
 /** A foe: its size, when it fires, and what this turn does to it. */
-function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
+function foe(t, q, future, { turns: [come, later] }) {
+  const { turns: [next] } = future
   const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left') ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
   const lands = come.shots.filter((s) => s.by === q.id).flatMap((s) => s.hits).filter((h) => h.to === 'me' && h.dmg), end = lands.find((h) => h.bay < 0) // where it hits her and nothing takes it
   const under = gone?.why === 'crushed', off = !gone && next.gone.some((e) => e.id === q.id && e.why === 'left')
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : off ? 'breaks off' : q.fires === 1 ? (t.seen.turn === 1 ? `<i>${kinds[q.kind].name}</i>` : '') : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
   const falls = lands.length && t.seen.falls.some((c) => c.by === q.id && c.in === 1)
-  const more = [!gone && (falls ? `${kinds[q.kind].falls.toLowerCase()} hits her now: no card stops it` : q.throws ? `its ice goes past every card and Tug<s>, ${q.hull} left</s>` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && '<s>in her wake: </s>only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [q.kind === 'chaser' && !gone && !soon && !off && next2(future, q), !gone && (falls ? `${kinds[q.kind].falls.toLowerCase()} hits her now: no card stops it` : q.throws ? `its ice goes past every card and Tug<s>, ${q.hull} left</s>` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && '<s>in her wake: </s>only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {

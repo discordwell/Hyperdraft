@@ -72,9 +72,9 @@
   },
   "foes": {
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 2, "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters" },
-    "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Sits astern, where no card can take the hit. Hits for 3 every other turn.", "asks": "When do you swing?", "piece": "tow" },
+    "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Sits astern, where no card takes the hit. Hits for 3 every other turn. A swing leaves it at her side.", "asks": "When do you swing?", "piece": "tow" },
     "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
-    "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crush it and three lights come back.", "asks": "What is your best side?", "piece": "rammer" },
+    "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three lights back.", "asks": "What is your best side?", "piece": "rammer" },
     "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "text": "Never moves. Sends torpedoes. Throws its ice where she will be in two turns, for 6, and is 2 less each time, down to 4.", "asks": "How do you reach it?", "piece": "carrier" }
   },
