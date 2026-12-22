@@ -93,6 +93,9 @@ export function ahead(x: number, y: number, h: number, tx: number, ty: number, t
 export type Side = "port" | "starboard" | "bow" | "stern";
 export const SIDES: readonly Side[] = ["port", "starboard", "bow", "stern"];
 
+/** One bit for each side, for a set of them in a number. */
+export const bit = (side: Side): number => 1 << SIDES.indexOf(side);
+
 /** The side of a ship that faces a place. */
 export function sideOf(x: number, y: number, heading: number, fx: number, fy: number): Side {
   const h = heading * RAD;

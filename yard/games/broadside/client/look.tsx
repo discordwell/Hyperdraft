@@ -1,5 +1,6 @@
 // What opens over any page: the piles, the artifacts and the chart, a tab each.
 
+import { createPortal } from "react-dom";
 import { PILE_WORDS } from "../content/words.ts";
 import { tongue } from "../content/game.ts";
 import type { CardInDeck } from "../rules/types.ts";
@@ -13,7 +14,7 @@ import { Grid, grouped } from "./grid.tsx";
 import type { Look, Sort } from "./local.ts";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
-import { Empty, type Props, countOf, isPhone } from "./parts.tsx";
+import { Empty, type Props, countOf, isPhone, under } from "./parts.tsx";
 
 const PICTURE: Readonly<Record<Look, PictureName>> = { deck: "deck", draw: "stack", gone: "spent", artifacts: "find", chart: "chart" };
 const SORTS: readonly Sort[] = ["build", "cost", "name", "taken"];
@@ -43,6 +44,7 @@ export function Looking(props: Props) {
   const side = touch && cards !== undefined ? (phone ? 262 : 380) : 0;
   return (
     <div className="bs bs-look" data-form={box.form ?? "desk"} data-page="look" style={{ width: box.size.w, height: box.size.h }}>
+      {createPortal(<div className="bs-under-look" />, under())}
       <nav className="bs-tabs">
         {tabs.map((t) => (
           <UiButton key={t} selected={t === look} label={PILE_WORDS[t]} control={`tab-${t}`} attrs={{ className: "bs-tab" }} onClick={() => send({ kind: "local", msg: { m: "look", look: t } })}>

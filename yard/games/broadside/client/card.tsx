@@ -4,6 +4,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useContext, useLayoutEffect, useRef } from "react";
 import { ARTIFACTS } from "../content/artifacts.ts";
+import { CARDS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { CARD_WORDS, PILE_WORDS } from "../content/words.ts";
 import type { Span } from "../rules/verbs.ts";
@@ -37,11 +38,20 @@ export function Fit(props: { readonly children: ReactNode; /** The text, to know
   return <div ref={at} className={props.className} style={props.style}>{props.children}</div>;
 }
 
-/** What a card's or an artifact's verbs are drawn as, the first one largest. */
-const picturesOf = (uses: readonly Use[]): PictureName[] => [...new Set(uses.flatMap((u) => pictureOf(u.v) ?? []))].slice(0, 3);
+/** A verb of the wheel is drawn as what it does there. */
+const flat = (uses: readonly Use[]): readonly Use[] => uses.flatMap((u) => (Array.isArray(u["does"]) ? [...flat(u["does"] as readonly Use[]), u] : [u]));
+
+/** What a card's or an artifact's verbs are drawn as, the first one largest: a honk that does more is drawn as that. */
+export function picturesOf(uses: readonly Use[]): PictureName[] {
+  const all = [...new Set(flat(uses).flatMap((u) => pictureOf(u.v) ?? []))];
+  return [...all.filter((n) => n !== "hit"), ...all.filter((n) => n === "hit")].slice(0, 3);
+}
 
 /** A hit is drawn once for each time it lands. */
-const timesOf = (uses: readonly Use[]): number => Math.min(6, Math.max(1, ...uses.map((u) => (typeof u["times"] === "number" ? u["times"] : 1))));
+const timesOf = (uses: readonly Use[]): number => Math.min(6, Math.max(1, ...uses.map((u) => (u.v === "hit" && typeof u["times"] === "number" ? u["times"] : 1))));
+
+/** What a card gives at the wheel in place of what it says, drawn in the corner of its picture. */
+const wheelOf = (id: string): "turn" | "thrust" | null => (tongue.face(id, 0).cost === null ? null : ((CARDS as Readonly<Record<string, { readonly wheel?: "turn" | "thrust" }>>)[id]?.wheel ?? null));
 
 /** The box the picture of a card is drawn in. */
 const SCENE = { w: 120, h: 58 };
@@ -50,12 +60,13 @@ const wave = (y: number, by: number): string => `M-6 ${y}q8 ${-by} 16 0t16 0 16 
 function Scene(props: { readonly id: string; readonly level: number; readonly build: string }) {
   const { does } = tongue.face(props.id, props.level);
   const names = picturesOf(does);
-  const times = timesOf(does);
+  const times = names[0] === "hit" ? timesOf(does) : 1;
+  const wheel = wheelOf(props.id);
   const tone = (part: string): string => `var(--game-${props.build}-${part})`;
   const at = (name: PictureName, x: number, y: number, size: number, key: string, opacity = 1): ReactNode => (
     <g key={key} transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 48})`} opacity={opacity}>{marksOf(name)}</g>
   );
-  const [first = props.id === "ballast" ? "weight" : "leak", ...others] = names;
+  const [first = "ticket", ...others] = names;
   const main = others.length === 0 ? 60 : 46;
   // Hits stand in a loose salvo, two abreast.
   const salvo = Array.from({ length: times }, (_, i) => ({ x: main + (i % 2 === 0 ? -9 : 9) + (Math.floor(i / 2) % 2 === 0 ? 0 : 5), y: 27 + (Math.floor(i / 2) - (Math.ceil(times / 2) - 1) / 2) * 15 + (i % 2) * 5 }));
@@ -66,6 +77,7 @@ function Scene(props: { readonly id: string; readonly level: number; readonly bu
       <path d={wave(47, 4)} fill={tone("low")} />
       {times > 1 ? salvo.map((p, i) => at(first, p.x, p.y, times > 4 ? 19 : 23, `s${i}`)) : at(first, main, 28, 42, "main")}
       {others.map((name, i) => at(name, others.length === 1 ? 88 : 80 + i * 22, others.length === 1 ? 31 : 24 + i * 12, others.length === 1 ? 27 : 21, name, 0.92))}
+      {wheel !== null && <g><circle cx={108} cy={12} r={9} fill={tone("low")} />{at(wheel === "turn" ? "bend" : "speed", 108, 12, 11, "wheel")}</g>}
     </svg>
   );
 }
@@ -116,25 +128,27 @@ export function CardFace({ id, level, w, fresh = false, count = 1 }: FaceProps) 
   );
 }
 
-/** The card it becomes, shown in a held explanation. */
+/** What the card becomes: in words when it is pointed at, whole when the explanation is held. */
 function Becomes(props: { readonly id: string; readonly level: number }) {
   const at = useContext(ExplainContext);
   const phone = useForm() === "phone";
-  if (at?.held !== true) return null;
-  return (
-    <div style={{ marginTop: 8 }}>
-      {tongue.card(props.id, props.level).more ? <CardFace id={props.id} level={props.level + 1} w={phone ? 112 : 168} fresh /> : <i>{PILE_WORDS.most}</i>}
-    </div>
-  );
+  const { id, level } = props;
+  if (!tongue.card(id, level).more) return null;
+  if (at?.held === true) return <div style={{ marginTop: 4 }}><CardFace id={id} level={level + 1} w={phone ? 112 : 168} fresh /></div>;
+  const next = tongue.card(id, level + 1);
+  const costs = next.costChanged && next.cost !== null ? `${CARD_WORDS.costs(next.cost)} ` : "";
+  return <div><Words text={CARD_WORDS.upgraded(`${costs}${next.text}`)} /></div>;
 }
 
 /** What a card says when pointed at, and shows when held: a right click, or a long press. */
 export function useCardTip(id: string, level: number): TipProps {
   const c = tongue.card(id, level);
-  const next = c.more ? tongue.card(id, level + 1) : null;
-  const costs = next !== null && next.costChanged && next.cost !== null ? `${CARD_WORDS.costs(next.cost)} ` : "";
-  const line = next === null ? (level > 0 ? PILE_WORDS.most : "") : CARD_WORDS.upgraded(`${costs}${next.text}`);
-  return useThing(`c:${id}`, { title: `${cardName(id, level)} · ${CARD_WORDS.rarity[c.rarity]}`, line, extra: { key: `becomes-${id}-${level}`, node: <Becomes id={id} level={level} /> } });
+  const wheel = wheelOf(id);
+  return useThing(`c:${id}`, {
+    title: `${cardName(id, level)} · ${CARD_WORDS.rarity[c.rarity]}`,
+    line: [wheel === null ? "" : CARD_WORDS.wheel[wheel], !c.more && level > 0 ? `${PILE_WORDS.most}.` : ""].filter((x) => x !== "").join(" "),
+    extra: { key: `becomes-${id}-${level}`, node: <Becomes id={id} level={level} /> },
+  });
 }
 
 /** A number that stays the same for the same word. */
@@ -159,4 +173,13 @@ export function Badge(props: { readonly id: string; readonly size: number; reado
   );
 }
 
-export const useArtifactTip = (id: string): TipProps => useThing(`r:${id}`, { title: tongue.name(id), line: tongue.artifactWords(id) });
+/** The cards and artifacts that verbs name: what a player must be able to look at before saying yes. */
+export const namedIn = (uses: readonly Use[]): string[] => [...new Set(uses.flatMap((u) => ((u.v === "card" || u.v === "gain") && typeof u["id"] === "string" ? [u["id"]] : [])))];
+
+/** Named cards as they look, for an explanation. */
+export const Named = (props: { readonly ids: readonly string[] }) => <div style={{ display: "flex", gap: 8, marginTop: 6 }}>{props.ids.filter((id) => id in CARDS).map((id) => <CardFace key={id} id={id} level={0} w={140} />)}</div>;
+
+export function useArtifactTip(id: string): TipProps {
+  const cards = namedIn(((ARTIFACTS as Readonly<Record<string, Artifact>>)[id]?.when ?? []).flatMap((h) => h.does));
+  return useThing(`r:${id}`, { title: tongue.name(id), line: tongue.artifactWords(id), ...(cards.length > 0 ? { extra: { key: `named-${id}`, node: <Named ids={cards} /> } } : {}) });
+}

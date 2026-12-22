@@ -104,7 +104,7 @@ function said(obs: Observation, a: Act): string {
     case "hold":
       return tongue.name(a.artifact);
     case "decline":
-      return BUTTONS.decline;
+      return BUTTONS.decline("ask" in obs.page && obs.page.ask === "offer" ? (obs.page.artifacts?.length ?? 1) : 1);
     case "pick": {
       const c = obs.deck.find((x) => x.uid === a.uid);
       const why = "ask" in obs.page && obs.page.ask === "pick" ? `${PICK_WORDS.doIt[obs.page.why]} ` : "";

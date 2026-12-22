@@ -1,0 +1,15 @@
+# drive: notes, one line a decision
+- fight.js is the one module a page mounts; board.js draws the road, signs.js the pictures, words.js the words. The rules are ../gunline/rules.mjs, imported and never changed.
+- One length of the rules is 4 units of the world, so the student's hull is as long as the 2.2 the rules give her.
+- The kerb stands half a length outside the rim: a ship whose middle is on the rim has her side on the kerb.
+- Every sum, line and end place comes from forecast(); the turn that plays comes from the events of step(). The page works out no damage.
+- Your sweep is a zebra crossing whose bars close up door to door; theirs is hatching with teeth on its edge. Shape says whose it is before colour does.
+- A plan that lands on nobody is faint; one that lands is bright, and a toothed line runs from the horn to the hull it hits.
+- Your hit is a yellow round number, a hit on you a red square one with a white edge, their hit on each other pink.
+- Cards are road signs: yellow honks, green stays, orange is fire, violet is left on the road, pink moves a ship, blue is only for the wheel.
+- The wheel is a goal on the hull itself, the four sides stand round it: where a card is dropped is where it goes.
+- Words take their numbers from the card, or out of the rule's own sentence; none is typed.
+- A wreck's event does not say in whose go it happened: it is the go it stands in (board.js, play).
+- A ship that was shoved lets go of the shove when her own go begins, or she would stay behind.
+- Each side honks only horns the ship has: the big one on the bow for those that fire ahead, none on a ship that crashes.
+- look.sh opens, asks, shoots; play.sh plays a whole fight through the page and prints what was promised and did not happen, and how far the played ships ended from the state.

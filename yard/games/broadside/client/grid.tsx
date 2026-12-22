@@ -7,10 +7,10 @@ import { tongue } from "../content/game.ts";
 import { PILE_WORDS } from "../content/words.ts";
 import type { CardInDeck } from "../rules/types.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { CardFace, TALL, useCardTip } from "./card.tsx";
+import { CardFace, TALL, picturesOf, useCardTip } from "./card.tsx";
 import { cardName } from "./engine.ts";
 import type { Sort } from "./local.ts";
-import { Picture, pictureOf } from "./pictures.tsx";
+import { Picture } from "./pictures.tsx";
 
 export type Group = { readonly id: string; readonly level: number; readonly uids: readonly string[] };
 
@@ -86,7 +86,7 @@ export function Grid(props: GridProps) {
 
 function Tile({ group }: { readonly group: Group }) {
   const c = tongue.card(group.id, group.level);
-  const picture = tongue.face(group.id, group.level).does.flatMap((u) => pictureOf(u.v) ?? [])[0] ?? "weight";
+  const picture = picturesOf(tongue.face(group.id, group.level).does)[0] ?? "ticket";
   return (
     <span className="bs-tile" data-card={group.id} style={{ "--ground": `var(--game-${c.build}-ground)`, "--light": `var(--game-${c.build}-light)`, "--cut": `var(--game-${c.build}-low)`, "--edge": `var(--game-edge-${c.rarity})` } as CSSProperties}>
       <i><Picture name={picture} size={24} /></i>

@@ -196,7 +196,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
       return [
         ...(a.always ? [t.words(a.always)] : []),
         ...(a.when ?? []).map((h) => hookWords(h)),
-        ...(a.dock ?? []).map((b) => lex.phrases.dock(lower(t.words(b.does)))),
+        ...(a.dock ?? []).map((b) => lex.phrases.dock(clause(t.words(b.does)))),
       ].join(" ");
     },
     artifactWorth(id, at) {
@@ -212,12 +212,16 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
   function hookWords(h: Hook): string {
     const when = lex.phrases.when[h.on];
     if (!when) throw new Error(`no words for the moment "${h.on}"`);
-    return `${when(h.every ?? 1)}, ${lower(t.words(h.does))}`;
+    const says = when(h.every ?? 1);
+    // A moment with no words is now, and goes without saying.
+    return says === "" ? t.words(h.does) : `${says}, ${clause(t.words(h.does))}`;
   }
   return t;
 }
 
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+/** Sentences as one, to stand after the moment they wait for. */
+const clause = (s: string): string => lower(s).replace(/\. (.)/g, (_, c: string) => `, ${c.toLowerCase()}`);
 
 /** `after` in pieces, those that `before` does not have marked. */
 export function marked(before: string, after: string): Span[] {

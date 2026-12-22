@@ -27,7 +27,7 @@ function placesOf(stops: readonly SeenStop[], w: number, h: number, bossW: numbe
   const y = new Map(rows.flatMap((row) => row.map((s, i) => [s.id, ((i + 0.5) / row.length) * h] as const)));
   y.set("boss", h / 2);
   const joined = new Map(stops.map((s) => [s.id, [...s.next, ...stops.filter((o) => o.next.includes(s.id)).map((o) => o.id)]]));
-  const apart = Math.min(h / 4, size * (large ? 2 : 1.5));
+  const apart = Math.min(h / 4, size * (large ? 2.1 : 1.5));
   const [top, bottom] = [size * 0.95, h - size * 0.62];
   for (let round = 0; round < 24; round++) {
     for (const row of rows) {
@@ -110,7 +110,7 @@ export function Chart(props: { readonly obs: Observation; readonly w: number; re
   const [look, onLook] = useState<string | null>(null);
   const large = h > 500;
   const bossW = large ? 230 : 128;
-  const size = large ? Math.min(70, (w - bossW) / 14) : 46;
+  const size = large ? Math.min(80, (w - bossW) / 14) : 46;
   const spots = useMemo(() => placesOf(stops, w, h, bossW, size), [stops, w, h, bossW, size]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
   const start: At = { x: large ? 24 : 16, y: h / 2 };

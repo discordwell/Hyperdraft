@@ -6,11 +6,11 @@ import type { CardInDeck, Held, Rules, Use } from "../rules/types.ts";
 /** A card in a side. `c` is its uid; `g` the bumper it has left; `w` the turns it has waited; `old` was there before this turn. */
 export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It honked this turn. */ f?: 1; /** It has hooked a ship this turn. */ tow?: 1 };
 
-/** One gun of a driver. `touch`: what it does by driving into you. */
-export type Gun = { readonly side: Side | "touch"; readonly reach?: number; readonly hit: number };
+/** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
+export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
 
-/** How a driver chooses its course: what it wants of where it ends, and how it goes there. */
-export type Wish = "point" | "pass" | "cut" | "hit" | "curl" | "follow";
+/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. */
+export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow";
 
 /** A driver, as data. */
 export type Kind = {
@@ -26,8 +26,18 @@ export type Kind = {
   readonly guns: readonly Gun[];
   /** Things it drops, and what each hits for. */
   readonly mines?: number;
-  /** It is a part of a long ship: nothing shoves it, and what follows is towed. */
-  readonly chain?: true;
+  /** Only one of its sides honks: the left in odd turns, the right in even ones. */
+  readonly swaps?: true;
+  /** It drives one turn with its guns shut, and stands the next with them open. */
+  readonly parks?: true;
+  /** What is behind it cannot be honked at: it takes that honk too. */
+  readonly cover?: true;
+  /** It is a part of a long ship of so many parts: nothing shoves it, and what follows is towed. */
+  readonly chain?: number;
+  /** A part whose guns are open only every other turn. */
+  readonly shuts?: true;
+  /** A part that is left behind when what tows it is wrecked. */
+  readonly load?: true;
 };
 
 /** A course: how far, and how much it bends. It belongs to its ship: shove the ship and the course goes along. */
@@ -64,6 +74,22 @@ export type Mine = { readonly x: number; readonly y: number; readonly hit: numbe
 /** What lies along the way you drove: `p` is x, y, x, y; `lay` the cards in it, with what they had when they were laid. */
 export type Wake = { readonly id: number; readonly p: readonly number[]; readonly lay: readonly { readonly c: string; readonly w: number; readonly n: number; readonly r: number }[]; readonly wide?: 1 };
 
+/** The item on the examiner's clipboard. `h` is the way through it. */
+export type Item = {
+  readonly kind: "spot" | "cones" | "line" | "pass";
+  readonly x: number; readonly y: number; readonly h: number;
+  /** For a pass: which driver, its kind, and with which of your sides. */
+  readonly who?: string;
+  readonly driver?: string;
+  readonly side?: "port" | "starboard";
+  /** The last turn it can be done in. */
+  readonly last: number;
+  readonly pay: readonly Use[];
+  /** What the pay is worth, in points of hull. */
+  readonly worth: number;
+  done: "open" | "yes" | "no";
+};
+
 export type Fight = {
   readonly fight: string;
   readonly act: number;
@@ -97,6 +123,7 @@ export type Fight = {
   due: Due[];
   wakes: Wake[];
   mines: Mine[];
+  item: Item;
   /** The number of the next thing that needs one. */
   n: number;
   readonly foesMax: number;
@@ -107,14 +134,14 @@ export type Fight = {
 export type Ev = {
   readonly t:
     | "sail" | "pass" | "ram" | "hit" | "dies" | "burn" | "drill" | "push" | "crash" | "boom" | "mine" | "mute" | "hook" | "towed" | "stop" | "smoked" | "miss"
-    | "bow" | "wake" | "hurt" | "yields" | "draw" | "swept";
+    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test";
   readonly at?: number;
   readonly act?: number;
   readonly by?: string;
   readonly to?: string;
   readonly from?: string;
   readonly id?: string;
-  readonly side?: Side | "touch" | "all";
+  readonly side?: Gun["side"] | "all";
   readonly card?: string;
   readonly dmg?: number;
   readonly hp?: number;
@@ -123,7 +150,10 @@ export type Ev = {
   /** How many times harder it hit, and why. */
   readonly m?: number;
   readonly close?: boolean;
-  readonly rake?: boolean;
+  /** It aims at you, so it is hit double. */
+  readonly aims?: boolean;
+  /** Of the examiner's item: whether it was done, or can no longer be. */
+  readonly done?: boolean;
   readonly tar?: boolean;
   readonly again?: 1;
   readonly answer?: 1;

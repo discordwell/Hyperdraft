@@ -1,11 +1,13 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { ReactNode } from "react";
+import { CARDS } from "../content/cards.ts";
+import { EVENTS } from "../content/events.ts";
 import { tongue } from "../content/game.ts";
 import { EVENT_NAMES, TITLE } from "../content/names.ts";
 import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SEAMS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
-import type { CardOffer, Difficulty } from "../rules/types.ts";
+import type { CardOffer, Difficulty, Happening } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -13,8 +15,8 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Badge, CardFace, TALL, useArtifactTip, useCardTip } from "./card.tsx";
+import { useThing, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Badge, CardFace, Named, TALL, namedIn, useArtifactTip, useCardTip } from "./card.tsx";
 import { Chart, Legend } from "./chart.tsx";
 import { actName, berthName, eventWords, groupName, oddName } from "./engine.ts";
 import { Grid, grouped } from "./grid.tsx";
@@ -43,6 +45,8 @@ export function Title({ box, model, send }: Props) {
   const { save } = model.shell;
   const { sure } = model.local;
   const settings = useTip(SETTINGS_TIP);
+  // The run that ended on this page is kept, but there is nothing in it to go on with or to give up.
+  const saved = save.kind === "ok" && store.lastStep()?.ended == null;
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   return (
     <Cover box={box} at="title" behind={<Horizon />}>
@@ -59,11 +63,11 @@ export function Title({ box, model, send }: Props) {
           </div>
         ) : (
           <>
-            {save.kind === "ok" && <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={26} /></button>}
+            {saved && <button type="button" className="bs-go bs-continue" data-control="continue" onClick={() => send({ kind: "continue" })}>{TITLE_WORDS.go}<Picture name="go" size={26} /></button>}
             {save.kind === "stale" && <SaveRefused save={save} />}
             <div className="bs-choices">
               {(["regular", "hard"] as const).map((difficulty) => (
-                <button key={difficulty} type="button" className="bs-run" data-hard={difficulty === "hard"} data-control={`new-${difficulty}`} onClick={() => (save.kind === "ok" ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))}>
+                <button key={difficulty} type="button" className="bs-run" data-hard={difficulty === "hard"} data-control={`new-${difficulty}`} onClick={() => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty))}>
                   <Picture name={difficulty === "hard" ? "hard" : "fight"} size={isPhone(box) ? 38 : 52} />
                   <span><small>{TITLE_WORDS.fresh}</small><b>{TITLE_WORDS[difficulty].title}</b><span>{TITLE_WORDS[difficulty].line}</span></span>
                 </button>
@@ -78,19 +82,18 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
-/** The title's picture: a warship on the line between sea and sky, and what she is sailing at. */
+/** The title's picture: a warship on the line between sea and sky. */
 function Horizon() {
   return (
     <svg className="bs-horizon" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <circle cx={1180} cy={520} r={190} fill="var(--game-shoal)" />
-      <circle cx={1180} cy={520} r={128} fill="var(--game-shore)" opacity={0.6} />
-      <g fill="var(--game-shore)" transform="translate(300 556) scale(0.5)"><path d="M0 60H210L190 98H22ZM60 60V34H92V8H116V34H150V60Z" /></g>
-      <g fill="var(--game-abyss)" transform="translate(820 372)">
+      <circle cx={1232} cy={520} r={190} fill="var(--game-shoal)" />
+      <circle cx={1232} cy={520} r={128} fill="var(--game-shore)" opacity={0.6} />
+      <g fill="var(--game-abyss)" transform="translate(872 372)">
         <path d="M0 210H640L596 300H56ZM120 210V168H200V118H250V52H312V96H348V146H440V168H460V210Z" />
         <path d="M40 210V176H128V210ZM100 176V146H164V176ZM440 210V176H528V210ZM404 176V146H468V176Z" />
         <path d="M278 52V-34M300 52V6M56 190L-26 160M56 200L-24 178M512 190L596 160M512 200L594 178M120 160L60 134M450 160L512 134" fill="none" stroke="var(--game-abyss)" strokeWidth={9} strokeLinecap="round" />
       </g>
-      <path d="M1098 338L1152 354L1098 370Z" fill="var(--game-coral)" />
+      <path d="M1150 338L1204 354L1150 370Z" fill="var(--game-coral)" />
       <path d="M0 668C120 648 200 690 340 668S560 648 700 668S940 690 1080 668S1320 648 1600 672V900H0Z" fill="var(--game-sea)" />
       <path d="M0 730C160 706 280 752 440 730S760 706 900 730S1240 756 1600 726V900H0Z" fill="var(--game-deep)" />
       <path d="M0 806C200 782 340 826 520 806S880 784 1040 806S1360 826 1600 800V900H0Z" fill="var(--game-abyss)" />
@@ -142,6 +145,7 @@ export function OfferPage(props: Props) {
         ) : undefined}>{OFFER_WORDS.title[page.from] ?? (cards === null ? OFFER_WORDS.artifact : OFFER_WORDS.card)}</Head>
         {cards !== null && (
           <section className="bs-offer-cards">
+            {both && <h2>{OFFER_WORDS.half.cards}</h2>}
             <div className="bs-row">{cards.map((c) => <OfferedCard key={c.id} card={c} actionKey={`card:${c.id}`} w={cardW} />)}</div>
             <ActionButton actionKey="pass" className="bs-plain bs-pass" control="pass">
               {BUTTONS.pass(null)}
@@ -152,8 +156,9 @@ export function OfferPage(props: Props) {
         )}
         {artifacts !== null && (
           <section className="bs-offer-artifacts">
+            {both && <h2>{OFFER_WORDS.half.artifacts}</h2>}
             {artifacts.map((id) => <ArtifactStrip key={id} id={id} actionKey={`artifact:${id}`} size={phone ? 40 : both ? 52 : 68} className={both ? "" : "bs-strip-large"} />)}
-            {page.from !== "opening" && <ActionButton actionKey="decline" className="bs-plain bs-pass" control="decline">{BUTTONS.decline}</ActionButton>}
+            {page.from !== "opening" && <ActionButton actionKey="decline" className="bs-plain bs-pass" control="decline">{BUTTONS.decline(artifacts.length)}</ActionButton>}
           </section>
         )}
       </div>
@@ -214,6 +219,14 @@ export function PickPage(props: Props) {
 // ---------------------------------------------------------------------------
 // Places.
 
+/** What lay on the shelves when this shop was entered: a thing sold leaves its place empty, and the rest stay where they were. */
+let shelves: { readonly shop: string; readonly cards: readonly string[]; readonly things: readonly string[] } = { shop: "", cards: [], things: [] };
+function shelvesOf(shop: string, cards: readonly string[], things: readonly string[]): typeof shelves {
+  const same = shelves.shop === shop && cards.every((id) => shelves.cards.includes(id)) && things.every((id) => shelves.things.includes(id));
+  if (!same) shelves = { shop, cards, things };
+  return shelves;
+}
+
 export function ShopPage(props: Props) {
   const { box, model } = props;
   const page = placeOf(props, "shop");
@@ -221,7 +234,9 @@ export function ShopPage(props: Props) {
   const phone = isPhone(box);
   const gold = model.purse.gold;
   const gap = phone ? 6 : 16;
-  const n = Math.max(7, page.cards.length);
+  const { act, chart } = model.obs;
+  const kept = shelvesOf(`${act}:${chart.at}:${chart.boss}`, page.cards.map((c) => c.id), [...page.artifacts, ...page.odd].map((x) => x.id));
+  const n = Math.max(7, kept.cards.length);
   const cardW = Math.min(phone ? 106 : 186, (box.size.w - (phone ? 20 : 64) - gap * (n - 1)) / n);
   const tag = (ware: { readonly price: number; readonly sale: boolean; readonly open: boolean }) => (
     <span className="bs-tag" data-sale={ware.sale}>
@@ -233,7 +248,7 @@ export function ShopPage(props: Props) {
     <Page {...props} at="shop" corner={<Go actionKey="leave">{BUTTONS.leave}</Go>}>
       <div className="bs-shop" style={{ gap }}>
         <div className="bs-row" style={{ gap }}>
-          {page.cards.map((c) => (
+          {kept.cards.map((id) => page.cards.find((c) => c.id === id) ?? id).map((c) => typeof c === "string" ? <span key={c} style={{ width: cardW, height: cardW * TALL + (phone ? 19 : 32) }} /> : (
             <span key={c.id} className="bs-ware" data-open={c.open}>
               <OfferedCard card={c} actionKey={`buy:${c.id}`} w={cardW} />
               {tag(c)}
@@ -241,10 +256,13 @@ export function ShopPage(props: Props) {
           ))}
         </div>
         <div className="bs-shelf" style={{ gap }}>
-          {page.artifacts.map((a) => <ArtifactStrip key={a.id} id={a.id} actionKey={`buy:${a.id}`} size={phone ? 30 : 48} right={tag(a)} className="bs-ware-strip" />)}
-          {page.odd.map((o) => (
-            <Strip key={o.id} actionKey={`buy:${o.id}`} picture={<Picture name="price" size={phone ? 24 : 38} />} title={oddName(o.id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>
-          ))}
+          {kept.things.map((id) => {
+            const a = page.artifacts.find((x) => x.id === id);
+            const o = page.odd.find((x) => x.id === id);
+            if (a !== undefined) return <ArtifactStrip key={id} id={id} actionKey={`buy:${id}`} size={phone ? 30 : 48} right={tag(a)} className="bs-ware-strip" />;
+            if (o === undefined) return <span key={id} />;
+            return <Strip key={id} actionKey={`buy:${id}`} picture={<Picture name="price" size={phone ? 24 : 38} />} title={oddName(id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>;
+          })}
           {page.removal !== null && (
             <Strip actionKey="remove" picture={<Picture name="remove" size={phone ? 26 : 42} />} title={BUTTONS.remove} tone={ink("coral")} right={tag({ price: page.removal.price, sale: false, open: page.removal.open })} className="bs-ware-strip" />
           )}
@@ -282,6 +300,23 @@ export function DockPage(props: Props) {
   );
 }
 
+/** One choice of an event: its price, its gain, and under the pointer the card or artifact it names. */
+function Deal({ event, choice, title, phone }: { readonly event: string; readonly choice: PageOf<"event">["choices"][number]; readonly title: string; readonly phone: boolean }) {
+  const deal = (EVENTS as Readonly<Record<string, Happening>>)[event]?.choices.find((c) => c.id === choice.id);
+  const [id] = namedIn([...(deal?.price ?? []), ...(deal?.gain ?? [])]);
+  const card = id !== undefined && id in CARDS;
+  const tip = useThing(id === undefined ? null : `${card ? "c" : "r"}:${id}`, {
+    title: id === undefined ? "" : tongue.name(id), line: id === undefined || card ? "" : tongue.artifactWords(id),
+    ...(card ? { extra: { key: `named-${id}`, node: <Named ids={[id]} /> } } : {}),
+  });
+  return (
+    <Strip actionKey={`choose:${choice.id}`} className="bs-strip-large bs-deal" picture={null} title={title} tone={ink("sky")} {...(id === undefined ? {} : { tip })}>
+      <span className="bs-price">{choice.price.replace(/\.$/, "")}</span>
+      <span className="bs-gain"><Picture name="right" size={phone ? 14 : 18} />{choice.gain.replace(/\.$/, "")}</span>
+    </Strip>
+  );
+}
+
 export function EventPage(props: Props) {
   const page = placeOf(props, "event");
   if (page === null) return null;
@@ -295,12 +330,7 @@ export function EventPage(props: Props) {
           <Head under={words.says}>{(EVENT_NAMES as Readonly<Record<string, string>>)[page.id]}</Head>
         </div>
         <div className="bs-place-list">
-          {page.choices.map((c) => (
-            <Strip key={c.id} actionKey={`choose:${c.id}`} className="bs-strip-large bs-deal" picture={null} title={words.choices[c.id] ?? c.id} tone={ink("sky")}>
-              <span className="bs-price">{c.price.replace(/\.$/, "")}</span>
-              <span className="bs-gain"><Picture name="right" size={phone ? 14 : 18} />{c.gain.replace(/\.$/, "")}</span>
-            </Strip>
-          ))}
+          {page.choices.map((c) => <Deal key={c.id} event={page.id} choice={c} title={words.choices[c.id] ?? c.id} phone={phone} />)}
         </div>
       </div>
     </Page>

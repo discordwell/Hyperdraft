@@ -100,7 +100,7 @@ export function makeFinish(renderer, { samples = 4, levels = 5, bloom = true } =
   let main, mips = []
   const pass = (m, to, clear) => { mesh.material = m; const a = renderer.autoClear; renderer.autoClear = clear; renderer.setRenderTarget(to); renderer.render(sc, cam); renderer.autoClear = a }
   return {
-    size(w, h) { main?.dispose(); mips.forEach((m) => m.dispose()); main = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples }); mips = []; for (let i = 0, a = w, b = h; i < levels; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); mips.push(new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, depthBuffer: false })) } },
+    size(w, h) { main?.dispose(); mips.forEach((m) => m.dispose()); main = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples, stencilBuffer: true }); mips = []; for (let i = 0, a = w, b = h; i < levels; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); mips.push(new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, depthBuffer: false })) } },
     render(scene, camera, A) {
       const sh = renderer.shadowMap.autoUpdate; renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, camera); this.info = { tris: renderer.info.render.triangles, calls: renderer.info.render.calls }
       renderer.shadowMap.autoUpdate = false

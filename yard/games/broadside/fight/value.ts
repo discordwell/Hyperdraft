@@ -1,9 +1,10 @@
 // How good a fight stands for the player, in points of hull: what the search players steer by. It looks one drive ahead:
 // what could be passed from here, and what would hit there.
 
-import { abeam, ahead, beside, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
+import { abeam, beside, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
 import { K } from "./numbers.ts";
-import { PARTS, tow } from "./plot.ts";
+import { goal } from "./item.ts";
+import { bearing, covers, PARTS, tow } from "./plot.ts";
 import type { FightRules } from "./rules.ts";
 import type { Act } from "./rules.ts";
 import type { Fight } from "./state.ts";
@@ -17,8 +18,8 @@ const SHIP = 6;
 export function value(R: FightRules, s: Fight): number {
   const end = R.over(s);
   if (end === "lost") return -1000;
-  if (end === "won") return 1000 + s.hp;
-  let v = s.hp + s.skin * 0.8;
+  if (end === "won") return 1000 + s.hp + R.owed(s);
+  let v = s.hp + s.skin * 0.8 + R.owed(s) + hope(s);
   for (const f of s.due) v -= f.hp * HULL + SHIP;
   for (const f of s.foes) {
     let burnt = 0;
@@ -49,17 +50,12 @@ export function value(R: FightRules, s: Fight): number {
       const k = R.kindOf(f);
       const at = abeam(b, f.x, f.y);
       if (at >= 0 && beside.gap - k.r <= K.REACH) {
-        const rake = Math.abs(Math.cos(Math.atan2(f.y - b.y[at]!, f.x - b.x[at]!) - f.h * RAD)) > 0.8;
-        g += Math.min(f.hp, power * (beside.gap - k.r <= K.CLOSE ? 2 : 1) * (rake ? 2 : 1)) * 0.3;
+        g += Math.min(f.hp, power * (beside.gap - k.r <= K.CLOSE ? 2 : 1)) * 0.3;
       }
       const p = k.chain ? PARTS[chain.indexOf(f)] : PLANS[i];
-      if (f.open === 0 || !p) return;
-      for (const u of k.guns) {
-        const hit = R.bite(s, u) * 0.7;
-        const far = u.reach ?? 0;
-        if (u.side === "touch") { for (let n = 1; n <= p.n; n++) if (Math.hypot(p.x[n]! - ex, p.y[n]! - ey) < k.r + K.BODY) { g -= hit; break; } }
-        else if (u.side === "bow") { if (ahead(p.x[p.n]!, p.y[p.n]!, p.h[p.n]!, ex, ey, K.BODY, far) > 0) g -= hit; }
-        else if (abeam(p, ex, ey) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - K.BODY <= far) g -= hit;
+      if (!p) return;
+      for (const u of bearing(f, k)) {
+        if (k.wish === "follow" ? Math.hypot(f.x - ex, f.y - ey) <= f.plan.len + k.r + K.BODY : covers(p, k.r, u, ex, ey, K.BODY)) g -= R.bite(s, u) * 0.7;
       }
     });
     for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < 0.85) { g -= m.hit * 0.7; break; }
@@ -78,6 +74,14 @@ export function value(R: FightRules, s: Fight): number {
   }
   if (s.foes.length > 0) v -= (soon * 2 + (sum / s.foes.length) * 2) * 1.5;
   return r3(v + best);
+}
+
+/** What the examiner's item is worth while it is still to be done: more the nearer it is and the longer it waits. */
+function hope(s: Fight): number {
+  const i = s.item;
+  if (i.done !== "open") return 0;
+  const to = i.kind === "pass" ? (s.foes.find((f) => f.id === i.who) ?? s.me) : goal(s, i);
+  return i.worth * 0.6 * Math.max(0, 1 - Math.hypot(to.x - s.me.x, to.y - s.me.y) / 6 / (i.last - s.turn + 2));
 }
 
 /** A turn in a player's words, for the bench to tell one plan from another. */

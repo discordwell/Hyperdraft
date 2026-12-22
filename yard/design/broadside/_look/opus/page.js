@@ -1,8 +1,8 @@
 // page.js: the frames, one at a time. Arrow keys or a tap on either edge. ?f=streets (or a number), ?t=1.2 holds the clock, ?ui=0 hides the dots.
 import * as T from 'three'
-import { makeStage, makeFinish } from './stage.js'
-import { setSoft, clearFlashes, U, col } from './kit.js'
-import * as S from './ships.js'
+import { makeStage, makeFinish } from '../../../../games/broadside/client/board/look/stage.js'
+import { setSoft, clearFlashes, U, col } from '../../../../games/broadside/client/board/look/kit.js'
+import * as S from '../../../../games/broadside/client/board/look/ships.js'
 import { FRAMES } from './frames.js'
 
 const q = new URLSearchParams(location.search), cv = document.getElementById('c'), ui = document.getElementById('ui'), phone = Math.min(innerWidth, innerHeight) < 500, still = q.has('t')

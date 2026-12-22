@@ -7,3 +7,17 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - **Words.** A card is data (`does: [{ v, n }]`), and its text, its tuned-up text and the rule itself all come from that data through the verb table. No number is written twice.
 - **The door.** `rules/fight-door.ts`: the run knows nothing else about a fight.
 - **The page's side.** `FightBoard` in `client/fight.tsx`: a `View`, `ms(step)`, `piles(see)`.
+
+## What the page needs of the drivers
+
+- `fight.aims(s)`: the ids of the drivers that aim at where the drive would end now. Light them up as the course is dragged: each is hit double. On events the same is `aims: true`.
+- `fight.tell(s, foe)`: what a driver does, a sentence each, made from its data with its numbers in this fight. `fight.kindOf(foe)` is the data.
+- What its body must show: `foe.mute` has a bit for each side that cannot honk now (1 left, 2 right, 4 front, 8 back; a Paper Boy has one shut every turn); `foe.open` is 0 when its guns are folded (a Camper on the move, a Back Seat's off turn), and for a parked Camper the circle is its gun's `reach` round it.
+- A Tailgater's `plan` is drawn to your own end and changes with every drag.
+- New events: `cover` (`to` took a honk meant for `from`, which is a driver or `me`), `crash` with `to: "me"` or a driver and `from` the one that followed, `yields` for trailers left behind.
+
+## The examiner's item
+
+- `s.item`: `kind` (`spot`, `cones`, `line`, `pass`), `x, y, h` (the way through it), `done` (`open`, `yes`, `no`), `last`. Paint it from the first turn: a spot is a circle of `K.SPOT`; `endsOf(item, K.CONES)` are the two cones and `endsOf(item, K.LINE)` the ends of the line; a `pass` is on the driver `item.who`, on your side `item.side`.
+- `fight.asks(s)`: `{ what, by, pays }`, the three lines for the clipboard.
+- The event `test` with `done: true` when it is done (at its place in your drive) or `false` when it can no longer be. A forecast holds it too, so the clipboard can tick before END is pressed.
