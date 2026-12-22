@@ -12,6 +12,7 @@ from src.ai.mtg.combat import may_block, resolve, snapshot_of
 from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
+from src.engine import faults
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.mana import ManaCost, summoning_sick
 from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
@@ -176,8 +177,16 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
 def _ward(game: Any, obj: Any) -> Optional[str]:
     """What aiming at it costs its controller's opponent besides."""
     aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
+
+    def hears(ward: Any) -> bool:
+        try:
+            return ward.filter(aimed, game.state)
+        except Exception:  # a card's code that trips costs the price on the board, not the match
+            faults.tripped(game.state, ward.source, "ability")
+            return False
+
     prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
-              if (i.description or "").startswith("Ward") and i.filter(aimed, game.state)]
+              if (i.description or "").startswith("Ward") and hears(i)]
     return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
 
 
