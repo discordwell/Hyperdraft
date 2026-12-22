@@ -490,15 +490,44 @@ describe("a second wave", () => {
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
   it("comes once the first has fallen, as its plate said, unhurt until your next turn, and in an ordinary fight makes no move before it", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health\) comes\. Nothing hurts/);
+    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes\. Nothing hurts/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
-    expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health)`);
+    expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
     expect(hps(play(after, "play:2:e2", "play:3:e2"))).toEqual(hps(after));
     const next = play(after, "endTurn:");
     expect(next.run.hp).toBe(after.run.hp);
     expect(plate(next)["next"]).toBeUndefined();
-    expect(hps(play(next, "play:6:e2"))[0]).toBeLessThan(hps(next)[0]!);
+    expect(foes(next)[0]!.block).toBe(foes(after)[0]!.block);
+    expect(foes(play(next, "play:6:e2"))[0]!.block).toBeLessThan(foes(next)[0]!.block);
+    const last = end(next);
+    expect(last.run.hp).toBeLessThan(next.run.hp);
+  });
+
+  // A guest's Open the Sluice came again as a turn began and felled the Gargoyle; what came could not be hurt and did
+  // not move all that turn, and there was nothing to do but end it (2026-12-22).
+  it("can be hurt that turn where the first fell as your turn began, and moves at its end", () => {
+    const s = down(fight("2_shore", ["ripples", ...FILL.slice(1), ...FILL.map(() => "flash")]));
+    foesOf(s)[0]!.hp = 9999;
+    const set = play(s, "play:1");
+    foesOf(set)[0]!.hp = 1;
+    const turn = end(set);
+    expect(names(turn)).toEqual(["Wax Acolyte"]);
+    expect(plate(turn)["rising"]).toBeUndefined();
+    const card = page(turn).hand.find((c) => c.name === "Flash")!.uid;
+    expect(foes(play(turn, `play:${card}:e2`))[0]!.block).toBeLessThan(foes(turn)[0]!.block);
+    expect(end(turn).run.hp).toBeLessThan(turn.run.hp);
+  });
+
+  // Two guests met such a blow unwarned: 42 at the Drowned Organ, and 55 at 19 health from the light come on (2026-12-22).
+  it("says before it what each that strikes at once will strike with, and strikes with that", () => {
+    for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_compass", "3_beacon", "3_light"]) for (const lit of [0, 2]) {
+      const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
+      const told = plate(s)["next"] ?? plate(s)["returns"]!;
+      const after = play(s, "play:1:e1");
+      const move = plate(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
+      expect(told, room).toContain(move);
+    }
   });
 
   it("strikes at once in a hard fight, and says so before", () => {
