@@ -180,7 +180,7 @@ describe("a turn's end", () => {
       const foes = (o: PgObs) => new Set(o.screen.view === "encounter" ? o.screen.enemies.map((e) => FIG.foe(e.uid as number)) : []);
       for (const [was, now] of [[fol(st.before), fol(st.after)], [foes(st.before), foes(st.after)]] as const) for (const id of was) if (!now.has(id)) {
         gone++;
-        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && ["die", "fell", "leave", "into"].includes(x.move) && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
+        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && ["die", "fell", "leave", "into", "swallow"].includes(x.move) && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
       }
       const ate = eventsOf(st).reduce((n, e) => n + (e.e === "mech" && (e.ev === "eat" || e.ev === "gulp" || e.ev === "hunt-eats") ? e.n : 0), 0);
       expect(own(st).filter((x) => x.b.move === "eat").reduce((n, x) => n + (x.b.n ?? 0), 0), st.key).toBe(ate);
