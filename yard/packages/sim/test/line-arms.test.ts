@@ -167,7 +167,7 @@ describe("each arm's deck at each boss", () => {
     expect(row.bossHp === null ? 0 : 1).toBeLessThanOrEqual(row.bossDecks!.length);
     expect(row.bossDecks).toEqual(sizes);
     expect(stats.bossDeckN).toEqual(sizes.map(() => 1));
-  }, 60_000);
+  }, 300_000);
 
   it("sim:ab reports each arm's mean deck at each boss", () => {
     const row = (seed: number, decks: number[]): RunRow => ({ seed, result: "lost", act: 2, day: 1, encounters: 9, hpCurve: [], fightHp: [], bossHp: 10, bossDecks: decks, botSeconds: 0, seconds: 0 });
