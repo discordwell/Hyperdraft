@@ -16,8 +16,8 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text],
-             also: [{how: "warp|adventure|spree", cost, name}] (what else a card in your hand can be cast for),
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), modes: [text],
+             also: [{how: "warp|adventure|door|spree", cost, name}] (what else a card in your hand can be cast for),
              warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
@@ -68,7 +68,7 @@ _TOLD = "_table_told"
 _OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
 LINES = 7           # ways to play a turn it offers an AI to weigh
 AHEAD = 1.5         # won tries that Hard's own line starts with when the lines are weighed (``trust``)
-KEEPS = 12.0        # and its rule for an opening hand, which knows what the quick player cannot: a counterspell, a sweeper
+KEEPS = 3.0  # and its rule about the opening hand: of 470 sevens it sends back with two to four lands as many were won kept
 _UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
@@ -171,7 +171,9 @@ def _is_the_move(a: Action, first: Happening) -> bool:
 
 
 class _BotPort(_Watched, P.MTGPort):
-    pass
+    def named(self, game: Any, move_id: str) -> Optional[Action]:
+        a = super().named(game, move_id)
+        return a and Words(game, _readers(game)[0]).moves([a], P.PORT.decision(game).seat)[0]
 
 
 class _PersonPort(_Watched, HandPort):
@@ -320,11 +322,13 @@ def _waved_on(world: Any, seat: str) -> None:
 
 
 def _marked(world: Any, seat: str, a: Action) -> list[Action]:
-    """A person chooses several things one by one."""
+    """A person chooses several things one by one, some of them already."""
     d = P.PORT.decision(world)
     if a.kind != "choose" or d is None or d.seat != seat or d.kind not in ("choice", "target") or open_choice(world, seat)[2] <= 1:
         return [a]
-    return [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)] + [Action("done", "", "done")]
+    wanted, picked = P.selection(a.id), person(world, seat)["picked"]
+    marks = [("drop", i) for i in picked if i not in wanted] + [("pick", i) for i in wanted if i not in picked]
+    return [Action(f"{verb}:{json.dumps(i, separators=(',', ':'))}", "", "mark") for verb, i in marks] + [Action("done", "", "done")]
 
 
 def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tuple[Action, ...]:
@@ -334,7 +338,7 @@ def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tupl
     for i, (kind, a) in enumerate(made):
         later = [b for _, b in made[i + 1:]]
         if kind == "main" and a.id == "pass":
-            if any(b.id != "pass" and (b.kind != "attack" or b.attackers) for b in later):
+            if any(b.id != "pass" and b.kind != "choose" and (b.kind != "attack" or b.attackers) for b in later):
                 line += [_TO_COMBAT] if later[0].kind == "attack" and not later[0].attackers else []
             else:
                 return (*line, _END)
