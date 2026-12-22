@@ -33,4 +33,5 @@ export const CARD_GAMES: readonly CardGame[] = [
 /** Games being built: each gets its box, after the others, once the server has it on the table and this client can draw it. */
 export const COMING: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Open packs, build a deck, and beat the three who picked beside you.' },
+  { id: 'kindling', name: 'Kindling', line: 'Small creatures become what you feed them.' },
 ];
