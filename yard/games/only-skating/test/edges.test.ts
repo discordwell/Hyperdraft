@@ -171,14 +171,13 @@ describe("a Bailiff's manner the line reads", () => {
 // ---- the parts and blessings the ride reads -------------------------------------------------------------------------------
 
 describe("the parts and blessings the ride reads", () => {
-  it("Wire Pads gives Block as a fight opens, and Toe Caps every turn", () => {
+  it("Toe Caps gives a small deck Block every turn", () => {
     const t = lineTuning(G);
-    const pads = fightOf(G, FX.wall, STARTER, { parts: ["wire_pads"] });
-    expect(blockOf(G, pads)).toBe(t.parts.wirePads);
-    expect(blockOf(G, endTurn(G, plant(G, pads, { points: 6, grip: 9 }), "ride").state), "only as the fight opens").toBe(0);
     const caps = fightOf(G, FX.wall, STARTER, { parts: ["toe_caps"] });
-    expect(blockOf(G, caps)).toBe(t.parts.toeCaps);
-    expect(blockOf(G, endTurn(G, plant(G, caps, { points: 6, grip: 9 }), "ride").state)).toBe(t.parts.toeCaps);
+    const each = t.parts.toeCaps - STARTER.length;
+    expect(each).toBeGreaterThan(0);
+    expect(blockOf(G, caps)).toBe(each);
+    expect(blockOf(G, endTurn(G, plant(G, caps, { points: 6, grip: 9 }), "ride").state)).toBe(each);
   });
 
   it("Marble Bearings gives Block for each Ultimate she lands, and Patchwork Deck for a landing of three kinds", () => {

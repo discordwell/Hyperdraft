@@ -778,7 +778,7 @@ export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates,
   passiveFeatures(def.passives, (h) => fires(h) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase, game?.content.tuning);
   // A relic a module reads by its id is worth what the module says a fight (Mechanic.relicWorth), weighed as a passive's
   // health a fight is (ask beast T5-relic-value).
-  const worth = game === undefined ? 0 : modulesOf(game).reduce((n, m) => n + (m.relicWorth?.(game, def.id) ?? 0), 0);
+  const worth = game === undefined ? 0 : modulesOf(game).reduce((n, m) => n + (m.relicWorth?.(game, def.id, rates.deck as readonly CoreDeckCard[] | undefined) ?? 0), 0);
   if (worth !== 0) add(x, "misc", worth * perEncounter);
   return x;
 }

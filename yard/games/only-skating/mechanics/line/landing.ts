@@ -137,6 +137,12 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     sum += n;
     items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
   }
+  // The Best Trick Medal: her biggest trick is counted once more, at what the line multiplies by.
+  const best = holds(es, "best_trick_medal") ? Math.floor(Math.max(0, ...s.cards.filter((c) => !c.plain && !line.framed.has(c)).map((c) => c.points)) * times) : 0;
+  if (best > 0) {
+    sum += best;
+    items.push({ what: "part", n: best, words: `+ ${best} for the biggest trick`, by: "best_trick_medal" });
+  }
   // The Strongbox: the coin in her pocket as she lands.
   const boxed = holds(es, "strongbox") ? t.parts.strongbox * Math.floor(es.run.gold / t.parts.strongboxPer) : 0;
   if (boxed > 0) {
