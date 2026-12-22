@@ -89,7 +89,8 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
     for p in w.pieces.values():
         now = after.pieces.get(p.id)
         left = 0 if now is None else now.hp
-        if left != p.hp:
+        woke = "bed" in p.card.keys and after.seats[p.owner].deaths > w.seats[p.owner].deaths
+        if left != p.hp and not woke:
             rank = 0 if p.id == aim else 1 if p.owner != me else 3
             out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {p.hp} → {left}"))
     for seat in (1 - me, me):

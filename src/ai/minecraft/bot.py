@@ -132,9 +132,9 @@ def value(w: World, me: int) -> float:
                     if p and w.pieces[p].owner == s:
                         wall += w.pieces[p].hp
                 coming += max(0.0, left - wall)
-        v -= W["threat"] * (coming if coming < x.hp else x.hp) * (1.0 if rest else 1.4)
-        if coming >= x.hp and not rest:
-            v -= W["deadly_threat"]
+        v -= W["threat"] * (coming if coming < C.HEALTH else C.HEALTH) * (1.0 if rest else 1.4)
+        if coming >= x.hp:
+            v -= W["deadly_threat"] * (0.4 if rest else 1.0)
         if w.prowls[1 - s] and C.night_at(w, w.turn + (w.me == s)):  # a dark empty square lets a monster in on their next turn
             grid = w.grid[s]
             glow = {n for q, p in enumerate(grid) if p and "glows" in w.pieces[p].card.keys for n in C.BESIDE[q]}
@@ -153,15 +153,17 @@ def key(w: World) -> tuple:
 
 def sensible(w: World) -> list[tuple]:
     """The moves worth a thought. Left out are those another is never worse than: a wall behind a free square, a
-    building before one, and a torch at home against a deck without monsters."""
+    building before one, a torch at home against a deck without monsters or where it lights nothing much."""
     grid, seat = w.grid[w.me], w.me
+    glow = {n for q, p in enumerate(grid) if p and "glows" in w.pieces[p].card.keys for n in (q, *C.BESIDE[q])}
     front = {n: next((q for q in (n, n + 3, n + 6) if not grid[q]), None) for n in range(3)}
     back = {n: next((q for q in (n + 6, n + 3, n) if not grid[q]), None) for n in range(3)}
     out = []
     for act in C.legal(w):
         if act[0] == "craft" and act[2] and act[2][0] == "s":
             q = int(act[2][2:])
-            if act[1] == "wall" and front[q % 3] != q or act[1] == "torch" and not w.prowls[1 - seat]:
+            if act[1] == "wall" and front[q % 3] != q or act[1] == "torch" and (
+                    not w.prowls[1 - seat] or sum(not grid[n] and n not in glow for n in (q, *C.BESIDE[q])) < 2):
                 continue
         elif act[0] == "play" and act[2] and act[2][:2] == "sq":
             spec, q = w.card(act[1]), int(act[2][2:])
