@@ -21,7 +21,8 @@ describe("SCP-173", () => {
   });
 
   it("is not looked at by a card that is only loud, by one aimed at another, or by Last One In", () => {
-    const f = foeFight([SNAP, "clerk"], HAND);
+    // Last One In wants one at half its nerve.
+    const f = foeFight([SNAP, { key: "clerk", fright: lineOf(foeFight(["clerk"]), 0).nerve - 6 }], HAND);
     for (const g of [after(f, [0, 0], [3]), after(f, [0, 0], [2, 1]), after(f, [0, 0], [5])]) expect(moveOf(g, 0)).toBe("Snap 14");
   });
 

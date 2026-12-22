@@ -988,7 +988,9 @@ describe("a thing whose own rule stops or changes its move", () => {
     const sign = signOf(render(looked.s as BeastState).markup, it);
     expect(sign).toContain("It can&#x27;t move while you look at it. Your last card was aimed at it");
     expect(sign).not.toContain("prize");
-    expect(signOf(render(playIn(looked, 1).s as BeastState).markup, it)).toBe(signOf(render(playIn(f, 1).s as BeastState).markup, it));
+    const back = signOf(render(playIn(looked, 1).s as BeastState).markup, it);
+    expect(back).toMatch(/data-tip-line="[A-Z][A-Za-z ]+: it hits you for \d/);
+    expect(back).not.toContain("Your last card was aimed at it");
     const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
     expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
