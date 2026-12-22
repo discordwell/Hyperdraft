@@ -1,27 +1,39 @@
 /** Painted things on the page: a sheet, a sign, a number, and a cat put together from its sheets so that it can move. */
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { FIRST, useBaked, type Job } from './bake';
+import { PlainCat } from './Plain';
 import { HEADBOX, frameOf, type Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { SIGN_BOX, type Sign } from './paint/signs';
 import type { Box } from './paint/tools';
 
-const dense = () => Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+/** Pixels of the screen to one of the page, as far as it is worth painting. */
+export const dense = () => Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
 /** Few sizes, so that a cat that lies a little smaller is not painted again. */
 const STEPS = [0.5, 0.75, 1, 1.5, 2, 2.75, 4];
 export const pxFor = (size: number) => STEPS.find((p) => p >= size * dense() * 0.92) ?? 4;
 
 type Picture = CanvasImageSource & { width: number; height: number };
 
-export function Sheet({ of, className, style }: { of: Picture | undefined; className?: string; style?: CSSProperties }) {
+/** `late`: how far the afternoon has gone, from 0 to 1. Its light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
+export function Sheet({ of, late, className, style }: { of: Picture | undefined; late?: number; className?: string; style?: CSSProperties }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const c = own.current;
     if (!c || !of) return;
     c.width = of.width;
     c.height = of.height;
-    c.getContext('2d')?.drawImage(of, 0, 0);
-  }, [of]);
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.drawImage(of, 0, 0);
+    if (!late) return;
+    const light = g.createLinearGradient(c.width * 0.6, 0, c.width * 0.4, c.height);
+    for (const [at, colour] of [[0, '#ffd2a1'], [0.55, '#e9b6c4'], [1, '#a99ad6']] as const) light.addColorStop(at, colour);
+    g.globalCompositeOperation = 'multiply';
+    g.globalAlpha = late * 0.9;
+    g.fillStyle = light;
+    g.fillRect(0, 0, c.width, c.height);
+  }, [of, late]);
   return <canvas ref={own} className={className} style={style} aria-hidden />;
 }
 
@@ -33,8 +45,8 @@ export function Drawing({ name, u, n, className = '', style }: { name: Sign; u: 
   return <span className={`cats-at ${className}`} style={style}><Sheet of={baked?.out.body} style={at(SIGN_BOX[name], u)} /></span>;
 }
 
-export function Painted({ job, rank, className, style }: { job: Job; rank?: number; className?: string; style?: CSSProperties }) {
-  return <Sheet of={useBaked(job, rank)?.out.body} className={className} style={style} />;
+export function Painted({ job, rank, late, className, style }: { job: Job; rank?: number; late?: number; className?: string; style?: CSSProperties }) {
+  return <Sheet of={useBaked(job, rank)?.out.body} late={late} className={className} style={style} />;
 }
 
 export interface CatProps {
@@ -45,29 +57,30 @@ export interface CatProps {
   /** Pixels to a unit; a sitting cat is 110 units high. */
   u: number;
   flip?: boolean;
-  /** 0: still. 1: it breathes. 2: its head, tail and eyes move as well. */
-  live?: 0 | 1 | 2;
+  /** It may stir, when its turn comes. */
+  live?: boolean;
+  /** Painted before the others. */
+  first?: boolean;
   className?: string;
   style?: CSSProperties;
 }
-
-const seed = (k: string) => [...k].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 3);
 
 /** The picture a cat needs, to have it painted before it is wanted. */
 export const catJob = (k: string, pose: PoseName, u: number, mood: Mood = 'up') => ({ what: 'cat', key: k, pose, mood, px: pxFor(u) }) as const;
 
 /** A cat, its feet where `style` puts the element. */
-export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = 1, className = '', style }: CatProps) {
-  const hung = useBaked(catJob(k, pose, u, mood), live === 2 ? FIRST : undefined), baked = hung?.out;
+export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, first = false, className = '', style }: CatProps) {
+  const hung = useBaked(catJob(k, pose, u, mood), first ? FIRST : undefined), baked = hung?.out;
   const f = hung ? frameOf(hung.job.key, hung.job.pose, hung.job.mood) : frameOf(k, pose, mood), z = u * f.size;
-  const [hx, hy, turn, size] = f.head, [x, y] = f.box, n = seed(k);
+  const [hx, hy, turn, size] = f.head, [x, y] = f.box;
   const tail = <Sheet key="tail" of={baked?.tail} className="cats-tail" style={{ ...at(f.box, z), transformOrigin: `${(f.tail.x - x) * z}px ${(f.tail.y - y) * z}px` }} />;
   const body = <Sheet key="body" of={baked?.body} className="cats-body" style={{ ...at(f.box, z), transformOrigin: `${-x * z}px ${-y * z}px` }} />;
   return (
     <span
-      className={`cats-at cats-cat ${className}`} data-live={live} data-still={f.tail.still ? '' : undefined} data-flip={flip ? '' : undefined}
-      style={{ '--beat': `${3.6 + (n % 9) * 0.22}s`, '--late': `${-(n % 40) / 7}s`, ...style } as CSSProperties}
+      className={`cats-at cats-cat ${className}`} data-may-stir={live && baked ? '' : undefined} data-still={f.tail.still ? '' : undefined} data-flip={flip ? '' : undefined}
+      style={style}
     >
+      {!baked && <PlainCat k={k} f={f} z={z} />}
       <span className="cats-whole" data-ready={baked ? '' : undefined}>
         {f.shadow && <i className="cats-shadow" style={at([f.shadow[0] - f.shadow[2], f.shadow[1] - f.shadow[3], f.shadow[2] * 2, f.shadow[3] * 2], z)} />}
         {f.tail.front ? [body, tail] : [tail, body]}

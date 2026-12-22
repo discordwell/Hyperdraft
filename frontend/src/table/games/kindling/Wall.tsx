@@ -78,8 +78,10 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
   const cup = plan.wide ? 46 : 20;
   // The cups hang where neither the creature in front nor the shadow's own eyes are.
   const [from, to, block] = [head.y - head.r * 1.25, head.y + head.r * 1.25, cup * 1.75];
-  const middle = Math.max(free, half.clear * 0.5);
-  const hang = middle + block <= from || middle >= to ? middle : to + block <= half.clear ? Math.max(to, free) : Math.max(from - block, free);
+  const lower = height - tall; // a shadow with wide wings is not so tall: its crown is further down the wall
+  const [top, clear] = [free - lower, half.clear - lower];
+  const middle = Math.max(top, half.clear * 0.5 - lower);
+  const hang = middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
   const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
   const attack = form?.attacks?.[form.attacks.length - 1];
   const style = {
@@ -94,19 +96,21 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
           '--fx': `${(((m.pad / m.r + (1 - (2 * m.pad) / m.r) * fx)) * 100).toFixed(2)}%`, '--fy': `${((m.pad + (1 - 2 * m.pad) * fy) * 100).toFixed(2)}%`, '--fr': u(head.r),
         } as CSSProperties} />
       </span>
-      <span className="kin-wants" style={{ top: u(hang), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
-        <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
-        <b>{b.name}</b>
-        {full && !open && <small>next turn</small>}
-        <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
-      </span>
     </>
   );
   return (
+    <>
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
       data-look={b.form}>
       {move && !move.why_not ? <MoveButton move={move} twice className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>
+    <span className="kin-wants" style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
+      <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
+      <b>{b.name}</b>
+      {full && !open && <small>next turn</small>}
+      <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
+    </span>
+    </>
   );
 }

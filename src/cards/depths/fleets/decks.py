@@ -22,7 +22,7 @@ class Fleet:
 
 
 FLEETS: dict[str, Fleet] = {f.id: f for f in (
-    Fleet("wolfpack", "Wolfpack", "Find one boat, and let everybody fire.", C.PACK_LEADER.art, C.WOLF_FLAG, (
+    Fleet("wolfpack", "Wolfpack", "Find one boat, and let everybody fire.", f"{C.ART}pack_leader_u_99.png", C.WOLF_FLAG, (
         (C.WOLF_CUB, 3), (C.SEA_SCOUT, 2), (C.PACK_RUNNER, 2), (C.COASTAL_RAIDER, 2), (C.ECHO_REPEATER, 2),
         (C.OLD_CAMPAIGNER, 2), (C.PACK_LEADER, 2), (C.THE_ACE, 2), (C.HAMMERHEAD, 2), (C.LONG_HUNTER, 2),
         (C.WOLF_ADMIRAL, 1), (C.RELOAD, 2), (C.SATURATION_STRIKE, 2), (C.WOLFPACK_DOCTRINE, 2), (C.CHART_PLOT, 2))),

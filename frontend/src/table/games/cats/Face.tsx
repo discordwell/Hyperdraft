@@ -14,7 +14,7 @@ export function Face({ card, size }: FaceProps<CatCard>) {
       <span className="cats-card-floor" />
       {!card ? <Drawing name="blanket" u={u} style={{ left: '50%', top: '88%' }} />
         : card.kind === 'place' ? <Drawing name={card.key as 'couch'} u={u * 1.1} style={{ left: '50%', top: card.key === 'sunbeam' ? '50%' : '74%' }} />
-          : <Cat k={card.key} pose="sit" u={u} live={size === 'large' ? 2 : 0} style={{ left: '50%', top: '88%' }} />}
+          : <Cat k={card.key} pose="sit" u={u} live={false} first={size === 'large'} style={{ left: '50%', top: '88%' }} />}
       {card?.kind === 'cat' && <Tag r={u * 17} className="cats-card-tag" style={{}}>{card.number}</Tag>}
       {card?.kind === 'cat' && size !== 'tiny' && size !== 'large' && <span className="cats-card-name">{card.name}</span>}
     </span>

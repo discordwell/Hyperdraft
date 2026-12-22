@@ -221,6 +221,7 @@ export default defineGame<PokemonBoard>({
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
+  reminder: 'An attack ends your turn',
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',
