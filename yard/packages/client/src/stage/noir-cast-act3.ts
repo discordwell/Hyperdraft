@@ -34,4 +34,13 @@ export const act3Bodies: Readonly<Record<string, Body>> = {
   the_bailiffs_mover: { like: "goon", cut: [0x5d6a58, 0xa9b89a, 1.3, "cap", 0.16] },
   // Forty Men at the Pay Window: a lamp on his cap, and forty years of water in his sleeves.
   drowned_miner: { like: "deep_shift", cut: [0x3f5a5e, 0x9cc4bd, 0.95, "lamp", 0.22] },
+  // Dead Letter Office: a postmaster in dark blue, and men in eyeshades. After Hours at Lindauer's: evening clothes, on nobody.
+  dedrick_loom: { like: "professor", cut: [0x2f3f63, 0x8c9cc0, 0.9, "police", 0.14] },
+  night_sorter: { like: "bookkeeper", cut: [0x3f4d66, 0xe8e0cc, 0.94, "shade", 0.12] },
+  // The Funhouse: you, in a longer coat.
+  man_in_the_glass: { like: "hero", cut: [0x7d8fa3, 0xdfe9f2, 0.8, "felt", 0.02] },
+  // The Free Clinic: orderlies in white. Around the Block: four men in one gray coat.
+  orderly: { like: "bouncer", cut: [0xaab4bd, 0xf4f6f2, 1.4, "bald", 0.06] },
+  man_in_gray: { like: "torpedo", cut: [0x7e828c, 0xc9ccd3, 0.98, "felt", 0.03] },
+  window_dummy: { like: "masked_guest", cut: [0x1f1d2b, 0xf1e8dc, 0.9, "", 0] },
 };

@@ -35,7 +35,7 @@ export const goingUp: Fight = {
     scene: { name: "The Elevator", pattern: cycle([], [action("the_doors_open", "The Doors Open", [{ op: "call", upTo: HOLDS }])]) },
     beats: [
       together(
-        step(ELEVENTH, "Eleventh floor", [symbols(5, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
+        step(ELEVENTH, "Eleventh floor", [symbols(5, "boot", "key")], { at: 0.12, pose: "look", faces: "left", subject: { person: CLEO } }),
         step("what_fitch_is_carrying", "What Fitch is carrying", [symbols(5, "lens", "lips")], { at: 0.28, pose: "look" }),
       ),
     ],
