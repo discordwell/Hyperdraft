@@ -462,7 +462,7 @@ both(
   },
   {
     what: "the same with four drawn: 9 panic for two Hellos, on bars that just hold the moth",
-    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 10, tallied: 4 },
     holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
   },
 );

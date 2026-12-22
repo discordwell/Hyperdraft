@@ -23,6 +23,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
 import { thingPage } from "./wiki.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -266,7 +267,10 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
   const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
+  // What leans on the bars from outside is in the number too (`CageThing.leans`; 2026-12-22).
+  const outside = cage.things.filter((x) => x.leans === true);
+  const lean = outside.length === 0 ? "" : ` ${outside.reduce((n, x) => n + x.push, 0)} of the push is from outside: ${namesOf(outside.map((x) => x.name))}.`;
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
@@ -492,7 +496,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   }
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
-    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and pushes on the bars with ${pv.push}.` };
+    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
   }
   if (added < 0 || (calming && x.inCage && pv.inCage)) {
     const change = added < 0 ? `This card calms it from ${x.panic} panic to ${pv.panic}.` : "Its panic stays the same.";
@@ -635,7 +639,8 @@ export function ThingLine(props: ThingLineProps) {
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} />
         </span>
-        {!x.inCage && <BreakTarget x={x} compact={compact} />}
+        {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
+        {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
         {x.panic > 0 && (
           <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
@@ -807,7 +812,9 @@ function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
 /** What an end does to the cage, under it: the door shut (his chalk), the cage burst (a warning, with how many get out). */
 function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies }) {
   const o = props.o;
-  if (o.does === "none") return null;
+  // Bars put up with nothing in the cage wait for his next turn, said where he ends this one. Regression (the first
+  // player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
+  if (o.does === "none") return o.barsLeft === 0 ? null : <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />;
   const claims = endClaims(o);
   if (o.does === "burst")
     return (
@@ -825,7 +832,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or the hits after it. */
-export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.endsRun));
+export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || o.barsLeft > 0 || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.endsRun));
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1075,7 +1082,9 @@ export function CageCounts(props: CageCountsProps) {
 function StepChip(props: { readonly step: NonNullable<CageView["step"]> }) {
   const v = props.step;
   const done = v.now === "kept" || (v.now === "met" && !v.instead);
-  return <Count glyph="liked" chip n={null} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
+  // The thumb alone read as his likes (2026-12-22): on a desk the chip says the word.
+  const phone = useForm() === "phone";
+  return <Count glyph="liked" chip n={phone ? null : "BONUS"} size={phone ? 18 : 15} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
 }
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */

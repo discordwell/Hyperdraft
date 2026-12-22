@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foesWait, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foeKeeps, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -50,6 +50,8 @@ import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import type { CagePays } from "./pays.ts";
+import { paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule, tallyPrice } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -680,9 +682,9 @@ export function burstRounding(t: CageTuning): string {
 
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
-  { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, when a thing gets out some other way, or when a thing's own rule or move takes it off." },
+  { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
-  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so." },
+  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. A thing pushes half as hard once a turn, however many cards say so." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-11: "some sort of a time eater or enemy mechanic that explicitly penalizes you for card play" (rules.ts `tallied`).
   { id: "cage.tally", text: "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
@@ -1165,6 +1167,10 @@ export type CageThing = {
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
   readonly waits?: true;
+  /** The other thing that keeps it out, by name; absent where it waits by its own rule alone. */
+  readonly keptBy?: string;
+  /** It is loose and its push is on the bars all the same, for something is in the cage (cage/foes `outside`). */
+  readonly leans?: true;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -1236,6 +1242,8 @@ export type CageView = {
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
+  /** What the cage pays with what is in it, and with each one more; what each shut cell pays (pays.ts). */
+  readonly pays: CagePays;
   /** Every thing on the board, in board order. */
   readonly things: readonly CageThing[];
   /**
@@ -1304,6 +1312,8 @@ export function cageView(
   walked = 0,
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
+  const leaning = new Set(s.inCage.length === 0 ? [] : foesOutside(s, loose(s, port)).map((th) => th.uid));
+  const waitsOf = (by: number | null, uid: number): Pick<CageThing, "waits" | "keptBy"> => (by === null ? {} : { waits: true, ...(by === uid ? {} : { keptBy: names.get(by) ?? "another thing" }) });
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
     const spooked = spookedOn(s, th.uid);
@@ -1335,7 +1345,8 @@ export function cageView(
       ...(th.parts === undefined ? {} : { parts: th.parts }),
       ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
-      ...(foesWait(s, port, th) ? { waits: true as const } : {}),
+      ...waitsOf(foeKeeps(s, port, th), th.uid),
+      ...(leaning.has(th.uid) ? { leans: true as const } : {}),
     };
   });
   const nextDraw = loose(s, port).reduce((sum, th) => sum + (th.tally?.of === "drawn" ? tallyNext(s, th.uid, th.tally) : 0), 0);
@@ -1376,6 +1387,7 @@ export function cageView(
     picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheHalf") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
+    pays: paysOf(s, port, ctx),
     things: lines,
     ...(waiting.length > 0 ? { waiting } : {}),
   };

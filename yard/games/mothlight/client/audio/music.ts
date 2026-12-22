@@ -158,20 +158,23 @@ const FERRY_CHORDS = [
   ["D3", "A3", "F#4"], ["D3", "B3", "G4"], ["D3", "A3", "F#4"], ["D3", "B3", "G4"], ["D3", "A3", "E4"], ["G2", "B3", "D4"], ["Bb2", "F3", "D4"], ["A2", "G3", "D4"],
 ] as const;
 
-function ferry(ctx: BaseAudioContext): void {
+async function ferry(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 61, FERRY, { gain: 0.6, room: 4.5, dark: 2600, top: 5200 });
+  await d.rest();
   const beat = FERRY_BEAT;
   const bell = glasses(d, 2.6);
   const harp = strings(d, 2.4, 0.22);
   const tune = d.place({ gain: -7, pan: 0.08, wet: -8 });
   const under = d.place({ gain: -15, pan: -0.18, wet: -9 });
   sing(FERRY_TUNE, 0, beat, (n, at, _dur, i) => d.play(bell(n), human(d, at + 0.02), tune, i > 31 ? -6 : 0));
-  FERRY_CHORDS.forEach(([low, a, b], bar) => {
+  await d.rest();
+  for (const [bar, [low, a, b]] of FERRY_CHORDS.entries()) {
+    if (bar % 8 === 7) await d.rest();
     const at = bar * 3 * beat + 0.02;
     d.play(harp(low), human(d, at), under, 1);
     d.play(harp(a), human(d, at + beat), under, -4);
     d.play(harp(b), human(d, at + 2 * beat), under, -4);
-  });
+  }
   // The strings come in for the second half of the tune and leave it.
   const pad = d.place({ gain: -21, wet: -6 });
   for (let bar = 8; bar < 17; bar++) for (const n of FERRY_CHORDS[bar]!) bow(d, pad, hz(n), bar * 3 * beat, 3 * beat, { gain: bar < 12 ? -3 : 0, attack: 0.7, bright: 3, release: 0.7 });
@@ -225,8 +228,9 @@ const STILL_CHORDS = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"];
 /** The six parts of eight bars, by what each is. */
 const KING_FORM = [DANCE_CHORDS, DANCE_CHORDS, WRECK_CHORDS, DANCE_CHORDS, STILL_CHORDS, DANCE_CHORDS] as const;
 
-function king(ctx: BaseAudioContext): void {
+async function king(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 71, KING, { gain: -2, room: 2.4, dark: 2000, top: 3000 });
+  await d.rest();
   const pluck = strings(d, 1.1, 0.2);
   const low = d.place({ gain: -9, wet: -16 });
   const floor = d.place({ gain: -10, wet: -14 });
@@ -236,7 +240,8 @@ function king(ctx: BaseAudioContext): void {
   const rim = drum(d, 260, 190, 0.12, 0.6);
   const bell = d.struck(bellParts(hz("D4"), 2.8, 2), 3);
   const toll = d.place({ gain: -21, pan: 0.45, wet: -4 });
-  KING_FORM.forEach((chords, part) => {
+  for (const [part, chords] of KING_FORM.entries()) {
+    await d.rest();
     const still = part === 4;
     chords.forEach((name, i) => {
       const bar = part * 8 + i;
@@ -260,15 +265,17 @@ function king(ctx: BaseAudioContext): void {
       if (part > 0 && !still && i % 4 === 0) d.play(bell, at, toll, 0);
       if (still && i % 2 === 0) d.play(bell, at + 3 * KING_UNIT, toll, 3 - i * 0.3);
     });
-  });
+  }
   const melody = (lines: readonly Line[], part: number, to: AudioNode, gain: number, from = 0) =>
     lines.forEach((line, i) => i >= from && sing(line, (part * 8 + i) * KING_BAR + 0.02, KING_UNIT, (n, at, dur) => reed(d, to, hz(n), human(d, at, 0.008), dur * 0.9, gain)));
   // He is heard before he is seen: the end of the tune alone, then all of it.
   melody(DANCE, 0, box, -6, 4);
   melody(DANCE, 1, box, 0);
+  await d.rest();
   melody(WRECK, 2, second, 4);
   melody(DANCE, 3, box, 1);
   melody(DANCE_LOW, 3, second, 1);
+  await d.rest();
   // Over low water, the figure on glass; then the dance again from under it, on the strings.
   const glass = glasses(d, 2);
   const high = d.place({ gain: -17, pan: -0.2, wet: -5 });
@@ -278,8 +285,9 @@ function king(ctx: BaseAudioContext): void {
 }
 
 /** The dance in earnest: the drum doubled, the strings shaking, a bell on every bar. */
-function kingLate(ctx: BaseAudioContext): void {
+async function kingLate(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 73, KING, { gain: 0, room: 2.4, dark: 2000, top: 3200 });
+  await d.rest();
   const deep = drum(d, 104, 50, 0.6, 0.6);
   const tap = drum(d, 250, 170, 0.16, 1.4);
   const bell = d.struck(bellParts(hz("A4"), 1.8, 2.5), 2);
@@ -287,7 +295,8 @@ function kingLate(ctx: BaseAudioContext): void {
   const toll = d.place({ gain: -24, pan: 0.5, wet: -5 });
   const left = d.place({ gain: -15, pan: -0.5, wet: -8 });
   const right = d.place({ gain: -15, pan: 0.5, wet: -8 });
-  KING_FORM.forEach((chords, part) =>
+  for (const [part, chords] of KING_FORM.entries()) {
+    await d.rest();
     chords.forEach((name, i) => {
       const at = (part * 8 + i) * KING_BAR + 0.02;
       const [, , third, top] = CHORD[name]!;
@@ -309,11 +318,11 @@ function kingLate(ctx: BaseAudioContext): void {
         }
         shaken(d, g, hz(n) * 4, at, 12, KING_UNIT / 2, 6, still ? -7 : -1);
       }
-    }),
-  );
+    });
+  }
 }
 
-// ---- The Mother of Bells: a full course of Plain Bob Minor. Six bells ring every row once, no row twice, and come home
+// ---- The Mother of Bells: a full course of Plain Bob Minor. Six bells take every row once, no row twice, and come home
 // to where they began just as the round does; the choir moves under them, two chords to a lead.
 
 const BLOWS = 390;
@@ -333,6 +342,15 @@ export function plainBob(): number[][] {
   return rows;
 }
 
+/**
+ * Whether a bell is struck in row `r` or only keeps its place: in the first lead they join from the tenor up, a pair of
+ * rows each; in the fourth the tenor and the treble hold the course alone, and the ear rests.
+ */
+function rung(bell: number, r: number): boolean {
+  const lead = Math.floor(r / 12);
+  return lead === 0 ? bell >= 5 - Math.floor(r / 2) : lead !== 3 || bell === 0 || bell === 5;
+}
+
 const BELL_CHORDS = [
   ["D3", "A3", "D4", "F4"], ["Bb2", "F3", "D4", "F4"],
   ["F2", "F3", "C4", "A4"], ["C3", "G3", "C4", "E4"],
@@ -341,38 +359,44 @@ const BELL_CHORDS = [
   ["A2", "E3", "A3", "D4"], ["A2", "E3", "A3", "C#4"],
 ] as const;
 
-function bells(ctx: BaseAudioContext): void {
+async function bells(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 83, BELLS, { gain: 0, room: 4.6, dark: 1800, top: 4600 });
+  await d.rest();
   const blow = BELLS.seconds / BLOWS;
   const kept = PEAL.map((n, i) => d.struck(bellParts(hz(n), 1.3 + i * 0.2, 1), 1.9 + i * 0.25, 0.08));
   const places = PEAL.map((_, i) => d.place({ gain: -9, pan: -0.6 + i * 0.24, wet: -15 }));
-  plainBob().forEach((row, r) =>
+  for (const [r, row] of plainBob().entries()) {
+    if (r % 12 === 0) await d.rest();
     row.forEach((bell, place) => {
+      if (!rung(bell, r)) return;
       // Two rows and a breath: the pause ringers leave before each pair.
       const at = (Math.floor(r / 2) * 13 + (r % 2) * 6 + place) * blow + 0.03;
       const lead = Math.floor(r / 12);
-      d.play(kept[bell]!, human(d, at, 0.007), places[bell]!, (bell === 5 ? 1.5 : 0) + (place === 0 ? 1 : 0) + [-5, -2, 0, 0, -1][lead]!);
-    }),
-  );
+      d.play(kept[bell]!, human(d, at, 0.007), places[bell]!, (bell === 5 ? 1.5 : 0) + (place === 0 ? 1 : 0) + [-4, -2, 0, -5, 0][lead]!);
+    });
+  }
   const span = BELLS.seconds / BELL_CHORDS.length;
   const nave = d.place({ gain: -29, wet: -3 });
   const floor = d.place({ gain: -12, wet: -8 });
   const great = d.struck(bellParts(hz("D3"), 6, 2.2), 6.5);
   const tower = d.place({ gain: -22, wet: -4 });
   const deep = drum(d, 84, 46, 0.9, 0.35);
-  BELL_CHORDS.forEach((chord, i) => {
+  for (const [i, chord] of BELL_CHORDS.entries()) {
+    if (i % 3 === 0) await d.rest();
     const at = i * span + 0.03;
-    chord.forEach((n, part) => voices(d, nave, hz(n), at, span * 1.1, [0, -1, -3, -3][part]! + (i < 2 ? -4 : 0), 0.2 + 0.07 * i, 0.22));
-    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: -13, attack: 0.5, bright: 5, release: 0.4 });
+    const still = i === 6 || i === 7;
+    chord.forEach((n, part) => voices(d, nave, hz(n), at, span * 1.1, [0, -1, -3, -3][part]! + (i < 2 ? -4 : still ? 1.5 : 0), 0.2 + 0.07 * i, 0.22));
+    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: still ? -18 : -13, attack: 0.5, bright: 5, release: 0.4 });
     if (i % 2 === 0) d.play(great, at, tower, 0);
     // A slow foot under it all, on the first of each pair of rows.
-    for (let k = 0; k < 3; k++) d.play(deep, at + k * 13 * blow, floor, k === 0 ? -5 : -10);
-  });
+    for (let k = 0; k < (still ? 1 : 3); k++) d.play(deep, at + k * 13 * blow, floor, k === 0 ? -5 : -10);
+  }
 }
 
 /** The Refrain: high voices carry the ferry's tune over the peal, and the great bell counts. */
-function bellsLate(ctx: BaseAudioContext): void {
+async function bellsLate(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 87, BELLS, { gain: -5.5, room: 4.6, dark: 2000, top: 4600 });
+  await d.rest();
   const span = BELLS.seconds / BELL_CHORDS.length;
   const blow = BELLS.seconds / BLOWS;
   const choir = d.place({ gain: -14, pan: 0.1, wet: -5 });
@@ -384,12 +408,17 @@ function bellsLate(ctx: BaseAudioContext): void {
   const floor = d.place({ gain: -11, wet: -8 });
   const great = d.struck(bellParts(hz("D3"), 4, 2), 4.5);
   const tower = d.place({ gain: -21, pan: -0.2, wet: -5 });
+  await d.rest();
   for (let pair = 0; pair < 30; pair++) {
     const at = pair * 13 * blow + 0.03;
-    d.play(deep, at, floor, 0);
-    d.play(deep, at + 6 * blow, floor, -4);
-    d.play(tap, at + 9 * blow, floor, -9);
-    d.play(tap, at + 11 * blow, floor, -7);
+    // The still lead is still here too: one stroke where there were four.
+    const still = pair >= 18 && pair < 24;
+    d.play(deep, at, floor, still ? -4 : 0);
+    if (!still) {
+      d.play(deep, at + 6 * blow, floor, -4);
+      d.play(tap, at + 9 * blow, floor, -9);
+      d.play(tap, at + 11 * blow, floor, -7);
+    }
     if (pair % 3 === 1) d.play(great, at + 6 * blow, tower, 0);
   }
   BELL_CHORDS.forEach((chord, i) => bow(d, floor, hz(chord[0]) * 2, i * span + 0.03, span * 0.95, { gain: -8, attack: 0.3, bright: 4, release: 0.4 }));
@@ -411,8 +440,9 @@ const OVER: readonly Line[] = [
   [["D5", 2], ["A4", 2], ["C5", 2], ["A4", 2], ["Bb4", 2], ["F4", 2], ["A4", 4]],
 ];
 
-function dark(ctx: BaseAudioContext): void {
+async function dark(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 91, DARK, { gain: -5.9, room: 5, dark: 1700, top: 4600 });
+  await d.rest();
   const bar = 4 * DARK_BEAT;
   const glass = glasses(d, 1.5);
   const bass = d.place({ gain: -7, wet: -13 });
@@ -421,7 +451,8 @@ function dark(ctx: BaseAudioContext): void {
   const chime = d.place({ gain: -19, pan: 0.3, wet: -5 });
   const pulse = drum(d, 78, 44, 0.8, 0.25);
   const floor = d.place({ gain: -10, wet: -10 });
-  for (let v = 0; v < 7; v++)
+  for (let v = 0; v < 7; v++) {
+    await d.rest();
     for (let b = 0; b < 4; b++) {
       const at = (v * 4 + b) * bar + 0.03;
       const ground = GROUND[b]!;
@@ -434,14 +465,17 @@ function dark(ctx: BaseAudioContext): void {
       if (v >= 1 && v <= 5) TURNS[b]!.forEach((n, k) => d.play(glass(n), human(d, at + (k * DARK_BEAT) / 2, 0.01), chime, (k === 0 ? 0 : -3) + (v === 1 ? -3 : v === 5 ? -4 : 0)));
       if (v >= 3 && v <= 5) for (const n of DARK_CHORDS[b]!) bow(d, mid, hz(n), at, bar * 0.98, { gain: (v === 4 ? -2 : -7), attack: 0.5, bright: 3.4, release: 0.5 });
     }
+  }
+  await d.rest();
   OVER.forEach((line, i) => sing(line, (2 + i) * 4 * bar + 0.03, DARK_BEAT, (n, at, dur) => bow(d, lead, hz(n), at, dur * 0.96, { gain: [-2, -3, 0, -5][i]!, attack: 0.14, bright: i === 0 ? 5.5 : 3.6, release: 0.25 })));
   // When everything has gone, the ferry, still asking.
   const horn = d.place({ gain: -16, pan: 0.4, wet: -2 });
   for (const [n, at, dur] of [["A2", 25 * bar, 2], ["D3", 25 * bar + 2.2, 3.4]] as const) bow(d, horn, hz(n), at, dur, { gain: 0, attack: 0.5, bright: 3, release: 0.9 });
 }
 
-function darkLate(ctx: BaseAudioContext): void {
+async function darkLate(ctx: BaseAudioContext): Promise<void> {
   const d = new Desk(ctx, 97, DARK, { gain: -4, room: 5, dark: 1700, top: 5000 });
+  await d.rest();
   const bar = 4 * DARK_BEAT;
   const deep = drum(d, 88, 42, 0.9, 0.5);
   const tap = drum(d, 190, 120, 0.2, 0.9);
@@ -449,7 +483,8 @@ function darkLate(ctx: BaseAudioContext): void {
   const nave = d.place({ gain: -17, wet: -4 });
   const left = d.place({ gain: -23, pan: -0.55, wet: -7 });
   const right = d.place({ gain: -23, pan: 0.55, wet: -7 });
-  for (let v = 0; v < 7; v++)
+  for (let v = 0; v < 7; v++) {
+    await d.rest();
     for (let b = 0; b < 4; b++) {
       const at = (v * 4 + b) * bar + 0.03;
       const g = [-4, -3, -1, 0, 1, -1, -4][v]!;
@@ -458,14 +493,15 @@ function darkLate(ctx: BaseAudioContext): void {
       if (v >= 1 && v <= 5) DARK_CHORDS[b]!.forEach((n, i) => i > 0 && voices(d, nave, hz(n) * (v === 4 ? 2 : 1), at, bar * 1.12, -2, 0.8, 0.2));
       for (const [n, to] of [[DARK_CHORDS[b]![2], left], [DARK_CHORDS[b]![3], right]] as const) shaken(d, to, hz(n) * 2, at, 16, DARK_BEAT / 4, 4, 1 + g);
     }
+  }
 }
 
 export const MUSIC = {
   ferry: bed(FERRY, ferry),
   "keeper.1": bed(KING, king),
-  "keeper.1.late": bed(KING, kingLate),
+  "keeper.1.late": bed(KING, kingLate, "keeper.1"),
   "keeper.2": bed(BELLS, bells),
-  "keeper.2.late": bed(BELLS, bellsLate),
+  "keeper.2.late": bed(BELLS, bellsLate, "keeper.2"),
   "keeper.3": bed(DARK, dark),
-  "keeper.3.late": bed(DARK, darkLate),
+  "keeper.3.late": bed(DARK, darkLate, "keeper.3"),
 };

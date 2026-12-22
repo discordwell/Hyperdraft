@@ -91,11 +91,16 @@ export type ThingData = {
   readonly allOne?: number;
   /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
   readonly parts?: number;
+  /** It checks the bag (cage/gate.ts `checkBag`): each card in the deck past `free` makes every hit of its `hit` harder and its nerve `nerve` more. */
+  readonly bag?: Bag;
   /** What it counts of his turn while it is loose, and answers with panic on the cage. */
   readonly tally?: Tally;
 };
 
 /** What a thing may count: the cards drawn after the turn's deal, the cards played, the loud ones among them. */
+/** What a thing makes of his deck: each card past the `free` ones is `hit` on every hit and `nerve` on its nerve. */
+export type Bag = { readonly free: number; readonly hit: number; readonly nerve: number };
+
 export const TALLY_OF = ["drawn", "played", "loud"] as const;
 export type TallyOf = (typeof TALLY_OF)[number];
 /**
@@ -145,8 +150,11 @@ export type GateState = { stage: GateStage; since: number };
  * through, and a cleared room brings the rest (`cleared`), so every one is fought and none is lost. The room's `calls`
  * stand at the end of the line. Each is `written` from the start. `waited` (the Hard tuning, 2026-12-22): the percent of
  * its nerve a thing the run walked past has lost by the time it comes in, for having waited (index.ts `letThrough`).
+ *
+ * `plain` (2026-12-22): the enemy ids of its room that ask no question of their own there (cage/foes): O-5's guards bring
+ * no net.
  */
-export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -923,6 +931,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
   "cuts",
+  "sits",
   "types",
   "barks",
   "forgets",
@@ -930,6 +939,10 @@ export const ACT_KINDS = [
   "takes",
   "givesBack",
   "burns",
+  "eatsInside",
+  "eatsOutside",
+  "stepsIn",
+  "tomorrow",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
@@ -954,7 +967,7 @@ export type EndResult = { readonly mark: TurnMark | null; readonly shut: readonl
 export type Trophies = Readonly<Record<TrophyKey, boolean>>;
 
 /** What every rule is given beside the state and the port: the tuning and the run's trophies. */
-export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true };
+export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[] };
 
 // ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 

@@ -22,6 +22,7 @@ import { KIT } from "../content/kit.ts";
 import { forgePrice, oreOf } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { OreByMetal } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
@@ -98,7 +99,7 @@ export const facts: FactsTable<Shape> = {
     const course = courseOn(o);
     if (course !== null) {
       t[VALUE.seam] = course.seam.ore;
-      t[VALUE.dug] = course.dug + course.loose;
+      t[VALUE.dug] = oreWonOf(course);
       for (const b of course.blocks) {
         if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
@@ -1002,7 +1003,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // The King's wagers (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the slabs on the new-run page,
   // a run that plays one, its lost ending, and the summary of a run won on Hard under another.
   moment("the wagers", () => {
-    const [first, second] = dealsOf(game);
+    const [first, second, third] = dealsOf(game);
     if (first === undefined) return;
     out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
     const opened = engine.newRun({ seed: runSeed, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh);
@@ -1010,7 +1011,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fight-deal", s);
     push("fight-deal-deck", s, ["drawer:deck"]);
     push("fight-deal-stats", s, [`drawer:${DRAWER.stats}`]);
-    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", first, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+    // The longest course a wager gives, Act 3's; and two cards on loan, one laid before a Pick, which gains a tier for good.
+    push("fight-deal-long", enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: first.tuning, difficulty: "hard" }));
+    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Guide Stone", "Pick"));
+    // The first wolf felled, on the block it fell to, with Topple laid after it.
+    if (third !== undefined) {
+      const wolves = enter(fight(1), { variant: third.tuning, difficulty: "hard", deck: kinds("mattock", "pick", "brace", "wall", "topple") });
+      const felled = press(lay(lay(wolves, "Mattock", 0), "Pick", 2), KEY.work);
+      push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
+      push("fight-deal-felled-deck", felled, ["drawer:deck"]);
+    }
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
       const f = out.find((x) => x.id === from)?.save as S | undefined;
       if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
       push(id, { ...f, inner: stateUnder(game, f.inner, deal.tuning, "hard") }, tags);

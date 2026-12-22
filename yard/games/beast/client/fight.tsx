@@ -18,7 +18,7 @@
 // it past its nerve, 2.4).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -28,7 +28,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -49,8 +49,9 @@ import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
-import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
+import { lensSmudgeSvg, look, onLens } from "./art.tsx";
 import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { CagePay, CellPay } from "./pay.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -59,11 +60,13 @@ import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import type { Signed } from "./signs.tsx";
+import { Signs } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -307,6 +310,16 @@ export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: n
 /** A drawing made in code (art.tsx `look`), as markup in a box: the open cage, a shut cell, his camera. */
 export function DrawnBox(props: { readonly svg: string; readonly w: number; readonly h: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> }) {
   return <span {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: props.w, height: props.h, lineHeight: 0, flex: "none", pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.svg }} />;
+}
+
+/** His camera on the floor, and in a line what it is and that no rule reads it. */
+function Camera(props: { readonly r: Rect }) {
+  const tip = useTip({ title: "Your camera", line: "It films you for your video. It does nothing in the fight." }, { focusable: false });
+  return (
+    <div {...tip} role="img" aria-label="Your camera" style={{ ...at(props.r) }}>
+      <DrawnBox svg={look.camera({ w: props.r.w, h: props.r.h })} w={props.r.w} h={props.r.h} attrs={{ "data-camera": "" }} />
+    </div>
+  );
 }
 
 /**
@@ -1152,7 +1165,7 @@ export function figureLine(stand: ThingStand, x: CageThing | null): string {
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
   if (stand === "cage") return `${asksOf(x)}In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.`;
   if (x === null) return "Loose.";
-  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}. Something keeps it out of the cage for now, whatever its Fright.`;
+  if (x.waits === true) return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}.${x.keptBy === undefined ? "" : ` It can't run into the cage while ${x.keptBy} is loose.`}`;
   return `${asksOf(x)}Loose. Fright ${x.fright} of ${x.nerve}: at ${x.nerve} it runs into the cage.`;
 }
 
@@ -1316,6 +1329,12 @@ export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatr
  * lookers, 2026-12-11: the Office Chair shut in).
  */
 export function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
+  const b = cellBox(props);
+  return <DrawnBox svg={look.cell({ w: b.w, h: b.h })} w={b.w} h={b.h} attrs={{ "data-cell-drawn": props.stands[0]!.id, "data-cell-heads": String(props.stands.length) }} style={{ position: "absolute", left: b.x, top: b.y, zIndex: 1 }} />;
+}
+
+/** The box a shut cell takes round what stands in it. */
+function cellBox(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }): Rect {
   const first = props.stands[0]!;
   const tall = Math.max(...props.stands.map((s) => s.height));
   const h = Math.round(tall * 1.1);
@@ -1326,7 +1345,28 @@ export function CellOver(props: { readonly stands: readonly Stand[]; readonly en
   const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
   const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
   const x = (from + to) / 2;
-  return <DrawnBox svg={look.cell({ w, h })} w={w} h={h} attrs={{ "data-cell-drawn": first.id, "data-cell-heads": String(props.stands.length) }} style={{ position: "absolute", left: x - w / 2, top: first.feet.y - h, zIndex: 1 }} />;
+  return { x: x - w / 2, y: first.feet.y - h, w, h };
+}
+
+/** The fight's shut cells: each drawn round what stands in it (`cellDrawn`), and what it pays (`pays`, by the cell's place). */
+export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly theatre: boolean; readonly pays: readonly number[] }) {
+  const { l } = props;
+  const groups = cellGroups(props.m);
+  return l.cells.map((cell) => {
+    const enemies = cell.map((f) => props.enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
+    // A cell of more than one is drawn round them all, a painted caged pose or not: one door, one cell.
+    const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), props.theatre));
+    const inside = { stands: cell.map((f) => l.stands.get(f)!), enemies, g: props.g };
+    const b = cellBox(inside);
+    const i = groups.findIndex((g) => g.some((uid) => cell.includes(thingFigure(uid))));
+    const pays = props.pays[i];
+    return (
+      <Fragment key={`cell-${cell[0]}`}>
+        {drawn && <CellOver {...inside} />}
+        {pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />}
+      </Fragment>
+    );
+  });
 }
 
 /** How far a row of the caged things' intents may reach past the cage's sides, each side. */
@@ -1744,8 +1784,6 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
-  // The story's painted pictures, decoded while the fight plays: an act's close stands whole at the last shut.
-  useEffect(() => void warmPictures(STORY_URLS), []);
   const [pointed, setPeek] = useState<number | null>(null);
   const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
   useEffect(() => {
@@ -1873,9 +1911,18 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
   const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
+  // What the things' own rules do, drawn where it happens (signs.tsx; 2026-12-22).
+  const signed: readonly Signed[] = l.things.flatMap((t) => {
+    const e = things.find((y) => (y.uid as unknown as number) === t.uid);
+    const x = lineOf(cage, t.uid);
+    const s = l.stands.get(t.figure);
+    return e === undefined || x === null || s === undefined || t.stand === "shut" ? [] : [{ x: thingNow(x, enemyShown(e, v)), after: aimedAt(t.uid), box: figureBox(s, e.enemy as string, played), head: s.intent }];
+  });
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
     return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
+  // The door that wins the fight is shutting on what stands in the cage.
+  const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
     <div data-region="fight" style={PAGE}>
       <RunBar
@@ -1903,7 +1950,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
       {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h })} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
-      {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
+      {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
       <FallenSpots fallen={fallenOf(m)} placed={l.fallen} />
       <FigureTip box={figureBox(hero, "")} id={HERO} title={freeAim === null ? "The Beast" : `Play ${freeAim.name}`} line={freeAim === null ? "You. Get every one of them back in a cage." : "Click to play it."} actionKey={freeAim?.key ?? null} />
@@ -1942,14 +1989,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <CardBox cards={held.box} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length)} preview={preview} held={pageObs(m)?.hype} />}
       {dealt && dare !== null && <DareChips dare={dare} owed={owedStill(o, v?.turn ?? enc.turn)} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + owedStill(o, v?.turn ?? enc.turn).length + (dare.ahead === undefined ? 0 : 1))} told={m.told?.dares ?? []} />}
-      {/* Each shut thing down in its cell; the open cage over what stands in it, bars in front (2.4; packet 9). */}
-      {l.cells.map((cell) => {
-        const enemies = cell.map((f) => enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
-        // A cell of more than one is drawn round them all, a painted caged pose or not: one door, one cell.
-        const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), theatre));
-        return drawn ? <CellOver key={`cell-${cell[0]}`} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={played} /> : null;
-      })}
-      <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid))} />
+      {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
+      <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} pays={dealt ? (cage?.pays.shut ?? []) : []} />
+      <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} />
+      {dealt && cage !== null && !shutting && <CagePay pays={cage.pays} preview={preview} rect={l.cage} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {
         const uid = e.uid as unknown as number;
@@ -1985,6 +2028,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}

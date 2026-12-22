@@ -786,15 +786,19 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
 /** What a point is given: the state, the port, the context and the kit. */
 const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s, port, ctx, kit: kitOf(s, port, ctx) });
 
+/** A hiding thing he aims at is found, wherever the card then lands (cage/foes `reaches`). */
+export function find(s: CageState, port: CagePort, aim: ThingView): void {
+  if (!aim.hides || s.found.includes(aim.uid)) return;
+  s.found.push(aim.uid);
+  port.emit("found", 0, aim.uid);
+}
+
 /**
  * A card is aimed at a loose thing: all that one card aimed at it does. A card that hits more than once does it again for
  * each hit (ops/aims.ts `aimAgain`).
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
-  if (aim.hides && !s.found.includes(aim.uid)) {
-    s.found.push(aim.uid);
-    port.emit("found", 0, aim.uid);
-  }
+  find(s, port, aim);
   // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
   // looked at (SCP-096). Neither is a prize: no bait reads them.
   if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);

@@ -13,7 +13,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
-import { END_PAYLOADS } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -45,6 +45,22 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
   const copy = cloneState(state);
   runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
   return cageStateOf(copy)?.bars ?? 0;
+}
+
+/**
+ * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
+ * copy, so a guard's Cut the Bars has taken its own. A move he cannot see is not told: the bars are then those of now
+ * less the cuts he is shown.
+ */
+function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
+  const now = cageStateOf(state)?.bars ?? 0;
+  if (now === 0) return 0;
+  if (unknown) {
+    const shown = o.screen.view === "encounter" ? o.screen.enemies.flatMap((e) => e.intent?.parts ?? []) : [];
+    return Math.max(0, now - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
+  }
+  const r = step(game, state, l.action, { events: false });
+  return r.ok ? Math.min(now, cageStateOf(r.state)?.bars ?? 0) : now;
 }
 
 /**
@@ -95,7 +111,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : 0,
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
@@ -188,6 +204,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     out[l.key as string] = {
       bars: cage.bars,
       push: cage.push,
+      pays: cage.pays,
       own: cage.own,
       door: cage.door,
       block: r.state.screen.enc.player.block,
@@ -198,7 +215,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       does: signsIn(r.events),
       signs: next.signs,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
     };
   }
   return out;

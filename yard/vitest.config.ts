@@ -16,7 +16,7 @@ import { tmpTest } from "./packages/tmp/src/vitest.ts";
 // A test that plays runs carries its own timeout; the tiers' defaults are long so that a loaded machine slows a test
 // and never fails it. Which file goes where is read from the files themselves, so a new file needs no line here.
 const YARD = fileURLToPath(new URL(".", import.meta.url));
-const GAMEPLAY = ["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock", "tmp"];
+const GAMEPLAY = ["core", "mechanics", "content-noir", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock", "tmp"];
 const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
 

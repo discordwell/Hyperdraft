@@ -6,13 +6,13 @@ import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
 const near: ThingPut = { key: "runner", fright: 45 };
-const other: ThingPut = { key: "monitor", in: true, panic: 2 };
+const monitor: ThingPut = { key: "monitor", in: true, panic: 2 };
 /** Who is in the cage, by their places in the row. */
 const inside = (f: FoeFight): number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
 describe("the Thing from the Bottom", () => {
   it("squeezes out everyone in the cage as it runs in, one that is worn out too, and counts none of them", () => {
-    const f = foeFight([other, near, { key: "clerk", in: true }], ["found_you"]);
+    const f = foeFight([monitor, near, { key: "clerk", in: true }], ["found_you"]);
     cageIn(f.s, f.game).gotOut = { [f.things[2]!]: 2 };
     const ran = playIn(f, 0, 1);
     expect(inside(ran)).toEqual([1]);
@@ -22,7 +22,7 @@ describe("the Thing from the Bottom", () => {
   });
 
   it("whoever would run in behind it waits, and runs in by the same turn's next card once a card's door has shut on it", () => {
-    const f = foeFight([near, { key: "monitor", fright: 33 }, "clerk"], ["hello", "slam", "duck"], { bars: 40 });
+    const f = foeFight([near, { key: "monitor", fright: 32 }, "clerk"], ["hello", "slam", "duck"], { bars: 40 });
     const ran = playIn(f, 0);
     expect([inside(ran), lineOf(ran, 1).waits]).toEqual([[0], true]);
     const shut = playIn(ran, 1);

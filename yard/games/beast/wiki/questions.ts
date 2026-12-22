@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and one whose own rule gives it another move says so on it. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {

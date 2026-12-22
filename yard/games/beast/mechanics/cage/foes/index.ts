@@ -9,27 +9,45 @@ import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
+import { bigMoth } from "./big_moth.ts";
+import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
+import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { gateGuard } from "./gate_guard.ts";
+import { head } from "./head.ts";
+import { masked } from "./masked.ts";
+import { patient } from "./patient.ts";
+import { quiet } from "./quiet.ts";
+import { runner } from "./runner.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
-import { masked } from "./masked.ts";
 import { pole } from "./pole.ts";
-import { runner } from "./runner.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
 import { typewriter } from "./typewriter.ts";
+import { vents } from "./vents.ts";
+import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  big_moth: bigMoth,
+  copy,
+  extra_dog: extraDog,
+  head,
+  patient,
   masked,
+  quiet,
   security,
+  white,
   specimen,
+  vents,
   crawler,
   fence_walker: fenceWalker,
   clerk,
   typewriter,
+  gate_guard: gateGuard,
   kennel_dog: kennelDog,
   lab_rat: labRat,
   pole,
@@ -133,12 +151,12 @@ function each<K extends keyof Foe>(p: PointCtx, k: K, ask: (hook: NonNullable<Fo
 
 // ---- as it comes and goes ------------------------------------------------------------------------------------------------
 
-/** Gives every thing on the board that asks a question its state, where it has none: as it comes in, and as each turn starts. */
+/** Gives every thing on the board that asks a question in this room its state, where it has none: as it comes in, and as each turn starts. */
 export function foesEnter(p: PointCtx): void {
   for (const th of p.port.things()) {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
-    if (foe === undefined || p.s.foes?.[th.uid] !== undefined) continue;
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
     const me: FoeState = { ask };
     (p.s.foes ??= {})[th.uid] = me;
     foe.enters?.(ctxOf(p, { foe, me, uid: th.uid }));
@@ -189,8 +207,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   return sent ? [...new Set(on)] : null;
 }
 
-/** Whether a thing is kept out of the cage now, by its own rule or another's. */
-export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => asking(s).some((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true);
+/** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
+export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
+  const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);
+  return by.find((uid) => uid !== th.uid) ?? by[0] ?? null;
+}
+export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
 
 /** Everything that ran in together is in. */
 export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));

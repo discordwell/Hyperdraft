@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, when a thing gets out some other way, or when a thing's own rule or move takes it off.",
+      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"
@@ -12,7 +12,7 @@
     {
       "id": "cage.push",
       "by": "cage",
-      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so.",
+      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. A thing pushes half as hard once a turn, however many cards say so.",
       "kind": "behaviour",
       "examples": [
         "push-by-class"

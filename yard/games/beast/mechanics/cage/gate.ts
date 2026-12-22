@@ -25,9 +25,9 @@ import type { EncSim, EnemyUid, FlagId } from "../../../../packages/core/src/ind
 import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, healPlayer, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
-import type { CageState, GateData, GateStage } from "../types.ts";
+import type { Bag, CageState, GateData, GateStage } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf } from "./data.ts";
+import { caseDataOf, thingDataOf } from "./data.ts";
 import { cagePort } from "./port.ts";
 import { scriptSaid } from "./words.ts";
 
@@ -39,7 +39,23 @@ export const GATE_WRITTEN = 2 + SPIDERS;
 
 /** The chain's state as the fight starts: the Doorman alone. */
 export function gateStart(es: EncSim): CageState["gate"] {
-  return gateOf(es) === undefined ? undefined : { stage: "one", since: 0 };
+  if (gateOf(es) === undefined) return undefined;
+  for (const e of es.enc.enemies) checkBag(es, e.uid);
+  return { stage: "one", since: 0 };
+}
+
+/** How many cards of the deck the thing makes something of: those past its free ones. */
+export const pastFree = (run: EncSim["run"], bag: Bag): number => Math.max(0, Object.keys(run.deck).length - bag.free);
+
+/** He checks the bag as he comes in, in either form. */
+function checkBag(es: EncSim, uid: EnemyUid): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const bag = e === undefined ? undefined : thingDataOf(es.game, e.enemy)?.bag;
+  if (e === undefined || bag === undefined) return;
+  const n = pastFree(es.run, bag);
+  const more = n * bag.nerve;
+  Object.assign(e, { hp: e.hp + more, maxHp: e.maxHp + more });
+  cagePort(es, null).count(uid, Math.floor(n * bag.hit));
 }
 
 const stageTo = (s: CageState, stage: GateStage, since: number): void => {
@@ -51,6 +67,7 @@ function bring(es: EncSim, s: CageState, enemy: string): EnemyUid {
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;
+  checkBag(es, uid);
   cagePort(es, null).emit("arrived", 1, uid);
   return uid;
 }

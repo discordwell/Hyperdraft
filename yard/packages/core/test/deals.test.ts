@@ -1,12 +1,12 @@
 // Deals (src/deals.ts): what a player has done with them and which three are laid out next.
 
 import { describe, expect, it } from "vitest";
-import type { Deal, DealBook } from "../src/index.ts";
+import type { DealBook, DealOffer } from "../src/index.ts";
 import { DEAL_WORDS, NEW_PROFILE, NO_DEALS, bookAfterRun, dealFileFaults, dealTable, dealsOffered, dealsOf, openedBook, parseDealBook, withDeals } from "../src/index.ts";
 
 const FIVE = Object.fromEntries(["a", "b", "c", "d", "e"].map((id) => [id, { name: id.toUpperCase(), face: `The gift of ${id}. Its catch.`, sets: {} }]));
 const tunings = withDeals({ base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] }, FIVE);
-const deals: readonly Deal[] = dealsOf({ tunings });
+const deals: readonly DealOffer[] = dealsOf({ tunings });
 const laid = (book: DealBook): string => dealsOffered(deals, book).map((d) => d.id).join("");
 const after = (book: DealBook, deal: string | null, won: boolean, hard = true): DealBook => bookAfterRun(deals, book, { deal, won, hard });
 

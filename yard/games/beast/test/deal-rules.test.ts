@@ -2,7 +2,7 @@
 // pack a run under the deal plays.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { createLog, deckCards, gameForRun, newRun, relicPool, rewardCards, rulesOf, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -49,18 +49,33 @@ describe.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuf
   });
 });
 
+// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Jumble Sale+
+// under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
+it.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs"] as const)("every card %s offers is better upgraded", (deal) => {
+  const { dealt } = runOf(deal);
+  // A draw finds nothing while the whole deck is the hand, and a count of 0 does nothing.
+  const dead = (op: Op, draws: boolean): boolean => (!draws && (op.op === "draw" || (op.op === "mech" && op.ev.startsWith("draw")))) || (op.op === "mech" && op.n === 0);
+  const same = (g: Game, draws: boolean): string[] => {
+    const does = (f: CardFace): string => JSON.stringify({ ...f, effect: f.effect.filter((op) => !dead(op, draws)) });
+    return Object.values(g.content.cards).flatMap((d) => (d.type === "junk" || dealt.content.notOffered?.includes(d.id) || does(d.base) !== does(d.upgraded) ? [] : [d.name]));
+  };
+  // Some differ in more than what their faces do, as in a run with no deal.
+  const plain = same(game, true);
+  expect(same(dealt, deal !== "enormous-trousers").filter((name) => !plain.includes(name))).toEqual([]);
+});
+
 describe("Enormous Trousers", () => {
   const deal = "enormous-trousers";
 
-  it("the whole deck is the first hand, copies side by side, and five cards may be played", () => {
+  it("the whole deck is the first hand, copies side by side, and six cards may be played", () => {
     const { dealt, state } = runOf(deal);
     const s = fightIn(dealt, state, "moths");
     expect(handKinds(s, dealt).filter((k) => STARTER.includes(k as KindKey))).toEqual(STARTER);
     expect(inHand(s, "surprise", dealt)).toHaveLength(4);
     // Three moths at 8 nerve on Hard, one Surprise! each, and two Put Up Bars cover their push of 12: won before anything moves.
-    const five = playAll(dealt, s, [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"]]);
-    expect(() => playOne(dealt, five, "duck")).toThrow(/not legal/);
-    expect(won(endTurn(five, "press", dealt).state)).toBe(true);
+    const six = playAll(dealt, s, [["surprise", 0], ["surprise", 1], ["surprise", 2], ["put_up_bars"], ["put_up_bars"], ["duck"]]);
+    expect(() => playOne(dealt, six, "duck")).toThrow(/not legal/);
+    expect(won(endTurn(six, "press", dealt).state)).toBe(true);
   });
 
   it("what is played stays played into the next fight, and comes back when nothing held can be played", () => {
