@@ -132,7 +132,7 @@ export function noirManual(model: Model): Manual {
         rules("encounters"),
         { kind: "h3", text: "Days and leads" },
         rules("days"),
-        { kind: "h3", text: "Rewards, the Fence and upgrades" },
+        { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },
         rules("difficulty"),
@@ -144,7 +144,7 @@ export function noirManual(model: Model): Manual {
     // with them and is 6 without; at the doubled pool's 212 cards the table alone was about 6,300 words, and the manual
     // about 15,700. The card and its wiki page give both.
     cardsSection(model, " Cards are the same on Regular and Hard. Each card's text and upgrade are on the card and on its wiki page.", false),
-    relicsSection(model, " Boss relics are offered after a boss; Fence relics are sold only at the Fence."),
+    relicsSection(model, " Boss relics are offered after a boss; shop relics are sold only at the shop."),
     // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
     // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
     enemiesSection(model, "What each enemy does, with rough odds where it is random. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137)."),

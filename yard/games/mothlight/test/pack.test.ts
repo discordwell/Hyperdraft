@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { caseId, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import type { GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import type { ActNo, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 
 function play(state: GameState, key: string) {
@@ -13,7 +13,7 @@ function play(state: GameState, key: string) {
 
 const open = () => play(newRun(game, { seed: seed(1), difficulty: "regular", coldOpen: caseId("moth_1_shore") }), "takeRelic:moth_jar");
 
-const at = (difficulty: "regular" | "hard", act: 1 | 2 | 3, fight: string): GameState => {
+const at = (difficulty: "regular" | "hard", act: ActNo, fight: string): GameState => {
   const state = newRun(game, { seed: seed(1), difficulty });
   state.run.act = act;
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight), soured: false, street: null });

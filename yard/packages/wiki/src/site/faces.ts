@@ -3,12 +3,13 @@
 // and the rich-text options every page passes. Each is HTML built from the
 // model; the art itself is filled in by the game's client (html.ts picture).
 
-import { relicWord, wordsOf } from "@yard/core";
+import { mechFoeBody, relicWord, wordsOf } from "@yard/core";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
 import { healthSaid, roleSaid } from "../cases.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
+import { relicRarity } from "../model.ts";
 import type { RichOpts } from "./html.ts";
 import { a, esc, glyph, picture, rel, rich } from "./html.ts";
 
@@ -143,6 +144,9 @@ export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
  * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure).
  */
 export function hpSaid(model: Model, e: EnemyFacts): string {
+  // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
+  const body = mechFoeBody(model.game, e.def.id);
+  if (body !== null) return body;
   const hard = [...new Set(e.hpHard.map((h) => h.hp))];
   return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
 }
@@ -159,7 +163,7 @@ ${enemyPicture(e, e.def.name, "pic-figure")}
 
 export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
   const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
-  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(relicRarity(r.def.rarity)))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {

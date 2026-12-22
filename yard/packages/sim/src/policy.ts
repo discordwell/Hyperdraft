@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, bossCases, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import { LAST_STOP, SYMBOLS, bossCases, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -1260,6 +1260,15 @@ export function boardInput(obs: Observation): BoardInput {
 }
 
 const isJunk = (game: Game, card: string): boolean => game.content.cards[card as keyof typeof game.content.cards]?.type === "junk";
+/**
+ * Whether the Study could practise this card: core's own rule (run/off-duty.ts `practisable`), so a Study stop is priced
+ * by the cards it could make better and no others. It counted every card not Junk, a basic card and a card of one form
+ * among them, which core's Study never offers (asks T4-basic-study, T4-one-form-study, 2026-12-20).
+ */
+const studies = (game: Game, card: string): boolean => {
+  const def = game.content.cards[card as keyof typeof game.content.cards];
+  return def !== undefined && practisable(def);
+};
 
 /** The features of each board action (follow a lead, go off duty, walk the beat; anything else empty). */
 export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], policy: RunPolicy): Features[] {
@@ -1308,7 +1317,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
-        if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+        if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
         else scaled((study ??= studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares)), 1, x);
       } else {
         x["fence"] = 1;
@@ -1338,10 +1347,10 @@ function meanLoss(rates: PlayRates, tier: string): number {
  * the HP it leaves: a fight costs its tier's mean loss, a rest heals. A stop hidden on purpose, and the last fight that
  * every route ends on, score nothing.
  */
-function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
-  const def = game.content.map?.kinds[kind];
-  if (def === undefined || kind === LAST_STOP) return { x: {}, hp };
-  return doesFeatures(game, b, def.does, row, rows, hp, p);
+function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
+  const def = game.content.map?.kinds[s.kind];
+  if (def === undefined || s.kind === LAST_STOP) return { x: {}, hp };
+  return doesFeatures(game, b, def.does, s.row, rows, hp, p, s.offers ?? []);
 }
 
 /**
@@ -1351,8 +1360,11 @@ function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows
  */
 export const STOP_ACT: Features = { restBase: 1, study: 1 };
 
-/** stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers. */
-function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
+/**
+ * stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers; a
+ * stop of a module's act, what its module offers there (`offers`, the map's `MapStopView.offers`).
+ */
+function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy, offers: readonly HubOffer[] = []): { readonly x: Features; readonly hp: number } {
   const x: Features = {};
   const share = (row + 1) / Math.max(1, rows + 1);
   const at = { ...b, hp };
@@ -1384,7 +1396,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     case "study":
       x["study"] = 1;
       add(x, "studyDay", share);
-      if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+      if (!b.deck.some((c) => !c.upgraded && studies(game, c.card))) x["studyNone"] = 1;
       else scaled(studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares), 1, x);
       return { x, hp };
     case "fence":
@@ -1396,6 +1408,18 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       x["prize"] = 1;
       if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "mech": {
+      // A module's act at the stop (core StopDoes mech; last-train A1): one of its offers, each priced by its module's
+      // `leave.worth` in health a fight and weighed as a relic's worth is. A single forced offer is taken whatever it is
+      // worth; otherwise the best above nothing, since each may be left. A module that prices none is worth nothing here.
+      const id = def.does.id;
+      const worth = modulesOf(game).find((m) => m.id === id)?.hub?.leave?.worth;
+      if (worth === undefined || offers.length === 0) return { x, hp };
+      const each = offers.map((o) => worth(game, o.payload));
+      const v = offers.length === 1 && offers[0]!.forced === true ? each[0]! : Math.max(0, ...each);
+      if (v !== 0) add(x, "misc", (v * Math.max(1, b.deck.length)) / Math.max(1, p.rates.plays));
+      return { x, hp };
+    }
     case "event":
       // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
       // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
@@ -1506,7 +1530,7 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     const known = memo.get(key);
     if (known !== undefined) return known;
     const s = byId.get(id)!;
-    const here = stopFeatures(game, b, s.kind, s.row, map.rows, hp, p);
+    const here = stopFeatures(game, b, s, map.rows, hp, p);
     // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry).
     const carry = s.been === undefined ? carryOf(game, s.kind) : 0;
     let on: { readonly x: Features; readonly v: number } | null = null;
@@ -1642,7 +1666,7 @@ export function rewardFeatures(game: Game, deck: readonly (readonly [string, boo
 export function studyFeatures(game: Game, deck: BoardInput["deck"], p: RunPolicy, left: number, shares: Record<Sym, number>): Features {
   const diffs: { v: number; x: Features }[] = [];
   for (const c of deck) {
-    if (c.upgraded || isJunk(game, c.card)) continue;
+    if (c.upgraded || !studies(game, c.card)) continue;
     const up = cardFeatures(game, c.card, true, p.rates, shares);
     const x = scaled(cardFeatures(game, c.card, false, p.rates, shares), -1, { ...up });
     diffs.push({ v: dot(p.weights, x), x });

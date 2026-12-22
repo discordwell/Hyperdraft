@@ -166,6 +166,7 @@ ${fireInks}
 .ways[data-small] .way b { font-size: ${u(20, 13)}; }
 .ways-notes { margin-top: ${u(18, 6)}; text-align: center; font-size: ${u(17, 12)}; color: var(--line); }
 .ways-notes p { margin: 0; max-width: 36em; }
+.run-said { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: ${u(16, 8)}; padding-bottom: ${u(30, 8)}; font-family: var(--font-display); font-size: ${u(30, 16)}; text-align: center; }
 
 /* The story's pictures fill the window, and are told on the quay */
 [data-region="intro"] > div:has([data-region="intro-picture"]:not([data-intro-share])) { position: absolute; inset: 0; justify-content: flex-end; padding: 0 0 116px; animation: none !important; }

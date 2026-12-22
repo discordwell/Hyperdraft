@@ -8,17 +8,19 @@
 //   - S42 `noise` (Feather and Plug, Set a Prop, ...): the card rings `n` times as it fires, each ring a spike's (`rang`
 //     1, heard at the noise's `ring`), so a Swing Through before it rings it twice over and Rings of Felt quiets it;
 //   - S43 `hush` (Hush): the port's `hush`, which says the course's `hushed`; the noise hears it as its Work ends and
-//     lowers the fight's noise by `n` (noise/index.ts `workNoise`, rule noise.hush), so the course writes no noise.
+//     lowers the fight's noise by `n` (noise/index.ts `workNoise`, rule noise.hush), so the course writes no noise;
+//   - `braceDoor` (Brace the Door, 2026-12-22): Guard for the foes standing and the arrivals told, and each told that was
+//     never held back comes a turn later: the course says `barred`, and the noise holds them as the Work ends.
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../../packages/core/src/index.ts";
 import type { About } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { arrivedOf, marksOf } from "../../noise/index.ts";
+import { arrivedOf, calledOf, marksOf } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
-import { stepsAt } from "../tiers.ts";
+import { sizeAt, stepsAt } from "../tiers.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
@@ -45,7 +47,7 @@ export function climbed(n: number): number {
  */
 const ringsSaid = (n: number): string => noiseNumber((n * NOISE_TUNING.ring) / NOISE_TUNING.unit);
 
-export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
+export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
   repeat: {
     part: "P-noise",
     fields: { at: is.word("next"), count: is.counted, climb: is.opt((v) => v === true) },
@@ -87,6 +89,18 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
     worth: () => 0,
     scales: () => [],
   },
+  braceDoor: {
+    part: "P-noise",
+    fields: { size: is.size },
+    fire: (op, x) => {
+      x.port.guard(sizeAt(x.r.t, op.size, x.tier) * (x.count("foes") + x.port.called().n));
+      x.port.holdBack();
+    },
+    words: (op, s) => `Guard ${s.n(op.size)} for each foe standing and each your noise has called. What it called comes a turn later, but only once`,
+    // A move: its Guard is in the leaf's HP after the foes' turn.
+    worth: () => 0,
+    scales: () => [SCALES.foes],
+  },
 };
 
 /**
@@ -94,8 +108,13 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
  * writes: the marks and the arrivals through the noise's exports, and a hush as the course's public event `hushed`, which
  * the noise hears as the Work ends (its `turnEnd`).
  */
-export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "arrived"> => ({
+export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "arrived" | "called" | "holdBack"> => ({
   marks: () => marksOf(es),
   hush: (n) => emitMech(es, COURSE, "hushed", n),
   arrived: () => arrivedOf(es),
+  called: () => calledOf(es),
+  holdBack: () => {
+    const { fresh } = calledOf(es);
+    if (fresh > 0) emitMech(es, COURSE, "barred", fresh);
+  },
 });

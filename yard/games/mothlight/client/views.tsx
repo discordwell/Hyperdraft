@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
+import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -165,6 +168,7 @@ function Price(props: { readonly n: number }) {
 }
 
 function Ending(props: Dressed) {
+  const store = useStore();
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
   return (
@@ -174,11 +178,21 @@ function Ending(props: Dressed) {
       wide
       head={<h1>{won ? "The ferry sounds its horn. Three lights answer." : "The tide takes your light."}</h1>}
       foot={
-        <TipButton words={{ title: "Title", line: "Back to the harbour." }} data-control="to-title" data-move-on="title" className="go" onClick={() => props.send({ kind: "title" })}>
-          Back to the harbour
-        </TipButton>
+        <>
+          <TipButton words={{ title: "Title", line: "Back to the harbour." }} data-control="to-title" data-move-on="title" className="quiet" onClick={() => props.send({ kind: "title" })}>
+            Back to the harbour
+          </TipButton>
+          <ChooseButton send={props.send} className="quiet" />
+          <AgainButton label="Fly again" difficulty={store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty} send={props.send} className="go" />
+        </>
       }
-    />
+    >
+      <div className="run-said">
+        <BeatBy size={150} />
+        <EndLine />
+        <LastRuns />
+      </div>
+    </Shore>
   );
 }
 
