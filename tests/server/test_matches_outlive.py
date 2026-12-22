@@ -163,7 +163,7 @@ async def test_a_visiting_ai_and_the_person_go_on_after_a_deploy_that_changed_th
             while page["turn"] == "you":
                 last = [m for m in page["moves"] if not m["why_not"]][-1]["id"]
                 page = (await site.post(f"/table/{match}/move", json={"move": last, "at": page["last"]})).json()
-            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] == code
+            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] is None  # it opens the seat, and is told until somebody sits
             chair = table._seated[match].guest
             assert "YOUR MOVE" in await guests.look(code)
             while chair.mine:

@@ -173,6 +173,7 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
             restart()
             draft._guests.clear()
             assert "Pack " in call("look", code=code)
+    assert "nothing I know" in call("play", code=code, moves=["lands:W" + "9" * 5000])
     out, kept = page["deck"]["spells"][0], page["deck"]["spells"]
     into = next(n for n in page["pool"] if n not in kept)
     assert client_refused(c, run, "deck", page["deck"]) and client_refused(c, run, "play", None)
@@ -180,9 +181,11 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
     page = c.get(run).json()
     assert into in page["deck"]["spells"] and out not in page["deck"]["spells"] and page["size"] == 40
     for n, won in enumerate((True, False, True)):
-        said = call("play", code=code, moves=["begin"])
+        said = call("play", code=code, moves=[("begin", '["begin"]')[n % 2]])
         page = c.get(run).json()
         assert page["phase"] == "play" and "Turn 1" in said
+        assert page["guest"]["code"] is None and code not in c.get(f"/api/table/{page['matches'][-1]['match']}").text   # a link to watch opens no seat
+        call("note", code=code, text=f"Noted in match {n}")
         match = table._seated[page["matches"][-1]["match"]].match
         assert match.board()["you"]["hand_size"] == 7 + (page["prize"] is not None)
         if n == 1:
@@ -195,7 +198,7 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
         c.portal.call(seated.save)
         said = call("wait", code=code)
         page = c.get(run).json()
-        assert page["matches"][-1]["won"] is won
+        assert page["matches"][-1]["won"] is won and f"Noted in match {n}" in said.split("The table:")[1]
         if won and n < 2:
             assert page["phase"] == "spoils" and any(n in said for n in page["spoils"]["cards"])
             call("play", code=code, moves=[page["spoils"]["cards"][0]])

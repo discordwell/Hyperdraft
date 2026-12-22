@@ -9,13 +9,16 @@ import re
 from typing import Any, Iterable, Optional
 
 _COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
+_ONE_WORD = re.compile(r'\["(\w+)"\]')
 ENDS = {"end", "end_turn"}  # the kinds of move that end a turn
 NOT_FACTS = {"name", "text", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
 
 
 def short(id_: str) -> str:
-    """A move or card id as it is told: the counted ids without their zeros, everything else as it is."""
-    return _COUNTED.sub(r"\1", id_)
+    """A move or card id as it is told: the counted ids without their zeros, a list of one word as the word, everything else as
+    it is."""
+    word = _ONE_WORD.fullmatch(id_)
+    return word[1] if word else _COUNTED.sub(r"\1", id_)
 
 
 def slug(name: str) -> str:
@@ -170,12 +173,17 @@ def listed(moves: Iterable[Any], limit: int = 80) -> str:
     return "\n".join(lines)
 
 
+_SIGNS = str.maketrans("", "", "[]\"'` ")
+
+
 def find(moves: Iterable[Any], said: str) -> Optional[Any]:
-    """The move a reader means by a handle, a full id or its exact words."""
+    """The move a reader means by a handle, a full id or its exact words. The brackets and quotes of a handle may be left out."""
     said = said.strip().strip("`")
     able = list(moves)
     for match in (lambda m: said in (m.id, short(m.id)), lambda m: m.label.lower() == said.lower()):
         hits = [m for m in able if match(m)]
         if hits:
             return next((m for m in hits if not m.disabled_reason), hits[0])
-    return None
+    bare = said.translate(_SIGNS).lower()
+    hits = [m for m in able if bare and bare in (m.id.translate(_SIGNS).lower(), short(m.id).translate(_SIGNS).lower())]
+    return hits[0] if len(hits) == 1 else None

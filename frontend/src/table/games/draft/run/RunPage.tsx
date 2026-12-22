@@ -98,7 +98,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
             : run.phase === 'over' ? <Over run={run} />
               : <Build run={run} does={does} show={show} />}
       {guest?.name && guest.said && guest.said.at + 1 >= stepsOf(run!) && <Said guest={guest} watch />}
-      {guest && guest.name === null && <Connect words={drafterWords(guest.code)} onLeave={() => go(doorOf('draft'))} />}
+      {guest && guest.name === null && <Connect words={drafterWords(guest.code!)} onLeave={() => go(doorOf('draft'))} />}
     </>
   );
 }

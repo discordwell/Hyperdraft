@@ -29,7 +29,7 @@ What you burn also does something:
 
 **Winning.** Heroes have 30 life. Bring the other one to 0. Armor is lost before life. When your deck is empty each draw takes back your oldest stone instead. With no stone left it hurts: 1, then 2, then 3.
 
-**The start.** The one who begins holds three cards. The other holds six and has 1 more mana in the first turn. Each may put back any of them once and draw as many others.
+**The start.** The one who begins holds four cards. The other holds six and has 1 more mana in the first turn. Each may put back any of them once and draw as many others.
 
 **Words on the cards.** Taunt: must be attacked first. Rush: can attack minions at once. Charge: can attack anything at once. Shield: the first damage does nothing. Lifesteal: damage it deals heals your hero. Poison: destroys any minion it hurts. Stealth: cannot be attacked or chosen until it attacks. Windfury: attacks twice. Freeze: misses its next attack.
 

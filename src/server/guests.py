@@ -96,7 +96,7 @@ async def _chair(code: str) -> tuple[At, Place]:
     except OSError:
         raise NoSeat(table.LATER)
     if seated is None or seated.guest is None:
-        raise NoSeat("No seat has that code. Ask the person for the code on their page.")
+        raise NoSeat("No seat has that code. Ask the person for the message with it.")
     seated.guest.guest.heard_now()
     return seated, seated.guest
 
