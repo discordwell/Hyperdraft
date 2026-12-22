@@ -179,7 +179,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
     case "defeated": {
       const foe = foeOf(e.enemy, at);
-      if (foe !== null && weightOf(foe) === "boss") return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
+      // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
+      if (foe !== null && weightOf(foe) === "boss" && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
       return [{ sound: "foe.falls" }, ...(foe === null ? [] : [{ sound: voiceOf(foe, weightOf(foe)), rate: 0.72, gain: -5 }])];
     }
     case "encounterStarted":

@@ -113,7 +113,10 @@ it("shows a card's own blow, and waits for it only as long as it takes to come",
 it("names a foe's blow by its move, and a Habit's by its card", () => {
   const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
   const next = stepped(state, "play:1").state, turn = toldOf(next, "endTurn:");
-  expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(["moth_1_crab_0", "moth_1_jelly_0"]);
+  if (next.screen.screen !== "encounter") throw new Error("no fight");
+  const moves = next.screen.enc.enemies.map((e) => e.intent?.action);
+  expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
+  expect(moves).toHaveLength(2);
   expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
 });
 
