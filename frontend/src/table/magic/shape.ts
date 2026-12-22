@@ -33,6 +33,8 @@ export interface Card {
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
   level?: number;
+  /** The card's own name, where it goes by the names of its open doors. */
+  room?: string;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
