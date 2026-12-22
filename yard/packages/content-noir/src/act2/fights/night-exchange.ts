@@ -16,7 +16,7 @@ const CROWN_HILL_1 = "crown_hill_the_first_time";
 const CROWN_HILL_2 = "crown_hill_again";
 
 /** What a line you leave ringing does to your ear. */
-const LOUD = 6;
+const LOUD = 8;
 const ringing: Count = { count: "mech", id: "case", of: "line left ringing" };
 
 const pay = (grant: RewardGrant): Effect => [{ op: "reward", grant }];

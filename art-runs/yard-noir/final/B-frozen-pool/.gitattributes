@@ -4,6 +4,7 @@ bg.case.air.webp -filter -diff -merge
 bg.case.both_sides_of_the_street.webp -filter -diff -merge
 bg.case.box_forty_one.webp -filter -diff -merge
 bg.case.captain_royce.webp -filter -diff -merge
+bg.case.crates_off_the_molly_b.webp -filter -diff -merge
 bg.case.cuffed_to_the_witness.webp -filter -diff -merge
 bg.case.day_twenty.webp -filter -diff -merge
 bg.case.dutch_albrechts_funeral.webp -filter -diff -merge
@@ -42,6 +43,7 @@ bg.case.the_midnight_reading.webp -filter -diff -merge
 bg.case.the_night_exchange.webp -filter -diff -merge
 bg.case.the_other_mr_sloane.webp -filter -diff -merge
 bg.case.the_pot.webp -filter -diff -merge
+bg.case.the_powder_shed.webp -filter -diff -merge
 bg.case.the_quiet_house.webp -filter -diff -merge
 bg.case.the_roxy.webp -filter -diff -merge
 bg.case.the_tin_derby.webp -filter -diff -merge
@@ -54,6 +56,7 @@ bg.case.three_minutes_with_victor.webp -filter -diff -merge
 bg.case.too_heavy.webp -filter -diff -merge
 bg.case.two_undertakers.webp -filter -diff -merge
 bg.case.visiting_hours.webp -filter -diff -merge
+bg.case.yes_or_no.webp -filter -diff -merge
 bust.agnes_bloor.webp -filter -diff -merge
 bust.alderman_fitch.webp -filter -diff -merge
 bust.amos_crale.webp -filter -diff -merge
@@ -178,6 +181,7 @@ bust.the_bailiffs_mover.webp -filter -diff -merge
 bust.the_butcher.webp -filter -diff -merge
 bust.the_conductor.webp -filter -diff -merge
 bust.the_doorman.webp -filter -diff -merge
+bust.the_numbers_man.webp -filter -diff -merge
 bust.the_tollman.webp -filter -diff -merge
 bust.the_wrong_one.webp -filter -diff -merge
 bust.tiny_roarke.webp -filter -diff -merge
@@ -191,14 +195,18 @@ bust.well_wisher.webp -filter -diff -merge
 bust.window_dummy_1.webp -filter -diff -merge
 bust.window_dummy_2.webp -filter -diff -merge
 bust.young_wife.webp -filter -diff -merge
+card.a_very_good_drink.webp -filter -diff -merge
 card.company_credit.webp -filter -diff -merge
 card.cup_of_coffee.webp -filter -diff -merge
 card.good_scotch.webp -filter -diff -merge
 card.lit_stick.webp -filter -diff -merge
 card.over_the_side.webp -filter -diff -merge
+card.owed_kid_donnelly.webp -filter -diff -merge
+card.owed_mr_plumb.webp -filter -diff -merge
 card.sealed_letter.webp -filter -diff -merge
 card.sign_it.webp -filter -diff -merge
 card.signed_statement.webp -filter -diff -merge
+card.torn_page.webp -filter -diff -merge
 char.agnes_bloor.idle.webp -filter -diff -merge
 char.alderman_fitch.idle.webp -filter -diff -merge
 char.amos_crale.attack.webp -filter -diff -merge
@@ -372,6 +380,7 @@ char.the_conductor.attack.webp -filter -diff -merge
 char.the_conductor.defeat.webp -filter -diff -merge
 char.the_conductor.idle.webp -filter -diff -merge
 char.the_doorman.idle.webp -filter -diff -merge
+char.the_numbers_man.idle.webp -filter -diff -merge
 char.the_tollman.idle.webp -filter -diff -merge
 char.the_wrong_one.idle.webp -filter -diff -merge
 char.tiny_roarke.idle.webp -filter -diff -merge
@@ -418,8 +427,12 @@ person.sparrow_quinn.webp -filter -diff -merge
 person.telegram_boy.webp -filter -diff -merge
 person.the_tollman.webp -filter -diff -merge
 person.young_wife.webp -filter -diff -merge
+relic.a_hard_man.webp -filter -diff -merge
 relic.a_quiet_week.webp -filter -diff -merge
+relic.black_cloth.webp -filter -diff -merge
 relic.duchess.webp -filter -diff -merge
+relic.his_rates_in_print.webp -filter -diff -merge
 relic.somebody_elses_coat.webp -filter -diff -merge
 relic.the_first_call.webp -filter -diff -merge
 relic.the_local_goes_in_first.webp -filter -diff -merge
+relic.your_picture_in_the_ledger.webp -filter -diff -merge
