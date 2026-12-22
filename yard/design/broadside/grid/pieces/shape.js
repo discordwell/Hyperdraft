@@ -29,6 +29,7 @@ function plain() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vMat, vState; varying vec3 vO, vON; varying float vAo; uniform vec3 uHollow, uLamp, uYou, uThem; float kind; vec3 mine; vec3 lit;
       float h2(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+      float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
       vec2 panes(vec2 t, vec2 d, float l, float win, float roof){ float k = exp2(l); t /= k; d /= k; vec2 c = floor(t), r = fract(t) - 0.5, s = smoothstep(vec2(0.0), max(d, 0.02), mix(vec2(0.30, 0.24), vec2(0.03), roof*exp2(-l)) - abs(r)); float part = 0.25 + 0.95*smoothstep(0.2, 0.75, h2(floor(t*k/vec2(9.0, 3.0)/max(1.0, k*0.5)) + 3.0)); return vec2(step(h2(c + l*17.0), win*part/(1.0 + 0.35*l))*(0.5 + 0.8*h2(c + 9.0)), 1.0/(1.0 + l))*s.x*s.y; }`)
       .replace('#include <color_fragment>', `kind = floor(vMat.x*8.0 + 0.5); mine = mix(uYou, uThem, vState.z); lit = vec3(0.0);
       vec3 an = abs(vON); vec2 q = an.y > 0.7 ? vO.xz : an.x > an.z ? vO.zy : vO.xy; float on = 1.0 - vState.x;
@@ -37,7 +38,8 @@ function plain() {
         if(vMat.y > 0.01){ // too far to be seen one by one, windows run together into fewer points of light, never into a glow
           vec2 t = q/vec2(0.24, 0.2), d = max(fwidth(t), 1e-4); float up = step(0.7, vON.y), L = max(0.0, log2(max(d.x, d.y)*2.6)), a = floor(L); vec2 one = mix(panes(t, d, a, vMat.y, up), panes(t, d, a + 1.0, vMat.y, up), L - a); lit = uLamp*one.x*3.0*on; diffuseColor.rgb *= 1.0 - 0.5*one.y; }
       } else if(kind < 1.5) diffuseColor.rgb = uHollow; else if(kind < 2.5){ diffuseColor.rgb = uHollow; lit = uLamp*2.6*on; } else if(kind < 3.5){ diffuseColor.rgb = uHollow; lit = mix(mine, vec3(1.0), 0.45)*3.0*on; } else { diffuseColor.rgb = mine; lit = mine*0.35*on; }
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.05, 0.06), vState.y*0.85*smoothstep(0.15, 0.6, h2(floor(q*0.9)) + vState.y*0.5));`)
+      if(vState.y > 0.01){ // burnt: holes that grow from the same places, black, their lights out, their edges still glowing
+        float b = soft(q*0.34 + 3.7)*0.72 + soft(q*1.3)*0.28, c = vState.y*0.40 + 0.17, hole = 1.0 - smoothstep(c - 0.05, c, b); diffuseColor.rgb = mix(diffuseColor.rgb*(1.0 - 0.25*vState.y), vec3(0.03, 0.03, 0.035), hole*0.94); lit *= 1.0 - hole; lit += vec3(1.0, 0.22, 0.03)*1.5*on*smoothstep(c - 0.13, c - 0.03, b)*(1.0 - smoothstep(c - 0.03, c + 0.01, b)); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = lit + vec3(1.0 - vState.w);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAo; reflectedLight.directDiffuse *= mix(0.6, 1.0, vAo);')
   }
   m.customProgramCacheKey = () => 'pieces'; return m
