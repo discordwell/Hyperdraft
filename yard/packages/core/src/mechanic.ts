@@ -15,7 +15,6 @@ import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import { waveAfterTurnEnd } from "./engine/waves.ts";
 
 /** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -1182,14 +1181,9 @@ let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = n
 /** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
 export const definingTurnEnds = (): boolean => hearing !== null;
 
-/**
- * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
- * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
- * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
- * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
- */
-export function runTurnEnd(es: EncSim, payload: string): void {
-  const { defining, risk } = es.game.rules.mechanics;
+/** The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module. */
+export function runDefiningTurnEnd(es: EncSim, payload: string): readonly MechEvent[] {
+  const { defining } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
   const outer = hearing;
   hearing = { by: defining.id, heard };
@@ -1198,7 +1192,12 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   } finally {
     hearing = outer;
   }
-  waveAfterTurnEnd(es);
+  return heard;
+}
+
+/** The risk module's half of the turn end (engine/turn.ts `runTurnEnd`), given what the defining module told in its own. */
+export function runRiskTurnEnd(es: EncSim, payload: string, heard: readonly MechEvent[]): void {
+  const { risk } = es.game.rules.mechanics;
   const hook = risk?.hooks.turnEnd;
   if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
