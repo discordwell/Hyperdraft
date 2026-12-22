@@ -164,6 +164,12 @@ export type HubActs<R extends Json = Json> = {
    * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
    */
   readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
+  /**
+   * Whether an act is a gift with a catch: it gives the run something good and takes health, or may take it, or leaves
+   * the run something that hurts it. Said from what the act does in the module's own data, never by its id (the sim's
+   * bold player takes every one: sim habits.ts). Absent: the module lists none.
+   */
+  readonly trap?: (game: Game, payload: string) => boolean;
 };
 
 /**
