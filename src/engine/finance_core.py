@@ -488,13 +488,15 @@ class Floor:
             self.sent = [c for c in self.sent if (p := self.find(c)) is not None and p.seat == self.active]
         self.over()
 
+    def win(self, seat: int, cause: str) -> None:
+        self.winner, self.phase, self.ask, self.cause = seat, "over", None, cause
+
     def over(self) -> bool:
         if self.winner is None:
             a, b = self.seats[0].capital, self.seats[1].capital
             if a <= 0 or b <= 0:
                 # Both out at once: the seat with more left wins, and the seat that was not on the move if even.
-                self.winner = 0 if a > b else 1 if b > a else 1 - self.active
-                self.phase, self.ask, self.cause = "over", None, "out of Capital"
+                self.win(0 if a > b else 1 if b > a else 1 - self.active, "out of Capital")
         return self.winner is not None
 
     def spring(self, moment: str, what: Callable[[], Any]) -> None:
@@ -515,7 +517,7 @@ class Floor:
             self.settle()
 
 
-RULES = {"borrow_new": False, "tape": "days", "cash": 10, "capital": 30}
+RULES = {"borrow_new": True, "tape": "days", "cash": 5, "capital": 30, "bag": "001123"}
 
 
 # ---------------------------------------------------------------- the deal
@@ -526,7 +528,7 @@ def roll_tape(rng: random.Random, days: int = 60) -> list[int]:
         return [1] * days
     tape = [1, 1]
     while len(tape) < days:
-        bag = [0, 1, 1, 2, 2, 3]
+        bag = [int(n) for n in str(RULES["bag"])]
         rng.shuffle(bag)
         tape += bag
     return tape[:days]

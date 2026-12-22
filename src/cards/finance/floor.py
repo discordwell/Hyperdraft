@@ -77,15 +77,24 @@ def _destroy(f: Floor, me: Piece, aims: tuple) -> None:
 
 # ---------------------------------------------------------------- anyone's
 
-_trader("Day Trader", 1, 1, 2, 3)
+_trader("Day Trader", 1, 1, 2, 2)
 
 
 def _prickly(f, me, other):
     f.hurt(other, 2, me.id)
 
 
-_trader("Hedgehog", 2, 1, 4, 2, "Whoever fights it takes 2 more damage.", fights=_prickly)
+_trader("Hedgehog", 2, 1, 4, 1, "Whoever fights it takes 2 more damage.", fights=_prickly)
 _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
+
+
+
+def _groundhog(f, me, aims):
+    f.tape[f.day + 1] = f.tape[f.day]
+    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
 
 _order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
 
@@ -131,14 +140,15 @@ _order("Crash", 4, "3 damage to every Trader.", _crash)
 
 # ---------------------------------------------------------------- Bull Run: borrow everything
 
-_trader("Bull Calf", 2, 2, 2, 3, "", BULL, (TRAMPLES,))
+_trader("Bull Calf", 2, 1, 2, 2, "Each Debt on it is +1 Health too.", BULL, (TRAMPLES,),
+        aura=lambda f, me, p: (0, me.debt) if p is me else (0, 0))
 
 
 def _calf_aura(f, me, p):
     return (1, 1) if p.debt and p.seat == me.seat and p is not me else (0, 0)
 
 
-_trader("Golden Calf", 3, 1, 4, 2, "Your other Traders with Debt have +1/+1.", BULL, aura=_calf_aura)
+_trader("Golden Calf", 3, 1, 4, 1, "Your other Traders with Debt have +1/+1.", BULL, aura=_calf_aura)
 _trader("Dove", 2, 1, 3, 1, "Your Rate is 1 lower.", BULL, rate=lambda f, me, seat: -1 if seat == me.seat else 0)
 
 
@@ -159,7 +169,7 @@ def _charge(f, me):
 
 _trader("Charging Bull", 4, 4, 4, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
         attacks=_charge)
-_trader("Unicorn", 5, 2, 5, 9, "", BULL)
+_trader("Unicorn", 5, 2, 5, 8, "", BULL)
 
 
 def _moon(f, me, aims):
@@ -234,20 +244,20 @@ def _weasel_paid(f, me, dead, debt):
         f.lose(dead.seat, 4, "weasel", me.id)
 
 
-_trader("Weasel", 2, 2, 3, 2, "When it comes, bet against one of theirs: when that one dies, they lose 4 Capital.", BEAR,
+_trader("Weasel", 2, 2, 3, 1, "When it comes, bet against one of theirs: when that one dies, they lose 4 Capital.", BEAR,
         play=_weasel, any_dies=_weasel_paid, aim=_aim("theirs"), may_miss=True)
 _order("Toxic Loan", 1, "Put 3 Debt on one of their Traders. They get no Cash.",
        lambda f, me, aims: f.indebt(_at(f, aims), 3), BEAR, aim=_aim("theirs"))
 
 
-def _repo(f, me, aims):
+def _hound(f, me, aims):
     if aims:
         p = _at(f, aims)
         f.hurt(p, 1 + p.debt, me.id)
 
 
-_trader("Repo Man", 3, 3, 3, 2, "When it comes, 1 damage to one of theirs, and 1 more for each Debt on it.", BEAR,
-        play=_repo, aim=_aim("theirs"), may_miss=True)
+_trader("Bloodhound", 3, 3, 3, 2, "When it comes, 1 damage to one of theirs, and 1 more for each Debt on it.", BEAR,
+        play=_hound, aim=_aim("theirs"), may_miss=True)
 
 
 def _margin_call(f, me, aims):
@@ -266,6 +276,16 @@ def _downgrade(f, me, aims):
 
 
 _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.", _downgrade, BEAR, aim=_aim("theirs"))
+
+
+def _compound(f, me):
+    for p in f.seats[_foe(me)].floor:
+        if p.debt:
+            f.indebt(p, 1)
+
+
+_fixture("Compound Interest", 2, "When your turn starts, each of their Traders with Debt gets 1 more, and no Cash.", BEAR,
+         turn_start=_compound)
 _fixture("Bear Market", 3, "Their Traders have 1 less Attack.", BEAR,
          aura=lambda f, me, p: (-1, 0) if p.seat != me.seat else (0, 0))
 
@@ -339,6 +359,16 @@ _order("Dividend", 2, "Draw a card for each Trader of yours without Debt, 3 at m
 _trader("Elephant", 8, 7, 8, 0, "Costs 1 less for each Trader of yours without Debt.", CAT, (TRAMPLES,),
         price=lambda f, seat: 8 - _clean(f, seat))
 
+
+
+def _monopoly(f, me):
+    if f.seats[me.seat].capital >= MONOPOLY:
+        f.win(me.seat, "Monopoly")
+
+
+MONOPOLY = 45
+_fixture("Monopoly", 4, f"When your turn starts and you have {MONOPOLY} Capital or more, you win.", CAT, turn_start=_monopoly)
+
 # ---------------------------------------------------------------- Vulture Fund: your dead pay
 
 BABY = _trader("Baby Roach", 0, 1, 1, 1, "", VULTURE)
@@ -349,7 +379,7 @@ def _roach(f, me, debt):
     f.make(BABY, me.seat)
 
 
-_trader("Cockroach", 1, 1, 1, 2, "When it dies, a Baby Roach 1/1 takes its place.", VULTURE, dies=_roach)
+_trader("Cockroach", 1, 1, 1, 1, "When it dies, a Baby Roach 1/1 takes its place.", VULTURE, dies=_roach)
 
 
 def _lemmings(f, me, aims):
@@ -378,7 +408,7 @@ def _magpie(f, me, aims):
     f.cash(me.seat, 1)
 
 
-_trader("Magpie", 2, 2, 2, 2, "Once a turn: another Trader of yours dies; draw a card and get 1 Cash.", VULTURE,
+_trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies; draw a card and get 1 Cash.", VULTURE,
         use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me])
 _trader("Zombie Company", 4, 3, 4, 6, "When it dies you do not pay its Debt.", VULTURE, (DEFAULTS,))
 
@@ -455,8 +485,8 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
-_trader("Hare", 1, 1, 1, 2, "", HARE, (FAST,))
-_trader("Hummingbird", 2, 1, 2, 2, "", HARE, (SLIPS,))
+_trader("Hare", 1, 1, 1, 1, "", HARE, (FAST,))
+_trader("Hummingbird", 2, 2, 1, 2, "", HARE, (SLIPS,))
 
 
 def _fox(f, me, seat, card):
@@ -473,7 +503,7 @@ def _wolf(f, me):
 
 
 _trader("Lone Wolf", 3, 3, 3, 3, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
-_trader("Cheetah", 4, 4, 2, 2, "When it takes Capital, draw a card.", HARE, (FAST,),
+_trader("Cheetah", 4, 4, 2, 3, "When it takes Capital, draw a card.", HARE, (FAST,),
         hits=lambda f, me, n: f.draw(me.seat))
 
 
@@ -546,7 +576,15 @@ def _angler(f, me, aims):
         f.tell("draw", seat=me.seat)
 
 
-_trader("Anglerfish", 2, 1, 3, 2, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
+
+
+def _more(f: Floor, seat: int) -> bool:
+    return len(f.seats[seat].floor) > len(f.seats[1 - seat].floor)
+
+
+_trader("Pilot Fish", 1, 1, 2, 1, "When your turn starts and you have more Traders than they do, you get 1 more Cash.", POOL,
+        turn_start=lambda f, me: f.cash(me.seat, 1) if _more(f, me.seat) else None)
+_trader("Anglerfish", 2, 1, 3, 1, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
 
 
 def _sting(f, me, other):
@@ -556,7 +594,7 @@ def _sting(f, me, other):
 _trader("Jellyfish", 2, 0, 5, 1, "Whoever fights it gets 2 Debt and no Cash.", POOL, fights=_sting)
 _trader("Crocodile", 5, 5, 5, 2, "Costs 1 less for each order you have face down.", POOL,
         price=lambda f, seat: 5 - len(f.seats[seat].hidden))
-_trader("Pike", 3, 3, 2, 3, "Slips past while you have an order face down.", POOL,
+_trader("Pike", 3, 3, 2, 2, "Slips past while you have an order face down.", POOL,
         gives=lambda f, me: (SLIPS,) if f.seats[me.seat].hidden else ())
 
 
@@ -601,7 +639,7 @@ DECKS: dict[str, dict[str, int]] = {
     "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Golden Calf": 2, "Stag": 2, "Charging Bull": 2, "Unicorn": 2,
                  "To the Moon": 2, "Rocket Boots": 2, "Bailout": 2, "Buyout": 2, "Merger": 2, "Umbrella": 1, "Short Sale": 2,
                  "Treadmill": 2, "Golden Parachute": 1},
-    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Repo Man": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2, "Margin Call": 2,
+    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2, "Margin Call": 2,
                   "Downgrade": 2, "Bear Market": 2, "Rate Hike": 2, "Foreclose": 2, "Short Sale": 2, "Night Owl": 2,
                   "Hedgehog": 2, "Forced Sale": 2},
     "Old Money": {"Squirrel": 2, "Piggy Bank": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,

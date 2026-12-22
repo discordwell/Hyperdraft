@@ -104,8 +104,9 @@ def attack_sets(f: Floor, seat: int) -> list[tuple[str, ...]]:
     return sorted(sets, key=lambda s: (len(s), s))
 
 
-def steps(f: Floor, seat: int, no_debt: bool = False) -> list[tuple[Move, ...]]:
-    """What a player would think of doing next, each as the moves it takes (an attack is several)."""
+def steps(f: Floor, seat: int, no_debt: bool = False, repaid: frozenset = frozenset()) -> list[tuple[Move, ...]]:
+    """What a player would think of doing next, each as the moves it takes (an attack is several). Borrowing where it
+    has just repaid, or repaying where it has just borrowed, is no thought at all."""
     out: list[tuple[Move, ...]] = []
     s = f.seats[seat]
     prices = {f.cost(card, seat) for _, card in s.hand} | {p.card.use_cost for p in s.floor + s.fixtures if p.card.use}
@@ -119,12 +120,12 @@ def steps(f: Floor, seat: int, no_debt: bool = False) -> list[tuple[Move, ...]]:
             if no_debt:
                 continue
             n, room = move[2], f.room(f.find(move[1]))
-            if n != room and n not in short:
+            if move[1] in repaid or (n != room and n not in short):
                 continue
         elif kind == "repay":
             p = f.find(move[1])
             most = min(p.debt - p.fresh, s.cash)
-            if move[2] != most and most - move[2] not in (1, 2):
+            if p.fresh or move[2] != most and most - move[2] not in (1, 2):
                 continue
         elif kind == "play":
             card = next(c for i, c in s.hand if i == move[1])
@@ -172,7 +173,8 @@ def plan(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS, rng: Optional[
     while beam and left > 0:
         grown: list[Line] = []
         for line in beam:
-            for step in steps(line.floor, seat, no_debt):
+            repaid = frozenset(step[0][1] for step in line.moves if step[0][0] == "repay")
+            for step in steps(line.floor, seat, no_debt, repaid):
                 if left <= 0:
                     break
                 child = line.floor.copy()

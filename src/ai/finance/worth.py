@@ -11,17 +11,17 @@ WON = 10_000.0
 
 @dataclass(frozen=True)
 class Weights:
-    attack: float = 0.62        # a point of Attack on the floor
-    health: float = 0.42
-    borrowed: float = 0.30      # a point of Attack that is Debt: it can be gone tomorrow
-    text: float = 1.0           # what a card's words are worth, over its numbers
-    card: float = 1.5           # a card in hand, whatever it is
-    held: float = 0.22          # and for each Cash it costs
-    hidden: float = 0.7         # a face-down order, over its cost
-    capital: float = 0.30       # a point of Capital while there is plenty
+    attack: float = 0.84        # a point of Attack on the floor
+    health: float = 0.55
+    borrowed: float = 0.32      # a point of Attack that is Debt: it can be gone tomorrow
+    text: float = 0.75           # what a card's words are worth, over its numbers
+    card: float = 0.85           # a card in hand, whatever it is
+    held: float = 0.18          # and for each Cash it costs
+    hidden: float = 0.8         # a face-down order, over its cost
+    capital: float = 0.3       # a point of Capital while there is plenty
     low: float = 9.0            # how sharply Capital gets dear: value(c) = capital*c - low*3/(c+1)
-    due: float = 0.75           # a Debt that would fall due if its Trader died: this share of its Capital
-    tomorrow: float = 0.6       # the next day's Rate on the Debt still there, this share of it
+    due: float = 0.3           # a Debt that would fall due if its Trader died: this share of its Capital
+    tomorrow: float = 0.35       # the next day's Rate on the Debt still there, this share of it
 
 
 WEIGHTS = Weights()
