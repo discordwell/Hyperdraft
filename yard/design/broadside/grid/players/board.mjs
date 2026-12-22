@@ -47,7 +47,7 @@ export function placeOf(grid, seen) {
   let near = null, least = Infinity;
   for (const f of seen.foes) { const d = gap(grid, seen.me.cells, f.cells); if (d < least) { least = d; near = f; } }
   if (!near) return null;
-  const reach = least <= 2 ? 'door to door' : least <= 5 ? 'near' : 'far';
+  const reach = least <= 2 ? 'alongside' : least <= 5 ? 'near' : 'far';
   return {
     kind: near.kind, reach, at: `${sideOf(grid, near, middle(grid, seen.me.cells))}, ${reach}`,
     shows: sideOf(grid, seen.me, middle(grid, near.cells)),
@@ -60,10 +60,10 @@ const ARROW = (grid, facing) => { const [x, y] = nose(grid, facing); return '→
 export function draw(grid, seen) {
   const at = new Map();
   const put = (cells, ch) => { for (const c of cells) at.set(`${c}`, ch); };
-  const bow = (b) => { const f = nose(grid, b.facing); return [...b.cells].sort((p, q) => { const a = flat(grid, p), z = flat(grid, q); return z[0] * f[0] + z[1] * f[1] - a[0] * f[0] - a[1] * f[1]; })[0]; };
+  const bow = (b) => { const f = nose(grid, b.facing), on = (c) => { const p = flat(grid, c); return p[0] * f[0] + p[1] * f[1]; }, most = Math.max(...b.cells.map(on)); return b.cells.filter((c) => on(c) > most - 0.01); };
   for (const s of seen.small ?? []) put(s.cells, s.mine ? s.kind[0].toUpperCase() : s.kind[0]);
-  for (const f of seen.foes) { put(f.cells, f.id.replace(/\D/g, '').slice(-1) || '?'); if (f.cells.length > 1) put([bow(f)], ARROW(grid, f.facing)); }
-  put(seen.me.cells, '#'); put([bow(seen.me)], ARROW(grid, seen.me.facing));
+  for (const f of seen.foes) { put(f.cells, f.id.replace(/\D/g, '').slice(-1) || '?'); if (f.cells.length > 1) put(bow(f), ARROW(grid, f.facing)); }
+  put(seen.me.cells, '#'); put(bow(seen.me), ARROW(grid, seen.me.facing));
   const all = [...at.keys()].map((k) => k.split(',').map(Number));
   const [w, h] = seen.size ?? [Math.max(...all.map((c) => c[0])) + 1, Math.max(...all.map((c) => c[1])) + 1];
   const x0 = Math.min(0, ...all.map((c) => c[0]));

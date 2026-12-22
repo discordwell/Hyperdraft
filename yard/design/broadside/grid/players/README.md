@@ -37,12 +37,12 @@ export function now(state)                      // -> the same state, but from h
 `events`, of which the table reads three; add any others for your page:
 
 ```js
-{ t: 'use', id: 'fulltank' }                              // a card was played, a part worked, a small ship of hers acted: id is its name, not its number
-{ t: 'hit', by: 'fulltank', to: 'f1', dmg: 12, stopped: 4 } // by: that same name, or a foe's id; to: 'me', a foe's or a small ship's id; dmg came off the hull
+{ t: 'use', id: 'longwatch' }                              // a card was played, a part worked, a small ship of hers acted: id is its name, not its number
+{ t: 'hit', by: 'longwatch', to: 'f1', dmg: 12, stopped: 4 } // by: that same name, or a foe's id; to: 'me', a foe's or a small ship's id; dmg came off the hull
 { t: 'side', side: 'port', hits: 2 }                      // a full side of hers fired, and hit so many ships; 0 when it hit nothing
 ```
 
-Optional: `export const NAMES = { fulltank: 'Full Tank' }`, every card, part and small ship of hers, so that the table can say which never did
+Optional: `export const NAMES = { longwatch: 'The Long Watch' }`, every card, part and small ship of hers, so that the table can say which never did
 anything; `size: [w, h]` in what `see` returns, for the drawn board.
 
 Three things that make the players honest: **no log in the state** (two ways to the same position must be the same state); **the delay is a number
