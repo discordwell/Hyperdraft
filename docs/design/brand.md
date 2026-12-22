@@ -36,7 +36,7 @@ when you're between games: the shelf (`frontend/src/shelf/`) and the rooms
 for builders. You're the player as a mad scientist; the
 lab is your office; the games are your experiments.
 
-**Each game keeps its own identity.** Hearthstone stays amber/slate.
+**Each game keeps its own identity.** Nine Fires is lead and stained glass.
 Yu-Gi-Oh! stays black/gold. Pokemon stays bright and energy-coded. SCP
 stays dossier-coded. Once a match is loaded, the player has *left the
 lab and entered the experiment* — that game's chrome owns the screen.

@@ -1,7 +1,7 @@
 """BULWARK-9: the wall that fires. It stays home, repairs itself, and shoots from where it stands."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import maker, their_robots, weld_from_yard
+from src.cards.clankers.CLAN.data.kit import every_robot, maker, their_robots, weld_from_yard
 from src.engine import clankers_core as C
 
 _ = maker("bulwark")
@@ -9,10 +9,10 @@ chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
     "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _mend_ready(s, i, r, p):
+def _stand_guard(s, i, r, p):
     for o in s.seats[i].floor:
-        if o.ready:
-            C.repair(s, o, 2)
+        if o.ready and not C.repair(s, o, 2):
+            C.hurt(s, 1 - i, 1, "BULWARK-9")
 
 
 def _fire(s, i, r, p, target):
@@ -42,10 +42,32 @@ def _cradle(s, i, r, p):
     C.repair(s, r)
 
 
-def _all_mended(s, i, target):
-    for r in s.seats[i].floor:
-        C.repair(s, r)
-    C.regain(s, i, 3)
+def _give_back(s, i, target):
+    C.ask(s, i, "give back", "Repair Subroutine", C.repair(s, C.find(s, target)[1]))
+
+
+def _give_options(s, q):
+    return [(o.id, f"Repair Subroutine: hit their {C.named(s, o.id)} for {q.ctx[0]}") for o in s.seats[1 - q.seat].floor]
+
+
+def _give_do(s, q, pick):
+    j, r = C.find(s, pick)
+    C.strike(s, j, r, q.ctx[0])
+
+
+C.ASKS["give back"] = C.Asking("Which robot of theirs is hit?", _give_options, _give_do)
+
+
+def _recall(s, i, target):
+    j, r = C.find(s, target)
+    s.off += [(p, j, r, None) for p in reversed(r.parts)]
+    for p in r.parts:
+        C.note(s, "off", robot=r.id, part=p.id)
+    r.parts = []
+    s.seats[j].floor.remove(r)
+    if r.id in s.sent:
+        s.sent.remove(r.id)
+    C.to_hand(s, j, C.Piece(r.id, r.card))
 
 
 def _strip(s, i, target):
@@ -56,28 +78,26 @@ def _strip(s, i, target):
         r.parts = []
 
 
-
-
 CARDS = (
-    C.Card("BULWARK-9", C.CORE, "bulwark", text="At the end of your turn, each of your robots that is ready repairs 2.",
-           on={"end": _mend_ready}),
+    C.Card("BULWARK-9", C.CORE, "bulwark", text="At the end of your turn, each of your robots that is ready repairs 2. One "
+           "with no damage fires instead: their workshop loses 1.", on={"end": _stand_guard}),
     # chassis
     chassis("Embankment", 1, 1, 6, 2, "It cannot attack.", rooted=True),
-    chassis("Bastion Frame", 3, 1, 7, 4, "It blocks even when it is exhausted.", on={"always_blocks": True}),
-    chassis("Containment Sergeant", 3, 2, 5, 2, "When you weld a part, your workshop regains 1.",
-            on={"welded_here": lambda s, i, r, p, new: C.regain(s, i, 1)}),
-    chassis("Mortar Lieutenant", 4, 3, 6, 2, "",
-            acts=(C.Act("Exhaust it: it hits a robot of theirs from afar", _fire, exhaust=True, targets=their_robots),)),
-    chassis("Vault Chassis", 4, 2, 9, 3, "Every hit on it is 1 smaller.", hard=1),
-    chassis("Sentinel Crane", 5, 3, 8, 4, "At the start of your turn, weld a part from the yard for nothing.",
+    chassis("Bastion Frame", 3, 1, 9, 4, "It blocks even when it is exhausted.", on={"always_blocks": True}),
+    chassis("Containment Sergeant", 3, 1, 7, 2, "Each time a part comes off any robot, their workshop loses 1.",
+            on={"part_off": lambda s, i, r, p, gone: C.hurt(s, 1 - i, 1, "Containment Sergeant")}),
+    chassis("Mortar Lieutenant", 4, 3, 7, 2, "",
+            acts=(C.Act("Exhaust it: it hits a robot of theirs with all its power, and nothing hits back", _fire, exhaust=True, targets=their_robots),)),
+    chassis("Vault Chassis", 4, 1, 10, 3, "Every hit on it is 1 smaller.", hard=1),
+    chassis("Sentinel Crane", 5, 2, 10, 4, "At the start of your turn, weld a part from the yard for nothing.",
             on={"start": lambda s, i, r, p: weld_from_yard(s, i, "Sentinel Crane")}),
-    chassis("Counterweight Walker", 6, 0, 10, 3, "+1 power for every 2 body it has left, parts included.",
+    chassis("Counterweight Walker", 6, 0, 12, 3, "+1 power for every 2 body it has left, parts included.",
             on={"power": _ram}),
     # weapons
-    weapon("Riot Baton", 1, 1, 2, "+3 power while its robot blocks.",
+    weapon("Riot Baton", 1, 2, 2, "+3 power while its robot blocks.",
            on={"blocks": lambda s, i, r, p: setattr(r, "turn", r.turn + 3)}),
-    weapon("Stunner Arm", 2, 2, 3, "A robot it trades hits with stays exhausted next turn.", on={"clashes": _stun}),
-    weapon("Riot Mortar", 3, 3, 3, "At the end of your turn, if its robot is ready, their workshop loses 2.",
+    weapon("Stunner Arm", 2, 3, 3, "A robot it trades hits with stays exhausted next turn.", on={"clashes": _stun}),
+    weapon("Riot Mortar", 3, 4, 3, "At the end of your turn, if its robot is ready, their workshop loses 2.",
            on={"end": _shell}),
     # armour and gadgets
     armour("Vault Bracer", 1, 0, 4),
@@ -88,9 +108,10 @@ CARDS = (
     gadget("Coolant Cradle", 2, 0, 4, "At the start of your turn, its robot is repaired completely.",
            on={"start": _cradle}),
     # programs and machines
-    program("Repair Subroutine", 2, "Repair all your robots completely. Your workshop regains 3.", _all_mended),
-    program("Containment Recall", 1, "Weld a part from the yard for nothing.",
-            lambda s, i, t: weld_from_yard(s, i, "Containment Recall")),
+    program("Repair Subroutine", 2, "Repair a robot of yours completely, and hit a robot of theirs for as much.", _give_back,
+            lambda s, i: [r.id for r in s.seats[i].floor if r.dmg or any(p.dmg for p in r.parts)]),
+    program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
+            every_robot),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
     machine("Containment Baffle", 3, "No robot gets more than 5 through to your workshop.", cap=5),
     machine("Workshop Sprinkler", 3, "Each robot that attacks you is hit for 1 first.", guards=1),
@@ -101,7 +122,7 @@ DECKS = (
                "Vault Chassis", (
         *["Embankment"] * 3, *["Bastion Frame"] * 2, *["Containment Sergeant"] * 2, *["Mortar Lieutenant"] * 3,
         *["Vault Chassis"] * 3, *["Sentinel Crane"] * 2, *["Counterweight Walker"] * 2, *["Riot Baton"] * 3,
-        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, *["Vault Bracer"] * 2, *["Reactive Shielding"] * 3,
+        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, "Vault Bracer", *["Reactive Shielding"] * 3,
         *["Containment Lining"] * 2, *["Bunker Cradle"] * 2, "Coolant Cradle", *["Repair Subroutine"] * 2,
-        "Containment Recall", "Burnout Protocol", "Containment Baffle", "Workshop Sprinkler")),
+        "Containment Recall", "Burnout Protocol", "Containment Baffle", *["Workshop Sprinkler"] * 2)),
 )

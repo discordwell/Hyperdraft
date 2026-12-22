@@ -8,9 +8,9 @@ from typing import Any
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.ai.pokemon import registry
-from src.ai.pokemon.port import HAND, PORT, SEATS, face_down
-from src.ai.pokemon.search import options, play_out
-from src.ai.pokemon.value import Value
+from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
+from src.ai.pokemon.policy import Policy
+from src.ai.pokemon.think import run_on
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import FACES, LINES
 from src.engine import pokemon_core as C
@@ -24,11 +24,18 @@ TYPES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightn
 KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadium": "Stadium", "tool": "Tool",
          "energy": "Energy"}
 STAGES = ("Basic", "Stage 1", "Stage 2")
+CARDS_MOVED = {"find", "recover", "discard", "draw", "prize", "mulligan"}
+TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko"}
 MARKS = {"rest": "Can't attack", "held": "Can't retreat", "dearer": "Attacks and retreat cost 1 more"}
 
 
 def picture(card: Card) -> str:
     return f"pokemon/{card.art}"
+
+
+def theirs_to_spread(g: Game, me: int) -> bool:
+    """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
+    return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
 def printed(card: Card) -> dict[str, Any]:
@@ -53,6 +60,7 @@ def printed(card: Card) -> dict[str, Any]:
 
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
+    looks = 8  # three coins fall alike one time in four, and a preview would call it sure
 
     def decks(self) -> list[Deck]:
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
@@ -65,6 +73,8 @@ class Pokemon(TableGame):
 
     def heard(self, game: Game, action: Action) -> str:
         a = game.asked
+        if a is not None and a.kind == "counter" and action.kind == "pick":
+            return counters_put(game, a.seat, action.id.split("|")[1])
         if a is None or not a.secret or action.id == "stop":
             return action.label
         return "Puts a Pokémon face down" if game.phase == "setup" else f"{a.source}: takes a card"
@@ -72,23 +82,50 @@ class Pokemon(TableGame):
     def library(self, game: Game, seat: str) -> list[str]:
         return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
+    def quiet(self, action: Action) -> bool:
+        """One of several still being picked, or a card nobody is shown: what they are picked for is the news."""
+        return action.kind == "part"
+
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
-        """What the core noted while it made the move; a card only the other side saw is a number."""
-        me = SEATS.index(seat)
-        out = []
-        for beat in after.beats:
-            b = dict(beat)
-            private = b.pop("private", None)
+        """What the board after the move does not show by itself: coins, blows, Knock Outs, Prize cards, and the cards
+        the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
+        me, out = SEATS.index(seat), []
+        spread = before.asked if theirs_to_spread(before, me) else None
+        if spread is not None and action.kind == "pick":
+            for mid, n in Counter((*spread.data[1], last := action.id.split("|")[1])).items():
+                left = before.left(before.mon(mid)) - (10 if mid == last else 0)
+                out.append({"kind": "counters", "on": mid, "n": 10 * n, "left": max(0, left)})
+        for b in after.beats:
+            what = b["do"]
+            if what == "turn":
+                break  # the draw that begins a turn
+            if spread is not None and what == "counters":
+                continue  # told together, with the last of them
+            beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
-                whose = b["seat"]
-                b["seat"] = "you" if whose == me else "foe"
-                if private is not None and whose == me:
-                    b["cards"] = private
-            if "cards" in b:
-                b["names"] = [after.cards[c].name for c in b["cards"]]
-                b["arts"] = [picture(after.cards[c]) for c in b["cards"]]
-            out.append(b)
+                beat["seat"] = "you" if b["seat"] == me else "foe"
+            if what == "damage":
+                beat["type"] = TYPES[self._face(before, after, b["by"]).type]
+            elif what in CARDS_MOVED:
+                shown = b.get("private") if beat["seat"] == "you" else None
+                shown = shown or b.get("cards")
+                if beat["seat"] == "you" and what in ("find", "recover", "discard", "draw"):
+                    continue  # one's own hand shows it
+                beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
+                         "names": [after.cards[c].name for c in shown or ()]}
+                if out and out[-1]["kind"] == what and out[-1]["seat"] == beat["seat"] and what != "mulligan":
+                    last = out[-1]
+                    out[-1] = {**last, **{k: last[k] + beat[k] for k in ("n", "arts", "names")}}
+                    continue
+            elif what not in TOLD:
+                continue
+            out.append(beat)
         return out
+
+    @staticmethod
+    def _face(before: Game, after: Game, mid: str) -> Card:
+        g = after if after.mon(mid) is not None else before
+        return g.face(g.mon(mid))
 
     def board(self, game: Game, seat: str) -> dict[str, Any]:
         g, me = game, SEATS.index(seat)
@@ -142,7 +179,8 @@ class Pokemon(TableGame):
         if a.where in ("deck", "discard", "hand", "energy"):
             for o in a.options:
                 shown(o)
-        return {"words": a.prompt, "where": a.where, "options": list(a.options), "source": a.source or None,
+        picked = [shown(c) for c in a.data[0]] if a.then is C._pick_more and a.where != "play" else []
+        return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
                 "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": [shown(c) for c in a.look]}
 
     @staticmethod
@@ -167,11 +205,12 @@ class Pokemon(TableGame):
                           "weakness": bool(g.face(target).weak == card.type and n)}
             return known
 
+        unseen = 10 * g.asked.data[1].count(m.id) if theirs_to_spread(g, me) else 0  # told with the last of them
         ability = g.ability(m)
         statuses = [x.capitalize() for x in m.status]
         cards[m.id] = {
             **printed(card), "side": "you" if whose == me else "foe", "place": "active" if front else "bench",
-            "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": g.left(m), "damage": m.damage,
+            "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": max(0, g.max_hp(m) - m.damage + unseen), "damage": m.damage - unseen,
             "energy": [{"id": e, "type": TYPES[g.cards[e].type]} for e in m.energy],
             "tool": {**printed(g.cards[m.tool]), "id": m.tool} if m.tool else None,
             "attacks": [strike(i, a) for i, a in enumerate(g.attacks(m))],
@@ -181,6 +220,10 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if "confused" in m.status:
+            cards[m.id]["hurts_itself_on_tails"] = C.CONFUSION
+        for c in (*m.cards[1:], *m.energy, *((m.tool,) if m.tool else ())):  # what lies on it, for who names it: a step, the log
+            cards.setdefault(c, printed(g.cards[c]))
         return m.id
 
     def lines(self, game: Game, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
@@ -189,7 +232,7 @@ class Pokemon(TableGame):
         if d is None or d.seat != seat:
             return []
         out = []
-        for line in bot.think(game, options(game))[:3]:
+        for line in bot.lines(game, 6):
             world, moves = fork_for_seat(game, seat, port, random.Random(seed)), []
             for move in line:
                 here = port.decision(world)
@@ -201,11 +244,8 @@ class Pokemon(TableGame):
         return [moves for moves in out if moves]
 
     def play_out(self, game: Game, seat: str, seed: int) -> float:
-        """The dealt match played on for both sides by the quickest player that makes sense: 1 if ``seat`` won."""
-        while game.phase == "setup":
-            d = PORT.decision(game)
-            PORT.apply(game, self.bot(d.seat, "", "regular", seed).decide(game, d, PORT))
-        end = play_out(game, Value())
+        """The dealt match played on for both sides at a glance, a hundredth of a second: 1 if ``seat`` won."""
+        end = run_on(game, Policy(), 200)
         return 0.5 if end.winner is None else float(SEATS[end.winner] == seat)
 
     def tell(self, board: dict[str, Any]) -> str:

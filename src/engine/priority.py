@@ -26,13 +26,18 @@ from .types import (
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     new_id,
 )
-from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events
+from .activated import can_pay_activation, get_mirrored_abilities
+from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events, process_pending_triggers
 from .mana import (
     STATION_RE, ManaAbility, ManaCost, ManaSystem, ManaType, TextManaCost,
     mana_abilities, summoning_sick, text_abilities,
 )
 from .pipeline import EventPipeline
-from .cost_query import get_effective_mana_cost
+from .cost_query import get_effective_activation_cost, get_effective_mana_cost
+from .queries import get_power, get_toughness, get_types, has_ability, is_creature, live_queries, printed_keywords
+from .steady import steady
+from .targeting import TargetingSystem, resolve_target_requirement_spec
+from .turn import Phase
 from .cast_permission import (
     is_castable_from_zone as _w7_is_castable_from_zone,
     cost_override_for as _w7_cast_cost_override_for,
@@ -60,7 +65,6 @@ from .warp import (
 )
 from .impending import (
     parse_impending_cost,
-    mark_impending_used,
     mark_impending_cast,
     is_impending_castable_from_hand,
 )
@@ -95,19 +99,36 @@ if TYPE_CHECKING:
     from .turn import TurnManager
 
 
-# Casting-from-graveyard support (Flashback). This is intentionally minimal
-# and driven by rules text patterns since most sets are imported from Scryfall.
-_FLASHBACK_COST_RE = re.compile(r'flashback\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_HARMONIZE_COST_RE = re.compile(r'harmonize\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_MAYHEM_COST_RE = re.compile(r'mayhem\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_DISTURB_COST_RE = re.compile(r'disturb\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_UNEARTH_COST_RE = re.compile(r'unearth\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_EMBALM_COST_RE = re.compile(r'embalm\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
-_ETERNALIZE_COST_RE = re.compile(r'eternalize\s*[—-]?\s*((?:\{[^}]+\})+)', re.IGNORECASE)
+@functools.lru_cache(maxsize=None)
+def _keyword_cost(keyword: str, text: Optional[str]) -> Optional[ManaCost]:
+    """The mana cost a card's rules text prints after ``keyword`` ("Flashback {2}{R}"), or None."""
+    match = re.search(keyword + r'\s*[—-]?\s*((?:\{[^}]+\})+)', text or "", re.IGNORECASE)
+    return ManaCost.parse(match.group(1)) if match else None
+
+
+@functools.lru_cache(maxsize=None)
+def _has_words(words: re.Pattern, text: Optional[str]) -> bool:
+    return bool(words.search(text or ""))
+
+
 _ESCAPE_RE = re.compile(
     r'escape\s*[—-]\s*((?:\{[^}]+\})+)\s*,\s*exile\s+(\w+)\s+(?:other\s+)?cards?\s+from your graveyard',
     re.IGNORECASE,
 )
+_COUNT_WORDS = {word: n for n, words in enumerate(
+    ("a an one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), start=1) for word in words.split()}
+
+
+@functools.lru_cache(maxsize=None)
+def _escape_cost_and_exile_count(text: Optional[str]) -> tuple[Optional[ManaCost], int]:
+    """An escape cost and the cards it exiles: "Escape—{3}{G}{G}, Exile three other cards from your graveyard."."""
+    match = _ESCAPE_RE.search(text or "")
+    if not match:
+        return None, 0
+    count = match.group(2).lower()
+    return ManaCost.parse(match.group(1)), int(count) if count.isdigit() else _COUNT_WORDS.get(count, 0)
+
+
 @functools.lru_cache(maxsize=None)
 def modal_spell_modes(resolve) -> Optional[tuple[tuple, int]]:
     """A modal spell's modes and the fewest it chooses, or None for any other
@@ -681,10 +702,7 @@ class PrioritySystem:
         if divide_amount is not None:
             # Resolve callable budgets (X-cost) at prompt time.
             if callable(divide_amount):
-                try:
-                    total_amount = int(divide_amount(self.state, action.player_id) or 0)
-                except Exception:
-                    total_amount = 0
+                total_amount = int(divide_amount(self.state, action.player_id) or 0)
             else:
                 total_amount = int(divide_amount or 0)
 
@@ -947,10 +965,7 @@ class PrioritySystem:
         divide_amount = getattr(req, "divide_amount", None)
         if divide_amount is not None:
             if callable(divide_amount):
-                try:
-                    total_amount = int(divide_amount(self.state, action.player_id) or 0)
-                except Exception:
-                    total_amount = 0
+                total_amount = int(divide_amount(self.state, action.player_id) or 0)
             else:
                 total_amount = int(divide_amount or 0)
 
@@ -1101,20 +1116,16 @@ class PrioritySystem:
         )
         _is_main = False
         if self.turn_manager is not None:
-            from .turn import Phase as _Phase
             _is_main = self.turn_manager.turn_state.phase in (
-                _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
+                Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN
             )
         _stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
         _x = int(getattr(action, 'x_value', 0) or 0)
         _effective_cost = None
         if ability.mana_cost is not None:
-            try:
-                _effective_cost = get_effective_activation_cost(
-                    ability, source, action.player_id, self.state,
-                )
-            except Exception:
-                _effective_cost = ability.mana_cost
+            _effective_cost = get_effective_activation_cost(
+                ability, source, action.player_id, self.state,
+            )
         waterbend = getattr(ability, 'waterbend', False) and _effective_cost is not None
         if not can_pay_activation(
             ability, source, self.state, action.player_id,
@@ -1178,12 +1189,9 @@ class PrioritySystem:
                     flat.extend(group)
                 else:
                     flat.append(group)
-            try:
-                if _accepts_x:
-                    return list(_effect_fn(obj, st, flat, x_value=_x) or [])
-                return list(_effect_fn(obj, st, flat) or [])
-            except Exception:
-                return []
+            if _accepts_x:
+                return list(_effect_fn(obj, st, flat, x_value=_x) or [])
+            return list(_effect_fn(obj, st, flat) or [])
 
         if self.stack:
             self.stack.push(StackItem(
@@ -1305,7 +1313,6 @@ class PrioritySystem:
     def _optional_cost_candidates(self, optional: OptionalCost, player_id: str) -> list[str]:
         """What can pay a picked optional cost: the caster's graveyard cards
         for collect evidence, the creatures they control for blight."""
-        from .queries import get_types
         if optional.kind == "collect_evidence":
             graveyard = self.state.zones.get(f"graveyard_{player_id}")
             return list(graveyard.objects) if graveyard else []
@@ -1360,7 +1367,6 @@ class PrioritySystem:
         """The untapped artifacts and creatures ``player_id`` controls that can
         help pay a waterbend cost, each paying {1}, but ``leave_out`` (an
         ability's source whose own cost taps it)."""
-        from .queries import get_types
         battlefield = self.state.zones.get('battlefield')
         helpers = []
         for oid in (battlefield.objects if battlefield else []):
@@ -1465,7 +1471,6 @@ class PrioritySystem:
         sacrifice or a tap (the ability's own permanent last), its toughest
         creature for a Blight, a -1/-1 counter first for a counter to remove,
         else the first cards."""
-        from .queries import get_power, get_toughness
 
         def value(oid):
             obj = self.state.objects[oid]
@@ -1505,6 +1510,10 @@ class PrioritySystem:
         """
         Get all legal actions for a player.
         """
+        with steady(self.state):
+            return self._list_legal_actions(player_id)
+
+    def _list_legal_actions(self, player_id: str) -> list[LegalAction]:
         actions = []
 
         # Can always pass
@@ -1605,8 +1614,7 @@ class PrioritySystem:
                                 mana_cost=warp_cost,
                             ))
 
-                # DSK Impending: alternate cast cost from hand. Each card may
-                # be impending-cast at most once per game (mirrors Warp). The
+                # DSK Impending: alternate cast cost from hand. The
                 # alt cost route flags the object so its setup_interceptors
                 # installs the time-counter / type-strip on ETB.
                 if is_impending_castable_from_hand(card, self.state, player_id):
@@ -1801,9 +1809,8 @@ class PrioritySystem:
             )
             _plot_is_main = False
             if self.turn_manager is not None:
-                from .turn import Phase as _Phase
                 _plot_is_main = self.turn_manager.turn_state.phase in (
-                    _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
+                    Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN
                 )
             _plot_stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
 
@@ -1873,6 +1880,8 @@ class PrioritySystem:
                 continue
             if candidate.zone in (ZoneType.HAND, ZoneType.STACK, ZoneType.BATTLEFIELD):
                 continue
+            if candidate.zone != ZoneType.EXILE and not live_queries(self.state, obj_id):
+                continue  # nothing gives a permission
             if not _w7_is_castable_from_zone(obj_id, candidate.zone, self.state):
                 # is_castable_from_zone uses obj.owner as the prospective
                 # caster; for cross-controller impulse retry with player_id.
@@ -1907,8 +1916,8 @@ class PrioritySystem:
             )
             if not self._can_pay_cost_plan(std_plan, ctx):
                 continue
-            zone_label = candidate.zone.name.lower()
-            desc = f"Cast {candidate.name} (from {zone_label})"
+            place = "the top of your library" if candidate.zone == ZoneType.LIBRARY else candidate.zone.name.lower()
+            desc = f"Cast {candidate.name} (from {place})"
             actions.append(LegalAction(
                 type=ActionType.CAST_SPELL,
                 card_id=obj_id,
@@ -2024,10 +2033,7 @@ class PrioritySystem:
         return actions
 
     def _get_standard_additional_cost_plan(self, card) -> Optional[CostPlan]:
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        return extract_additional_cost_plan(text)
+        return extract_additional_cost_plan(_card_text(card))
 
     def _cast_option_ability_id(self, zone: ZoneType, idx: int, option: CastOption) -> str:
         """
@@ -2125,195 +2131,37 @@ class PrioritySystem:
         return False
 
     def _get_flashback_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's flashback cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _FLASHBACK_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("flashback", _card_text(card))
 
     def _get_harmonize_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's harmonize cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _HARMONIZE_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("harmonize", _card_text(card))
 
     def _get_mayhem_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's mayhem cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _MAYHEM_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("mayhem", _card_text(card))
 
     def _get_disturb_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's disturb cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _DISTURB_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("disturb", _card_text(card))
 
     def _get_unearth_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's unearth cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _UNEARTH_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("unearth", _card_text(card))
 
     def _get_embalm_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's embalm cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _EMBALM_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("embalm", _card_text(card))
 
     def _get_eternalize_cost(self, card) -> Optional[ManaCost]:
-        """Parse a card's eternalize cost from rules text, if present."""
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return None
-
-        match = _ETERNALIZE_COST_RE.search(text)
-        if not match:
-            return None
-
-        cost_str = match.group(1)
-        try:
-            return ManaCost.parse(cost_str)
-        except Exception:
-            return None
+        return _keyword_cost("eternalize", _card_text(card))
 
     def _get_escape_cost_and_exile_count(self, card) -> tuple[Optional[ManaCost], int]:
-        """
-        Parse an escape cost and its "exile N cards" requirement from rules text.
-
-        Expected pattern (common reminder text):
-          "Escape—{3}{G}{G}, Exile three other cards from your graveyard."
-        """
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        if not text:
-            return (None, 0)
-
-        match = _ESCAPE_RE.search(text)
-        if not match:
-            return (None, 0)
-
-        cost_str = match.group(1)
-        count_token = match.group(2)
-        try:
-            cost = ManaCost.parse(cost_str)
-        except Exception:
-            return (None, 0)
-
-        token = (count_token or "").strip().lower()
-        if not token:
-            return (cost, 0)
-
-        if token.isdigit():
-            return (cost, int(token))
-
-        words = {
-            "a": 1,
-            "an": 1,
-            "one": 1,
-            "two": 2,
-            "three": 3,
-            "four": 4,
-            "five": 5,
-            "six": 6,
-            "seven": 7,
-            "eight": 8,
-            "nine": 9,
-            "ten": 10,
-        }
-        return (cost, int(words.get(token) or 0))
+        return _escape_cost_and_exile_count(_card_text(card))
 
     def _has_jump_start(self, card) -> bool:
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        return bool(text and _JUMP_START_RE.search(text))
+        return _has_words(_JUMP_START_RE, _card_text(card))
 
     def _has_retrace(self, card) -> bool:
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        return bool(text and _RETRACE_RE.search(text))
+        return _has_words(_RETRACE_RE, _card_text(card))
 
     def _has_delve(self, card) -> bool:
-        text = ""
-        if getattr(card, "card_def", None) and getattr(card.card_def, "text", None):
-            text = card.card_def.text or ""
-        return bool(text and _DELVE_RE.search(text))
+        return _has_words(_DELVE_RE, _card_text(card))
 
     def _graveyard_cast_permission_active(self, player_id: str) -> bool:
         perms = getattr(self.state, "cast_from_graveyard_until", {}) or {}
@@ -2531,7 +2379,6 @@ class PrioritySystem:
     def _sorcery_timing(self, player_id: str) -> bool:
         """A main phase of the player's own turn, with an empty stack."""
         if self.turn_manager:
-            from .turn import Phase
             if self.turn_manager.phase not in (Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN):
                 return False
             if self.turn_manager.active_player != player_id:
@@ -2541,7 +2388,6 @@ class PrioritySystem:
     def _has_flash(self, card) -> bool:
         """Flash printed as a keyword (``queries.printed_keywords``, the one
         reading of a card's keyword lines), a keyword ability or a grant."""
-        from .queries import has_ability, printed_keywords
         text = card.card_def.text if card.card_def else None
         return 'flash' in printed_keywords(text) or has_ability(card, 'flash', self.state)
 
@@ -2582,7 +2428,6 @@ class PrioritySystem:
         and a requirement built from earlier picks sees the first legal ones."""
         if not reqs:
             return True
-        from .targeting import TargetingSystem, resolve_target_requirement_spec
         targeting = TargetingSystem(self.state)
         picks: list[list[str]] = []
         for spec in reqs:
@@ -2653,7 +2498,6 @@ class PrioritySystem:
             upper += int(ms.get_pool(player_id).total())
         except Exception:
             pass
-        from .activated import can_pay_activation
         for candidate in range(max(0, min(upper, 30)), 0, -1):
             try:
                 # Full check: mana (via can_cast, inside) PLUS non-mana X-gated
@@ -2693,17 +2537,14 @@ class PrioritySystem:
         on_battlefield = obj.zone == ZoneType.BATTLEFIELD
 
         # Phase 4: registered activated abilities.
-        from .activated import can_pay_activation, get_mirrored_abilities
-        from .cost_query import get_effective_activation_cost
         is_active = (
             self.turn_manager is not None
             and self.turn_manager.turn_state.active_player_id == player_id
         )
         is_main = False
         if self.turn_manager is not None:
-            from .turn import Phase as _Phase
             is_main = self.turn_manager.turn_state.phase in (
-                _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
+                Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN
             )
         stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
         # CR 113.6: off the battlefield a card has only the abilities written
@@ -2719,12 +2560,9 @@ class PrioritySystem:
             # actions surface; the player will pick X when they activate).
             effective_cost = None
             if ability.mana_cost is not None:
-                try:
-                    effective_cost = get_effective_activation_cost(
-                        ability, obj, player_id, self.state,
-                    )
-                except Exception:
-                    effective_cost = ability.mana_cost
+                effective_cost = get_effective_activation_cost(
+                    ability, obj, player_id, self.state,
+                )
                 if getattr(ability, 'waterbend', False):
                     effective_cost = self._waterbend_offer_cost(player_id, effective_cost,
                                                                   obj.id if ability.requires_tap else None)
@@ -2789,12 +2627,9 @@ class PrioritySystem:
                 continue
             effective_cost = None
             if mirror_view.mana_cost is not None:
-                try:
-                    effective_cost = get_effective_activation_cost(
-                        mirror_view, obj, player_id, self.state,
-                    )
-                except Exception:
-                    effective_cost = mirror_view.mana_cost
+                effective_cost = get_effective_activation_cost(
+                    mirror_view, obj, player_id, self.state,
+                )
             if not can_pay_activation(
                 mirror_view, obj, self.state, player_id,
                 mana_system=self.mana_system,
@@ -3254,7 +3089,6 @@ class PrioritySystem:
 
     def _get_crew_actions(self, player_id: str, battlefield) -> list[LegalAction]:
         """Get all valid crew actions for Vehicles."""
-        from .queries import get_power
 
         actions = []
 
@@ -3517,14 +3351,12 @@ class PrioritySystem:
         elif action.ability_id == "hand:impending" and is_impending_castable_from_hand(card, self.state, action.player_id):
             # DSK Impending: cast from hand for the impending cost. Flag the
             # in-flight object so setup_interceptors detects the impending
-            # path on ETB; flag the card definition as used.
+            # path on ETB.
             parsed_imp = parse_impending_cost(getattr(getattr(card, "card_def", None), "text", None))
             if parsed_imp is None:
                 return []
             paid_cost = parsed_imp[1]
             mark_impending_cast(card)
-            if getattr(card, "card_def", None) is not None:
-                mark_impending_used(card.card_def)
         elif from_adventure_exile:
             # WOE Adventure recursion: pay the printed mana cost. The
             # ``adventure_exile`` flag is cleared once the card actually
@@ -3868,6 +3700,7 @@ class PrioritySystem:
                 _spree_record_modes(self.state, card.id, action.data['spree_modes'])
                 _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
+            cast_from = card.zone  # the stack takes it from there
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
                 from .stack import SpellBuilder
@@ -3987,6 +3820,7 @@ class PrioritySystem:
                     'types': list(card.characteristics.types),
                     'colors': list(card.characteristics.colors),
                     'mana_value': printed_cost.mana_value,
+                    'from_zone_type': cast_from,
                     'from_graveyard': from_graveyard,
                     'flashback': used_flashback,
                     'harmonize': used_harmonize,
@@ -4534,20 +4368,16 @@ class PrioritySystem:
                 )
                 _is_main = False
                 if self.turn_manager is not None:
-                    from .turn import Phase as _Phase
                     _is_main = self.turn_manager.turn_state.phase in (
-                        _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
+                        Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN
                     )
                 _stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
                 _x = int(getattr(action, 'x_value', 0) or 0)
                 _effective_cost = None
                 if mirror_view.mana_cost is not None:
-                    try:
-                        _effective_cost = get_effective_activation_cost(
-                            mirror_view, source, action.player_id, self.state,
-                        )
-                    except Exception:
-                        _effective_cost = mirror_view.mana_cost
+                    _effective_cost = get_effective_activation_cost(
+                        mirror_view, source, action.player_id, self.state,
+                    )
                 # Legality applies to the *mimic* (source) — its tap state,
                 # its summoning sickness, its counters, its mana.
                 if not can_pay_activation(
@@ -4596,12 +4426,9 @@ class PrioritySystem:
                             flat.extend(group)
                         else:
                             flat.append(group)
-                    try:
-                        if _accepts_x:
-                            return list(_effect_fn(obj, st, flat, x_value=_x) or [])
-                        return list(_effect_fn(obj, st, flat) or [])
-                    except Exception:
-                        return []
+                    if _accepts_x:
+                        return list(_effect_fn(obj, st, flat, x_value=_x) or [])
+                    return list(_effect_fn(obj, st, flat) or [])
 
                 if self.stack:
                     self.stack.push(StackItem(
@@ -5112,7 +4939,6 @@ class PrioritySystem:
 
     async def _check_state_based_actions(self) -> None:
         """Check and process state-based actions."""
-        from .queries import get_toughness, has_ability, is_creature
 
         # Loop until no more SBAs (with safety cap to prevent infinite loops).
         # 500 is generous: even a chained-deaths board state shouldn't need
@@ -5189,27 +5015,12 @@ class PrioritySystem:
                 break
 
     async def _put_triggers_on_stack(self) -> None:
-        """Put any waiting triggered abilities on the stack (CR 603.3).
-
-        Drains ``state.pending_triggers`` in APNAP order and pushes them
-        onto the stack as TriggeredStackItem entries. Players will then
-        receive priority and may respond before the triggers resolve.
-
-        When ``state.options.auto_resolve_triggers`` is True (the test
-        default), the pipeline already drained these triggers inline before
-        returning, so this is a no-op. When False (production play), this
-        is the canonical path that brings triggers onto the stack.
-        """
+        """Put the abilities that triggered since the last window on the stack (CR 603.3b)."""
         if not self.state.pending_triggers:
             return
         if self.stack is None:
             return
-        try:
-            from .stack import process_pending_triggers
-            process_pending_triggers(self.state, self.stack)
-        except Exception:
-            # Defensive: don't let a malformed trigger crash the priority loop.
-            pass
+        process_pending_triggers(self.state, self.stack)
 
     def _is_game_over(self) -> bool:
         """Check if the game is over."""

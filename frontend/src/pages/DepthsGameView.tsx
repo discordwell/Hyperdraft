@@ -3,7 +3,7 @@
  *
  * Dedicated view for Depths: Submarine Fleet games.
  * Uses useDepthsGame for depths-specific action types and state derivations.
- * Mirrors FinanceGameView in structure. The game's end is the kit's EndScreen,
+ * The game's end is the kit's EndScreen,
  * naming the winner and the cause from the server's `mode_state.depths_end`.
  * "← Lab" concedes after the layout's one question, and the end shows "You
  * conceded" as soon as the server takes it (the coordinator, 2026-12-15).

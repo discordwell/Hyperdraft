@@ -3,7 +3,7 @@
 ``fork`` copies a whole ``Game`` by a pickle round trip inside this process.
 What the server and the event loop hang on a game (the ``GameSession`` and its
 bound methods, asyncio futures, events and loops, ``contextvars.Context``,
-sockets) loads as ``None`` in the copy: the planner steps a fork only through
+sockets) loads as ``None`` in the copy: a bot steps a fork only through
 its port's ``apply``, never through a turn manager's handlers.
 
 What a fork shares and what it copies. A card's interceptors are closures, made
@@ -25,10 +25,14 @@ pickled by value, as cloudpickle pickles it. A reference names the table's
 process by a token, so a blob loaded in another process, or in a child forked
 after the dump, fails instead of binding other code.
 
+Two more things never change once made, and a copy shares them with its original:
+a card's definition and the events that are over (``GameState.event_log``). The
+blob holds a number for each and travels with the list the numbers point into.
+
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
-only fork of a true game the planner may call. Its copy is a world, marked by an
-attribute on the game object that the pickle round trip carries; ``fork_world``
+only fork of a true game a bot may call. Its copy is a world, marked by an
+attribute on the game object that the pickle round trip carries; a ``Mold``
 copies a position inside a world and refuses any game that is not one.
 """
 from __future__ import annotations
@@ -48,6 +52,9 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
 import cloudpickle
+
+from src.ai.core.uncollected import uncollected
+from src.engine.types import CardDefinition, EventLog
 
 if TYPE_CHECKING:
     from src.ai.core.port import GamePort
@@ -117,6 +124,18 @@ def _new_token() -> None:
 if hasattr(os, "register_at_fork"):
     # A child keeps the parent's table as it was, but the parent's table grows on its own after the fork.
     os.register_at_fork(after_in_child=_new_token)
+
+
+# The list that the blob being loaded points into, for each thread that loads one.
+_loading = threading.local()
+
+
+def _held(index: int) -> Any:
+    return _loading.held[index]
+
+
+def _log_of(index: int) -> EventLog:
+    return EventLog(_loading.held[index])
 
 
 class _EmptyCell:
@@ -195,7 +214,7 @@ def _own_attributes(func: types.FunctionType, annotations: dict[str, Any]) -> di
         attributes["__type_params__"] = func.__type_params__
     if func.__name__ is not code.co_name:
         attributes["__name__"] = func.__name__
-    if func.__qualname__ is not code.co_qualname:
+    if func.__qualname__ is not getattr(code, "co_qualname", None):  # Python 3.10 and PyPy: the code does not know it
         attributes["__qualname__"] = func.__qualname__
     if func.__module__ is not func.__globals__.get("__name__"):
         attributes["__module__"] = func.__module__
@@ -213,18 +232,34 @@ def _dispatch_table() -> dict[type, Any]:
     return table
 
 
+# PyPy's pickler is Python and goes by a table of types: there cloudpickle fills the table and has no such method.
+_cloudpickles = getattr(cloudpickle.Pickler, "reducer_override", lambda pickler, obj: NotImplemented)
+
+
 class _ForkPickler(cloudpickle.Pickler):
     # reducer_override, not persistent_id: cloudpickle already calls it once per
     # non-atomic object, while persistent_id adds a Python call for every object
     # (38,508 per MTG fork at turn 8, +2.3 ms of a 5.9 ms fork).
+    def __init__(self, file: io.BytesIO):
+        super().__init__(file, protocol=pickle.HIGHEST_PROTOCOL)
+        self.held: list[Any] = []  # what the blob points to instead of holding it
+
     @property
     def dispatch_table(self) -> dict[type, Any]:  # read once, when the pickler is made
         return _dispatch_table()
+
+    def _hold(self, load: Callable[[int], Any], value: Any) -> Any:
+        self.held.append(value)
+        return load, (len(self.held) - 1,)
 
     def reducer_override(self, obj: Any) -> Any:
         kind = type(obj)
         if kind in _PLAIN_TYPES:
             return NotImplemented
+        if kind is CardDefinition:
+            return self._hold(_held, obj)
+        if kind is EventLog:
+            return self._hold(_log_of, tuple(obj))
         if _is_attachment(obj):
             return _cut, ()
         if kind is types.FunctionType and "<locals>" in obj.__qualname__:
@@ -232,7 +267,7 @@ class _ForkPickler(cloudpickle.Pickler):
             return self._dynamic_function_reduce(obj)
         if _type_verdicts.get(kind) is False and not issubclass(kind, type):
             _PLAIN_TYPES.add(kind)
-        return super().reducer_override(obj)
+        return _cloudpickles(self, obj)
 
     def _dynamic_function_reduce(self, func: types.FunctionType) -> Any:
         """A function cloudpickle would pickle by value: by reference to its code and module, when they are exact."""
@@ -252,10 +287,23 @@ class _ForkPickler(cloudpickle.Pickler):
         return _shared_function, args
 
 
-def _dumps(game: Game) -> bytes:
+# A copy is some thousands of new objects and no garbage: the collector, set off by their number, would look through
+# them again and again while they are made, which was more than half of a fork's time.
+def _dumps(game: Game) -> tuple[bytes, list[Any]]:
     buf = io.BytesIO()
-    _ForkPickler(buf, protocol=pickle.HIGHEST_PROTOCOL).dump(game)
-    return buf.getvalue()
+    pickler = _ForkPickler(buf)
+    with uncollected():
+        pickler.dump(game)
+    return buf.getvalue(), pickler.held
+
+
+def _loads(blob: bytes, held: list[Any]) -> Game:
+    _loading.held = held
+    try:
+        with uncollected():
+            return pickle.loads(blob)
+    finally:
+        del _loading.held
 
 
 def _caster(game: Game) -> Callable[[], Game]:
@@ -263,12 +311,11 @@ def _caster(game: Game) -> Callable[[], Game]:
     which gives a whole copy that shares nothing that moves, in microseconds. Any other is pickled once here."""
     if hasattr(type(game), "copied"):
         return game.copied().copied
-    blob = _dumps(game)
-    return lambda: pickle.loads(blob)
+    return functools.partial(_loads, *_dumps(game))
 
 
 def fork(game: Game) -> Game:
-    return game.copied() if hasattr(type(game), "copied") else pickle.loads(_dumps(game))
+    return game.copied() if hasattr(type(game), "copied") else _loads(*_dumps(game))
 
 
 def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:
@@ -302,11 +349,6 @@ class Mold:
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
         self.cast = _caster(world)
-
-
-def fork_world(world: Game) -> Game:
-    """One copy of a position inside one world (``Mold`` when more than one is wanted)."""
-    return Mold(world).cast()
 
 
 def redeal_pools(

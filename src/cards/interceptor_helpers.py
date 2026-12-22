@@ -4,8 +4,9 @@ Interceptor Helper Functions
 Common patterns for creating interceptors across all card sets.
 """
 
-from functools import lru_cache
+import re
 from typing import Callable, Optional, Any
+from src.engine import faults
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -26,10 +27,8 @@ def _mark_triggered_ability(
 ) -> Interceptor:
     """Tag a REACT-priority interceptor as a triggered ability.
 
-    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` directly
-    when queueing the trigger onto ``state.pending_triggers``. The original
-    ``handler`` is preserved for legacy/fallback paths (e.g. tests that
-    flip is_triggered_ability=False to disable trigger queueing).
+    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` when it queues the trigger onto
+    ``state.pending_triggers``; the interceptor's ``handler`` is not called.
     """
     interceptor.is_triggered_ability = True
     interceptor.effect_fn = effect_fn
@@ -142,12 +141,26 @@ def make_etb_trigger(
         handler=trigger_handler,
         duration='while_on_battlefield'
     )
+    if not _prints(source_obj, _ENTERS_TRIGGER):
+        return interceptor
     return _mark_triggered_ability(interceptor, effect_fn, description="ETB trigger")
+
+
+_ENTERS_TRIGGER = re.compile(r"\bWhen(?:ever)?\b[^.\n]*\b(?:enters?|put onto the battlefield)\b", re.IGNORECASE)
+_LEAVES_TRIGGER = re.compile(r"\bWhen(?:ever)?\b(?:(?!\buntil\b)[^.\n])*\b(?:leaves?|dies?|put into)\b", re.IGNORECASE)
+
+
+def _prints(obj: GameObject, trigger: "re.Pattern[str]") -> bool:
+    """Whether the card says "When ... enters" (or "leaves"). What else a card does as it enters or leaves ("enters
+    tapped", "until this leaves the battlefield") is no triggered ability. True of a card with no text to go by."""
+    text = getattr(getattr(obj, "card_def", None), "text", None)
+    return not text or trigger.search(text) is not None
 
 
 def make_as_enters(source_obj: GameObject, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
     """What happens *as* a permanent enters ("as this land enters, ...", "enters tapped unless ..."): it is no
-    triggered ability, so it never waits on the stack and nobody can answer it."""
+    triggered ability, so it never waits on the stack and nobody can answer it. ``make_etb_trigger`` knows it by the
+    card's text; this says so for a card that also prints "When ... enters"."""
     interceptor = make_etb_trigger(source_obj, effect_fn)
     interceptor.is_triggered_ability = False
     return interceptor
@@ -726,6 +739,7 @@ def make_dynamic_pt_boost(
             try:
                 p_mod, t_mod = mod_fn(source, target, state)
             except Exception:
+                faults.tripped(state, source_id, "ability")
                 return InterceptorResult(action=InterceptorAction.PASS)
             mod = p_mod if component_idx == 0 else t_mod
             if mod == 0:
@@ -869,10 +883,12 @@ def make_cost_reduction(
                 if not condition_fn(state):
                     return False
             except Exception:
+                faults.tripped(state, source_id, "price")
                 return False
         try:
             return bool(applies_to(card, pid, state))
         except Exception:
+            faults.tripped(state, source_id, "price")
             return False
 
     def cost_handler(event: Event, state: GameState) -> InterceptorResult:
@@ -927,14 +943,12 @@ def make_cost_reduction(
 # an opponent's spell or ability targets the warded permanent:
 #   * ``make_ward`` is a REACT-priority interceptor with
 #     ``is_triggered_ability=True``. The pipeline queues a TriggeredStackItem
-#     onto ``state.pending_triggers`` instead of firing the effect inline.
+#     onto ``state.pending_triggers``.
 #   * Targets are committed to a stack item; priority emits one
 #     ``EventType.TARGET_CHOSEN`` per chosen target. Ward triggers off those.
 #   * As the trigger resolves, ``counter_unless_paid`` asks the targeting
 #     player to pay the ward cost.
-#   * In auto-resolve mode (default for tests) the trigger drains inline
-#     after the REACT phase.
-#   * Under the priority loop, the Ward trigger goes on top of the stack
+#   * The Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
 # A waterbend ward cost (``custom_cost="Waterbend {4}"``, The Unagi of Kyoshi
@@ -1045,10 +1059,6 @@ def make_ward(
     Per CR 603 the trigger goes onto the stack (via ``TriggeredStackItem``)
     and resolves in the next priority window — *before* the spell that
     targeted the warded creature, since both sit on the stack in LIFO order.
-
-    In auto-resolve mode (``state.options.auto_resolve_triggers=True``,
-    default for tests) the trigger drains inline immediately after the
-    REACT phase.
     """
     return make_granted_ward(
         source_obj, lambda target, state: target.id == source_obj.id,
@@ -2530,12 +2540,7 @@ def create_target_creature_choice(
                 continue
             if effect_fn is None:
                 continue
-            try:
-                produced = effect_fn(target_obj, st)
-            except Exception:
-                produced = []
-            if produced:
-                events.extend(produced)
+            events.extend(faults.effect(st, source_id, "ability", effect_fn, target_obj, st))
         return events
 
     callback_data = {'handler': _on_target_picked}
@@ -2844,6 +2849,8 @@ def make_leaves_battlefield_trigger(
         handler=trigger_handler,
         duration='until_leaves'  # Fire once when leaving
     )
+    if not _prints(source_obj, _LEAVES_TRIGGER):
+        return interceptor
     return _mark_triggered_ability(interceptor, effect_fn, description="Leaves-battlefield trigger")
 
 
@@ -4492,10 +4499,10 @@ def make_top_n_land_pick(
 
     def _bottom_in_random_order(cids: list[str], st: GameState) -> None:
         """Bottom each card in ``cids`` (random order) onto the library."""
-        import random as _rnd
         from src.engine.pipeline._shared import _remove_object_from_all_zones
+        from src.engine.turn_state import _get_rng
         ordering = list(cids)
-        _rnd.shuffle(ordering)
+        _get_rng(st).shuffle(ordering)
         lib = st.zones.get(library_key)
         if lib is None:
             return
@@ -4554,7 +4561,7 @@ def make_top_n_land_pick(
                                 st.interceptors[it.id] = it
                                 obj.interceptor_ids.append(it.id)
                         except Exception:
-                            pass
+                            faults.tripped(st, obj.id, "ability")
 
         _bottom_in_random_order(others, st)
         return []
@@ -4775,7 +4782,7 @@ def make_hand_to_battlefield_choice(
             if actual_filter(cobj, state):
                 legal_ids.append(cid)
         except Exception:
-            continue
+            faults.tripped(state, source_id, "choice")
 
     if not legal_ids:
         return []
@@ -4891,7 +4898,7 @@ def reveal_top_n_with_distinct_filter(
         ``[]`` — the choice does the work. If the library is empty or
         ``n <= 0``, nothing happens.
     """
-    import random as _random
+    from src.engine.turn_state import _get_rng
 
     if n <= 0:
         return []
@@ -4941,6 +4948,7 @@ def reveal_top_n_with_distinct_filter(
             else:
                 ineligible_ids.append(cid)
         except Exception:
+            faults.tripped(state, source_id, "choice")
             ineligible_ids.append(cid)
 
     def _route_to_remainder(ids: list[str]) -> list[Event]:
@@ -4950,7 +4958,7 @@ def reveal_top_n_with_distinct_filter(
             return evs
         if remainder == 'bottom_random':
             order = list(ids)
-            _random.shuffle(order)
+            _get_rng(state).shuffle(order)
             lib = state.zones.get(f"library_{player_id}")
             if lib is None:
                 return []
@@ -5365,11 +5373,7 @@ def make_saga_setup(
         # Dispatch the chapter effect (if any).
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         # Final chapter -> sacrifice the Saga (unless the caller opted out
         # or the Saga has already left the battlefield).
         if (sacrifice_after_final
@@ -5399,11 +5403,7 @@ def make_saga_setup(
         new_events: list[Event] = []
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         if (sacrifice_after_final
                 and on_battlefield
                 and chapter >= int(live_final or 0)):
@@ -5659,13 +5659,8 @@ def make_warp_setup(
             try:
                 inner = inner_setup(obj, state) or []
                 interceptors.extend(inner)
-            except Exception as e:
-                # Don't crash the cast pipeline if the inner setup raises;
-                # log and continue. Matches existing engine resilience.
-                import logging
-                logging.getLogger(__name__).warning(
-                    "Warp inner_setup for %s raised: %s", obj.name, e
-                )
+            except Exception:
+                faults.tripped(state, obj.id, "ability")
 
         if is_warp_pending(obj):
             interceptor = schedule_warp_exile_for_object(state, obj, obj.controller)
@@ -5686,15 +5681,7 @@ def make_warp_setup(
     setattr(_warp_setup, "_warp_inner", inner_setup)
     return _warp_setup
 
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=trigger_filter,
-        handler=trigger_handler,
-        duration='while_on_battlefield',
-    )
+
 # === SPM MECHANICS HELPERS ===
 # =============================================================================
 # Helpers for the Marvel's Spider-Man set's two alt-cast mechanics:
@@ -6457,8 +6444,8 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
                             *, optional: bool) -> list[Interceptor]:
     """"When this enters, exile [up to one] target <requirement> until this
     leaves the battlefield": the enters trigger asks for a target the
-    targeting rules allow (hexproof and shroud included) and exiles it; the
-    leaves trigger returns it under its owner's control. ``requirement`` is a
+    targeting rules allow (hexproof and shroud included) and exiles it; as
+    this leaves, it returns under its owner's control. ``requirement`` is a
     ``TargetRequirement``. The bot exiles the opponent's costliest legal
     permanent, else none when the exile is optional."""
     from src.engine.pending_choice_helpers import create_choice_and_resolve
@@ -7106,7 +7093,7 @@ def make_static_keyword_etb(
     obj: 'GameObject',
     keywords: list[str],
 ) -> 'Interceptor':
-    """Return an ETB-triggered interceptor that grants each keyword in
+    """Return an interceptor that, as ``obj`` enters, grants each keyword in
     ``keywords`` to ``obj`` while it remains on the battlefield.
 
     This is the simplest fix for cards whose rules text lists static keywords
@@ -7147,7 +7134,7 @@ def make_static_keyword_etb(
                 source=obj.id, controller=obj.controller,
             ))
         return out
-    return make_etb_trigger(obj, _effect)
+    return make_as_enters(obj, _effect)
 
 
 # =============================================================================
@@ -9892,12 +9879,22 @@ def becomes_creature(
     return []
 
 
-@lru_cache(maxsize=None)
-def every_creature_type() -> frozenset[str]:
-    """The creature types our cards print, for "all creature types"."""
-    from src.cards import ALL_CARDS
-    return frozenset(s for card in ALL_CARDS.values() if card.characteristics.types == {CardType.CREATURE}
-                     for s in card.characteristics.subtypes)
+# "All creature types": the types a card that has them all gets.
+CREATURE_TYPES = frozenset("""
+    Advisor Aetherborn Alien Ally Angel Ape Archer Archon Armadillo Artificer Assassin Avatar Badger Bard Bat Bear
+    Beast Beaver Berserker Bird Bison Boar Brushwagg Capybara Cat Centaur Citizen Cleric Clown Coward Coyote Crab
+    Crocodile Cyclops Demon Detective Devil Dinosaur Djinn Doctor Dog Dragon Drake Drix Druid Dryad Dwarf Elder
+    Eldrazi Elemental Elephant Elf Elk Eye Faerie Fish Fox Frog Fungus Giant Goat Goblin God Gorgon Gremlin
+    Griffin Hamster Harpy Hellion Hero Hippogriff Homarid Homunculus Horror Horse Human Hydra Hyena Illusion
+    Incarnation Insect Jellyfish Kangaroo Kavu Kirin Kithkin Knight Kor Kraken Lammasu Leech Lemur Leviathan
+    Lhurgoyf Lizard Lobster Mercenary Merfolk Minotaur Mite Mole Mongoose Monk Monkey Moogle Mount Mouse Mutant
+    Nightmare Ninja Noble Noggle Octopus Ogre Ooze Orc Otter Ouphe Ox Peasant Pegasus Performer Phoenix Phyrexian
+    Pilot Pirate Plant Platypus Porcupine Possum Qu Rabbit Raccoon Ranger Rat Rebel Rhino Rogue Salamander Samurai
+    Sand Satyr Scientist Scorpion Scout Seal Serpent Shaman Shapeshifter Shark Sheep Siren Skeleton Skunk Sloth
+    Snail Snake Soldier Sorcerer Specter Sphinx Spider Spirit Squirrel Survivor Symbiote Thrull Treefolk Troll
+    Turtle Unicorn Vampire Varmint Vedalken Villain Wall Warlock Warrior Weasel Weird Whale Wizard Wolf Wolverine
+    Worm Wurm Yeti Zombie
+""".split())
 
 
 def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
@@ -11594,11 +11591,16 @@ def make_room_setup(
 
         interceptors: list[Interceptor] = []
 
-        # UNLOCK_DOOR REACT — emits the door-specific unlock effect events.
+        # UNLOCK_DOOR REACT — emits the door-specific unlock effect events. Only a door that prints "When you unlock
+        # this door" triggers.
+        halves = ((obj.card_def.text if obj.card_def else None) or "").split("//")
+        triggers = {name for name, half, effect in ((door1_name, halves[0], door1_unlock_effect),
+                                                    (door2_name, halves[-1], door2_unlock_effect))
+                    if effect is not None and (not halves[0] or "unlock this door" in half)}
+
         def _unlock_filter(event: Event, st: GameState) -> bool:
-            if event.type != EventType.UNLOCK_DOOR:
-                return False
-            return event.payload.get("object_id") == obj.id
+            return (event.type == EventType.UNLOCK_DOOR and event.payload.get("object_id") == obj.id
+                    and event.payload.get("door_name") in triggers)
 
         def _unlock_handler(event: Event, st: GameState) -> InterceptorResult:
             door_name = event.payload.get("door_name")
@@ -11655,7 +11657,7 @@ def make_room_setup(
             once_per_turn=False,
         )
 
-        # ETB trigger: unlock Door 1.
+        # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).
         def _etb_filter(event: Event, st: GameState) -> bool:
             if event.type != EventType.ZONE_CHANGE:
                 return False
@@ -11679,17 +11681,6 @@ def make_room_setup(
                 )],
             )
 
-        def _etb_effect_fn(event: Event, st: GameState) -> list[Event]:
-            if _fired_etb["done"]:
-                return []
-            _fired_etb["done"] = True
-            return [Event(
-                type=EventType.UNLOCK_DOOR,
-                payload={"object_id": obj.id, "door_name": door1_name},
-                source=obj.id,
-                controller=obj.controller,
-            )]
-
         etb_int = Interceptor(
             id=new_id(),
             source=obj.id,
@@ -11699,7 +11690,6 @@ def make_room_setup(
             handler=_etb_handler,
             duration='forever',
         )
-        _mark_triggered_ability(etb_int, _etb_effect_fn, description="Room ETB unlock trigger")
         interceptors.append(etb_int)
 
         if extra_setup is not None:
@@ -12653,10 +12643,6 @@ def make_impending_setup(
             filter=lambda e, st: etb_filter(e, st, obj),
             handler=etb_handler,
             duration='while_on_battlefield',
-        )
-        _mark_triggered_ability(
-            etb_interceptor, etb_install_effect,
-            description=f"Impending {n_counters} — install time counters on ETB",
         )
 
         # ----- 2) QUERY_TYPES strip while time counters > 0 ---------------

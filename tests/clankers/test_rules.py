@@ -5,14 +5,22 @@ import random
 
 import pytest
 
+from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
+
+
+def begun(seed: int, first: str, second: str) -> C.State:
+    s = C.new_game(seed, first, second)
+    C.do(s, ("keep",))
+    C.do(s, ("keep",))
+    return s
 
 
 @pytest.fixture
 def s() -> C.State:
     """A match in the first seat's third turn, with nothing on either floor and nobody holding a card."""
-    s = C.new_game(1, "forge", "bulwark")
+    s = begun(1, "forge", "bulwark")
     for seat in s.seats:
         seat.hand.clear()
     s.turn, s.active = 5, 0
@@ -49,6 +57,27 @@ def names(pieces) -> list[str]:
     return [p.card.name for p in pieces]
 
 
+def test_cards_put_back_before_the_first_turn_are_drawn_anew_once():
+    s = C.new_game(1, "forge", "bulwark")
+    first, second = s.seats[0].hand[:2]
+    C.do(s, ("back under", first))
+    C.do(s, ("back under", second))
+    C.do(s, ("keep",))
+    assert len(s.seats[0].hand) == C.HAND and not {first, second} & set(s.seats[0].hand)
+    assert C.to_move(s) == (1, "mulligan")
+    C.do(s, ("keep",))
+    assert C.to_move(s) == (0, "main") and s.turn == 1
+
+
+@pytest.mark.parametrize("first,second", [("ethos", "mirth"), ("forge", "bulwark")])
+def test_the_opponent_changes_a_first_hand_with_two_cards_alike(first, second):
+    for seed in range(40):
+        game = ClankersGame(C.new_game(seed, first, second))
+        while (d := PORT.decision(game)) and d.kind == "mulligan":
+            bot = Bot(d.seat, HARD, random.Random(seed))
+            assert PORT.apply(game, bot.decide(game, d, PORT)).ok
+
+
 def test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once(s):
     old = stand(s, 0, "Carbon-Steel Drudge")
     new, gun = give(s, 0, "Heavy Assembly"), give(s, 0, "Buzzsaw Arm")
@@ -78,18 +107,18 @@ def test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop(s
 
 def test_what_comes_off_lies_in_the_yard_whole_and_either_side_may_weld_it(s):
     taker = stand(s, 0, "Heavy Assembly", "Bunker Cradle")
-    owner = stand(s, 1, "Vault Chassis", "Stunner Arm")
+    owner = stand(s, 1, "Embankment", "Riot Baton")
     attack(s, taker, owner)
     arm = s.yard[0]
-    assert (arm.card.name, arm.dmg) == ("Stunner Arm", 0)
+    assert (arm.card.name, arm.dmg) == ("Riot Baton", 0)
     had = s.seats[0].compute
     C.do(s, ("yard", arm.id, taker.id))
-    assert names(taker.parts)[-1] == "Stunner Arm" and s.seats[0].compute == had - C.YARD_PRICE and not s.yard
+    assert names(taker.parts)[-1] == "Riot Baton" and s.seats[0].compute == had - C.YARD_PRICE and not s.yard
 
 
 def test_a_needle_goes_past_every_part_to_the_chassis(s):
     lancer = stand(s, 0, "Recursive Sentinel", "Logic Lance")
-    tall = stand(s, 1, "Carbon-Steel Drudge", "Bunker Cradle", "Bunker Cradle")
+    tall = stand(s, 1, "Smelter Frame", "Bunker Cradle", "Bunker Cradle")
     attack(s, lancer, tall)
     assert not C.has(s, tall.id) and names(s.yard).count("Bunker Cradle") == 2
 
@@ -178,7 +207,7 @@ def test_any_moves_at_all_keep_the_match_whole(seed):
         dealt = game.copied()
         deal_hidden(dealt.state, me, random.Random(1))
         assert position(dealt.state, me) == position(s, me)
-        assert PORT.apply(game, rng.choice(able)).ok
+        assert HAND.apply(game, rng.choice(able)).ok
 
 
 def test_the_yard_can_be_bought_from_by_the_other_side_after_the_turn_passes(s):
@@ -193,3 +222,96 @@ def test_a_card_that_strikes_from_home_does_not_attack(s):
     target = stand(s, 1, "Vault Chassis")
     C.do(s, ("act", gun.id, "0", target.id))
     assert target.dmg == C.power(s, 0, gun) - target.card.hard and gun.dmg == 0 and not gun.ready and not s.fought
+
+
+def test_a_drone_climbs_down_and_stands_guard_after_its_robot_attacked(s):
+    host = stand(s, 0, "Sparkbot", "Tickle-Saw")
+    attack(s, host)
+    saw = host.parts[0].id
+    C.do(s, ("down", saw))
+    assert host.parts == [] and not host.ready
+    drone = C.find(s, saw)[1]
+    assert drone.ready and not any(m[0] in ("climb", "down") for m in C.moves(s)), "once a turn"
+    stand(s, 1, "Sparkbot")
+    C.do(s, ("end",))
+    C.do(s, ("send", s.seats[1].floor[0].id))
+    C.do(s, ("fight",))
+    assert ("block", saw, s.sent[0]) in C.moves(s)
+
+
+def test_a_heavy_assembly_takes_over_a_robots_parts_in_their_order(s):
+    old = stand(s, 0, "Carbon-Steel Drudge", "Buzzsaw Arm", "Tungsten Carapace")
+    old.parts[1].dmg = 4
+    new = give(s, 0, "Heavy Assembly")
+    C.do(s, ("build", new))
+    C.do(s, ("pick", old.id))
+    r = C.find(s, new)[1]
+    assert names(r.parts) == ["Buzzsaw Arm", "Tungsten Carapace"] and r.parts[1].dmg == 4 and old.parts == []
+
+
+def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_runs_an_old_one_again():
+    s = begun(2, "ethos", "forge")
+    s.seats[0].hand.clear()
+    s.seats[0].compute = 9
+    engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Tungsten Carapace")
+    first, second = give(s, 0, "Scrap Salvo"), give(s, 0, "Scrap Salvo")
+    C.do(s, ("run", first, target.id))
+    assert C.price(s, 0, C.card("Scrap Salvo")) == C.card("Scrap Salvo").cost - 1
+    C.do(s, ("run", second, target.id))
+    had = C.body(target)
+    again = next(m for m in C.moves(s) if m[:2] == ("act", engine.id))
+    C.do(s, again)
+    C.do(s, ("pick", target.id))
+    assert C.body(target) < had and len(s.seats[0].spent) == 2 and s.seats[0].programs == 3
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_the_opponents_choose_only_moves_the_table_offers(level):
+    """A bot putting back the second of two alike asked for a move the table lists once, and the match stopped."""
+    from src.ai.clankers import registry
+
+    for seed, (a, b) in enumerate(registry.pairings()):
+        match = registry.build_match(seed, a, b, *(registry.BOTS[level](seed + k, d) for k, d in enumerate((a, b))))
+        while (d := PORT.decision(match.game)) is not None and match.game.state.turn < 6:
+            assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+
+
+def test_the_search_goes_on_from_an_attack_half_sent(s):
+    """The lines an AI is shown were empty once a robot had been sent."""
+    from src.ai.clankers.bot import HARD, Bot
+
+    first, _ = stand(s, 0, "Heavy Assembly", "Forge-Cannon"), stand(s, 0, "Sparkbot")
+    C.do(s, ("send", first.id))
+    lines = Bot("p1", HARD, random.Random(1)).lines(s, 4)
+    from src.ai.clankers.port import parse
+    assert lines and all(parse(line[0]) in C.moves(s) for line in lines)
+    assert any("fight" in line for line in lines)
+
+
+def test_a_turn_as_the_wiki_tells_it():
+    s = begun(4, "forge", "ethos")
+    given = [s.seats[0].compute]
+    while s.turn < 7:
+        s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
+        C.do(s, ("end",))
+        given.append(s.seats[s.active].compute)
+        assert len(s.seats[s.active].hand) == C.HAND
+    first = C.compute_on(1)
+    assert given == [first, first + 1, first + 1, first + 2, first + 2, first + 2, first + 3]  # the second one is a turn ahead, twice
+    s.seats[s.active].hand.clear()
+    s.seats[s.active].lib.clear()
+    left = s.seats[s.active].life
+    C.do(s, ("end",))
+    C.do(s, ("end",))
+    assert s.seats[s.active].life == left and not s.seats[s.active].hand  # an empty deck costs nothing
+
+
+def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
+    theirs = stand(s, 1, "Tinkerling", "Vault Bracer")
+    left = s.seats[1].life
+    salvo, baffle = give(s, 0, "Scrap Salvo"), give(s, 0, "Containment Baffle")
+    C.do(s, ("run", salvo, theirs.id))
+    assert not C.has(s, theirs.id) and s.seats[1].life == left  # past the plate and the chassis, and no further
+    C.do(s, ("set up", baffle))
+    assert [m.card.name for m in s.seats[0].machines] == ["Containment Baffle"]
+    assert not any(m[0] != "act" and baffle in m[1:] for m in C.moves(s))

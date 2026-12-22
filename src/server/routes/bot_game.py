@@ -141,9 +141,6 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     )
 
 # Card/deck imports
-from src.cards import ALL_CARDS
-from src.cards.test_cards import TEST_CARDS
-from src.cards.set_registry import get_cards_in_set, get_sets_for_card
 from src.decks import ALL_DECKS, load_deck
 
 router = APIRouter(prefix="/bot-game", tags=["bot-game"])
@@ -153,18 +150,10 @@ active_bot_games: dict[str, GameSession] = {}
 completed_replays: dict[str, ReplayResponse] = {}
 
 
-def get_default_deck() -> list:
-    """Get a default deck of test cards."""
-    deck = []
-    for card_name, card_def in TEST_CARDS.items():
-        for _ in range(4):
-            deck.append(card_def)
-    return deck
-
-
 def get_deck_cards(deck_id: Optional[str], rng: Callable[[], random.Random]) -> list:
     """The cards of served deck ``deck_id``; an id that names no served deck
     draws one from ``rng()``. Returns CardDefinitions ready for play."""
+    from src.cards import ALL_CARDS
     deck = ALL_DECKS[deck_id] if deck_id in ALL_DECKS else rng().choice(list(ALL_DECKS.values()))
     return load_deck(ALL_CARDS, deck)
 
@@ -180,6 +169,9 @@ def _parse_card_ref(ref: str) -> tuple[Optional[str], str]:
 
 def get_cards_by_names(card_names: list[str]) -> list:
     """Resolve explicit card-name refs into CardDefinitions."""
+    from src.cards import ALL_CARDS
+    from src.cards.set_registry import get_cards_in_set, get_sets_for_card
+
     cards = []
     for ref in card_names:
         domain, name = _parse_card_ref(ref)
@@ -391,8 +383,7 @@ async def start_bot_game(
         # Finance bot-vs-bot: setup both players with Capital Reserve=30
         # (setup_finance_player) and seed each library with a Finance deck.
         # Without this branch the route fell through to the MTG/HS else
-        # block, which assigned TEST_CARDS (Forest/Plains/Lightning Bolt)
-        # to each seat. None of those carry FIN_TRADER/FIN_ORDER/etc.
+        # block, which dealt a Magic deck to each seat. None of those carry FIN_TRADER/FIN_ORDER/etc.
         # types, so FinanceTurnManager._play_card_action recognised them
         # as neither permanents nor one-shots and silently dropped every
         # play. End result: 89 turns of END_TURN spam with 0 battlefield
@@ -456,14 +447,14 @@ async def start_bot_game(
         elif request.bot1_deck:
             bot1_deck = get_cards_by_names(request.bot1_deck)
         else:
-            bot1_deck = get_default_deck()
+            bot1_deck = get_deck_cards(None, deck_rng)
 
         if request.bot2_deck_id:
             bot2_deck = get_deck_cards(request.bot2_deck_id, deck_rng)
         elif request.bot2_deck:
             bot2_deck = get_cards_by_names(request.bot2_deck)
         else:
-            bot2_deck = get_default_deck()
+            bot2_deck = get_deck_cards(None, deck_rng)
 
         if not bot1_deck:
             raise HTTPException(status_code=400, detail="bot1 deck is empty (invalid deck_id or card list)")

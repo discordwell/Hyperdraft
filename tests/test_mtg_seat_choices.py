@@ -131,7 +131,7 @@ def test_a_hand_cards_battlefield_ability_is_refused_and_priority_stays():
 def test_a_cast_the_engine_cannot_carry_out_is_refused_and_priority_stays():
     """Shock with no mana to pay for it is not cast, and the caster still has
     priority (at the base the failed cast passed it)."""
-    from src.cards.foundations import SHOCK
+    from src.cards.mtg.red import SHOCK
 
     async def run():
         session, game, human, bot = _session()
@@ -148,7 +148,7 @@ def test_a_cast_the_engine_cannot_carry_out_is_refused_and_priority_stays():
 
 def test_an_offered_move_that_changes_nothing_is_refused_and_priority_stays():
     """A legal cast whose handler does nothing answers "nothing happened"."""
-    from src.cards.foundations import SHOCK
+    from src.cards.mtg.red import SHOCK
     from src.engine.priority import ActionType
 
     async def run():
@@ -198,7 +198,7 @@ def test_a_move_carried_out_answers_ok():
 
 
 def _shock_on_main():
-    from src.cards.foundations import SHOCK
+    from src.cards.mtg.red import SHOCK
 
     session, game, human, bot = _session()
     shock = _put(game, human, "Shock", ZoneType.HAND, card_def=SHOCK)
@@ -419,13 +419,13 @@ def test_a_person_who_never_answers_the_attack_choice_ends_with_finish_match():
 def test_a_creature_that_prints_flying_is_sent_with_flying():
     """Quantum Riddler (served in azorius_simulacrum_netdeck) prints Flying in
     its rules text only; Llanowar Elves prints no keyword."""
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
 
     session, game, human, bot = _session()
-    riddler = _put(game, human, "Quantum Riddler", card_def=ALL_CARDS["Quantum Riddler"])
-    elves = _put(game, human, "Llanowar Elves", card_def=ALL_CARDS["Llanowar Elves"])
-    in_hand = _put(game, human, "Quantum Riddler", ZoneType.HAND, card_def=ALL_CARDS["Quantum Riddler"])
-    assert not ALL_CARDS["Quantum Riddler"].characteristics.keywords
+    riddler = _put(game, human, "Quantum Riddler", card_def=CARDS["Quantum Riddler"])
+    elves = _put(game, human, "Llanowar Elves", card_def=CARDS["Llanowar Elves"])
+    in_hand = _put(game, human, "Quantum Riddler", ZoneType.HAND, card_def=CARDS["Quantum Riddler"])
+    assert not CARDS["Quantum Riddler"].characteristics.keywords
 
     view = session.get_client_state(human)
     sent = {c.id: c.keywords for c in view.battlefield}

@@ -1,0 +1,131 @@
+/** What is asked of you: which face-down card answers, which card out of a pile, which of theirs. And what lies on the chain. */
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Controls, MoveButton, Thing, usePlay } from '../../kit';
+import type { Move } from '../../types';
+import { Face } from './Face';
+import { useCourt } from './Slab';
+import { Sign } from './signs';
+import type { DuelBoard, Moment } from './types';
+
+/** The cards of yours that can answer what just happened. */
+export function useAnswers(): string[] {
+  const { board, table } = usePlay<DuelBoard>();
+  return useMemo(() => (table.yours && board.moment?.asked === 'you' ? [...new Set(table.moves.filter((m) => m.kind === 'answer' && m.why_not === null && m.source).map((m) => m.source!))] : []), [board, table.yours, table.moves]);
+}
+
+function said(m: Moment, board: DuelBoard): string {
+  const name = (id: string | null | undefined) => (id && board.cards[id] && !board.cards[id].hidden ? board.cards[id].name : 'a face-down card');
+  const theirs = m.by === 'foe';
+  if (m.played && board.chain.length) {
+    const top = board.chain[board.chain.length - 1], hits = (m.hits ?? []).concat(top.targets).filter((id, i, all) => board.cards[id]?.yours && all.indexOf(id) === i);
+    return `${top.by === 'you' ? 'You play' : 'They play'} ${name(m.played)}${top.by === 'foe' && hits.length === 1 ? ` on ${board.cards[hits[0]].hidden ? 'your card' : name(hits[0])}` : ''}`;
+  }
+  switch (m.kind) {
+    case 'attack': return m.target ? `${name(m.cards?.[0])} attacks ${name(m.target)}` : `${name(m.cards?.[0])} attacks you`;
+    case 'summon': {
+      const own = (m.cards ?? []).filter((id) => board.cards[id]);
+      return own.length > 1 ? `${own.length} monsters come to ${theirs ? 'their' : 'your'} side` : `${theirs ? 'They summon' : 'You summon'} ${name(own[0])}`;
+    }
+    case 'end': return theirs ? 'Their turn ends' : 'Your turn ends';
+    case 'saves': return 'Your monsters are about to fall';
+    case 'hit': return `${name(m.cards?.[0])} is about to be hit`;
+    default: return '';
+  }
+}
+
+/** The question: what happens, the cards that can answer it, risen out of the floor, and letting it be, as large as they are. */
+export function Question({ answers }: { answers: string[] }) {
+  const court = useCourt(), { board, table, card, rest, hold, aimed, looking } = usePlay<DuelBoard>();
+  const only = (id: string): Move | null => {
+    const own = table.moves.filter((m) => m.source === id && m.why_not === null);
+    return own.length === 1 ? own[0] : null;
+  };
+  // Until an answer is touched, the court shows what comes if you let it: what falls, and what it costs.
+  const pass = table.moves.find((m) => m.kind === 'pass');
+  useEffect(() => {
+    if (pass && !aimed && !hold) rest(pass);
+  }, [pass, aimed, hold, rest]);
+  useEffect(() => () => rest(null), [rest]);
+  const touched = [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
+  return (
+    <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
+      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
+      <div className="yg-answers" data-hand="">
+        {answers.map((id) => {
+          const one = only(id);
+          return (
+            <Thing
+              key={id} id={id} className="yg-answer"
+              onPointerEnter={(e) => e.pointerType === 'mouse' && one && !hold && rest(one)} onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)} onPointerDown={() => rest(null)}
+            >
+              <Face id={id} card={card(id)} size={court.phone ? 'hand' : 'unit'} />
+            </Thing>
+          );
+        })}
+        <Controls className="yg-controls" />
+      </div>
+    </div>
+  );
+}
+
+const WHAT: Record<string, string> = {
+  discard: 'Discard a card', limit: 'Six cards are the most you may keep: discard one', take: 'Take a card', summon: 'Summon one', destroy: 'Destroy which?', banish: 'Banish which?',
+  'send back': 'Send back which?', 'turn down': 'Turn which face-down?', tribute: 'Give up which?', 'banish both': 'Banish them both?', grow: 'Which grows?', steal: 'What do they lose?',
+};
+
+/** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
+export function Tray() {
+  const { board, table, asked, hold, sent, card, ways } = usePlay<DuelBoard>();
+  const [aside, setAside] = useState(false);
+  const { moves } = table;
+  const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
+  const away = useMemo(() => [...new Set(moves.flatMap((m) => (m.why_not === null ? m.targets : [])))].filter((id) => !shown(id)), [moves, board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wanted = sent || ways ? [] : away.filter((id) => asked.spots.has(`thing:${id}`));
+  const key = wanted.join();
+  useEffect(() => setAside(false), [key]);
+  const asks = board.asks?.asked === 'you' ? board.asks : null;
+  const none = asks ? moves.find((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : undefined;
+  const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
+  const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
+  const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
+  return (
+    <>
+      {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
+      {wanted.length > 0 && (
+        <div className="yg-tray" data-aside={aside ? '' : undefined}>
+          <div className="yg-tray-head">
+            <strong>{by?.name}</strong><span>{asks ? WHAT[asks.what] ?? '' : 'Choose a card'}</span>
+            <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
+          </div>
+          <div className="yg-tray-cards">
+            {groups.map((g) => (
+              <section key={g.name}>
+                <small>{g.name}</small>
+                <div>{g.cards.map((id) => <Thing key={id} id={id} className="yg-pick"><Face id={id} card={card(id)} size="hand" /><span className="yg-answer-name">{card(id)?.name}</span></Thing>)}</div>
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks"><b>{by?.name}</b> {WHAT[asks.what] ?? ''}{none && <MoveButton move={none}>{asks.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>}</p>}
+      {asks && wanted.length > 0 && none && <MoveButton move={none} className="yg-none">None</MoveButton>}
+    </>
+  );
+}
+
+/** The cards being played, the last in front: it works first. */
+export function Chain() {
+  const { board, table } = usePlay<DuelBoard>();
+  const own = board.chain.filter((l) => l.card !== table.shows?.id); // that one the frame holds up, with its words
+  if (!own.length) return null;
+  return (
+    <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} aria-label="Being played">
+      {own.map((l, i) => (
+        <div key={l.card} className="yg-link" data-look={l.card} data-by={l.by} data-undone={l.undone ? '' : undefined} style={{ '--i': own.length - 1 - i } as CSSProperties}>
+          <Face id={l.card} card={board.cards[l.card]} size="large" />
+          {l.undone && <Sign name="no" className="yg-link-no" />}
+        </div>
+      ))}
+    </div>
+  );
+}

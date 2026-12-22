@@ -444,7 +444,10 @@ def _segment_step(game: Any) -> bool:
             _decide_choice(game, choice)
         else:
             tm._end_cleanup()
-            _go(cur, "turn_end")
+            if run_sync(tm.triggered_in_cleanup()):
+                _open_window(game, "cleanup")
+            else:
+                _go(cur, "turn_end")
     elif seg == "turn_end":
         run_sync(tm._emit_turn_end())
         tm.current_player_index = (tm.current_player_index + 1) % len(tm.turn_order)
@@ -492,6 +495,7 @@ def _attacks_declared(game: Any, declarations: list) -> None:
         _happened("attack", sent=[[a.attacker_id, a.defending_player_id] for a in game.combat_manager.combat_state.attackers])
         _open_window(game, "after_attackers")
     else:
+        _did(game)
         _go(_cursor(game), "after_attackers")
 
 
@@ -501,6 +505,8 @@ def _blocks_declared(game: Any, declarations: list) -> None:
     _declare(game, "_declare_blockers_step", blocks=declarations)
     if declarations:
         _happened("block", blocks=[[b.blocker_id, b.blocking_attacker_id] for b in declarations])
+    else:
+        _did(game)
     _open_window(game, "divide")
 
 
@@ -508,7 +514,8 @@ def _strike(game: Any, creatures: list[str], first: bool) -> None:
     """One combat damage step, told with who struck whom and how hard."""
     dealt = run_sync(game.combat_manager._deal_combat_damage(creatures, is_first_strike=first))
     if dealt:
-        _happened("damage", first=first, strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
+        _happened("damage", first=first, sent=[a.attacker_id for a in game.combat_manager.combat_state.attackers],
+                  strikes=[[e.payload["source"], e.payload["target"], e.payload["amount"]] for e in dealt])
 
 
 def _to_divide(game: Any) -> Optional[str]:
@@ -1215,6 +1222,7 @@ def _decided(game: Any) -> None:
 # ---------------------------------------------------------------------------
 
 _SHOWING = ("scry", "surveil", "library_search", "reveal", "look", "duress", "discard")
+_LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
@@ -1244,6 +1252,24 @@ def _place(state: Any, oid: str) -> Optional[tuple[str, int]]:
 
 def _still_seen(state: Any, entry: list) -> bool:
     return _place(state, entry[0]) == (entry[1], entry[2])
+
+
+def known(game: Any, seat: str) -> list[list]:
+    """The hidden cards ``seat`` knows, as in ``seen``: what a choice showed it and lies where it lay, and the top card
+    of its library while a permanent lets it look there."""
+    state, where = game.state, f"library_{seat}"
+    out = [e for e in _cursor(game)["seen"].get(seat, []) if _still_seen(state, e)]
+    if any(_LOOKS in (obj.card_def.text or "") for oid in state.zones["battlefield"].objects
+           if (obj := state.objects[oid]).controller == seat and obj.card_def is not None):
+        out += [e for oid in state.zones[where].objects[:1] if (e := [oid, where, 0]) not in out]
+    return out
+
+
+def _forget_moved(game: Any) -> None:
+    """Drop from ``seen`` what is no longer where it was seen, before chance puts it back there."""
+    seen = _cursor(game)["seen"]
+    for seat, entries in seen.items():
+        seen[seat] = [e for e in entries if _still_seen(game.state, e)]
 
 
 # ---------------------------------------------------------------------------
@@ -1321,10 +1347,10 @@ class MTGPort:
         return []
 
     def apply(self, game: Any, a: Action) -> Result:
-        d = self.decision(game)
+        d = MTGPort.decision(self, game)  # what the rules wait for, whatever ``HandPort`` calls it to the person
         if d is None:
             return Result(False, "The game is over")
-        before = len(game.state.event_log)
+        before, cur = len(game.state.event_log), _cursor(game)
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
@@ -1334,6 +1360,8 @@ class MTGPort:
         if d.kind in ("main", "respond"):
             _decided(game)
         _advance(game)
+        if cur["rush"] is None:
+            _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
 
     def view(self, game: Any, seat: str) -> View:
@@ -1364,7 +1392,8 @@ class MTGPort:
         stays where it is while it is still there (``seen``)."""
         state = fork.state
         opp = _other(fork, seat)
-        pinned = {entry[0] for entry in _cursor(fork)["seen"].get(seat, []) if _still_seen(state, entry)}
+        _forget_moved(fork)
+        pinned = {entry[0] for entry in known(fork, seat)}
         exile = state.zones["exile"]
         hidden = [oid for oid in exile.objects if state.objects[oid].owner == opp and state.objects[oid].state.face_down]
         pools = [[f"library_{seat}"], [f"hand_{opp}", f"library_{opp}"]]
@@ -1372,6 +1401,11 @@ class MTGPort:
             pinned |= set(exile.objects) - set(hidden)
             pools[1].append("exile")
         redeal_pools(fork, seat, rng, pools, frozenset(pinned))
+        if hidden:      # which side up a card lies goes with its place
+            for zone in pools[1]:
+                for oid in state.zones[zone].objects:
+                    if oid not in pinned:
+                        state.objects[oid].state.face_down = zone == "exile"
 
     def facts(self, game: Any) -> dict[str, Any]:
         return _facts(game)
@@ -1481,9 +1515,8 @@ def _view(game: Any, seat: str) -> dict[str, Any]:
     if choice is not None and choice.player == seat:
         mine = {"type": choice.choice_type, "prompt": choice.prompt, "min": choice.min_choices,
                 "max": choice.max_choices, "options": [_option_label(game, o) for o in choice.options or []]}
-    cur = getattr(state, CURSOR, None)
     seen = [[card_name(e[0]), "your library" if e[1] == f"library_{seat}" else "their " + e[1].split("_")[0], e[2]]
-            for e in (cur["seen"].get(seat, []) if cur else []) if _still_seen(state, e)]
+            for e in (known(game, seat) if getattr(state, CURSOR, None) else [])]
     return _plain({
         "me": index[seat], "turn": tm.turn_number, "phase": tm.phase.name, "step": tm.step.name,
         "active": index.get(tm.active_player), "priority": index.get(ps.priority_player),

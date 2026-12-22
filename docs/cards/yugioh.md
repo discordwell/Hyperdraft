@@ -13,6 +13,8 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
+**The bots.** Regular takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard weighs what a face-down card may be, and saves an answer for something worse.
+
 ## What a turn asks of you
 
 Which of their cards to walk into, and with what. A weak attack first may draw the trap that waited for the strong one. Every answer is spent once, so the question is whether something worse is still to come; and a card that waits can be guessed at, so waiting has its price. The other way round: is the card that let 1900 go by a trap saved for something bigger, a card for summons, or a spell laid down for show?
@@ -25,7 +27,7 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 | Goat Control | Four sheep to hide behind, trades that leave it a card ahead, and Thousand-Eyes Restrict to swallow the one big monster |
 | Monarchs | A small monster given up for a king that breaks something as it lands, again and again |
 | Burn | Nobody may attack while everything they own costs them life points |
-| Dragons | Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
+| Dragons | Blue-Eyes fetched by a stone, Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
 
 The first match is Warriors against Goat Control.
 

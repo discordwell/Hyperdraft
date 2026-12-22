@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 from typing import Callable, Literal, Optional, Any
 from enum import Enum, auto
 import inspect
-import os
 
+from . import faults
 from .types import (
     GameState, GameObject, ZoneType, CardType, Color,
     Event, EventType, new_id
@@ -197,10 +197,16 @@ class TriggeredStackItem:
     # logs, future MOC ordering work).
     additional_data: dict = field(default_factory=dict)
 
+    # What a card asks of any item on the stack, a triggered ability answers too.
+    card_id = None  # no card is on the stack for it (``source_id`` is the permanent it comes from)
+    resolve_fn = None
+    x_value = 0
+    chosen_modes = ()
+    type = StackItemType.TRIGGERED_ABILITY
+
     @property
-    def type(self) -> StackItemType:
-        """Always TRIGGERED_ABILITY — provided for symmetry with StackItem."""
-        return StackItemType.TRIGGERED_ABILITY
+    def controller_id(self) -> str:
+        return self.controller
 
     def __repr__(self) -> str:
         return (f"TriggeredStackItem(source={self.source_card_name!r}, "
@@ -253,34 +259,6 @@ def process_pending_triggers(state: GameState, stack_manager: 'StackManager') ->
             stack_manager.push_triggered_ability(trig)
             pushed += 1
     return pushed
-
-
-def auto_resolve_pending_triggers(state: GameState, stack_manager: 'StackManager') -> list[Event]:
-    """Auto-resolve all pending triggers without a player priority window.
-
-    Used when ``state.options.auto_resolve_triggers`` is True (default in
-    tests). Drains the queue (APNAP order) and resolves each trigger in
-    LIFO order, just as the priority loop would after every player passed.
-    Returns the flat list of events produced by all resolutions.
-    """
-    if not state.pending_triggers:
-        return []
-
-    # Push triggers onto the stack in APNAP order, then resolve top-down.
-    pushed = process_pending_triggers(state, stack_manager)
-    if not pushed:
-        return []
-
-    out: list[Event] = []
-    # Resolve only items we just pushed. We use a sentinel timestamp boundary
-    # to avoid accidentally resolving spells/abilities that were already on
-    # the stack before this drain.
-    boundary = stack_manager.items[-pushed].timestamp - 1 if pushed > 0 else -1
-    while stack_manager.items and stack_manager.items[-1].timestamp > boundary:
-        events = stack_manager.resolve_top()
-        out.extend(events or [])
-
-    return out
 
 
 @dataclass
@@ -517,17 +495,10 @@ class StackManager:
                     events = fn(resolve_event, self.state, **x_kwargs) or []
                 else:
                     events = fn(targets_for_resolve, self.state, **x_kwargs) or []
-            except Exception as e:
-                # Log error but don't crash the game.
-                card_name = None
-                if item.card_id and item.card_id in self.state.objects:
-                    card_name = self.state.objects[item.card_id].name
-                elif item.source_id in self.state.objects:
-                    card_name = self.state.objects[item.source_id].name
-                fn_name = getattr(item.resolve_fn, "__name__", repr(item.resolve_fn))
-                print(f"Error resolving {item} ({card_name or 'unknown'} resolve={fn_name}): {e}")
-                if os.environ.get("HYPERDRAFT_STRICT_STACK") == "1":
-                    raise
+            except Exception:
+                faults.tripped(self.state, item.card_id or item.source_id,
+                               "spell" if item.type == StackItemType.SPELL else "ability")
+                events = []
 
         # Handle post-resolution.
         # Copies of spells/abilities cease to exist after they resolve — they
@@ -630,10 +601,8 @@ class StackManager:
                 # event through unchanged for backwards compatibility with
                 # legacy effect_fn signatures (event, state) -> list[Event].
                 events = list(fn(item.trigger_event, self.state) or [])
-        except Exception as exc:  # pragma: no cover — defensive
-            print(f"Error resolving triggered ability {item}: {exc}")
-            if os.environ.get("HYPERDRAFT_STRICT_STACK") == "1":
-                raise
+        except Exception:
+            faults.tripped(self.state, item.source_id, "ability")
 
         self._emit_event(StackEvent('resolve', item, result=events))
         return events

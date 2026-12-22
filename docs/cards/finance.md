@@ -6,7 +6,7 @@ The rules live in `src/engine/finance_core.py`, the cards and decks in `src/card
 
 ## The rules
 
-**Start.** 40 Capital each, five cards, and one more for whoever goes second. Before the first turn you may swap any of your cards, once.
+**Start.** 40 Capital each, five cards, and two more for whoever goes second. Before the first turn you may swap any of your cards, once.
 
 **Your turn.** Your Cash fills up: 1 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
 
@@ -40,19 +40,23 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 
 | Deck | Wants |
 |---|---|
-| **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and Bailout or a Golden Parachute makes the bill go away. |
+| **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and past 8 Debt it is Too Big to Fail and pays nothing at all. |
 | **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, and has a card for every Trader that owes. |
-| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 55 Capital a Monopoly wins on the spot. |
+| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 50 Capital a Monopoly wins on the spot. |
 | **Vulture Fund** | Deaths, its own above all. Every body that falls draws a card, bites the rival or feeds a Vulture, and the Debt of the dead lands on somebody else. |
 | **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
 | **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |
 
-## What the board must show
+## The board
 
-- The coming bill beside your Cash at all times, exact: Debt times the Rate of that day, and the Capital it leaves. The same for the rival.
-- The tape: four days, today first, with what you would pay on each of them if nothing changed.
-- On every Trader, its Attack and Health now, its Debt and its open Credit as places that fill up, and what falls due if it dies.
-- While an attack is lined up or being blocked, who dies and where both sides' Capital ends. A face-down order can still change it, and the board says so by showing how many lie there.
-- Who is spent, who just came, what each Trader wears, and whom a Weasel bets against.
+`frontend/src/table/games/finance/`: a parade on Wall Street. Every sign on it is a rule, and none is there for its looks alone.
 
-There are no paintings of these animals: every card carries the name of its drawing (`draw`, "loan-shark"), and `art` is empty.
+- **A Trader is a balloon, and its Debt is the air in it.** It swells with each Debt. Under it stand a black pin (Attack; the point is up when it may attack, sideways when it is spent, down on their side), its Credit as dashed slips, red where there is a Debt, and a white patch (Health).
+- **Red is money owed, black is an attack, gold is Cash.** Nothing else on the board has these colours.
+- **The Rate is the weather**, and the four flags over the street are the days, today first. The red slips under a flag are the bills of both sides on that day (gold edge yours, blue edge theirs), with a star where one would ruin them. The day's street is one of four pictures.
+- **Capital is a hanging banner.** What the attack lined up now and the coming bill would take is torn off below it, black and red, and the number over the tear is what is left. Both banners do it all the time, theirs too.
+- **Every move is a place**: a Trader brought to the pump borrows, to the coin it pays back, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk.
+- **Every blow is seen** (`Blows.tsx`): a Trader goes to what it hits and strikes in the way of its kind, one of seven. A balloon that dies bursts into scraps.
+- A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
+
+The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `scripts/art/finance/make.py` from the models beside it, a Trader at four fillings. A new card needs a drawing there under its name (`draw`, "loan-shark"). The wiki (`src/wiki/finance.py`) shows the same files through `/api/pic/finance/`.

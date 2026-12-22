@@ -1,0 +1,30 @@
+import { defineGame } from '../../module';
+import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
+import { DoorTop, Picture } from './door';
+import { intro } from './intro';
+import { diningCar } from './match';
+import { runOf } from './run/api';
+import { RunPage } from './run/RunPage';
+import './draft.css';
+
+export default defineGame<MagicBoard>({
+  ...magic,
+  id: 'draft',
+  name: 'Draft',
+  line: 'Open packs with three others, build a deck out of what you took, and play them all.',
+  fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&display=swap',
+  theme: {
+    '--t-ground': '#aeb0dc', '--t-ink': '#14243c', '--t-panel': '#fff9ec', '--t-panel-ink': '#14243c', '--t-accent': '#0c7a4c', '--t-accent-ink': '#fffaf0',
+    '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-aim': '#d5302c',
+    '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
+  },
+  Board: magicTable(diningCar),
+  Face: MagicFace,
+  Picture,
+  DoorTop,
+  Run: RunPage,
+  after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
+  wiki: true,
+  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: `card-src-cards-cube-${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}` }),
+  intro,
+});

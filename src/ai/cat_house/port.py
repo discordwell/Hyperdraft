@@ -33,7 +33,8 @@ def cat_no(cid: str) -> int:
 def covered(h: E.House, me: int) -> bool:
     """Whether the cat on the floor is under the blanket for this side."""
     t = h.trick
-    return h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead, h.leader) and not h.seen[me] >> t.lead & 1
+    return (h.phase == E.ANSWER and h.leader != me and t.answer is None and E.unseen(h, t.lead)
+            and not h.seen[me] >> t.lead & 1)
 
 
 def shows_something(h: E.House, move: int) -> bool:
@@ -56,7 +57,7 @@ def heard(h: E.House, a: Action) -> str:
     if a.kind != "lead":
         return a.label
     cat = cat_no(a.source)
-    if not E.unseen(h, cat, h.leader) or h.seen[1 - h.leader] >> cat & 1:
+    if not E.unseen(h, cat) or h.seen[1 - h.leader] >> cat & 1:
         return a.label
     return "Someone under a blanket" + ("" if h.cats[cat].power.hides_place else f", for the {a.placement}")
 

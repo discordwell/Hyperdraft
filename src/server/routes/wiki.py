@@ -13,7 +13,7 @@ from src.wiki.schema import WikiPayload
 # Checked before any import, so a request can never make the server import a module it names.
 WIKI_GAMES = frozenset({
     "mtg", "hearthstone", "pokemon", "yugioh", "cats",
-    "clankers", "depths", "finance", "minecraft", "scp",
+    "clankers", "depths", "draft", "finance", "kindling", "minecraft", "scp",
 })
 
 Builder = Callable[[], WikiPayload]

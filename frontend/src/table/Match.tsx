@@ -8,8 +8,10 @@ import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
+import { useOpening } from './opening';
+import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
 import { useTable, type Table } from './useTable';
@@ -19,7 +21,9 @@ import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
 import { Announce, Banner, Held, Notes } from './kit/Over';
 import { Sheet } from './kit/Sheet';
-import { BookSign, LogSign, MenuSign } from './kit/icons';
+import { BookSign, LogSign, MenuSign, SoundSign } from './kit/icons';
+import { soundOn, switchSound } from './sound';
+import { Sounds } from './Sounds';
 
 const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
@@ -38,8 +42,13 @@ function Match({ id }: { id: string }) {
   }, [loaded]);
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
+  const played = useRef(false); // here, and not only looked at once it was over
   useEffect(() => {
-    if (page && !page.watch) remember(page, turn);
+    if (!page || page.watch) return;
+    played.current ||= !page.over || isLeft(page);
+    if (played.current) countMatch(page);
+    remember(page, turn);
+    if (!page.guest) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {
@@ -69,7 +78,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
   const [ended, setEnded] = useState<'no' | 'told' | 'aside'>('no');
-  const [again, setAgain] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
 
   const over = !!table.over;
@@ -88,10 +97,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     setPanel(null);
   }, [game.id]);
 
-  const rematch = () => {
-    setAgain('busy');
-    server.again(page.id).then((next) => go(playOf(next.id)), () => setAgain('failed'));
-  };
+  const rematch = () => open('again', async () => ({ to: playOf((await server.again(page.id)).id) }));
 
   const { Board } = game;
   return (
@@ -100,6 +106,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       over={(
         <>
           <Motion />
+          <Sounds />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
           <Announce />
@@ -119,7 +126,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End
-              table={table} game={game} tell={tell} again={again} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
               onLookBack={() => {
                 setEnded('aside');
                 setPanel('log');
@@ -185,7 +192,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const guest = page!.guest;
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? 'Your turn'
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
     : quiet && table.thinking ? `${guest!.name} has gone quiet. Tell it to go on in its own app.` : table.thinking ? `${mover} is thinking` : mover;
   return (
     <header className="t-strip" data-said={said ? '' : undefined}>
@@ -198,9 +205,20 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
+      <SoundSwitch />
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
+}
+
+/** One switch for all the card games. */
+function SoundSwitch() {
+  const [on, setOn] = useState(soundOn);
+  const press = () => {
+    switchSound(!on);
+    setOn(!on);
+  };
+  return <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>;
 }
 
 /** Who plays the other side: our bot at its level, or the person's AI by its name. */
@@ -262,13 +280,13 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   return <Banner words={words} />;
 }
 
-/** Undo and End turn for a board that does not place them itself. */
+/** Undo and End turn for a board that does not place them itself. A board may measure itself first and place them a moment later. */
 function SpareControls() {
-  const { el, table } = usePlay();
+  const { table } = usePlay();
   const [spare, setSpare] = useState(false);
   useEffect(() => {
-    const own = el('controls');
-    setSpare(own === null || !!own.closest('.t-spare'));
-  }, [el, table.step]);
+    const timer = setTimeout(() => setSpare(![...document.querySelectorAll('.t-play .t-controls')].some((own) => !own.closest('.t-spare'))), 0);
+    return () => clearTimeout(timer);
+  }, [table.step]);
   return spare ? <div className="t-spare"><Controls /></div> : null;
 }

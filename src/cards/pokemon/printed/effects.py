@@ -148,16 +148,16 @@ def spread(n: int) -> Callable:
     return after
 
 
-def _spread(g: Game, me: int, pick: Optional[str], left: int) -> None:
+def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ...] = ()) -> None:
     bench = foe(g, me).bench
     floor = 0
     if pick is not None:
         g.hurt(g.mon(pick), 10)
-        left -= 1
+        left, put = left - 1, tuple(sorted((*put, pick)))
         floor = next(i for i, m in enumerate(bench) if m.id == pick)
     if left > 0 and bench:
         g.ask(me, "counter", f"Put {left} more damage counter{'s' if left > 1 else ''} on their Bench", ids(bench),
-              _spread, left, label="1 damage counter on {}", floor=floor)
+              _spread, left, put, label="1 damage counter on {}", floor=floor)
 
 
 def discard_stadium(g: Game, me: int, a: Attack) -> None:
@@ -290,7 +290,7 @@ def amp(g: Game, me: int, a: Attack) -> None:
 def motivate(g: Game, me: int) -> None:
     waiting = [c for c in g.seats[me].discard if g.cards[c].kind == ENERGY]
     if waiting and g.seats[me].bench:
-        g.ask(me, "target", "Motivate: attach Energy to", own_bench(g, me), _motivate_who, stop="Nobody",
+        g.ask(me, "target", "Motivate: who gets the Energy?", own_bench(g, me), _motivate_who, stop="Nobody",
               label="Attach to {}", source="Motivate")
 
 
@@ -555,6 +555,7 @@ def _reconned(g: Game, me: int, pick: str, top: tuple) -> None:
     deck = g.seats[me].deck
     for c in top:
         if c != pick:
+            g.replace((c,))
             deck.remove(c)
             deck.append(c)
 
@@ -659,8 +660,8 @@ def _crispin_two(g: Game, me: int, got: tuple) -> None:
 
 def _crispin_who(g: Game, me: int, got: tuple) -> None:
     if got:
-        g.ask(me, "attach", f"Crispin: attach {g.cards[got[0]].name} to", ids(g.seats[me].mons()), _crispin_on, got[0],
-              label="Attach to {}", source="Crispin")
+        g.ask(me, "attach", f"Crispin: who gets the {g.cards[got[0]].name}?", ids(g.seats[me].mons()), _crispin_on, got[0],
+              label=f"Attach {g.cards[got[0]].name} to {{}}", source="Crispin")
     else:
         g.shuffle_deck(me)
 
@@ -741,6 +742,7 @@ def super_rod(g: Game, me: int, target: None) -> None:
 
 def _rodded(g: Game, me: int, got: tuple) -> None:
     s = g.seats[me]
+    g.replace(got)
     for c in got:
         s.discard.remove(c)
         s.deck.append(c)

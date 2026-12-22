@@ -122,43 +122,16 @@ def load_deck(card_registry: dict, deck: Deck) -> list:
     cards = []
     missing = []
 
-    from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-
     for entry in deck.mainboard:
-        card_def = None
-        domain = (entry.domain or "").strip()
-
-        if domain and domain.upper() != "MTG":
-            # Domain is a set code for now (custom sets, or optionally a specific MTG set).
-            domain_cards = get_cards_in_set(domain)
-            card_def = domain_cards.get(entry.card_name) if domain_cards else None
-        else:
-            # Default MTG domain: use the provided registry (usually ALL_CARDS).
-            card_def = card_registry.get(entry.card_name)
-
-        # If unspecified and not in MTG registry, attempt a set lookup.
-        # When the name lives in exactly one set, use that. When multiple
-        # custom sets ship a card with the same name (e.g., TMH and AOT
-        # both define "Primal Growth"), fall back to the first hit — the
-        # defs are name-compatible by construction and the caller didn't
-        # disambiguate.
-        if card_def is None and not domain:
-            set_codes = get_sets_for_card(entry.card_name)
-            for code in set_codes:
-                domain_cards = get_cards_in_set(code)
-                candidate = domain_cards.get(entry.card_name) if domain_cards else None
-                if candidate is not None:
-                    card_def = candidate
-                    break
+        domain = (entry.domain or "MTG").strip().upper()
+        # A fan-made set's card is in no registry any more: those sets are under the tag card-library-2026-12-22.
+        card_def = card_registry.get(entry.card_name) if domain == "MTG" else None
 
         if card_def:
             for _ in range(entry.quantity):
                 cards.append(card_def)
         else:
-            if domain:
-                missing.append(f"{domain}::{entry.card_name}")
-            else:
-                missing.append(entry.card_name)
+            missing.append(entry.card_name if domain == "MTG" else f"{domain}::{entry.card_name}")
 
     if missing:
         print(f"Warning: Missing cards in deck '{deck.name}': {missing}")

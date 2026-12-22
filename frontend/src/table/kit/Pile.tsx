@@ -1,7 +1,7 @@
-/** A pile of cards: how many, the top one, and all of them when it is opened. */
+/** A pile of cards: how many, the top one to be read by pointing at it, and all of them when it is opened. */
 import { useState, type ReactNode } from 'react';
 import { usePlay } from '../here';
-import { valueAt } from './compare';
+import { UNSEEN, valueAt } from './compare';
 import { CardBack } from './face';
 import { Sheet } from './Sheet';
 
@@ -16,18 +16,21 @@ export interface PileProps {
 
 export function Pile({ of, label, className = '', children }: PileProps) {
   const play = usePlay();
-  const { board, game, bind, look } = play;
+  const { board, game, bind, look, note } = play;
   const [open, setOpen] = useState(false);
   const count = Number(valueAt(board, of) ?? 0);
   const cards = play.zone(of).filter((c) => !c.ghost);
   const change = play.preview?.change(of) ?? null;
   const { Face } = game;
   const top = cards[cards.length - 1];
+  // A pile nobody may look through says how many it holds, and what it means when there are none.
+  const tell = () => !top && note([`${label}: ${count === 0 ? 'no cards left' : count === 1 ? '1 card' : `${count} cards`}`, UNSEEN.test(of) ? game.emptyDeck : null].filter(Boolean).join('\n'), `zone:${of}`);
   return (
     <>
       <button
-        type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`} title={label}
-        data-empty={count === 0 ? '' : undefined} aria-disabled={!cards.length || undefined} onClick={() => cards.length && setOpen(true)}
+        type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`}
+        data-look={top?.id} data-empty={count === 0 ? '' : undefined} aria-disabled={!cards.length || undefined}
+        onClick={() => (top ? setOpen(true) : tell())} onPointerEnter={(e) => e.pointerType === 'mouse' && tell()} onPointerLeave={(e) => e.pointerType === 'mouse' && !top && note(null)}
       >
         {children ?? (top ? <Face id={top.id} card={board.cards[top.id]} size="tiny" /> : <CardBack />)}
         <span className="t-pile-count" data-change={change ? 'unsure' : undefined}>{count}</span>

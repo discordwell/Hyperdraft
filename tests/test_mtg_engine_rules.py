@@ -9,7 +9,7 @@ rules text.
 """
 import pytest
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import AttackDeclaration, BlockDeclaration, Game
 from src.engine.types import CardType, Characteristics, Event, EventType, ZoneType
 
@@ -192,9 +192,9 @@ async def test_attacker_splits_damage_among_its_blockers_still_there():
 
     events = await _fight(game, d, attacker, [small, wall])
 
-    # First strike: 2 and 2; the 1/1 dies. Regular step: all 4 to the wall.
-    assert _damage_to(events, small.id) == 2
-    assert _damage_to(events, wall.id) == 6
+    # First strike: 1 kills the 1/1 and 3 go to the wall. Regular step: all 4 to the wall.
+    assert _damage_to(events, small.id) == 1
+    assert _damage_to(events, wall.id) == 7
     assert _life(game, d) == 20
 
 
@@ -204,10 +204,10 @@ def _skeleton_with_two_swamps(game, player):
     for _ in range(2):
         swamp = game.create_object(
             name="Swamp", owner_id=player.id, zone=ZoneType.BATTLEFIELD,
-            characteristics=ALL_CARDS["Swamp"].characteristics, card_def=ALL_CARDS["Swamp"],
+            characteristics=CARDS["Swamp"].characteristics, card_def=CARDS["Swamp"],
         )
         swamp.entered_zone_at = -1
-    card = ALL_CARDS["Reassembling Skeleton"]
+    card = CARDS["Reassembling Skeleton"]
     return game.create_object(
         name=card.name, owner_id=player.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card.characteristics, card_def=card,
@@ -283,26 +283,6 @@ def _make_tokens(game, events):
     return made
 
 
-def test_haunt_the_networks_flat_thopter_payload_makes_flying_thopters():
-    from types import SimpleNamespace
-
-    from src.cards.aetherdrift import _haunt_the_network_execute
-    from src.engine.queries import has_ability
-
-    game, a, d = _game()
-    choice = SimpleNamespace(player=a.id, source_id=None)
-
-    thopters = _make_tokens(game, _haunt_the_network_execute(choice, [d.id], game.state))
-
-    assert len(thopters) == 2
-    for thopter in thopters:
-        assert thopter.name == "Thopter"
-        assert (thopter.characteristics.power, thopter.characteristics.toughness) == (1, 1)
-        assert thopter.characteristics.types == {CardType.ARTIFACT, CardType.CREATURE}
-        assert thopter.characteristics.subtypes == {"Thopter"}
-        assert has_ability(thopter, 'flying', game.state)
-
-
 def test_token_data_payload_makes_the_named_token():
     # The payload shape of Rocketeer Boostbuggy's Treasure (aetherdrift.py).
     game, a, _ = _game()
@@ -326,22 +306,6 @@ def test_token_data_payload_makes_the_named_token():
     assert treasure.name == "Treasure"
     assert treasure.characteristics.types == {CardType.ARTIFACT}
     assert treasure.characteristics.subtypes == {"Treasure"}
-
-
-def test_flat_payload_with_string_abilities_makes_a_flying_spirit():
-    from types import SimpleNamespace
-
-    from src.cards.outlaws_thunder_junction import _phantom_interference_spirit
-    from src.engine.queries import has_ability
-
-    game, a, _ = _game()
-    spell = SimpleNamespace(id="spell", controller=a.id)
-
-    [spirit] = _make_tokens(game, _phantom_interference_spirit(spell, game.state, []))
-
-    assert spirit.name == "Spirit"
-    assert (spirit.characteristics.power, spirit.characteristics.toughness) == (2, 2)
-    assert has_ability(spirit, 'flying', game.state)
 
 
 def test_string_keyword_ability_on_a_token_is_a_keyword():
@@ -468,7 +432,7 @@ async def test_ral_registered_loyalty_abilities_move_loyalty_exactly(ability_id,
     game, a, _ = _game()
     turn = game.turn_manager.turn_state
     turn.phase, turn.step = Phase.PRECOMBAT_MAIN, Step.MAIN
-    card = ALL_CARDS["Ral, Crackling Wit"]
+    card = CARDS["Ral, Crackling Wit"]
     ral = game.create_object(
         name=card.name, owner_id=a.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card.characteristics, card_def=card,

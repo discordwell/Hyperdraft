@@ -11,7 +11,7 @@ import random
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
-from src.ai.draft.drafter import SPELLS, Drafter, best_deck, whole
+from src.ai.draft.drafter import COLOURS, EYES, SPELLS, Drafter, best_deck, whole
 from src.cards.cube import BASICS, CUBE, colour_of
 from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
@@ -50,10 +50,13 @@ class Drafting:
     """A run with its table standing where the picks have brought it."""
 
     def __init__(self, run: Run):
-        """Raises ``Refused`` when today's packs are not the ones the picks were made from."""
-        self.run = run
+        """Raises ``Refused`` when today's packs are not the ones the picks were made from, or a card has left them since."""
+        if any(name not in COLOURS for pool in run.pools or () for name in pool):
+            raise Refused("Some of these cards are not in the packs any more.")
+        self.run, self.eye = run, EYES[run.level]        # how the three others look at a card
+        self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
-            R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}") for name in NAMES])
+            R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}", eye=self.eye) for name in NAMES])
         for names in run.picks if self.pod else ():
             self._take(names)
 
@@ -69,10 +72,29 @@ class Drafting:
             self.run.deck = self.suggested()
 
     def _take(self, names: list[str]) -> None:
+        pack = list(self.pod.pack)
         try:
             self.pod.pick(names)
         except ValueError as why:
             raise Refused(str(why)) from why
+        self.packs.append(pack)
+
+    def gone(self) -> list[str]:
+        """What the three others took out of this pack since the person last held it; nothing the first time it comes."""
+        before = len(self.packs) - R.SEATS
+        if self.pod.number < R.SEATS:
+            return []
+        return [n for n in self.packs[before] if n not in self.pod.pack and n not in self.run.picks[before]]
+
+    def around(self) -> list[dict[str, Any]]:
+        """The three others while the packs go round: how much each has taken, and, once the first packs are empty and they
+        have sorted their piles on the table, in which two colours most of it is."""
+        rows = []
+        for k, one in enumerate(self.pod.others, 1):
+            depth = one.depth()
+            two = sorted(sorted(D.COLORS, key=lambda c: -depth[c])[:2], key=D.COLORS.index)
+            rows.append({"seat": k, "name": NAMES[k - 1], "taken": len(one.pool), "colours": "".join(two) if self.pod.round else ""})
+        return rows
 
     @property
     def pool(self) -> list[str]:
@@ -92,13 +114,31 @@ class Drafting:
 
     # ---------------------------------------------------------------- the deck
     def suggested(self) -> dict[str, Any]:
-        spells, lands, _ = best_deck(self.pool)
+        spells, lands, _ = best_deck(self.cards_of(0))
         return {"spells": spells, "lands": lands}
+
+    def prize(self, who: int) -> Optional[str]:
+        """The card a seat took last from a deck it beat. It is not one of the forty: it lies in the first hand of every
+        match from then on, on top of the seven, until the seat wins another."""
+        run, last = self.run, None
+        for n, match in enumerate(run.matches):
+            winner = 0 if match["won"] else match["foe"] if match["won"] is False else None
+            for row in ({"won": winner, "took": match.get("took")}, *run.others[n:n + 1]):
+                if row["won"] == who and row["took"]:
+                    last = row["took"]
+        return last
+
+    def cards_of(self, who: int) -> list[str]:
+        """What a seat may build its deck from: what it took and won, without its prize."""
+        out, prize = list(self.run.pools[who] if self.run.pools else self.pool), self.prize(who)
+        if prize in out:
+            out.remove(prize)
+        return out
 
     def build(self, spells: list[str], lands: dict[str, int]) -> None:
         if self.phase != "build":
             raise Refused(NOT_NOW[self.phase])
-        left = list(self.pool)
+        left = self.cards_of(0)
         for name in spells:
             if name not in left:
                 raise Refused(f"{name} is not among your cards.")
@@ -115,8 +155,12 @@ class Drafting:
         """The forty of a seat: 0 is the person."""
         if who == 0:
             return whole(self.run.deck["spells"], self.run.deck["lands"])
-        spells, lands, _ = best_deck(self.run.pools[who])
+        spells, lands, _ = self.deck_of(who)
         return whole(spells, lands)
+
+    def deck_of(self, who: int) -> tuple[list[str], dict[str, int], float]:
+        """What one of the three builds from its cards."""
+        return best_deck(self.cards_of(who), eye=self.eye)
 
     # ---------------------------------------------------------------- the matches
     def next_match(self) -> dict[str, Any]:
@@ -127,7 +171,7 @@ class Drafting:
             raise Refused(f"A deck has at least {LEAST} cards; yours has {self.size()}.")
         foe = self.next_foe()
         return {"foe": foe, "seed": random.Random(f"match {self.run.seed} {foe}").getrandbits(31),
-                "yours": self.list_of(0), "theirs": self.list_of(foe),
+                "yours": self.list_of(0), "theirs": self.list_of(foe), "prizes": (self.prize(0), self.prize(foe)),
                 "decks": (pair_of(self.run.deck), pair_of({"lands": self._lands(foe)}))}
 
     def next_foe(self) -> int:
@@ -137,7 +181,7 @@ class Drafting:
         return min((k for k in (1, 2, 3) if k not in met), key=lambda k: (abs(won[k] - won[0]), k))
 
     def _lands(self, who: int) -> dict[str, int]:
-        return best_deck(self.run.pools[who])[1]
+        return self.deck_of(who)[1]
 
     def began(self, match_id: str) -> None:
         self.run.matches.append({"foe": self.next_foe(), "match": match_id, "won": None})
@@ -149,15 +193,15 @@ class Drafting:
         a, b = (k for k in (1, 2, 3) if k != foe)
         first = self._between(a, b)
         match["won"] = bool(won)
-        match["took"] = None if last else "" if won else self._takes(foe, self.run.deck["spells"])
         winner, loser = (a, b) if first else (b, a)
-        self.run.others.append({"a": a, "b": b, "won": winner,
-                                "took": None if last else self._takes(winner, best_deck(self.run.pools[loser])[0])})
+        beaten = self.deck_of(loser)[0]
+        match["took"] = None if last else "" if won else self._takes(foe, self.run.deck["spells"])
+        self.run.others.append({"a": a, "b": b, "won": winner, "took": None if last else self._takes(winner, beaten)})
 
     def _takes(self, who: int, beaten: list[str]) -> Optional[str]:
-        """The card one of the three takes from the deck it beat: the one its own deck gains most by."""
-        pool = self.run.pools[who]
-        card = max(sorted(set(beaten)), key=lambda n: best_deck(pool + [n])[2], default=None)
+        """The card one of the three takes from the deck it beat, to have in hand when its next match begins."""
+        pool, two = self.run.pools[who], pair_of({"lands": self._lands(who)})
+        card = max(sorted(n for n in set(beaten) if set(colour_of(n)) <= set(two)), key=self.eye.at_once, default=None)
         if card is not None:
             pool.append(card)
         return card
@@ -174,11 +218,12 @@ class Drafting:
 
     def beaten(self) -> list[str]:
         """The spells of the deck the person played last."""
-        return best_deck(self.run.pools[self.run.matches[-1]["foe"]])[0]
+        return self.deck_of(self.run.matches[-1]["foe"])[0]
 
     def swap(self) -> Optional[dict[str, str]]:
-        """The card just won and the one it would best replace, when it belongs in the deck as it stands."""
-        won = [m["took"] for m in self.run.matches if m.get("took") and m["won"]]
+        """The card won before the last one, which is no prize any more, and the one it would best replace, when it belongs
+        in the deck as it stands."""
+        won = [m["took"] for m in self.run.matches if m.get("took") and m["won"]][:-1]
         deck = self.run.deck
         if not won or won[-1] in deck["spells"] or len(deck["spells"]) != SPELLS or not set(colour_of(won[-1])) <= set(pair_of(deck)):
             return None
@@ -188,11 +233,12 @@ class Drafting:
 
     def _between(self, a: int, b: int) -> bool:
         """Whether ``a`` beats ``b``: they play it out."""
-        from src.ai.draft.bot import Player
+        from src.ai.draft.player import Player
         dice = random.Random(f"others {self.run.seed} {a} {b}")
         flip = dice.random() < 0.5
         lists = (self.list_of(b), self.list_of(a)) if flip else (self.list_of(a), self.list_of(b))
-        g = D.new_game(lists, dice.getrandbits(31))
+        prizes = (self.prize(b), self.prize(a)) if flip else (self.prize(a), self.prize(b))
+        g = D.new_game(lists, dice.getrandbits(31), prizes)
         players = [Player(s, "regular", dice) for s in (0, 1)]
         while g.over is None and g.turn < 80:
             g.log = []
@@ -203,7 +249,7 @@ class Drafting:
     def table(self) -> list[dict[str, Any]]:
         """The four at the table with their wins and losses, the best first."""
         rows = [{"seat": k, "name": "You" if k == 0 else NAMES[k - 1], "won": 0, "lost": 0,
-                 "colours": pair_of(self.run.deck) if k == 0 else pair_of({"lands": self._lands(k)})} for k in range(4)]
+                 "colours": pair_of(self.run.deck) if k == 0 else pair_of({"lands": self._lands(k)}), "prize": self.prize(k)} for k in range(4)]
         for m in self.run.matches:
             if m["won"] is not None:
                 rows[0 if m["won"] else m["foe"]]["won"] += 1
@@ -217,19 +263,20 @@ class Drafting:
         run, pod, phase = self.run, self.pod, self.phase
         names = set(self.pool)
         out: dict[str, Any] = {
-            "id": run.id, "level": run.level, "phase": phase, "pool": list(self.pool), "plan": plan_of(self.pool),
+            "id": run.id, "level": run.level, "phase": phase, "pool": self.cards_of(0), "plan": plan_of(self.pool),
             "picks": {"made": len(run.picks), "of": R.PACKS * -(-R.SIZE // R.TAKE)}, "least": LEAST}
         if pod is not None:
             names |= set(pod.pack)
             out.update(round=pod.round + 1, rounds=R.PACKS, take=min(pod.take, len(pod.pack)), pack=sorted(pod.pack, key=_by_sight),
-                       passing="right" if pod.round % 2 else "left")
+                       passing="right" if pod.round % 2 else "left", gone=sorted(self.gone(), key=_by_sight), around=self.around())
+            names |= set(out["gone"])
         else:
             out.update(deck=run.deck, suggested=self.suggested(), size=self.size(), table=self.table(),
                        matches=[{**m, "name": NAMES[m["foe"] - 1]} for m in run.matches],
                        others=[{"won": NAMES[m["won"] - 1], "lost": NAMES[m["a"] + m["b"] - m["won"] - 1], "took": m["took"]}
                                for m in run.others],
                        record=[sum(m["won"] is True for m in run.matches), sum(m["won"] is False for m in run.matches)],
-                       won=[m["took"] for m in run.matches if m["won"] and m["took"]], swap=self.swap())
+                       won=[m["took"] for m in run.matches if m["won"] and m["took"]], prize=self.prize(0), swap=self.swap())
             if phase in ("build", "spoils") and len(run.matches) < len(NAMES):
                 foe = self.next_foe()
                 out["next"] = {"foe": foe, "name": NAMES[foe - 1]}

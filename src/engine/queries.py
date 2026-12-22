@@ -12,9 +12,11 @@ import re
 from functools import lru_cache
 from typing import Optional
 
+from . import faults
 from .face_down import is_face_down
+from .steady import answers
 from .types import (
-    GameState, GameObject, Interceptor, InterceptorPriority,
+    GameState, GameObject, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
     CardType, Color, Event, EventType, ZoneType,
 )
 
@@ -45,6 +47,31 @@ def interceptor_is_live(
         return True
     source = state.objects.get(interceptor.source)
     return bool(source and source.zone == ZoneType.BATTLEFIELD)
+
+
+def live_queries(state: GameState, subject_id: Optional[str]) -> list[Interceptor]:
+    """The QUERY interceptors that apply to a read about ``subject_id``, by timestamp."""
+    queries = state.interceptors.of(InterceptorPriority.QUERY)
+    if not queries:
+        return queries
+    known = answers(state)
+    if known is None:
+        return [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    by_subject = known.get("live queries")
+    if by_subject is None:
+        live, asleep = [], set()
+        for i in queries:
+            if interceptor_is_live(i, state):
+                live.append(i)
+            else:
+                asleep.add(i.source)
+        by_subject = known["live queries"] = dict.fromkeys(asleep)
+        by_subject["others"] = live
+    if subject_id not in by_subject:
+        return by_subject["others"]
+    if by_subject[subject_id] is None:  # a card off the battlefield also answers for itself
+        by_subject[subject_id] = [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    return by_subject[subject_id]
 
 
 def get_power(obj: GameObject, state: GameState) -> int:
@@ -205,10 +232,7 @@ def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
 
     # Check granted abilities via QUERY interceptors
     for interceptor in _live_queries('abilities', obj, state):
-        result = interceptor.handler(
-            _make_query_event('abilities', obj, []),
-            state
-        )
+        result = _answer(interceptor, _make_query_event('abilities', obj, []), state)
         if result.transformed_event:
             granted = result.transformed_event.payload.get('granted', [])
             granted_aliases = {
@@ -261,17 +285,29 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
 
 def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
-    queries = state.interceptors.of(InterceptorPriority.QUERY)
-    if not queries:
-        return queries
+    live = live_queries(state, obj.id)
+    if not live:
+        return live
     probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
-    return [i for i in queries if interceptor_is_live(i, state, obj.id) and _accepts(i, probe, state)]
+    return [i for i in live if _accepts(i, probe, state)]
+
+
+def _answer(interceptor: Interceptor, event: Event, state: GameState) -> InterceptorResult:
+    """What a query interceptor makes of ``event``; nothing when its card's code trips."""
+    try:
+        return interceptor.handler(event, state)
+    except Exception:
+        faults.tripped(state, interceptor.source, "ability")
+        return _NO_ANSWER
+
+
+_NO_ANSWER = InterceptorResult(InterceptorAction.PASS)
 
 
 def _apply_queries(query_type: str, obj: GameObject, state: GameState, value):
     """Run ``value`` through each live query interceptor for ``obj`` in turn."""
     for interceptor in _live_queries(query_type, obj, state):
-        result = interceptor.handler(_make_query_event(query_type, obj, value), state)
+        result = _answer(interceptor, _make_query_event(query_type, obj, value), state)
         if result.transformed_event:
             value = result.transformed_event.payload.get('value', value)
     return value
@@ -286,7 +322,7 @@ def _granted_after_queries(obj: GameObject, state: GameState, printed) -> set[st
     for interceptor in _live_queries('abilities', obj, state):
         event = _make_query_event('abilities', obj, [])
         event.payload['granted'] = list(granted)
-        result = interceptor.handler(event, state)
+        result = _answer(interceptor, event, state)
         if result.transformed_event:
             granted = result.transformed_event.payload.get('granted', granted)
     names = {value.lower().replace("_", " ") for value in granted if isinstance(value, str)}
@@ -297,6 +333,7 @@ def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False
 
 

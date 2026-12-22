@@ -80,6 +80,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
         "name": c.name, "types": [t for t in order if t in c.types], "line": c.type_line, "text": c.text,
         "cost": c.printed_cost or None, "value": c.mv, "colors": sorted(c.colors, key=D.COLORS.index), "rarity": c.rarity,
         "art": picture(c), "face": picture(c, "face"), "artist": c.artist, "token": o.token,
+        "prize": o.zone == "hand" and o.id in g.prize,
     }
     if o.zone == "hand" and o.owner == me and not c.land:
         now = D.cost_of(g, me, o.id)
@@ -99,8 +100,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
-        if len(c.acts) > 1:
-            out["modes"] = [a.label for a in c.acts]
+    if c.acts:
+        out["uses"] = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     return {k: x for k, x in out.items() if k in ("name", "types", "line", "text") or not (x is None or x is False or x == [] or x == {})}
 
 
@@ -139,7 +140,7 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
     """One thing that happened inside a move (``core.tell``), as a step of its own."""
     g, words = game.g, Words(game.g, me)
     active, name = "you" if g.active == me else "foe", words.name(source)
-    by, targets = active, ()
+    by, targets, beats = active, (), ()
     if "by" in facts:
         by = "you" if facts["by"] == me else "foe"
     if kind in ("cast", "act", "trigger"):
@@ -159,9 +160,20 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         took = [f"{'you take' if s == me else 'they take'} {n}" for s, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
+        beats = blows(facts["strikes"], g.blk)
     else:
         label = ""
-    return Happening(kind, label, board(game, SEATS[me]), by, source, targets)
+    return Happening(kind, label, board(game, SEATS[me]), by, source, targets, beats)
+
+
+def blows(strikes: tuple, blocked: dict[str, list[str]]) -> tuple[dict[str, Any], ...]:
+    """The blows of a fight, one lane after another: what the attacker does, and what those before it strike back."""
+    lane = {b: a for a, bs in blocked.items() for b in bs}
+    lanes: dict[str, list] = {}
+    for source, target, amount in strikes:
+        lanes.setdefault(lane.get(source, source), []).append([source, target, amount])
+    return tuple({"kind": "blow", "source": hits[0][0], "targets": list(dict.fromkeys(to for _, to, _ in hits)), "blows": hits}
+                 for hits in lanes.values())
 
 
 def visible(g: D.Game, oid: str, me: int) -> bool:
@@ -181,14 +193,14 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         stage, attackers, blocks = "placing", [a for a, _ in game.placed], []
     else:
         attackers = list(g.att)
-        stage = {"attacked": "attacked", "blocks": "attacked", "end of combat": "done"}.get(g.step, "blocked")
+        stage = "done" if g.step == "end of combat" else "blocked" if any(g.blk.values()) or g.step not in ("attacked", "blocks") else "attacked"
         blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else list(game.placed) if mine and g.active != me else []
     foe = SEATS[1 - g.active]
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
               "through": 0} for a in attackers]
     out: dict[str, Any] = {"by": "you" if g.active == me else "foe", "stage": stage, "lanes": lanes, "result": None, "strikes": [], "could": []}
-    if stage == "done":
-        return out
+    if stage == "done" or g.ask is not None and g.ask.kind not in ("main", "respond", "attack", "block"):
+        return out  # a question lies open: what is chosen (a creature to sacrifice) may change the fight
     after, strikes = played_out(g, me, tuple(attackers), tuple(blocks), stage)
     dead = [i for i in g.bf if g.obj[i].stamp != after.obj[i].stamp or after.obj[i].zone != "bf"]
     out["result"] = {"you": after.life[me], "foe": after.life[1 - me], "dies": dead}
@@ -227,7 +239,8 @@ def played_out(g: D.Game, me: int, attackers: tuple, blocks: tuple, stage: str) 
         if a.kind in ("main", "respond"):
             D.apply(h, D.PASS)
         elif a.kind == "attack":
-            D.apply(h, ("attack", tuple(dict.fromkeys(attackers + tuple(D.must_attack(h))))))
+            able = D.can_attack(h, h.active)
+            D.apply(h, ("attack", tuple(dict.fromkeys([i for i in attackers if i in able] + D.must_attack(h)))))
         elif a.kind == "block":
             D.apply(h, ("block", blocks if D.check_blocks(h, blocks) is None else ()))
         elif a.kind == "mulligan":

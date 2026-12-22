@@ -7,8 +7,8 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { CardShelfPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, ROGUELIKE } from './routes';
+import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -16,7 +16,6 @@ const HSGameView = lazy(() => import('./pages/HSGameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
-const FinanceGameView = lazy(() => import('./pages/FinanceGameView').then(m => ({ default: m.FinanceGameView })));
 const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
 const SCPGameView = lazy(() => import('./pages/SCPGameView').then(m => ({ default: m.SCPGameView })));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
@@ -25,7 +24,6 @@ const AdminTraining = lazy(() => import('./pages/AdminTraining'));
 const Replays = lazy(() => import('./pages/Replays'));
 const ReplayView = lazy(() => import('./pages/ReplayView'));
 const Deckbuilder = lazy(() => import('./pages/Deckbuilder'));
-const Gatherer = lazy(() => import('./pages/Gatherer'));
 const PokemonGatherer = lazy(() => import('./pages/PokemonGatherer'));
 const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
 const PublicMatch = lazy(() => import('./pages/PublicMatch'));
@@ -35,6 +33,7 @@ const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m =>
 const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 const CardGameDoor = lazy(() => import('./table/Door'));
 const CardGameMatch = lazy(() => import('./table/Match'));
+const CardGameRun = lazy(() => import('./table/Run'));
 const OldRooms = lazy(() => import('./OldRooms'));
 
 function LoadingFallback() {
@@ -69,7 +68,7 @@ function NewPageAtTop() {
 /** The shelf, a game's door and a match on the table need none of it. */
 function OldRoomsWhereNeeded() {
   const { pathname } = useLocation();
-  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+\/?$/.test(pathname);
+  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+(\/run\/[^/]+)?\/?$/.test(pathname);
   return without ? null : <Suspense fallback={null}><OldRooms /></Suspense>;
 }
 
@@ -82,8 +81,10 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
+          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
+          <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />
           <Route path="/play/:matchId" element={<CardGameMatch />} />
           {/* An old address of the roguelikes. */}
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
@@ -92,7 +93,6 @@ export function App() {
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
           <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
-          <Route path="/game/:matchId/fin" element={<FinanceGameView />} />
           <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
           <Route path="/game/:matchId/scp" element={<SCPGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />
@@ -105,7 +105,8 @@ export function App() {
           {/* /watch/:matchId reuses GameView; bot_vs_bot ultra renders both AI seats. */}
           <Route path="/deckbuilder" element={<Deckbuilder />} />
           <Route path="/deckbuilder/:game" element={<Deckbuilder />} />
-          <Route path="/gatherer" element={<Gatherer />} />
+          {/* The old browser of the Magic sets. */}
+          <Route path="/gatherer" element={<Navigate to={doorOf('mtg')} replace />} />
           <Route path="/pokemon-gatherer" element={<PokemonGatherer />} />
           <Route path="/scp-cards" element={<SCPCardViewer />} />
           <Route path="/cards/scp" element={<SCPCardViewer />} />

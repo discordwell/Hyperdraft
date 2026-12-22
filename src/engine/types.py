@@ -4,6 +4,7 @@ Hyperdraft Core Types
 Everything is an Event. Everything else is an Interceptor.
 """
 
+import dataclasses
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Callable, Optional
@@ -832,11 +833,11 @@ class Interceptors(dict):
         """Those of ``priority`` by timestamp. The list is the table's own: do not change it."""
         lists = self._by_priority
         if lists is None:
-            lists = {p: [] for p in InterceptorPriority}
+            lists = [[] for _ in range(len(InterceptorPriority) + 1)]
             for interceptor in sorted(self.values(), key=lambda i: i.timestamp):
-                lists[interceptor.priority].append(interceptor)
+                lists[interceptor.priority.value].append(interceptor)
             self._by_priority = lists
-        return lists[priority]
+        return lists[priority._value_]  # a dict by priority would hash an Enum, which runs Python code
 
     def __setitem__(self, key, value):
         self._by_priority = None
@@ -875,6 +876,42 @@ class Interceptors(dict):
 
     def __setstate__(self, table):
         dict.update(self, table)
+
+
+class EventLog(list):
+    """What happened in a match, oldest first. An event here is over and does not change again: a fork's log shares the
+    events of the game it was copied from."""
+
+    __slots__ = ()
+
+
+def sparse(cls):
+    """A dataclass whose objects hold only what was set on them. A field left alone reads its default from the class,
+    and one that is a container is made when somebody first asks for it.
+
+    A match has over a hundred cards of sixty fields, nearly all of them untouched, and every fork writes and reads
+    them all.
+    """
+    names = [f.name for f in dataclasses.fields(cls)]
+    known = frozenset(names)
+    makers = {f.name: f.default_factory for f in dataclasses.fields(cls) if f.default_factory is not dataclasses.MISSING}
+
+    def __init__(self, *args, **kwargs):
+        if args:
+            kwargs.update(zip(names, args, strict=False))
+        if not kwargs.keys() <= known:
+            raise TypeError(f"{cls.__name__} has no field {', '.join(sorted(kwargs.keys() - known))}")
+        self.__dict__.update(kwargs)
+
+    def __getattr__(self, name):
+        make = makers.get(name)
+        if make is None:
+            raise AttributeError(f"{cls.__name__!r} object has no attribute {name!r}", name=name, obj=self)
+        value = self.__dict__[name] = make()
+        return value
+
+    cls.__init__, cls.__getattr__ = __init__, __getattr__
+    return cls
 
 
 # =============================================================================
@@ -1044,6 +1081,7 @@ class Characteristics:
         }
 
 
+@sparse
 @dataclass
 class ObjectState:
     """Mutable state of an object."""
@@ -1641,36 +1679,14 @@ class PendingChoice:
 
 
 @dataclass
-class GameOptions:
-    """Per-game runtime configuration knobs.
-
-    Lives on ``GameState.options`` to keep tunables out of the GameState dict.
-    Most values default to the most permissive / test-friendly setting; the
-    server flips them at game start when a different default is appropriate
-    for production play.
-    """
-    # CR 603.2: Triggered abilities go on the stack and players receive
-    # priority before they resolve. When True (test-friendly default),
-    # trigger queueing is bypassed and the trigger's effect resolves
-    # immediately when drained — preserves pre-existing test semantics where
-    # ETB triggers fire inline. Set False on the live server to enable real
-    # response windows.
-    auto_resolve_triggers: bool = True
-
-
-@dataclass
 class GameState:
     """Complete game state."""
     players: dict[str, Player] = field(default_factory=dict)
     objects: dict[str, GameObject] = field(default_factory=dict)
     zones: dict[str, Zone] = field(default_factory=dict)
     interceptors: Interceptors = field(default_factory=Interceptors)
-    options: 'GameOptions' = field(default_factory=lambda: GameOptions())
-    # CR 603.2 trigger queue. Triggers accumulate here when they fire but
-    # haven't been put on the stack yet (i.e. between the triggering event
-    # and the next priority window). Drained by ``process_pending_triggers``
-    # in src/engine/stack.py — ordered by APNAP and pushed onto the stack
-    # as TriggeredStackItem entries.
+    # Magic's triggered abilities between the moment they trigger and the next priority window, which puts them on the
+    # stack (``stack.process_pending_triggers``, CR 603.3). The other games have no stack: there they happen at once.
     pending_triggers: list = field(default_factory=list)
 
     # Turn tracking
@@ -1705,7 +1721,7 @@ class GameState:
     pending_events: list[Event] = field(default_factory=list)
 
     # Event history
-    event_log: list[Event] = field(default_factory=list)
+    event_log: 'EventLog' = field(default_factory=lambda: EventLog())
 
     # Per-turn scratchpad for interceptors that need to remember "did X happen this turn"
     # (e.g. "did this player gain life this turn", "did this player attack this turn")

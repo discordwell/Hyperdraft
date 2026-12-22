@@ -28,7 +28,7 @@ its index, a bot's luck from those and its slot, so no result depends on a label
         (by seat), digest, error (the traceback)
     share {share, low, high, pairs}          A's mean pair score, with a bootstrap 95% interval over pairs
     outcomes {win, loss, draw, error}
-    set_summary, matchup, card_scores        (``scripts/play/custom_set_tournament.py``'s shape)
+    set_summary, matchup, card_scores
     ms {label: {calls, p50, p95}}            CPU ms per bot call, here
 """
 from __future__ import annotations
@@ -44,6 +44,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional, Sequence, Union
 
 from src.ai.core.seeds import seed_for
+from src.engine.faults import raising
 from src.ai.core.uncollected import uncollected
 
 if TYPE_CHECKING:
@@ -198,9 +199,10 @@ def _play_one(registry: Any, run_seed: int, x: str, y: str, index: int, which: i
         "casts": None, "in_play": None, "digest": None, "error": None,
     }
     try:
-        bots = [make(bot_seeds[s], deck) for s, ((_, make), deck) in enumerate(zip(seated, (x, y)))]
-        game = registry.build_match(seed, x, y, bots[0], bots[1])
-        played = registry.play(game, registry.CAPS, Meter(labels, ms))
+        with raising():  # a card that breaks makes the game an error, not a quiet miscount
+            bots = [make(bot_seeds[s], deck) for s, ((_, make), deck) in enumerate(zip(seated, (x, y)))]
+            game = registry.build_match(seed, x, y, bots[0], bots[1])
+            played = registry.play(game, registry.CAPS, Meter(labels, ms))
         record.update(
             cause=played.cause, winner=played.winner, turns=played.turns, calls=list(played.calls),
             casts=registry.casts(game), in_play=registry.in_play(game), digest=registry.digest(game),
@@ -236,7 +238,7 @@ def _piloted(record: dict[str, Any]) -> Iterator[tuple[int, str, str]]:
 
 
 def _balance(registry: Any, games: Sequence[dict[str, Any]], decks: Sequence[str]) -> dict[str, Any]:
-    """``set_summary``, ``matchup`` and ``card_scores`` by deck, in ``custom_set_tournament.aggregate``'s fields."""
+    """``set_summary``, ``matchup`` and ``card_scores`` by deck."""
     record = {d: {"wins": 0, "losses": 0, "draws": 0, "errors": 0} for d in decks}
     matchup: dict[str, dict[str, int]] = {}
     cards: dict[str, dict[str, int]] = defaultdict(

@@ -25,13 +25,13 @@ def _haunt(id: str) -> dict[str, str]:
 
 
 def _printed_attack(a: C.Attack) -> dict[str, Any]:
-    return {"name": a.name, "lights": a.cost, "damage": a.hit if isinstance(a.hit, int) else None, "times": a.times,
+    return {"name": a.name, "cost": a.cost, "damage": a.hit if isinstance(a.hit, int) else None, "times": a.times,
             "text": words.attack_more(a)}
 
 
 def printed(card: Card) -> dict[str, Any]:
     """A card as it is printed: in a hand, in the used pile, or as a form that could be grown into."""
-    out = {"name": card.name, "kind": KIND[card.kind], "art": card.art, "text": words.text(card)}
+    out = {"name": card.name, "form": card.id, "kind": KIND[card.kind], "art": card.art, "text": words.text(card)}
     if card.lights:
         out["gives"] = list(card.lights)
     if card.kind == C.KIN:
@@ -46,21 +46,26 @@ def printed(card: Card) -> dict[str, Any]:
 def _attack(st: State, side: int, b: Being, a: C.Attack) -> dict[str, Any]:
     """An attack as it would strike now, whoever's it is."""
     foe = st.sides[1 - side].front
-    n = C.force(st, side, b, a) if foe is not None else 0
+    n = C.force(st, side, b, a)
     lacks = max(0, a.cost - len(b.lights))
-    return {"name": a.name, "lights": a.cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
+    return {"name": a.name, "cost": a.cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
             "fells": foe is not None and n * a.times >= C.left(st, foe), "text": words.attack_more(a)}
+
+
+def _ghost_gives(st: State, form: Card) -> tuple[str, ...]:
+    """The lights of this form's ghost, with what the place adds."""
+    return form.ghost_lights + form.ghost_lights[:1] * C.aura(st, st.active, "ghost light")
 
 
 def _being(st: State, side: int, b: Being) -> dict[str, Any]:
     form, t = b.form, C.traits(st, b)
     out: dict[str, Any] = {
-        "name": form.name, "kind": "creature", "size": words.size(form), "art": form.art, "family": form.family,
+        "name": form.name, "form": form.id, "kind": "creature", "size": words.size(form), "art": form.art, "family": form.family,
         "health": C.left(st, b), "full_health": C.health(st, b), "lights": list(b.lights),
         "attacks": [_attack(st, side, b, a) for a in form.attacks],
         "powers": [words.power(p) for n, p in enumerate(form.powers)], "haunts": [_haunt(g) for g in b.gifts],
         "candles_if_it_falls": max(1, form.size - C.own(st, b, "dim")),
-        "ghost": {"gives": list(form.ghost_lights), "haunt": _haunt(form.haunt)["name"]},
+        "ghost": {"gives": list(_ghost_gives(st, form)), "haunt": _haunt(form.haunt)["name"]},
         "text": words.text(form),
     }
     grows = [{"form": f.id, "name": f.name, "short_of": list(C.lacking(b.lights, f.needs)), "ready": not C.why_not_grow(st, b, f)}
@@ -90,7 +95,7 @@ def _half(st: State, i: int) -> dict[str, Any]:
 
 
 def _offspring(cards: Iterable[Card]) -> dict[str, Any]:
-    """Every form these could still become, by its id."""
+    """Every form these could still become, by its own id: what ``can_become`` and ``grows_into`` name."""
     out: dict[str, Any] = {}
     todo = list(cards)
     while todo:
@@ -112,9 +117,10 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
             cards[b.id] = _being(st, i, b)
             seen.append(b.form)
         for id, form, _ in s.ghosts:
-            cards[id] = {"name": f"Ghost of {form.name}", "kind": "ghost", "size": words.size(form), "art": form.art,
-                         "gives": list(form.ghost_lights), "haunt": _haunt(form.haunt),
-                         "text": f"Fed to a creature, it gives {words.lights(form.ghost_lights)}, and for good: {words.haunt(BOOK.haunts[form.haunt])}"}
+            gives = _ghost_gives(st, form)
+            cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,
+                         "gives": list(gives), "haunt": _haunt(form.haunt),
+                         "text": f"Fed to a creature, it gives {words.lights(gives)}, and for good: {words.haunt(BOOK.haunts[form.haunt])}"}
         for id, card in s.pile:
             cards[id] = printed(card)
     for id, card in st.sides[me].hand:
@@ -134,7 +140,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
         for id, card in st.looking:
             cards[id] = printed(card)
             seen.append(card)
-    return out | {"cards": cards, "forms": _offspring(seen)}
+    return out | {"cards": cards | _offspring(seen)}
 
 
 # ---------------------------------------------------------------- in words

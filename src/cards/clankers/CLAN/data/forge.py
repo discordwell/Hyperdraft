@@ -1,7 +1,7 @@
 """FORGE-Δ: one tall robot. Many mounts, many guns, and what a hit does not need goes on into the workshop."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_robots, weld_from_yard
+from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_parts, my_robots, weld_from_yard
 from src.engine import clankers_core as C
 
 _ = maker("forge")
@@ -62,10 +62,45 @@ def _melt(s, i, target):
     s.seats[i].compute += 2
 
 
-def _boost(n):
-    def run(s, i, target):
-        C.find(s, target)[1].turn += n
-    return run
+def _to_the_outside(s, i, target):
+    r, p = C._holder(s, i, target)
+    r.parts.remove(p)
+    r.parts.append(p)
+    p.dmg = 0
+    r.turn += 2
+    C.note(s, "moved out", robot=r.id, part=p.id)
+
+
+def _other_mounts(s, i, r, p):
+    return [o.id for o in s.seats[i].floor if o is not r and o.card.kind == C.CHASSIS and C.free_mounts(o) >= p.card.size]
+
+
+def _move_over(s, i, r, p, target):
+    C.lift(s, i, r, p)
+    had = p.dmg
+    C.weld(s, i, C.find(s, target)[1], p)
+    p.dmg = had
+
+
+def _over_options(s, q):
+    new = q.ctx[0]
+    if not C.has(s, new):
+        return []
+    room = C.free_mounts(C.find(s, new)[1])
+    out = [(o.id, f"Heavy Assembly: take over the parts of {C.named(s, o.id)}") for o in s.seats[q.seat].floor
+           if o.id != new and o.parts and sum(p.card.size for p in o.parts) <= room]
+    return out + [("no", "Heavy Assembly: take over nothing")] if out else []
+
+
+def _over_do(s, q, pick):
+    if pick == "no":
+        return
+    old, new = C.find(s, pick)[1], C.find(s, q.ctx[0])[1]
+    for p in list(old.parts):
+        _move_over(s, q.seat, old, p, new.id)
+
+
+C.ASKS["take over"] = C.Asking("Whose parts does it take over?", _over_options, _over_do)
 
 
 def _more_next_turn(s, i, r, p, by):
@@ -76,28 +111,32 @@ CARDS = (
     C.Card("FORGE-Δ", C.CORE, "forge", text="From the third part on a robot, each part costs 1 less.",
            on={"prices": _third_part}),
     # chassis
-    chassis("Carbon-Steel Drudge", 2, 1, 5, 4),
-    chassis("Salvager-7", 2, 2, 3, 2, "When you build it, weld a part from the yard for nothing.",
+    chassis("Carbon-Steel Drudge", 2, 1, 6, 4, "A part that comes off it goes back to your hand, not into the yard.",
+            on={"keeps_parts": True}),
+    chassis("Salvager-7", 2, 1, 4, 2, "When you build it, weld a part from the yard for nothing.",
             on={"build": lambda s, i, r, p: weld_from_yard(s, i, "Salvager-7")}),
-    chassis("Smelter Frame", 3, 2, 5, 3, "When you weld a part on it, its chassis gets +1/+1 for good.",
+    chassis("Smelter Frame", 3, 1, 6, 3, "When you weld a part on it, its chassis gets +1/+1 for good.",
             on={"welded_here": _grow}),
-    chassis("Ironclad Foreman", 4, 3, 7, 2, "The first part you weld each turn costs 2 less.",
+    chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
             on={"prices": _first_weld}),
-    chassis("Foundryman", 4, 2, 7, 3, "+1 power for each weapon on it.",
+    chassis("Foundryman", 4, 2, 8, 3, "+1 power for each weapon on it.",
             on={"power": lambda s, i, r, p: sum(1 for x in r.parts if x.card.kind == C.WEAPON)}),
-    chassis("Heavy Assembly", 5, 4, 9, 5),
-    chassis("Tungsten Walker", 8, 7, 10, 4, "Costs 1 less for each part in the yard.",
+    chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours.",
+            on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
+    chassis("Tungsten Walker", 7, 5, 12, 4, "Costs 1 less for each part in the yard.",
             on={"price": lambda s, i: -len(s.yard)}),
-    chassis("Apex Hulk", 7, 7, 9, 3, "It may attack the turn you build it.", quick=True),
+    chassis("Apex Hulk", 6, 5, 9, 3, "It may attack the turn you build it.", quick=True),
     # weapons
-    weapon("Buzzsaw Arm", 1, 2, 1),
-    weapon("BUZZSAW MK-III", 3, 4, 2, "Before its robot hits another, it cuts the outermost part off it.",
+    weapon("Buzzsaw Arm", 1, 2, 1, "When its robot breaks another in a fight, it is ready again.",
+           on={"wins": lambda s, i, r, p: setattr(r, "ready", True)}),
+    weapon("BUZZSAW MK-III", 3, 5, 2, "Before its robot hits another, it cuts the outermost part off it.",
            on={"cuts": True}),
-    weapon("Modular Railgun", 2, 3, 1, "When it comes off, it goes back to your hand.", keeps="hand"),
-    weapon("Anvil Drone", 3, 3, 2, "Each time its robot attacks, +2 power for good.",
+    weapon("Modular Railgun", 2, 3, 2, "", acts=(
+        C.Act("Move it to another robot of yours", _move_over, targets=_other_mounts),)),
+    weapon("Anvil Drone", 3, 4, 2, "Each time its robot attacks, +2 power for good.",
            on={"attacks": lambda s, i, r, p: setattr(p, "plus", p.plus + 2)}),
-    weapon("Forge-Cannon", 4, 8, 3, size=2),
-    weapon("Apex Coilgun", 5, 5, 3, "What its robot gets through to the workshop is doubled.", size=2,
+    weapon("Forge-Cannon", 4, 9, 3, size=2),
+    weapon("Apex Coilgun", 5, 6, 3, "What its robot gets through to the workshop is doubled.", size=2,
            on={"doubles": 2}),
     # armour and gadgets
     armour("Sacrificial Plating", 1, 0, 3, "When it comes off, you have 2 more compute next turn.",
@@ -107,7 +146,8 @@ CARDS = (
     gadget("Reactor Shell", 3, 2, 3, "", acts=(C.Act("Ready it, and you may attack again", _again, cost=3),)),
     # programs and machines
     program("Forge Stoke", 0, "Melt a part in the yard: 2 more compute this turn.", _melt, in_yard),
-    program("Hammer-On", 1, "A robot of yours has +4 power this turn.", _boost(4), my_robots),
+    program("Hammer-On", 1, "Take a part of a robot of yours to the outside. It is whole again, and the robot has +2 power "
+            "this turn.", _to_the_outside, my_parts),
     program("Big Swing", 4, "A robot of yours hits a robot or the workshop with all its power. Nothing hits back.",
             _swing, my_robots),
     machine("Compounding Buttress", 3, "Your robot with the most parts has +3 power.", aura=_tallest),

@@ -1,7 +1,7 @@
-"""MIRTHBOT-1: the parade. Many small robots, and drones: parts that stand up on their own and climb onto a robot."""
+"""MIRTHBOT-1: the parade. Many small robots, and drones: parts that stand on their own, climb onto a robot and off it."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import maker
+from src.cards.clankers.CLAN.data.kit import maker, my_robots
 from src.engine import clankers_core as C
 
 _ = maker("mirth")
@@ -9,8 +9,33 @@ chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
     "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _second_robot(s, i, holder, c, r, yard):
-    return -1 if s.seats[i].built == 1 and r is None and (c.kind == C.CHASSIS or c.drone) else 0
+def _climbs_out(s, i, r, p, gone):
+    if gone.card.name != "Tinkerling":
+        C.build(s, i, C.card("Tinkerling"))
+
+
+def _loose_options(s, q):
+    new = q.ctx[0]
+    if not C.has(s, new):
+        return []
+    r = C.find(s, new)[1]
+    out = [(p.id, f"Mass-Production Line: the new Tinkerling gets {C.named(s, p.id)} from the yard") for p in s.yard
+           if p.card.size <= C.free_mounts(r)]
+    return out + [("no", "Mass-Production Line: the new Tinkerling gets nothing")] if out else []
+
+
+def _loose_do(s, q, pick):
+    if pick != "no":
+        p = next(p for p in s.yard if p.id == pick)
+        s.yard.remove(p)
+        C.weld(s, q.seat, C.find(s, q.ctx[0])[1], p)
+
+
+C.ASKS["fit out"] = C.Asking("Which part from the yard does the new Tinkerling get?", _loose_options, _loose_do)
+
+
+def _line(s, i, r, p):
+    C.ask(s, i, "fit out", "Mass-Production Line", C.build(s, i, C.card("Tinkerling")).id)
 
 
 def _tinker(n):
@@ -20,8 +45,8 @@ def _tinker(n):
     return on
 
 
-def _others(s, i, holder, r):
-    return 1 if r is not holder else 0
+def _hum(s, i, holder, r):
+    return (r is not holder) + bool(r.parts)
 
 
 def _crowd(s, i, r, p):
@@ -34,11 +59,12 @@ def _all_ready(s, i, target):
     s.fought = False
 
 
-def _everyone(n):
-    def run(s, i, target):
-        for r in s.seats[i].floor:
-            r.turn += n
-    return run
+def _joybomb(s, i, target):
+    r = C.find(s, target)[1]
+    r.dmg = r.card.body + r.extra
+    for o in s.seats[i].floor:
+        if o is not r:
+            o.turn += 2
 
 
 def _wake(s, i, r, p, new):
@@ -46,22 +72,25 @@ def _wake(s, i, r, p, new):
 
 
 def _party(s, i, r, p, gone):
-    C.hurt(s, 1 - i, 2, "Joyful Walker")
+    C.hurt(s, 1 - i, 1, "Joyful Walker")
 
 
 def _climbed(s, i, r, p):
     r.ready = True
 
 
+DRONE = ("Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours, "
+         "or off one it was not put on this turn.")
+
 CARDS = (
-    C.Card("MIRTHBOT-1", C.CORE, "mirth", text="The second robot you build each turn costs 1 less.",
-           on={"prices": _second_robot}),
+    C.Card("MIRTHBOT-1", C.CORE, "mirth", text="When a robot of yours breaks, a Tinkerling climbs out of it. "
+           "Not out of a Tinkerling.", on={"ally_breaks": _climbs_out}),
     # chassis
     chassis("Tinkerling", 1, 1, 1, 1),
-    chassis("Sparkbot", 1, 2, 2, 1),
+    chassis("Sparkbot", 1, 1, 2, 1),
     chassis("Whirring Initiate", 1, 1, 1, 1, "When you build it, draw a card if you have another robot.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
-    chassis("Linked Crawler", 2, 0, 3, 1, "+1 power for each other robot of yours.",
+    chassis("Linked Crawler", 2, 0, 2, 1, "+1 power for each other robot of yours.",
             on={"power": lambda s, i, r, p: len(s.seats[i].floor) - 1}),
     chassis("Magenta Buzzer", 2, 3, 1, 1, "Only a robot with no parts can block it.",
             on={"dodges": lambda s, a, b: bool(b.parts)}),
@@ -70,22 +99,24 @@ CARDS = (
     chassis("Skitterswarm", 3, 1, 2, 1, "When you build it, build two Tinkerlings.", on={"build": _tinker(2)}),
     chassis("Crowd Marcher", 3, 3, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
             on={"attacks": _crowd}),
-    chassis("Joyful Walker", 3, 2, 4, 1, "When another robot of yours breaks, their workshop loses 2.",
+    chassis("Joyful Walker", 3, 2, 5, 1, "When another robot of yours breaks, their workshop loses 1.",
             on={"ally_breaks": _party}),
-    chassis("Quickforge Drudge", 4, 3, 5, 1, "Robots you build may attack at once.", on={"built": _wake}),
-    chassis("Hum-Swarm Alpha", 4, 2, 5, 2, "Your other robots have +1 power.", on={"aura": _others}),
+    chassis("Quickforge Drudge", 3, 2, 5, 1, "Robots you build may attack at once.", on={"built": _wake}),
+    chassis("Hum-Swarm Alpha", 4, 2, 6, 2, "Your other robots have +1 power. Any robot of yours that carries a part has +1 power.",
+            on={"aura": _hum}),
     # drones
-    weapon("Joybuzzer", 1, 2, 1, "Drone.", drone=True),
-    weapon("Scout Drone", 2, 1, 2, "Drone. When its robot gets through to the workshop, draw a card.", drone=True,
+    weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
+    weapon("Scout Drone", 1, 1, 2, DRONE + " When its robot gets through to the workshop, draw a card.", drone=True,
            on={"through": lambda s, i, r, p, n: C.draw(s, i, 1)}),
-    weapon("Tickle-Saw", 3, 3, 2, "Drone. Before its robot hits another, it cuts the outermost part off it.",
+    weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot hits another, it cuts the outermost part off it.",
            drone=True, on={"cuts": True}),
-    gadget("Affection Module", 2, 1, 2, "Drone. When it is welded on a robot, that robot is ready.", drone=True,
+    gadget("Affection Module", 1, 1, 2, DRONE + " When it is welded on a robot, that robot is ready.", drone=True,
            on={"weld": _climbed}),
     # programs and machines
-    program("Joybomb", 3, "Each of your robots has +2 power this turn.", _everyone(2)),
-    program("Swarm Surge", 4, "Your robots are ready again, and you may attack again this turn.", _all_ready),
-    machine("Mass-Production Line", 3, "At the start of your turn, build a Tinkerling.", start=_tinker(1)),
+    program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
+    program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn.", _all_ready),
+    machine("Mass-Production Line", 2, "At the start of your turn, build a Tinkerling, with a part from the yard on it if "
+            "you like.", start=_line),
 )
 
 DECKS = (
