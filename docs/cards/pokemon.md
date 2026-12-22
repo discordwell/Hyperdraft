@@ -8,6 +8,7 @@ The real card game with real, printed cards: what the picture prints is what the
 | Cards | `src/cards/pokemon/printed/`: `cards.json` is what they print (made by `scripts/fetch_pokemon_cards.py`), `effects.py` what they do, `decks.py` the six lists and which printing each card is |
 | Port and bots | `src/ai/pokemon/{port,value,search,bot,registry}.py`, `weights.json` (made by `scripts/pokemon_fit.py`) |
 | Seat at the table | `src/table/games/pokemon.py` |
+| What an AI at the table reads | `src/table/guides/pokemon/`: `game.md` and one page a deck |
 | Pictures | `/api/pic/pokemon/<card>?w=640`: the scan, fetched the first time it is asked for and kept on the server. None is in the repository |
 
 ## The rules
