@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.hearthstone.judge import Judge, judge
-from src.ai.hearthstone.win import Eyes
+from src.ai.hearthstone.win import Eyes, Search, Sight
 from src.engine.hearthstone_core import CARDS, STEALTH, Game, Illegal, Minion, Move
 
 END = Move("end")
@@ -25,6 +25,7 @@ ENOUGH = 0.01  # a move has to better the position by this much
 ALIKE = 2  # of the lines tried out, how many may use the same cards
 MORE = 3  # so many times the plans tried out are looked through for those that do not lose at once
 FEW = 3  # with fewer plans than this that do not lose at once, more are looked for
+FAR = 10  # a win is not looked for where ``Search.far`` leaves the hero more life than this
 A_TRY = 75  # so many positions looked at for a win take as long as playing one world on
 
 
@@ -259,9 +260,8 @@ def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
     return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
 
 
-def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
-    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
-    no such move, the quick player goes on from there."""
+def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
+    """Where ``line`` leads in the deal ``seed`` makes of what is hidden, up to where the deal has no such move."""
     from src.ai.hearthstone.port import redeal
     g = game.clone()
     redeal(g, me, random.Random(seed))
@@ -272,9 +272,33 @@ def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int,
             g.do(mv)
         except Illegal:
             break
-        if mv.kind == "end":
-            ahead -= 1
+    return g
+
+
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
+    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
+    no such move, the quick player goes on from there."""
+    g = reached(game, me, line, seed)
+    if g.turn != game.turn:
+        ahead -= 1
     return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead)
+
+
+def slain(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, nodes: int, seed: int) -> Optional[bool]:
+    """Whether the other side has a win right after ``line`` in the deal ``seed`` makes of what is hidden. None: it wins
+    without looking for it, so ``tried`` has counted that deal as lost."""
+    g = reached(game, me, line, seed)
+    if not g.over and g.active == me:
+        g = quick_turn(g, weigh)
+        if not g.over:
+            g.end_turn()
+    if g.over or g.active == me:
+        return None
+    quick = quick_turn(g.clone(), weigh)
+    if quick.over and quick.winner != me:
+        return None
+    search = Search(g.active, ((), ()), nodes)
+    return search.far(g) <= FAR and search.line(Sight(g, ((),))) is not None
 
 
 def quick_turn(g: Game, weigh: Judge) -> Game:

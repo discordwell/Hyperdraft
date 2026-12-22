@@ -111,7 +111,7 @@ class Seat:
         self.weighed: tuple[int, list[Any]] = (-1, [])  # after so many moves of the match, its lines as ``thinking`` weighed them
         self.warned = -1  # after so many moves it was asked whether it means its line
         self.rest: list[str] = []  # the moves of its line that wait for the other side's answer to the last one
-        self.left = 0  # after so many moves of the match they began to wait
+        self.left = (0, 0)  # after so many moves of the match, and so many steps it was shown, they began to wait
 
     # ---------------------------------------------------------------- who and what
     @property
@@ -278,7 +278,7 @@ class Seat:
         for n, said in enumerate(line):
             if not self.mine:
                 if (match.rules.lets or match.rules.waves) and match.ended is None and not over:
-                    self.rest, self.left = line[n:], len(match.log)
+                    self.rest, self.left = line[n:], (len(match.log), len(match.seen[self.seat]))
                     return played, None
                 return played, None if match.ended else f"your turn ended before \"{clean(said, 60)}\""
             here = match.legal(self.seat)
@@ -293,25 +293,31 @@ class Seat:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
             over = move.kind in telling.ENDS
-            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game):
+            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game) and self._last_left() is None:
                 return played, "that turned something up: look again before the rest"
-        left = self._able() if played and self.mine else []
-        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
-            played.append(f"{left[0].label}, for nothing else was left to do")
+        end = self._last_left() if played and self.mine else None
+        if end is not None and match.act(end.id, self.seat) is None:
+            played.append(f"{end.label}, for nothing else was left to do")
         return played, None
+
+    def _last_left(self) -> Optional[Any]:
+        """The end of the turn, when nothing else is left to do."""
+        left = self._able()
+        return left[0] if len(left) == 1 and left[0].kind in telling.ENDS else None
 
     def answered(self) -> tuple[list[str], Optional[str]]:
         """The other side has moved: go on with the line that waited for that, if its answer left things as they were foreseen."""
         if not self.mine and self.match.ended is None:  # somebody else has gone on with it
             return [], None
-        line, (*_, before, last) = self.rest, self.match.seen[self.seat]
+        line, (moves, steps), seen = self.rest, self.left, self.match.seen[self.seat]
         self.rest = []
         if not line or self.match.ended is not None:
             return [], None
-        waves = self.match.rules.waves
-        if any(m not in waves for m in self.match.log[self.left:]) if waves else last.by != "foe" or last.kind not in self.match.rules.lets:
+        waves, lets, since = self.match.rules.waves, self.match.rules.lets, seen[steps:]
+        if any(m not in waves for m in self.match.log[moves:]) if waves else not since or any(s.by != "foe" or s.kind not in lets for s in since):
             return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
-        if last.board and before.board and not self.match.rules.goes_on(before.board, last.board):
+        before, last = seen[steps - 1].board, seen[-1].board
+        if before and last and not self.match.rules.goes_on(before, last):
             return [], "that turned something up: look again before the rest"
         return self.make(line)
 
