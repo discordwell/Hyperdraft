@@ -41,6 +41,7 @@ import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
+import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -889,7 +890,7 @@ function Reward(props: Props) {
         <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
           {/* A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so a keepsake is kept, not "works". */}
           {relics.map((r) => (
-            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "You keep it for the rest of the run." }} moveOn="relic" />
+            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} take={takeWords(r)} moveOn="relic" />
           ))}
         </div>
       )}
@@ -1413,7 +1414,7 @@ type KeepsakeForSale = FenceView["relics"][number];
 export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
   const r = props.relic;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
-  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
+  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const pic = Math.round(props.size.w * 0.62);
   const ink = wareInk(stock);
@@ -1507,7 +1508,7 @@ function EventPage(props: Props) {
         {ev.chose === null ? (
           <>
             <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              {openingLine(ev)}
+              <Named text={openingLine(ev)} story />
             </p>
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
@@ -1520,7 +1521,7 @@ function EventPage(props: Props) {
             {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
                 so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
             <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-              {ev.said ?? ""}
+              <Named text={ev.said ?? ""} story />
             </p>
             <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
               Go on
@@ -1550,14 +1551,14 @@ export function choiceLine(c: EventChoiceView): string {
 function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null }) {
   const c = props.c;
   const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}` });
+  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (
           <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Words text={line} />
+            <Named text={line} />
           </span>
         )}
       </span>
