@@ -116,7 +116,9 @@ export function briefBy(before: Shape["obs"], after: Shape["obs"], shown: Log<Lt
 
 /**
  * The foes felled this fight whose places the layout keeps: those kept before, while the fight goes on, and each a step
- * felled that never stands aboard (shape.tsx `Fallen`); none between fights or when a fight starts.
+ * felled that never stands aboard (shape.tsx `Fallen`); none between fights or when a fight starts. One that comes on
+ * later in the same line takes the first free place. Regression (played, 2026-12-21): the Company Town's felled models each
+ * kept a place for the rest of the fight, and by the sixth the one standing was three plates from its own.
  */
 export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>, kept: readonly Fallen[], brief: readonly EnemyView[] = []): readonly Fallen[] {
   const was = before.inner.screen.view === "encounter" ? before.inner.screen : null;
@@ -126,6 +128,11 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
   if (now === null) return was === null ? [] : kept;
   const out = was === null || was.case.id !== now.case.id ? [] : [...kept];
   for (const e of events(shown)) {
+    if (e.e === "arrived") {
+      const { enemy, def } = e as Extract<GameEvent, { e: "arrived" }>;
+      const free = out.findIndex((f) => f.by === undefined && troubleOf(f.kind) === troubleOf(String(def)));
+      if (free >= 0) out[free] = { ...out[free]!, by: enemy as unknown as number };
+    }
     if (e.e !== "defeated") continue;
     const uid = (e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number;
     const foe = [...(was?.enemies ?? []), ...brief].find((x) => (x.uid as unknown as number) === uid);

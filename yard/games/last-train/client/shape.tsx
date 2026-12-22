@@ -196,9 +196,10 @@ export type Ending = "end" | "highball";
 
 /**
  * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
- * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell.
+ * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell. `by`: the
+ * foe that came on after it and stands where it stood.
  */
-export type Fallen = { readonly uid: number; readonly kind: string };
+export type Fallen = { readonly uid: number; readonly kind: string; readonly by?: number };
 
 /** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
 export type Rest = { readonly heal: number };

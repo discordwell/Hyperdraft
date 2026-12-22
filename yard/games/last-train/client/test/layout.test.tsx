@@ -23,7 +23,7 @@ import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
-import { dropsOf, stageAim } from "../table.tsx";
+import { dropsOf, layoutInputOf, stageAim } from "../table.tsx";
 
 // Every size of the grid and the owner's window, each as wide as its window (index.tsx `fillsWindow`).
 const boxes = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
@@ -511,6 +511,27 @@ describe("a foe felled this fight", () => {
     const reward = { inner: { screen: { view: "reward" } } } as never;
     expect(fallenBy(both, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
     expect(fallenBy(reward, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+  });
+
+  // Regression (played, 2026-12-21): the Company Town's felled models each kept a place for the rest of the fight, and by the
+  // sixth the one standing was three plates from its own, Daisy's pushed under the carriages.
+  it("gives its place to the next that comes on in its line", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const enc = { inner: { screen: { view: "encounter", case: { id: "a2_town" }, enemies: [1, 2, 3, 4].map((uid) => ({ uid, enemy: uid === 1 ? "company_town" : "town_model" })) } } } as unknown as Parameters<typeof fallenBy>[0];
+    const fell = (uid: number) => ({ e: "defeated", enemy: uid, how: "killed" });
+    const comes = (uid: number) => ({ e: "arrived", enemy: uid, def: "town_model", hp: 20 });
+    const one = fallenBy(enc, enc, [fell(2)] as never, []);
+    const two = fallenBy(enc, enc, [comes(3), fell(3), comes(4)] as never, one);
+    expect(two).toEqual([{ uid: 2, kind: "town_model", by: 3 }, { uid: 3, kind: "town_model", by: 4 }]);
+    // Its own plate stands under it, and Daisy's under her engine, as with the first.
+    const obs = { inner: { run: { deck: [] }, screen: { view: "encounter", case: { id: "a2_town" }, enemies: [{ uid: 1, enemy: "company_town" }, { uid: 4, enemy: "town_model" }] } }, fight: { train: { flatcars: [{}, {}, {}] } } };
+    const view = { cars: {}, boarders: {}, inner: { encounter: { turn: 3, enemies: [{ uid: 1 }, { uid: 4 }] } } };
+    const { box } = boxes.at(-1)!;
+    const input = layoutInputOf({ obs, shown: null, view, fallen: two } as never)!;
+    expect(input.foes.map((f) => [f.uid, f.gone ?? false])).toEqual([[1, false], [4, false]]);
+    const l = trainLayout(box, input, aspectOf);
+    const model = l.foes.find((f) => f.uid === 4)!;
+    expect(Math.abs(model.plate.x + model.plate.w / 2 - model.feet.x)).toBeLessThan(40);
   });
 });
 

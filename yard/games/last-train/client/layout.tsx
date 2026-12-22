@@ -372,7 +372,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
         // A boarder's plate beside its car's chip, the two together under the car.
         if (p.at === "aboard") return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w: boarderW };
         const i = ahead.indexOf(f);
-        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!);
+        // Where they stand one in front of another, each plate no wider than the step between them, so it stays under its own.
+        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, squeeze < 1 ? (aheadW[i]! + AHEAD_GAP) * squeeze - PLATE_GAP : aheadW[i]!);
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
