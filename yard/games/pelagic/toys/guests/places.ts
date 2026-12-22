@@ -15,6 +15,7 @@ import { isGuest } from "./cards.ts";
 import { guestSize } from "./riders.ts";
 import type { GuestFight } from "./rule.ts";
 import { givenOf, guestsOf } from "./rule.ts";
+import { seatOf } from "./saddle.ts";
 
 // ---- the water, laid for them ----------------------------------------------------------------------------------------
 
@@ -53,6 +54,12 @@ export function ownSize(x: Pick<Fish, "art" | "key">): Size {
 }
 /** How far the highest of its guests stands over a back. */
 export const tallest = (f: GuestFight, id: number, m: Measure): number => Math.max(0, ...guestsOf(f, id).map((g) => guestSize(cardDef(g.key).art, m).h));
+/** How far it reaches behind its middle, its tail or that of a guest that sits over it. */
+function behind(f: GuestFight, x: Fish, m: Measure): number {
+  const { w } = ownSize(x);
+  const on = guestsOf(f, x.id);
+  return Math.max(w / 2, ...on.map((g, i) => guestSize(cardDef(g.key).art, m).w / 2 - seatOf(x.art, i, on.length).x * w));
+}
 
 /** What one takes over its middle, and under it with its numbers. */
 export type Cell = { readonly up: number; readonly down: number };
@@ -87,6 +94,8 @@ export function sixAt(f: GuestFight, six: Six, m: Measure, wide: (id: number) =>
   const top = TOP + 48;
   const foot = m.H - 5;
   const col = column(m);
+  // One too long for its column stands further in, and the other column makes way for it.
+  let over = 0;
   for (const c of [0, 1] as const) {
     const all = SIX.flatMap(([q, row], i) => (q === c ? [{ i, row, x: who.get(i) }] : [])).sort((a, b) => a.row - b.row);
     const cells = all.map(({ x }) => (x === undefined ? { up: 46, down: 72 } : cell(f, x, m, WAITS)));
@@ -95,7 +104,8 @@ export function sixAt(f: GuestFight, six: Six, m: Measure, wide: (id: number) =>
     all.forEach(({ i, x }, j) => {
       const q = cells[j]!;
       const half = x === undefined ? 0 : wide(x.id) / 2 + 5;
-      const mid = c === 0 ? Math.max(col / 2, half) : Math.min(col * 1.5, 2 * col + 24 - half);
+      const mid = c === 0 ? Math.max(col / 2, half, x === undefined ? 0 : behind(f, x, m) * WAITS + 5) : Math.min(col * 1.5 + over, 2 * col + 24 - half);
+      if (c === 0) over = Math.max(over, mid - col / 2);
       out[i] = { x: mid, y: y + air / 2 + q.up };
       y += q.up + q.down + air;
     });
