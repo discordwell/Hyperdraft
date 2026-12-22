@@ -15,7 +15,7 @@ export type ChipPart =
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
   | { readonly part: "mech"; readonly glyph: string }
   | { readonly part: "harm"; readonly how: HowDone | null }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" };
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -133,6 +133,9 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
       case "tag":
       case "untag":
         out.push({ part: { part: "tag" }, family: op.op === "tag" ? "harm" : "self", n: "", note: op.op === "tag" ? "your newest relic" : "every tag comes off" });
+        break;
+      case "trade":
+        out.push({ part: { part: "trade" }, family: "board", n: "", note: "your health for his" });
         break;
       case "giveBack":
         out.push({ part: { part: "card" }, family: "self", n: "", note: "every card he holds comes back" });

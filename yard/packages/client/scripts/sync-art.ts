@@ -33,7 +33,7 @@ import { SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { writeArrived } from "./arrived.ts";
 import type { Named, Paintings } from "./paintings.ts";
-import { artCache, blobOf, paintingsByContent, plainFiles, pointerOf, readPaintings, sha } from "./paintings.ts";
+import { artCache, paintingsByContent, plainFiles, plainName, pointerOf, readPaintings, sha } from "./paintings.ts";
 import type { Picture } from "./pictures.ts";
 import { lazyPress, placePictures, writeTables } from "./pictures.ts";
 
@@ -47,6 +47,8 @@ const IMAGE = /^(.*)\.(png|webp)$/;
 /** The paintings by their content, and the art folder's manifest as they were frozen with it. */
 const LIST = join(client, "art/paintings.json");
 const MANIFEST = join(client, "art/manifest.json");
+/** The paintings no art server has, by their content (paintings.ts). */
+const PLAIN = join(client, "art/plain");
 const list = readPaintings(LIST);
 
 function writeIfChanged(path: string, text: string): boolean {
@@ -107,7 +109,7 @@ async function paintings(cache: string): Promise<{ readonly list: readonly Pictu
     const n = finals === null ? list!.files[f]! : pointerOf(readFileSync(join(finals, f)));
     if (n !== null) away.set(f, n);
   }
-  const by = away.size === 0 ? null : await paintingsByContent([...away.values()], cache);
+  const by = away.size === 0 ? null : await paintingsByContent([...away.values()], cache, PLAIN);
   if (by !== null && by.missing.length > 0) {
     console.error(`!! art: ${by.missing.length} of ${found.size} paintings could not be had, so THIS BUILD CARRIES NO PICTURES: the page asks its server for them, as before. Build again when the art server answers.`);
     return null;
@@ -132,10 +134,17 @@ if (got !== null) {
   if (finals !== null && list !== null && relative(repo, finals) === list.folder) {
     const files: Record<string, Named> = {};
     const plain = plainFiles(finals);
+    const twice = new Set<string>();
+    mkdirSync(PLAIN, { recursive: true });
     for (const p of [...got.list].sort((a, b) => (a.file < b.file ? -1 : 1))) {
       const bytes = readFileSync(p.at);
-      files[p.file] = plain.has(p.file) ? [sha(bytes), bytes.length, blobOf(bytes)] : [sha(bytes), bytes.length];
+      const id = sha(bytes);
+      files[p.file] = [id, bytes.length];
+      if (!plain.has(p.file)) continue;
+      twice.add(plainName(id));
+      if (!existsSync(join(PLAIN, plainName(id)))) writeFileSync(join(PLAIN, plainName(id)), bytes);
     }
+    for (const f of readdirSync(PLAIN)) if (!twice.has(f)) rmSync(join(PLAIN, f));
     if (writeIfChanged(LIST, listText({ folder: list.folder, files })) ) pictures += "; art/paintings.json updated";
     if (manifest !== null) writeIfChanged(MANIFEST, readFileSync(manifestFrom, "utf8"));
   }
