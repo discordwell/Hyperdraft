@@ -196,15 +196,20 @@ describe("Wren in her row", () => {
 
   // Regression (2026-12-22, seen at the Standing Stones): she ran past the Stone she had struck, to where the next had stood.
   it("goes on to where her next foe stands once the ring has turned, not to where it stood as her blow landed", () => {
-    let next: keyof typeof wolves = "b";
-    const on = () => ground((id) => (id === "w" ? "a" : next)), actor = new Actor(on());
-    actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], answered: true, digs: 0, metal: null, nth: 1, stood: false, then: { card: "delve_pick", spot: 2, digs: false, sets: false, on: "v" } }, 0, 300);
-    actor.landed(300, 240);
-    const there = actor.x(300);
-    actor.answered(540);
-    next = "a";
-    actor.aim(on(), 560);
-    expect(Array.from({ length: 40 }, (_, i) => Math.round(Math.abs(actor.x(540 + i * 20) - there)))).toEqual(Array(40).fill(0));
+    const way = (told: number) => {
+      let next: keyof typeof wolves = "b";
+      const on = () => ground((id) => (id === "w" ? "a" : next)), actor = new Actor(on());
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], answered: true, digs: 0, metal: null, nth: 1, stood: false, then: { card: "delve_pick", spot: 2, digs: false, sets: false, on: "v" } }, 0, 300);
+      actor.landed(300, 240);
+      const there = actor.x(300);
+      actor.answered(540);
+      next = "a";
+      actor.aim(on(), told);
+      return Array.from({ length: 40 }, (_, i) => Math.round(Math.abs(actor.x(told + i * 20) - there)));
+    };
+    expect(way(560)).toEqual(Array(40).fill(0));
+    // A slow page is told a moment after she has set off: she turns back.
+    expect(way(690).at(-1)).toBe(0);
   });
 
   it("goes home when a replay ends early, whatever was still to come", () => {

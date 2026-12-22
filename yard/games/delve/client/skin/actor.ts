@@ -174,13 +174,14 @@ export class Actor {
     if (r !== undefined && r.plan.answered === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
   }
 
-  /** Everything stands where `ground` has it now: she has not set off yet for her next card's foe, and goes to where that is. */
+  /** Everything stands where `ground` has it now: on her way to her next card's foe, or about to set off, she goes to where that is. */
   aim(ground: Ground, t: number) {
     this.ground = ground;
-    const r = this.last(), way = r?.ways.at(-1);
-    if (r?.left !== "on" || way === undefined || t >= way.t0) return;
-    r.ways.pop();
-    this.onward(r, way.t0);
+    const r = this.last(), n = r?.plan.then ?? null, way = r?.ways.at(-1), foe = n?.on == null ? null : ground.foe(n.on);
+    if (r?.left !== "on" || n === null || foe === null || way === undefined || moveOf(n.card, n.digs, n.sets === true).stand !== "foe") return;
+    if (Math.abs(this.goalOf(n, t)-way.to) < ground.cell) return;
+    if (t < way.t0) r.ways.pop();
+    this.onward(r, Math.max(t, way.t0));
   }
 
   /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
@@ -201,9 +202,9 @@ export class Actor {
   }
   /** To her next card's place, from `t0`. */
   private onward(r: Running, t0: number) {
-    const n = r.plan.then!;
-    this.go(r, t0, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t0).goal, false);
+    this.go(r, t0, this.goalOf(r.plan.then!, t0), false);
   }
+  private goalOf(n: NonNullable<Plan["then"]>, t: number): number { return this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal; }
 
   private go(r: Running, t0: number, to: number, home: boolean) {
     const from = this.x(t0), far = Math.abs(to-from)/this.ground.cell;
