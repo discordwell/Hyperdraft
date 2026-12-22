@@ -34,7 +34,7 @@ The six checks of PLAN 3.5, for Cats:
    (every card prints `render_text` of the effects the core runs), and the core's one test per effect
    kind in `tests/test_cats_core.py` (from `test_draw_n_on_win` to `test_peek_on_win_knows_the_other_hand_while_those_cards_stay_there`),
    each of which checks an effect's words and what it does.
-5. The fire census: the Hard ladder run (`scripts/ladder.py run --game cats --a hard --b hard`).
+5. The fire census: the cards Hard never played (`scripts/yardstick.py cats hard`).
 6. `tests/cards/cats/test_cats_cards_wiki.py::test_every_manual_and_glossary_entry_names_a_collected_test`:
    `proof_faults(build()) == []`.
 
