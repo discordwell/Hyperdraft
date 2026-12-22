@@ -174,8 +174,8 @@ function rattails({ body, moves }: Rig) {
   // Where each neck is, how far its nose is down, where its tail points, and how near it is. The foremost is the nearest.
   const plan = [
     { x: 92, y: -18, z: 34, nose: -.72, tail: 1.56, coat: '#b9b0d0' },
-    { x: 13, y: 26, z: 0, nose: -.76, tail: 2.12, coat: '#776d99' },
-    { x: -58, y: -14, z: -34, nose: -.7, tail: 2.74, coat: '#a89fc2' },
+    { x: 4, y: 24, z: 0, nose: -.76, tail: 2.12, coat: '#776d99' },
+    { x: -66, y: -14, z: -34, nose: -.7, tail: 2.74, coat: '#a89fc2' },
   ]
   const heap = body.joint(40, -83)
   bank(heap, p.opal, [[-116, 0, -10, 1, 6], [-88, 0, -10, 11, 14], [-40, 0, -10, 25, 22], [20, 0, -10, 31, 24], [70, 0, -10, 21, 20], [100, 0, -10, 8, 12], [116, 0, -10, 1, 6]], p.lilac, 14)
@@ -528,7 +528,7 @@ function goosebeak({ body, moves }: Rig) {
   flesh(head, old, [[-22, 0, 0, 30, 25], [-10, 1, 0, 39, 32], [4, 2, 0, 41, 33.6], [20, 4, 0, 35, 29], [35, -1, 0, 21, 21], [48, -8, 0, 11.6, 13], [60, -11, 0, 8, 9], [71, -12.4, 0, 5.4, 5.6], [76, -13, 0, .1]], blend(old, belly, .4), 20)
   // The lower jaw is the longer. At its tip, outside the beak, stand the only two teeth it has, and they are tusks.
   flesh(jaw, old, [[-34, 0, 0, 17, 25], [-14, -2, 0, 16, 23], [4, -7, 0, 12.6, 18], [22, -7, 0, 9, 12], [40, -4.6, 0, 7.6, 9], [58, -2, 0, 6, 6.4], [66, 0, 0, .1]], blend(old, belly, .5), 12)
-  head.tube(p.wine, [[8, -18, 0, 8, 20], [26, -17, 0, 6, 16], [44, -14.6, 0, 4.4, 7], [66, -13.6, 0, 2, 2.6]], 0, undefined, 2)
+  head.tube(p.wine, [[8, -18, 0, 8, 17], [26, -17, 0, 6, 10], [44, -14.6, 0, 4.4, 5], [66, -13.6, 0, 2, 2.6]], 0, undefined, 2)
   jaw.tube(p.wine, [[-8, 0, 0, 6, 18], [14, 0, 0, 2.6, 10], [36, .4, 0, 2, 4], [56, 1.6, 0, 1, 2]], 0, undefined, 2)
   // What shows between them when they are open: the cheek, as far as it stretches.
   jaw.fin(p.wine, soft([[-8, 0], [12, 0], [33, 1], [27, 8], [19, 19], [2, 20], [-8, 12]], 2), 0, 6)
@@ -536,8 +536,8 @@ function goosebeak({ body, moves }: Rig) {
   // Its mouth is a long straight cut, down at the corner.
   head.tube('#5b4048', plump([[70, -16.6, 5, .8], [50, -18.4, 12.4, 2], [32, -20.6, 22.4, 2.4], [16, -23, 29.6, 2.4], [6, -28, 30, .4]], 10), 0, undefined, 1)
   // Its eye is small and dark, and lies low in a dark streak that runs back over the cheek, as its kind has it.
-  flesh(head, blend(brown, p.plum, .55), [[20, -5, 26.4, .4, .4], [12, -1, 28.6, 8, 4], [0, 5, 29.6, 12, 4.6], [-12, 13, 29, 9, 4], [-25, 23, 25, .4, .4]], undefined, 11)
-  eye(head, 7, 1, 33, 4.7, '#e9c67a')
+  flesh(head, blend(brown, p.plum, .55), [[20, -4, 26, .4, .4], [17, -3, 28.4, 8, 3.4], [9, 0, 30.8, 11.4, 4.2], [-2, 6, 32.4, 9.6, 4.2], [-11, 14, 32.4, 5, 3.4], [-19, 23, 30, .4, .4]], undefined, 14)
+  eye(head, 7, 1, 34, 4.7, '#e9c67a')
   // Older rakes, gone brown on the pale of its head.
   for (const [x, y, u, v] of [[-8, 34, 18, 17], [-1, 37, 25, 19], [26, 26, 14, 35]] as const) head.tube(blend(old, brown, .6), [[x, y, 33 * sqrt(1 - (y / 43) ** 2) + .4, .3], [lerp(x, u, .5), lerp(y, v, .5), 33 * sqrt(max(0, 1 - ((y + v) / 84) ** 2)) + .6, 1.6], [u, v, 28 * sqrt(1 - (v / 41) ** 2) + .4, .3]], 0, undefined, 3)
   // Its breath, over its head: the one right over the blowhole is the last to go.
