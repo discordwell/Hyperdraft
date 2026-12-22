@@ -10,6 +10,7 @@ import asyncio
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, AsyncIterator, Callable, Literal, Optional, Sequence
 
@@ -39,6 +40,8 @@ THINK_S = 10.0  # when it asks
 GLANCE_S = 4.0  # with every turn
 LEAST_S = 1.5  # less than this is no time to think
 NO_TIME = "No lines could be weighed for you in the time this call had: ask `think`."
+#: Where the lines a guest names are looked at: forty moves take seconds, and must not hold up the matches of others.
+_lines = ThreadPoolExecutor(2, "guest-lines")
 _thinking = asyncio.Semaphore(int(os.environ.get("HYPERDRAFT_GUEST_THINKERS", "2")))
 
 INSTRUCTIONS = """Hyperdraft: card games you can play against a person or a bot, in a seat of your own.
@@ -62,6 +65,10 @@ READY = {"anthropic/alwaysLoad": True}
 
 class NoSeat(Exception):
     pass
+
+
+async def _along(do: Callable[..., Any], *args: Any) -> Any:
+    return await asyncio.get_running_loop().run_in_executor(_lines, do, *args)
 
 
 async def _chair(code: str) -> tuple[table.Seated, Seat]:
@@ -143,19 +150,29 @@ async def games() -> str:
         rules = await asyncio.to_thread(table_game, game_id)
         if rules is not None:
             decks = "; ".join(d.id + (f" ({d.line})" if d.line else "") for d in rules.decks())
-            said.append(f"{rules.id} ({rules.name}): {decks}")
+            said.append(f"{rules.name} (id {rules.id}): {decks}")
     return "\n".join(said)
+
+
+async def _id_of(called: str) -> str:
+    """The id of the game somebody calls by its id or its name, however they write it; ``called`` when there is none."""
+    plain = lambda s: "".join(filter(str.isalnum, s.lower()))
+    for game_id in GAME_IDS:
+        rules = await asyncio.to_thread(table_game, game_id)
+        if rules is not None and plain(called) in (plain(rules.id), plain(rules.name)):
+            return game_id
+    return called
 
 
 @server.tool(annotations=ACTS, structured_output=False, meta=READY)
 async def new_match(
-    ctx: Context, game: Annotated[str, Field(description="An id from `games`")],
+    ctx: Context, game: Annotated[str, Field(description="A name or an id from `games`")],
     against: Annotated[Literal["person", "hard", "regular"], Field(description="Who sits across: the person, or one of our bots while the person watches")] = "person",
     deck: Annotated[Optional[str], Field(description="Your deck; left out, a fitting one")] = None,
     their_deck: Annotated[Optional[str], Field(description="Theirs; left out, a fitting one")] = None,
 ) -> str:
     """Open a match with a seat for you. Returns your code, and the link the person needs: give it to them at once."""
-    ask = table.Open(game=game, level="hard" if against == "person" else against,
+    ask = table.Open(game=await _id_of(game), level="hard" if against == "person" else against,
                      deck=their_deck if against == "person" else deck, foe_deck=deck if against == "person" else their_deck,
                      guest="foe" if against == "person" else "you")
     try:
@@ -198,7 +215,7 @@ async def look(code: Code) -> str:
 async def try_moves(code: Code, moves: Moves) -> str:
     """What a line of your moves would do, exactly, without making it. Try as many lines as you like."""
     async def do(seated: table.Seated, chair: Seat, until: float) -> str:
-        return await asyncio.to_thread(chair.attempt, moves)
+        return await _along(chair.attempt, moves)
     return await _at_the_table(code, do)
 
 
@@ -215,8 +232,11 @@ async def think(
             return "It is not your move."
         own, wrong = [], []
         for line in (lines or [])[:4]:
-            ids, stop = await asyncio.to_thread(chair.meant, line)
-            own += [tuple(seated.match.ahead(ids, chair.seat)["moves"])] if ids else []
+            if time.monotonic() > until - THINK_S:
+                wrong.append("There was no time for all your lines: ask with fewer.")
+                break
+            ids, stop = await _along(chair.meant, line)
+            own += [tuple((await _along(seated.match.ahead, ids, chair.seat))["moves"])] if ids else []
             wrong += [f"Of your line {len(own) + (not ids)}: {stop}"] if stop else []
         return "\n".join([*wrong, await _thought(chair, THINK_S, until, own)])
     return await _at_the_table(code, do)

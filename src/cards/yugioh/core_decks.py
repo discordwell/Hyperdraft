@@ -96,8 +96,8 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
              "Raiza the Storm Monarch", _cards("""
         2 Mobius the Frost Monarch
         2 Thestalos the Firestorm Monarch
-        2 Caius the Shadow Monarch
-        2 Raiza the Storm Monarch
+        1 Caius the Shadow Monarch
+        3 Raiza the Storm Monarch
         2 Treeborn Frog
         2 Cyber Dragon
         3 Gravekeeper's Spy
@@ -107,7 +107,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Spirit Reaper
         1 Kuriboh
         2 Soul Exchange
-        1 Brain Control
+        1 Book of Moon
         2 Enemy Controller
         1 Pot of Greed
         1 Graceful Charity
@@ -128,8 +128,9 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Marshmallon
         3 Giant Germ
         2 Lava Golem
-        2 Solar Flare Dragon
-        2 Cannon Soldier
+        1 Solar Flare Dragon
+        1 Cannon Soldier
+        1 Spirit Reaper
         2 Chain Strike
         1 Pot of Greed
         1 Wave-Motion Cannon
@@ -137,9 +138,11 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Poison of the Old Man
         1 Level Limit - Area B
         1 Swords of Revealing Light
+        1 Mystical Space Typhoon
         1 Just Desserts
         1 Secret Barrel
-        2 Nightmare Wheel
+        1 Nightmare Wheel
+        1 Compulsory Evacuation Device
         1 Ojama Trio
         2 Gravity Bind
         1 Magic Cylinder
@@ -151,20 +154,18 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     """)),
     DuelDeck("dragon", "Dragons", "The biggest attackers there are, and a graveyard they come back from.",
              "Blue-Eyes White Dragon", _cards("""
-        2 Blue-Eyes White Dragon
+        3 Blue-Eyes White Dragon
+        2 The White Stone of Legend
         2 Red-Eyes Black Dragon
         2 Kaibaman
         2 Black Dragon's Chick
-        1 Armed Dragon LV3
-        1 Armed Dragon LV5
-        1 Armed Dragon LV7
         3 Luster Dragon
         2 Spear Dragon
         3 Masked Dragon
         2 Twin-Headed Behemoth
-        2 Dragon's Mirror
+        1 Dragon's Mirror
         3 Stamping Destruction
-        1 Smashing Ground
+        2 Trade-In
         1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm

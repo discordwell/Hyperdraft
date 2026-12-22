@@ -1,4 +1,4 @@
-"""Hearthstone on the table: nine classes, and a hearth that burns cards into mana."""
+"""Nine Fires on the table (its id stays ``hearthstone``, which it grew out of): nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
 import random
@@ -40,7 +40,8 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
 
 
 class Hearthstone(TableGame):
-    id, name, port, hand = "hearthstone", "Hearthstone", PORT, HAND
+    # owner 2026-12-22, on its name: "Nine Fires is a good name."
+    id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
@@ -134,17 +135,23 @@ class Hearthstone(TableGame):
         What the move does by itself is seen on the board after it."""
         g, me, out = after.core, SEATS.index(seat), []
         own = {action.source, *action.targets, None}
+
+        def by(e: dict[str, Any]) -> str:
+            return "you" if e["seat"] == me else "foe"
+
         for e in g.log or []:
             what, src = e["what"], str(e["src"]) if e.get("src") else None
             if what == "trap":
                 card = next(s.card for s in g.sides[e["seat"]].hearth if s.card.id == e["card"])
-                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name})
+                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name,
+                            "by": by(e), "says": f"springs the trap {card.d.name}"})
             elif what == "tired":
                 out.append({"kind": "tired", "source": None, "targets": [str(g.sides[e["seat"]].hero_id)],
-                            "words": f"No cards left: -{e['n']}", "good": False})
+                            "words": f"No cards left: -{e['n']}", "good": False,
+                            "by": by(e), "says": f"has no card left to draw: \u2212{e['n']}"})
             elif what == "full" and e["seat"] == me:
                 out.append({"kind": "full", "source": None, "targets": [str(g.sides[me].hero_id)], "words": "Hand is full",
-                            "good": False})
+                            "good": False, "by": "you", "says": "has a full hand, and the card is lost"})
             elif what == "hit" and src not in own and str(e["id"]) != action.source:
                 last = out[-1] if out else None
                 if last and last["kind"] == "hit" and last["source"] == src and last["words"] == f"-{e['n']}" \

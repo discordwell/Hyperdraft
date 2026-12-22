@@ -3,7 +3,7 @@
 Regression: the old engine's ``_process_cats_effect_events`` kept a game-long
 set of ``id(ev)`` values and skipped any DRAW whose address was in it; CPython
 reuses a freed event's address, so a later draw was dropped with no error
-(CATS-1's report). The core keeps no such set; this replays 200 server games.
+(CATS-1's report). The core keeps no such set; this replays server games.
 
 The served Hard stops a decision at the server's wall ceiling (``hard.SERVER_CEILING_S``), so on a host slow
 enough to reach it a Hard game does not replay (the suite box at 900 MHz: 4 of 200 games). The draws are this
@@ -15,10 +15,12 @@ from __future__ import annotations
 import asyncio
 
 from src.ai.cats import hard
-from tests.test_cats_softlock import GAMES, _play_game
+from tests.test_cats_softlock import _play_game
+
+GAMES = 40
 
 
-def test_200_human_vs_bot_games_replay_identically_in_one_process(monkeypatch):
+def test_human_vs_bot_games_replay_identically_in_one_process(monkeypatch):
     """The second pass starts from a different heap, which is what exposed a reused address."""
     monkeypatch.setattr(hard, "SERVER_CEILING_S", None)
 

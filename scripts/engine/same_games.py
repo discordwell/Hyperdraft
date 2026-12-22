@@ -56,12 +56,13 @@ def play(name: str, seed: int, moves: int) -> dict[str, Any]:
     hashes, legal_s, apply_s, fork_s = [], 0.0, 0.0, []
     with counted(Counter()):
         game, seats, rules = _deal(name, seed)
-        port = rules.hand
         while len(hashes) < moves:
             t0 = clock()
-            d = port.decision(game)
+            d = rules.port.decision(game)
             if d is None:
                 break
+            port = rules.hand if d.seat == seats[0] else rules.port
+            d = port.decision(game)
             offered = [a for a in port.legal(game, d) if not getattr(a, "disabled_reason", None)]
             t1 = clock()
             i = rng.randrange(len(offered))

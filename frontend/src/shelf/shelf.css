@@ -101,6 +101,9 @@
 
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
+/* The room of a picture that is not near yet: it has to stand somewhere to be seen coming. */
+.shelf-ahead { display: block; height: 100%; }
+
 .shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
 .shelf-faces img { min-height: 0; object-position: 50% 25%; }
 
