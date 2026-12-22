@@ -15,6 +15,7 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
 | `mouse.check.mjs` | A hand on the built page, with a mouse and with a finger |
+| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`) |
 | `proof.mjs` | The hard fights for the players' table: `node players/table.mjs fullside/proof.mjs` |
 
 After a change to the rules, the words or the page, or to `../board/`: `node board/build.mjs fullside`, from the folder above.
@@ -33,34 +34,26 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 ## How the cards were counted
 
-Counted 2026-12-22 with the design's players, in fights won of 100. 96 fights can be 5 off either way, 192 fights 3.
+Counted 2026-12-22 with the design's players, in fights won of 100: `node fullside/count/count.mjs first PLAIN,THREE 24`. 96 fights can be 5 off either way, 192 fights 3.
 
 ### Hard Over, and the player who only looks at this turn
 
-The first deck in the four hard fights. "This turn" takes the best of this turn only, "three turns" looks three turns ahead.
+`PLAIN` in `count/minds.mjs` takes the best of this turn only, and turns when nobody is beside her. `THREE` looks three turns ahead. The first deck in the four hard fights, 192 fights each for PLAIN and 96 or more for THREE:
 
-| First deck | This turn | Fights |
-|---|---|---|
-| With Hard Over as it first was: 3 while the wheel is over, else nothing | 40 | 192 |
-| The same without Hard Over | 2 | 192 |
-| The same without Fighters | 21 | 192 |
-| The same without Held Breath | 33 | 192 |
-| Seven Charges, two Shutters, Held Breath, Winch, Fighters | 1 | 192 |
-| Ten Charges and two Shutters, or twelve Charges | 0 | 192 |
-
-So it was Hard Over. It made a turned wheel look good at once, and that player began to turn: in 35 of 100 turns, before in 1.
-
-| Hard Over counts | This turn | Three turns | One Great Side, half her lights |
+| Hard Over counts | PLAIN | THREE | One Great Side, THREE, half her lights |
 |---|---|---|---|
-| 3 while the wheel is over, else nothing | 37 | 92 | 83 |
-| 3 if the wheel was put over on an earlier turn | 40 | 91 | |
-| 2 if the wheel was put over on an earlier turn | 29 | 92 | |
-| 3 on the turn after she swings, else nothing | 0 | 86 | 71 |
-| 1, and 3 on the turn after she swings (taken) | 1 | 88 | 79 |
+| 3 while the wheel is over, else nothing | 41 | 92 | 83 |
+| 3 if the wheel was put over on an earlier turn, else nothing | 39 | 91 | |
+| 3 on the turn after she swings, else nothing | 16 | 86 | 71 |
+| 1, and 3 on the turn after she swings (taken) | 24 | 88 | 79 |
 
-With two Charges in place of the two Hard Overs, One Great Side wins 84. A larger number, 4 or 5, did not help it.
-The other dull players with the card as it is: 29 for one who always turns, 27 and 23 for two who look at the next turn or hide.
-In the first fight a player who looks one turn ahead wins 92 of 100. With eight Charges, two Shutters and two Tugs it was 65.
+With a Charge in place of Hard Over PLAIN wins 21, so what is left does not come from this card. It comes from the two shorter fights: PLAIN wins 44 of 100 of Two Freighters and 52 of Torpedoes at night, and 2 and 0 of the two long ones.
+Twelve Charges win 98 of 100 of Two Freighters for PLAIN, and none of the long ones. That fight is too easy for a deck of nothing but Charges, and is open.
+With two Charges in place of its two Hard Overs One Great Side wins 84. A larger number, 4 or 5, did not help it.
+
+A trap for whoever counts next: `ATEASE` is the same player without the habit of turning. It wrecks all but one foe, sits before the last one astern with all its lights on, and loses. It wins 0 to 2 with nearly every deck, and says nothing about a dull person.
+
+The other dull players win 29 (always turns), 27 (looks at the next turn) and 23 (hides). In the first fight a player who looks one turn ahead wins 92 of 100; with eight Charges, two Shutters and two Tugs it was 65.
 
 ### A deck with a plan, and four cards that are not its own
 
