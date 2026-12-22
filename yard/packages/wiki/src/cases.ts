@@ -26,6 +26,8 @@ export type StepFacts = {
   readonly startsWith: readonly string[];
   /** Rule 183: the other steps of its beat, open together with it, by name; empty for a step that has its beat alone. */
   readonly together: readonly string[];
+  /** Any one step of its beat is enough (core BeatDef.any). */
+  readonly any: boolean;
 };
 
 export type CaseFacts = {
@@ -434,6 +436,7 @@ export function caseFacts(game: Game): CaseFacts[] {
         onFill: shown.find((v) => v.key === s.key)!.onFill,
         startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+        any: b.any === true,
       })),
     );
     const enemies = c.enemies.map((slot) => {

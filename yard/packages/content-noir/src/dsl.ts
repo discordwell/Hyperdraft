@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Goal, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
@@ -64,6 +64,11 @@ export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
 }
 
+/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted. */
+export function deed(says: string, mark: string, what: Deed, count = 1): DeedGoal {
+  return { goal: "deed", deed: what, count, says, mark };
+}
+
 /** A step a Rewrite puts in place (rule 44). */
 export function rewritten(name: string, goals: StepGoals): StepDef {
   return { name, goals, onFill: [], startProgress: [] };
@@ -79,7 +84,7 @@ export const MECHANICAL_SPOT = 0.17;
  * read from the symbol spent, so a hand-staged step names its own.
  */
 export function mechanicalPose(goals: StepGoals): AugiePose {
-  const way = goals.find((g): g is SymbolsGoal => g.goal === "symbols");
+  const way = (goals as readonly Goal[]).find((g): g is SymbolsGoal => g.goal === "symbols");
   return way === undefined ? "boot" : way.accepts[0];
 }
 
@@ -120,6 +125,11 @@ export function says(line: string, short: string, room: Omit<CaseRoom, "says"> =
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
+}
+
+/** Steps open side by side, any one of which is enough: the first filled goes through and the others are not needed. */
+export function anyOf(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
+  return { any: true, steps: [first, ...rest] };
 }
 
 /** Rule 183: steps that go one after another, each in a beat of its own. */

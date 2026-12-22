@@ -16,6 +16,7 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   big_pat: { like: "goon" },
   little_pat: { like: "mugger" },
   francis_mulcahy: { like: "bootlegger" },
+  fingers_farrow: { like: "precinct_dick" },
   // One apron clean, and one not.
   ray_dolan: { like: "gus", cut: [0xd9d2c4, 0xf6efe0, 1.5, "bald", 0.1] },
   roy_dolan: { like: "gus", cut: [0x9b2f2c, 0xd9938a, 1.5, "bald", 0.1] },

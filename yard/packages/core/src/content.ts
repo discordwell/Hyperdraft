@@ -304,13 +304,26 @@ export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
-export type Goal = SymbolsGoal | DefeatGoal;
+/**
+ * Something done, and no symbol pitched (docs/yard/four-dollars/fights.md, part 5): one hit of so much on him, him left
+ * standing with so little health as your turn ends, him down in that turn and no other, so many cards played in a turn,
+ * or what the room's own rule counts. The defining module sees it done (mechanics case/deeds.ts).
+ */
+export type Deed =
+  | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
+  | { readonly did: "busy"; readonly cards: number }
+  | { readonly did: "rule" };
+/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"). */
+export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string };
+export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
 
 /**
- * Rule 37: one goal, or a Defeat way beside a symbol way, either of which
+ * Rule 37: one goal, or a Defeat way (or a deed) beside a symbol way, either of which
  * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal | DeedGoal] | readonly [DefeatGoal, SymbolsGoal];
 
 // ---------------------------------------------------------------------------
 // The kit (rules 189-193): the last act's ritual pieces.
@@ -517,6 +530,8 @@ export type CaseStepDef = StepDef & {
  */
 export type BeatDef = {
   readonly steps: NonEmpty<CaseStepDef>;
+  /** Any one of its steps is enough: the first to fill closes the beat, and nothing more is asked of the others. Absent: all of them. */
+  readonly any?: true;
   readonly place?: Place;
   readonly people?: readonly Person[];
   /** Said as the beat opens; play does not stop. */

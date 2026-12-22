@@ -22,6 +22,7 @@ import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, 
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
+import { heldBy } from "./engine/taken.ts";
 import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
@@ -238,6 +239,8 @@ export type EnemyView = {
   readonly exposedFresh: boolean;
   /** Rule 188: its kind's traits, from turn 1; absent with none. */
   readonly traits?: readonly TraitView[];
+  /** Cards of yours he holds (engine/taken.ts), in the order taken; absent with none. */
+  readonly holds?: readonly CardView[];
   /** Not yours to hit (content EnemyDef `untouchable`), so a screen shows no health; absent otherwise. */
   readonly untouchable?: true;
   /** Who stands in front of him now, so that your hits on him land there (content EnemyDef `behind`); absent with nobody there. */
@@ -264,7 +267,7 @@ export type MovesView = {
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
-export type BeatView = { readonly state: "done" | "open" | "locked"; readonly steps: readonly StepView[] };
+export type BeatView = { readonly state: "done" | "open" | "locked"; /** Any one of its steps is enough. */ readonly any?: true; readonly steps: readonly StepView[] };
 
 /**
  * Whose health it is part of, how much of his is theirs, and who gets up when it is gone. `left`: what can still be dealt
@@ -286,8 +289,10 @@ export type StepView = {
   readonly placed: number;
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
-  /** Nothing more is asked of it: it is filled, or lost. */
+  /** Nothing more is asked of it: it is filled, or lost, or passed over. */
   readonly filled: boolean;
+  /** Another step of its beat was enough (content BeatDef `any`); absent otherwise. */
+  readonly over?: true;
   /** Somebody's life the step is (content StepDef `life`); absent on a plain step. */
   readonly life?: StepLife;
   /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
@@ -1324,7 +1329,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...reach, ...moves };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
@@ -1356,6 +1361,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const open = openBeatIndex(enc.progress.beats);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
     state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
+    ...(b.any === true ? { any: true as const } : {}),
     steps: b.steps.map((s): StepView => {
       const spot = stepStaging(kase, s.key);
       // Rule 193: the kit's piece this step is worked with; rules 105, 141: what gave it its start.
@@ -1365,13 +1371,14 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         key: s.key,
         name: s.def.name,
         text: game.rules.goals.describeStep(game, s.def),
-        goals: goalsOf(es, s.def),
+        goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,
         pose: spot.pose,
         faces: spot.faces ?? "right",
         placed: s.placed,
         size: stepSize(s.def),
         filled: s.filled,
+        ...(s.over === true ? { over: true as const } : {}),
         ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
         onFill: onFill(s.key, s.def.onFill),
         onFillParts: onFillParts(s.key, s.def.onFill),

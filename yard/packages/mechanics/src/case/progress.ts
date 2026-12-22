@@ -17,7 +17,7 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
     return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
   };
   return {
-    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState) })),
+    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState), ...(b.any === true ? { any: true as const } : {}) })),
     optional: def.optional === null ? null : { def: def.optional, placed: 0, filled: false },
     meter: def.rival === null ? null : { size: def.rival.meter, filled: 0, done: false },
     held: { symbols: [], wilds: 0 },
@@ -35,8 +35,9 @@ export function defeatDone(es: EncSim, goal: Goal): boolean {
   return es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
 }
 
-/** Rule 37: a step is filled when either of its ways is (symbols placed, or Defeat true). */
-export const stepDone = (es: EncSim, s: StepState): boolean => s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : defeatDone(es, goal)));
+/** Rule 37: a step is filled when either of its ways is (symbols placed, or Defeat true, or its deed done). */
+export const stepDone = (es: EncSim, s: StepState): boolean =>
+  s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : goal.goal === "deed" ? (s.deeds?.times ?? 0) >= goal.count : defeatDone(es, goal)));
 
 /** Whether a step asks nothing more: it is filled, or it was somebody's life and it is lost (core engine/lives.ts). */
 export const stepComplete = (es: EncSim, s: StepState): boolean => stepDone(es, s) || lifeLeft(es, s) === 0;

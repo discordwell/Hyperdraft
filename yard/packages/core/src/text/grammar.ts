@@ -172,6 +172,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "filled step";
+    case "deed":
+      return "point of it";
     case "meterFilled":
       return "box of the meter filled";
     case "enemiesNamed":
@@ -186,6 +188,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "energy your next card costs";
     case "tagged":
       return "tag";
+    case "taken":
+      return "card of yours he holds";
     case "aboutToAttack":
       return "enemy about to attack";
     case "comingIn":
@@ -230,6 +234,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "the number of filled steps";
+    case "deed":
+      return "what it came to";
     case "meterFilled":
       return "the number of the meter's boxes filled";
     case "enemiesNamed":
@@ -244,6 +250,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "what your next card costs";
     case "tagged":
       return "the number of relics he has tagged";
+    case "taken":
+      return "the number of your cards he holds";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "comingIn":
@@ -312,6 +320,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your next card costs ${n} ${more}`;
     case "tagged":
       return `if ${n} ${more} of your relics are tagged`;
+    case "taken":
+      return `if he holds ${n} ${more} of your cards`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
@@ -332,6 +342,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
+    case "deed":
+      return `if it came to ${n} ${more}`;
     case "meterFilled":
       return c.page === true ? `if you owe ${n} ${more}` : `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":

@@ -44,6 +44,7 @@ export const act1Look: ActLook = {
     box_forty_one: s("flats", "street", null, "potter's field at six in the morning, under the rail bridge"),
     ma_mulcahys_table: s("flats", "room", null, "the dining room of Ma Mulcahy's boarding house, the table laid"),
     the_dolan_brothers: s("narrows", "loft", null, "the cutting floor of the Harrow Packing House"),
+    fingers_farrow: s("flats", "street", "trolley", "the trolley barn in the Flats, the cars in for the night"),
     captain_royce: s("flats", "room", "bench", "the Fourth Precinct at two in the morning: the bench, the rail and the cells behind"),
   },
   names: {
@@ -77,7 +78,7 @@ export const act1Look: ActLook = {
     Dominic: null,
     Cap: null,
   },
-  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher", duchess: "sewer_rat", gate_bull: "yard_bull", gravedigger: "sandhog", big_pat: "goon", little_pat: "mugger", francis_mulcahy: "bootlegger", ray_dolan: "gus", roy_dolan: "gus" },
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon", arne_skog: "peacoat", captain_royce: "flatfoot", royces_patrolman: "yard_bull", major_farrell: "usher", duchess: "sewer_rat", gate_bull: "yard_bull", gravedigger: "sandhog", big_pat: "goon", little_pat: "mugger", francis_mulcahy: "bootlegger", ray_dolan: "gus", roy_dolan: "gus", fingers_farrow: "precinct_dick" },
   tall: { duchess: 0.42, victor: 1.12, big_pat: 1.14, little_pat: 0.96, francis_mulcahy: 0.8 },
   standsAs: { colonel_bixby: "debtor", sid_pomeroy: "bookkeeper", eddie_marsh: "debtor" },
   wears: { ma_mulcahy: "housekeeper" },
