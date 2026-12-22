@@ -21,7 +21,7 @@ import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.t
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, stations } from "./stand.ts";
+import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, roomy, stations } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `act`, that it would Act. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; act: boolean; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -1314,7 +1314,7 @@ export class Scene {
         g.rot = Math.PI / 2;
       }
       // What it eats this turn is on it already, and stays when it has eaten.
-      g.s *= fishScale(f);
+      g.s *= fishScale(f) * roomy(f, m);
       this.hung(c, g);
       c.goal = g;
     }
