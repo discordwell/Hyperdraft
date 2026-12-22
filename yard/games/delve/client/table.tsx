@@ -1596,6 +1596,7 @@ export type FireMark = { readonly tier: number; readonly times: number; readonly
 export function fireMarks(fires: readonly Fire[]): ReadonlyMap<number, FireMark> {
   const out = new Map<number, FireMark>();
   for (const f of fires) {
+    if (f.after === true) continue;
     const was = out.get(f.uid);
     out.set(f.uid, { tier: f.tier, times: (was?.times ?? 0) + 1, uid: f.uid, first: was?.first ?? f.tier, at: f.at });
   }

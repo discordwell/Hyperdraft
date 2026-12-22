@@ -511,6 +511,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "stoned":
       return "A foe stops still and loses its next move.";
     case "fired":
+    case "acted":
       return null;
     // LN117: the close says it with the metal (index.ts `run.close`); this is the event with no words of its own.
     case "harder":
@@ -647,6 +648,10 @@ export function fireText(card: string, block: number, tier: number, times: numbe
   const up = tier - own;
   return `${where}: ${card} fires${again}${up > 0 ? ` ${tiers(up)} up,` : ""} at ${tierName(tier)}.`;
 }
+
+/** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
+export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
+  `After this Work, ${block < 0 ? "beside the course" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in

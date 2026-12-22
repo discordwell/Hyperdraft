@@ -20,6 +20,7 @@ import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -507,7 +508,7 @@ export const engine: Engine<Shape> = {
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
-    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
+    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
     return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
   },
   // Every field of the view: the replay keeps the folded view when this finds nothing.

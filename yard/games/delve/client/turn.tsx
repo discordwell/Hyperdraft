@@ -9,7 +9,7 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Preview, Struck } from "../mechanics/course/forecast.ts";
-import { forecastWork, preview } from "../mechanics/course/forecast.ts";
+import { forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
@@ -111,7 +111,7 @@ export function dugOf(p: Preview | null): Record<number, number[]> {
   for (const d of p?.dug ?? []) out[d.card] ??= [];
   for (const [k, f] of fires.entries()) {
     const mine = out[f.uid];
-    if (mine !== undefined) mine.push(p!.dug.filter((d) => d.fire === k).reduce((a, d) => a + d.n, 0));
+    if (mine !== undefined && f.after !== true) mine.push(p!.dug.filter((d) => d.fire === k).reduce((a, d) => a + d.n, 0));
   }
   return out;
 }
@@ -217,7 +217,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   const ended = f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
   for (const e of flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE) continue;
-    if (e.ev === "fired") k++;
+    if (startsFire(e.ev)) k++;
     const fire = fires[k - 1];
     if ((e.ev !== "nothing" && e.ev !== "alone") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
     out.push(e.ev === "alone" ? { at: fire.at, uid: fire.uid, why: "alone", right: e.n } : { at: fire.at, uid: fire.uid, why: "nothing" });
@@ -232,7 +232,7 @@ export function struckBy(f: Forecast, fires: readonly Fire[]): number[][] {
   if (f === null) return out;
   let k = 0;
   for (const e of flat(f.events)) {
-    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") k++;
+    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) k++;
     else if (e.e === "hit" && e.target.unit === "enemy" && k > 0) out[k - 1]?.push(e.amount);
   }
   return out;
@@ -270,7 +270,7 @@ function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]):
     name: b.name,
     n: b.grows > 0 ? b.n : 0,
     grows: b.grows,
-    fires: fires.filter((x) => x.at < 0 && x.uid === b.uid),
+    fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));
 }
 
