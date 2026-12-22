@@ -15,6 +15,7 @@ import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { strikeAlone } from "../struck.ts";
 import { freeBlocks } from "../work.ts";
+import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
 import { crawler } from "./crawler.ts";
@@ -42,6 +43,7 @@ import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
 export const FOES: { readonly [key: string]: Foe } = {
+  bear,
   bearer,
   climber,
   crawler,

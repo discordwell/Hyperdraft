@@ -165,14 +165,15 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // Nothing came in turn 1: the tell shows at turn 2's start, and its wolf comes next turn or the one after.
       expect(noiseSaid("marked:1", "told:1"), { check: "enemies", are: ["Bear"] }, heard("told.0.name", "Starving Wolf"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
       work(braces(6, 4)),
+      // The Bear struck four times on the first turn, once and once more for each of its three noises.
       // In at turn 3's start, behind the front and unlit, so its move is unread.
-      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 70 }),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 38 }),
       work(braces(12, 4)),
       // The bear roars; the wolf, just in, does nothing in this foes' turn.
-      expect({ check: "hp", is: 70 }),
+      expect({ check: "hp", is: 38 }),
       work(braces(18, 4)),
-      // The bear's Maul meets the Braces' Guard. The wolf bites from the dark, past Guard.
-      expect({ check: "hp", is: 62 }),
+      // The bear's Swipe meets the Braces' Guard. The wolf bites from the dark, past Guard.
+      expect({ check: "hp", is: 30 }),
     ],
   },
   {

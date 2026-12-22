@@ -164,7 +164,7 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.flock, scene: "a1.flock", role: "pool", foes: [kept("wolf"), kept("wolf"), kept("wolf")], people: [at(FLOCK, 0.05)], row: ROW.second },
   // A Great Digger under the orchard's trees: a lone big one.
   { id: IDS.orchard, scene: "a1.orchard", role: "pool", foes: [own("delver")], row: ROW.second },
-  { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [kept("bear")], row: ROW.second },
+  { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [own("bear")], row: ROW.second },
   // The vein rings: its seam holds more bluesilver than the meadow's, and digging it out wakes the hill (the noise).
   { id: IDS.vein, scene: "a1.vein", role: "pool", foes: [own("pebble"), own("pebble")], seam: { metal: 2, ore: 6 }, row: ROW.second },
   { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), own("pebble")], row: ROW.third, follows: IDS.rock },

@@ -549,21 +549,22 @@ const MOVES_ORDER: ModuleExample = {
 // and its next move is Swipe, not the Maul it lost.
 const MOVES_SKIP: ModuleExample = {
   id: "moves-skip",
-  title: "A foe that loses a move skips it and goes on in order: the Bear loses its Maul to False Dawn and next makes its Swipe",
+  title: "A foe that loses a move skips it and goes on in order: the Bear loses its second Swipe to False Dawn and next roars",
   teaches: [],
   setup: {
     ...base,
     case: fightId(4),
     deck: [card("Dawn", "pail"), ...braces(5)],
-    shuffles: [["Dawn", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "Dawn"], ["Dawn", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
     picks: [],
     enemies: { B: 1 },
   },
   script: [
-    { expect: [{ check: "intent", actor: "B", is: "Maul 17" }] },
+    { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
+    { expect: [{ check: "intent", actor: "B", is: "Swipe 10" }] },
     { act: { do: "endTurn", payload: "{Dawn}@0" } },
     { afterEnemyTurn: [{ check: "hp", is: 70 }] },
-    { expect: [{ check: "intent", actor: "B", is: "Swipe 9x2" }] },
+    { expect: [{ check: "intent", actor: "B", is: "Roar: gains 3 Rise" }] },
   ],
 };
 

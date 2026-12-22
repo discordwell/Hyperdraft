@@ -15,6 +15,8 @@
 //
 // - Risen Stone (kept; 2026-12-22, course/foes/stone.ts): a slab got up in the night. The first card to strike it each
 //   Work sticks in it, and the third splits it. Alone at the first rock, at the back of Marl's tunnel and in the Tor's ring.
+// - Woken Bear (kept; 2026-12-22, course/foes/bear.ts): it strikes once, and once more for each noise the Work makes.
+//   Alone in its hill.
 // - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
 //   Wren's seam and carries it, harder for each, until it falls.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
@@ -69,6 +71,8 @@ const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
   stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(9)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
+  // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
+  bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(10)), move("Swipe", "bite", hit(10)), move("Roar", null, rise(3))] },
   noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:

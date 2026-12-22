@@ -96,7 +96,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
         ],
       },
       work("{Mattock}@0,{PickA}@2,{BraceA}@3"),
-      { expect: [events("fired:1@0/Mattock", "fired:1@2/PickA", "fired:1@3/BraceA"), { check: "enemyHp", enemy: "Bear", is: 30 }, { check: "hp", is: 59 }] },
+      { expect: [events("fired:1@0/Mattock", "fired:1@2/PickA", "fired:1@3/BraceA"), { check: "enemyHp", enemy: "Bear", is: 30 }, { check: "hp", is: 66 }] },
     ],
   },
 
@@ -236,7 +236,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           seen("blocks.0.stands", null),
           seen("blocks.0.free", true),
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },
-          { check: "hp", is: 63 },
+          { check: "hp", is: 70 },
         ],
       },
     ],
@@ -254,16 +254,17 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           seen("blocks.0.stands.name", "Raise the Fold"),
           seen("blocks.0.stands.flat", true),
           seen("blocks.0.free", false),
-          { check: "hp", is: 63 },
+          // The Fold rings as it is built, so the Bear strikes twice.
+          { check: "hp", is: 60 },
         ],
       },
-      // It stands again with 5; the Swipe's first 9 lays it flat once more, and its second passes it whole.
+      // It stands again with 5; the first blow of 10 lays it flat once more, and the second passes it whole.
       work("{PickA}@1"),
       {
         expect: [
           events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@1/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.flat", true),
-          { check: "hp", is: 50 },
+          { check: "hp", is: 45 },
         ],
       },
     ],
