@@ -3,7 +3,7 @@
 
 export type Mark = { readonly glyph: string; readonly n: string };
 
-const LATER = /^(if|whenever|at the|next turn)\b/i;
+const LATER = /^(if|while|when|whenever|after|at the|next turn|end your turn)\b/i;
 const SIGNS: readonly (readonly [RegExp, string])[] = [
   [/\bgain (\d+) block/i, "guard"],
   [/\bgain (\d+) flame/i, "grit"],

@@ -122,6 +122,10 @@ describe("a card at rest in a phone's hand", () => {
 
   it("leaves out what waits for a turn, a card or an if", () => {
     expect(marksOf("Deal 6 damage. If this kills, gain 1 energy. Next turn, draw 2 cards.")).toEqual([{ glyph: "hit", n: "6" }]);
+    // Found on a phone, 2026-12-22: the small card promised an energy a dark lantern does not give, and tomorrow's three cards.
+    expect(marksOf("Draw 2 cards. While your lantern is lit, put out a light and gain 1 energy.").map((m) => m.glyph)).toEqual(["draw"]);
+    expect(marksOf("Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 3 cards.").map((m) => m.glyph)).toEqual(["guard"]);
+    expect(marksOf("Gain 11 Block. When this burns, draw 2 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 8 Block. Apply 2 Shaken. Draw 1 card.").map((m) => m.glyph)).toEqual(["guard", "shaken", "draw"]);
   });
 
@@ -202,7 +206,7 @@ it("has every action of the road under a finger, each read before it is made", (
       seen.add(a.t);
       if (a.t === "removeCard") expect(html, `${id}: ${key}`).toContain('data-control="burn"');
       else if (a.t === "mech" && a.payload.includes(":")) expect(html, `${id}: ${key}`).toContain(`data-opens="ask-${a.payload.split(":")[0]}"`);
-      else expect(html.includes(`data-opens="${key}"`) || (["offDuty", "leaveFence"].includes(a.t) && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
+      else expect(html.includes(`data-opens="${key}"`) || ((["offDuty", "leaveFence"].includes(a.t) || key === "mech:wick:on") && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
     }
   }
   expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);

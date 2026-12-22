@@ -246,12 +246,31 @@ export function court(r: Raster, p: Place, depth = 5) {
   r.contact();
 }
 
-export function room(place: Place, w: number, h: number): Raster {
+/**
+ * Stone the Mason has cut for his stair, squared and stacked about the floor behind the fighters (2026-12-22, as asked: "a
+ * seam of 10 in his room is right if his room shows why (it is a mason's yard: cut stone lying about)").
+ */
+function cutStone(r: Raster) {
+  for (const [f, back, n] of [[.44,20,3],[.585,22,1],[.72,20,3],[.86,22,2]] as const) {
+    const {x,z}=groundAt(r,r.w*f,back,4);
+    for (let i=0;i<n;i++) {
+      const a=x+(i===2 ? 7 : 14*i), y=i===2 ? 8 : 0;
+      r.box(a,y,z,13,8,10,i===1 ? I.stone : I.slateLight,"bed",-3,i);
+      // The lines his chisel left.
+      for (let k=0;k<3;k++) r.box(a+2+4*k,y+2,z-1,1,4,1,I.slate,"bed",-2);
+    }
+    r.box(x-6,0,z-4,3,2,3,I.slateLight,"rock",-3);
+  }
+}
+
+/** A place's room for a fight; `yard` with the Mason's cut stone in it. */
+export function room(place: Place, w: number, h: number, yard = false): Raster {
   const r=land(w,h);
   if (place==="fell") meadow(r);
   else if (place==="salt") salt(r);
   else hall(r);
   r.contact().layer();
   court(r,place);
+  if (yard) cutStone(r);
   return r;
 }

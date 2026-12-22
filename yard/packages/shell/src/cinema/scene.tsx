@@ -5,6 +5,7 @@ import type { Form } from "../layout/screens.ts";
 import type { Act } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { drawFaint } from "./faint.ts";
 
 /** A figure of the stage. */
 export interface Cast {
@@ -145,7 +146,7 @@ function actor(key: string, style: Cinema) {
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
   shade.position.set(0,-.48,-.51);
-  shade.material.opacity = style.float === 0 ? .96 : .3;
+  const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
@@ -186,6 +187,7 @@ function actor(key: string, style: Cinema) {
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
+    shade.material.opacity = dark * alpha;
     flash.position.set(across,up,.6);
     arc.position.set(across,up,.58);
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
@@ -213,7 +215,7 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number] };
+  return { group, root: model.root, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -281,8 +283,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
+    figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
-    group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
+    group.scale.setScalar(scale);
     const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
@@ -291,6 +294,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
     }
     return group;
+  }
+  /** The figure standing as `was` stands as `id` from here. */
+  function rename(was:string, id:string) {
+    const figure = cast.get(was);
+    if (!figure || cast.has(id)) return;
+    cast.delete(was);
+    cast.set(id,figure);
   }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
@@ -314,7 +324,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
-    renderer.render(actors,camera);
+    drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -322,7 +332,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,plays,stands,body,draw,camera,
+  return {size,place,rename,plays,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

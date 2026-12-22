@@ -638,7 +638,7 @@ const bagChecked: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
+  title: "A Shutter Crawler slips out of a door with 9 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -647,8 +647,8 @@ const slipsOut: ModuleExample = {
     play("Bars1"),
     play("Bars2"),
     play("Bars3"),
-    // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
-    expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
+    // Its nerve is 16 and its push 4: 5 panic makes that 9, and 18 bars hold it with 9 to spare.
+    expect(shown("things.0.panic", 5), shown("push", 9), shown("bars", 18), shown("door.press", "shut")),
     end(),
     expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 65 }),
   ],

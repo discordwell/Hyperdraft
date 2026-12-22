@@ -27,6 +27,7 @@ import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnSt
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
+import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -670,6 +671,7 @@ export const course: Mechanic = {
       handTopple(es);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       foesEnter(es, c);
+      takesAdrift(es, c);
       strikeFromBehind(es, c);
       blocksBack(es, c);
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
@@ -702,7 +704,9 @@ export const course: Mechanic = {
         if (at === FROM_HAND) markLent(es, c, uid);
         port.fired(at, uid, tier, times);
       };
+      c.atWork = true;
       work(c, laid, { ...port, built, fired }, r);
+      delete c.atWork;
       layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
@@ -793,7 +797,18 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
-  foes: { ...FOE_RULES, attack: foeAttack },
+  foes: {
+    ...FOE_RULES,
+    attack: foeAttack,
+    came: (es, s, foe) => {
+      FOE_RULES.came!(es, s, foe);
+      takesAdrift(es, st(s), foe);
+    },
+    gone: (es, s, foe, was) => {
+      FOE_RULES.gone!(es, s, foe, was);
+      passesOn(es, st(s), was);
+    },
+  },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
   // Words alone: what it says is done by the foe's own rule (course/foes).

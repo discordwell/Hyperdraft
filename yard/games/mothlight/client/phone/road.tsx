@@ -181,13 +181,13 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
   if (answer !== null && asking)
     return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
   const card = answer?.lines.find((l) => l.card !== undefined)?.card;
-  const none = choice.answers.every((a) => a.not !== null);
   const high = Math.min(250, box.size.h - 150);
   return (
     <Shore box={box} model={props.model} bar={props.bar} region="dark" wide ground={<Ground box={box} of={of} shade={`linear-gradient(90deg, transparent 34%, ${night(0.55)} 54%, ${night(0.78)})`} />}>
       <div className="ph-dark">
         <div className="ph-dark-gives">
           {card !== undefined && <ReadCard face={faceOf(card, 0)} w={Math.round(high * 0.7)} h={high} zone="shown" />}
+          {answer === null && <ActionButton actionKey={answerKey("on")} className="quiet" control="answer-on" moveOn="on">Sail on</ActionButton>}
           {answer !== null && answer.not === null &&
             (answer.burns !== null ? (
               <button type="button" className="go" data-control={`ask-${answer.id}`} onClick={() => setAsking(true)}>Choose the card</button>
@@ -199,7 +199,6 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
           <h2>{choice.name}</h2>
           <p>{choice.lines.map((l) => <span key={l}>{l}</span>)}</p>
           {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
-          {none && <ActionButton actionKey={answerKey("on")} className="ph-answer" moveOn="on"><b className="display">Sail on</b></ActionButton>}
         </Scrolls>
       </div>
     </Shore>

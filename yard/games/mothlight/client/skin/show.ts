@@ -8,7 +8,7 @@ import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
-import { burnOf, reachOf } from "./light.ts";
+import { burnOf, givenAt, reachOf } from "./light.ts";
 import type { Frame, Glow, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
@@ -45,6 +45,8 @@ export type Lights = {
   readonly alive: number;
   /** Lights carried in with a streak, afloat round Pip; the last of them coming alight by `newest`. */
   readonly afloat: number; readonly newest: number;
+  /** Ms since a beacon began to take them, or -1. */
+  readonly given: number;
   readonly waiting: number;
   readonly cover: number;
   readonly beacon: Frame["beacon"];
@@ -313,6 +315,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         const [dx, out] = AFLOAT[i]!;
         const [fx, fy, k] = onWater(x - 0.42 + dx + 0.05 * Math.sin(time * 0.5 + i * 2), out + 0.06 * Math.sin(time * 0.37 + i), ground, 0);
         const y0 = fy + 0.012 * Math.sin(time * 1.3 + i * 1.7) * k, s = k * (0.8 + 0.12 * Math.sin(time * 7 + i * 3));
+        // A beacon takes them: each goes up to its lamp, drawn out as it flies.
+        if (l.given >= 0) {
+          const [lx, ly] = night.lampAt(half), u = givenAt(l.given, i, lights), fly = (v: number) => [fx + (lx - fx) * v, y0 + (ly - y0) * v + 0.9 * v * (1 - v)] as const;
+          if (u >= 1) continue;
+          if (u > 0) {
+            for (let j = 0; j < 9; j++) { const [tx, ty] = fly(Math.max(0, u - 0.022 * j)), thin = 1 - j / 9; air.put("dot", tx, ty, 0.3 * thin, 0.3 * thin, 0, WARM, 0.55 * thin * mine, 1, 0, 2); }
+            const [tx, ty] = fly(u);
+            air.put("star", tx, ty, 0.6, 0.6, 0, GOLD, mine, 1, 0, 2.1);
+            continue;
+          }
+        }
         float.put("dot", fx, y0 - 0.16 * k, 0.13 * k, 0.62 * k, 0, WARM, 0.5 * mine, 1);
         float.put("dot", fx, y0, 0.95 * s, 0.34 * s, 0, WARM, 0.5 * mine, 1);
         float.put("dot", fx, y0 + 0.05 * k, 0.42 * s, 0.42 * s, 0, GOLD, 0.6 * mine, 1);

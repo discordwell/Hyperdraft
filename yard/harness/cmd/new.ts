@@ -59,6 +59,8 @@ export function writeGame(yard: string, g: NewGame): void {
   change("content/index.ts", `name: ${JSON.stringify(id)}`, `name: ${JSON.stringify(g.id)}`);
   change("wiki/terms.ts", `game: ${JSON.stringify(id)}`, `game: ${JSON.stringify(g.id)}`);
   change("content/index.ts", OPENING, JSON.stringify(spoken(g.sentence)));
+  // The starter's wiki reads the page's credits, which are here only once the page is copied in.
+  change("tsconfig.json", `"client",\n    "wiki"`, `"client"`);
 }
 
 /** The first line of the starter's opening, as its content writes it: the sentence takes its place. */
