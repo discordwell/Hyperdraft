@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -21,73 +21,25 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
+import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { HARDER, HERE_ART, MARK_H, harderAhead, layerOf, mapGlyphs, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
-
-/** The pack's observation as the client's engine gives it off a fight: the row empty, no turn, every action wrapped. */
-function obsOf(s: GameState): DelveObs {
-  const inner = observe(game, s);
-  const legal = inner.legal.map((l): Legal<Shape> => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
-}
+import { doesOf, obsOf, played } from "./deep-run.ts";
 
 const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
 
-/** What a stop of the map does, by its kind (content/map.ts `MAP.kinds`). */
-const doesOf = (kind: string) => game.content.map?.kinds[kind]?.does;
 const isHarder = (kind: string): boolean => {
   const d = doesOf(kind);
   return d?.does === "fight" && d.tier === "elite";
 };
 
-/**
- * A run of the pack played on from a new run: each fight turn the hand laid left to right on the first block that keeps
- * the row one the pack takes; between fights the step `pick` chooses (by default: the first choice and every card left,
- * a fight's stop taken where one is open, the trader left), Wren's health topped up at each step, until `stop`.
- */
-function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs) => string = onward): GameState | null {
-  let s = newRun(game, { seed: seed(seedN), difficulty: "regular" });
-  for (let i = 0; i < 1200 && s.screen.screen !== "over"; i++) {
-    s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
-    const o = obsOf(s);
-    if (stop(o)) return s;
-    if (o.inner.screen.view === "encounter") {
-      const len = (o.inner.screen.mech?.["course"] as { readonly len: number }).len;
-      let row: { readonly uid: number; readonly at: number }[] = [];
-      for (const h of o.inner.screen.hand)
-        for (let at = 0; at < len; at++) {
-          const next = [...row, { uid: h.uid, at }].sort((a, b) => a.at - b.at);
-          if (legalAction(game, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
-            row = next;
-            break;
-          }
-        }
-      const r = step(game, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
-      if (!r.ok) throw new Error(`a row the pack took was refused: ${JSON.stringify(r.rejected)}`);
-      s = r.state;
-      continue;
-    }
-    const a = legalAction(game, s, pick(o));
-    if (a === null) throw new Error(`not legal: ${pick(o)}`);
-    const r = step(game, s, a.action);
-    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
-    s = r.state;
-  }
-  return null;
-}
-
-/** The way on a player who wants to get on takes: cards left, the trader left, a fight's stop where one is open. */
-function onward(o: DelveObs): string {
-  const legal = o.inner.legal;
-  const of = (t: string) => legal.find((l) => l.action.t === t)?.key;
-  const travel = legal.filter((l) => l.action.t === "travel");
-  const kind = (k: string) => o.inner.run.map?.stops.find((x) => `travel:${x.id}` === k)?.kind ?? "";
-  const fight = travel.find((l) => doesOf(kind(l.key))?.does === "fight") ?? travel[0];
-  return of("skipCard") ?? of("leaveRelic") ?? of("leaveFence") ?? fight?.key ?? legal[0]!.key;
+/** The first state of the run of seed `n` that `stop` holds of (deep-run.ts), or null where the run never comes to one. */
+function play(n: number, stop: (o: DelveObs) => boolean): GameState | null {
+  const { states, met } = played(n, stop);
+  return met ? states.at(-1)! : null;
 }
 
 /** The first run's first reward that offers the forge, and the run page after it (the card left, so the ore is kept). */
@@ -102,13 +54,6 @@ function pages(): { readonly reward: DelveObs; readonly board: GameState } {
 
 const { reward, board } = pages();
 
-/** A run page of each act whose map holds a harder stop ahead beside the stops open now. */
-const boards = ([1, 2, 3] as const).map((act) => {
-  const s = play(7, (o) => o.inner.screen.view === "board" && o.inner.run.act === act && harderAhead(o.inner.run.map!).length > 0);
-  if (s === null) throw new Error(`no run page of act ${act} with a harder stop ahead`);
-  return s;
-});
-
 /** Whether a run page offers a travel to a harder stop now. */
 const harderOpen = (o: DelveObs): boolean => o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel" && isHarder(o.inner.run.map?.stops.find((x) => x.id === (l.action as { readonly action: { readonly stop: string } }).action.stop)?.kind ?? ""));
 
@@ -120,6 +65,9 @@ function boardWhere(want: (o: DelveObs) => boolean, what: string): GameState {
   }
   throw new Error(`no seed of 1 to 12 reached a run page where ${what}`);
 }
+
+/** A run page of each act whose map holds a harder stop ahead beside the stops open now. */
+const boards = ([1, 2, 3] as const).map((act) => boardWhere((o) => o.inner.run.act === act && harderAhead(o.inner.run.map!).length > 0, `a harder stop is ahead in act ${act}`));
 
 /** A run page whose harder stop is open now (RunMap draws an open stop larger), and one with a harder stop behind. */
 const harderNow = boardWhere(harderOpen, "a harder stop is open");
