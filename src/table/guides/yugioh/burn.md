@@ -40,6 +40,8 @@ Mobius destroys two locks as he lands: never have more than two cards face-up in
 
 ## Against Goat Control
 
+Thousand-Eyes Restrict holds back their other monsters as well as yours. With two behind it, do not spend Ring of Destruction on it.
+
 Ceasefire and Ojama Trio. They are slow, and that is your match.
 
 ## Against Dragons
