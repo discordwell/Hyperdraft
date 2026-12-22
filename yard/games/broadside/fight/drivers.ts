@@ -18,13 +18,15 @@ export type DriverWords = {
   left(): string;
   lanes(): string;
   on(hit: number): string;
+  plows(hit: number): string;
   copies(most: number): string;
 };
 
 export function tellOf(k: Kind, hits: (u: Pick<Gun, "hit">) => number, say: DriverWords): string[] {
   const words: string[] = [];
   const both = k.guns.some((u) => u.side === "port") && k.guns.some((u) => u.side === "starboard");
-  for (const u of k.guns) {
+  if (k.plow) words.push(say.plows(hits({ hit: k.plow })));
+  for (const u of k.plow ? [] : k.guns) {
     const hit = hits(u);
     const reach = u.reach ?? 0;
     if (u.side === "bow") words.push(say.ahead(reach, hit));

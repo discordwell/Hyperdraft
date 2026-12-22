@@ -29,6 +29,8 @@ export const FOES = {
   hog: { hull: 26, r: 0.8, run: [2, 8], turn: 270, wish: "copy", guns: [{ side: "port", reach: 2.6, hit: 10 }, { side: "starboard", reach: 2.6, hit: 10 }] },
   // Gets in before you, and brakes. All of it that hurts is its back: beside it and before it is the place to be.
   weaver: { hull: 20, r: 0.7, run: [5, 8.5], turn: 0, wish: "lead", want: 3, lanes: true, brakes: true, guns: [{ side: "stern", reach: 5, hit: 9 }] },
+  // Does no harm itself. What counts is what you stand before when it comes: the rim, a wreck, somebody who waits.
+  plow: { hull: 36, r: 1, run: [5, 8.5], turn: 0, wish: "plow", lanes: true, plow: 2, guns: [{ side: "touch", hit: 0 }] },
 
   bus: { hull: 64, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 14 }] },
   trailer: { hull: 40, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 8 }, { side: "starboard", reach: 2.6, hit: 8 }] },
@@ -61,6 +63,9 @@ const after = { foes: ["hog", "sunday", "phone", "courier"], at: [[-3.1, 2.7, 0]
 // Whoever is made to brake stands in a lane, and there is somebody in it who never looks up.
 const check = { foes: ["weaver", "phone", "weaver", "phone"], at: [[-7.6, 2.6, 0], [-6.5, 4.6, 0], [-6, -4.5, 0], [-9, -1.5, 0, 2]] } as const satisfies Rows;
 
+// Two who wait with their sides open, and one who brings them you.
+const snow = { foes: ["plow", "camper", "weaver", "camper"], at: [[-10.6, -2, 0], [4.5, -2.4, 180], [-6, 4.4, 0, 2], [5.5, 2.8, 180]] } as const satisfies Rows;
+
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
@@ -79,6 +84,7 @@ export const GROUPS = {
   dial: { act: 2, rank: "fight", soft: true, ...dial },
   after: { act: 2, rank: "fight", soft: true, ...after },
   check: { act: 2, rank: "fight", ...check },
+  snow: { act: 2, rank: "fight", ...snow },
   pairTwo: { act: 2, rank: "fight", ...wide },
   picketTwo: { act: 2, rank: "hard", ...rush },
   tailTwo: { act: 2, rank: "hard", ...jam },

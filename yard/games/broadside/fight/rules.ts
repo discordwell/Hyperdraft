@@ -478,7 +478,11 @@ export function rulesOf(book: FightBook) {
       at.x = r3(x);
       at.y = r3(y);
       ev.push({ ...e, t: "push", to: idOf(f), x: at.x, y: at.y });
-      if (isFoe(f)) for (const q of s.mines) if (!q.dead && f.hp > 0 && Math.hypot(q.x - f.x, q.y - f.y) < r + 0.35) boom(s, q, f, ev, e);
+      for (const q of s.mines) {
+        if (q.dead || Math.hypot(q.x - at.x, q.y - at.y) >= r + 0.35) continue;
+        if (isFoe(f) && f.hp > 0) boom(s, q, f, ev, e);
+        else if (f === "me" && !q.mine) { boom(s, q, null, ev, e); hurtMe(s, q.hit, q.x, q.y, ev, { ...e, card: "mine" }); }
+      }
     }
     const left = Math.round(by - gone);
     if (left < 1) return;
@@ -784,7 +788,19 @@ export function rulesOf(book: FightBook) {
       const d = Math.hypot(b.x[k]! - x, b.y[k]! - y);
       return d < r + size && d < Math.hypot(b.x[k - 1]! - x, b.y[k - 1]! - y);
     };
-    for (let k = 0; k <= b.n && f.hp > 0 && end < 0; k++) {
+    // What it shoves along may be stopped, and then so is it.
+    let far = b.n;
+    const carried = new Set<Body>();
+    const carry = (k: number, o: Body): void => {
+      const { x, y } = placeOf(s, o);
+      if (far < b.n || carried.has(o) || !bumps(k, x, y, sizeOf(o))) return;
+      carried.add(o);
+      slide(s, o, b.h[k]!, (b.n - k) * b.ds, { crash: 1, pile: 0, me: bite(s, { hit: kind.plow! }) }, ev, { at: r3(k / b.n), act, by: f.id });
+      const to = placeOf(s, o);
+      const went = Math.hypot(to.x - x, to.y - y);
+      if (went < (b.n - k) * b.ds - 0.3) far = k + Math.floor(went / b.ds);
+    };
+    for (let k = 0; k <= far && f.hp > 0 && end < 0; k++) {
       const x = b.x[k]!;
       const y = b.y[k]!;
       const at = r3(k / b.n);
@@ -805,13 +821,17 @@ export function rulesOf(book: FightBook) {
       }
       if (f.hp <= 0) end = k;
       if (end >= 0 || k === 0) continue;
+      if (kind.plow) {
+        for (const o of ["me" as const, ...s.foes.filter((q) => q !== f && q.hp > 0), ...s.blocks]) carry(k, o);
+        continue;
+      }
       into = s.blocks.find((q) => q.id !== f.id && bumps(k, q.x, q.y, q.r)) ?? null;
       if (into !== null) end = k;
       if (!blind(kind) || end >= 0) continue;
       into = s.foes.find((o) => o !== f && o.hp > 0 && bumps(k, o.x, o.y, kindOf(o).r)) ?? (bumps(k, s.me.x, s.me.y, K.BODY) ? "me" : null);
       if (into !== null) end = k;
     }
-    return { end, into, slides };
+    return { end: end < 0 && far < b.n ? far : end, into, slides };
   }
   /** How many times as hard drivers hit each other. */
   const feud = (s: Fight): number => Math.max(1, best(s, "feud"));
@@ -862,7 +882,7 @@ export function rulesOf(book: FightBook) {
       stops({ at: r3(last / b.n), act, by: idOf(into) });
       if (f.hp <= 0) return;
     }
-    for (const u of bearing(f, k)) {
+    if (!k.plow) for (const u of bearing(f, k)) {
       const hit = bite(s, u);
       const far = u.reach ?? 0;
       const e = (step: number): Stamp => ({ at: r3(step / b.n), by: f.id, side: u.side as Side, act });

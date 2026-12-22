@@ -57,6 +57,7 @@ The Freeway and the Coast Road (branch `broadside/roads`)
 - The last one left that drives off the end does not come back. Before that rule a lone phone driver was chased for ten turns.
 - Lane Hog drives your course from where it stands. Straight on it stays where it is beside you, so it is beaten by bends, by braking behind it and by what stands in its way. It crashes into things because it looks only at you.
 - Weaver ends just before you, on the lane or on the line, and its only gun is its back. What it does to you is the turn after: 4 spaces and no more, with a phone driver in the next lane.
+- Snowplow does no harm. It shoves whatever is in its way for the rest of its drive, by the rule every shove goes by, so what you stand before is the danger. It goes first in a line-up, for the others honk at where it leaves you.
 - `players/fair.ts` counts the seeds in which a first turn hurts whatever free course is driven. It has to say 0. (`tail` and `picketThree`, older line-ups, say 10 of 40.)
 - A new driver is one property that the rules read. No rule knows a driver's name.
 

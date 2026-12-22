@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { fight } from "../content/index.ts";
-import { act, harm, road } from "./road.ts";
+import { act, type At, harm, road } from "./road.ts";
 
 const still = { len: 0, turn: 0 };
 
@@ -72,4 +72,19 @@ test("a weaver honks only out of its back, and whoever that hits drives no farth
   expect(fight.reach(act({ ...state, foes: state.foes.slice(1) }, "end").state).hi).toBe(6);
   // The same way, with you before it.
   expect(act({ ...s, me: { ...s.me, x: 6 } }, "sail:5:0", "end").state.hp).toBe(70);
+});
+
+test("a snowplow hurts nobody by itself, but shoves you along into what stands there, and into the reach of others", () => {
+  const plow = { kind: "plow", x: -4, y: 0, plan: { len: 8, turn: 0, lane: 1 as const } };
+  const sunday = { kind: "sunday", x: 6, y: 0, plan: still };
+  const camper = { kind: "camper", x: 7.5, y: 2.5, open: 1 as const, plan: still };
+  const end = (...foes: At[]) => act({ ...road(foes, [], "dial"), me: { x: -2, y: 0, h: 0, len: 5 } }, "end");
+  const free = end(plow).state;
+  expect(free).toMatchObject({ hp: 70, me: { y: 0 } });
+  expect(free.me.x).toBeGreaterThan(5);
+  const wall = end(plow, sunday);
+  expect(wall.state.hp).toBeLessThan(70);
+  expect(harm(wall.events, "f1", "crash")).toBeGreaterThan(0);
+  expect(end(camper).state.hp).toBe(70);
+  expect(end(plow, camper).state.hp).toBeLessThan(70);
 });

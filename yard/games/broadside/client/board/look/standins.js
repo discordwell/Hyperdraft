@@ -49,3 +49,13 @@ export const weaver = (hull) => plain('weaver', { hull, l: 2.9, w: 1.35, deck: 1
     g.with(hull, { r: 0.25 }, () => g.box(-2.7, 2.85, 0, 0.9, 0.14, 3.2, { bev: 0.05 }))
     g.with('#fff1dc', { r: 0.3, d: 0 }, () => g.box(1.6, 1.12, 0, 2.2, 0.03, 0.5, { bev: 0 }))
   } }).refit([{ side: 2, x: -2.9, y: 1.95, z: 0, s: 1.15 }])
+
+/** Snowplow: a blade as wide as a lane and taller than the deck, striped, held out before a stubby truck with one amber light */
+export const plow = (hull) => plain('plow', { hull, l: 2.3, w: 1.5, deck: 1.6, cab: -0.2, cabHigh: 1.5, nose: 0.3, guns: 0, high: 3.8,
+  lamps: [{ kind: 'beacon', p: [-0.2, 3.35, 0], r: 0.4, dir: [0, 1, 0] }],
+  top: (g) => {
+    const rib = (x, y) => [-1, 1].map((s) => [x, y, s * 2.15])
+    g.with('#fff1dc', { r: 0.22, m: 0.5 }, () => { for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, bow = (t) => 2.95 - Math.sin(t * Math.PI) * 0.45 + t * 0.35, [p, q] = rib(bow(a), 0.35 + a * 2), [u, v] = rib(bow(b), 0.35 + b * 2); g.face([p, q, v, u], [1, 0.2, 0]); g.face([p, u, v, q].map(([x, y, z]) => [x - 0.14, y, z]), [-1, 0, 0]) } })
+    g.with('#ff3348', { r: 0.35 }, () => { for (const z of [-1.7, -0.6, 0.5, 1.6]) g.box(3.32, 1.95, z, 0.1, 0.5, 0.55, { bev: 0.02 }) })
+    g.with(chrome, () => { for (const s of [-1, 1]) g.bar([1.9, 1.3, s * 0.9], [2.75, 1.1, s * 1.2], 0.14, 6) })
+  } })

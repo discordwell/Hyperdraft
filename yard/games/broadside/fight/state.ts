@@ -9,8 +9,8 @@ export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It
 /** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
 export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
 
-/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `lead`: just before you, on your way. `copy`: nor does it: it drives the course you drive, from where it is. `on`: nor does it: it goes straight on. These three never look where they go, and run into what is in the way. */
-export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "copy" | "on" | "lead";
+/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `lead`: just before you, on your way. `plow`: through the place where you stand, as early as it can. `copy`: nor does it: it drives the course you drive, from where it is. `on`: nor does it: it goes straight on. These three never look where they go, and run into what is in the way. */
+export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "copy" | "on" | "lead" | "plow";
 
 /** A driver, as data. */
 export type Kind = {
@@ -38,6 +38,8 @@ export type Kind = {
   readonly shuts?: true;
   /** A part that is left behind when what tows it is wrecked. */
   readonly load?: true;
+  /** It hits nobody: what it runs into it shoves along for the rest of its drive. So much each space costs you that is left when you can go no farther. */
+  readonly plow?: number;
   /** Whoever it hits brakes: it drives no farther than the slowest the turn after. */
   readonly brakes?: true;
   /** It drives in lanes: it changes them without turning, and where the road ends it drives off and comes in again at the other end. */

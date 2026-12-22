@@ -71,8 +71,8 @@ function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
   // Turned out of its lane, it first turns back along the road.
   if (off !== 0) return [{ len, turn: Math.max(-90, Math.min(90, off)) }];
   if (k.wish === "on") return [on];
-  // Who wants to be before you drives on the lines as well.
-  const at = k.wish === "lead" ? K.LANES.flatMap((y) => [y, y + 1.5]).slice(0, -1) : K.LANES;
+  // Who wants to be where you are drives on the lines as well.
+  const at = k.wish === "lead" || k.wish === "plow" ? K.LANES.flatMap((y) => [y, y + 1.5]).slice(0, -1) : K.LANES;
   return at.filter((y) => Math.abs(y - f.y) < 3.3).map((y) => ({ ...on, turn: bendFor((y - f.y) * (away ? -1 : 1), len) }));
 }
 
@@ -167,8 +167,13 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     v -= Math.hypot(g.x + g.c * s.me.len - ex, g.y + g.s * s.me.len - ey) * 1.2;
   } else if (k.wish === "lead") {
     v -= Math.abs((ex - g.x) * g.c + (ey - g.y) * g.s - want) * 0.9 + Math.abs((ey - g.y) * g.c - (ex - g.x) * g.s) * 0.7;
+  } else if (k.wish === "plow") {
+    // The more way it has left when it meets you, the farther you go.
+    let m = 0;
+    for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - g.x, b.y[i]! - g.y) < Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y)) m = i;
+    v += (b.n - m) * b.ds * 0.6 - Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y) * 1.5;
   } else if (k.wish === "curl") v += -Math.abs(d - want) * 0.8 - (d < 1.8 ? 6 : 0);
-  if (d < k.r + K.BODY + 0.3) v -= 8;
+  if (d < k.r + K.BODY + 0.3 && !k.plow) v -= 8;
   for (const o of s.foes) {
     if (o === f) continue;
     const ok = kinds[o.kind] as Kind;
@@ -176,6 +181,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     const at = done.get(o.id) ?? o;
     if (Math.hypot(at.x - ex, at.y - ey) < k.r + ok.r + 0.5) v -= 9;
     for (const u of k.guns) {
+      if (k.plow) continue;
       if (u.side === "touch") {
         for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - at.x, b.y[i]! - at.y) < k.r + ok.r) { v -= 8; break; }
       } else if (atEnd(u)) {
@@ -184,7 +190,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
-  for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
+  if (!k.plow) for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
   return v;
 }
 
