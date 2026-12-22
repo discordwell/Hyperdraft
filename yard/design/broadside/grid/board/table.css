@@ -102,3 +102,4 @@
 .tb-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:leave .5s ease-in-out forwards}.arrives>:is(.tb-tags,.tb-top,.tb-left,.tb-info,.tb-right,.tb-hand,.tb-say,.tb-first){animation:arrive .5s ease-in-out}
 @keyframes leave{to{opacity:0}}@keyframes arrive{from{opacity:0}}
 .tag.takes{padding:3px 7px;border-radius:5px;background:#5a0713;color:#ffd9de;font-size:14px;box-shadow:0 0 0 1px #ff2d62}.tag.takes.would{background:#101c30;border:1px dashed #ff8b95;box-shadow:none}.phone .tag.takes{font-size:11px;padding:1px 4px}
+.deck em{font-style:normal;font-weight:700;margin-right:7px;padding:0 6px;border-radius:4px;background:#ffe39a;color:#231603}.deck em.leaves{background:#5a0713;color:#ffd9de}

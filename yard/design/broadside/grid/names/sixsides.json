@@ -2,7 +2,7 @@
   "about": "The words of Six Sides (hexes). `was` is the name in the design and the key that never changes; the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in fullside.json and longside.json, and check.mjs holds the three to it.",
   "title": "Six Sides",
   "first": "She goes two spaces ahead every turn, and the wheel answers one turn late.",
-  "offer": "Two of one card, in the place of two Charges. You hold both when the next fight begins.",
+  "offer": "Two of one card, and two Charges leave for them. You hold both when the next fight begins. Or none.",
   "last": "Only small ships are left. They shoot once more, and then they run.",
   "turn": [
     "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings a sixth of the way round, to port or to starboard.",
