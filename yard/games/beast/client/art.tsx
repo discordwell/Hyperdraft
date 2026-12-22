@@ -29,7 +29,6 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
@@ -37,6 +36,7 @@ import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
 import { Box3, Vector3 } from "three";
 import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
+import { drawnPicture } from "./skin/stills.ts";
 import { Theatre, cast } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -61,24 +61,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** The painted story pictures (the intro's, the scenes', an act's close), as the page loads them. */
-export const STORY_URLS: readonly string[] = FINAL_NAMES.filter((x) => /^(panel|scene)\./.test(x)).map((x) => FINALS[x]!);
-
-/** The pictures decoded so far: a story's panel is drawn with its picture whole, or not yet. */
-const decoded = new Set<string>();
-
-/**
- * Loads and decodes the pictures (the shell's `preloadArt`), and marks each decoded. The fight page decodes the story's
- * pictures as it opens, so an act's close stands whole when the last door shuts (the looker-screen, T7 r7, 2026-12-12).
- */
-export function warmPictures(urls: readonly string[]): Promise<void> {
-  return Promise.all(urls.map((u) => (decoded.has(u) ? undefined : preloadArt([u]).then(() => void decoded.add(u))))).then(() => undefined);
-}
-
-/** Whether a picture is decoded; with no browser images (a test's markup) it always is. */
-export function pictureReady(url: string | null): boolean {
-  return url === null || typeof Image === "undefined" || decoded.has(url);
-}
+/** The address of every final a page draws, in the names' order: a card's picture is drawn by the game (skin/stills.ts), and only the wiki shows the painted ones. */
+export const FINAL_URLS: readonly string[] = FINAL_NAMES.filter((x) => !x.startsWith("card.")).map((x) => FINALS[x]!);
 
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
@@ -92,26 +76,27 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
   | undefined;
 
 /**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each held
- * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
+ * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
+ * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
+ * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
-const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
   // the Porter holding his door, the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading).
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
 
 /**
- * The style's plates a story picture of a later act stands on, held whole (packet section 6): Act 2's filing room, Act
+ * The style's plates a story picture of a later act stands on, named by their files (packet section 6): Act 2's filing room, Act
  * 3's yard at the gate, and his block (the end card's cell). Each is 1672 by 941 (`PLATE`), as compose/grounds.py makes
  * every plate.
  */
 const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.png$/, ""), url] as const,
   ),
 );
@@ -541,7 +526,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_choir: [1.0, PALETTE.creamLight, PALETTE.lilac, PALETTE.nightLight],
     beast_a2_captain: [0.8, PALETTE.teal, PALETTE.steel, PALETTE.cream],
     beast_a3_crawler: [0.3, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
-    beast_a3_big_moth: [0.9, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
+    beast_a3_big_moth: [0.88, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
     beast_a3_storm_arm: [0.9, PALETTE.grey, PALETTE.door, PALETTE.tile],
     beast_a3_gate_guard: [0.72, PALETTE.hedge, PALETTE.door, PALETTE.steel],
     beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
@@ -839,12 +824,12 @@ function person(who: string, x: number, foot: number, s: number): string {
 }
 
 /**
- * A painted figure stood in a story picture drawn in code: its picture held whole, its feet at (`x`, `foot`), at `s`
+ * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
  * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
  * the figure is not painted: the drawing in code stands for it.
  */
 function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = INLINE[`char.${id}.${pose}`];
+  const href = PAINTED[`char.${id}.${pose}`];
   const c = MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
   if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
@@ -949,11 +934,11 @@ export function groundOf(scene: Scene | undefined): string | null {
   return PLATES[plate] === undefined ? null : plate;
 }
 
-/** A plate held whole, laid over a picture of `size` from its foot: the floor stays at the foot at every shape. */
+/** A plate laid over a picture of `size` from its foot: the floor stays at the foot at every shape. Its dark ground shows until the plate is here. */
 const plateOver =
   (plate: string): Drawn =>
   (size) =>
-    svg(size, `<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
+    svg(size, `${flat(box(0, 0, size.w, size.h), PALETTE.wallDark)}<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 
 /** A drawing's SVG body alone, to lay inside another. */
 const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
@@ -1540,7 +1525,7 @@ export function standIns(): readonly StandIn[] {
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? drawnPicture(key),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1595,15 +1580,6 @@ export function roomOf(caseId: string): string | null {
   return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
 }
 
-/** A card's picture by its content id: the style stage's, for the cards of the pack they were painted for. */
-const CARD_FINAL: Readonly<Record<string, string>> = {
-  beast_last_to_leave: "last_to_leave",
-  // An old thing handed a prize it never asked for (packet section 5): A Prize Nobody Asked For.
-  beast_prize: "the_prize",
-  // A hundred days in a box: the cage's A Hundred Days (the pen's was `beast_day_hundred`).
-  beast_hundred_days: "hundred_days",
-};
-
 /**
  * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks: none in the
  * gloss, whose every pose stands on its feet (the template's slot, kept for the pages that read it).
@@ -1631,10 +1607,6 @@ export const look: Look = {
     caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
-  cardArt: (card) => {
-    const fin = CARD_FINAL[card] ?? card;
-    return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
-  },
   cage: openCage,
   cell,
   cagePainted: (figure) => cagePainted(figure),

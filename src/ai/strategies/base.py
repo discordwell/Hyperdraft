@@ -66,60 +66,6 @@ class AIStrategy(ABC):
         self._deck_analysis = None
         self._matchup_analysis = None
 
-    def matchup_role(self) -> str:
-        """Return the layer-derived matchup role when available."""
-        role = getattr(self._matchup_analysis, "our_role", "") or ""
-        return role.strip().lower()
-
-    def deck_archetype(self) -> str:
-        """Return the layer-derived deck archetype when available."""
-        archetype = getattr(self._deck_analysis, "archetype", "") or ""
-        return archetype.strip().lower()
-
-    def layer_target_adjustment(self, card_name: str, target_name: str, target_kinds: list[str]) -> float:
-        """Small target-score adjustment from existing layer fields."""
-        layers = self.get_layers(card_name)
-        if not layers:
-            return 0.0
-
-        score = 0.0
-        strategy = layers.card_strategy
-        for idx, preferred in enumerate(strategy.target_priority or []):
-            if preferred in target_kinds:
-                score += max(0.0, 2.0 - idx * 0.5)
-                break
-
-        matchup = layers.matchup_guide
-        if matchup:
-            if target_name in (matchup.save_for or []):
-                score += 5.0
-            if target_name in (matchup.dont_use_on or []):
-                score -= 8.0
-        return score
-
-    def refine_attack_plan(
-        self,
-        state: 'GameState',
-        player_id: str,
-        evaluator: 'BoardEvaluator',
-        legal_attackers: list[str],
-        planned_attacks: list['AttackDeclaration']
-    ) -> list['AttackDeclaration']:
-        """Optional layer-aware attack adjustment. Default keeps strategy output."""
-        return planned_attacks
-
-    def refine_block_plan(
-        self,
-        state: 'GameState',
-        player_id: str,
-        evaluator: 'BoardEvaluator',
-        attackers: list['AttackDeclaration'],
-        legal_blockers: list[str],
-        planned_blocks: list['BlockDeclaration']
-    ) -> list['BlockDeclaration']:
-        """Optional layer-aware block adjustment. Default keeps strategy output."""
-        return planned_blocks
-
     @property
     @abstractmethod
     def name(self) -> str:
@@ -209,52 +155,6 @@ class AIStrategy(ABC):
             List of BlockDeclaration objects
         """
         pass
-
-    def should_counter(
-        self,
-        spell_on_stack,
-        state: 'GameState',
-        evaluator: 'BoardEvaluator',
-        player_id: str
-    ) -> bool:
-        """
-        Decide whether to counter a spell on the stack.
-
-        Default implementation: counter if it would hurt us significantly.
-
-        Args:
-            spell_on_stack: The spell being considered for countering
-            state: Current game state
-            evaluator: Board evaluator
-            player_id: The AI player's ID
-
-        Returns:
-            True if the spell should be countered
-        """
-        # Default: counter threats and board wipes
-        return False
-
-    def mulligan_threshold(self, mulligan_count: int) -> float:
-        """
-        Return the minimum hand quality to keep.
-
-        Lower values = more likely to keep.
-        Strategy-specific implementations may vary.
-
-        Args:
-            mulligan_count: Number of times already mulliganed
-
-        Returns:
-            Float threshold (0.0 to 1.0)
-        """
-        # Default decreasing threshold
-        thresholds = {
-            0: 0.6,   # Need a good hand on 7
-            1: 0.5,   # Okay hand on 6
-            2: 0.3,   # Mediocre on 5
-            3: 0.1,   # Keep almost anything on 4
-        }
-        return thresholds.get(mulligan_count, 0.0)
 
     def _get_opponent_id(self, player_id: str, state: 'GameState') -> str:
         """Get the opponent's player ID."""

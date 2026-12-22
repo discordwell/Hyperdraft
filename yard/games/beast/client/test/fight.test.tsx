@@ -29,6 +29,8 @@ import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { DARE } from "../../mechanics/types.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
@@ -814,6 +816,19 @@ describe("a card in the Cardboard Box", () => {
   });
 });
 
+describe("a card a thing took", () => {
+  it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
+    const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
+    const o = engine.observe(s) as BeastObs;
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted], client.facts.where?.(o)[`card:${hand[4]}`]]).toEqual([0, 0, undefined]);
+    const { markup } = render(s);
+    expect(markup).not.toContain('data-card-zone="box"');
+    expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
+    expect(markup).toContain("It holds Put Up Bars.");
+  });
+});
+
 // ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
@@ -906,6 +921,62 @@ describe("a thing that holds a prize", () => {
     expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
+  });
+});
+
+/** The markup of the sign over a thing, and of its line's Counted chip. */
+const signOf = (markup: string, uid: number): string => /<div role="group" data-intent-of="[^"]*"[\s\S]*?(?=<div data-line-of|<div role="group"|$)/.exec(markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`) - 18))![0];
+
+describe("a thing whose own rule stops or changes its move", () => {
+  // Regression (the first player, 2026-12-22): a card aimed at SCP-173 stopped it, and its sign said it held a prize.
+  it("says SCP-173 was looked at, and a prize only where it holds one", () => {
+    let s = example();
+    const it = statue(s);
+    s = play(s, "surprise", it);
+    const looked = signOf(render(s).markup, it);
+    expect(looked).toContain("SCP-173 can&#x27;t move while you look at it. You aimed a card at it, so it loses its next move.");
+    expect(looked).not.toContain("prize");
+    const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
+    expect(intentOf(lost, false, game, [], true)!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
+  });
+
+  it("shows a card held what aiming it there does to the next move: SCP-173's lost, SCP-096's two harder", () => {
+    const s = example();
+    const preview = engine.observe(s).turn!.previews[`play:${cardIn(s, "surprise")}:e${statue(s)}`]!;
+    expect(preview.things[String(statue(s))]!.move?.intent?.hesitate).toBe(true);
+    expect(preview.things[String(thing(s, "moth", 0))]!.move).toBeUndefined();
+    const crying = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
+    const shy = encOf(crying).enemies[0]!.uid as unknown as number;
+    const o = engine.observe(crying);
+    const hits = (i: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null | undefined): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit!] : []));
+    const now = o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as unknown as number) === shy)! : null;
+    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual(hits(now!.intent).map((n) => n + 2));
+  });
+
+  // Regression (the same order): SCP-096's hits grew with each card aimed at it, and no word on the page said why.
+  it("says why SCP-096's hits grow, on its count and on its hit, and each SCP's hover says its rule", () => {
+    const s = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
+    const shy = encOf(s).enemies[0]!.uid as unknown as number;
+    const { markup } = render(play(s, "surprise", shy));
+    expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
+    expect(traitsLine(thingId("scp_096" as ThingKey))).toMatch(/Each card you aim at it makes every hit it makes after that 2 harder/);
+    expect(traitsLine(thingId("scp_173" as ThingKey))).toMatch(/can't move while you look at it/);
+  });
+});
+
+describe("a forfeit owed from the last fight", () => {
+  // Regression (the first player, 2026-12-22): a forfeit of 7 paid as turn 1 began kept its mark all fight, and the mark
+  // said "7 health lands at this fight's first turn".
+  it("is told as paid on turn 1, and leaves no mark owed then or after", () => {
+    const s = cloneState(example()) as BeastState;
+    (s.run.mech![DARE] as unknown as { owed: number[] }).owed = [7];
+    const first = render(s).markup;
+    expect(first).toContain("7 health");
+    expect(first).toContain("Forfeit paid");
+    expect(first).not.toContain('data-forfeit="owed"');
+    const second = render(press(s, "endTurn:press")).markup;
+    expect(second).not.toContain('data-forfeit="owed"');
+    expect(second).not.toContain("Forfeit paid");
   });
 });
 

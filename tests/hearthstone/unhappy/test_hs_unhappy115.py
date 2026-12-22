@@ -35,7 +35,7 @@ from src.cards.hearthstone.classic import (
 from src.cards.hearthstone.shaman import FLAMETONGUE_TOTEM
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -16,6 +16,8 @@ The user invoked this with: `$ARGUMENTS`
 
 If `game` is missing, list the options and ask once. Otherwise never block on user input — pick reasonable defaults and proceed.
 
+A game that has `src/wiki/<game>.py` is covered by its wiki, served at `/draft/<game>/wiki`: make no rulebook for it. Say so, name the wiki's address, and stop.
+
 ## Pre-flight
 
 Resolve the game alias to canonical name and key file paths. Then announce and proceed:

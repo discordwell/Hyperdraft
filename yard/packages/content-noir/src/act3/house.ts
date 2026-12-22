@@ -31,7 +31,6 @@ export const HOUSE_KITS: readonly (readonly HouseKind[])[] = [
 export const houseId = (kinds: readonly HouseKind[]): CaseId => caseId(`the_ashworth_house_${HOUSE_KINDS.filter((k) => kinds.includes(k)).join("_")}`);
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const aimed = (enemy: EnemySlot["enemy"], step: string): EnemySlot => ({ enemy, cast: null, ownStep: stepKey(step) });
 
 const STAIR = wayId("stair");
 const CHAMBER_MIRROR = wayId("mirror");
@@ -101,8 +100,7 @@ export function houseFor(kinds: readonly HouseKind[]): CaseDef {
     place: chamber,
     opening: null,
     people: [],
-    // The Ushers' Hush grows the way back out (rule 142), though the glass sends them off before they reach it.
-    enemies: [aimed(USHER, "back_through_the_glass"), aimed(USHER, "back_through_the_glass")],
+    enemies: [slot(USHER), slot(USHER)],
     waves: [theGuests],
     scene: theMirror,
     beats: [

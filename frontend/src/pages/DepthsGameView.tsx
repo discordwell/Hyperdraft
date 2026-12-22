@@ -3,21 +3,64 @@
  *
  * Dedicated view for Depths: Submarine Fleet games.
  * Uses useDepthsGame for depths-specific action types and state derivations.
- * Mirrors FinanceGameView in structure.
+ * Mirrors FinanceGameView in structure. The game's end is the kit's EndScreen,
+ * naming the winner and the cause from the server's `mode_state.depths_end`.
+ * "← Lab" concedes after the layout's one question, and the end shows "You
+ * conceded" as soon as the server takes it (the coordinator, 2026-12-15).
  */
 
-import { useEffect, useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDepthsGame } from '../hooks/useDepthsGame';
 import { useGameStore } from '../stores/gameStore';
-import { DepthsGameBoard } from '../games/depths';
+import { DepthsGameBoard, phaseWord } from '../games/depths';
 import { matchAPI } from '../services/api';
 import { GameViewLayout } from '../components/brand';
-import { useDiscoveryStore } from '../stores/discoveryStore';
+import { getMode } from '../components/brand/modes';
+import { CONCEDED_CAUSE, EndScreen, useConcede, type EndNumber, type Outcome } from '../components/draft';
 import { DRAFT } from '../routes';
+import type { CardData, GameState, PlayerData } from '../types';
+
+/** How the server says a Depths game ended (`depths_mode.end_of_game`). */
+export interface DepthsEnd {
+  winner: string | null;
+  loser: string | null;
+  cause: 'flagship_sunk' | 'fleet_wiped' | 'empty_deck' | 'conceded' | null;
+}
+
+function readEnd(state: GameState): DepthsEnd | null {
+  const modeState = (state.mode_state ?? {}) as { depths_end?: DepthsEnd };
+  return modeState.depths_end ?? null;
+}
+
+/** The cause in words, from the viewer's seat: "AI Opponent sank your Flagship". */
+export function endCause(end: DepthsEnd | null, viewer: string, names: Record<string, string>): string | null {
+  if (!end?.cause || !end.loser) return null;
+  const viewerLost = end.loser === viewer;
+  const loser = names[end.loser] ?? 'Your opponent';
+  const winner = (end.winner && names[end.winner]) || 'Your opponent';
+  switch (end.cause) {
+    case 'flagship_sunk':
+      return viewerLost ? `${winner} sank your Flagship` : `You sank ${loser}'s Flagship`;
+    case 'fleet_wiped':
+      return viewerLost ? 'You have no Vessels left' : `${loser} has no Vessels left`;
+    case 'empty_deck':
+      return viewerLost ? 'You drew from an empty deck' : `${loser} drew from an empty deck`;
+    case 'conceded':
+      return viewerLost ? CONCEDED_CAUSE : `${loser} conceded`;
+    default:
+      return null;
+  }
+}
+
+function hullLeft(flagship: CardData | null): string {
+  if (!flagship) return '0';
+  const hull = flagship.hull ?? flagship.toughness ?? 25;
+  return `${Math.max(0, hull - (flagship.damage ?? 0))}/${hull}`;
+}
 
 export function DepthsGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('depths'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
 
@@ -37,7 +80,6 @@ export function DepthsGameView() {
     isMyTurn,
     canPlayCard,
     canUseVessel,
-    canIntercept,
     playCard,
     dive,
     surface,
@@ -54,6 +96,7 @@ export function DepthsGameView() {
   const storeMatchId = useGameStore((state) => state.matchId);
   const storePlayerId = useGameStore((state) => state.playerId);
   const setGameState = useGameStore((state) => state.setGameState);
+  const setConnection = useGameStore((state) => state.setConnection);
 
   useEffect(() => {
     if (!matchId) return;
@@ -68,82 +111,79 @@ export function DepthsGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Concede?')) return;
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
+
+  const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
+
+  // The same match again, opened in place: the state's match_config is the
+  // request this match was made from (MCGameView's way). The end screen shows
+  // a failure's message.
+  const matchConfig = gameState?.match_config;
+  const handleRematch = useCallback(async () => {
+    if (!matchConfig) return;
+    const created = await matchAPI.create(matchConfig);
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL, or the guard above sees two
+    // match ids and leaves for the Draft.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('depths')?.gameViewSuffix ?? ''}`);
+    });
+  }, [matchConfig, setConnection, setGameState, navigate]);
 
   if (!gameState || !playerId) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <div className="text-center">
-          <div
-            className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4"
-            style={{ borderColor: '#22d3ee', borderTopColor: 'transparent' }}
-          />
-          <p className="font-mono uppercase text-sm text-cyan-400">
-            Diving to depth...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (gameState.is_game_over) {
-    const winnerId = gameState.winner;
-    const didWin = winnerId === playerId;
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div
-          className="text-center p-8 border"
-          style={{ borderColor: '#22d3ee' }}
-        >
-          <p className="font-mono uppercase text-2xl mb-4 text-amber-300">
-            {didWin ? 'ENEMY FLAGSHIP SUNK' : 'FLAGSHIP LOST'}
-          </p>
-          <button
-            onClick={() => navigate(DRAFT)}
-            className="font-mono uppercase px-6 py-2 border border-cyan-400 text-cyan-400 hover:bg-cyan-900/20 transition-colors"
-          >
-            SURFACE
-          </button>
-        </div>
+          className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin"
+          style={{ borderColor: '#22d3ee', borderTopColor: 'transparent' }}
+        />
       </div>
     );
   }
 
-  const opponentEntryDpt =
-    gameState?.players && Object.entries(gameState.players).find(([id]) => id !== playerId);
-  const opponentNameDpt = opponentEntryDpt
-    ? (opponentEntryDpt[1] as { name?: string }).name
-    : undefined;
-  const meDpt = gameState?.players?.[playerId] as { name?: string } | undefined;
+  const names: Record<string, string> = {};
+  Object.values(gameState.players).forEach((p: PlayerData) => { names[p.id] = p.name; });
+  const opponentName = opponentPlayer?.name;
+  const phase = phaseWord(gameState.depths_phase);
+
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
+  let ending = null;
+  if (over) {
+    const end = readEnd(gameState);
+    const winner = end?.winner ?? gameState.winner;
+    const outcome: Outcome = concede.conceded ? 'loss' : !winner ? 'none' : winner === playerId ? 'win' : 'loss';
+    const numbers: EndNumber[] = [
+      { label: 'Your hull', value: hullLeft(myFlagship) },
+      { label: `${opponentName ?? 'Opponent'}'s hull`, value: hullLeft(opponentFlagship) },
+      { label: 'Turn', value: gameState.turn_number },
+    ];
+    ending = (
+      <EndScreen
+        outcome={outcome}
+        cause={concede.conceded ? CONCEDED_CAUSE : endCause(end, playerId, names)}
+        numbers={numbers}
+        onRematch={matchConfig ? handleRematch : null}
+        onBack={leaveToDraft}
+      />
+    );
+  }
 
   return (
     <GameViewLayout
       mode="depths"
       matchId={matchId}
-      turn={(gameState as unknown as { turn_number?: number }).turn_number}
-      phase={isConnected ? 'sonar lock' : 'offline'}
-      opponentName={opponentNameDpt}
-      playerName={meDpt?.name}
-      onExit={handleConcede}
+      turn={gameState.turn_number}
+      phase={isConnected ? phase ?? undefined : 'offline'}
+      opponentName={opponentName}
+      playerName={myPlayer?.name}
+      onConcede={concede.concede}
+      live={!over}
     >
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col bg-slate-950">
-      {error && (
-        <div className="px-4 py-2 text-xs font-mono text-red-400 bg-red-900/20 border-b border-red-800">
-          {error}
-        </div>
-      )}
-
-      {/* Game board */}
-      <div className="flex-1">
+      <div className="h-[calc(100vh-3.5rem)] bg-slate-950">
         <DepthsGameBoard
           gameState={gameState}
           playerId={playerId}
@@ -156,10 +196,9 @@ export function DepthsGameView() {
           opponentVessels={opponentVessels}
           myMines={myMines}
           opponentMines={opponentMines}
-          isMyTurn={isMyTurn()}
+          isMyTurn={isMyTurn}
           canPlayCard={canPlayCard}
           canUseVessel={canUseVessel}
-          canIntercept={canIntercept}
           onPlayCard={playCard}
           onDive={dive}
           onSurface={surface}
@@ -169,9 +208,10 @@ export function DepthsGameView() {
           onDeclareInterceptors={declareInterceptors}
           onActivateAbility={activateAbility}
           onEndTurn={endTurn}
+          refusal={error}
         />
       </div>
-    </div>
+      {ending}
     </GameViewLayout>
   );
 }

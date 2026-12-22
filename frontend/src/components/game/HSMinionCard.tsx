@@ -37,9 +37,8 @@ export const HSMinionCard = memo(function HSMinionCard({
   const didDragRef = useRef(false);
 
   // Field-card-as-source: a minion on the battlefield primes itself
-  // with 'attack' intent. Valid zones are the opponent minions + hero
-  // that this minion can hit, computed by HSGameBoard from canAttack +
-  // Taunt rules and passed in as `attackableTargets`.
+  // with 'attack' intent. Valid zones are the targets the server offers
+  // this minion's attack, passed in as `attackableTargets`.
   const handCard = useHandCard({
     cardId: card.id,
     cardName: card.name,

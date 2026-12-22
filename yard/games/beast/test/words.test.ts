@@ -25,6 +25,7 @@ import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
+import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 
 const KEYS = Object.keys(KINDS) as KindKey[];
@@ -69,6 +70,12 @@ function num(k: KindKey, tier: number, word: string): number {
   throw new Error(`${k} says no ${word} at tier ${tier}`);
 }
 
+/** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
+const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
+  encore: [undefined, " As loud as the highest Loud number on a card you have played this turn, and at least Loud 3."],
+  jumble_sale: [" Loud 1 for each used up.", " Loud 1 for each used up."],
+};
+
 describe("a card's words, read from its operations", () => {
   it("every kind has words at both tiers: whole sentences, none empty, nothing unbuilt, its Loud or Quiet last", () => {
     expect(topTier(game)).toBe(1);
@@ -77,18 +84,19 @@ describe("a card's words, read from its operations", () => {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        // "Already aimed a card" is Got You Again's own sentence; the bare word is the cage's.
-        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! a card)|dared|loud)\b/);
-        expect([k, tier, text.endsWith(` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
+        // Encore's better face says "As loud as", the one place a Loud is a word and no number; "already aimed a card" is
+        // Got You Again's own sentence, and the bare word is the cage's.
+        expect(text.replace("As loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! a card)|dared|loud)\b/);
+        expect([k, tier, text.endsWith(LOUD_BY[k]?.[tier] ?? ` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }
   });
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
-      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet."],
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. What is past its nerve lands on the loose thing furthest from its nerve. Its noise makes no panic. Loud 1."],
+      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, and 3 more for each thing in the cage with no panic. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Calm the cage halfway: all panic in it is halved, rounded down. Gain 5 Block, and 2 more for each panic calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, and 1 more for each loose thing. Loud 2."],
     };
@@ -99,7 +107,11 @@ describe("a card's words, read from its operations", () => {
     for (const k of KEYS)
       for (const tier of [0, 1]) {
         const text = textAt(k, tier);
-        const loud = faceOf(k, tier).loud;
+        const loud = LOUD_BY[k]?.[tier] === undefined ? faceOf(k, tier).loud : 0;
+        if (LOUD_BY[k]?.[tier] !== undefined) {
+          expect([k, tier, text.split(LOUD_BY[k]![tier]!).length - 1, text.includes("Quiet.")]).toEqual([k, tier, 1, false]);
+          continue;
+        }
         expect([k, tier, text.split(/\bLoud \d+\./).length - 1, text.split("Quiet.").length - 1]).toEqual([k, tier, loud > 0 ? 1 : 0, loud > 0 ? 0 : 1]);
       }
   });
@@ -137,7 +149,7 @@ describe("a card's words, read from its operations", () => {
     const moved = { ...bars, base: { ...bars.base, effect: bars.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? ({ ...o, n: 13 } as Op) : o.op === "mech" && o.ev === "loud" ? ({ ...o, n: 2 } as Op) : o)) } };
     const g = wordsGame(cage, { [bars.id]: moved });
     expect(textAt("put_up_bars", 0, g)).toBe("Put up 13 bars. Loud 2.");
-    expect(textAt("put_up_bars", 1, g)).toBe("Put up 9 bars. Quiet.");
+    expect(textAt("put_up_bars", 1, g)).toBe(textAt("put_up_bars", 1));
   });
 
   // Regression (A1 r1, the verifier's finding 2): Read Me the Rules (Give It Away now) said only core's put-back, so a second one played
@@ -293,6 +305,15 @@ describe("the rules, one an entry, as section 2 says them", () => {
 
   // Regression (A1 r2, the verifier's finding 3): cage.short's "rounded down" could be dropped from the module and
   // rules.json written again with the suite still green; burst-odd tests the burst's rounding, and nothing the sentence's.
+  // Regression (the first player, 2026-12-22): it said "Keter things push hardest", while a Keter thing pushes 5 and a
+  // Safe one 30.
+  it("the push rule gives no class the hardest push, as things of every class push hard and lightly", () => {
+    const things = Object.keys(pack.content.enemies).flatMap((e) => thingDataOf(pack, e) ?? []);
+    const pushes = (cls: string): number[] => things.filter((t) => t.cls === cls && t.push > 0).map((t) => t.push);
+    for (const [a, b] of [["keter", "safe"], ["keter", "euclid"], ["euclid", "safe"]] as const) expect(Math.min(...pushes(a))).toBeLessThan(Math.max(...pushes(b)));
+    expect(CAGE_RULES.find((r) => r.id === "cage.push")!.text).not.toMatch(/keter|euclid|safe/i);
+  });
+
   it("cage.short says how a burst rounds an odd nerve, as the burst rounds it", () => {
     const text = CAGE_RULES.find((r) => r.id === "cage.short")!.text;
     // A Rat Swarm of nerve 19 gets out at 9 (burst-odd).
@@ -394,6 +415,9 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     health: () => health,
     row: () => 1,
     emit: () => {},
+    sign: () => {},
+    strike: () => {},
+    blowOf: (_uid, amount) => amount,
     card: () => null,
     loseNerveFrom: () => 0,
     setStars: () => {},
@@ -408,6 +432,12 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     useUpTop: () => 0,
     askHand: () => {},
     fromBox: () => {},
+    showMove: () => {},
+    cardName: () => "",
+    hand: () => [],
+    take: () => {},
+    give: () => {},
+    letOut: () => [],
   };
 }
 
@@ -487,16 +517,16 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
       "a shut door takes only the bars it needs",
       "each thing that runs in frightens every loose thing by a quarter of its own nerve",
       "gain 1 Hype for each head a door shuts on",
-      `every Loud number of ${CAGE_TUNING.bigLoud} or more counts twice`,
+      `every Loud number of ${CAGE_TUNING.bigLoud} or more counts once more`,
     ]);
-    expect(v.turn).toEqual(["every Loud number counts twice", "each card you aim at a thing frightens it by your Hype too"]);
+    expect(v.turn).toEqual(["every Loud number counts once more", "each card you aim at a thing frightens it by your Hype too"]);
   });
 });
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
     bars: 0, push: 0, own: 0, nextDraw: null, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
-    picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
+    picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, pays: { at: 0, rungs: [], shut: [] }, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
 
@@ -514,7 +544,7 @@ describe("the text game's lines for the view", () => {
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
     const loose = { ...moth, fright: 5, panic: 0, push: 4, inCage: false, out: 1, marks: [{ id: "spooked" as const, name: "Spooked", tip: "Every Loud number lands on it twice." }] };
-    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
+    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null, soothe: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
     expect(lines).toEqual([
       "Cage: empty, 6 bars up.",
       "  End of turn: the cage is empty, and its bars stay up.",

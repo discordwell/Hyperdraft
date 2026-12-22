@@ -8,6 +8,7 @@ import type { KitPiece, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
 import { cardDef, deckCards } from "../engine/lookup.ts";
 import { runCondition } from "./flags.ts";
+import { dealtAct } from "./deal.ts";
 
 /** Rule 189: the most pieces the kit holds besides the book. */
 export const KIT_CAP = 3;
@@ -58,7 +59,7 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
  */
 export function dealFind(
   kit: readonly KitPiece[],
-  def: CaseDef,
+  def: Pick<CaseDef, "id" | "tier" | "find">,
 ): { readonly piece: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number } | null {
   const find = def.find;
   if (find === undefined) return null;
@@ -157,7 +158,8 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
  * with no top-up.
  */
 export function topUpPieces(game: Game, run: RunState): KitPiece[] {
-  const names = game.content.acts.find((a) => a.act === run.act)?.boss.topUp;
+  const act = game.content.acts.find((a) => a.act === run.act);
+  const names = act === undefined ? undefined : dealtAct(act, run).boss.topUp;
   if (names === undefined || !actKeepsKit(game, run)) return [];
   const kit = run.kit ?? [];
   const lacking = KIT_TOP_UP_TO - kitPieces(kit).length;
@@ -176,6 +178,11 @@ export function topUpKit(sim: Sim): void {
 
 /** Rules 190 and 191 as a case closes (rewards.closeCase, before its gold): its find goes in, or its 15 gold is paid. */
 export function dealOnClose(sim: Sim, def: CaseDef, gainGold: (sim: Sim, delta: number) => void): void {
+  dealFindOf(sim, def, gainGold);
+}
+
+/** Rule 190's deal for one find: the case's own, or one a step or a person paid (`RewardGrant` piece). */
+export function dealFindOf(sim: Sim, def: Pick<CaseDef, "id" | "tier" | "find">, gainGold: (sim: Sim, delta: number) => void): void {
   const run = sim.state.run;
   if (!actKeepsKit(sim.game, run)) return;
   const deal = dealFind(run.kit ?? [], def);

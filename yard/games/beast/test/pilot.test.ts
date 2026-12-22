@@ -362,7 +362,7 @@ both(
 both(
   "Hype made before its reader",
   {
-    what: "Hype Man (Hype 5) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
+    what: "Hype Man (Hype 2, and 2 for each loose thing) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
     at: { fight: "eyes", hand: ["hype_man", "unboxing"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
@@ -462,7 +462,7 @@ both(
   },
   {
     what: "the same with four drawn: 9 panic for two Hellos, on bars that just hold the moth",
-    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
+    at: { fight: "a3_pole", hand: ["head_count"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 10, tallied: 4 },
     holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
   },
 );

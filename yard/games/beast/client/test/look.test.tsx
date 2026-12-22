@@ -17,7 +17,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
-import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/effects.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -223,17 +223,6 @@ describe("the finals", () => {
     expect(art.figure(look.figureArt("beast_moth"), "defeat")).not.toBeNull();
   });
 
-  // Regression (the look unit, T7 r10, 2026-12-15): round 1 named A Hundred Days by the pen's id, `beast_day_hundred`, so
-  // on the cage's pack (`beast_hundred_days`) the owner's example card drew no picture.
-  it("gives a card the picture the art run has for it, and none for a card it lacks", () => {
-    const cards = Object.keys(game.content.cards);
-    const pictured = cards.filter((c) => look.cardArt(c) !== null).sort();
-    expect(pictured).toEqual(["beast_hundred_days", "beast_last_to_leave", "beast_prize"]);
-    expect(look.cardArt("beast_hundred_days")).toBe("card/hundred_days");
-    for (const c of pictured) expect(existsSync(fileOf(art.picture(look.cardArt(c)!)!)), c).toBe(true);
-    expect(look.cardArt("beast_surprise")).toBe(KEPT.includes("card.beast_surprise") ? "card/beast_surprise" : null);
-  });
-
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
   // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
   it("stands each fight of Act 1 in the Deep Cells' hall, or in the room the story names, and a later act's on its act's plate, each the style's own", () => {
@@ -413,10 +402,11 @@ describe("the drawings made in code", () => {
   // lost ending grinned behind its padlock, though each is painted.
   it("stands the painted figures in a scene's stand-in and the lost ending: Nan, Ruth, him with his camera, him sulking", () => {
     const painted = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who-painted="([a-z]+)"/g)].map((m) => m[1]!).sort();
-    const held = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="data:image\/webp;base64,/g)].map((m) => m[0]);
+    const named = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="(?!data:)([^"]+)"/g)].map((m) => fileOfUrl(m[1]!)!);
     expect(painted("scene/a1-home")).toEqual(["player", "trader"]);
     expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
-    expect(held("scene/a1-home")).toHaveLength(2);
+    // Named by their files, for the shell to write in (2026-12-22: held in the script they made its first page 858 KB more).
+    expect(named("scene/a1-home").sort()).toEqual(["char.player.host", "char.trader.idle"]);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toContain("data-lock");
   });

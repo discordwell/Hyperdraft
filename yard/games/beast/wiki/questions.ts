@@ -85,14 +85,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "draw-price",
       q: "Does it cost anything to draw more cards?",
-      a: "No, drawing is free, and so is playing. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
+      a: "No, drawing is free. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
       also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
     },
     {
       id: "stop-counting",
       q: "How do I stop a thing counting my cards?",
       a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
-      also: ["What do I do about a thing that counts my cards?", "How do I beat the Typewriter?", "How do I beat the Thing up the Flagpole?"],
+      also: ["What do I do about a thing that counts my cards?", "How do I beat the Thing up the Flagpole?"],
     },
     {
       id: "own-panic-off",
@@ -113,7 +113,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "caged-hurt",
       q: "Can a thing in the cage still hurt me?",
-      a: "A thing in the cage can hurt you only if the cage bursts. Then it gets out and makes its move that same turn. Once the door shuts on it, it is out of the fight.",
+      a: "A thing in the cage can hurt you only if it gets out. When the cage bursts, everything in it gets out and makes its move that same turn. A few things get out in other ways, and each says how on it. Once the door shuts on it, it is out of the fight.",
       also: ["Do things in the cage attack?", "Why did the thing in my cage hit me?", "Does a caged thing still get its move?"],
     },
     {
@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {
@@ -249,7 +249,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")}, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${hypeOf("wait_for_it")} and ${cardSays("wait_for_it", "hypeByLeft")} more for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${hypeOf("wait_for_it")} and ${cardSays("wait_for_it", "hypeByLeft")} more for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],
@@ -287,7 +287,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out of the cage is Cornered. It hits ${share(cage.cornerBps)} again as hard for each time it got out, until a door shuts on it.`,
+      a: `A thing that got out in a burst is Cornered. It hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],

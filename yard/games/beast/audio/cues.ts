@@ -72,6 +72,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  favor: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -135,6 +138,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
+  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
+  sign: "thing.runs",
   shut: "door.shut",
   held: "door.held",
   burst: "door.burst",
@@ -159,6 +164,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   breaks: "bars.broken",
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
   field: "card.discard",
+  // The deals' (cage/deals.ts): the cards that come back are heard as they are dealt, and one gone for good as it is played.
+  back: null,
+  gone: null,
   paid: "cash.register",
   paidMixed: "cash.double",
   // A card word that did nothing: a dud.
@@ -199,6 +207,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
+  // The bars a won dare keeps for the next fight.
+  ahead: "bars.up",
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",

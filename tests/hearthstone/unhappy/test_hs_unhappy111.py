@@ -45,7 +45,7 @@ from src.cards.hearthstone.warrior import EXECUTE
 from src.cards.hearthstone.hunter import ARCANE_SHOT
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -1,12 +1,13 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
+import { favorOf, isFavor, setRack, takeAwayTargets, useFavor } from "./favors.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
@@ -27,6 +28,7 @@ import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
@@ -50,7 +52,7 @@ export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string |
   if (cast.cast === "fixed") return cast.name;
   const screen = sim.state.screen;
   // Defeated or fled ones too: Leon Hatch, beaten twice in Sorkin's Vault, came in a third time (tune-midcheck, 2026-12-06).
-  const shown = screen.screen === "encounter" ? [...screen.enc.enemies, ...screen.enc.defeated].flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
+  const shown = screen.screen === "encounter" ? [...screen.enc.enemies, ...(screen.enc.down ?? []).map((d) => d.enemy), ...screen.enc.defeated].flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
   const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case) && !shown.includes(c.name));
   if (closed.length === 0) return cast.fallback;
   // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
@@ -79,6 +81,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
+  const left = arrival.left ?? hp;
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -87,7 +90,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
-    hp,
+    hp: left,
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
@@ -97,7 +100,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     exposedFresh: false,
   };
   es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from });
   return state;
 }
 
@@ -153,6 +156,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
   });
   formDrawPile(es);
+  setRack(es);
   initEncMech(es);
   fireHook(es, { on: "encounterStart" });
   drive(es);
@@ -186,9 +190,9 @@ export function finishEncounter(es: EncSim): void {
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
   for (const card of Object.values(run.deck)) {
-    if (card.lifetime !== "encounter") continue;
+    if (card.lifetime !== "encounter" && card.lifetime !== "favor") continue;
     delete run.deck[card.uid];
-    log.emit({ e: "cardRemoved", card: card.uid });
+    if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
   }
   enc.pending = null;
   // The modules close on the fight closed: a card one loses for the run now leaves the deck at once (zones.ts loseForRun).
@@ -223,8 +227,9 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   const cite = (rule: number) => ruleCited(wordsOf(es.game), `rule ${rule}`);
-  if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
-  if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
+  const favor = isFavor(es.run, uid);
+  if (!favor && enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
+  if (favorOf(es, uid) === null && !enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
@@ -232,8 +237,12 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
-  if (es.game.rules.mechanics.defining.plays === undefined && needsTarget(face) && aimable(es, uid).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
-  return mechRefusal(es, uid, face);
+  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0) {
+    if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
+    return favor ? "there is nobody here he can take" : "it needs a target, and none can be aimed at now";
+  }
+  if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
+  return favor ? null : mechRefusal(es, uid, face);
 }
 
 /**
@@ -293,6 +302,11 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const { enc, log } = es;
   const face = faceOf(es.game, es.run, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
+  if (isFavor(es.run, uid)) {
+    enc.piles.resolving = uid;
+    log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
+    return { face, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
+  }
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
   const held = enc.piles.hand[at];
@@ -342,6 +356,11 @@ function landAt(es: EncSim, uid: CardUid, to: PlayedTo): void {
 export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const { piles } = es.enc;
   if (piles.resolving !== uid) throw new Error(`card ${uid} is not resolving`);
+  if (isFavor(es.run, uid)) {
+    piles.resolving = null;
+    es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "gone", index: 0 });
+    return useFavor(es, uid);
+  }
   const def = defOf(es.game, es.run, uid);
   const face = faceOf(es.game, es.run, uid);
   const to = mechPlayedTo(es, uid);
@@ -414,6 +433,7 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
   if (es.game.content.bossFallEnds !== true || caseDef(es.game.content, es.enc.caseId).tier !== "boss") return [];
   const boss = (id: EnemyId): boolean => enemyDef(es.game.content, id).role === "boss";
   if (!es.enc.defeated.some((d) => boss(d.enemy)) || es.enc.enemies.some((e) => boss(e.enemy) && e.hp > 0)) return [];
+  for (const d of [...lying(es)]) takeAway(es, d.enemy.uid, "fled");
   const left = es.enc.enemies.map((e) => e.uid);
   for (const uid of left) defeatEnemy(es, uid, "fled");
   return left;
@@ -427,8 +447,13 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (how === "killed" && !staysDown(es, gone!)) {
+    es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
+    return;
+  }
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  runFoeGone(es, uid);
 }
 
 /**
@@ -463,12 +488,17 @@ export function aimable(es: EncSim, card: CardUid): EnemyState[] {
   return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
 }
 
-/** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */
+/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts), or anyone a card can aim at. */
+export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly EnemyUid[] {
+  return takeAwayTargets(es, face.effect) ?? aimable(es, card).map((e) => e.uid);
+}
+
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
- * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
+ * (delve's body that gets up, 2026-12-22); absent, all of it.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment
@@ -500,6 +530,7 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
     added.justIn = true;
+    runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
     if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
   }

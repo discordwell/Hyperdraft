@@ -324,7 +324,7 @@ const at: Points = {
     // (judge-bold B17, no threshold); every cell's heads would pay what every deck makes as it cages (LN297).
     if (ctx.r.studio_audience) st.start.hype += N.studio_audience.hype * Math.max(0, ...block.map((c) => c.heads));
   },
-  turnStart: ({ s, port, ctx, turn }) => {
+  turnStart: ({ s, port, ctx, kit, turn }) => {
     const r = ctx.r;
     // Night-Vision Camera: every hider on the board shows its intent from this turn, a thing that came in since among them.
     if (r.night_vision)
@@ -348,10 +348,7 @@ const at: Points = {
         port.emit("trophies:tally_wall", block);
         port.block(block);
       }
-      if (st.start.hype > 0) {
-        s.hype += st.start.hype;
-        port.emit("trophies:studio_audience", st.start.hype);
-      }
+      kit.addHype(st.start.hype, "trophies:studio_audience");
       st.start = { block: 0, hype: 0 };
     }
     if (r.foam_finger) own(s).ran = 0;
@@ -407,7 +404,7 @@ const at: Points = {
       if (!st.aimed.includes(th.uid)) st.aimed.push(th.uid);
     }
   },
-  ran: ({ s, port, ctx, th }) => {
+  ran: ({ s, port, ctx, kit, th }) => {
     if (ctx.r.clicker) {
       port.emit("trophies:clicker", N.clicker.block);
       port.block(N.clicker.block);
@@ -420,8 +417,7 @@ const at: Points = {
       const before = st.ran ?? 0;
       st.ran = before + 1;
       if (before > 0) {
-        s.hype += N.foam_finger.hype;
-        port.emit("trophies:foam_finger", N.foam_finger.hype, th.uid);
+        kit.addHype(N.foam_finger.hype, "trophies:foam_finger", th.uid);
       }
     }
   },
@@ -441,17 +437,13 @@ const at: Points = {
       kit.dig(N.turnstile.draw);
     }
   },
-  burst: ({ s, port, ctx, th }) => {
+  burst: ({ ctx, kit, th }) => {
     if (!ctx.r.catch_release) return;
-    s.hype += N.catch_release.hype;
-    port.emit("trophies:catch_release", N.catch_release.hype, th.uid);
+    kit.addHype(N.catch_release.hype, "trophies:catch_release", th.uid);
   },
-  calmed: ({ s, port, ctx, taken }) => {
+  calmed: ({ ctx, kit, taken }) => {
     if (!ctx.r.laugh_track || N.laugh_track.per <= 0) return;
-    const n = Math.floor(taken / N.laugh_track.per) * N.laugh_track.hype;
-    if (n <= 0) return;
-    s.hype += n;
-    port.emit("trophies:laugh_track", n);
+    kit.addHype(Math.floor(taken / N.laugh_track.per) * N.laugh_track.hype, "trophies:laugh_track");
   },
   cut: ({ ctx, n }) => (ctx.r.gaffer ? share(n, N.gaffer.cutBps) : n),
   holdPrice: ({ ctx, short, price }) => (ctx.r.late_checkout && short > 0 ? price + N.late_checkout.price : price),

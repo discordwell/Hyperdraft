@@ -103,6 +103,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   nerve: { svg: line("M9 3h6v18H9Z") + solid("M9 13.6h6V21H9Z") + line("M5 7h2.4M5 12h2.4M5 17h2.4", 1.6), title: "Nerve" },
   target: { svg: line(ellipse(12, 12, 9, 9), 2.6) + dot(12, 12, 4), title: "Fright to break" },
   exact: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M6.8 12.1l3.6 3.6 7-7.4", 2.7), title: "Exact break" },
+  // Stopped 1 short of its nerve (Cut to Black): the exact break's ring with a 1 still to go.
+  oneShort: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M5.8 12.4h4M12.8 9l2.6-1.9v10", 2.5), title: "One short" },
   panic: { svg: line("M2.5 13.5l3-5 3 8 3-10 3 10 3-8 3 5", 2.2), title: "Panic" },
   // The calm (LN153): the jolt of panic settling into a flat line.
   calm: { svg: line("M2.5 10.5l2.6-4.4 2.6 8 2.4-5.4 1.8 1.8H21.5", 2.2) + line("M2.5 18.4h19", 1.4), title: "Calms the cage" },
@@ -113,6 +115,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // His pick (Last One In, A Hundred Days): his chalk ring round the one the card would take, and an arrow down to it.
   pick: { svg: chalk("M12 9.2a6.4 6.4 0 1 0 .01 0", 2) + chalk("M12 1.8v5M9.8 4.8L12 7l2.2-2.2", 1.6), title: "Picked" },
 
+  // A guard's net on its hoop, with his cards in it.
+  net: { svg: line("M3 6.4h18M4.6 6.4c0 8.4 2.6 14 7.4 14s7.4-5.6 7.4-14M9 6.4c0 6 1 10.6 3 13.6M15 6.4c0 6-1 10.6-3 13.6M5.2 11.4h13.6M7 16h10", 1.6), title: "In the net" },
   // A thing not in the cage: a figure on open floor.
   loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
 
@@ -182,7 +186,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- G2 (the unit "look", 2026-12-17): a card's raised face, the cover's past videos and the Site's book, the gate ----
   // A card's raised face (screens.json "Card reward": the raised face shows wherever a card is inspected; "Deck view": on
   // a toggle): a card of paper with two chevrons rising on it. Ruth's page raises a card, so nothing of it is his pink.
-  raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2), title: "Raised face" },
+  raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2, PALETTE.ink), title: "Raised face" },
   // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
   // current colour, so it never reads as the cover's pink play button.
   videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },

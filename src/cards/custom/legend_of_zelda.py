@@ -2113,14 +2113,6 @@ def _zld_wild_growth_setup(obj: GameObject, state: GameState) -> list[Intercepto
         ))
         return events
     return [make_etb_trigger(obj, effect_fn)]
-# Legacy setup function for cards that need Triforce or Dungeon mechanics
-def _triforce_and_etb_setup(triforce_power: int, triforce_toughness: int, triforce_required: int, etb_effect):
-    """Helper for cards with both Triforce bonus and ETB trigger."""
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        interceptors = []
-        interceptors.extend(make_triforce_bonus(obj, triforce_power, triforce_toughness, triforce_required))
-        return interceptors
-    return setup
 
 
 # =============================================================================
@@ -4949,20 +4941,6 @@ def princess_ruto_sage_setup(obj: GameObject, state: GameState) -> list[Intercep
             spell_type_filter=spell_filter,
         ),
     ]
-
-
-def _triforce_setup(triforce_power: int, triforce_toughness: int, triforce_required: int):
-    """Helper for cards with only Triforce bonus."""
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        return make_triforce_bonus(obj, triforce_power, triforce_toughness, triforce_required)
-    return setup
-
-
-def _dungeon_setup(room_count: int, effect_fn):
-    """Helper for cards with Dungeon mechanic."""
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        return [make_dungeon_trigger(obj, room_count, effect_fn)]
-    return setup
 
 
 # =============================================================================
@@ -7869,8 +7847,6 @@ LEGEND_OF_ZELDA_CARDS = {
     "Yiga Footsoldier": YIGA_FOOTSOLDIER,
     "Princess Ruto, Sage of Water": PRINCESS_RUTO_SAGE_OF_WATER,
 }
-
-print(f"Loaded {len(LEGEND_OF_ZELDA_CARDS)} Legend of Zelda: Hyrule Chronicles cards")
 
 
 # =============================================================================

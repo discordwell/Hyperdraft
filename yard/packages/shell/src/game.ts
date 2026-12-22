@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { runKeptOf } from "./session/past.ts";
@@ -20,7 +21,7 @@ export type { RunKept, RunSaid };
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
-import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
+import type { ActionKey, ActionOf, Block, Deal, DealMark, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
 import { isBlock } from "./engine.ts";
 
 // ---------------------------------------------------------------------------
@@ -364,6 +365,26 @@ export type RunLayer<P> = {
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
 export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
 
+/**
+ * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
+ * thing of its world the player takes in the hand. The shell's plain ones for a game that gives none.
+ */
+export type DealDress = {
+  /**
+   * A deal as it lies on the table, the whole inside of the control that takes it, filling its box; null is the way on
+   * with none. `held` while the pointer or the focus is on it: it answers as the thing would, so what a press does is seen.
+   */
+  readonly Card: ComponentType<{ readonly deal: Deal | null; readonly held: boolean; readonly won: number; readonly phone: boolean }>;
+  /** A deal's own mark in a square of `size` px, on the wall and in the run bar: hidden, met, tried, or won with and how often. */
+  readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
+  readonly words: {
+    /** What the game calls them, over the wall ("Sponsors"). */
+    readonly wall: string;
+    /** The way on with none: its name, and what it is. */
+    readonly none: { readonly title: string; readonly line: string };
+  };
+};
+
 export type Views<G extends GameShape> = {
   /** The shell's own when absent: the game's title and hook, CONTINUE, NEW RUN, SETTINGS. */
   readonly title?: View<G>;
@@ -383,6 +404,8 @@ export type Views<G extends GameShape> = {
   readonly rest: View<G> | null;
   /** Shops, upgrades and their kin, by the game's name for each. */
   readonly services: Readonly<Record<string, View<G>>>;
+  /** How the game draws its deals; the shell's plain ones when absent. */
+  readonly deals?: DealDress;
   /** The shell's own when absent (app/Ending.tsx): won or lost, what beat him, his row of wins, and the next run in one press. */
   readonly ending?: View<G>;
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
@@ -588,7 +611,30 @@ export type Beat =
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
    */
-  | { readonly beat: "own"; readonly move: string; readonly who: FigureId; readonly to?: FigureId; readonly n?: number; readonly ms: number };
+  | { readonly beat: "own"; readonly move: string; readonly who: FigureId; readonly to?: FigureId; readonly n?: number; readonly ms: number }
+  /**
+   * Heard and never seen: a sound of the game's table (`GameAudio.sounds`), asked for by the cue table, which knows what
+   * an event alone does not (whose card it is, how many came before it). It takes no time and moves no other beat.
+   */
+  | ({ readonly beat: "sound" } & SoundAsk);
+
+/** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
+export type SoundAsk = {
+  readonly sound: string;
+  /** How much faster than drawn it plays, its pitch with it: 2 is an octave up. Absent: 1. */
+  readonly rate?: number;
+  /** Louder or softer than drawn, dB. */
+  readonly gain?: number;
+  /** How long after its cue it starts, ms. */
+  readonly after?: number;
+  /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
+  readonly dip?: number;
+  /**
+   * The page's tunes (`GameAudio.bed`) stop as it is asked for, and none begins for this long after it starts, ms: a
+   * fanfare the next tune waits for. The page's ground plays on.
+   */
+  readonly alone?: number;
+};
 
 export type BeatKind = Beat["beat"];
 
@@ -784,6 +830,11 @@ export type CardFace = {
   /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
   readonly tier?: number;
   /**
+   * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
+   * that is not the same. Absent, as everywhere but there: nothing is marked.
+   */
+  readonly was?: { readonly text: string; readonly cost: number | null };
+  /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
    * its `glyph` alone stands there.
@@ -816,6 +867,12 @@ export type CardSlots = {
    * rarity marked by its corner alone (ask delve T7-card-metal).
    */
   readonly frame?: "rarity" | "game";
+  /**
+   * How large a held card's upgrades are drawn on a desk, in design px, for a game that offers its cards large; its
+   * explanation then stands beside the card where a side has room, so the two are read together. Absent: the shell's
+   * sizes, and the place of any explanation.
+   */
+  readonly upgrade?: { readonly w: number; readonly h: number };
 };
 
 export type IntentChip = {
@@ -1150,7 +1207,12 @@ export type AudioTable = {
 };
 
 /** Where the run stands, as a bed is chosen by it: its act (null before a run) and whether the fight is a boss's. */
-export type BedAt = { readonly act: number | null; readonly boss: boolean };
+export type BedAt = {
+  readonly act: number | null;
+  readonly boss: boolean;
+  /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
+  readonly part?: number;
+};
 
 /** The bus a sound plays on: the table's effects, or the interface's. Beds play on the music bus. */
 export type SoundBus = "effects" | "ui";
@@ -1171,9 +1233,15 @@ export type AudioSound = {
 
 /**
  * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
- * loop drawn in the page, `seconds` long.
+ * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept; a `draw` with much to lay may do it over
+ * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
+ * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
+ * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
+ * one, that it is a layer of: it joins that one in step, wherever it stands.
  */
-export type AudioBed = { readonly files: readonly string[] } | { readonly seconds: number; draw(ctx: BaseAudioContext): void };
+export type AudioBed =
+  | { readonly files: readonly string[] }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1187,6 +1255,10 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
+  readonly groundUnder?: number;
+  /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
+  readonly ringOn?: boolean;
 };
 
 /**
@@ -1203,10 +1275,31 @@ export type GameAudio<G extends GameShape = GameShape> = {
   event?(e: EventOf<G>): string | null;
   /** The sound a beat plays; null for none. */
   beat?(b: Beat): string | null;
-  /** Where the run stands, read off the newest observation; absent, no act and no boss. */
+  /** Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. */
   at?(obs: ObsOf<G>): BedAt;
-  /** The bed under a page; null for none. */
-  bed(page: PageKind, at: BedAt): string | null;
+  /**
+   * The bed under a page; null for none; a list plays together (the sea, and the music over it). The first is the page's
+   * ground: the last page's plays on until it is there, so no page falls silent. The others are its tunes: they leave
+   * with their page, and a drawn one begins at its beginning, once those before it are gone.
+   */
+  bed(page: PageKind, at: BedAt): string | readonly string[] | null;
+  /**
+   * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
+   * boss's music is there as he is. Absent: each is drawn as it is wanted.
+   */
+  soon?(page: PageKind, at: BedAt): readonly string[];
+  /** The sound the page makes as it turns from one kind to another; null for none. */
+  page?(from: PageKind, to: PageKind): SoundAsk | null;
+  /**
+   * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
+   * null for nothing over it.
+   */
+  over?(from: string | null, to: string | null): SoundAsk | null;
+  /**
+   * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
+   * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
+   */
+  readonly early?: boolean;
   /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
@@ -1277,6 +1370,8 @@ export type GameClient<G extends GameShape> = {
    * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
    */
   readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /** How large the page is sent the game's pictures, by the names they have in the art run (art/sent.ts), over what every game sends (`SENT`). The build makes the copies. */
+  readonly sent?: SentTable;
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be

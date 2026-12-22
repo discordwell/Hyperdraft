@@ -37,18 +37,21 @@ from src.engine.finance_combat import FinanceCombatManager      # noqa: E402
 from src.cards.finance.fina.high_frequency import (             # noqa: E402
     SPOOFING_ALGO,
     RETAIL_FLOW_CHASER,
-    FRONT_RUNNING_ALGO,
     LOW_LATENCY_STRIKE,
     DIRECT_MARKET_ACCESS,
     SPEED_AMPLIFIER,
     TICK_DATA_ARCHIVE,
-    _alpha_strike_bonus,
-    _count_attacking_traders,
     _low_latency_strike_apply,
 )
 from src.cards.finance.fina.dark_arbitrage import (             # noqa: E402
-    _make_alpha_strike_plus4,
+    OFF_EXCHANGE_FINISHER,
 )
+
+
+def _alpha_strike_bonus(obj, state, printed=3):
+    """The Alpha Strike bonus ``obj`` gets as it attacks (src/cards/finance/fina/rules.py)."""
+    from src.cards.finance.fina.rules import alpha_strike_bonus
+    return alpha_strike_bonus(obj, state, printed=printed)
 
 
 # ---------------------------------------------------------------------------
@@ -153,15 +156,11 @@ def test_bug2_solo_alpha_still_buffs():
 # ---------------------------------------------------------------------------
 
 def test_bug18_alpha_plus4_no_solo_buff_in_multi_attack():
-    """OEF helper: in multi-attack, no attacker should get the +4 bonus."""
+    """Off-Exchange Finisher (+4 Alpha Strike): in multi-attack, no attacker
+    gets the +4 bonus."""
     game, p1, p2 = _make_finance_game()
-    # Two FRA Traders, but force one of them to use the +4 helper.
-    a = _put_on_battlefield(game, p1.id, FRONT_RUNNING_ALGO)
+    a = _put_on_battlefield(game, p1.id, OFF_EXCHANGE_FINISHER)
     b = _put_on_battlefield(game, p1.id, RETAIL_FLOW_CHASER)
-
-    # Manually register a +4 alpha-strike interceptor on `a` (mimics OEF).
-    plus4_icp = _make_alpha_strike_plus4(a)
-    game.register_interceptor(plus4_icp, a)
 
     cm = game.turn_manager.finance_combat_manager
     asyncio.run(cm.declare_attackers(p1.id, [a.id, b.id]))
@@ -179,10 +178,9 @@ def test_bug18_alpha_plus4_no_solo_buff_in_multi_attack():
 # ---------------------------------------------------------------------------
 
 def test_bug3_low_latency_strike_clears_summoning_sickness():
-    """LLS must remove summoning_sickness from ALL controlled Traders.
-
-    Tests the cast_effect path (what the finance engine actually invokes)
-    via the shared ``_low_latency_strike_apply`` helper.
+    """``_low_latency_strike_apply`` clears summoning sickness on the
+    controller's Traders (both have Alpha Strike) and leaves the opponent's
+    Trader sick.
     """
     game, p1, p2 = _make_finance_game()
     a = _put_on_battlefield(game, p1.id, RETAIL_FLOW_CHASER)
@@ -209,66 +207,74 @@ def test_bug3_low_latency_strike_clears_summoning_sickness():
     print("test_bug3_low_latency_strike_clears_summoning_sickness  PASS")
 
 
-def test_bug3_low_latency_strike_card_has_cast_effect_attribute():
-    """Smoke check: LLS card_def has cast_effect set (the attr the finance
-    engine's one-shot dispatcher looks up). Pre-fix, only ``resolve`` was
-    set and the dispatcher silently no-op'd.
+def test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack():
+    """Played through the turn manager, Low-Latency Strike goes on the stack,
+    resolves, and the caster's Alpha Strike Trader played this turn can attack.
     """
-    fn = getattr(LOW_LATENCY_STRIKE, "cast_effect", None)
-    assert callable(fn), (
-        "Bug #3: LOW_LATENCY_STRIKE must expose a callable cast_effect"
+    game, p1, p2 = _make_finance_game()
+    tm = game.turn_manager
+    cm = tm.finance_combat_manager
+    p1.mana_crystals = p1.mana_crystals_available = 10
+
+    def _in_hand(card_def):
+        return game.create_object(
+            name=card_def.name,
+            owner_id=p1.id,
+            zone=ZoneType.HAND,
+            characteristics=card_def.characteristics,
+            card_def=card_def,
+        )
+
+    trader = _in_hand(RETAIL_FLOW_CHASER)  # "Alpha Strike."
+    asyncio.run(tm._play_card_action(p1.id, trader.id, []))
+    assert trader.zone == ZoneType.BATTLEFIELD
+    assert trader.id not in cm.get_legal_attackers(p1.id), (
+        "a Trader played this turn is summoning-sick"
     )
-    print("test_bug3_low_latency_strike_card_has_cast_effect_attribute  PASS")
+
+    lls = _in_hand(LOW_LATENCY_STRIKE)
+    events = asyncio.run(tm._play_card_action(p1.id, lls.id, []))
+    seen = [e.type for e in events if e.payload.get("card_id") == lls.id]
+    assert EventType.FIN_CARD_CAST in seen and EventType.FIN_CARD_RESOLVED in seen, (
+        f"Low-Latency Strike must be cast onto the stack and resolve; saw {seen}"
+    )
+    assert trader.id in cm.get_legal_attackers(p1.id), (
+        "Bug #3: after Low-Latency Strike resolves, the caster's Alpha Strike "
+        "Trader may attack despite summoning sickness"
+    )
+    print("test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack  PASS")
 
 
 # ---------------------------------------------------------------------------
-# Bug #4 — Direct Market Access alpha upgrade flag wired
+# Bug #4 — Direct Market Access: "your Alpha Strike bonus is +4/+0 instead of +3/+0"
 # ---------------------------------------------------------------------------
 
 def test_bug4_dma_upgrades_alpha_bonus_to_plus4():
-    """When DMA's flag is set, _alpha_strike_bonus emits +4 (not +3)."""
+    """With a Direct Market Access on its controller's battlefield, the Alpha
+    Strike bonus is +4, not +3. It was once a flag its entry set and the next
+    turn end wiped, so it worked for one turn only."""
     game, p1, p2 = _make_finance_game()
     a = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
     a.state.attacking = True
 
-    # Without DMA flag: +3 bonus.
-    evts_pre = _alpha_strike_bonus(a, game.state, power_mod=3)
-    assert len(evts_pre) == 1
-    assert evts_pre[0].payload["power_mod"] == 3, (
-        "Bug #4 baseline: alpha bonus is +3 without DMA flag"
-    )
+    evts_pre = _alpha_strike_bonus(a, game.state, printed=3)
+    assert [e.payload["power_mod"] for e in evts_pre] == [3]
 
-    # Set the DMA upgrade flag.
-    game.state.turn_data[f"fin_alpha_strike_upgrade_{p1.id}"] = True
-    evts_post = _alpha_strike_bonus(a, game.state, power_mod=3)
-    assert len(evts_post) == 1
-    assert evts_post[0].payload["power_mod"] == 4, (
-        f"Bug #4: alpha bonus should be +4 with DMA flag set, got "
-        f"{evts_post[0].payload['power_mod']}"
-    )
-    print("test_bug4_dma_upgrades_alpha_bonus_to_plus4  PASS")
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    evts_post = _alpha_strike_bonus(a, game.state, printed=3)
+    assert [e.payload["power_mod"] for e in evts_post] == [4]
 
 
-def test_bug4_dma_etb_sets_upgrade_flag():
-    """DMA's ETB trigger must set fin_alpha_strike_upgrade_<controller>."""
+def test_bug4_dma_bonus_is_four_with_two_in_play_and_none_for_the_opponent():
+    """"instead of +3/+0": two in play still give +4; the opponent's does nothing."""
     game, p1, p2 = _make_finance_game()
-    # Directly run setup + ETB.
-    dma_obj = _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
-
-    # Manually fire the ETB trigger by emitting a ZONE_CHANGE→BATTLEFIELD.
-    # The finance pipeline runs ETB triggers via the pipeline; for this
-    # unit test we just call the etb_fn inside the setup directly.
-    # Easier: invoke setup_interceptors again (it's idempotent for ETB).
-    icps = DIRECT_MARKET_ACCESS.setup_interceptors(dma_obj, game.state)
-    # The first interceptor is the ETB trigger; effect_fn sets the flag.
-    etb_icp = icps[0]
-    etb_icp.effect_fn(None, game.state)
-
-    flag_key = f"fin_alpha_strike_upgrade_{p1.id}"
-    assert game.state.turn_data.get(flag_key) is True, (
-        "Bug #4: DMA's ETB trigger must set the alpha-strike-upgrade flag"
-    )
-    print("test_bug4_dma_etb_sets_upgrade_flag  PASS")
+    a = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
+    a.state.attacking = True
+    _put_on_battlefield(game, p2.id, DIRECT_MARKET_ACCESS)
+    assert [e.payload["power_mod"] for e in _alpha_strike_bonus(a, game.state, printed=3)] == [3]
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    assert [e.payload["power_mod"] for e in _alpha_strike_bonus(a, game.state, printed=3)] == [4]
 
 
 # ---------------------------------------------------------------------------
@@ -353,7 +359,7 @@ def test_bug6_solo_alpha_sets_struck_alone_flag():
     flag_key = f"fin_alpha_struck_alone_{p1.id}"
     assert not game.state.turn_data.get(flag_key), "flag must start unset"
 
-    _alpha_strike_bonus(a, game.state, power_mod=3)
+    _alpha_strike_bonus(a, game.state, printed=3)
     assert game.state.turn_data.get(flag_key) is True, (
         "Bug #6: solo alpha attack must set fin_alpha_struck_alone_<controller>"
     )
@@ -369,8 +375,8 @@ def test_bug6_multi_attack_does_not_set_struck_alone_flag():
     b.state.attacking = True
 
     flag_key = f"fin_alpha_struck_alone_{p1.id}"
-    _alpha_strike_bonus(a, game.state, power_mod=3)
-    _alpha_strike_bonus(b, game.state, power_mod=3)
+    _alpha_strike_bonus(a, game.state, printed=3)
+    _alpha_strike_bonus(b, game.state, printed=3)
 
     assert not game.state.turn_data.get(flag_key), (
         "Bug #6: multi-attack must NOT set the solo-alpha flag"
@@ -651,43 +657,30 @@ def test_bug9_risk_manager_blocks_one_power_takes_zero_net_damage():
 # Bug #17 — Rebalancing Halt removes attacker from combat manager
 # ---------------------------------------------------------------------------
 
-def test_bug17_rebalancing_halt_undeclares_attacker():
-    """Casting Rebalancing Halt on a declared attacker removes it from
-    the combat manager's attackers_declared list."""
+def test_bug17_rebalancing_halt_taps_its_target_and_draws():
+    """Rebalancing Halt: "Tap target Trader. Draw a card." A bot's Halt taps
+    its pick, the opponent's untapped Trader, and draws. (It once scrubbed the
+    turn manager's declared attackers instead; FIN-6's combat fights only the
+    attackers the combat manager took, and a tapped Trader is not one.)"""
     from src.cards.finance.fina.quant import REBALANCING_HALT
     from src.cards.finance.fina.high_frequency import SPOOFING_ALGO
     game, p1, p2 = _make_finance_game()
+    game.turn_manager.set_ai_player(p2.id)
     attacker = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
+    _put_on_battlefield(game, p2.id, SPOOFING_ALGO).state.tapped = True
 
-    cm = game.turn_manager.finance_combat_manager
-    asyncio.run(cm.declare_attackers(p1.id, [attacker.id]))
-    # P2 owns turn_manager.fin_turn_state via the global game.turn_manager.
-    fin_state = game.turn_manager.fin_turn_state
-    fin_state.attackers_declared = [attacker.id]
-    fin_state.combat_blocks = {}
-
-    # P2 casts RH targeting attacker.
     from src.engine.types import Event, EventType
     resolve_event = Event(
         type=EventType.FIN_PLAY_CARD,
-        payload={
-            "controller": p2.id,
-            "target_id": attacker.id,
-            "source_id": "test_rh",
-        },
+        payload={"controller": p2.id, "source_id": "test_rh"},
         source="test_rh",
         controller=p2.id,
     )
-    REBALANCING_HALT.resolve(resolve_event, game.state)
+    events = REBALANCING_HALT.resolve(resolve_event, game.state)
 
-    assert attacker.id not in fin_state.attackers_declared, (
-        f"Bug #17: Rebalancing Halt must un-declare the attacker "
-        f"(still in attackers_declared={fin_state.attackers_declared})"
-    )
-    assert attacker.state.attacking is False, (
-        "Bug #17: target's attacking flag must be cleared"
-    )
-    print("test_bug17_rebalancing_halt_undeclares_attacker  PASS")
+    assert [e.type for e in events] == [EventType.TAP, EventType.DRAW]
+    assert events[0].payload["object_id"] == attacker.id
+    assert events[1].payload == {"player": p2.id, "count": 1}
 
 
 # ---------------------------------------------------------------------------
@@ -1438,12 +1431,11 @@ class TestDPTimingAndCardBugs:
 
     def test_bug29_pfof_fires_on_controller_ts(self):
         """Stage PFOF (controller=P1). Firing on opp's TS gives no Liquidity;
-        firing on controller's TS gives +1 Liquidity (cyc3 nerf)."""
+        firing on controller's TS gives the 3 Liquidity it prints."""
         from src.engine.finance import get_dark_pool, set_dark_pool
         from src.engine.types import Event as _E
         game, p1, p2 = _make_finance_game()
         order, ics = self._stage_dark_pool(game, p1.id, PAYMENT_FOR_ORDER_FLOW)
-        # Give P1 some Liquidity headroom so the +1 isn't capped at the max.
         p1.mana_crystals = 5
         p1.mana_crystals_available = 2
         assert get_dark_pool(game.state) == order.id
@@ -1477,8 +1469,8 @@ class TestDPTimingAndCardBugs:
             controller=p1.id,
         )
         ic.handler(ev_ctrl, game.state)
-        assert p1.mana_crystals_available == avail_before_ctrl + 1, (
-            f"Bug #29: PFOF must grant +1 Liquidity on controller's TS "
+        assert p1.mana_crystals_available == avail_before_ctrl + 3, (
+            f"Bug #29: PFOF must grant +3 Liquidity on controller's TS "
             f"(was {avail_before_ctrl}, now {p1.mana_crystals_available})"
         )
         print("test_bug29_pfof_fires_on_controller_ts  PASS")
@@ -1685,8 +1677,8 @@ class TestPriorityClassBugs:
 
         Pre-fix:
           1. priority=TRANSFORM (cost_query only walks priority==QUERY).
-          2. Filter checked card_def._dark_pool but the attribute is
-             `dark_pool` (no underscore).
+          2. The filter and the card factories named the Dark Pool flag
+             differently (one flag now: card_def._dark_pool).
           3. Handler mutated payload['cost'] (cost_query reads
              transformed_event.payload['reduction']).
           4. finance_turn._play_card_action never invoked
@@ -1705,11 +1697,6 @@ class TestPriorityClassBugs:
             characteristics=DARK_POOL_FLASH_ORDER.characteristics,
             card_def=DARK_POOL_FLASH_ORDER,
         )
-        # Sanity check: card_def.dark_pool is True (the attribute the filter reads).
-        assert getattr(DARK_POOL_FLASH_ORDER, "dark_pool", False), (
-            "Bug #28 setup: DARK_POOL_FLASH_ORDER must have dark_pool=True"
-        )
-
         p1.mana_crystals = 5
         p1.mana_crystals_available = 5
         avail_before = p1.mana_crystals_available
@@ -2570,17 +2557,6 @@ class TestEquipmentCleanup:
     override + the Synthetic Collar self-exclude / +3 cap nerf.
     """
 
-    def _wire_system_interceptors(self, game):
-        """Register the Finance system interceptors on the test game.
-
-        The tests in this file use ``_make_finance_game`` which spins up a
-        bare Game without firing FinanceModeAdapter.on_game_start.  The
-        Derivative-host-death-cleanup interceptor lives on that adapter, so
-        we wire it manually here.
-        """
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
-
     # ---- Change 1: general Equipment-style cleanup -----------------------
 
     def test_derivative_returns_to_desk_when_host_dies(self):
@@ -2593,7 +2569,6 @@ class TestEquipmentCleanup:
         from src.engine.finance import get_deriv_desk
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         host = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
         tdc = _put_on_battlefield(game, p1.id, THETA_DECAY_COLLAR)
@@ -2643,7 +2618,6 @@ class TestEquipmentCleanup:
         from src.engine.finance import get_deriv_desk, remove_from_deriv_desk
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         host_x = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
         tdc = _put_on_battlefield(game, p1.id, THETA_DECAY_COLLAR)
@@ -2720,7 +2694,6 @@ class TestEquipmentCleanup:
         )
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Deploy HFPM AFTER creating the desk derivatives so its ETB can grab
         # them.  We use _put_on_battlefield (create_object) which does NOT
@@ -2894,7 +2867,6 @@ class TestEquipmentCleanup:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # HFPM (2/4) on P1's side, attach PROTECTIVE_PUT to it.
         host = _put_on_battlefield(game, p1.id, HEDGE_FUND_PM)
@@ -3060,11 +3032,6 @@ class TestNewMetaCards:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        # Wire system interceptors so the host-death cleanup fires the
-        # detached Derivatives back onto the desk (proves the destroy went
-        # through the pipeline, not a bypass).
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
 
         host_a = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
         host_b = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3148,8 +3115,7 @@ class TestNewMetaCards:
         )
 
         game, p1, p2 = _make_finance_game()
-        from src.engine.finance import FinanceModeAdapter, get_deriv_desk
-        FinanceModeAdapter().register_system_interceptors(game)
+        from src.engine.finance import get_deriv_desk
 
         # P1 board: 1 Trader + 1 attached Derivative + 1 on-Desk Derivative.
         p1_host = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
@@ -3215,8 +3181,6 @@ class TestNewMetaCards:
         )
 
         game, p1, p2 = _make_finance_game()
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
 
         # Setup: 4 Derivatives (2 opp-attached, 1 opp-desk, 1 own-attached).
         # Priority should pick: opp-attached(2) > opp-desk(1) > own-attached(1).
@@ -3372,10 +3336,6 @@ class TestAntiVoltronAI:
             card_def=card_def,
         )
 
-    def _wire_system_interceptors(self, game):
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
-
     def _hard_ai(self):
         from src.ai.finance_adapter import FinanceAIAdapter
         return FinanceAIAdapter(difficulty="hard")
@@ -3395,7 +3355,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp (p2) deploys HFPM with 2 attached Derivatives.
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)
@@ -3458,7 +3417,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: 1 host + 2 attached + 3 on Desk = 5 total derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3526,7 +3484,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp has 3 Derivatives in Desk.  _put_on_battlefield uses
         # create_object which doesn't fire the auto-stage interceptor —
@@ -3594,7 +3551,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: Spoofing Algo (non-HFPM) with 2 attached derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3648,7 +3604,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: 1 host + 1 attached (TDC) + 3 on Desk = 4 total derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3701,7 +3656,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: HFPM + 1 attached Synthetic Collar (gives effective power ≥4).
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)
@@ -3762,7 +3716,6 @@ class TestAntiVoltronAI:
         from src.ai.finance_adapter import FinanceAIAdapter
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: 1 vanilla Trader, NO Derivatives (non-voltron).
         opp_trader = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3829,7 +3782,6 @@ class TestAntiVoltronAI:
         from src.ai.finance_adapter import FinanceAIAdapter
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: voltron-shaped (host + 2 attached).
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)
@@ -3900,7 +3852,7 @@ class TestAggroBurnBuffCards:
         # a +3 PT_MODIFICATION carrying _tag='alpha_strike'.  Mark sniper
         # as solo attacker and verify the bonus fires.
         sniper.state.attacking = True
-        events = _alpha_strike_bonus(sniper, game.state, power_mod=3)
+        events = _alpha_strike_bonus(sniper, game.state, printed=3)
         assert events, (
             "Tick Sniper must emit alpha-strike bonus when attacking alone"
         )
@@ -4332,9 +4284,9 @@ def _run_all():
         test_bug2_solo_alpha_still_buffs,
         test_bug18_alpha_plus4_no_solo_buff_in_multi_attack,
         test_bug3_low_latency_strike_clears_summoning_sickness,
-        test_bug3_low_latency_strike_card_has_cast_effect_attribute,
+        test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack,
         test_bug4_dma_upgrades_alpha_bonus_to_plus4,
-        test_bug4_dma_etb_sets_upgrade_flag,
+        test_bug4_dma_bonus_is_four_with_two_in_play_and_none_for_the_opponent,
         test_bug5_speed_amplifier_destroys_when_host_destroyed,
         test_bug5_speed_amplifier_destroys_when_host_zone_changes,
         test_bug6_solo_alpha_sets_struck_alone_flag,
@@ -4346,7 +4298,7 @@ def _run_all():
         test_bug7_correlation_matrix_actually_draws,
         test_bug8_quant_signal_puts_top_card_in_hand,
         test_bug9_risk_manager_blocks_one_power_takes_zero_net_damage,
-        test_bug17_rebalancing_halt_undeclares_attacker,
+        test_bug17_rebalancing_halt_taps_its_target_and_draws,
         # Dark Arbitrage agent additions (bugs 11/12/13/15/20):
         test_dp_order_routes_to_dark_pool_not_graveyard,
         test_hidden_accumulator_triggers_on_dp_cast,

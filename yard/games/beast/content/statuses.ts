@@ -4,7 +4,7 @@
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
-// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples, Cut to Black). Core's `dealsLess` at the
+// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples). Core's `dealsLess` at the
 //   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Short Circuit reads them). Its
 //   softening is one share at any number of stacks (core's `dealsLess` is a factor, never compounded; the fixer's F1:
 //   a softening per stack would fall toward a hit of nothing, the safe wait LN180 forbids).
@@ -53,18 +53,15 @@ export function makersOf(words: readonly string[], verb: { readonly one: string;
 
 /**
  * The card words that answer a status (A3 r1, the fixer's F3), each with the statuses it acts on and the verb its note
- * says it by: `uncorner` takes Cornered off (There, There), `unstar` spends Starstruck (Short Circuit), `uncount` takes
- * Cornered and the count off (Lose Count), `unbonus` skips both hit bonuses for one move (Cut to Black). The words' rules are
- * mechanics/cage/ops/marks.ts's.
+ * says it by: `unstar` spends Starstruck (Short Circuit), `uncount` takes Cornered and the count off (Lose Count). The words' rules
+ * are mechanics/cage/ops/marks.ts's.
  */
 export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[]; readonly verb: string }>> = {
-  uncorner: { on: [CORNERED], verb: "takes it off" },
   unstar: { on: [STARSTRUCK], verb: "cashes it in" },
   uncount: { on: [CORNERED, COUNTED], verb: "takes it off" },
-  unbonus: { on: [CORNERED, COUNTED], verb: "skips it for one move" },
 };
 
-/** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "There, There takes it off." */
+/** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "Lose Count lowers it." */
 export function answersTo(status: StatusKey, kinds: readonly Kind[]): string[] {
   return kinds.flatMap((k) => {
     const words = new Set([...k.base.ops, ...k.upgraded.ops].flatMap((o) => ("cage" in o ? [o.cage as string] : [])));
