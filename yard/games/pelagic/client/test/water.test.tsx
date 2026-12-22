@@ -200,7 +200,7 @@ describe("a fish let go", () => {
       fish.forEach((f, i) => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
-        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
+        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["g", "g"]] as const) {
           // One that may strike or eat and still guard keeps what it does as a guard is put to it.
           const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
           const got = press(letter_, picked);

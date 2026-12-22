@@ -34,14 +34,14 @@ export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart
 /** An order a follower may be given in the draft: its kind and the shown strike it stands against, a guard's or, beside a strike or a meal, that of one that can still guard. */
 export type OrderChoice = { readonly kind: OrderKind; readonly guards?: StrikeRef };
 
-/** An order as every key, place and letter of the page names it: `s`, `r`, `g>h2`, `s>h`. */
+/** An order as every key, place and letter of the page names it: `s`, `w`, `g>h2`, `s>h`. */
 export const orderText = (o: OrderChoice): string => `${o.kind}${o.guards === undefined ? "" : `>${o.guards}`}`;
 
 /** A strike's name read back: `h`, `h2`, a kin's uid. */
 export const strikeRef = (x: string): StrikeRef => (x.startsWith("h") ? (x as StrikeRef) : Number(x));
 
 export const KEY = {
-  /** Sets one follower's order in the draft: `order:3:s`, `order:3:r`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
+  /** Sets one follower's order in the draft: `order:3:s`, `order:3:w`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
   order: (follower: number, o: OrderChoice) => `order:${follower}:${orderText(o)}` as ActionKey,
   /** Opens the spend step (the hand above its limit as END TURN is pressed, 3.2 step 6), and backs out of it. */
   spendOpen: "spend:open" as ActionKey,
@@ -64,12 +64,12 @@ export function readKey(key: string): ClientKey | null {
   if (key === KEY.spendBack) return { t: "spendBack" };
   const spend = /^spend:([0-9]+)$/.exec(key);
   if (spend !== null) return { t: "spend", card: Number(spend[1]) };
-  const order = /^order:([0-9]+):([sgerw])(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
+  const order = /^order:([0-9]+):([sgew])(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
   if (order === null) return null;
   const kind = order[2] as OrderKind;
   const g = order[3];
-  // A guard names its strike; one that rises or waits names none.
-  if (g === undefined ? kind === "g" : kind === "r" || kind === "w") return null;
+  // A guard names its strike; one that waits names none.
+  if (g === undefined ? kind === "g" : kind === "w") return null;
   return { t: "order", follower: Number(order[1]), order: g === undefined ? { kind } : { kind, guards: strikeRef(g) } };
 }
 
@@ -512,8 +512,8 @@ export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted:
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
  * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
- * `pool` a source over her mana, as good as the water; `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
- * band, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
+ * `pool` a source over her mana, as good as the water; `act` a follower's Act; `rise` the hand's band, for one with Rise; `place:<order>` a follower: the attack zone, the water
+ * behind Maren, the seabed, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
   stage: "stage",
@@ -526,6 +526,7 @@ export const DROP = {
   way: (w: "whole" | "young") => `way:${w}`,
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",
+  rise: "rise",
   place: (o: OrderChoice) => `place:${orderText(o)}`,
 } as const;
 
@@ -539,6 +540,7 @@ export const CONTROL = {
   math: "math",
   follower: (id: number) => `follower:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
+  rise: DROP.rise,
   spend: (card: number) => `spend:${card}`,
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,

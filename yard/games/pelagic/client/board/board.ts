@@ -7,7 +7,7 @@
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import type { ActView, EatView, GuestView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
+import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
@@ -38,7 +38,7 @@ export type Fish = {
   readonly plate: PlateNumbers;
   /** What they come to this turn by the plan (it eats, it strikes), with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
   readonly then: PlateNumbers | null;
-  /** It joined this turn and is not Quick: it may guard, rise or wait. */
+  /** It joined this turn and is not Quick: it may guard or wait. */
   readonly fresh: boolean;
   readonly tapped: boolean;
   readonly ate: number;
@@ -50,6 +50,8 @@ export type Fish = {
   readonly leaves: boolean;
   /** Its Act: what it does, whether it can now and why not, and what it names. Null for one with none. */
   readonly act: ActView | null;
+  /** Its Rise: whether it can go up to the hand now, and why not. Null for one with none. */
+  readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What its strike carries past the kin that holds it. */
@@ -242,6 +244,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       room: mine?.room === true,
       leaves: mine?.fate === "leaves",
       act: f.act,
+      rise: f.rise,
       takes: a?.takes ?? 0,
       strike: a?.strike ?? null,
       past: a?.past ?? 0,

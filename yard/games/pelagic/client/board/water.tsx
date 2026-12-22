@@ -28,7 +28,7 @@ import { fallLine, foeLine, followerLine, heroLine, reachLine, strikesLine, toge
 import { bodyLine, kinLine } from "../body.tsx";
 import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
-import { ORDER } from "../foes.ts";
+import { ORDER, RISE } from "../foes.ts";
 import { TERM, besideLanes, layoutFor, presentedHand, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
@@ -38,8 +38,9 @@ import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
 import { FALL } from "../../mechanics/types.ts";
-import { actKeyOn } from "./act.ts";
+import { actKeyOn, riseKey } from "./act.ts";
 import type { Board, Fish, Ghost, Kin, Lane, Rider } from "./board.ts";
+import type { Dropped } from "./live.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
@@ -269,17 +270,16 @@ export function Water(props: Props) {
 
   const put = (fish: number, place: OrderChoice): OrderChoice => (t === null ? place : putAt(t, fish, place));
 
-  // Her hand, as a place of the water's: the band under it takes a fish that may rise, and at its end stands an empty place
-  // for each told to, with one more while another is held (CLIENT.md 3.5).
+  // Her hand, as a place of the water's: the band under it takes a fish that may rise, and while one is held an empty place
+  // stands at its end (CLIENT.md 3.5).
   const inHand = live.scene?.hand?.id ?? pick;
   const heldFish = inHand === null || !b.planning ? undefined : b.fish.find((f) => f.id === inHand);
-  const mayRise = (f: Fish): boolean => f.order.kind === "r" || may(f.id, { kind: "r" });
-  const rises = b.fish.filter((f) => f.order.kind === "r").length;
-  const lifts = heldFish !== undefined && mayRise(heldFish);
+  const lifts = heldFish?.rise?.can === true;
   const layout = box === null ? null : layoutFor(m, box);
   const cards = presentedHand(m)?.hand.length ?? 0;
-  const empty = box === null || layout === null ? [] : slotsOf(box, layout, cards + rises + (lifts && heldFish.order.kind !== "r" ? 1 : 0)).slice(cards).map((q): Rect => ({ x: layout.hand.x + Math.min(q.x, layout.hand.w - q.w), y: layout.hand.y + q.y, w: q.w, h: q.h }));
-  const u: Measure = empty.length === 0 ? props.measure : { ...props.measure, slots: empty.map((q) => (q.x + q.w / 2 - stage.x) / props.measure.k) };
+  const last = box === null || layout === null || !lifts ? undefined : slotsOf(box, layout, cards + 1).at(-1);
+  const empty: Rect | null = last === undefined ? null : { x: layout!.hand.x + Math.min(last.x, layout!.hand.w - last.w), y: layout!.hand.y + last.y, w: last.w, h: last.h };
+  const u: Measure = empty === null ? props.measure : { ...props.measure, slot: (empty.x + empty.w / 2 - stage.x) / props.measure.k };
 
   // The scene takes what the page draws, before the browser paints either.
   useLayoutEffect(() => {
@@ -293,15 +293,20 @@ export function Water(props: Props) {
     else if (pick === null && hand?.stuck === true) live.drop(true);
   }, [pick]);
 
-  /** Gives a fish its order, by the key the engine offers now, or has it Act, which happens at once. */
-  const give = (fish: number, order: OrderChoice, act: boolean): void => {
+  /** Gives a fish its order, by the key the engine offers now, or has it Act or rise, which happens at once. */
+  const give = ({ fish, order, does }: Dropped): void => {
     const { m: now, send } = latest.current;
     const key = KEY.order(fish, order);
     // Put down first, so an UNDO of the order finds an empty hand (the store gives back what the page held before a step).
     if (now.local.pick !== null) send({ kind: "local", msg: { t: "pick", follower: null } });
-    if (act) {
-      const does = live.act(fish);
-      if (does !== null) send(does);
+    if (does === "act") {
+      const act = live.act(fish);
+      if (act !== null) send(act);
+      return;
+    }
+    if (does === "rise") {
+      const up = riseKey(live.scene?.fish(fish)?.view ?? null);
+      if (up !== null) send({ kind: "act", key: up });
       return;
     }
     if (!now.legal.some((l) => l.key === key)) return;
@@ -360,7 +365,7 @@ export function Water(props: Props) {
       }
       carry(ev);
       const let_go = live.drop();
-      if (let_go !== null) give(let_go.fish, let_go.order, let_go.act);
+      if (let_go !== null) give(let_go);
     };
     const lost = (): void => {
       stop();
@@ -386,7 +391,7 @@ export function Water(props: Props) {
     live.carry(p);
     // The seabed and a lane are small and soon full: a press there puts the fish there, whoever stands in it already.
     const small = live.scene?.hand?.order.kind ?? "w";
-    const crowdedPlace = small === "e" || small === "g" || small === "r" || live.scene?.hand?.act === true;
+    const crowdedPlace = small === "e" || small === "g" || (live.scene?.hand?.does ?? null) !== null;
     const other = crowdedPlace ? undefined : latest.current.board.fish.find((f) => {
       const a = live.scene?.actor(f.fig);
       const pad = e.pointerType === "mouse" ? 4 : 14;
@@ -398,7 +403,7 @@ export function Water(props: Props) {
       return;
     }
     const d = live.drop();
-    if (d !== null) give(d.fish, d.order, d.act);
+    if (d !== null) give(d);
   };
 
   // An Act that must be told what it names: what it may name is ringed, a press on one is it, and a press anywhere else
@@ -427,7 +432,8 @@ export function Water(props: Props) {
   const heldId = live.scene?.hand?.id ?? null;
   const picked = pick === null ? undefined : b.fish.find((f) => f.id === pick);
   const held = live.held();
-  const overAct = live.scene?.hand?.act === true;
+  const overAct = live.scene?.hand?.does === "act";
+  const overHand = live.scene?.hand?.does === "rise";
   const ghosts = ghostsAt(b, live.spots, u);
   const edge = edgeOf(b, u);
   const onButton = around(buttonAt(u, "act"));
@@ -534,26 +540,27 @@ export function Water(props: Props) {
       {b.hunter !== null && <HunterLife board={b} u={u} />}
     </div>
 
-    {/* The hand as a place: lit while one that may rise is held, an empty place at its end for each told to. */}
-    {layout !== null && b.planning && b.fish.some(mayRise) && drags.get() === null && <div data-drop={DROP.place({ kind: "r" })} aria-hidden="true" style={{ ...at(inset(layout.hand, 8)), pointerEvents: "none" }} />}
-    {layout !== null && lifts && <div data-region="rises" data-on={heldFish.order.kind === "r" ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${heldFish.order.kind === "r" ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
-    {!b.playing && empty.map((q, i) => <RiseSlot key={i} rect={q} lit={lifts && i === empty.length - 1} full={i < rises} phone={phone} />)}
-    {layout !== null && picked !== undefined && lifts && (
+    {/* The hand as a place: lit while one that may rise is held, with an empty place at its end that says what its card then costs. */}
+    {layout !== null && b.planning && b.fish.some((f) => f.rise?.can === true) && drags.get() === null && <div data-drop={DROP.rise} aria-hidden="true" style={{ ...at(inset(layout.hand, 8)), pointerEvents: "none" }} />}
+    {layout !== null && lifts && <div data-region="rises" data-on={overHand ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${overHand ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
+    {!b.playing && empty !== null && <RiseSlot rect={empty} lit={overHand} costs={heldFish!.rise!.costs} phone={phone} />}
+    {layout !== null && picked?.rise?.can === true && (
       <>
         <div data-region="rise-here" onPointerMove={(e) => e.pointerType === "mouse" && live.carry(onWater(water.current, e, u))} onPointerDown={placeIt} style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 12 }} />
-        {may(picked.id, { kind: "r" }) && picked.view.order !== "r" && <PlaceButton fish={picked} order={{ kind: "r" }} sends={{ kind: "r" }} rect={empty[0] ?? layout.hand} foe={null} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} />}
+        <RiseButton fish={picked} rect={empty ?? layout.hand} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} />
       </>
     )}
     </>
   );
 }
 
-/** The empty place at the hand's end that waits for one told to rise. */
-function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; /** Somebody is told to rise into it. */ readonly full: boolean; readonly phone: boolean }) {
-  const strong = props.lit || props.full;
+/** The empty place at the hand's end that waits for one that may rise, and what its card costs from then on. */
+function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; readonly costs: number; readonly phone: boolean }) {
+  const { lit, phone } = props;
   return (
-    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", pointerEvents: "none", borderRadius: props.phone ? 8 : 12, border: `${strong ? 3 : 2}px dashed ${props.full ? "var(--game-glow)" : "var(--line)"}`, background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: strong ? 0.9 : 0.5 }}>
-      <Glyph name="rise" size={props.phone ? 24 : 46} />
+    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", pointerEvents: "none", borderRadius: phone ? 8 : 12, border: `${lit ? 3 : 2}px dashed ${lit ? "var(--game-glow)" : "var(--line)"}`, background: PLATE.slot, color: "var(--paper)", display: "flex", flexDirection: "column", gap: phone ? 2 : 6, alignItems: "center", justifyContent: "center", opacity: lit ? 0.95 : 0.7, fontSize: phone ? 11 : 17, fontWeight: 700, lineHeight: 1.1, textAlign: "center" }}>
+      <Glyph name="rise" size={phone ? 24 : 46} />
+      <span>{props.costs === 0 ? "free" : `costs ${props.costs}`}</span>
     </div>
   );
 }
@@ -616,6 +623,18 @@ function PlaceButton(props: { readonly fish: Fish; readonly order: OrderChoice; 
   return (
     <span onFocus={() => live.over(order)} style={{ display: "contents" }}>
       <ActionButton keyboardOnly onPressed={props.onPlaced} actionKey={KEY.order(props.fish.id, props.sends)} control={CONTROL.place(order)} tip={tip} style={{ ...at(props.rect), minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", borderRadius: 40, pointerEvents: "none", zIndex: 7 }}>
+        {null}
+      </ActionButton>
+    </span>
+  );
+}
+
+/** The hand named, for a fish picked up that may rise: Enter has it rise. */
+function RiseButton(props: { readonly fish: Fish; readonly rect: Rect; readonly onPlaced: () => void }) {
+  const tip = useTip({ title: RISE.word, line: RISE.line() }, { page: THING.term(RISE.term) });
+  return (
+    <span onFocus={() => live.over("rise")} style={{ display: "contents" }}>
+      <ActionButton keyboardOnly onPressed={props.onPlaced} actionKey={riseKey(props.fish.view)!} control={CONTROL.rise} tip={tip} style={{ ...at(props.rect), minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", borderRadius: 40, pointerEvents: "none", zIndex: 7 }}>
         {null}
       </ActionButton>
     </span>
