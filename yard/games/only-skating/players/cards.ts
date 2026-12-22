@@ -2,12 +2,13 @@
 // is met often, and for each card how often she was shown it, took it and played it, and how often its own effect did
 // something (the line's `fired` naming the card). A card that is played and never seen at work is not done.
 //
-//   nice -n 12 node games/only-skating/players/cards.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [any sim flag] > a.json
+//   nice -n 12 node games/only-skating/players/cards.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [any sim flag] --out a.json
 //   node games/only-skating/players/cards.ts --read a.json b.json ...
 //
-// `--deal N`: each run starts with N cards of the pool, dealt by its seed. One process plays its runs one after another.
+// `--deal N`: each run starts with N cards of the pool, dealt by its seed. One process plays its runs one after another and
+// writes what it has after each.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
 import { applyOverrides, emptyStats, makeBot, parseFlags, playMeasuredRun, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { StepSeen } from "../../../packages/sim/src/harness.ts";
@@ -36,7 +37,7 @@ function dealt(n: number, seed: number): CardKey[] {
   return Array.from({ length: n }, (_, i) => FOUND[((seed * n + i) * step) % FOUND.length]!);
 }
 
-function measure(game: Game, args: readonly string[], deal: number): Read {
+function measure(game: Game, args: readonly string[], deal: number, out: string): void {
   const flags = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...args]);
   const g = applyOverrides(game, flags.overrides);
   const bot = makeBot(g, flags.spec);
@@ -83,9 +84,9 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
       m.runs += 1;
       if (row.result === "won") m.won += 1;
     }
+    writeFileSync(out, JSON.stringify(read));
     process.stderr.write(`${i + 1}: ${row.result}, act ${row.act}, ${row.seconds.toFixed(0)} s\n`);
   });
-  return read;
 }
 
 function table(files: readonly string[]): void {
@@ -108,7 +109,11 @@ function table(files: readonly string[]): void {
 const args = process.argv.slice(2);
 if (args[0] === "--read") table(args.slice(1));
 else {
-  const at = args.indexOf("--deal");
-  const deal = at < 0 ? 0 : Number(args[at + 1]);
-  console.log(JSON.stringify(measure(pack, at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 2)], deal)));
+  const taken: Record<string, string> = {};
+  const rest = args.filter((a, i) => {
+    const of = args[i - 1];
+    if (of === "--deal" || of === "--out") taken[of] = a;
+    return a !== "--deal" && a !== "--out" && of !== "--deal" && of !== "--out";
+  });
+  measure(pack, rest, Number(taken["--deal"] ?? 0), taken["--out"] ?? "cards.json");
 }

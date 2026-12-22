@@ -21,7 +21,7 @@ Every word a card may use is a row of `mechanics/line/effects.ts`: `MOMENTS` (wh
 (what it does). A new card is one entry of data in `mechanics/line/cards.ts`; a new word is one row there.
 
 A Style in play, or a card in the line, lights on the screen when it does something. One that only makes a thing so (Wax,
-Kinetic, Centrifuge) lights when that changed what happened.
+Kinetic, Spin Cycle) lights when that changed what happened.
 
 ## The four kinds are four ways to play
 
@@ -39,7 +39,7 @@ No two kinds get the same shape of card. If grind has a doubling trick, hands do
 `points × multiplier`, where the multiplier is 1, and 0.25 for each trick on the bar, and 0.5 / 1 / 2 for two / three /
 four kinds, and spin's own: 0.25 a spin, a 720's jump at four, 0.5 a spin after (the owner, 2026-12-19 and 2026-12-20).
 **The signature line goes.** It switched itself off when a good card was added, and nothing on the screen said why.
-Plain cards' points still join after the multiplier. A card that adds to the multiplier (Centrifuge, Ambidextrous, Clean
+Plain cards' points still join after the multiplier. A card that adds to the multiplier (Spin Cycle, Both Hands, Clean
 Catch) is its own part of the sum on the screen.
 
 ## The first forty-two
@@ -60,7 +60,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Backspin | uncommon | 1, spin | Add the points of the trick before it to the line. | costs 0 | makes order matter |
 | Red Mist | uncommon | Style 1 | When a landing fells a foe, draw 3 cards and gain 3 energy next turn. | costs 0 | turns crowds into turns |
 | Vertigo | uncommon | Style 0 | At the start of your turn, put two spins on the bar. | three | spins from nothing, landed or not |
-| Centrifuge | uncommon | Style 1 | Each spin past the second adds 2 more to the multiplier. | costs 0 | why to go past a 360 |
+| Spin Cycle | uncommon | Style 1 | Each spin past the second adds 2 more to the multiplier. | costs 0 | why to go past a 360 |
 | Eye of the Storm | rare | 1, two spins | While this is in the line, everything on the bar counts as a spin. | costs 0 | any deck's tricks become a 720 |
 | Kinetic | rare | Style 1 | Landing does not clear your spins. | costs 0 | the one that takes off |
 
@@ -90,7 +90,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Let Go | uncommon | 1, Hands | Spend all your Grip, +7 to the line for each one. | costs 0 | the Grip finisher |
 | Crash Test | uncommon | Style 1 | When you lose health, gain 3 Grip. | costs 0 | pain into Grip, so a hit pays for its own ride |
 | Hangtime | rare | Style 1 | The closing-in hit goes into your line as points, five times over, and not into you. | costs 0 | ride as long as you dare |
-| Ambidextrous | rare | Style 1 | Each Grip you hold adds 1 to the multiplier. | costs 0 | keep it or spend it |
+| Both Hands | rare | Style 1 | Each Grip you hold adds 1 to the multiplier. | costs 0 | keep it or spend it |
 
 ### Flip
 | Card | | Cost, print | Says | ↑ | Its one job |
@@ -104,7 +104,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Ghost Ride | uncommon | 1, flip, 2 | Ride: do the trick before it again. | costs 0 | a copy every ride |
 | Kitchen Sink | uncommon | 1, flip, 4 | Put one of each kind you are missing on the bar. | costs 0 | the bridge to every kind |
 | Déjà Vu | rare | Style 1 | The first trick you play each turn happens twice. | costs 0 | the one that takes off |
-| Everything at Once | rare | 1, no kind. Snap. | Double everything on the bar. | costs 0 | the road to the Groove |
+| All at Once | rare | 1, no kind. Snap. | Double everything on the bar. | costs 0 | the road to the Groove |
 
 ### No kind
 | Card | | Cost | Says | ↑ | Its one job |
@@ -142,9 +142,9 @@ cards a turn and is done in three.
 - A grind deck loses the least in Act 1 (4 health a fight, the others 7). Flip and spin decks lose the least in Act 2 (44
   and 47, grind and hands 55), where a fight not ended soon ends her.
 - Cards good in any deck: Body Armour, Vertigo, Déjà Vu, Flip Out, Big Spin, Dead Weight, White Knuckles, Take the Hit.
-- Sparks, Rot, Gravel Rash, Crash Test, Centrifuge, Grudge and Hangtime were a loss in a random deck, as they should be,
+- Sparks, Rot, Gravel Rash, Crash Test, Spin Cycle, Grudge and Hangtime were a loss in a random deck, as they should be,
   and saved next to nothing in their own, as they should not. Their numbers went up by half or more, and Kitchen Sink went
-  to 1 energy. In their own decks Centrifuge, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
+  to 1 energy. In their own decks Spin Cycle, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
 - Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
   Block. Hang On, Stalefish and Dig In are worth about nothing in any deck.
 

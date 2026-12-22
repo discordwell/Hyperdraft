@@ -792,7 +792,7 @@ function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
 /** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
 const open = (es: EncSim, d: Do): boolean => es.enc.outcome === null || (es.enc.outcome === "victory" && d.act === "coin");
 
-/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind Everything Is a Ledge puts up may give Block, and that Block puts up no other). */
+/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other). */
 const answering = new Set<By>();
 
 /** Runs one card's or part's clauses for a moment. */

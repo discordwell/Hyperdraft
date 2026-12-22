@@ -153,7 +153,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Gain 6 Block for each ride on this line. | and a grind for each | Block that keeps up with closing in. | `ridden` |
 | **Caveman** | grind | uncommon | 1, a grind, +4, Block 4 | Spend all your Block to add 1 to the multiplier for every 6. | costs 0 | The wall becomes the multiplier. This is the grinds' own. | the price in Block |
 | **Timber** | grind | uncommon | 1, a grind, +3, Block 6 | Spend all your Block. Every foe loses that much health. | 1.5 times that much | Drops the wall on everyone and keeps the line. | the price in Block |
-| **Everything Is a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
+| **It's All a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
 | **Jersey Barrier** | grind | uncommon | 1, a grind, +2, Block 3 | Double your Block. | and your Block does not fall next turn | Pays more the more you hold. |  |
 | **Method** | Hands | uncommon | 1, a hand trick, +0 | Spend all your Grip to put a spin on the bar for each one. | and add 3 to the line for each | Grip becomes a 720. |  |
 | **Break a Leg** | Hands | uncommon | 0, a hand trick, +3 | Lose 6 health. Add 1 to the multiplier for each hand trick on the bar. | two hand tricks | A bet on this line, better with every hand trick in it. | `mult` |
@@ -308,7 +308,7 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 | | Made by | Spent by | Heard or counted by |
 |---|---|---|---|
 | Grip | Hang On, Death Grip, Roast Beef, Crowd Surf | White Knuckles, Let Go, Method, Fingerflip, and Look, No Hands | Grudge, Layback, Bald Grip Tape |
-| Block | every grind, Curl Up, Jersey Barrier, Bluntslide | Timber, Caveman | Gravel Rash, Everything Is a Ledge, No Pads, Pop Out, Dead Weight |
+| Block | every grind, Curl Up, Jersey Barrier, Bluntslide | Timber, Caveman | Gravel Rash, It's All a Ledge, No Pads, Pop Out, Dead Weight |
 | The bar | every trick, Kitchen Sink, Too Easy | every ride, Powerslide, Push, Bank It | Shrapnel, Easy Come, Sawdust |
 | Coin | Lunch Money, Photo Incentive, Cover Shot, Whiplash Claim | Energy Drink, Put Money on It, Hush Money, Sponsor's Sticker, Bail Money | The Strongbox |
 | The hand | Easy Come, Eat It, Cargo Shorts, Thin Soles | Blindside, Curl Up, Call It a Night, Not Yet | Show Off, Hold My Drink, Juggling Act, Too Cool |
@@ -348,7 +348,7 @@ Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Bro
 Cards: Slow Grind, Hung Up, No Comply, Backspin, Run It Back, Broken Record, Bluntslide, Stunt Double. Parts: Best Trick Medal, Bolts, Long Ride Home, Notched Deck.
 
 **The burner.** "The bar is there to be burnt. Shrapnel and Easy Come are out. Kitchen Sink puts up all four kinds and Push turns them into 4 energy. That's 20 damage. Overrotate, Hang On, Rail Ride, and Powerslide burns those five for Block. I did 45 damage and never landed. I hold 28 Block and 4 energy, and I draw nine more cards next turn."
-Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, Everything Is a Ledge. Part: Sawdust.
+Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, It's All a Ledge. Part: Sawdust.
 
 **The one that never lands.** "Six tricks up, five grinds on the bar, three foes. I ride. Noise Complaint is 12 to each of them, Rot is 15, and they close in for 8, so Pit Pass gives each of them 16. That's 129, and I still have the line."
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
@@ -359,7 +359,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 
 **In general**
 
-- A Style or a part never answers itself. The grind that Everything Is a Ledge puts up can earn Block from Organ Trucks or a grind spot, and that Block puts up no further grind.
+- A Style or a part never answers itself. The grind that It's All a Ledge puts up can earn Block from Organ Trucks or a grind spot, and that Block puts up no further grind.
 - A price you cannot pay skips its clause, and the card still plays. White Knuckles works this way today.
 - The line speaks first, then the parts, then the Styles in the order played. Worn-In Deck fills the bar before Muscle Memory doubles it.
 - What a Style gives the line goes to the last trick in it. With no trick there, it goes to the line itself.

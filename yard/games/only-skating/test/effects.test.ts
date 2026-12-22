@@ -110,7 +110,7 @@ describe("spin", () => {
     const none = land(played(["red_mist", "one_foot"], "seer_pair"));
     expect([read(game, none).enc.piles.hand.length, read(game, none).enc.player.energy]).toEqual([5, 3]);
   });
-  it("Centrifuge: each spin past the second adds 2 more, and nothing up to it", () => {
+  it("Spin Cycle: each spin past the second adds 2 more, and nothing up to it", () => {
     const times = (keys: readonly CardKey[]): number => {
       const s = played(keys);
       return landingOf(read(game, s), line(s), foeUid(s)).times;
@@ -264,7 +264,7 @@ describe("hands", () => {
     expect(mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.rode).map((e) => e.n)).toEqual([0]);
     expect([line(once).trickPoints - 9, line(twice).trickPoints - 9]).toEqual([5 * 2, 5 * (2 + 4)]);
   });
-  it("Ambidextrous: each Grip she holds adds 1 to the multiplier, named in the sum", () => {
+  it("Both Hands: each Grip she holds adds 1 to the multiplier, named in the sum", () => {
     const s = played(["ambidextrous", "hang_on"]);
     const l = landingOf(read(game, s), line(s), foeUid(s));
     expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2 });
@@ -315,7 +315,7 @@ describe("flip", () => {
     // A plain card is no trick: the first trick after it is still the first.
     expect(line(played(["deja_vu", "ollie", "kickflip"])).bar.flip).toBe(2);
   });
-  it("Everything at Once: the whole bar doubled, and the card gone until the next fight", () => {
+  it("All at Once: the whole bar doubled, and the card gone until the next fight", () => {
     const s = played(["hang_on", "kickflip", "everything_at_once"]);
     expect([line(s).bar, line(s).grip]).toEqual([{ spin: 0, grind: 0, hands: 4, flip: 2 }, 4]);
     expect(read(game, s).enc.piles.exhausted).toHaveLength(1);

@@ -68,7 +68,7 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
 }
 
 /** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
-const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
+const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT, 2).filter((f) => f.feat === "groove").length === 2;
 
 /**
  * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632). Session: eight

@@ -963,7 +963,7 @@
  },
  {
   "key": "centrifuge",
-  "name": "Centrifuge",
+  "name": "Spin Cycle",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "spin",
@@ -1491,7 +1491,7 @@
  },
  {
   "key": "ambidextrous",
-  "name": "Ambidextrous",
+  "name": "Both Hands",
   "kind": "trick",
   "rarity": "rare",
   "family": "hands",
@@ -1764,7 +1764,7 @@
  },
  {
   "key": "everything_at_once",
-  "name": "Everything at Once",
+  "name": "All at Once",
   "kind": "trick",
   "rarity": "rare",
   "family": null,
@@ -3179,7 +3179,7 @@
  },
  {
   "key": "everything_is_a_ledge",
-  "name": "Everything Is a Ledge",
+  "name": "It's All a Ledge",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "grind",

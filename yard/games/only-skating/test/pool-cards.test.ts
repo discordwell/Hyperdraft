@@ -680,7 +680,7 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const fall = (fixed: readonly CardKey[] = []): GameState => cast(withBlock(at(["timber"], "seer_pair", fixed), 14), "timber").state;
     expect([lost(fall()), block(fall()), lost(fall(["timber"]))]).toEqual([[23, 23], 0, [34, 34]]);
   });
-  it("Everything Is a Ledge: Block gained puts a grind up, and the Block a grind gives puts up no other", () => {
+  it("It's All a Ledge: Block gained puts a grind up, and the Block a grind gives puts up no other", () => {
     const s = played(["everything_is_a_ledge", "brace"]);
     expect(line(s).bar.grind).toBe(1);
     const trucks = edit(game, at(["everything_is_a_ledge", "brace"]), (es) => void es.run.relics.push(part("organ_trucks")));

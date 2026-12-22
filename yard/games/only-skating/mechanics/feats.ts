@@ -219,12 +219,12 @@ function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, 
 
 // ---- the one function ------------------------------------------------------------------------------------------------
 
-/** The feats a bar holds for an act, disjoint, the most of them (each feat's symbols counted apart). */
-export function featsOn(bar: BarRead, act: number): readonly FeatFound[] {
+/** The feats a bar holds for an act, disjoint, the most of them (each feat's symbols counted apart), looking for no more than `most`: a bar doubled over and over holds thousands. */
+export function featsOn(bar: BarRead, act: number, most = Number.POSITIVE_INFINITY): readonly FeatFound[] {
   const forms = formsOf(act);
   const smallest = Math.min(...forms.map((f) => barSize(f.uses)));
   const any = placeOf(forms);
-  return packMost(bar, Array.from({ length: Math.floor(barSize(bar) / smallest) }, () => any))?.feats ?? [];
+  return packMost(bar, Array.from({ length: Math.min(most, Math.floor(barSize(bar) / smallest)) }, () => any))?.feats ?? [];
 }
 
 /** The one function (2.6): what a landing on `i.bar` lets go, and the shortage for one more. */
