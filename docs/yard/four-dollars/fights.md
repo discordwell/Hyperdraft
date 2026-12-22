@@ -1364,7 +1364,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |
 | The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer. The wagon cop starts with his club up, so that one of the two swings every turn. (Built: the Bull on the Take and the Wagon Cop) |
-| Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, a squatter from the start, and no timed arrivals. (Built) |
+| Rats in the Coal Cellar | *They bite for as many as they are.* | A rat bites for as many rats as there are: four of them for 16 a turn, two for 4. One more comes up the chute every turn until you block it, four at most, and a squatter has the warm corner from the start. (Built, rule `the_pack`. At 3 a bite the rats could be left alone and the squatter put down first, and nothing in it was told) |
 | A Truck Off Pier Nine | *There was rye under the bread.* | The water costs 8 on turn 2, 12, 16, on up, and Block stops it. Each symbol no step takes fishes a bottle out: 3 gold, eight in all. So on the turn you could be up the ladder you can stay in for more. (Built, rule `the_bottles`. The water alone, at 6, 9, 12, was a sum: nobody would have told it) |
 | Smoke Over Tar Street | *The smoke is on your draw until you let it out.* | You draw 4, then 3, then 2, until *The jammed door* goes; from then on all you ever did. The fire hits for 4, and 8 from the moment the door is open. The door asks 2. Her door is the case: nobody's fall closes it, and no kind of lead brings a man into it. She calls from behind the door as he comes up the stairs. (Built 2026-12-22, rule `the_smoke`. At 6 and 10 on the old draw it was a sum: Block, or don't) |
 | Coffee in the Jungle | *Pour a man a cup and he sits down.* | Three men and the new one, who has the coffee and won't share it. A lips card spent on a man you haven't hit sits him down for good, and the new man gains 3 Grit for each. One you have hit takes none, and swings 4 harder. *Ask Tuesday about him* asks 5. All three sitting, nobody stands by him, and he comes clean. He passes you his bottle on turn 1, and a Sneaky Pete is a lips. (Built, rule `the_coffee`) |
@@ -1386,7 +1386,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Night Court | 4.3 (2.3) | 2.2 | 0.9 |
 | The Shell Game | 4.6 (3.7) | 3.5 (2.8) | 2.9 (2.1) |
 | Rats in the Coal Cellar | 6.2 (6.4) | 3.7 (1.2) | 2.7 (1.4) |
-| A Truck Off Pier Nine | 4.0 (4.1) | 4.3 (3.9) | 2.1 (2.0) |
+| A Truck Off Pier Nine | 5.5 (3.4) | 5.7 (2.6) | 5.9 |
 | The Paddy Wagon | 8.8 and 7 gold (1.6) | 3.1 and 12 gold (1.1) | 2.5 and 11 gold (2.6) |
 | Coffee in the Jungle | 9.6 (7.2) | 1.2 (2.5) | 3.3 (2.7) |
 | Dips on the Trolley | 3.9 and 15 gold (12.2) | 0.1 and 10 gold | 0.1 and 9 gold (5.4) |
@@ -1395,7 +1395,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Peacoat | 13.6 | 10.6 | 4.2 |
 | The Professor | 16.0, one in fourteen lost | 9.9 | 6.8 |
 
-The three elites were counted again, 14 fights a row, once a case ended with its man. The Water Tower, Coffee and Tar Street are 40 fights a row on boards of days 2 to 11, before their new rules and after (Coffee costs its 5 careful and 9 blind on days 2 to 5, and a strong deck nothing); so is He Can't Talk (section 5).
+The three elites were counted again, 14 fights a row, once a case ended with its man. The Water Tower, Coffee, the Truck and Tar Street are 40 fights a row on boards of days 2 to 11, before their new rules and after (Coffee costs its 5 careful and 9 blind on days 2 to 5, and a strong deck nothing); so is He Can't Talk (section 5).
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2's five cut cases are out of the deal too (2026-12-22): the beat with the board empty, and no other time. The three that stayed are in the act's pool. The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 

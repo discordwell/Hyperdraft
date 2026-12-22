@@ -321,18 +321,15 @@ const A_DRINK = 6, YARD_MEN = 3;
 
 /**
  * A1-3, chain 1 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04),
- * on its own plate (painted since encounter v2 asked for it). The brakeman's
- * talk happened at the bar, so his line is the opening voice. The gate bull (a
- * Yard Bull) lanterns up at the stranger by the tower, and a Ragpicker going
- * through the boots the vanished men left hooks first (lint 16: a bull opens
- * with Lantern Up); their hits alternate, 5, 8, 5. The fence is through the gate
- * bull or over it, the maintainer's ruling 5 ("The Water Tower asks for kills"):
- * Defeat the gate bull, or 3 of boot or key. The bulls turn out of the yard
- * office as the last wave on turn 4 or 5: a Yard Bull and the yard boss (a
- * Mugger), whose club and swing line up for 12 on their second turn. The mark
- * asks 4, so putting the gate bull down on turn 1 does not also read it. Encounter
- * v2 named a Goon beside the bull, 13 after a Grab, over lint 8's 12 for a wave
- * alone. The way through by fighting is all four.
+ * on its own plate. The brakeman's talk happened at the bar, so his line is the
+ * opening voice, and he stands here with his bottle: a drink a turn buys what he
+ * remembers of the mark, and each time he sings, and one more of the yard's men
+ * comes running. The gate bull lanterns up at the stranger by the tower, and a
+ * Ragpicker goes through the boots the vanished men left. The fence is through
+ * the gate bull or over it, the maintainer's ruling 5 ("The Water Tower asks for
+ * kills"): Defeat the gate bull, or 3 of boot or key. The mark read, the yard
+ * boss comes out of the office: whoever has not kept a boot or a key for the
+ * fence meets him with everybody the songs have brought.
  */
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,

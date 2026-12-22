@@ -91,10 +91,10 @@ const ratsUpTheChute = action("rats", "Rats", [summon(E.sewerRat, 1, 4)]);
  * A swarm stopped at its source. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): the super's voice opens it from
  * the stairs; three rats are on the coal, and a rat comes up the chute every turn while fewer than 4 are out. Block the
  * chute and they stop coming (rule 139 swaps the Scene's rats for nothing), then light the furnace. Encounter v2 had the
- * furnace first; with the chute first the case's question is the owner's swarm: block the chute or out-kill it. The
- * last wave on turn 4 or 5 is three rats out of the coal heap, up to 4 (the chute's cap; tune-summons, 2026-12-06: was
- * 6, the owner's BRIEF 5.13 on numbers out of hand), and the way through by fighting is every rat
- * standing at once. The plate is mirrored so the furnace and the chute are on Augie's side. Incoming 6, 8, 8.
+ * furnace first; with the chute first the case's question is the owner's swarm: block the chute or out-kill it. Each rat
+ * bites for as many as there are, so four of them bite for 16 and two for 4: the rats before the squatter, and the chute
+ * before there are four again. No more than 4 at once (the owner's BRIEF 5.13 on numbers out of hand). The plate is
+ * mirrored so the furnace and the chute are on Augie's side.
  */
 export const coalCellar: CaseDef = {
   id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
@@ -103,7 +103,7 @@ export const coalCellar: CaseDef = {
   people: [],
   // Three rats, and a squatter who has the warm corner.
   grows: GROWS,
-  mech: says("A rat comes up the chute every turn until you block it.", "A rat a turn, until the chute is blocked"),
+  mech: says("A rat bites for as many rats as there are. One more comes up the chute every turn, until you block it.", "They bite for as many as they are", { rule: { id: "the_pack", who: E.sewerRat } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), slot(GOON)],
   waves: [],
   scene: {

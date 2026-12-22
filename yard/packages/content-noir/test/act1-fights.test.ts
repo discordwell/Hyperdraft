@@ -900,6 +900,13 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     expect(fished(edit(s, (c) => { enc(c).mech = { ...enc(c).mech, case: { out: 7 } }; }))).toBe(3);
   });
 
+  it("Rats in the Coal Cellar: each bites for as many rats as there are, so one put down takes a bite off all of them", () => {
+    const two = hold(end(noir, at("rats_in_the_coal_cellar_act1", ["jab", ...LONG]), []), ["jab"]);
+    const bites = (s: GameState) => see(s).enemies.filter((e) => e.name.startsWith("Sewer Rat")).map((e) => e.intent?.text);
+    expect(bites(two)).toEqual(["Bite 4", "Bite 4", "Bite 4", "Bite 4"]);
+    expect(bites(play(noir, two, uidOf(two, "jab"), enc(two).enemies[0]!.uid))).toEqual(["Bite 3", "Bite 3", "Bite 3"]);
+  });
+
   it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
     const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
     const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
