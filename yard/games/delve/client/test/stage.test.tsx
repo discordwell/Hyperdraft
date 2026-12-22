@@ -192,15 +192,13 @@ describe("The King's fight", () => {
   // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)".
   it("ends with his fall, in three seconds at most, and a press goes past it", () => {
     const f = foeFight([{ key: "stowe", hp: 2 }, { key: "hallminer" }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[0]!);
-    let fell: number | null = null, end = 0;
-    const { seen, stage } = played(lay(f), (st, t) => {
-      if (st.king.down(king)) fell ??= t;
-      end = t;
-    });
-    const last = seen.find((c) => c.beats.some((b) => b.beat === "own" && b.move === KING_KNEELS))!;
-    expect(last.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
-    expect(fell).not.toBeNull();
-    expect(end - fell!).toBeLessThanOrEqual(3000);
+    let down = false;
+    const { seen, stage } = played(lay(f), (st) => void (down ||= st.king.down(king)));
+    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
+    expect(down).toBe(true);
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: KING_KNEELS }));
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
 });

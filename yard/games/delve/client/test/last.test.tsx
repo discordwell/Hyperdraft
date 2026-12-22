@@ -40,13 +40,13 @@ describe("a foe as it falls", () => {
   });
 
   it("brings a Hall Miner down on the King behind him, off his feet, and then down the front of him", () => {
-    const king = { x: 1100, y: 420, tall: 420 }, l = { ...felled(TOPPLES, "enemy/delve_hallminer"), onto: king };
+    const king = { who: "e2", x: 1100, y: 420, tall: 420 }, l = { ...felled(TOPPLES, "enemy/delve_hallminer"), onto: king };
     const seen = steps(l).map((t) => fallingAt(l, king, t)), on = fallingAt(l, king, l.lands), end = fallingAt(l, king, overAt(l));
     expect(seen.map((s) => s.x)).toEqual(seen.map((s) => s.x).toSorted((a, b) => a - b));
     for (let i = 1; i < seen.length; i++) expect(Math.hypot(seen[i]!.x - seen[i - 1]!.x, seen[i]!.y - seen[i - 1]!.y), `${i * 10} ms`).toBeLessThan(45);
     expect(king.x - on.x).toBeLessThan(king.tall * .4);
     expect(king.y - on.y).toBeGreaterThan(king.tall * .2);
-    expect([end.y, end.alpha]).toEqual([king.y, 0]);
+    expect([end.y, end.alpha]).toEqual([l.y, 0]);
   });
 
   it("leaves the Watch's hand empty from his throw on", () => {

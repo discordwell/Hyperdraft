@@ -63,7 +63,7 @@ export function fallingAt(l: Last, her: Her, now: number): Falling {
       // Off his feet, over the heads of any who stand between, and against the other's breast; then down the front of him to the floor.
       const side = Math.sign(her.x-l.x || 1), goes = part(at, .08, .5), slides = part(at, .56, .72)**2, breast = her.tall*.42;
       const to = her.x-side*her.tall*.2, over = l.height*(.12+.3*Math.min(1, Math.max(0, Math.abs(to-l.x)/(l.height*.62)-.6)));
-      return { ...drawn, x: l.x+(to-l.x)*goes-side*l.height*.16*slides, y: l.y+(her.y-breast-l.y)*goes**1.6-over*Math.sin(Math.PI*goes)+(l.y-her.y+breast)*slides };
+      return { ...drawn, x: l.x+(to-l.x)*goes, y: l.y+(her.y-breast-l.y)*goes**1.6-over*Math.sin(Math.PI*goes)+(l.y-her.y+breast)*slides };
     }
     case RUNS_BACK: return { ...drawn, y: l.y, under: part(at, ...DIVES)**1.3 };
     default: return { ...drawn, x: l.x+l.height*.16*part(at, .3, .56), empty: at >= THROWN };

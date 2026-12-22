@@ -362,7 +362,7 @@ export class FightStage {
     const hero = this.hero(), acting = !reduced && hero !== undefined && hero.kind !== "down" && actor.busy(now);
     const lively = !reduced && hero !== undefined && actor.moving(now);
     const view: View = { stamp, w, h, unit, k: this.scale(hero?.height ?? 300), floor: hero?.feetY ?? h, t: now };
-    const hall: Hall | null = kingOf(scene) !== null || this.king.moving(now) ? { ...view, her: { x: hero?.slot.final() ?? 0, y: hero?.feetY ?? h } } : null;
+    const hall: Hall | null = this.king.here ? { ...view, her: { x: hero?.slot.final() ?? 0, y: hero?.feetY ?? h } } : null;
     if (hall !== null) {
       this.king.light(hall, rw, rh);
       if (!this.moving()) this.king.paints(hall, rw, rh);

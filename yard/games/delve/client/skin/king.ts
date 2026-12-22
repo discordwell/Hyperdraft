@@ -41,7 +41,7 @@ const ENTERS = 460;
 const MINER = .79;
 
 /** His fall from its start (ms): the staff leaves his hand, the slabs give way, his knee is on the floor, his crown comes off and lies still, and the lamps come on. */
-const FALL = { staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
+const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
 const KNEEL: Motion<Blow> = { keys: [[0,STILL],[.035,{tilt:18,nod:20,arm:46,reach:2,stride:-14},out],[.11,{tilt:3,nod:2,arm:30,stride:8}],[.17,{tilt:9,nod:8,low:1}],[.24,{tilt:-3,nod:-4,low:0}],[.31,{tilt:4,nod:0,low:1,stride:4}],[.415,{low:8,tilt:-17,nod:-18,stride:46,arm:18,reach:-1},fall],[.45,{low:7,tilt:-13}],[.6,{nod:-30,tilt:-18}],[1,{nod:-30,tilt:-18,low:7,stride:46,arm:18}]] };
 
 type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y: number };
@@ -110,6 +110,8 @@ export class King {
   private painted = { key: "", n: 0 };
   private fell: (Body & { readonly t0: number; readonly slabs: number }) | null = null;
 
+  /** The hall is his: he stands in it, or has just gone down in it. */
+  get here(): boolean { return this.who !== null; }
   is(who: FigureId): boolean { return this.who === who; }
   /** He is going down, or is down: he is drawn so and no more as he stood. */
   down(who: FigureId): boolean { return this.fell?.who === who; }
@@ -170,7 +172,7 @@ export class King {
   private lampsOut(now: number): number {
     if (this.fell === null) return at(this.dark, now);
     const e = now-this.fell.t0;
-    return LAMPS*Math.max(clamp(at(this.dark, now)/LAMPS), part(e, 0, 150))*(1-part(e, ...FALL.lamps));
+    return LAMPS*Math.max(clamp(at(this.dark, now)/LAMPS), part(e, ...FALL.dark))*(1-part(e, ...FALL.lamps));
   }
   /** How many steps darker a figure stands in it that wears no lamp of its own. */
   dims(now: number): number { return Math.round(this.lampsOut(now)); }
