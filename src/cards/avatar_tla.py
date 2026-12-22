@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -5237,7 +5238,7 @@ def _tla_damage_resolve(name: str, amount: Callable[[GameObject], int], *, creat
                     obj = state.objects.get(tid)
                     if obj is None or obj.zone != ZoneType.BATTLEFIELD:
                         continue
-                    if creatures_only and CardType.CREATURE not in obj.characteristics.types:
+                    if creatures_only and not is_creature(obj, state):
                         continue
                 events.append(Event(type=EventType.DAMAGE,
                                     payload={'target': tid, 'amount': amount(spell), 'is_combat': False,
