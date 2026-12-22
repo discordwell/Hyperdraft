@@ -39,7 +39,7 @@ import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
 import { StashThings } from "../stash.tsx";
-import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
+import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
 
@@ -473,10 +473,7 @@ function PhoneReward(props: Props) {
 /** What a tap on a thing of the cart, or on a card to fix, does. */
 const LOOK_TAP = "Tap to take a closer look.";
 
-/** A part for sale's tile on a phone: a tap high, three of them a card high. */
-const PART = { w: 206, h: PHONE.tap, art: 32, name: 13 } as const;
-
-/** The cart's shelves on a phone: the eight cards a fight could offer or she has fixed, then the ones sold only here, the parts, the tile that takes a card out and the way on. */
+/** The cart's shelves on a phone: the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
 function PhoneShop(props: Props) {
   const m = props.model;
   const shop = shopOf(m);
@@ -485,16 +482,10 @@ function PhoneShop(props: Props) {
     <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
       {shop !== null && (
         <>
+          <PartsForSale parts={shop.parts} phone onLook={look} />
           <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
-            {shop.parts.length > 0 && (
-              <div data-region="parts-for-sale" className="col" style={{ gap: PHONE.gap }}>
-                {shop.parts.map((p) => (
-                  <PartForSale key={p.relic} part={p} w={PART.w} h={PART.h} art={PART.art} name={PART.name} onLook={look} />
-                ))}
-              </div>
-            )}
             <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
             <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
           </div>
