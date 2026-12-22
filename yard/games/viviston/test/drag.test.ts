@@ -71,7 +71,7 @@ test("a hand that is full says what to do instead, and what it says can be done"
   // One that is never let go of has not had its act, and is full all the same.
   const fast = board({ hand: ["coldHands", "palm"], foes: ["picket"], wounds: { 2: 5 }, on: { a0: "f1" }, turn: 2 });
   expect(keys(K, fast)).not.toContain("move:a0:w2");
-  expect(rules.refuses(fast as unknown as Fight, "a0", "w2")).toEqual({ text: "The Cold Hands holds Picket already. Use an empty hand.", light: ["a1"] });
+  expect(rules.refuses(fast as unknown as Fight, "a0", "w2")).toEqual({ text: "The Cold Lock holds Sentry already. Use an empty hand.", light: ["a1"] });
 });
 
 const mid = (s: State): Fight => s as unknown as Fight;
@@ -79,7 +79,7 @@ const mid = (s: State): Fight => s as unknown as Fight;
 const FULL: Board = { hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull: 30, pull: 4 }, { kind: "bailiff", hull: 30, pull: 9 }], things: [{ kind: "wreck", n: 5 }, { kind: "crate", rib: 4 }], crates: 1, wounds: { 1: 8 }, turn: 2 };
 test("a hand that goes over to something else says before it is let go what it leaves and what it takes", () => {
   const on = (what: string): State => board({ ...FULL, on: { a0: what, a1: "f2" } }), s = on("f1"), thing = (kind: string): string => s.things.find((x) => x.kind === kind && x.home === null)?.id ?? "";
-  const from: Readonly<Record<string, string>> = { f1: "Frees the Picket.", w1: "Lets go of the wound.", a1: "Lets go of the other hand.", [thing("wreck")]: "Lets go of the wreck.", [thing("crate")]: "Lets go of the container." };
+  const from: Readonly<Record<string, string>> = { f1: "Frees the Sentry.", w1: "Lets go of the wound.", a1: "Lets go of the other hand.", [thing("wreck")]: "Lets go of the wreck.", [thing("crate")]: "Lets go of the container." };
   const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|rib|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
   let looked = 0;
   for (const [what, leaves] of Object.entries(from)) {
@@ -93,18 +93,18 @@ test("a hand that goes over to something else says before it is let go what it l
     }
   }
   expect(looked).toBeGreaterThan(20);
-  expect(does(s, "move:a0:f2")).toBe("Frees the Picket. Holds: 8 of 9.");
+  expect(does(s, "move:a0:f2")).toBe("Frees the Sentry. Holds: 8 of 9.");
   // Whoever holds this hand loses it, and that is said as well.
-  expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Picket\. The hand on it lets go too\. Holds/);
+  expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Sentry\. The hand on it lets go too\. Holds/);
   // Of two of a kind it says which one it takes.
   const pickets = board({ ...FULL, foes: [{ kind: "picket", hull: 30, pull: 9 }, { kind: "picket", hull: 30, pull: 4 }], on: { a0: "f1" } });
-  expect(does(pickets, "move:a0:f2")).toBe("Lets go of the Picket. Catches this one.");
+  expect(does(pickets, "move:a0:f2")).toBe("Lets go of the Sentry. Catches this one.");
   // A ship it had not caught is not said to come free.
   const loose = board({ ...FULL, on: { a0: "f2" } });
-  expect(does(loose, "move:a0:w1")).toMatch(/^Lets go of the Bailiff\. /);
+  expect(does(loose, "move:a0:w1")).toMatch(/^Lets go of the Taker\. /);
   // Nor one that another hand still has.
   const two = board({ ...FULL, hand: ["palm:5", "palm:5"], on: { a0: "f1", a1: "f1" } });
-  expect(does(two, "move:a0:f2")).toBe("Lets go of the Picket. Holds: 5 of 9.");
+  expect(does(two, "move:a0:f2")).toBe("Lets go of the Sentry. Holds: 5 of 9.");
 });
 
 test("where a full hand can throw what it holds, it throws, and it goes over to all else", () => {
@@ -127,7 +127,7 @@ test("a wound, and a ship that is not caught, go nowhere themselves: pulled, it 
 test("what would be out of reach once the hand has let go is refused before, and says so", () => {
   const s = board({ hand: ["palm:4"], foes: [{ kind: "wrecker", acts: [], pull: 4 }, { kind: "tagalong", acts: [] }], on: { a0: "f1" }, turn: 3 });
   expect(moves(s).some((m) => m.key === "move:a0:f2")).toBe(false);
-  expect(rules.refuses(mid(s), "a0", "f2")).toEqual({ text: "Once this hand lets go of the Wrecker, that one is out of reach.", light: ["f1"] });
+  expect(rules.refuses(mid(s), "a0", "f2")).toEqual({ text: "Once this hand lets go of the Gleaner, that one is out of reach.", light: ["f1"] });
 });
 
 test("a hand that springs up in a turn comes at the end, and no other moves; without room they draw together", () => {
@@ -385,16 +385,16 @@ test("a hand that grabs a bare rib says what comes of it there", () => {
 test("what cannot stand before a rib is told why, and never that it stands there already", () => {
   // Player seven (2026-12-22): the Fourth Warden's rib answered "It stands here already.", and two shots came in.
   const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", rib: 2, n: 9 }] }], crates: 1, on: { a0: "c0" }, people: ["warden"], turn: 2 }) as unknown as Fight;
-  expect(rules.refuses(s, "c0", "r2")?.text).toBe("The Fourth Warden lets nothing stand here.");
-  expect(rules.refuses(s, "c0", "xf1.0")?.text).toBe("The Fourth Warden lets nothing stand here.");
+  expect(rules.refuses(s, "c0", "r2")?.text).toBe("Fourth Gate lets nothing stand here.");
+  expect(rules.refuses(s, "c0", "xf1.0")?.text).toBe("Fourth Gate lets nothing stand here.");
   const there = step(K, s as unknown as State, "put:c0:1").state as unknown as Fight;
   expect(rules.refuses(there, "c0", "r1")?.text).toBe("It stands here already.");
 });
 
-test("Cold Hands say that they can't throw, on the card and to whoever tries", () => {
-  // Player six (2026-12-22): "The Cold Hands holds a container already. Use an empty hand.", after two turns planned on that throw.
+test("A Cold Lock says that it can't throw, on the card and to whoever tries", () => {
+  // Player six (2026-12-22): "The Cold Lock holds a container already. Use an empty hand.", after two turns planned on that throw.
   const s = board({ hand: ["coldHands"], foes: ["picket"], crates: 1, on: { a0: "c0" }, turn: 3 }) as unknown as Fight;
-  for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Cold Hands can't throw what it holds.");
+  for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Cold Lock can't throw what it holds.");
   expect(PARTS["coldHands"]?.text).toContain("Can't throw.");
 });
 

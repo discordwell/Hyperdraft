@@ -24,7 +24,7 @@ export function textOf(p: Part, way: Face): string {
   return fill(said.trim(), { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Shell", plate: "Plate", gun: "Gun", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Slug", plate: "Plate", gun: "Gun", scrap: "Scrap" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
@@ -90,7 +90,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
   switch (x.t) {
     case "shot": return `Shoots ${x.n}, ${at}${later}.`;
-    case "lob": return `Lobs a shell of ${x.n}, ${at}${later}.`;
+    case "lob": return `Lobs a slug of ${x.n}, ${at}${later}.`;
     case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
     case "load": return x.n === undefined ? "Loads." : `Loads. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it fires ${x.n}.`;
     case "call": {

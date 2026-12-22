@@ -65,7 +65,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
   say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand to it."}`);
   // Only while the long ship is there at the end of the turn too: without it no window fires.
-  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the lit window.");
+  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the warm cell.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
   say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is hit for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
@@ -89,7 +89,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // What ends it is the breaking, not the catching: a small ship is worth sinking early (asked for so by the lead, 2026-12-22).
   const rakes = f.foes.filter((x) => rules.ends(f).events.some((e) => e.t === "act" && e.act === "graze" && e.by === x.id));
-  say("scrape", f.turn > 1 && rakes.length > 1 ? rakes.filter((x) => rules.goesOn(x.kind)).sort((a, b) => a.hull - b.hull)[0] : undefined, "It scrapes us every turn, even caught, until it breaks.");
+  say("scrape", f.turn > 1 && rakes.length > 1 ? rakes.filter((x) => rules.goesOn(x.kind)).sort((a, b) => a.hull - b.hull)[0] : undefined, "It burns us every turn, even caught, until it breaks.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null && spent(a.id));
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.

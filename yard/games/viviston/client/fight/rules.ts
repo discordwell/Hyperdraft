@@ -23,7 +23,7 @@ const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, s
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none"]);
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
-const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "shell" };
+const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (player six, 2026-12-22; both lines were asked for so by the lead). */
 function spoils(s: State, x: Foe, a: Act): string | null {
   if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes our ${OURS[it.kind] ?? "container"}.`; }
@@ -103,7 +103,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
       // Until it has acted it can go over to something else.
       if (a.acted) return else_(`${it} has had its act this turn.`);
       // Which hand holds what: "It holds something already." was read three times (asked for so by the lead, 2026-12-22).
-      const load = a.on, held = e.foe(load)?.kind ?? e.hand(load)?.card, name = held === undefined ? "" : tongue.name(held), holds = `${it} holds ${held !== undefined ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a shell" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
+      const load = a.on, held = e.foe(load)?.kind ?? e.hand(load)?.card, name = held === undefined ? "" : tongue.name(held), holds = `${it} holds ${held !== undefined ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a slug" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
       if (!may(f).includes(`drop:${who}`)) return others.length > 0 ? no(`${holds} Use ${empty.length > 0 ? "an empty" : "another"} hand.`, empty.length > 0 ? empty : others) : no(rules.arm(f, a as unknown as Hand)?.text ?? "This hand is full until it slips.");
       // It could let go for this, and then it would not get it: what it holds is what keeps this one in reach.
       if (foe !== undefined) {

@@ -1448,7 +1448,7 @@ export class Stage {
     const rakes = v.foes.map((f) => this.rakes(f, end)).filter((n) => n > 0);
     if (rakes.length > 1 && v.over === null) {
       const px = 0.86 * small, at = up - 0.9 * px, from = x + 34 * z;
-      write(t, `${rakes.length} ships scrape ${rakes.reduce((n, k) => n + k, 0)} a turn`, from, at, px, "#ff9384", "left");
+      write(t, `${rakes.length} ships burn us for ${rakes.reduce((n, k) => n + k, 0)} a turn`, from, at, px, "#ff9384", "left");
       this.later = [...this.later, ...Array.from({ length: 12 }, (_, i) => ({ x: from + i * px, y: at, r: 0.75 * px }))];
     }
   }
