@@ -735,7 +735,7 @@ export type Layout = {
 // gestures.tsx  `gestures: Gestures<Shape>`
 // grid.tsx      `layerOf: (m: Model) => RunLayer<Place>`, `mapGlyphs`, `MARKS`
 // behind.ts     the template's, unchanged: what a route left behind
-// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`, `removalEnds` (the template's, kept)
+// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`
 // dress.tsx     `DRESS: Dress`, `DiscFace` (play on the cover, next video in the fight)
 // cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, on the 3D `Broadcast`)
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
