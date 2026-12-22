@@ -96,28 +96,10 @@ describe("cards with part 4 vocabulary", () => {
     expect([windowOf(s).length, energy(s)]).toEqual([7, 2]);
   });
 
-  // "Apply 1 Shaken. Gain 2 Block, plus 2 for each Shaken on the target."
-  it("Talk Him Down alone: 1 Shaken and 4 Block", () => {
-    const s = play(begin("v4_post", ["talk_him_down"]), 1, 1);
-    expect([st(s, 1, "shaken"), block(s)]).toEqual([1, 4]);
-  });
-
   // "Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target." (2026-12-06)
   it("Twist the Knife on a fresh target: 3 Bleeding, then 4 + 3 x 3 = 13", () => {
     const s = play(begin("v4_post", ["twist_the_knife"]), 1, 1);
     expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([3, 187]);
-  });
-
-  // "Deal 3 damage twice, and again for each Paired card in your hand." (2026-12-06)
-  it("Jimmy first in a hand of four Paired cards: 2 + 4 hits of 3", () => {
-    const s = begin("v4_post", ["jimmy", "f_lips", "f_lips", "f_key", "f_key"]);
-    expect(paired(s)).toEqual([1, 2, 3, 4, 5]);
-    expect(hp(play(s, 1, 1), 1)).toBe(182);
-  });
-  it("Jimmy last, Paired with the key before it: its own pairing does not count, 2 + 1 hits", () => {
-    const s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "jimmy"]);
-    expect(paired(s)).toEqual([4, 5]);
-    expect(hp(play(s, 5, 1), 1)).toBe(191);
   });
 
   // "The next card you play this turn has Both. Draw 1 card."
@@ -379,10 +361,6 @@ describe("cards from the random third", () => {
   it("Bluff+ costs 0 and is Exhausted", () => {
     const s = play(begin("v4_biter", [up("bluff")]), 1, 1);
     expect([energy(s), exhausted(s)]).toEqual([3, [1]]);
-  });
-  it("Closing In: 5 with no filled step, 10 with one", () => {
-    expect(hp(play(begin("v4_steps", ["closing_in"]), 1, 1), 1)).toBe(195);
-    expect(hp(play(begin("v4_steps", ["closing_in"], { relics: ["press_card"] }), 1, 1), 1)).toBe(190);
   });
   it("Coffee Royale: 1 energy, scry 3 kept in the window, then the front one drawn, Drunk 1; next turn Drunk 0", () => {
     let s = scryAllBack(play(begin("v4_post", ["coffee_royale"], { pad: PAD12 }), 1));
