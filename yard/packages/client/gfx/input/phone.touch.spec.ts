@@ -21,7 +21,7 @@ import { legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { endingState } from "../../src/shared/hooks/fixtures.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
-import { frame, frameObs, loadFrame } from "./frames.ts";
+import { frame, frameObs, loadFrame, waveInBeside } from "./frames.ts";
 
 type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; hp: number }[] } } };
 
@@ -547,14 +547,16 @@ test.describe("the fight on a phone", () => {
   // left of its room, its Relics over the case band's optional-step press. And a wave's row, kept right of the left
   // column, lay over the IN PLAY rail's MORE (the last act's coal cellar, a Habit in play).
   test("the last act's fight bar, kit and all, keeps clear of the case band", async ({ page }) => {
-    for (const [size, tags] of [
-      [{ width: 844, height: 390 }, ["act:3", "kit:3", "turn-start"]],
-      [{ width: 750, height: 340 }, ["act:3", "kit:3", "turn-start"]],
-      [{ width: 750, height: 340 }, ["case:rats_in_the_coal_cellar_act3", "wave-in", "turn-start"]],
+    const kit = frame(["act:3", "kit:3", "turn-start"]);
+    // Four Habits in play fold the rail into MORE, beside the drain's own row.
+    const cellar = { id: "the last act's coal cellar, its wave in", save: waveInBeside("case:rats_in_the_coal_cellar_act3", ["bad_temper", "the_long_con", "hard_boiled", "mean_streak"]) };
+    for (const [size, f] of [
+      [{ width: 844, height: 390 }, kit],
+      [{ width: 750, height: 340 }, kit],
+      [{ width: 750, height: 340 }, cellar],
     ] as const) {
       await page.setViewportSize(size);
       await open(page, null);
-      const f = frame(tags);
       await page.evaluate(async (x) => {
         const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; settled(): Promise<void> } }).__yard;
         await y.loadSave(x);
@@ -568,7 +570,15 @@ test.describe("the fight on a phone", () => {
       });
       expect(clear, `${f.id} at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(0);
       expect(await coveredControls(page), `${f.id} at ${size.width}x${size.height}`).toEqual([]);
+      const overRail = await page.evaluate(() => {
+        const rail = document.querySelector('[data-region="in-play"]')?.getBoundingClientRect();
+        const lies = (r: DOMRect) => rail !== undefined && r.width > 0 && r.left < rail.right - 1 && r.right > rail.left + 1 && r.top < rail.bottom - 1 && r.bottom > rail.top + 1;
+        return [...document.querySelectorAll("[data-scene-chips]")].filter((e) => lies(e.getBoundingClientRect())).length;
+      });
+      expect(overRail, `${f.id} at ${size.width}x${size.height}: rows over the IN PLAY rail`).toBe(0);
     }
+    await expect(page.locator('[data-region="in-play"] button')).toHaveText(/MORE/);
+    await expect(page.locator("[data-scene-chips]")).not.toHaveCount(0);
   });
 
   test("a tap on an intent opens its words pinned with a close mark; the tap that closes them presses nothing", async ({ page, browserName }) => {

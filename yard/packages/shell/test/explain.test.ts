@@ -13,8 +13,9 @@ import type { Held, TipWords } from "../src/ui/Tip.tsx";
 import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
-import { forgetPages, setPagesFile } from "../src/wiki/pages.ts";
+import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
+import { CardPage } from "../src/ui/card/page.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -198,6 +199,19 @@ describe("the wiki from a held explanation (rule 4)", () => {
     expect(pageOfOpen({ el: card, from: card, words: { title: "Strike", line: "" } })).toBe("c:strike");
   });
 
+  // A tooltip the shell draws from the game's words alone (a bar item, a stop, an intent) names no page: the game says it.
+  it("asks the game last for a title that is no term whole, and never over a page, a term or a card the anchor names", () => {
+    pages();
+    const { tips } = page();
+    setThingPages((title) => (title.startsWith("Money") ? "t:block" : null));
+    expect(pageOfOpen(held(tips, "Money: 30"))).toBe("t:block");
+    expect(pageOfOpen(held(tips, "Day 3 of 9"))).toBe(null);
+    expect(pageOfOpen(held(tips, "Money: 30", { "data-thing": "r:bench_bell" }))).toBe("r:bench_bell");
+    expect(pageOfOpen(held(tips, "Money: 30", { "data-term": "steady" }))).toBe("t:steady");
+    forgetPages();
+    expect(pageOfOpen(held(tips, "Money: 30"))).toBe(null);
+  });
+
   // Rule 4 by finger: a second tap on the word already open goes to its page.
   it("takes a finger's second tap on the open word to its page", () => {
     const { tips, doc, opened } = page();
@@ -333,10 +347,10 @@ describe("a held card's explanation (rule 7)", () => {
 
   const face = (title: string, upgraded: boolean, text: string): CardFace => ({ uid: 0, id: title.toLowerCase(), title, text, kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded, tier: upgraded ? 1 : 0 });
 
-  function holdCard(f: CardFace): void {
+  function holdCard(f: CardFace, by: "touch" | "mouse" = "mouse"): void {
     const card = el({ "data-card": f.title });
     setCardFace(card, f);
-    pageTips.hold({ id: pageTips.id(), words: { title: f.title, line: f.text }, el: card, from: card, page: null }, "mouse");
+    pageTips.hold({ id: pageTips.id(), words: { title: f.title, line: f.text }, el: card, from: card, page: null }, by);
   }
 
   it("draws each upgrade the game gives as the card it becomes, in order, with the card's own words and its way to the wiki", () => {
@@ -352,6 +366,44 @@ describe("a held card's explanation (rule 7)", () => {
     expect(m).toContain("Deal 6 damage.");
     expect(tagsWith(m, { "data-tip-wiki": "c:strike" })).toHaveLength(1);
     expect(tagsWith(m, { "data-held-mark": "" })).toHaveLength(1);
+  });
+
+  // Regression (the kit, 2026-12-22): on a phone the Wiki control stood at the foot of every held card, below what
+  // the card becomes, so it lay under the fold and the way to the page could not be seen.
+  it("puts a finger's way to the wiki in its head, before the card's words, and a mouse's at its foot", () => {
+    pages();
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => [face("Strike", true, "Deal 9 damage.")] } });
+    const at = (by: "touch" | "mouse") => {
+      holdCard(face("Strike", false, "Deal 6 damage."), by);
+      const m = render(store, createElement(TipLayer));
+      expect(tagsWith(m, { "data-tip-wiki": "c:strike" })).toHaveLength(1);
+      return { wiki: m.indexOf("data-tip-wiki"), words: m.indexOf("Deal 6 damage."), becomes: m.indexOf("Deal 9 damage.") };
+    };
+    const finger = at("touch");
+    expect(finger.wiki).toBeLessThan(finger.words);
+    const mouse = at("mouse");
+    expect(mouse.wiki).toBeGreaterThan(mouse.becomes);
+  });
+
+  it("offers a refused thing's Why? once held, to a mouse as to a finger", () => {
+    const { store } = testStore();
+    const card = el();
+    for (const by of ["mouse", "touch"] as const) {
+      pageTips.hold({ id: pageTips.id(), words: { title: "Strike", line: "It costs 1 energy.", more: { label: "Why?", go: () => {} } }, el: card, from: card, page: null }, by);
+      const m = render(store, createElement(TipLayer));
+      expect(tagsWith(m, { "data-tip-more": "" }), by).toHaveLength(1);
+      expect(m).toContain("Why?");
+    }
+  });
+
+  it("gives a card's own sheet the way to its page, where the build holds one", () => {
+    const { store } = testStore();
+    const at = (f: CardFace) => render(store, createElement(CardPage, { face: f }));
+    const strike = face("Strike", true, "Deal 9 damage.");
+    expect(at(strike)).toBe("");
+    pages();
+    expect(tagsWith(at(strike), { "data-control": "card-page", "data-wiki-link": "c:strike", "aria-label": "Strike: wiki" })).toHaveLength(1);
+    expect(at(face("Guard", false, "Gain 5 block."))).toBe("");
   });
 
   it("says a card at its top has no further upgrade", () => {

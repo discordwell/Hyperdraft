@@ -6,14 +6,26 @@
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
 // the plain hits hit harder or more often, and Telegraphed's window is 2 (legwork.ts).
 
-import type { CardDef } from "@yard/core";
+import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, damage, draw, face, ifPaired, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, ifPaired, player, scry } from "../dsl.ts";
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4; the window's size is 2 on extra
 // loose (the file's head).
 const windowAtLeast2 = { cond: "compare", of: { count: "windowSize" }, atLeast: 2 } as const;
 const windowShows3 = { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: 3 } as const;
+
+// The doubled pool (plan 2026-12-19, section 4, Bridges): a Habit's own play text (form F5: the Habit is in play first,
+// so Mean Streak's own Grit and Double Entry's own Fill land with it listening).
+const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
+const atLeast = (of: Count, n: number): Condition => ({ cond: "compare", of, atLeast: n });
+const ifThen = (cond: Condition, ...then: Effect): Effect => [{ op: "if", cond, then, else: [] }];
+const window: Count = { count: "windowSize" };
+const otherCards: Count = { count: "differentSymbols", in: "otherCards" };
+const grit: Count = { count: "statusStacks", status: "grit", target: player };
+// Form F4: a statusApplied trigger on your Grit prints "Whenever you gain Grit".
+const meanStreak: Passives = { triggers: [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("bleeding", 2, allEnemies)] }], statics: [] };
+const doubleEntry: Passives = { triggers: [{ on: "cardSpent", when: { cond: "paired" }, effect: [fill(1)] }], statics: [] };
 
 export const bridgeCards: readonly CardDef[] = [
   {
@@ -68,5 +80,61 @@ export const bridgeCards: readonly CardDef[] = [
     id: cardId("filing_system"), name: "Filing System", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["key", "book"],
     base: { ...face(1, []), passives: { triggers: [{ on: "cardSpent", when: null, effect: [block(2)] }], statics: [] } },
     upgraded: { ...face(0, []), passives: { triggers: [{ on: "cardSpent", when: null, effect: [block(2)] }], statics: [] } },
+  },
+  // The doubled pool (plan 2026-12-19, section 4, Bridges): 10 more, again one for each pair of decks by their symbols.
+  {
+    // Form F0: every card in the window is a hit, and a hit aimed at an enemy that is gone lands on the next one.
+    id: cardId("called_shot"), name: "Called Shot", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
+    base: face(1, [scry(2), damage(3, { times: { base: 0, per: 1, of: window } })]),
+    upgraded: face(1, [scry(2), damage(3, { times: { base: 1, per: 1, of: window } })]),
+  },
+  {
+    id: cardId("mean_streak"), name: "Mean Streak", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
+    base: habit(1, meanStreak),
+    upgraded: habit(1, meanStreak, [{ op: "gainGrit", n: 2 }]),
+  },
+  {
+    id: cardId("knock_heads"), name: "Knock Heads", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
+    base: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { target: allEnemies })])]),
+    upgraded: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { times: 2, target: allEnemies })])]),
+  },
+  {
+    id: cardId("shake_him_down"), name: "Shake Him Down", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
+    base: face(1, [damage(6), ...ifThen(atLeast(grit, 4), fill(1))]),
+    upgraded: face(1, [{ op: "gainGrit", n: 1 }, damage(6), ...ifThen(atLeast(grit, 4), fill(1))]),
+  },
+  {
+    id: cardId("stool_pigeon"), name: "Stool Pigeon", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "lips"],
+    base: face(1, [scry(2), ...ifThen(atLeast(window, 3), apply("bleeding", 4))]),
+    upgraded: face(1, [scry(2), ...ifThen(atLeast(window, 3), apply("bleeding", 4, allEnemies))]),
+  },
+  {
+    id: cardId("spotter"), name: "Spotter", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "key"],
+    base: face(0, [ifPaired([scry(4)], [scry(1)])]),
+    // The doubled pool's review (2026-12-20): the upgrade's put-back was a step the base did not have and could not be
+    // declined. It scries more instead; a draw would make it more than replace itself beside Long Way Round (lint 12).
+    upgraded: face(0, [ifPaired([scry(5)], [scry(2)])]),
+  },
+  {
+    id: cardId("cast_a_wide_net"), name: "Cast a Wide Net", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
+    base: face(1, [scry({ base: 1, per: 1, of: otherCards })]),
+    // The doubled pool's review (2026-12-20): {base 0, per 2} was the base at one other symbol and less at none.
+    upgraded: face(1, [scry({ base: 1, per: 2, of: otherCards })]),
+  },
+  {
+    // The doubled pool's review (2026-12-20): renamed from Shell Game, the name of a street case (The Shell Game).
+    id: cardId("three_card_monte"), name: "Three-Card Monte", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
+    base: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies)])]),
+    upgraded: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies), apply("exposed", 1, allEnemies)])]),
+  },
+  {
+    id: cardId("get_it_in_writing"), name: "Get It in Writing", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],
+    base: face(1, [draw(1), ...ifThen(atLeast({ count: "differentStatusesOn", target: chosen }, 2), fill(1))]),
+    upgraded: face(1, [apply("shaken", 1), draw(1), ...ifThen(atLeast({ count: "differentStatusesOn", target: chosen }, 2), fill(1))]),
+  },
+  {
+    id: cardId("double_entry"), name: "Double Entry", rarity: "rare", archetype: "bridge", type: "habit", symbols: ["key", "book"],
+    base: habit(2, doubleEntry),
+    upgraded: habit(2, doubleEntry, [fill(1)]),
   },
 ];

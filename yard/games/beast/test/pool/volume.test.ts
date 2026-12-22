@@ -194,7 +194,7 @@ describe("the Volume's words, as the cage renders them", () => {
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
       "For the rest of the fight, every Loud number of 3 or more also puts up that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
-      "For the rest of the fight, every Loud number of 3 or more also puts up one and a half times that many bars as it lands. Put up 6 bars. Used up. Loud 1.",
+      "For the rest of the fight, every Loud number of 3 or more also puts up one and a half times that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([

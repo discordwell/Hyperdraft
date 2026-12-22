@@ -19,7 +19,7 @@ import type { DesignBox, GameShape, ShellState } from "../../../../packages/shel
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { Still } from "../../../../packages/shell/src/cinema/still.ts";
+import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";

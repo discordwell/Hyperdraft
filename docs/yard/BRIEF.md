@@ -4558,3 +4558,112 @@ artifact turn a run? Which card is one to start building around? When is it
 too late to change? The test players must be able to do this, and the
 design documents must say it for every build a game has.
 
+### 5.95 Pelagic, his answer to the eight points: every card a combo piece in waiting; passing a card pays; food stays as it is (2026-12-22)
+
+About 02:15 UTC:
+
+> You can make the starting deck fine. It's fine to have a good starting deck if we're doing owning a collection and picking the deck because then there's no reason not to take a card at every turn.
+>
+> This is where the option should be: take a card or you get some little bonus, maybe a little bit of health and some money, 
+>
+> [pasted by the owner]
+> Though I think it is unfortunately going well, I think what we should do is make the cards. The cards then need to be much more dynamic so everything, in some sense, is like a potential combo piece. Look at magic. Look at what magic does: a card like Tifa Lockhart from Final Fantasy, where her damage on the turn doubles every landfall. This is usually not going to do that much but if you stack landfall, this is like a combo piece in waiting.
+>
+> Not that everything has to be exponential. In fact a 20-card deck actually has a possibility of being ridiculously consistent but I don't know. I guess that's fine. What I do want is interesting decisions. If there's rarely a downside to taking a card because you can always swap it, I want to make it where you're thinking, "Okay I might be able to try and draft this kind of deck." 
+> [end of paste]
+>
+>
+> The risk is already okay. I guess the part where the risk of feeding a kin becomes a clear choice mostly is a thing when you have some relics that generate food. They're starting with like two eels already out and attacking, and on your first turn they're already eating. Unless you happen to have one of the cards that has 1-mana haste, you're not getting that food and they're actually getting very strong.
+>
+> There was one bug where Io was only supposed to be able to eat two and instead he managed to eat four, making himself a very beefy 6/6. That was a fun battle.
+
+About 02:22 and 02:30 UTC:
+
+> I'm not saying dropping food should be explicitly a strategy. I think of it more as it's one of those emergent gameplay things. And yeah other players will find it and we build so that it works, mostly,  and we pretend that we never saw it, okay? That kind of thing.
+>
+> Sorry, correction on the food: it was accidental. Honestly it's kind of a happy accident. I think it should be allowed to be a feature. I think we should make it so that the player isn't required to do intentional food dropping. You're also going to have to explain how the mechanic where the enemy decides when it's going to try to eat works so I even know how food dropping would work. It honestly feels like it's perfectly fine as is.
+
+Read as (where this differs from 5.94, this holds):
+
+- **The starter may be good.** With a collection and an active deck
+  there is no reason to pass a card, so nothing has to push her to take
+  one.
+- **Passing a card pays a little**: some health, some money. A rule for
+  every game with a reward page.
+- **Every card is a piece of a combination that may never come.** Alone it
+  is fair; stacked, it is absurd (his example doubles its power with each
+  land). Not all of it exponential.
+- **The decision he wants is the draft**: an offer that makes him think
+  "I might be able to draft this kind of deck".
+- **No foe eats on the first turn**: her creatures cannot act yet.
+- **A foe never eats more than it shows.** The Squid that ate four was
+  Hollow Stone's old rule, which doubled the hunt's meals and did not say
+  so; it left the game on 2026-12-21.
+- **Food and when a foe eats stay as they are.** The game explains when a
+  foe eats. Drawing a foe with food works, is allowed to be a feature, and
+  is never needed.
+
+### 5.96 People bring their own AI, and it plays a deck like a master (2026-12-22)
+
+About 02:27 UTC, on the card games' site:
+
+> You can switch off the old copy of the site and take the Claude login
+> off. Nobody's actively using it.
+>
+> I do want it to be something where people can hook up their own AI and it
+> will actually play them well. They pick a and we can build it for Claude
+> but we build a super strong player, essentially a harness for each of
+> the Hyperdraft decks.
+>
+> I don't know what the best way to set it up is but I do know that your
+> general development and decision-making capabilities have significantly
+> improved since I originally made Hyperdraft. I would not be surprised if
+> you completely tore through it and made it really good.
+
+Read as: the site starts no AI of its own. A person connects theirs, on
+their own account, in a minute; picks a game and a deck; and the site
+gives that AI the rules as tools and, for each deck, a harness that makes
+it play far above itself. Claude first.
+
+
+### 5.97 An ink that costs a card and changes the board (2026-12-22)
+
+About 03:40 UTC, on the ink that went live that hour (the first of a
+fight free and total; later ones halve, for 2, 4, 6 health):
+
+> I do think costing you a card occasionally is fine. Ideally it's a
+> little bit powerful. I kind of like the idea of helping with board state
+> or something. I don't know because the thing is, if it's just saving
+> health or paying health, it's not a very interesting trade to calculate.
+> Most of the complexity is just: do I pull the trigger now or do I pull
+> the trigger later?
+
+Read as, for every game: **a trade of a thing for more of the same thing
+is no decision**, only a sum (health to save health). An ability is worth
+having when its price and its gain are of different kinds, and when
+which, and not only when, is a question. The ink is designed again with
+the new cards: it may cost a card, it is powerful, and it changes the
+board.
+
+### 5.98 One lead for each game, on a machine of its own (2026-12-22)
+
+> a couple things: we are going to need to use a lot more rented machines
+> for these workflows. You can coordinate to the extent that it's a
+> discrete workflow. You might actually spin up a coordinator agent on the
+> boat machine. If there's a bunch of stuff to do with one particular card
+> game, then you can have that agent.
+>
+> I want to be able to make requests to you at sort of the same granularity
+> that I have been and make sure that those are executed and you're not
+> constantly getting slammed from trying to coordinate too many disparate
+> tasks
+
+> And as before, generally when moving work, I don't want you to stop work
+> and then restart it. I want you to let it complete and then start new
+> work in the way that I've asked for.
+
+Read as: a game with a list of its own has a lead of its own, on a rented
+machine, with workers it asks for. The session he talks to takes each
+request, gives it a number, hands it to a lead and answers for it.
+Hosting, deploys and toys need no judgment and go by a script. Work that
+is running runs to its end where it is; only new work starts the new way.

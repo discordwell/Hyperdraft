@@ -20,8 +20,8 @@ import { groundPress, holdPress } from "../phone/press.ts";
 
 afterEach(() => vi.useRealTimers());
 
-/** A pointer event of pointer `id` at (x, y), as the window hears it. */
-const pointer = (type: string, id: number, x: number, y: number): Event => Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y });
+/** A pointer event of pointer `id` at (x, y), `after` ms from now by its own stamp, as the window hears it. */
+const pointer = (type: string, id: number, x: number, y: number, after = 0): Event => Object.defineProperty(Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y }), "timeStamp", { value: performance.now() + after });
 
 describe("a hold read from the whole page", () => {
   // The beast-phone verifier, r1 (non-blocking): in Chromium a hand card dragged off the bottom of the screen opened its
@@ -31,7 +31,7 @@ describe("a hold read from the whole page", () => {
     const page = new EventTarget();
     const held: string[] = [];
     const press = (what: string, then: () => void) => {
-      holdPress(page, { pointerId: 7, clientX: 100, clientY: 300 }, 10, 400, () => held.push(what));
+      holdPress(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, () => held.push(what));
       then();
       vi.advanceTimersByTime(1000);
     };
@@ -41,16 +41,19 @@ describe("a hold read from the whole page", () => {
     press("lifted", () => page.dispatchEvent(pointer("pointerup", 7, 100, 300)));
     press("cancelled", () => page.dispatchEvent(pointer("pointercancel", 7, 100, 300)));
     expect(held).toEqual(["still", "another finger moves"]);
+    // A finger that stood the time out behind a busy page has held, though its lift is heard before any timer runs.
+    press("lifted late", () => page.dispatchEvent(pointer("pointerup", 7, 100, 300, 450)));
+    expect(held).toEqual(["still", "another finger moves", "lifted late"]);
   });
 
   it("stops hearing the page once it holds or is let go of", () => {
     vi.useFakeTimers();
     const page = new EventTarget();
     const heard = vi.spyOn(page, "removeEventListener");
-    const cancel = holdPress(page, { pointerId: 1, clientX: 0, clientY: 0 }, 10, 400, () => {});
+    const cancel = holdPress(page, { pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() }, 10, 400, () => {});
     cancel();
     expect(heard).toHaveBeenCalledTimes(3);
-    holdPress(page, { pointerId: 1, clientX: 0, clientY: 0 }, 10, 400, () => {});
+    holdPress(page, { pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() }, 10, 400, () => {});
     vi.advanceTimersByTime(400);
     expect(heard).toHaveBeenCalledTimes(6);
   });

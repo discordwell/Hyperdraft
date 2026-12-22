@@ -262,8 +262,14 @@ function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
 const PAIRED_TAB = 14;
-/** Past 11 px, the art strip gives the text its height, down to this share of its own. */
-const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
+/**
+ * Past 11 px, the art strip gives the text its height, down to this share of its own, and last all of it, with the lines
+ * set closer (ART_LAST_LINE). Regression (the doubled pool's review, 2026-12-20): at 120 by 180 Hothead+ and Ricochet+
+ * were cut at a quarter's strip, and under the PAIRED tab eleven of the pool's upgraded faces and two older ones.
+ */
+const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
+/** The line height of a text that has taken the whole art strip. */
+const ART_LAST_LINE = 1.08;
 
 type Fit = { readonly name: number; readonly text: number; readonly art: number };
 
@@ -446,7 +452,7 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art === ART_STEPS.length - 1 ? ART_LAST_LINE : now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
           {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} onTip={props.tips === true ? setTip : undefined} /> : <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />}
         </div>
       </div>

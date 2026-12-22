@@ -26,16 +26,19 @@ import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { doorsNote } from "../behind.ts";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
 import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
+import { TO_WIKI, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
@@ -45,7 +48,7 @@ import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useSheet } from "./sheet.ts";
-import { heldWords, trophyMore, trophyThing, trophyWords } from "./trophies.tsx";
+import { heldWords, trophyThing } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
 
 type Props = ViewProps<Shape>;
@@ -243,12 +246,14 @@ export function PhoneRun(props: Dressed) {
       </PhonePage>
     );
   const size = props.box.size;
+  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
+  const note = doorsNote(gameAt(o), o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length, note: note !== null });
   const geometry = phonePlanGeometry(rows, l.plan);
-  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
   const keyR = rectOf(l, "key")!;
+  const noteR = rectOf(l, "note");
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
@@ -282,6 +287,7 @@ export function PhoneRun(props: Dressed) {
           </div>
         );
       })}
+      {note !== null && noteR !== null && <DoorsNote note={note} style={{ ...box(noteR), padding: "0 8px", display: "flex", alignItems: "center", fontSize: 13, lineHeight: 1.25, overflow: "hidden" }} />}
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>
@@ -389,7 +395,7 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
   const pic = rectOf(props.l, `trophy ${props.k}`);
   const words = rectOf(props.l, `trophy ${props.k} words`);
   const take = rectOf(props.l, `take ${props.k}`);
-  const tip = useTip(trophyWords(t), { focusable: false });
+  const tip = useTip({ title: t.name, line: t.text }, { focusable: false });
   const takeTip = useTip({ title: `Keep ${t.name}`, line: "It works for the rest of the run." });
   if (pic === null || words === null || take === null) return null;
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - area.x, y: r.y - area.y });
@@ -590,7 +596,7 @@ function Sold(props: { readonly r: Rect; readonly what: string }) {
 /** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
 function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
   const t = props.t;
-  const tip = useSaid(trophyWords(t, { title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` }));
+  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
   return (
     <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} attrs={trophyThing(t.relic)} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
@@ -608,14 +614,14 @@ function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: numb
   );
 }
 
-/** The width of a trophy sheet's More, under its picture. */
-const SHEET_MORE_W = 96;
+/** The width of a trophy sheet's WIKI, under its picture. */
+const SHEET_WIKI_W = 96;
 
-/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and More to its page. */
+/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and WIKI to its page. */
 function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly gold: number; readonly room: Rect; readonly close: () => void }) {
   const t = props.t;
-  const more = trophyMore(t.relic);
-  const moreTip = useTip({ title: `More about ${t.name}`, line: "Its page in the rules." });
+  const page = trophyPage(t.relic);
+  const pageTip = useTip({ title: `${t.name}: wiki`, line: "" });
   const w = Math.min(420, props.room.w - 24);
   const x = props.room.x + Math.round((props.room.w - w) / 2);
   return (
@@ -633,10 +639,10 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
           </span>
         </span>
       </div>
-      {more !== undefined && (
-        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_MORE_W, height: TAP, display: "flex" }}>
-          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
-            {more.label}
+      {page !== null && (
+        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_WIKI_W, height: TAP, display: "flex" }}>
+          <UiButton control="sheet-wiki" label={`${t.name}: wiki`} tip={pageTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
+            {TO_WIKI}
           </UiButton>
         </div>
       )}
