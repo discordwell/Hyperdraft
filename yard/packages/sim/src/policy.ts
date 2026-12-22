@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
+import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, kindPools, LAST_STOP, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1387,7 +1387,6 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
   const left = Math.max(0, game.content.economy.daysPerAct - b.day);
   const actShare = b.day / Math.max(1, game.content.economy.daysPerAct);
   const urgency = b.offDutyLeft / Math.max(1, left + 1);
-  const hpFrac = b.maxHp === 0 ? 0 : b.hp / b.maxHp;
   let study: Features | null = null;
   let fence: Features | null = null;
   let relic: Features | null = null;
@@ -1420,10 +1419,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
-        x["restBase"] = 1;
-        const heal = Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
-        add(x, "rest", heal / Math.max(1, b.maxHp));
-        add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
+        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000))), 1, x);
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
@@ -1475,6 +1471,19 @@ function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], ro
 export const STOP_ACT: Features = { restBase: 1, study: 1 };
 
 /**
+ * One of them that heals (core `HubOffer.heals`; mothlight's warm bed): the rest it is taken in place of, for the health
+ * it gives and the gold it asks. As a Study it lost to every rest worth taking, and no run slept in one (2026-12-22).
+ */
+export function healActFeatures(run: Pick<Observation["run"], "hp" | "maxHp">, heals: HubHeal): Features {
+  return { ...restFeatures(run, heals.hp), price: heals.gold / 100 };
+}
+
+/** A rest that gives `heal` health to a run that stands at `hp`. */
+function restFeatures({ hp, maxHp }: { readonly hp: number; readonly maxHp: number }, heal: number): Features {
+  return { restBase: 1, rest: heal / Math.max(1, maxHp), restLow: Math.max(0, 0.5 - hp / Math.max(1, maxHp)) * 10 };
+}
+
+/**
  * stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers; a
  * stop of a module's act, what its module offers there (`offers`, the map's `MapStopView.offers`).
  */
@@ -1502,10 +1511,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
     }
     case "rest": {
       const heal = Math.min(b.maxHp - hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
-      x["restBase"] = 1;
-      add(x, "rest", heal / Math.max(1, b.maxHp));
-      add(x, "restLow", Math.max(0, 0.5 - hp / Math.max(1, b.maxHp)) * 10);
-      return { x, hp: hp + heal };
+      return { x: restFeatures(at, heal), hp: hp + heal };
     }
     case "study":
       x["study"] = 1;
