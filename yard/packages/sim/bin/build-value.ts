@@ -17,7 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, gameArg } from "@yard/core";
 import type { BenchJob, BenchRow, BuildRow } from "../src/index.ts";
-import { RUN_POLICY, benchMean, buildValue, chunk, fitBuildModel, gameRefOf, loadGame, manifestOf, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { runPolicyFor, benchMean, buildValue, chunk, fitBuildModel, gameRefOf, loadGame, manifestOf, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const opt = (name: string, d: string) => {
@@ -59,7 +59,7 @@ const rows: BuildRow[] = benched.filter((r) => r.won && r.build !== null).map((r
 console.log(`${rows.length} builds left Act 1 alive of ${benched.length} runs (${skills.join(" | ")}, dev[${from}..${from + runs})), each on the bench ${samples} time(s); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 
 // Five-fold cross-validation of the ridge weight, folds by build.
-const rates = RUN_POLICY.rates;
+const rates = runPolicyFor(game).rates;
 const folds = 5;
 const r2Of = (lambda: number) => {
   let sse = 0;
