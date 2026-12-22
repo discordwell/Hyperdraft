@@ -182,7 +182,7 @@ describe("play-build", () => {
     const its = played("its", "--commit", build, "--player", "strongest");
     expect(its.said).toContain("goes by the route priced-rests");
     expect(its.rows).toEqual(played("asked", "--commit", build, "--player", `strongest ${flags}`, "--route", "priced-rests", "--route-numbers", numbers).rows);
-    const laid = (rows: readonly KitRow[]) => [...new Set(rows.map((r) => `${r.player} | ${r.plays}`.match(/--route \S+|--boss-c3/g)?.join(" ") ?? "none"))];
+    const laid = (rows: readonly Pick<KitRow, "player" | "plays">[]) => [...new Set(rows.map((r) => `${r.player} | ${r.plays}`.match(/--route \S+|--boss-c3/g)?.join(" ") ?? "none"))];
     expect(laid(its.rows)).toEqual(["--boss-c3 --route priced-rests --boss-c3 --route priced-rests"]);
     const own = played("own", "--commit", build, "--player", "strongest --bot p4", "--route", "own");
     expect(own.rows.map((r) => r.fights)).not.toEqual(its.rows.map((r) => r.fights));
