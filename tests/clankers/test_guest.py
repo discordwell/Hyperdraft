@@ -132,6 +132,17 @@ def test_a_sure_win_is_told_as_one():
     assert s.winner == 0
 
 
+def test_who_plays_a_line_on_takes_a_win_within_reach():
+    """Blocks read "WINS 100%", and then a part welded after the fight and Big Swing took the last 24 of the workshop (2026-12-22)."""
+    s = floor(9, "forge", "mirth")
+    s.seats[0].compute, s.seats[0].life, s.seats[1].life = 6, 20, 10
+    stand(s, 0, "Smelter Frame", "Anvil Drone", "Lugnut Cradle").ready = False
+    stand(s, 1, "Sparkbot"), stand(s, 1, "Linked Crawler", "Joybuzzer"), stand(s, 1, "Whirring Initiate")
+    for name in ("Big Swing", "Ironclad Foreman", "Tungsten Walker", "Lugnut Cradle", "Modular Railgun"):
+        give(s, 0, name)
+    assert [GAME.play_out(ClankersGame(C.clone(s)), "p2", seed) for seed in range(6)] == [0.0] * 6
+
+
 def test_no_line_told_leaves_the_other_side_its_win():
     """Four robots at home and a mortar take the last six of a workshop at the end of their turn; a hit on one that has no
     damage keeps it from firing."""

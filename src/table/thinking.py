@@ -82,6 +82,8 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     Those in ``keep`` never drop out. ``until`` holds whatever a play-out costs: where one is slow only the first lines
     are tried, and with no time even for that they come back as they came, as they do from a game that cannot play itself
     out."""
+    if not lines:
+        return []
     fared, alive = [Weighed(line) for line in lines], list(range(len(lines)))
     clock, deals = _Clock(until), 0
 
@@ -110,7 +112,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         return not rest or first.mean - first.margin > max(w.mean + w.margin for w in rest)
 
     settled = False
-    going = bool(lines) and (bool(tries) or played_on(0) is not None)
+    going = bool(tries) or played_on(0) is not None
     if going and not tries:
         room = int((until - time.monotonic()) / max(clock.longest, 1e-6)) // FEWEST
         alive = [i for i in alive if i < max(2, room) or fared[i].line in keep]
@@ -147,7 +149,7 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
         others = [own_ for own_ in own if own_ != line]
         return [Weighed(line, 1, 1.0, 1.0, sure=True)] + weigh(rules, game, seat, others, seed, until=until, keep=others)
     lines = list(own) + [line for line in rules.lines(game, seat, deck, seconds * SEARCHING, seed) if line not in own]
-    return weigh(rules, game, seat, lines, seed, until=until, keep=own) if lines else []
+    return weigh(rules, game, seat, lines, seed, until=until, keep=own)
 
 
 def _done(line: Line) -> frozenset:
