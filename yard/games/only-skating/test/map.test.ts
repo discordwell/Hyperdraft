@@ -4,8 +4,8 @@
 // the spacing, the hard fights, the pieces each kind deals and the follow-ups, the scenes by row; and the two breaks
 // the gate's checks catch, a page with a fault (`content.map-made`) and one whose hard fights never stand beside a
 // plain one (`content.board-ways`). Maps only, on the harness's scaffold with this page and the story's fights, so the
-// test reads this unit's data alone: whole runs are pack.test.ts's. Act 4's Last Park has no page (LN613) and stands on
-// none here.
+// test reads this unit's data alone: whole runs are pack.test.ts's. Act 4 is one road (LN613; content/park.ts), so the
+// page's promises are read on the first three.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
@@ -20,13 +20,14 @@ import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
+import { act4 } from "../content/park.ts";
 import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 
-/** The three acts on a page: the story's fights as cases (their rooms are the pack's), each act's first fights and boss. */
+/** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
-  const cases: CaseDef[] = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act !== 4).map((k) => caseDefOf(k, []));
+  const cases: CaseDef[] = FIGHT_KEYS.map((k) => caseDefOf(k, []));
   const acts = ([1, 2, 3] as const).map((a) => ({ ...scaffold.content.acts[0], act: a, coldOpens: firstsOf(a), boss: { variants: [], fallback: fight(`a${a}-boss`) } }));
-  return { ...scaffold, content: { ...scaffold.content, cases: indexById(cases), people: indexById(PEOPLE), acts: [acts[0]!, acts[1]!, acts[2]!], map: rules } };
+  return { ...scaffold, content: { ...scaffold.content, cases: indexById(cases), people: indexById(PEOPLE), acts: [acts[0]!, acts[1]!, acts[2]!, act4().act], map: rules } };
 }
 
 const game = onPage(MAP);
@@ -82,7 +83,8 @@ describe("the page is made on dev seeds, as content.map-made reads it", () => {
   it("break: a page whose hard fights may stand only past the last row of stops makes maps with a fault, as content.map-made's census reads them", () => {
     const broken = onPage({ ...MAP, caseRows: { ...OWN_ROWS, ...Object.fromEntries(HARD.map((c) => [c, MAP.rows - 1])) } });
     const c = mapCensus(broken, 3);
-    expect(c.faulty).toBe(c.maps);
+    // Every act with a page; Act 4's one road holds no hard fight.
+    expect(c.faulty).toBe(ACTS.length * c.runs);
     expect(c.firstFault!.faults.join("; ")).toMatch(/is a hard with no case|is a fight with no case/);
   });
 
@@ -294,6 +296,7 @@ describe("the scenes by row (story 7)", () => {
       ["a3-home", 3, 1],
       ["a3-mid", 3, 5],
       ["a3-late", 3, 8],
+      ["a4-rest", 4, 0],
     ]);
     expect(MAP.scenes).toBe(SCENES);
   });

@@ -5,7 +5,7 @@
 import type { Kind } from "./rows.ts";
 
 /** A string as the check reads it: its text, the act it stands in, its census kind (null for a new string). */
-export type Said = { readonly key: string; readonly text: string; readonly act: 1 | 2 | 3 | null; readonly kind: Kind | null };
+export type Said = { readonly key: string; readonly text: string; readonly act: 1 | 2 | 3 | 4 | null; readonly kind: Kind | null };
 
 /**
  * VOICE.md's terms and rule 7, and WORDS.md rule 7: words no new string may hold (in Act 1 or 2 where `acts` says).

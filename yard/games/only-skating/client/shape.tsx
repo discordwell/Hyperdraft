@@ -182,8 +182,9 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
- * her; else `a4-down`): core deals no fourth act (ask T2-fourth-act), so its over view carries none of them, and the
- * client plays the one the last step chose over the ending page (views.tsx `overPictures`).
+ * her; else `a4-down`): the act names no ending of its own, since core chooses an ending by the run's flags and this one
+ * is chosen by how the last fight was won, so the client plays the one the last step chose over the ending page
+ * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
@@ -282,8 +283,8 @@ export const PLATE: Readonly<Record<Place, string>> = {
 
 /**
  * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. A caller holds
- * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), and core deals
- * the park in act 3, so the id is compared with its dashes put back (ask T7-park-place).
+ * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
+ * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
   if (caseId.replace(/_/g, "-") === PARK || act >= 4) return "last-park";
@@ -489,8 +490,7 @@ export function partyOfMark(mark: string | undefined): PartyId | null {
  *   run    Act 1's zine page, three rows walked
  *   home   the stash under the rail with the gods' first offer beside the three parts (LN545, LN551)
  *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
- *          owes, and Skate with her beside the kicktail where the run has earned it; planted on the park's case, since
- *          core deals no fourth act (ask T2-fourth-act)
+ *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
  *          the Rest's own choices apart and Walk on plainly a way past (LN597)
  */

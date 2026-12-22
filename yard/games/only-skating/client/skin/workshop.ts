@@ -3,7 +3,8 @@ import { P, random } from './palette.ts';
 import { both, box, cord, egg, group, loft, ring, rod, weather, finish, buildAt, v, type Pt } from './materials.ts';
 import { player, joint, reach, wall } from './blocking.ts';
 import { board, wheel } from './props.ts';
-import { poolOfLight } from './pictures.ts';
+import { ground, poolOfLight } from './pictures.ts';
+import { nibs, nibsDoor } from './craters.ts';
 import { batches } from './batches.ts';
 import { chain } from './monuments.ts';
 import type { Stage } from './stage.ts';
@@ -116,7 +117,7 @@ export function shop(s:Stage) {
   weather(pile,1.56,-48);
   // Fingers fold around the two fore edges. Target the book in stage
   // coordinates, then solve both sleeves on the existing rig.
-  const book=booklet(p,false,3.8);
+  const book=booklet(p,'pool',3.8);
   book.position.set(.19,-.817,1.43);
   book.rotation.set(-.156,.05,-.032);
   for(const d of both) {
@@ -131,7 +132,7 @@ export function shop(s:Stage) {
 export function mapSpread(s:Stage) {
   const p=s.actors;
   bench(group(p,0,0,-1.4));
-  const book=booklet(p,true,8.13);
+  const book=booklet(p,'road',8.13);
   book.position.set(.08,.072,-.11);
   book.rotation.z=.014;
   const bulb=group(p,-4.29,1.83,1.46);
@@ -145,4 +146,23 @@ export function mapSpread(s:Stage) {
   tools.rotation.z=.142;
   weather(tools,2,-90);
   poolOfLight(p,P.ion,.27,1.67,.21,9,6,.084);
+}
+
+/** The zine's last page (story a4-page): Scuff has drawn it and holds it out, and Nibs leans in over the edge, his door with him. */
+export function lastPage(s:Stage) {
+  ground(s,'bg.park.last');
+  const p=s.actors;
+  poolOfLight(p,0x020614,0,.1,-3,13,8.4,.72,true);
+  poolOfLight(p,P.fill,1.9,1.4,-2.4,6.2,4.6,.42);
+  const n=nibs(s,2.95,-3.05,-1.1,6.3,-.42);
+  joint(n,'crown').rotation.set(.3,-.24,.06);
+  reach(n,-1,[-37,50,20],[-38,29,38]);
+  nibsDoor(p,4.3,1.1,-2.4,2.2);
+  const scuff=player(s,'hero',-3.4,-3.1,-.9,5.1,'idle',.42);
+  joint(scuff,'crown').rotation.set(.3,.36,.12);
+  reach(scuff,1,[24,51,9],[30,36,24]);
+  const book=booklet(p,'last',6);
+  book.position.set(-.3,-.95,1.1);
+  book.rotation.set(-.36,.02,-.03);
+  poolOfLight(p,P.fill,-.2,-.3,1.7,7.4,3.4,.16);
 }

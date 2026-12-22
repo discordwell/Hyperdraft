@@ -549,8 +549,8 @@ export function LandMark(props: { readonly end: End; readonly at: Point; readonl
 }
 
 /**
- * Skate with her (LN621, LN622): beside Velvet's landing at the Last Park while it is listed; it replaces the hit and ends
- * the run. `topLeft` stands it there instead (a phone, where the foes' part has no room beside her ring).
+ * Skate with her (LN621, LN622): at the Last Park while it is listed (Velvet stands at 1, and the run has earned it); it
+ * replaces the hit and ends the run. `topLeft` stands it there instead (a phone, where the foes' part has no room beside her ring).
  */
 export function SkateMark(props: { readonly end: End; readonly at?: Point; readonly topLeft?: Point }) {
   const e = props.end;
