@@ -17,7 +17,9 @@ export const copy: Foe = {
   ],
   at: { turnStart: (x) => void delete x.me.own },
   done: (x, card) => {
+    const was = half(x);
     x.me.own = { scare: Math.max(x.me.own?.["scare"] ?? 0, ...Object.values(card.given)) };
+    if (!x.inside && half(x) !== was) x.sign("copies", { thing: x.uid }, half(x));
   },
   blow: (x) => ({ amount: half(x), times: 1 }),
 };

@@ -2,8 +2,11 @@
 
 import type { Foe } from "./foe.ts";
 
-/** What each cut hits for, always: a Cornered one cut for 5 under a sentence that says 2 (2026-12-22). */
-const CUT = { regular: 1, hard: 2 } as const;
+/**
+ * What each cut hits for, always: a Cornered one cut for 5 under a sentence that says 2 (2026-12-22). On Hard 3, from 2 the
+ * same day: in Overtime it costs 4 health more to ignore him than to mind him, and minding him costs what no rule does.
+ */
+const CUT = { regular: 1, hard: 3 } as const;
 const cut = (hard: boolean): number => (hard ? CUT.hard : CUT.regular);
 
 /**

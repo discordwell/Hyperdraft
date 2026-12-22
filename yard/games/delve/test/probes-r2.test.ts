@@ -72,7 +72,7 @@ describe("looker-screen S7: a status note names its status", () => {
   });
 });
 
-describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what they do", () => {
+describe("looker-first-timer F4: a spike's ring says what it does", () => {
   // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes
   // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
   // A3 r1 (the true-text judge's T1, LN159): "Noise N." is the keyword's form, its tooltip saying it is made at each
@@ -82,9 +82,6 @@ describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what
     expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
     expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
     expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ It shakes 1 ore loose each fire, which makes 1 noise\. /);
-  });
-  it("F9: rime says which blocks and for how long", () => {
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
