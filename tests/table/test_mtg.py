@@ -8,11 +8,13 @@ from types import SimpleNamespace
 import pytest
 
 from src.ai.core.fork import fork, fork_for_seat
+from src.ai.core.port import Action
 from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
 from tests.table.mtg_table import Passer, do, foe_moves, labels, names, table
@@ -652,3 +654,34 @@ def test_no_other_way_is_looked_at_once_the_time_is_over(monkeypatch):
     monkeypatch.setattr(advice, "time", SimpleNamespace(monotonic=lambda: next(now)))
     match = table({"board": ["Mountain"] * 2 + ["Hired Claw"], "hand": ["Hexing Squelcher"]}, {}, guest=True)
     assert len(advice.ways(match.game, match.guest, "mono_red_netdeck", 1.0, 1, 7)) == 1
+
+
+def test_a_guest_halfway_through_a_choice_of_several_is_still_told_a_line():
+    """The bot's choice was spelled as cards to pick, and one that was picked already cannot be picked again (2026-12-22)."""
+    match = table({"board": ["Island"] * 2 + ["Swamp"], "hand": ["Stock Up"], "library": ["Harvester of Misery", "Island"] * 6}, {}, guest=True)
+    do(match, "Cast Stock Up")
+    rules, seat = match.rules, match.guest
+    first = rules.lines(match.game, seat, "", 1.0, 1)[0]
+    for made in range(len(first)):
+        line = rules.lines(match.game, seat, "", 1.0, 1)[0]
+        assert [a.id for a in line] and line[-1].id == "done"
+        assert match.act(first[made].id, seat) is None
+
+
+def test_a_turn_after_which_only_a_card_is_discarded_is_a_line():
+    """Hard did nothing more and let a card go at the end of its turn: nothing at all was told (2026-12-22)."""
+    done = [("main", _pass()), ("main", _pass()), ("choice", Action('choose:["c1"]', "", "choose"))]
+    assert [a.id for a in _by_hand(done, {})] == ["go:end"]
+
+
+def _pass() -> Action:
+    return Action("pass", "Pass", "pass")
+
+
+def test_a_cost_that_only_creatures_can_pay_does_not_hold_up_the_board(caplog):
+    """With an attacker sent, the fight that the board shows was played out with the same refused answer five thousand times: every
+    move took seconds (2026-12-22)."""
+    match = table({"board": ["Island", "Aang's Iceberg", "Grizzly Bears", "Hired Claw", "Hexing Squelcher"]}, {})
+    do(match, "Attack them with Grizzly Bears")
+    do(match, "Aang's Iceberg: Waterbend")
+    assert match.now.game.state.pending_choice is not None and "iteration cap" not in caplog.text

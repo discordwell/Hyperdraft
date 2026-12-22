@@ -599,7 +599,8 @@ def _window_step(game: Any) -> None:
         ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
+        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        ps.game.submit_choice(choice.id, choice.player, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
