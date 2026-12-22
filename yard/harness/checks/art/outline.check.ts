@@ -12,7 +12,7 @@ const check: Check = {
   rows: ["L57"],
   level: "data",
   cls: "band",
-  holds: { stage: false, why: "a measure of outline" },
+  side: { is: "advice", why: "a measure of outline" },
   stages: ["G1", "G3", "F1"],
   target: "art.outline",
   plants: ["art.lost-outline"],
