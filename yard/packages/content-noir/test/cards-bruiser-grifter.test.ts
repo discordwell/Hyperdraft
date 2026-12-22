@@ -78,7 +78,7 @@ const table: Row[] = [
   { id: "spit_on_your_hands", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "key"], text: "Deal 7 damage. Spent: gain 1 Grit.", upgraded: "Deal 7 damage. Spent: gain 1 Grit and this goes on top of your draw pile." },
   { id: "sucker_punch", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "lens"], text: "Apply 1 Exposed. Deal 3 damage 3 times.", upgraded: "Apply 1 Exposed and deal 3 damage, 3 times." },
   { id: "combination", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 5 damage once for each card you played this turn.", upgraded: "Deal 5 damage to all enemies once for each card you played this turn." },
-  { id: "iron_jaw", rarity: "uncommon", cost: 1, type: "skill", symbols: ["key"], text: "Gain 4 Block, plus 3 for each Grit you have.", upgraded: "Gain 4 Block, plus 3 for each Grit you have. If you have 4 or more Grit, gain 1 energy." },
+  { id: "iron_jaw", rarity: "uncommon", cost: 1, type: "skill", symbols: ["key"], text: "Gain 4 Block, plus 3 for each Grit you have.", upgraded: "Gain 6 Block, plus 3 for each Grit you have. If you have 4 or more Grit, gain 1 energy." },
   { id: "mean_drunk", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Whenever you play a Drink card, gain 2 Grit.", upgraded: "Costs 0. Whenever you play a Drink card, gain 2 Grit." },
   { id: "low_blow", rarity: "uncommon", cost: 1, type: "attack", symbols: ["lens", "lips"], text: "Deal 6 damage. Apply Exposed equal to your Grit.", upgraded: "Deal 6 damage. Apply Exposed and Bleeding equal to your Grit." },
   {
@@ -197,7 +197,7 @@ describe("Bruiser", () => {
     expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 5 damage twice (once for each card you played this turn).");
   });
 
-  it.each([[false, 0, 4, 2], [false, 4, 16, 2], [true, 3, 13, 2], [true, 4, 16, 3]])("Iron Jaw (upgraded %s) with %i Grit gains %i Block and leaves %i energy", (u, grit, n, energy) => {
+  it.each([[false, 0, 4, 2], [false, 4, 16, 2], [true, 3, 15, 2], [true, 4, 18, 3]])("Iron Jaw (upgraded %s) with %i Grit gains %i Block and leaves %i energy", (u, grit, n, energy) => {
     const s = play(G, withGrit(begin("bg_arena", [at("iron_jaw", u)]), grit), 1);
     expect([me(s).block, me(s).energy]).toEqual([n, energy]);
   });

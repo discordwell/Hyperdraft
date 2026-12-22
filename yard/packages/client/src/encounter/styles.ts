@@ -102,6 +102,18 @@ export const ENCOUNTER_CSS = `
 .enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
 .enc-optional .enc-tile[data-tone="optional"] { border-color: transparent; }
 .enc-optional[data-done="true"] { border-style: solid; border-color: var(--on-step-done); }
+/* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
+   case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
+.enc-optional[data-control] { position: relative; cursor: pointer; }
+.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 16%, transparent); border-color: var(--paper); }
+.enc-optional[data-wanted="true"] { border-color: var(--spot); }
+.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--spot); }
+.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--spot); background: color-mix(in srgb, var(--spot) 26%, transparent); }
+.enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
+.enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
+.enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
+.enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
 .enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
@@ -135,9 +147,6 @@ export const ENCOUNTER_CSS = `
 .enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-10 * var(--u)); right: calc(-6 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
 .enc-gap { width: calc(6 * var(--u)); }
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
-button.enc-first { align-self: center; min-height: 0; width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-button.enc-first[data-selected="true"] { background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
-button.enc-first[data-wanted="true"] { outline: calc(3 * var(--u)) solid var(--spot); outline-offset: calc(2 * var(--u)); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
    face, the boxes, and at its end what a full track costs, on the red that costs you. */
 .enc-meter {
