@@ -36,7 +36,7 @@ export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if
 /** "If the target is about to attack, ..." */
 export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
 /** "If the target is not about to attack, ..." */
-export const ifQuiet = (then: Effect): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: [] });
+export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: otherwise });
 /** `base`, plus `n` for each enemy about to attack. */
 export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
 
