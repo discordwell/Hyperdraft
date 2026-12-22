@@ -23,7 +23,7 @@ from src.server.quiet import quiet_s, touched
 from src.table import store
 from src.table.game import GAME_IDS, LEVELS, Setup, table_game
 from src.table.guest import Guest, Seat, new_code
-from src.table.match import Match, Stale, Standing
+from src.table.match import Match, Stale
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/table", tags=["table"], dependencies=[Depends(touched)])
@@ -35,10 +35,14 @@ MAX_WAIT_S = 25.0
 
 
 class Seated:
-    """A match in memory, the task that plays the bot, the guest if one sits here, and whoever waits for the next step."""
+    """A match in memory, the task that plays the bot, the guest if one sits here, and whoever waits for the next step.
+
+    ``now`` is the match as it was last written to the disk, and all a page is ever told: a restart forgets no step that
+    somebody has seen."""
 
     def __init__(self, match: Match, guest: Optional[Guest] = None):
         self.match = match
+        self.now = match.now
         self.guest = Seat(match, guest) if guest is not None else None
         self.lock = asyncio.Lock()
         self.news = asyncio.Event()
@@ -60,18 +64,23 @@ class Seated:
 
     async def _drive(self) -> None:
         try:
-            try:
-                while await asyncio.to_thread(self.match.foe_step):
-                    self.tell()
-            finally:
+            while await asyncio.to_thread(self.match.foe_step):
                 await self.save()
+                self.tell()
         except Exception:
             log.exception("the bot's turn broke in match %s", self.match.id)
         finally:  # whatever happened, nobody goes on waiting
             asyncio.get_running_loop().call_soon(self.tell)
 
     async def save(self) -> None:
-        await asyncio.to_thread(store.save, self.match, None, self.guest.guest.kept() if self.guest else None)
+        """Write the match down; from then on it may be told. A disk that will not take it holds nobody up."""
+        try:
+            now = await asyncio.to_thread(store.save, self.match, None, self.guest.guest.kept() if self.guest else None)
+        except OSError:
+            log.exception("match %s could not be written down", self.match.id)
+            now = self.match.now
+        if len(now.seen[self.match.you]) >= len(self.now.seen[self.match.you]):  # two may save at once and return in any order
+            self.now = now
 
     async def until(self, ready: Callable[[], bool], seconds: float) -> None:
         """Wait for something to happen that makes ``ready`` true, at most so long."""
@@ -110,15 +119,15 @@ def _forget_idle() -> None:
             del _seated[match_id]
 
 
-def _owed(seated: Seated, now: Standing) -> bool:
+def _owed(seated: Seated) -> bool:
     """The person at the page is to move."""
-    return now.mover == seated.match.you and not seated.thinking and not watched(seated)
+    return seated.now.mover == seated.match.you and not seated.thinking and not watched(seated)
 
 
 def _page(seated: Seated, since: int) -> dict[str, Any]:
     """The match as it stands: all of it out of one ``now``, for a move may land while this is written."""
-    match, now = seated.match, seated.match.now
-    mine = _owed(seated, now)
+    match, now = seated.match, seated.now
+    mine = _owed(seated)
     steps, over = now.seen[match.you], now.ended
     return {
         "id": match.id,
@@ -232,6 +241,7 @@ async def deal(setup: Setup) -> Seated:
     """Open the match of a whole setup (a draft's match brings its own lists)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
+    await asyncio.to_thread(store.tidy)
     seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
     await seated.save()
     seated.drive()
@@ -263,9 +273,9 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
     empty = seated.guest is not None and sat is None
 
     def news() -> bool:  # a step, the guest sitting down, or the move coming back to the person who asks
-        return len(match.steps) - 1 > since or (bool(seated.guest.guest.name) if empty else _owed(seated, match.now))
+        return len(seated.now.seen[match.you]) - 1 > since or (bool(seated.guest.guest.name) if empty else _owed(seated))
 
-    if (empty or not _owed(seated, match.now)) and match.ended is None:
+    if (empty or not _owed(seated)) and seated.now.ended is None:
         await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return _page(seated, since)
 

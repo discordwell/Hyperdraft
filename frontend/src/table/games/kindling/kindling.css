@@ -278,6 +278,7 @@
 .kin-pow { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffbe4e6, #ffe6a05c 45%, transparent); animation: kin-pow .4s both ease-out; }
 @keyframes kin-pow { from { scale: .3; opacity: 1; } to { scale: 1.2; opacity: 0; } }
 .kin-burning { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-to-mouth .22s both ease-in; }
+.kin-burning[data-theirs] { animation: kin-to-mouth .32s both cubic-bezier(.3, .1, .3, 1); } .kin-burning[data-theirs] :is(.kin-burning-sheet, i, b) { animation-delay: .5s; }
 @keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: 1.25; } }
 .kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; animation: kin-burns .7s .16s both linear; }
 @keyframes kin-burns { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
@@ -431,8 +432,3 @@
 @media (max-width: 700px) { .t-table[data-game=kindling] .t-float { margin-top: -26px; font-size: 20px; } }
 /* An attack ends the turn: the bell stirs while one is aimed. */
 .kin[data-aims=attack] .kin-bell { opacity: 1; animation: kin-ring .7s infinite; transform-origin: 50% 0; }
-/* A card that is fed burns at the mouth: your own is not held up as well, theirs only small, beside whoever gets it. */
-.t-table[data-game=kindling]:has(.kin[data-does='you feed']) .t-announce-card { display: none; }
-.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-card { left: 62%; top: 34%; width: calc(120 * var(--u, 1px)); translate: -50% -50%; }
-.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-words { display: none; }
-.t-table[data-game=kindling]:has(.kin[data-does='foe feed'][data-beats]) .t-announce-card { visibility: hidden; }

@@ -90,7 +90,9 @@ export function Tray() {
   const key = wanted.join();
   useEffect(() => setAside(false), [key]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
-  const none = asks ? moves.find((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : undefined;
+  // Answers that no card stands for: none of them, or one of two things said in words.
+  const plain = asks ? moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : [];
+  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{m.modes.length ? m.label : asks!.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
@@ -103,7 +105,7 @@ export function Tray() {
             <strong>{by?.name}</strong>{asks && <span>{ASKS[asks.what]?.[0] ?? ''}</span>}
             <span className="yg-tray-ways">
               <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
-              {none && <MoveButton move={none}>None</MoveButton>}
+              {answers}
             </span>
           </div>
           <div className="yg-tray-cards">
@@ -116,7 +118,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {ASKS[asks.what]?.[0] ?? ''}{none && <MoveButton move={none}>{asks.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>}</p>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {ASKS[asks.what]?.[0] ?? ''}{answers}</p>}
     </>
   );
 }

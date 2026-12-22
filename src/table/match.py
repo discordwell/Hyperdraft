@@ -173,6 +173,11 @@ class Match:
     def board(self, game: Any = None, seat: Optional[str] = None) -> dict[str, Any]:
         return self.rules.board(self.game if game is None else game, seat or self.you)
 
+    def written(self) -> tuple[Standing, list[str]]:
+        """The match between two moves and the log that leads there, both of one moment."""
+        with self._hand_on:
+            return self.now, list(self.log)
+
     # ---------------------------------------------------------------- looking
     def preview(self, move_id: str, seat: Optional[str] = None) -> dict[str, Any]:
         """The board after the move, from what ``seat`` may know. ``sure`` is false when something hidden decides

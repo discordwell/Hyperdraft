@@ -42,7 +42,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
-  const doing = table.beat as { to?: string; id?: string } | null;
+  // Not of one that is only laid, struck or healed: the wall would blink at everything that happens.
+  const doing = /^(feed|eat|light|unlight|dye|grow|shrink)$/.test(table.beat?.kind ?? '') ? (table.beat as { to?: string; id?: string }) : null;
   const told = doing?.to ?? doing?.id ?? (table.coming?.placement?.startsWith('mouth_') ? table.coming.placement.slice('mouth_'.length) : null);
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
   const pick = (who: Who): string | null => {

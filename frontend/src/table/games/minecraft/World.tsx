@@ -383,7 +383,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
   return useMemo(() => {
     const out: Mark[] = [];
     const { L } = places;
-    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8) => out.push({ kind: 2, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
+    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8, kind: 2 | 5 = 2) => out.push({ kind, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
     const where = (id: string): P3 | null => {
       for (const who of SIDES) {
         const side = board[who];
@@ -425,7 +425,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       else if (/^place:torch/.test(spot)) corners(places.torch(n), 0.34 * grown, 0.34 * grown, RED, a);
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
-      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 24 : 36) / L.lane, 0.52), (places.phone ? 0.75 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.5 : 1);
+      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
     }
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {

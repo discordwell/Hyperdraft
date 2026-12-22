@@ -12,6 +12,8 @@ Magpie kills one of yours each turn for a card: a Cockroach twice, a Lemming, a 
 
 Default: borrow to the brim, attack, then the Trader dies, they pay its Debt and 2 more. On Zombie Company with 6 Debt that is 8 Capital.
 
+Zombie Company does it alone: borrow all 6, which pays for the next cards, and attack. Unblocked it hits for 9; when it dies, by a blocker or by Magpie, they pay the 6.
+
 A Vulture that has grown past 3 Health stands through a Crash, and everybody who falls around it makes it bigger.
 
 Chapter Eleven wipes a Debt and draws; on a Night Owl it draws twice.

@@ -91,7 +91,7 @@ def _weigh(f: Floor, weights: dict[str, float], found: Optional[dict[str, float]
             x = sign * min(capital, step) / 10.0
             add(name, x)
             add(later, x * late)
-        attack = health = least = debt = due = slip = trample = insured = room = 0
+        attack = health = least = debt = slip = trample = insured = room = 0
         for p in s.floor:
             a, h = f.attack(p, auras), min(f.health(p, auras), 12)
             goes = f.has(p, C.SLIPS)
@@ -103,8 +103,6 @@ def _weigh(f: Floor, weights: dict[str, float], found: Optional[dict[str, float]
             least += min(a, h)
             debt += p.debt
             room += f.room(p)
-            if C.DEFAULTS not in p.words:
-                due += p.debt
             if goes:
                 slip += a
             if p.words:
@@ -142,7 +140,7 @@ def _weigh(f: Floor, weights: dict[str, float], found: Optional[dict[str, float]
         add("insured", sign * insured)
         add("slips", sign * slip / 5.0)
         add("tramples", sign * trample / 5.0)
-        add("due.hurts", sign * due / (capital + 1.0))
+        add("due.hurts", sign * f.due(seat) / (capital + 1.0))
         add("dry", sign * max(0, 5 - len(s.library)) / 5.0)
         add("alone", sign * (bodies == 0))
         if debt:

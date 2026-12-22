@@ -41,8 +41,8 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 | Deck | Wants |
 |---|---|
 | **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and past 8 Debt it is Too Big to Fail and pays nothing at all. |
-| **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, and has a card for every Trader that owes. |
-| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 50 Capital a Monopoly wins on the spot. |
+| **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, has a card for every Trader that owes, and in a Bear Market takes the Attack from those that do not. |
+| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, takes rent from whoever attacks, and owns the floor late. |
 | **Vulture Fund** | Deaths, its own above all. Every body that falls draws a card, bites the rival or feeds a Vulture, and the Debt of the dead lands on somebody else. |
 | **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
 | **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |
