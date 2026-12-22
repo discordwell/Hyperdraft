@@ -276,40 +276,40 @@ export const boss: RunExample = {
     hp: 30,
     relics: [relicId("brass_knuckles")],
     deck: [
-      card("KnuckleUp", "knuckle_up", true), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
-      card("CrossRef2", "cross_reference"), card("DC3", "double_cross", true), card("DC4", "double_cross", true), card("DC5", "double_cross", true), card("IndexCards2", "index_cards"),
+      card("LeadWithYourChin", "lead_with_your_chin"), card("BJ1", "blackjack"), card("BJ2", "blackjack"), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
+      card("CrossRef2", "cross_reference"), card("BJ3", "blackjack"), card("BJ4", "blackjack"), card("BJ5", "blackjack"), card("IndexCards2", "index_cards"),
     ],
     shuffles: [
-      ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef", "CrossRef2", "DC3", "DC4", "DC5", "IndexCards2"],
-      // Knuckle Up+ is not Exhausted (extra loose, the one tuning since 2026-12-08), so it is shuffled in too, last.
-      ["DC1", "DC2", "IndexCards", "CrossRef", "DC3", "CrossRef2", "DC4", "DC5", "IndexCards2", "KnuckleUp"],
+      ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef", "CrossRef2", "BJ3", "BJ4", "BJ5", "IndexCards2"],
+      // Lead With Your Chin is not Exhausted, so it is shuffled in too, last.
+      ["BJ1", "BJ2", "IndexCards", "CrossRef", "BJ3", "CrossRef2", "BJ4", "BJ5", "IndexCards2", "LeadWithYourChin"],
     ],
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
     // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
-    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
-    play("KnuckleUp"),
-    play("DC1", "Ragman"),
-    play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 156 }),
+    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef"] }),
+    play("LeadWithYourChin"),
+    play("BJ1", "Ragman"),
+    play("BJ2", "Ragman"),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 160 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
-    // The first hit of Double Cross 3 puts the Debtor down, and its Paired second hit moves on to the Ragman (rule 70).
-    play("DC3", "Debtor2"),
+    // The first hits of the third Blackjack put the Debtor down, and what is left of it moves on to the Ragman (rule 70).
+    play("BJ3", "Debtor2"),
     expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
-    play("DC4", "Ragman"),
-    play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 76 }),
+    play("BJ4", "Ragman"),
+    play("BJ5", "Ragman"),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 80 }),
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
-    play("DC1", "Ragman"),
-    // He falls to Double Cross 3 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
+    play("BJ1", "Ragman"),
+    // He falls to the third Blackjack (220 HP on extra loose, the one tuning): his step fills, the chute's beat
     // opens, and his room is cleared, so his pickers come up at once (rule 180). The key Cross-Reference left on turn 2
     // was lost: Dot's page still took symbols as that spend began (rule 28).
-    play("DC2", "Ragman"),
-    play("DC3", "Ragman"),
+    play("BJ2", "Ragman"),
+    play("BJ3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
     // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and

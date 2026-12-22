@@ -170,7 +170,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
-  ride_reader: ["+2 to the line, plus 8 for each ride you already paid for on this line.", "Pocket. +2 to the line, plus 8 for each ride you already paid for on this line. A hand trick."],
+  ride_reader: ["+2 to the line, plus 8 for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
   block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
   god_reader: ["+3 to the line, plus 3 for each blessing awake.", "+3 to the line, plus 3 for each blessing awake. Draw 1 card."],
   debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
@@ -360,7 +360,7 @@ describe("the parts' words", () => {
       "After you ride on, draw 1 more card next turn.",
       "Gain 7 Block for each Ultimate you land.",
       "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride you already paid for on this line.",
+      "Every landing deals 3 more for each ride on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
@@ -382,7 +382,7 @@ describe("the parts' words", () => {
       "Each flip saves two more symbols from decay.",
       "Every landing deals a fifth more for each blessing awake.",
       "Gain 3 Block for each grind you put on the bar.",
-      "Every landing deals 5 more for each ride you already paid for on this line.",
+      "Every landing deals 5 more for each ride on this line.",
     ]);
   });
 

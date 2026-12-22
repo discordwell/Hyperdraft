@@ -8,6 +8,7 @@
 //
 // Exits 0 (it can), 1 (it cannot, and each finding says how to see it again), or 75 (the machine did not let it answer).
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
@@ -19,6 +20,9 @@ import { commitOf } from "../run/verdict.ts";
 import { YARD } from "../../loops/steps.ts";
 
 export const about = "--game <id>: whether the game can be played through as this tree holds it";
+
+/** Whether the game's folder holds something git has not: a new game's is all of it, and the commit alone would name another game. */
+const uncommitted = (game: string): boolean => spawnSync("git", ["status", "--porcelain", "--", `games/${game}`], { cwd: YARD, encoding: "utf8" }).stdout.trim() !== "";
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, changed: { type: "string" }, out: { type: "string" } } });
@@ -42,6 +46,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   const own = ownAdvice(p.game);
   if (own !== null) console.log(`  advice: ${own}`);
   const verdict = p.findings.length > 0 ? "NOT PLAYABLE" : p.machine !== null ? `not answered (${p.machine})` : "playable";
-  console.log(`${verdict}: ${p.game} at ${p.commit} in ${p.seconds} s: ${p.said}`);
+  console.log(`${verdict}: ${p.game} at ${p.commit}${uncommitted(p.game) ? " and what is not committed in its folder," : ""} in ${p.seconds} s: ${p.said}`);
   return p.findings.length > 0 ? 1 : p.machine !== null ? MACHINE_EXIT : 0;
 }
