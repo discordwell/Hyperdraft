@@ -51,7 +51,7 @@ const ACT1 = [
 /** The day the owner's study ended his first ten minutes (9.8 minutes in r-a7cea61f). */
 const TEN_MINUTES_DAY = 4;
 
-const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
+const ORDINAL = ["", "ONE", "TWO", "THREE", "FOUR"] as const;
 
 type Ctx = { readonly game: Game; readonly story: Story; readonly rows: readonly Row[]; readonly pics: Pictures };
 

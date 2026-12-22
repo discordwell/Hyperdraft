@@ -11,10 +11,12 @@
 //                                                             keycap does, app/input.ts)
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
 //                                                             the trader takes out, after a click on her removal's
-//                                                             offer, which opens her deck: ADDENDUM-12, LN539)
+//                                                             offer, which opens her deck: ADDENDUM-12, LN539; a
+//                                                             card of a night at the bunk, after a click on its choice)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
 
@@ -35,11 +37,15 @@ export const gestures: Gestures<Shape> = (l, o) => {
     }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
-    case "inner":
+    case "inner": {
       // ADDENDUM-12 (2026-12-19; LN539): a card the trader takes out is pressed in her deck, which a press on her
       // removal's offer opens over her page.
       if (a.action.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.remove)] };
+      // A card Keld raises in a night at the bunk, or one that burns, is pressed in the list its choice opens (bunk.tsx).
+      const night = a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload)?.[1] : undefined;
+      if (night === "sit" || night === "burn") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL[night])] };
       return { kind: "click", at: sel.action(l.key) };
+    }
     case "lift":
       return { kind: "click", at: sel.action(l.key) };
   }

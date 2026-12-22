@@ -24,7 +24,7 @@ import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -606,8 +606,8 @@ export function aheadView(game: Game, run: RunState): AheadView {
   return { day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day) };
 }
 
-/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, and `instead`, one of the choices of the stop stood on (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true };
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
@@ -649,7 +649,8 @@ export const passPaid = (before: Pick<Observation, "screen">, action: Action): P
   action.t === "skipCard" && before.screen.view === "reward" && before.screen.choice.choice === "card" ? (before.screen.choice.pass ?? null) : null;
 
 /** A card for sale at the Fence, on either shelf. */
-export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. */
+export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly full?: number; readonly sold: boolean };
 
 export type FenceView = {
   readonly view: "fence";
@@ -889,7 +890,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
+  const text = (s: EncSim): string => (where === "hand" ? mechTextNow(s, uid, handCardText(s, uid)) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
   const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
@@ -1174,7 +1175,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     // Rule 188: its kind's traits, from turn 1, with no count.
-    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
+    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })) };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
@@ -1438,7 +1439,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };
     }
     case "fence": {
-      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, sold: c.sold });
+      const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold });
       const second = screen.stock.secondShelf;
       return {
         view: "fence",
@@ -1530,7 +1531,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
  */
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
-  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}) }));
   const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }

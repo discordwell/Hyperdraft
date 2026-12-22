@@ -6,7 +6,8 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
-import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";
@@ -87,6 +88,8 @@ describe("the fight on a phone", () => {
       const sheetWords = markup.slice(markup.indexOf("data-sheet-line")).replace(/<[^>]*>/g, "");
       expect(sheetWords).toContain(esc(card.text));
       expect(tagsWith(markup.slice(markup.indexOf('data-region="sheet"')), { "data-keyword": null }).filter((t) => attr(t, "data-tip") !== undefined).length).toBeGreaterThan(0);
+      // And what to do next, as the player's own hand does it (LN4015).
+      expect(markup.slice(markup.indexOf("data-sheet-words"))).toContain(WHERE_IT_GOES[inputKind()]);
       expect(tagsWith(markup, { "data-control": "sheet-close" }).length).toBe(1);
       expect(tagsWith(markup, { "data-control": "aim-at" }).length).toBeGreaterThan(1);
     }

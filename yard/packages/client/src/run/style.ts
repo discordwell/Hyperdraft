@@ -18,8 +18,12 @@ export const RUN_CSS = `
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
 .run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
-.run-screen > [data-region="run-bar"] { flex: none; }
+.run-screen > [data-region="run-bar"] { flex: none; position: relative; }
 .run-body { position: relative; flex: 1; min-height: 0; }
+/* The place the fight was in, its lights down, darkest at the foot where the deck's counts and SKIP stand. */
+.run-room { position: absolute; inset: 0; overflow: hidden; }
+.run-room > img { display: block; width: 100%; height: 100%; }
+.run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }

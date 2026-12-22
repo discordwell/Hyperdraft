@@ -17,7 +17,7 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechSitsOut, runCardDrawn } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -186,8 +186,8 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
 
 /**
  * Rule 21 step 7: "the rest of your hand is discarded except Pocket cards"
- * (rule 8) and the cards endOfTurnKeep statics keep (V31). Spent cards have
- * already left the hand. A Pocket card, or one kept "in your hand", stays
+ * (rule 8), the cards a module keeps (`keepsHand`) and the cards endOfTurnKeep
+ * statics keep (V31). Spent cards have already left the hand. A Pocket card, or one kept "in your hand", stays
  * where it is in the row and stays Paired (rule 93: it has not left the hand).
  * The keep statics pick in turn, relics in the order got and then Habits in
  * the order played, each from the cards not yet kept; `leftmost` and
@@ -196,7 +196,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  const kept = new Set<CardUid>();
+  const kept = new Set<CardUid>(mechKeptHand(es));
   const toTop: CardUid[] = [];
   for (const keep of staticsOf(es, "endOfTurnKeep")) {
     const open = candidates.filter((h) => !kept.has(h.uid));

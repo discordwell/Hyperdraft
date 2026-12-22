@@ -153,6 +153,41 @@ describe("the shell's record of any game", () => {
     expect(wrong.ok ? null : wrong.refusal).toMatchObject({ at: 1, reason: expect.stringMatching(/^play:999 was refused/) });
   });
 
+  it("refuses a run at an action whose key the engine cannot read", () => {
+    const s = Session.newRun(tiny, { seed: 6, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 6, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    const step: typeof tinyEngine.step = (st, k) => {
+      if (k === "{") throw new Error("no such key");
+      return tinyEngine.step(st, k);
+    };
+    const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, step } }, { ...log, actions: log.actions.map((a, n) => (n === 2 ? { ...a, key: "{" } : a)) }, null);
+    expect(r.ok ? null : r.refusal).toMatchObject({ at: 3, reason: "{ was refused (no such key)" });
+  });
+
+  it("replays a run of a build whose states change when they are looked at: each is looked at once and then hashed, as the page does", () => {
+    const { engine } = template;
+    const marked: typeof engine = {
+      ...engine,
+      step: (s, k) => {
+        const r = engine.step(s, k);
+        return r.ok ? { ...r, state: { ...r.state, looks: (s as { looks?: number }).looks ?? 0 } as typeof r.state } : r;
+      },
+      observe: (s) => {
+        if ("looks" in s) (s as { looks: number }).looks++;
+        return engine.observe(s);
+      },
+    };
+    const s = Session.newRun({ ...template, engine: marked }, { seed: 11, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh, runlog: box(template.ns, keeper().transport) });
+    const r = rand(11);
+    for (let i = 0; i < 160 && s.legal().length > 0; i++) s.act(templatePick(s.legal().map((l) => l.key), r));
+    s.abandon();
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    expect(log.actions.filter((a) => a.hash !== undefined)).not.toEqual([]);
+    const again = replayShellRun({ ...template, engine: marked }, log, null);
+    expect(again.ok ? "replayed" : refusalText(again.refusal)).toBe("replayed");
+  });
+
   it("a record saved with the run reads back, and one that is not a record reads as none", () => {
     expect(RunRecord.resume({ lines: [{ t: "act" }] }, null)).toBeNull();
     expect(RunRecord.resume("x", null)).toBeNull();

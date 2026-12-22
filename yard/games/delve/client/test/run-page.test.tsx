@@ -194,7 +194,7 @@ describe("the run page: the act's map", () => {
   // house's bunk, a climb back home, and the page the rest goes to is the house above ground.
   it("draws a rest as the house it climbs back up to, never a place in the ground", () => {
     const kinds = game.content.map?.kinds ?? {};
-    const rests = Object.entries(kinds).filter(([, d]) => d.does.does === "rest").map(([k]) => k);
+    const rests = Object.entries(kinds).filter(([, d]) => d.does.does === "either").map(([k]) => k);
     expect(rests.length).toBeGreaterThan(0);
     for (const k of rests) expect(mapGlyphs()[k], k).toBe("house");
     const map = obsOf(board).inner.run.map!;

@@ -11,6 +11,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
 import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import { KEEPSAKES, PIECE } from "../fixtures.ts";
@@ -210,7 +211,9 @@ describe("the scripted frames", () => {
     expect(byId(FRAME.trader).tags).toContain("page:service");
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
-    expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
+    expect(nightsAt(obsOf(FRAME.rest))?.heals).toBeGreaterThan(0);
+    expect([FRAME.restSit, FRAME.restBurn].map((f) => byId(f).tags.find((t) => t.startsWith("night:")))).toEqual(["night:sit", "night:burn"]);
+    expect(Number(byId(FRAME.restSlept).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
     const seam = stateOf(FRAME.seam);
     expect(seam.inner.screen.screen).toBe("encounter");
     expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);

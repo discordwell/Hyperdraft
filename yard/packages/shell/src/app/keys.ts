@@ -1,5 +1,5 @@
-// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels,
-// Ctrl+Z undoes, and Cmd+Z, a Mac's, which did nothing until 2026-12-21), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Ctrl+Z
+// and Command+Z undo), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
@@ -9,7 +9,7 @@ import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
 
 /** The part of a key press the router reads; a browser's KeyboardEvent is one. */
-export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "target" | "preventDefault">;
+export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault">;
 
 /** Whether a key press is typing into a field, which no key of the page takes. */
 function typing(target: EventTarget | null): boolean {
@@ -25,9 +25,15 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
   return store.game.views.over(now.model)?.name ?? null;
 }
 
+/**
+ * Whether a key press is undo's: Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22: "Command+Z"); with Shift,
+ * which is redo elsewhere, neither. A Mac's browser names Command+Z's key "z", with Caps Lock on "Z".
+ */
+const undoes = (e: KeyPress): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
+
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
-  if (e.repeat || e.altKey || (e.metaKey && e.key !== "z")) return false;
+  if (e.repeat || e.altKey || (e.metaKey && !undoes(e))) return false;
   if (typing(e.target)) return false;
   const now = store.getSnapshot();
   if (e.key === " ") {
@@ -44,7 +50,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   if (store.interceptsInput()) return false;
   if (pageTakenBy(store) !== null) return false;
   if (e.ctrlKey || e.metaKey) {
-    if (e.key !== "z") return false;
+    if (!undoes(e)) return false;
     store.undo();
     e.preventDefault();
     return true;
