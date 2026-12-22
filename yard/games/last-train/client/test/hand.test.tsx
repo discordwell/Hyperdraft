@@ -52,8 +52,8 @@ const client = {
   art,
   glyphs,
   slice: {
-    init: () => ({ aim: null, rest: null, seamAt: 0, taken: [] }),
-    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: Model["legal"]; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: null, rest: null, seamAt: 0, taken: [], shell: i.shell }),
+    init: () => ({ aim: null, rest: null, seamAt: 0 }),
+    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: Model["legal"]; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: null, rest: null, seamAt: 0, shell: i.shell }),
     update: (l: object) => l,
   },
   stage,

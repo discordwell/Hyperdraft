@@ -5,13 +5,16 @@ import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
 import { cardArt } from "./card-art.ts";
+import { coins, heart } from "./relic-art/found.ts";
+import { relicArt } from "./relic-art/index.ts";
+import { paintBeacon, paintShore } from "./skin/shore.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
 const svg = (box: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
 const repeat = (count: number, draw: (index: number) => string) => Array.from({ length: count }, (_, index) => draw(index)).join("");
 const pip = sheet("hero", "idle");
 const frames = new Map<string, string>();
-function figure(key: string, pose: string) {
+export function figure(key: string, pose: string) {
   const id = key + ":" + pose;
   const cached = frames.get(id);
   if (cached) return cached;
@@ -43,20 +46,44 @@ const cards = new Map(Object.values(game.content.cards).map(card => {
   return [`card/${card.id}`, { drawing, url: svgUrl(drawing) }];
 }));
 
-function badge(key: string) {
-  const seed = hashId(key);
-  const hue = [hero, light, boss, line][seed % 4];
-  const count = 5 + seed % 9;
-  const rays = repeat(count, index => `<path transform="rotate(${index * 360 / count} 100 65)" d="M96 41L100 8L105 41Z"/>`);
-  const mark = key.includes("fold") || key.includes("mist") || key.includes("coat") || key.includes("foam") ? "M77 49L100 41L123 49Q123 80 100 91Q77 80 77 49" : "M100 37Q144 89 100 89T100 37";
-  return svg("0 0 200 130", `<path fill="${ground}" d="M0 0H200V130H0Z"/><circle cx="100" cy="65" r="49" stroke="${wall}" fill="${ink}"/><g fill="${hue}">${rays}<path d="${mark}" stroke="${paper}" stroke-width="3"/></g><circle cx="100" cy="66" r="9" fill="${ink}"/>`);
+const names: Readonly<Record<string, { readonly name: string } | undefined>> = game.content.relics;
+
+/** A picture drawn from its key alone: a relic (relic-art/), what a fight pays, a place. */
+function drawing(key: string): string {
+  const [kind, id = ""] = key.split("/");
+  if (kind === "relic") return relicArt(id, names[id]?.name);
+  if (key === "found/coins") return coins();
+  if (key === "found/heart") return heart();
+  return coast(key);
+}
+
+const PANEL = { w: 1672, h: 941 } as const;
+const PLACES = ["harbour", "choir", "sound"];
+/** A page of the story: the coast it happens on (skin/shore.ts), its beacon dark but where one is said to be relit. Null where nothing can be painted. */
+function panel(key: string): string | null {
+  const act = PLACES.indexOf(key.replace("panel/", "")) + 1;
+  if (act === 0 || typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  if (!canvas.getContext?.("2d")) return null;
+  paintShore(canvas, act, PANEL.w, PANEL.h, 1);
+  if (key === "panel/choir") paintBeacon(canvas, act, PANEL.w, PANEL.h, 1);
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
+const drawnOnce = new Map<string, string>();
+function pictureOf(key: string): string {
+  const known = key === "title" ? titleSky : (cards.get(key)?.url ?? drawnOnce.get(key));
+  if (known !== undefined) return known;
+  const url = (key.startsWith("panel/") ? panel(key) : null) ?? svgUrl(drawing(key));
+  drawnOnce.set(key, url);
+  return url;
 }
 
 export const titleSky = svgUrl(coast("title"));
 export const art: ArtTable = {
-  picture: key => cards.get(key)?.url ?? svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)),
+  picture: pictureOf,
   figure,
-  standIn: key => () => cards.get(key)?.drawing ?? badge(key),
+  standIn: key => () => cards.get(key)?.drawing ?? drawing(key),
 };
 export const stage: StageTable = {
   renderer: Crossing,

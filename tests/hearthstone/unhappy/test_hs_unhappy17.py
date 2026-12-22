@@ -52,7 +52,7 @@ from src.cards.hearthstone.paladin import (
 from src.cards.hearthstone.priest import SILENCE_SPELL
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

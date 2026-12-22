@@ -6,8 +6,6 @@ AI fires it in self-play — the scp analogue of /card-fire-debug). It runs ever
 Insurgency pairing over a few seeds, asserts games terminate with a winner, and censuses that
 every core verb fired at least once across the matrix.
 
-It also prints the win-reason / per-faction split — informational here; Phase 4 tunes it.
-
 Run: HYPERDRAFT_STRICT=1 PYTHONPATH=. python3 -m pytest tests/test_scp_selfplay.py -q -s
 """
 
@@ -112,23 +110,6 @@ def test_core_verbs_all_fire_in_selfplay(matrix):
     # Central runs must actually *disrupt* (mill/trash/draw), not just fire the SCP_SABOTAGE marker
     # on a no-op run against an empty hand/deck (wired ≠ fires, one level up).
     assert agg.get("_sabotage_effective", 0) > 0, "central runs fired but never disrupted anything"
-
-
-def test_report_win_split(matrix):
-    # Informational: which faction wins, and why. Phase 4 tunes toward a healthy split.
-    by_reason = Counter()
-    by_faction = Counter()
-    for r in matrix:
-        w = r["win"]
-        if not w:
-            continue
-        by_reason[w.get("reason")] += 1
-        by_faction["Foundation" if w.get("winner") == r["f_id"] else "Insurgency"] += 1
-    print("\n[scp self-play matrix]",
-          f"{len(matrix)} games | faction split = {dict(by_faction)} | reasons = {dict(by_reason)}")
-    avg_turns = sum(r["turns"] for r in matrix) / max(1, len(matrix))
-    print(f"[scp self-play matrix] avg turns/game = {avg_turns:.1f}")
-    assert sum(by_faction.values()) == len(matrix)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # YARD
 
+**To make a new game, or lead one: [`docs/yard/HOW.md`](../docs/yard/HOW.md).** This page is about the code.
+
 The deterministic TypeScript core of HYPERDRAFT YARD, a harness for
 roguelike deckbuilders, with its first game: a film noir detective game. The
 rules are in `../docs/yard/noir/bible/01-mechanics.md`, and the design of this
