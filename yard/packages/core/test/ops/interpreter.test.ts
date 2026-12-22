@@ -165,6 +165,13 @@ describe("amounts (section 8)", () => {
     expect(evalAmount(es, amount, cardCtx(2))).toBe(4);
   });
 
+  it("counts only the statuses it names, where it names them", () => {
+    const es = makeEs({ enemies: [{ statuses: { exposed: 2, grit: 3 } }] });
+    const of = (among?: readonly ("exposed" | "shaken" | "grit")[]) =>
+      evalAmount(es, { base: 0, per: 1, of: { count: "differentStatusesOn", target: { sel: "chosen" }, ...(among ? { among } : {}) } }, cardCtx(1));
+    expect([of(), of(["exposed", "shaken"]), of(["shaken"])]).toEqual([2, 1, 0]);
+  });
+
   it("rule 16: Theory counts the hand without the card being played, which has left it", () => {
     const es = makeEs({ deck: ["jab", "snoop"] });
     es.enc.piles.hand = [{ uid: cardUid(2), paired: false }];
