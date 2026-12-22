@@ -21,7 +21,9 @@ import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
 import { Announce, Banner, Held, Notes } from './kit/Over';
 import { Sheet } from './kit/Sheet';
-import { BookSign, LogSign, MenuSign } from './kit/icons';
+import { BookSign, LogSign, MenuSign, SoundSign } from './kit/icons';
+import { soundOn, switchSound } from './sound';
+import { Sounds } from './Sounds';
 
 const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
@@ -104,6 +106,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       over={(
         <>
           <Motion />
+          <Sounds />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
           <Announce />
@@ -202,9 +205,20 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
+      <SoundSwitch />
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
+}
+
+/** One switch for all the card games. */
+function SoundSwitch() {
+  const [on, setOn] = useState(soundOn);
+  const press = () => {
+    switchSound(!on);
+    setOn(!on);
+  };
+  return <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>;
 }
 
 /** Who plays the other side: our bot at its level, or the person's AI by its name. */

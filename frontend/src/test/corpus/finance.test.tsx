@@ -14,7 +14,6 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../../types';
 
 vi.mock('../../hooks/useSocket', () => ({ useSocket: () => ({ isConnected: true }) }));
-vi.mock('../../hooks/useFinanceSounds', () => ({ useFinanceSounds: () => undefined }));
 vi.mock('../../services/api', () => ({ matchAPI: { getState: vi.fn(), concede: vi.fn(), create: vi.fn(), start: vi.fn() } }));
 
 import { FinanceGameView } from '../../pages/FinanceGameView';

@@ -20,8 +20,6 @@ let mockState: GameState | null = null;
 let mockChoice: PendingChoice | null = null;
 const submit = vi.fn();
 
-vi.mock('../hooks/useFinanceSounds', () => ({ useFinanceSounds: () => undefined }));
-
 vi.mock('../hooks/useFinanceGame', () => ({
   useFinanceGame: () => {
     const state = mockState;
