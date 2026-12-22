@@ -110,5 +110,5 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     if (!x.goes) nest(g, p, clock);
     pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: fishSize(x).h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : 0.66);
   }
-  for (const k of edgeOf(b, m).kin) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  for (const k of edgeOf(b, m).kin.slice(s.arrived)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
 }
