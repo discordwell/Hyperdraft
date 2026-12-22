@@ -16,8 +16,11 @@ export type Way = { readonly key: string; readonly to: "table" | "foe" | "spot";
 /** Something drawn that a player would press. `on`: it says itself that it is the one chosen already. `leaves`: a link to another page. */
 export type Control = { readonly name: string; readonly nth: number; readonly at: Point; readonly box: Box; readonly undo: boolean; readonly card: boolean; readonly on: boolean; readonly leaves: boolean; readonly key: string | null };
 
-/** A run of words as drawn, or a thing with words of its own. */
-export type Said = { readonly what: "words" | "card" | "button"; readonly text: string; readonly at: Point; readonly grey: boolean };
+/**
+ * A run of words as drawn, or a thing with words of its own. `place`: somewhere a card may be let go, foes from left to
+ * right as "foe 1", "foe 2" and the rest as "place 1", with the words drawn on it: a page names few of them in words.
+ */
+export type Said = { readonly what: "words" | "card" | "button" | "place"; readonly text: string; readonly at: Point; readonly grey: boolean; readonly on: boolean };
 
 export type TouchPage = {
   now(): Now;
@@ -40,8 +43,15 @@ export type TouchPage = {
   /** The same for a page that is never still: its words, its controls and what is over it. */
   words(): string;
   said(): readonly Said[];
-  /** The card, the button or the words a player means by `words`: the closest match first. */
-  find(words: string, among?: "card" | "any"): Point | null;
+  /**
+   * Where a player means by `words`: each thing `said` lists that fits them equally well, a card by its name, and a
+   * thing out of sight brought into it. What another thing covers is not found.
+   */
+  find(words: string, among?: "card" | "any"): readonly Point[];
+  /** Each place the words themselves are drawn, inside a card or a button too. */
+  word(words: string): readonly Point[];
+  /** The things drawn without words that the page calls so for a screen reader. */
+  called(words: string): readonly Point[];
 };
 type Win = { __yard: ShellHooks; __touch: TouchPage };
 
@@ -62,9 +72,11 @@ export function touchPage(): void {
   const off = (el: Element): boolean => el.matches(':disabled, [aria-disabled="true"]') || el.closest("[inert]") !== null;
   /** Drawn faded, as a page draws what cannot be used now: it, what it stands in, or the face inside it. */
   const faded = (el: Element): boolean => {
+    // A ring that comes and goes round a place to go to is faded for half of the time, and says the opposite.
+    const pulses = (e: Element): boolean => e.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity && (a.effect as KeyframeEffect).getKeyframes().some((k) => "opacity" in k || "filter" in k));
     const dim = (e: Element): boolean => {
       const s = getComputedStyle(e);
-      return Number(s.opacity) < 0.7 || /grayscale|saturate|opacity/.test(s.filter);
+      return (Number(s.opacity) < 0.7 || /grayscale|saturate|opacity/.test(s.filter)) && !pulses(e);
     };
     const round = [el, el.parentElement, el.parentElement?.parentElement, el.firstElementChild, el.firstElementChild?.firstElementChild];
     return off(el) || round.some((e) => e !== null && e !== undefined && dim(e));
@@ -91,6 +103,37 @@ export function touchPage(): void {
   const nameOf = (el: Element): string => trimmed(el.getAttribute("data-card") ?? el.querySelector("[data-card]")?.getAttribute("data-card") ?? el.getAttribute("aria-label") ?? (el as HTMLElement).innerText).slice(0, 60) || el.getAttribute("data-control") || el.tagName.toLowerCase();
   const middle = (r: DOMRect): Point => ({ x: Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), y: Math.min(innerHeight - 2, Math.max(2, r.top + r.height / 2)) });
   const foe = (name: string | null): boolean => /^e\d+$/.test(name ?? "");
+  const chosen = (el: Element): boolean => el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], :checked');
+  const hides = (el: Element): boolean => {
+    const s = getComputedStyle(el);
+    const alpha = /^rgba?\([^)]*?(?:[,/]\s*([\d.]+))?\)$/.exec(s.backgroundColor);
+    return /^(?:img|canvas|video|picture)$/i.test(el.tagName) || (Number(s.opacity) > 0.5 && (s.backgroundImage !== "none" || (s.backgroundColor !== "transparent" && (!s.backgroundColor.startsWith("rgba") || Number(alpha?.[1] ?? 1) > 0.5))));
+  };
+  /** Whether something else is drawn where these words of `el` stand, or they are off the page. */
+  const over = (el: Element, r: DOMRect): boolean => {
+    const p = middle(r);
+    if (r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return true;
+    // What takes no pointer is never the one met, so it is taken as seen.
+    if (getComputedStyle(el).pointerEvents === "none") return false;
+    // A control laid over the page to take a press anywhere on it hides nothing under it.
+    for (const h of document.elementsFromPoint(p.x, p.y)) {
+      if (h.contains(el) || el.contains(h)) return false;
+      if (hides(h)) return true;
+    }
+    return false;
+  };
+  /** Where a card may be let go but the open table and the hand, from left to right, foes counted apart. */
+  const places = (): readonly { readonly name: string; readonly at: Point; readonly w: number; readonly h: number }[] => {
+    const by = new Map<string, Element[]>();
+    for (const el of all("[data-drop]")) {
+      const name = el.getAttribute("data-drop")!;
+      if (name !== "stage" && name !== "hand" && el.getBoundingClientRect().width > 2 && el.closest("[inert]") === null) by.set(name, [...(by.get(name) ?? []), el]);
+    }
+    const n = { foe: 0, place: 0 };
+    return [...by].map(([name, els]) => ({ kind: foe(name) ? ("foe" as const) : ("place" as const), r: biggest(els)!.getBoundingClientRect() }))
+      .sort((a, b) => a.r.left - b.r.left || a.r.top - b.r.top)
+      .map(({ kind, r }) => ({ name: `${kind} ${++n[kind]}`, at: middle(r), w: r.width, h: r.height }));
+  };
   const biggest = (els: readonly Element[]): Element | undefined => [...els].sort((a, b) => b.getBoundingClientRect().height * b.getBoundingClientRect().width - a.getBoundingClientRect().height * a.getBoundingClientRect().width)[0];
 
   const page: TouchPage = {
@@ -126,7 +169,7 @@ export function touchPage(): void {
         const nth = met.get(name) ?? 0;
         met.set(name, nth + 1);
         const r = el.getBoundingClientRect();
-        return [{ name, nth, at: meets(el)!, box: { x: r.x, y: r.y, w: r.width, h: r.height }, undo: /undo/i.test(`${el.getAttribute("data-control")} ${name}`), card: el.closest(CARD) !== null || el.querySelector(CARD) !== null, on: el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), :checked'), leaves: el.closest('a[href]:not([href^="#"])') !== null, key: el.getAttribute("data-action-key") }];
+        return [{ name, nth, at: meets(el)!, box: { x: r.x, y: r.y, w: r.width, h: r.height }, undo: /undo/i.test(`${el.getAttribute("data-control")} ${name}`), card: el.closest(CARD) !== null || el.querySelector(CARD) !== null, on: chosen(el), leaves: el.closest('a[href]:not([href^="#"])') !== null, key: el.getAttribute("data-action-key") }];
       });
     },
 
@@ -153,8 +196,9 @@ export function touchPage(): void {
         for (let px = Math.max(stage.left, 0) + 24; px < Math.min(stage.right, innerWidth) - 24; px += 18) {
           const d = Math.hypot(px - mid.x, py - mid.y);
           if ((best !== null && d >= best.d) || !far(px, py)) continue;
-          const at = document.elementFromPoint(px, py);
-          if (at?.closest(`${PRESS}, ${HAND}`)) continue;
+          // Where a card is up, the open table is a control of its own, as wide as it.
+          const on = document.elementFromPoint(px, py)?.closest(`${PRESS}, ${HAND}`)?.getBoundingClientRect();
+          if (on !== undefined && (on.width < stage.width * 0.8 || on.height < stage.height * 0.6)) continue;
           best = { x: px, y: py, d };
         }
       return best === null ? null : { x: best.x, y: best.y };
@@ -194,15 +238,8 @@ export function touchPage(): void {
     words: () => [page.stands(), ...page.said().map((s) => `${s.what}${s.grey} ${s.text}`), ...page.controls().map((c) => `${c.on}`)].join("\n"),
 
     said: () => {
-      const out: { what: Said["what"]; text: string; at: Point; grey: boolean }[] = [];
+      const out: { what: Said["what"]; text: string; at: Point; grey: boolean; on: boolean }[] = [];
       const own = new Map<Element, (typeof out)[number]>();
-      const over = (el: Element, r: DOMRect): boolean => {
-        const p = middle(r);
-        if (r.right < 2 || r.bottom < 2 || r.left > innerWidth - 2 || r.top > innerHeight - 2) return true;
-        const h = document.elementFromPoint(p.x, p.y);
-        // What takes no pointer is never the one met, so it is taken as seen.
-        return h !== null && getComputedStyle(el).pointerEvents !== "none" && !h.contains(el) && !el.contains(h);
-      };
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
         const text = trimmed(n.textContent);
@@ -225,30 +262,64 @@ export function touchPage(): void {
           continue;
         }
         lastBlock = el.closest("div, p, li, section, header");
-        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: middle(whole === null ? r : whole.getBoundingClientRect()), grey: whole !== null && faded(whole) };
+        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: whole === null ? middle(r) : (meets(whole) ?? middle(whole.getBoundingClientRect())), grey: whole !== null && faded(whole), on: whole !== null && chosen(whole) };
         out.push(it);
         if (whole !== null) own.set(whole, it);
       }
       // A button that is a picture alone: it is seen, and where it is, and not what it is called.
-      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el) });
+      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el), on: chosen(el) });
+      for (const p of places()) out.push({ what: "place", text: [p.name, ...out.filter((s) => s.what === "words" && p.at.x - p.w / 2 <= s.at.x && s.at.x <= p.at.x + p.w / 2 && p.at.y - p.h / 2 <= s.at.y && s.at.y <= p.at.y + p.h / 2).map((s) => s.text)].join(" ").slice(0, 80), at: p.at, grey: false, on: false });
       return out.sort((a, b) => a.at.y - b.at.y || a.at.x - b.at.x).map((s) => ({ ...s, at: { x: Math.round(s.at.x), y: Math.round(s.at.y) } }));
     },
 
     find: (what, among = "any") => {
       const want = trimmed(what).toLowerCase();
-      const ranked = (els: readonly Element[], text: (el: Element) => string): Element | undefined => {
-        const of = els.filter((e) => shown(e)).map((el) => ({ el, t: trimmed(text(el)).toLowerCase() }));
-        const hit = of.find((o) => o.t === want) ?? of.find((o) => o.t.startsWith(want)) ?? of.filter((o) => o.t.includes(want)).sort((a, b) => a.t.length - b.t.length)[0];
-        return hit?.el;
+      const place = /^(?:foe|place) \d+/.exec(want)?.[0];
+      if (place !== undefined && among === "any") return places().filter((p) => p.name === place).map((p) => p.at);
+      type Thing = { readonly text: string; readonly at: () => Point | null };
+      const best = (groups: readonly (readonly Thing[])[]): readonly Point[] => {
+        const fits: readonly ((t: string) => boolean)[] = [(t) => t === want, (t) => t.startsWith(want), (t) => t.includes(want)];
+        for (const fit of fits)
+          for (const g of groups) {
+            const at = g.filter((x) => fit(x.text.toLowerCase())).sort((a, b) => (fit === fits[2] ? a.text.length - b.text.length : 0)).flatMap((x) => x.at() ?? []);
+            if (at.length > 0) return at;
+          }
+        return [];
       };
+      const seen = (el: Element): Point | null => (shown(el) ? (meets(el) ?? (el.scrollIntoView({ block: "nearest", inline: "nearest" }), meets(el))) : null);
+      const named = (els: readonly Element[]): readonly Thing[] => els.map((el) => ({ text: nameOf(el), at: () => seen(el) }));
       const cards = all("[data-card-uid]");
-      const inHand = cards.filter((c) => c.closest(HAND) !== null);
-      const el =
-        ranked(inHand, nameOf) ?? ranked(cards, nameOf) ??
-        (among === "card" ? undefined : (ranked(all(PRESS), (e) => (e as HTMLElement).innerText ?? "") ?? ranked(all(PRESS), (e) => `${e.getAttribute("aria-label") ?? ""}`) ?? ranked(all(PRESS), (e) => e.getAttribute("data-control") ?? "") ?? ranked(all("body *").filter((e) => e.childElementCount === 0), (e) => e.textContent ?? "")));
-      if (el === undefined) return null;
-      if (meets(el) === null) el.scrollIntoView({ block: "nearest", inline: "nearest" });
-      return meets(el) ?? middle(el.getBoundingClientRect());
+      const byName = [named(cards.filter((c) => c.closest(HAND) !== null)), named(cards)];
+      if (among === "card") return best(byName);
+      const said = page.said().map((s) => ({ what: s.what, text: s.text, at: () => s.at }));
+      const drawn = best([...byName, said.filter((s) => s.what === "button" || s.what === "card"), said.filter((s) => s.what === "words")]);
+      if (drawn.length > 0) return drawn;
+      // Further down a list that scrolls.
+      const words = (el: Element): string => trimmed((el as HTMLElement).innerText ?? el.textContent);
+      return best([all(PRESS), all("body *").filter((e) => e.childElementCount === 0)].map((els) => els.filter(shown).map((el) => ({ text: words(el), at: () => seen(el) }))));
+    },
+
+    word: (what) => {
+      const want = trimmed(what).toLowerCase();
+      const at: Point[] = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+        const el = n.parentElement;
+        const text = (n.textContent ?? "").toLowerCase();
+        const i = want === "" ? -1 : text.indexOf(want);
+        if (i < 0 || el === null || /\p{L}/u.test(text[i - 1] ?? "") || /\p{L}/u.test(text[i + want.length] ?? "") || !shown(el)) continue;
+        const range = document.createRange();
+        range.setStart(n, i);
+        range.setEnd(n, i + want.length);
+        const r = range.getBoundingClientRect();
+        if (r.width > 1 && !over(el, r)) at.push(middle(r));
+      }
+      return at;
+    },
+
+    called: (what) => {
+      const want = trimmed(what).toLowerCase();
+      return all(PRESS).filter((el) => [el.getAttribute("aria-label"), el.getAttribute("title"), el.getAttribute("data-control")].some((t) => t !== null && trimmed(t).toLowerCase().includes(want))).flatMap((el) => (shown(el) ? (meets(el) ?? []) : []));
     },
   };
   let lastBlock: Element | null = null;

@@ -21,9 +21,9 @@ const airtightCase: Passives = {
   triggers: [{ on: "turnStart", when: null, effect: [damage({ base: 3, per: 3, of: { count: "filledSteps" } }, { target: allEnemies })] }],
   statics: [],
 };
-// 2026-12-06, BRIEF 5.10 (scaling from several systems): a Hunch, the scholar's home, grows Grit for the fight. In
-// Second Opinion's uncommon slot (merged into Off the Books, act1-rulings 16-17).
-const method: Passives = { triggers: [{ on: "hunch", when: null, effect: [{ op: "gainGrit", n: 3 }] }], statics: [] };
+// Each of the five symbols counts for one more the first time you pitch it in a case, whatever the case asks for: it
+// wants a pitch you would not have made. The upgraded one pays Grit with it.
+const method = (...more: Effect): Passives => ({ triggers: [{ on: "symbolSpent", when: null, effect: [fill(1), ...more] }], statics: [] });
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
@@ -84,8 +84,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("method"), name: "Method", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["wild"],
-    base: { ...face(1, []), passives: method },
-    upgraded: { ...face(0, []), passives: method },
+    base: { ...face(1, []), passives: method() },
+    upgraded: { ...face(1, []), passives: method({ op: "gainGrit", n: 1 }) },
   },
   {
     // 2026-12-06, BRIEF 5.8 ("what would be my option for doing a big chunk of damage very quickly?"): Spire's Fiend
@@ -130,8 +130,9 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("see_through_him"), name: "See Through Him", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips", "key", "book"],
-    base: face(1, [apply("exposed", perOther(1))]),
-    upgraded: face(1, [apply("exposed", perOther(1), allEnemies)]),
+    // Your three-symbol cards fit whatever the case asks for this turn, at the price of the Hunch they would have been.
+    base: face(1, [{ op: "thisTurn", rule: "wild" }]),
+    upgraded: face(1, [{ op: "thisTurn", rule: "wild" }, { op: "spendLimit", delta: 1, lasts: "turn" }]),
   },
   {
     // The Scholar's second power (economy.powers). The upgrade's "Draw 1 card." is not the plan's: with only "twice",

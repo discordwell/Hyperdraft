@@ -48,6 +48,7 @@ import { shakeOff } from "./shakeOff.ts";
 import { bleedNow } from "./bleedNow.ts";
 import { soberUp } from "./soberUp.ts";
 import { thisTurn } from "./thisTurn.ts";
+import { takeBack } from "./takeBack.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -97,4 +98,5 @@ export const coreOps: CoreOps = {
   bleedNow,
   soberUp,
   thisTurn,
+  takeBack,
 };

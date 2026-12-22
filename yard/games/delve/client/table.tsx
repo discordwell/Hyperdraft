@@ -29,7 +29,7 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
@@ -38,7 +38,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
-import { THEN } from "./ops/line.tsx";
+import { REACH, THEN } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
@@ -74,11 +74,21 @@ export function wallsHit(m: Pick<Model, "obs" | "shown" | "view">): WallsHit {
   const hit = m.view?.walls;
   return hit !== undefined && hit.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? hit.hit : {};
 }
-/** The course as the page's own turn has it, its seam as far down as the replay has come. */
+/** How often each of her walls has hit a foe in the page's own turn, as far as its replay has come. */
+export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<Record<number, number>> {
+  const threw = m.view?.wallHits;
+  return threw !== undefined && threw.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? threw.n : {};
+}
+/** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
-  const o = pageObs(m), course = courseOf(o), out = m.view?.seam;
-  if (course === null || out === undefined || (m.shown ?? null) === null || out.turn !== encounterOf(o?.inner ?? null)?.turn) return course;
-  return { ...course, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out.n) } };
+  const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
+  if (course === null || (m.shown ?? null) === null) return course;
+  const out = m.view?.seam?.turn === turn ? m.view!.seam!.n : 0, by = m.view?.health?.turn === turn ? m.view!.health!.by : {};
+  const blocks = course.blocks.map((b) => {
+    const now = b.stands === null || !b.stands.wall ? undefined : by[b.stands.uid];
+    return now === undefined ? b : { ...b, stands: { ...b.stands!, health: Math.max(0, (now.stood ? 0 : b.stands!.health) + now.n), flat: b.stands!.flat && !now.stood } };
+  });
+  return { ...course, blocks, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out) } };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -1397,8 +1407,6 @@ export function tierMaterial(tier: number): Material {
 
 const g = (name: GlyphName): string => `{glyph:${name}}`;
 const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
-const NEXT = "→";
-const RIGHT = "→→";
 
 /** A course with `k` things of `kind` standing on its blocks, for the module's counts (standing.ts) to read. */
 function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; readonly data: (card: string) => CourseCardData } {
@@ -1458,13 +1466,13 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "guard":
       return `${g("guard")}${n(op.size)}`;
     case "tier":
-      return `${g("tier")}+${op.n} ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("tier")}+${op.n} ${REACH[op.at]}`;
     case "twice":
-      return `${g("twice")} ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("twice")} ${REACH[op.at]}`;
     case "widen":
       return `+${op.n}${g("width")}`;
     case "muffle":
-      return `${g("noise")}0 ${op.at === "next" ? NEXT : RIGHT}`;
+      return `${g("noise")}0 ${REACH[op.at]}`;
     case "topple":
       // Its hits, each for the health of the walls it throws, for one, two and three of them.
       return `←${g("wall")}${g("hit")}×${steps([1, 2, 3].map((k) => toppleHits(op, t, k, own)))}${g("wall")}`;
@@ -1475,6 +1483,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
+      if (op.at === "next") return `${g("tier")}+${temperTiers(t, 1, false)}${g("edge")} ${REACH.next}`;
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
     case "foldMend": {
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
@@ -1554,15 +1563,32 @@ const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
 
 /**
- * The hits a wall deals in the Work as laid, in words: a wall hits only while a Fold stands, for the health cards give it, and
- * no word of its own says so. Empty for a wall that deals none, and for any other card. (The owner's fresh player,
+ * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for the health cards give it, and no word of
+ * its own says so (a Turf Wall and a Gate Hurdle say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
  * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
 export function wallHits(o: DelveObs, uid: number): string {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
   const dealt = o.turn?.dealt[uid] ?? [];
-  if (c === undefined || dealt.length === 0 || cardData(playedGame(o.inner), c.card)?.wall === undefined) return "";
-  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}, for the health cards give it.`;
+  const data = c === undefined ? null : cardData(playedGame(o.inner), c.card);
+  if (data?.wall === undefined || dealt.length === 0) return "";
+  const own = data.ops.some((op) => op.op === "strikeOff");
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the health cards give it"}.`;
+}
+
+/**
+ * What a wall hits for in the Work as laid, for a mark over its block (2026-12-22: the foe's bar and the wall's health went down
+ * before Work, and nothing at the wall said that it would hit): the most any one foe takes from it, and its words. Null
+ * for a wall that hits nobody, and for one whose own face says it, a Drystone Wall laid this Work under a Fold.
+ */
+export function wallHit(o: DelveObs, uid: number): { readonly n: number; readonly line: string } | null {
+  const line = wallHits(o, uid).trim();
+  const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
+  const own = card !== undefined && cardData(playedGame(o.inner), card)?.ops.some((op) => op.op === "strikeOff") === true;
+  if (line === "" || (!own && o.row.some((x) => x.uid === uid))) return null;
+  const by = new Map<number, number>();
+  for (const d of o.turn?.dealt[uid] ?? []) by.set(d.foe, (by.get(d.foe) ?? 0) + d.amount);
+  return { n: Math.max(...by.values()), line };
 }
 
 /**
@@ -1679,16 +1705,16 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // 2026-12-22: the same for the Guard its ops give (Brace before a Pick, Dowsing), so what a card laid beside it adds shows.
   const guard = guards === undefined ? null : runs(guards.map((n) => `${n}`)).map((x) => `${g("guard")}${x}`).join(" ");
   let guarded = guard === null;
-  // And the tiers it gives the next card, its own and by its count (Night Eyes), in one number.
-  const lifts = data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== "next" || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
-  let lifted = lifts.length < 2;
+  // And the tiers it gives the same cards, its own and by its count (Night Eyes), in one number.
+  const lifts = (at: Where): number[] => data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== at || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
+  const lifted = new Set<Where>();
   for (const op of data.ops) {
     const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
-    if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
-      if (!lifted) parts.push(`${g("tier")}+${lifts.reduce((a, b) => a + b, 0)} ${NEXT}`);
-      lifted = true;
+    if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
+      if (!lifted.has(op.at)) parts.push(`${g("tier")}+${lifts(op.at).reduce((a, b) => a + b, 0)} ${REACH[op.at]}`);
+      lifted.add(op.at);
     } else if (guard !== null && GIVES_GUARD.has(op.op) && !(guard === "" && read === 0)) {
       if (!guarded && guard !== "") parts.push(guard);
       guarded = true;
@@ -2135,6 +2161,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
       // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
+      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers} tiers higher.`} ${bar}`.trimEnd() };
       if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
       return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${bar}`.trimEnd() };
     }
@@ -2239,7 +2266,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 }
 
 /**
- * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), Temper, Struck Lode,
+ * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Gate Hurdle), Temper, Struck Lode,
  * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
@@ -2247,7 +2274,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
   if (data.body !== undefined) return `body:${data.body}`;
-  if (data.wall !== undefined) return "wall";
+  if (data.wall !== undefined) return !has("strikeOff") ? "wall" : data.wall.fall === "flat" ? "turf" : "hurdle";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
   if (has("carryStatus")) return "fault";
@@ -2267,8 +2294,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
   const own = standsLook(card, o);
-  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
-  return own;
+  if (!s.wall || own.startsWith("body:")) return own;
+  if (own === "turf") return s.flat ? "turf-flat" : "turf";
+  return s.flat ? "wall-flat" : own === "hurdle" ? "hurdle" : "wall";
 }
 
 /**
@@ -2318,7 +2346,7 @@ export function rowShown(m: Pick<Model, "obs" | "shown" | "view">): { readonly l
 }
 
 /**
- * The block lit now: the one the Work being replayed fired last; null at rest, and null once the turn has ended (a card
+ * The block lit now: the one the Work being replayed fired last, or the wall's that hits a foe since (2026-12-22); null at rest, and null once the turn has ended (a card
  * the Work does not take off the course, one neither standing nor used up, has left the presented hand for the discard).
  */
 export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | null {
@@ -2332,7 +2360,8 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
     const d = cardData(played, h.card);
     return !inHand.has(h.uid as unknown as number) && d?.kind !== "stands" && d?.kind !== "spike" && d?.usedUp !== true;
   });
-  return discarded ? null : (o.turn?.fires[fired - 1]?.at ?? null);
+  const wall = m.view?.wallHits;
+  return discarded ? null : ((wall?.turn === enc.turn ? wall.at : null) ?? o.turn?.fires[fired - 1]?.at ?? null);
 }
 
 /** What a Work's noise wakes; `ahead`, the boss it goes on to wait with, where that Work ends the fight first. */

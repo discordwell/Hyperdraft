@@ -84,7 +84,9 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
 /**
  * Rolls the actor's shown intent again: its cursor steps back over the pick
  * and the pattern picks anew. With `nothing`, it tries other draws until the
- * new intent also shows as nothing on the sample's screen (rule 155).
+ * new intent also shows as nothing on the sample's screen (rule 155). A pattern
+ * with no such draw is not where the intent came from: a room rule gave it, and
+ * it stays.
  */
 function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, nothing: boolean): void {
   if (cursor.taken === 0) return;
@@ -96,6 +98,7 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
     }
   };
   const hesitate = actor.actor === "enemy" && es.enc.enemies.find((x) => x.uid === actor.uid)?.intent?.hesitate === true;
+  const was = { ...cursor }, given = actor.actor === "scene" ? es.enc.scene.intent : es.enc.enemies.find((x) => x.uid === actor.uid)?.intent;
   const before = { taken: cursor.taken - 1, lastPick: cursor.prevPick, prevPick: cursor.prevPick };
   for (let k = 0; k < NOTHING_TRIES; k++) {
     Object.assign(cursor, before);
@@ -105,6 +108,8 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
     const f = actor.actor === "scene" ? forecastTurn(es).scene : forecastTurn(es).enemies.get(actor.uid);
     if (f === undefined || !f.shown) return;
   }
+  Object.assign(cursor, was);
+  if (given !== undefined && given !== null) set(given);
 }
 
 // ---------------------------------------------------------------------------

@@ -45,7 +45,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
-    { card: "turf", says: "This wall gets up again. Lay a card beside it and it hits." },
+    { card: "turf", says: "Lay a card that hits beside this wall, and it hits twice." },
     { card: "hurdle", says: "Lay a card between this wall and the Fold: both walls hit." },
     { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
   ],
@@ -71,14 +71,35 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
-    { card: "hammer", says: "Lay the Hammer by it, and an edge in hand swings too." },
-    { card: "crowbar", says: "The widest goes first, room for it or not." },
+    { card: "hammer", says: "Lay the Hammer beside it, and an edge in hand swings too." },
+    { card: "crowbar", says: "The widest goes first, even a Crowbar you have no room for." },
     { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
   ],
   doubleshift: [
     { card: "hail", says: "Twice at every foe, and then twice more." },
     { card: "hatchet", says: "Two swings, and another for each foe it fells." },
     { card: "adze", says: "The first fire Undermines, and the second hits harder." },
+  ],
+  // Pass It Down's: what each says is true of the cards as that deal's run plays them.
+  swing: [
+    { card: "shim", says: "Lay both first: the whole row fires twice, two tiers higher." },
+    { card: "wedge", says: "The row fires twice, and each of its hits cracks the foe." },
+    { card: "barrow", says: "Lay the Wheelbarrow first, and the whole row comes back." },
+  ],
+  hone: [
+    { card: "hatchet", says: "It fires again when it fells, and each fire hones it." },
+    { card: "turf", says: "Honed once, the wall gains more at every Work it stands." },
+    { card: "barrow", says: "What you hone comes back to your hand, and climbs again." },
+  ],
+  cast: [
+    { card: "shim", says: "The light, the Shim, then your edges: every foe, two tiers up." },
+    { card: "wedge", says: "After the light, every hit of the row cracks every foe." },
+    { card: "adze", says: "After the light, the Adze Undermines every foe at once." },
+  ],
+  heaped: [
+    { card: "drive", says: "It counts as two, so Drive Home hits four times, a tier up." },
+    { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
+    { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
   ],
 };
 

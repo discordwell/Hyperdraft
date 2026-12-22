@@ -8,11 +8,7 @@ import { sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import type { Count, CourseCardData, FeedKind } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
-
-/** The block after a card's last, and every block to its right (table.tsx draws `tier` and `twice` with the same). */
-const NEXT = "→";
-const RIGHT = "→→";
+import { REACH, g } from "./line.tsx";
 
 /** Numbers at several counts, as table.tsx `steps` joins them ("2/4/7"). */
 const steps = (ns: readonly number[]): string => ns.join("/");
@@ -20,7 +16,7 @@ const steps = (ns: readonly number[]): string => ns.join("/");
 export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guardRise"> = {
   // Capstone "+1×{cairn} →→"; Light the Room "+1/3/6{lamp} →→" for two, three and four lights; laid, the tiers it gives.
   tierPer: (op, _tier, _t, counted) => {
-    const arrow = op.at === "next" ? NEXT : RIGHT;
+    const arrow = REACH[op.at];
     if (counted !== undefined) return `${g("tier")}+${tierPerTiers(op, counted)} ${arrow}`;
     const from = op.from ?? 1;
     const by = op.per === "rise" || from > 1 ? steps([from, from + 1, from + 2].map((k) => tierPerTiers(op, k))) : `${op.per}×`;

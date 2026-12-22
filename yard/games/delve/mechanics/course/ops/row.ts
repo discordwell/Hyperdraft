@@ -29,7 +29,7 @@ import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse } from "./counts.ts";
 import { packOre } from "./dig.ts";
-import { is } from "./family.ts";
+import { REACHED, is } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
 type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
@@ -328,13 +328,14 @@ export const ROW_OPS: Family<RowOp> = {
   // coming back every turn would make Keld's Commission and Crust of Bread a loop a stalled fight farms).
   returnNext: op<"returnNext">(
     { at: is.word("next") },
-    (_op, x) => {
-      const [b] = x.reach("next", x.end);
-      const s = b === undefined ? null : (x.slots[b] ?? null);
-      if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) return;
-      x.later(() => x.port.returnNext(s.uid));
+    (op, x) => {
+      for (const b of x.reach(op.at, x.end)) {
+        const s = x.slots[b] ?? null;
+        if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) continue;
+        x.later(() => x.port.returnNext(s.uid));
+      }
     },
-    () => "after this Work, the next card comes back to your hand next turn instead of going to your discard pile",
+    (op) => `after this Work, ${REACHED[op.at]} comes back to your hand next turn instead of going to your discard pile`,
   ),
 
   // S37 Hail of Stones: separate hits, each on the foes `who` names as it lands, so a hit that fells the front foe passes

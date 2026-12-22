@@ -12,7 +12,7 @@
 //
 // ONLY=film- draws only the sheets whose names begin so. The client must have been built once, for the art in public/art.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -44,7 +44,8 @@ await page.goto(`${url}sheet`);
 await page.waitForFunction(() => document.title === "ready", null, { timeout: 120_000 });
 for (const id of ids) {
   const still = id.startsWith("person.");
-  const poses = artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"];
+  // A painting nobody baked (one that looks the wrong way) is no pose of his: he does that by his joints.
+  const poses = (artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"]).filter((p) => p === "idle" || existsSync(join(client, "public/bodies", `char.${id}.${p}.bin`)));
   const attack = poses.find((p) => /^(attack1?|boot)$/.test(p)) ?? "idle";
   const hurt = poses.find((p) => /^(hit|hurt)$/.test(p)) ?? "idle";
   const three = ["idle", attack, hurt].filter((p, i) => i === 0 || p !== "idle");
