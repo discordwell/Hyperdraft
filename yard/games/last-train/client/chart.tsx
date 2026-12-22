@@ -39,6 +39,8 @@ import type { MapInks } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { MarkSaid } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
@@ -366,7 +368,7 @@ function ChoiceRow(props: { readonly o: Observation; readonly choice: readonly C
     <div data-region="stop-choice" className="col" style={{ alignItems: "center", gap: 6, ...props.style }}>
       {word !== "" && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-          {word}
+          <Words text={word} />
         </span>
       )}
       <div className="row" style={{ gap: 16, justifyContent: "center", flexWrap: "nowrap" }}>
@@ -424,7 +426,9 @@ function PickedNote(props: { readonly flatcars: number; readonly style: CSSPrope
     <div data-region="picked" style={{ display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <span {...tip} role="img" aria-label={w.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-lg)" }}>
         <Glyph name="flatcar" size={32} />
-        <span>{w.title}</span>
+        <span>
+          <Words text={w.title} />
+        </span>
       </span>
     </div>
   );
@@ -454,7 +458,9 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
     <div data-region="offer" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <span data-region="offer-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
         <Glyph name="gold" size={28} />
-        <span>{says === "" ? word : `${word}: ${says}`}</span>
+        <span>
+          <Words text={says === "" ? word : `${word}: ${says}`} />
+        </span>
       </span>
       <div data-zone="offer" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
         {props.offer.map((x) => {
@@ -543,7 +549,9 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>Pick a card for flatcar {first.flatcar}</span>
+        <span>
+          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
+        </span>
       </BerthHead>
       <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
         {props.berth.map((b) => {
@@ -577,7 +585,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          {props.set.name} rides on flatcar {props.set.flatcar}
+          <Words text={`${props.set.name} rides on flatcar ${props.set.flatcar}`} />
         </span>
       </BerthHead>
     </div>
@@ -650,10 +658,10 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
       {(marks.length > 0 || fitting) && (
         <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)" }}>
           {marks.map((w) => (
-            <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
+            <MarkSaid key={w} trouble={troubleOfMark(w)} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
               <Mark mark={w} size={18} />
               {troubleOfMark(w) !== null && <span>{w}</span>}
-            </span>
+            </MarkSaid>
           ))}
           {fitting && <FittingKey />}
         </span>

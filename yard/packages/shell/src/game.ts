@@ -1261,6 +1261,12 @@ export type WikiParts<G extends GameShape = GameShape> = {
   cardFace?(id: string): CardFace | null;
   /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
   why?(model: ModelOf<G>): WhyState | null;
+  /**
+   * The page of one of the game's things by the title its tooltip opens with ("Money: 30", "Flatcar 3: free"), null for
+   * none. Asked last: where the anchor names no page, no term and no card, and its title is no term whole (ui/Tip.tsx
+   * `pageOfOpen`), so a tooltip the shell draws from the game's words (a bar item, a stop, an intent) needs no page of its own.
+   */
+  thingPage?(title: string): string | null;
 };
 
 // ---------------------------------------------------------------------------

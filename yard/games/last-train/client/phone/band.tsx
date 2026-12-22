@@ -22,6 +22,7 @@ import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useWhyNot } from "../wiki.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -112,7 +113,7 @@ export type TabCard = {
  */
 function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number; readonly lines: number; readonly aimed: boolean; readonly choosing: boolean; readonly pan: boolean; readonly onTap: () => void; readonly onDown: ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
   const { t, r } = props;
-  const tip = useTip({ title: t.card.name, line: t.line });
+  const tip = useTip(useWhyNot(t.card, { title: t.card.name, line: t.line }));
   const style: CSSProperties = {
     ...at(r),
     boxSizing: "border-box",
