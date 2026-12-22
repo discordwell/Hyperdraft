@@ -190,8 +190,8 @@ describe("the balance read of a scratch game", () => {
 });
 
 describe("the strongest test player (BRIEF 5.78)", () => {
-  // The owner's Pelagic runs were set beside the ladder's search, which won 1 of his 11 starts, where the shipped expert
-  // won 8: the reading compared him with a weak player and did not say which. Here the players tried are given (the
+  // A person's runs were once set beside the ladder's search, where the shipped expert won far more from the same starts:
+  // the reading compared the person with a weak player and did not say which. Here the players tried are given (the
   // command never gives them): random play first, the search after it, and the search again with its flags reordered.
   const dir = testDir("yard-balance-strongest-");
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
