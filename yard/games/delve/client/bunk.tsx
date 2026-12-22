@@ -376,7 +376,7 @@ function NightList(props: { readonly work: NightWork; readonly picks: readonly N
   return (
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
       <div className="col" style={{ alignItems: "center", gap: 18, padding: `18px ${LIST.pad}px`, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius-card)" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+        <h2 className="display" style={{ margin: "0 8px", alignSelf: "flex-start", fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
           {LIST_LINE[work]}
         </h2>
         <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "center" }}>
