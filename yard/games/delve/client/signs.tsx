@@ -15,7 +15,7 @@ import { INK } from "./skin.tsx";
 import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
-import { blockAt, cellAt, encounterOf, foeNameIn, foeNamed, pageObs, rosterOf } from "./table.tsx";
+import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from "./table.tsx";
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
@@ -73,14 +73,13 @@ const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign
 
 /**
  * The marks of the turn the page shows, with the row as laid on it (a card held over a place counts as laid there). While
- * that turn is replayed, those still to come: each goes as its thing happens (`DelveView.signed`; 2026-12-22, the
+ * that turn is replayed, those still to come: each goes as its thing happens (`foesDid`; 2026-12-22, the
  * Miner's number stood on his block after the pick had struck).
  */
 export function signsOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Sign[] {
   const o = pageObs(m);
   if (o === null || o.turn === null) return [];
-  const told = m.view?.signed;
-  const done = told !== undefined && told.turn === encounterOf(o.inner)?.turn ? told.n : 0;
+  const done = foesDid(m).length;
   const { signs } = o.turn.after;
   return each([...nowAfter(signsNow(o.turn.course), signs.slice(0, done)), ...signs.slice(done)]);
 }

@@ -9,8 +9,8 @@ import { KING, act3FoeId } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
 import { onCourse } from "../ops/counts.ts";
 import { harmOf } from "../tally.ts";
+import { placeOf } from "./arrive.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
-import { joinRank } from "./hallminer.ts";
 import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
 
 const MINER = act3FoeId("hallminer");
@@ -78,6 +78,6 @@ export const stowe: Foe = {
     const all = rank(x);
     if (es.run.flags.includes(KIT.song) || all.length >= KING.rankCap || all.some((e) => armsEmpty(x.c.foes?.[e.uid]))) return;
     x.sign("calls", { foe });
-    joinRank({ es, foe: addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null }) }, "delve_stowe");
+    addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, ...placeOf(es, MINER) });
   },
 };
