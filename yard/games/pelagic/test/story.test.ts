@@ -62,8 +62,8 @@ describe("the story's names", () => {
     expect(allNames().filter((k) => wordsOf(k).some((w) => hookObjects.includes(w)))).toEqual([]);
   });
 
-  it("keeps the hook in the manifest, beside the title, in a sentence or two", () => {
-    expect(manifest.hook).toMatch(/^[A-Z][^.]*\.(?: [A-Z][^.]*\.)?$/);
+  it("keeps the hook in the manifest, beside the title, in one sentence or two", () => {
+    expect(manifest.hook).toMatch(/^[A-Z][^.]*\.( [A-Z][^.]*\.)?$/);
   });
 });
 
