@@ -156,6 +156,9 @@ export type PlayerFacts = Count & {
   /** The most first. A run lost outside a fight is under the case "". */
   readonly ends: readonly End[];
   readonly costs: readonly Cost[];
+  /** Runs given up for the time they took. They are the long ones, so the rest are not a fair sample; `mostlyWon`: most of the longest finished ones were won. */
+  readonly unfinished: number;
+  readonly mostlyWon: boolean;
 };
 
 /** The build hosted before this one, as the same players found it: from runs of this reading, or from its own. */
@@ -173,8 +176,8 @@ export type Blinds = { readonly runs: number; /** The build pays for passing, an
 
 /** Runs that failed or never ended, together where they failed alike. */
 export type Broken = {
-  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "hung": still going after `HANGS` times what such a run takes. "refused": no player could play the build. */
-  readonly how: "stopped" | "endless" | "hung" | "refused";
+  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "refused": no player could play the build. */
+  readonly how: "stopped" | "endless" | "refused";
   readonly runs: number;
   readonly who: Who;
   /** The fight it never got out of, where the row says. */
@@ -263,8 +266,8 @@ export type Facts = {
   readonly broken: readonly Broken[];
   /** The players this build cannot be played by, where another could play it: a player's lack, and no fault of the build. */
   readonly without: readonly Who[];
-  /** Runs given up for the time they took, that need be no more than slow ones. */
-  readonly givenUp: number;
+  /** This build plays as that one did, run for run, and all the rest here is what was read of that one. */
+  readonly same: { readonly commit: string; readonly built: string } | null;
   readonly picks: Picks | null;
   readonly blind: Blinds | null;
   readonly decks: Decks | null;
@@ -285,7 +288,7 @@ export function came(rows: readonly KitRow[]): Came {
   return { won: rows.filter(won).length, runs: rows.length, fights: Math.round(fights * 10) / 10 };
 }
 
-export function playerFacts(who: Who, all: readonly KitRow[]): PlayerFacts {
+export function playerFacts(who: Who, all: readonly KitRow[], unfinished = 0): PlayerFacts {
   const rows = all.filter(ended);
   const lost = rows.filter((r) => !won(r));
   const reached = Math.max(0, ...rows.map((r) => r.act));
@@ -300,7 +303,15 @@ export function playerFacts(who: Who, all: readonly KitRow[]): PlayerFacts {
     acts: Array.from({ length: reached }, (_, i) => ({ act: i + 1, lost: lost.filter((r) => r.act === i + 1).length })),
     ends: ends.sort((a, b) => b.lost - a.lost || a.act - b.act || a.case.localeCompare(b.case)),
     costs: costsOf(rows),
+    unfinished,
+    mostlyWon: longestWon(rows),
   };
+}
+
+/** Whether most of the longest tenth of the runs were won. */
+function longestWon(rows: readonly KitRow[]): boolean {
+  const longest = [...rows].sort((a, b) => b.seconds - a.seconds).slice(0, Math.max(5, Math.ceil(rows.length / 10)));
+  return 2 * longest.filter(won).length > longest.length;
 }
 
 function costsOf(rows: readonly KitRow[]): Cost[] {
@@ -321,28 +332,8 @@ export function costApart(a: Cost, b: Cost): number {
   return wide === 0 ? 1 : beyond((a.mean - b.mean) / wide);
 }
 
-/** Minutes after which the clock gave a run up (kit-runner.ts); null for one stopped by a fault. */
-const gaveUpAfter = (f: Failed): number | null => {
-  const minutes = /^no end after (\d+) minutes/.exec(f.why)?.[1];
-  return minutes === undefined ? null : Number(minutes);
-};
-
-/** A run still going after this many times what the middle one of its kind takes hangs, more likely than it is slow. */
-export const HANGS = 20;
-
-/** The runs of the same kind by the same player take about as long. */
-const kindOf = (a: Arm): string => `${a.arm} ${a.quick}`;
-
-/** Seconds the middle run of this kind took; null where hardly any was played. */
-export function usualSeconds(played: readonly Played[], arm: Arm): number | null {
-  const s = played.filter((p) => kindOf(p.arm) === kindOf(arm)).map((p) => p.row.seconds);
-  return s.length < 5 ? null : median(s);
-}
-
-function hung(played: readonly Played[], f: Failed): boolean {
-  const [minutes, usual] = [gaveUpAfter(f), usualSeconds(played, f.arm)];
-  return minutes !== null && usual !== null && minutes * 60 >= HANGS * usual;
-}
+/** Given up for the time it took (kit-runner.ts, or the reading's own clock), and not stopped by a fault. */
+export const gaveUp = (f: Failed): boolean => /^no end /.test(f.why);
 
 /** The runs with no end and the runs that failed, alike ones together, the most first. */
 export function brokenOf(played: readonly Played[], failed: readonly Failed[]): Broken[] {
@@ -353,8 +344,7 @@ export function brokenOf(played: readonly Played[], failed: readonly Failed[]): 
   };
   const all = [
     ...played.filter((p) => !ended(p.row)).map((p) => one("endless", p.arm.who, p.row.seed, "", p.row)),
-    ...failed.filter((f) => gaveUpAfter(f) === null).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
-    ...failed.filter((f) => hung(played, f)).map((f) => one("hung", f.arm.who, f.seed, `${gaveUpAfter(f)} minutes`)),
+    ...failed.filter((f) => !gaveUp(f)).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
   ];
   return [...groupBy(all, (b) => `${b.how} ${b.fight ?? ""} ${b.why}`).values()].map((bs) => ({ ...bs[0]!, runs: bs.length })).sort((a, b) => b.runs - a.runs);
 }
@@ -558,7 +548,7 @@ export function factsOf(r: Read): Facts {
   const its = r.played.filter((p) => p.arm.arm !== "before");
   const failed = r.failed.filter((f) => f.arm.arm !== "before");
   const of = (arm: "plain" | "before", who: Who): KitRow[] => r.played.flatMap((p) => (p.arm.arm === arm && p.arm.who === who && p.arm.quick === quick ? [p.row] : []));
-  const facts = (arm: "plain" | "before"): PlayerFacts[] => (["strongest", "habits"] as const).filter((w) => of(arm, w).some(ended)).map((w) => playerFacts(w, of(arm, w)));
+  const facts = (arm: "plain" | "before"): PlayerFacts[] => (["strongest", "habits"] as const).filter((w) => of(arm, w).some(ended)).map((w) => playerFacts(w, of(arm, w), r.failed.filter((f) => gaveUp(f) && f.arm.arm === arm && f.arm.who === w && f.arm.quick === quick).length));
   const players = facts("plain");
   const then = facts("before");
   const decks = deckFacts(its, quick);
@@ -566,6 +556,7 @@ export function factsOf(r: Read): Facts {
   const rows = its.filter((p) => ended(p.row));
   return {
     v: 2,
+    same: null,
     ...{ game: r.game, title: r.title, commit: r.commit, built: r.built, read: r.read, minutes: r.minutes },
     runs: rows.length,
     kit: kitOf(its),
@@ -574,13 +565,28 @@ export function factsOf(r: Read): Facts {
     without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
     before: r.before === null ? null : (r.before.known ?? (then.length === 0 ? null : { commit: r.before.commit, built: r.before.built, players: then, broke: brokenOf(r.played.filter((p) => p.arm.arm === "before"), r.failed.filter((f) => f.arm.arm === "before")).reduce((s, b) => s + b.runs, 0) })),
     broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(its, failed)],
-    givenUp: failed.filter((f) => gaveUpAfter(f) !== null && !hung(its, f)).length,
     picks: picksOf(its, quick),
     blind: blindOf(its, r.paid),
     decks,
     held: r.kinds || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
     cards: cardFacts(its, r.cardName),
   };
+}
+
+/** How many runs of two builds are set side by side to see whether they are the same game. */
+export const ALIKE = 10;
+
+/**
+ * Whether this build plays as the one before did: null until `ALIKE` runs of each by the quick player, on the same seeds,
+ * are in. Every step of a run hangs on all before it, so runs that end with the same health, cards and forks are the same.
+ */
+export function sameGame(played: readonly Played[]): boolean | null {
+  const of = (arm: "plain" | "before"): Map<number, string> =>
+    new Map(played.filter((p) => p.arm.arm === arm && p.arm.who === "strongest" && p.arm.quick).map((p) => [p.row.seed, JSON.stringify({ ...p.row, seconds: 0, commit: "", plays: "", player: "" })]));
+  const [now, then] = [of("plain"), of("before")];
+  const both = [...then].filter(([seed]) => now.has(seed));
+  if (both.some(([seed, row]) => now.get(seed) !== row)) return false;
+  return both.length >= ALIKE ? true : null;
 }
 
 /** The kit these runs were played with. */

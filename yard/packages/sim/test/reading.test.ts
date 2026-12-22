@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Arm, Facts, Played, Read } from "../src/reading.ts";
-import { factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room } from "../src/reading.ts";
+import { ALIKE, factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room, sameGame } from "../src/reading.ts";
 import { candidates, hints } from "../src/reading.ts";
+import type { Chunk } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, flagsOf, mixes, next } from "../src/reading-plan.ts";
 import { mix, unit } from "../src/model.ts";
 import { MOST_LINES, lines, page } from "../src/reading-words.ts";
@@ -92,12 +93,23 @@ describe("what a page says", () => {
     expect(plainWhy("cannot open /home/someone/yard/packages/core/x.ts: gone")).toBe("cannot open x.ts: gone");
   });
 
-  it("a run still going after twenty times what the others take is named first; one that is only slow is counted at the end", () => {
-    const taking = (seconds: number): Facts => read(plain("strongest", 5, 5).map((p) => ({ ...p, row: { ...p.row, seconds } })), { failed: [41, 42].map((seed) => ({ arm: PLAIN, seed, why: "no end after 5 minutes" })) });
-    expect(lines(taking(4))[0]).toBe("PERHAPS BROKEN: 2 runs were still going after 5 minutes, over 20 times what most take: a fight with no end, or a very slow one. Seed 41 shows it.");
-    expect(lines(taking(4)).at(-1)).not.toContain("given up");
-    expect(lines(taking(60)).join("\n")).not.toContain("BROKEN");
-    expect(lines(taking(60)).at(-1)).toContain("; 2 more were given up as too slow.");
+  it("runs given up for the time they took are never called broken, and are owned up to beside the wins once they are more than one in twenty", () => {
+    const slowWins = plain("strongest", 10, 30).map((p) => ({ ...p, row: { ...p.row, seconds: p.row.result === "won" ? 90 : 10 } }));
+    const line = (played: readonly Played[], n: number): string => {
+      const l = lines(read(played, { failed: Array.from({ length: n }, (_, k) => ({ arm: PLAIN, seed: 40 + k, why: "no end after 5 minutes" })) }));
+      expect(l.join("\n")).not.toContain("BROKEN");
+      return l[0]!;
+    };
+    expect(line(slowWins, 3)).toContain("won 10 of 40 runs, so 14 to 40 in 100 (3 long runs were not finished, most of them likely wins).");
+    expect(line(plain("strongest", 1, 39), 3)).toContain("(3 long runs were not finished, so the true share may differ)");
+    expect(line(slowWins, 2)).not.toContain("not finished");
+  });
+
+  it("a build that is the same game as the one before keeps its page, under a line that says so", () => {
+    const old = read(plain("strongest", 50, 50));
+    const l = lines({ ...old, commit: "f".repeat(40), same: { commit: old.commit, built: old.built } });
+    expect(l[0]).toBe("The same game as a1b2c3d4e, the build of 20 December 2026: 10 runs of both on the same seeds came out alike to the last card and point of health. So what follows was read of that one and stands.");
+    expect(l.slice(1)).toEqual(lines(old));
   });
 
   it("is ten lines at the most, and names no id, flag or player's code name", () => {
@@ -323,6 +335,25 @@ describe("what choosing cards is worth", () => {
   });
 });
 
+describe("the same game under another commit", () => {
+  const pair = (n: number, other: (i: number) => object = () => ({})): Played[] => (["plain", "before"] as const).flatMap((arm) => Array.from({ length: n }, (_, i) => ({ arm: { arm, who: "strongest", quick: true }, row: { ...lostTo(2, 2), seed: i, commit: arm, seconds: arm === "plain" ? 3 : 4, ...(arm === "plain" ? other(i) : {}) } }) satisfies Played));
+
+  it("is known by runs on the same seeds that all came out alike, and refuted by one that did not", () => {
+    expect(sameGame(pair(ALIKE))).toBe(true);
+    expect(sameGame(pair(ALIKE - 1))).toBeNull();
+    expect(sameGame(pair(3, (i) => (i === 2 ? { deck: ["c_axe"] } : {})))).toBe(false);
+  });
+
+  it("is asked first, with a few quick runs of each build", () => {
+    const given: Chunk[] = [];
+    const ask = () => next({ whos: ["strongest", "habits"], kinds: [], given, played: [], pilot: null, alike: true, before: false, design: null, gone: 0 }) as Chunk;
+    while (given.length < 2 * ALIKE) given.push(ask());
+    const seedsOf = (arm: string): number[] => given.filter((c) => c.arm.arm === arm && c.arm.quick).map((c) => c.from);
+    expect(seedsOf("before")).toEqual(Array.from({ length: ALIKE }, (_, i) => i));
+    expect(seedsOf("plain")).toEqual(seedsOf("before"));
+  });
+});
+
 describe("which runs are played", () => {
   it("tells each card always in half of the mixes, whatever it tells of any other, and is balanced after every second", () => {
     const cards = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -349,8 +380,8 @@ describe("which runs are played", () => {
     expect(Math.abs(of("strongest") - of("habits"))).toBeLessThanOrEqual(SHAPE.chunkRuns);
     // Late or not, neither is left with a run or two.
     expect(readWorld({ ...w, seconds: 20 }, 400, seeds(7)).played.filter((p) => p.arm.arm !== "plain")).toEqual([]);
-    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, before: false, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
-    expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, before: false, design: null, gone: 0 })).toBeNull();
+    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
+    expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, design: null, gone: 0 })).toBeNull();
   });
 
   const slow = (worth: number): World => ({ base: 0, habits: 0, rewards: 13, seconds: 50, quick: { times: 12, worth }, cards: Array.from({ length: 24 }, (_, i) => ({ id: `x${i}`, worth: 0, kind: ["ember", "tide"][i % 2]! })) });

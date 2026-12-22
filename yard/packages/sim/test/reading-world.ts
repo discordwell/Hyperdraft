@@ -81,7 +81,7 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
   let settled = null;
   let pilot: Pilot | null = null;
   for (;;) {
-    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, before: w.before !== undefined, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
+    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, alike: false, before: w.before !== undefined, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
     if (ask.gone >= 1) break;
     const c = next(ask);
     if (c === null) break;

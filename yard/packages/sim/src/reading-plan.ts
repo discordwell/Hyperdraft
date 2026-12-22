@@ -7,7 +7,7 @@
 import type { CardDef, Game } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
 import type { Arm, Pilot, Played, Who } from "./reading.ts";
-import { came, candidates, hints } from "./reading.ts";
+import { ALIKE, came, candidates, hints } from "./reading.ts";
 import { linesOf } from "./run-policy.ts";
 
 /** A few runs of one arm, played by one process. `file` names them. */
@@ -140,6 +140,8 @@ export type Ask = {
   /** The choice between the strongest player and its quick form (reading.ts `pilotOf`), once it is made. */
   readonly pilot: Pilot | null;
   readonly design: Design | null;
+  /** Whether this build is the same game as the one before is to be found out first: that one's page would stand. */
+  readonly alike: boolean;
   /** The build before this one is to be played too: there is one, and no reading of it by the same players. */
   readonly before: boolean;
   /** The share of the time that is gone. */
@@ -184,6 +186,11 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   };
   const least = <T>(xs: readonly T[], size: (x: T) => number): T => [...xs].sort((x, y) => size(x) - size(y))[0]!;
 
+  if (a.alike) {
+    // By the quick player: one step that differs shows whoever plays.
+    const arm = least(["before", "plain"] as const, (x) => count(given(x, "strongest", true)));
+    if (count(given(arm, "strongest", true)) < ALIKE) return asItIs(arm, "strongest", true, ALIKE);
+  }
   if (a.pilot === null) {
     // Once enough of the slow ones are out, the processors that wait for them play quick ones, which will be of use if kept.
     const quick = count(given("plain", "strongest", false)) >= SHAPE.trial || least([false, true], (q) => count(given("plain", "strongest", q)));

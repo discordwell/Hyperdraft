@@ -25,7 +25,7 @@ import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Before, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
-import { HANGS, factsOf, kitOf, knownFrom, pilotOf, usualSeconds } from "../src/reading.ts";
+import { factsOf, gaveUp, kitOf, knownFrom, pilotOf, sameGame } from "../src/reading.ts";
 import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
@@ -176,10 +176,25 @@ let plainOnly = false;
 
 /** Chunks a stopped reading left unfinished are finished first, so no run is dropped for having been a long one. */
 const left = given.filter((c) => !whole(c));
+/** Runs given up are the long ones, and leaving them out would make the count of wins too low: each is tried once more, with all the time a run may have. */
+const again = new Set<string>(readJson<string[]>("again.json") ?? []);
+function longOnes(): Chunk | null {
+  if (limit - spent() < LONGEST * 60_000) return null;
+  const c = given.find((x) => !again.has(x.file) && results.get(x.file)?.failed.some(gaveUp));
+  if (c === undefined) return null;
+  again.add(c.file);
+  writeWhole(file("again.json"), JSON.stringify([...again]));
+  return c;
+}
+/** Null: not to be asked, or not known yet. */
+const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
+  if (alike() === true) return null;
+  const long = longOnes();
+  if (long !== null) return long;
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, before: before !== null && beforeCannot === null && known() === null, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null, design: settled, gone: spent() / limit });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -197,10 +212,13 @@ function take(): Chunk | null {
   return c;
 }
 
-/** Minutes after which a run is given up: long enough to say that it hangs, where that is not too long to wait. */
+/** Minutes after which a run is given up at the most, and at the least. */
+const LONGEST = 15;
+const SHORTEST = 5;
+/** Three times the slowest run of its kind so far, that none is given up for being a long one. */
 function patience(c: Chunk): number {
-  const usual = usualSeconds(allPlayed(), c.arm);
-  return usual === null ? 10 : Math.max(3, Math.min(10, Math.ceil((HANGS * usual) / 60)));
+  const s = allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : []));
+  return s.length < 5 || again.has(c.file) ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
 }
 
 const children = new Set<ReturnType<typeof spawn>>();
@@ -308,7 +326,9 @@ if (allPlayed().length + allFailed().length + refused.size === 0) {
   process.exit(1);
 }
 
-const facts = factsOf({
+/** The run each unfinished chunk was at as the time ran out: a long one, as those given up are. */
+const cutOff = given.filter((c) => !whole(c)).map((c): Failed => ({ arm: c.arm, seed: -1, why: "no end before the time was up" }));
+const read = factsOf({
   game,
   title: manifest.title,
   commit,
@@ -316,7 +336,7 @@ const facts = factsOf({
   read: new Date().toISOString().slice(0, 10),
   minutes: Math.max(1, Math.round((readJson<{ ms: number }>("spent.json")?.ms ?? 0) / 60_000)),
   played: allPlayed(),
-  failed: allFailed(),
+  failed: [...allFailed(), ...cutOff],
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
   before: before === null ? null : { commit: before, built: builtOn(before), known: known() },
@@ -324,6 +344,7 @@ const facts = factsOf({
   kinds: kinds.length > 1,
   cardName,
 });
+const facts: Facts = alike() === true ? { ...last!, commit, built: read.built, read: read.read, same: last!.same ?? { commit: last!.commit, built: last!.built } } : read;
 const text = page(facts);
 writeWhole(join(to, `${game}.json`), `${JSON.stringify(facts, null, 1)}\n`);
 writeWhole(join(to, `${game}.md`), text);
