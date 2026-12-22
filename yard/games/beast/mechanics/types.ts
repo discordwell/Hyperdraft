@@ -698,6 +698,8 @@ export type CageRun = {
   cells: Cell[];
   owed?: StepOwed;
   extra?: readonly PaidExtra[];
+  /** Whether he held Mixed Bag as the last won fight paid its cells: its reward page counts by that. Absent on a run saved before 2026-12-22. */
+  mixed?: boolean;
   /** Under Enormous Trousers: the cards played and not yet back in his hand, by uid, as the last fight ended (cage/deals.ts). */
   away?: CardUid[];
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */

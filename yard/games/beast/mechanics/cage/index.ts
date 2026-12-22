@@ -401,9 +401,9 @@ export const cage: Mechanic = {
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
+      const mixed = trophiesOf(es).mixed_bag;
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
-        const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
         const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
         // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
@@ -425,6 +425,7 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
+        ...(won ? { mixed } : {}),
         ...playedStill(es),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;

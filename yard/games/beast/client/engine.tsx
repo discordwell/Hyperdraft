@@ -145,11 +145,14 @@ function wonLastOf(state: GameState, o: Observation): string | null {
  */
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
-  const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
+  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
+  const cells = block?.cells ?? [];
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
+  // As the fight paid it. Regression (a first-time player, 2026-12-22): Mixed Bag taken from this very page counted the
+  // fight's cells again, and the page said +25 where the purse had gained 16.
+  const mixed = block?.mixed ?? trophiesOf({ run: state.run } as never).mixed_bag;
   const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
@@ -164,7 +167,6 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const tier = (of === "elite" || of === "boss") && own > 0 ? { n: own, of, ...goldRange(g.content.economy, of) } : undefined;
   // Every other coin of the fight. Regression (the first player, shot 0087, 2026-12-22): the page said "+3" while the purse
   // went from 23 to 31, for the room's bonus had paid 5.
-  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
