@@ -784,6 +784,8 @@ export type ThingLineProps = {
   readonly enemy: EncounterView["enemies"][number] | null;
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
+  /** A card is held: every tooltip stands clear of the whole plate, and its own words over it or not at all (fight.tsx `OVER_IT_ATTRS`). */
+  readonly held?: boolean;
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
   readonly pick: CardPick | null;

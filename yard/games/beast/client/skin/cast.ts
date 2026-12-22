@@ -123,7 +123,7 @@ export function makeCast(key: string, close = false): Figure {
 
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands: (so, time) => (so !== stance || !measured ? 0 : time === 0 || since === null ? 1 : min(1, (time - since) / .35)), turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stance, stands: (so, time) => (so !== stance || !measured ? 0 : time === 0 || since === null ? 1 : min(1, (time - since) / .35)), turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;

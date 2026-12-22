@@ -150,6 +150,9 @@ const answers: FoeAct = {
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
 };
 
+/** SCP-914 on any setting but 1:1. */
+const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
+
 /**
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
@@ -180,6 +183,11 @@ export const STANCES = {
   rings: (t: number): FoePose => ({ tip: 0.05 * sin(t / 110) * ease(t, 100, 400), tall: 1 + 0.05 * ease(t, 0, 300) }),
   reaches: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 360) + 0.02 * sin(t / 300), across: -0.05 * ease(t, 0, 360) }),
   opens: (t: number): FoePose => ({ tip: -0.05 * ease(t, 0, 360), wide: 1 + 0.07 * ease(t, 0, 360), tall: 1 - 0.05 * ease(t, 0, 360) }),
+  // Off 1:1 it sits down on its feet with its doors shut, its dial at the setting it is on (elites2.ts turns it there).
+  fine: satDown,
+  veryFine: satDown,
+  rough: satDown,
+  coarse: satDown,
 } as const;
 export type Stance = keyof typeof STANCES;
 /**
