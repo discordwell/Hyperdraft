@@ -9,9 +9,10 @@ import type { FoeKey } from "../content/keys.ts";
 import { landingOf, standsAt } from "../mechanics/line/landing.ts";
 import { managementNow } from "../mechanics/line/habits.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
+import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FoeLine, LineView } from "../mechanics/types.ts";
-import { LINE, emptyBar } from "../mechanics/types.ts";
+import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, lineIn, read } from "./helpers/fight.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
@@ -97,24 +98,77 @@ describe("who steps in once a room is cleared", () => {
 });
 
 describe("a foe that gets back up", () => {
-  const HALF = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+  const TWICE = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+  const BIG = 90_000;
+  /** The line with this many kinds of trick on its bar. */
+  const ofKinds = (s: GameState, n: number): GameState => edit(game, s, (es) => void KINDS.slice(0, n).forEach((k) => (lineOf(es)!.bar[k] = 1)));
+  const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
+  const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
 
-  it("is each hard fight's and boss's of Acts 2 and 3: no landing beats it, the button says so, and the next one does", () => {
-    for (const [key, k] of HALF) {
-      const s = lined(start(key), 90_000, 5000);
+  it("falls to a landing whole, gets back up once with half his health, and the next one ends him; the button and his plate say so", () => {
+    for (const [key, k] of TWICE) {
+      const s = lined(start(key), BIG, 5000);
+      const uid = boss(s, k).uid as number;
       const half = Math.ceil(boss(s, k).maxHp / 2);
-      expect([key, told(s, k).stands, landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number).fells]).toEqual([key, half, []]);
+      expect([key, upWith(s)]).toEqual([key, [{ uid, with: half }]]);
+      expect([key, landing(s, k).fells, landing(s, k).up]).toEqual([key, [uid], [uid]]);
+      expect(told(s, k).says).toContain(`gets back up with ${half}.`);
       const once = land(s, k);
-      expect([key, boss(once, k).hp]).toEqual([key, half]);
-      expect(managementNow(read(game, once), lineIn(game, once)).half).toEqual([]);
-      expect([key, foes(land(lined(once, 190_000, 5000), k)).some((e) => e.enemy === foe(k))]).toEqual([key, false]);
+      expect([key, boss(once, k).hp, boss(once, k).uid, upWith(once)]).toEqual([key, half, uid, []]);
+      const again = lined(once, 2 * BIG, 5000);
+      expect([key, landing(again, k).fells, landing(again, k).up]).toEqual([key, [uid], []]);
+      expect([key, foes(land(again, k)).some((e) => e.enemy === foe(k))]).toEqual([key, false]);
     }
   });
 
-  it("loses what a smaller landing takes, above half and below it", () => {
-    const s = lined(start("a2-hunt"), 40);
-    const hp = boss(s, "huntsman").hp;
-    expect(boss(land(s, "huntsman"), "huntsman").hp).toBe(hp - landsFor(s, "huntsman"));
-    expect(managementNow(read(game, s), lineIn(game, s)).half).toEqual([{ uid: boss(s, "huntsman").uid as number, at: Math.ceil(hp / 2) }]);
+  it("stays down for a landing with three kinds of trick, and not for one with two", () => {
+    for (const [key, k] of TWICE) {
+      const two = ofKinds(lined(start(key), BIG, 5000), 2);
+      expect([key, landing(two, k).up.length, foes(land(two, k)).some((e) => e.enemy === foe(k))]).toEqual([key, 1, true]);
+      const three = ofKinds(lined(start(key), BIG, 5000), 3);
+      expect([key, landing(three, k).up, told(three, k).says.includes("stays down")]).toEqual([key, [], true]);
+      expect([key, foes(land(three, k)).some((e) => e.enemy === foe(k))]).toEqual([key, false]);
+    }
+  });
+
+  it("makes the move he was about to make, as a foe who did not fall would, but a Huntsman's aim is broken by it", () => {
+    const s = lined(start("a3-boss"), BIG);
+    const small = lined(start("a3-boss"), 1);
+    expect(s.run.hp - land(s, "lord").run.hp).toBe(small.run.hp - land(small, "lord").run.hp);
+    expect(s.run.hp - land(s, "lord").run.hp).toBeGreaterThan(0);
+
+    // His second turn is the knife, taken with aim.
+    const hunt = land(lined(start("a2-hunt"), 1), "huntsman");
+    const hit = (points: number): number => hunt.run.hp - land(lined(hunt, points), "huntsman").run.hp;
+    expect([hit(1) > 0, hit(BIG)]).toEqual([true, 0]);
+  });
+
+  it("spits the hot fat of all the health a landing took as it felled him", () => {
+    const s = lined(start("a2-boss"), BIG, 5000);
+    const back = Math.floor(boss(s, "cook").hp / habitN("cook"));
+    expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
+    const bare = lined(start("a2-boss"), BIG);
+    const small = lined(start("a2-boss"), 1);
+    expect(land(small, "cook").run.hp - land(bare, "cook").run.hp).toBe(back);
+  });
+
+  it("counts among the foes a landing fells, for a card that pays for one", () => {
+    const s = lined(start("a2-hunt"), BIG);
+    const after = endTurn(game, s, `land:${boss(s, "huntsman").uid as number}`);
+    const flat = JSON.stringify(after.events);
+    expect([flat.includes('"e":"defeated"'), flat.includes('"ev":"gotUp"')]).toEqual([true, true]);
+  });
+
+  it("is worth felling to the test player, and worth more felled for good", () => {
+    const worth = (s: GameState): number => {
+      const es = read(game, s);
+      const standing = es.enc.enemies.reduce((n, e) => n + FOE_HP * e.hp, 0);
+      return lineValue(es, lineIn(game, s)) - standing;
+    };
+    const fresh = start("a2-hunt");
+    const up = land(lined(fresh, BIG, 5000), "huntsman");
+    expect(worth(up)).toBeGreaterThan(worth(fresh));
+    const l = (kinds: number) => landing(ofKinds(lined(fresh, BIG), kinds), "huntsman").takes;
+    expect(l(3) - l(2)).toBe(Math.ceil(boss(fresh, "huntsman").maxHp / 2));
   });
 });

@@ -222,10 +222,11 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
 /**
  * A foe's line data, `mech.line` on its definition: its party (the story's), and what it is in the line's rules:
  * `velvet` stops at 1 (2.10, promise 30), `receiver` stands up out of her when she is hit at 1 (promise 31), `rails` is a
- * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss. `half`: no landing takes it from above half its health
- * to below it, so a hard fight or a boss asks for a second landing whatever the first was (`line/habits.ts` `halfTrait`).
+ * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss. `getsUp`: the first time it falls it gets back up
+ * with half its health, unless a landing with three kinds of trick felled it (`line/habits.ts` `getsUpTrait`): a hard
+ * fight's or a boss's second part, and the deck and the line that answer it.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly half?: true };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true };
 
 /**
  * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
@@ -341,6 +342,8 @@ export type LineState = {
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
+  /** The foes that get back up (`FoeLine.getsUp`) and will no more: each that has, and each felled by three kinds of trick. */
+  downForGood: number[];
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
   /** The Receiver has stood up (promise 31). */
@@ -422,6 +425,8 @@ export type Landing = {
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */
   readonly fells: readonly number[];
+  /** Those of them that get back up. */
+  readonly up: readonly number[];
   /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
   readonly takes: number;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
@@ -613,8 +618,8 @@ export type ManagementView = {
   readonly seen: readonly { readonly uid: number; readonly best: number }[];
   /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
   readonly fat: readonly { readonly uid: number; readonly per: number }[];
-  /** The foes the next landing takes to half their health and no further, each by uid with that half. */
-  readonly half: readonly { readonly uid: number; readonly at: number }[];
+  /** The foes that will get back up when they fall, each by uid with the health it gets up with. */
+  readonly getsUp: readonly { readonly uid: number; readonly with: number }[];
 };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */

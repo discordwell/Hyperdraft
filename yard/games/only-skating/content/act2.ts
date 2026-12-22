@@ -31,7 +31,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
-import { habitTrait, halfTrait } from "../mechanics/line/habits.ts";
+import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
@@ -119,7 +119,7 @@ export function foeDefOf(f: Foe): EnemyDef {
   const swings = growing === null ? [] : Array.from({ length: SWINGS }, (_, s) => action(growing, `${f.key}_swing_${s + 1}`, s));
   const round = (s: number): ActionId[] => f.cycle.map((m) => (m === growing ? swings[s]! : fixed[distinct.indexOf(m)]!).id);
   const opener = growing === null ? [] : Array.from({ length: SWINGS - 1 }, (_, s) => round(s)).flat();
-  const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.data.half === true ? [halfTrait] : []), ...(f.traits ?? [])];
+  const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.data.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
   const order = round(growing === null ? 0 : SWINGS - 1) as unknown as NonEmpty<ActionId>;
   const actions = [...fixed, ...swings] as unknown as NonEmpty<ActionDef>;
   return {
@@ -177,7 +177,7 @@ export const FOES2: readonly Foe[] = [
   // sim `huntsman`: his net, a knife of 20 and 4 more each time (LN180) that misses when she takes a fifth of his
   // health in its turn, the net again.
   {
-    key: "huntsman", name: castName("hunter"), hp: 125, data: { party: "hunter", half: true },
+    key: "huntsman", name: castName("hunter"), hp: 125, data: { party: "hunter", getsUp: true },
     traits: [{ id: "bloodied_knife", name: "Bloodied Knife", says: "His Trophy Knife hits 4 more each time he uses it." }],
     cycle: [NET, move("Trophy Knife", "knife", [onLine("aim", 25), hit(20)], 4), NET],
   },
@@ -190,9 +190,9 @@ export const FOES2: readonly Foe[] = [
   },
   // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
   // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back
-  // at a landing (`fat`) and the landing that stops at half (`half`) take the rest.
+  // at a landing (`fat`) and his second part (`getsUp`) take the rest.
   {
-    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 }, half: true },
+    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 }, getsUp: true },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
       move("Grab for the Pot", "fist", [hit(6), onLine("grab")]),

@@ -516,8 +516,8 @@ function Claim(props: { readonly says: Says }) {
 
 /**
  * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin the step
- * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it; the tooltip says
- * he falls.
+ * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it, or gets back up
+ * with a health of its own; the tooltip says which.
  */
 export function claimsOf(end: End): readonly Says[] {
   const on = [end.key as string];
@@ -536,8 +536,9 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
   return took
     .map((t) => {
       const who = name(t.uid);
-      if (t.falls) return `${who} takes ${t.hp} and falls`;
       const healed = t.healed ?? 0;
+      if (t.up !== undefined) return `${who} takes ${t.hp + healed}, falls and gets back up with ${t.up}`;
+      if (t.falls) return `${who} takes ${t.hp} and falls`;
       if (healed === 0) return `${who} takes ${t.hp}`;
       return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
     })
@@ -567,6 +568,9 @@ export const LETS_GO_PHONE = 16;
 /** The heart is the lit button's own colour: on it, it is drawn dark. */
 const ON_LIT: CSSProperties = { filter: "brightness(0)" };
 const PULSE = "@keyframes skate-land-ready { 0%, 100% { box-shadow: 0 0 0 0 var(--hot); } 50% { box-shadow: 0 0 14px 5px var(--hot); } }";
+
+/** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
+export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
@@ -623,6 +627,12 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
             {props.foeHp} → {leavesAt(e, props.foeHp)}
+            {upAt(e) !== null && (
+              <span data-up={upAt(e)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4 }}>
+                <Glyph name="gets_up" size={phone ? 10 : 14} />
+                {upAt(e)}
+              </span>
+            )}
           </>
         )}
       </span>

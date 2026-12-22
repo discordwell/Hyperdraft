@@ -18,8 +18,8 @@ export type Rank = "plain" | "elite" | "boss";
  * By act and by who it is: a foe's health and its hits times these.
  *
  * On Hard a strong deck should pay for an ordinary fight of Acts 2 and 3 (8 to 10 health in Act 2) and stand in it three
- * or four turns; the hard fights and bosses ask their question by what they do ("half", "aim", "fat", "seen" in
- * mechanics/line/habits.ts), so their hits stay near a plain fight's: the player who takes every one, and every gift,
+ * or four turns; the hard fights and bosses ask their question by what they do ("getsUp", "aim", "fat", "seen" in
+ * mechanics/line), so their hits stay near a plain fight's: the player who takes every one, and every gift,
  * comes to them hurt. Read a change with `players/rows.ts`: chosen cards win 35 to 50 runs of 100 and that player 15 to 25.
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {

@@ -48,6 +48,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     seized: [],
     landedOn: [],
     mostTaken: [],
+    downForGood: [],
     biggestOn: [],
     receiver: false,
     reached: 0,

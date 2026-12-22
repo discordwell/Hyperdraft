@@ -30,6 +30,7 @@ import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
+import { getsUpWith, secondPart } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -102,9 +103,12 @@ function inVelvet(es: EncSim): number {
   return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id));
 }
 
-/** The health of the foes still to come: those a cleared room brings in, and the one in Velvet. */
-const toCome = (es: EncSim): number =>
-  inVelvet(es) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+/** The health the foes standing will get back up with. */
+const toRise = (es: EncSim, s: LineState): number => es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0);
+
+/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of one that gets back up. */
+const toCome = (es: EncSim, s: LineState): number =>
+  inVelvet(es) + toRise(es, s) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
 
 /** What a line of these points and this bar takes off the foes, landed on the best one she may land on. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
@@ -187,6 +191,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v += takenOut(es, s);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
+  // The same of one that falls and gets back up.
+  v -= FOE_HP * toRise(es, s);
   return Number.isFinite(v) ? v : 0;
 }
 
@@ -223,8 +229,11 @@ export function lineProgress(es: EncSim, s: LineState): number {
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
     if (max <= 0) return;
-    start += max;
-    taken += on === undefined ? max : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
+    // One that gets back up has that health to lose too, and has lost all of its first once it is up.
+    const back = secondPart(es.game, slot.enemy, max);
+    const up = on !== undefined && s.downForGood.includes(i + 1);
+    start += max + back;
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
   });
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
@@ -325,7 +334,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const s = lineOf(es);
   if (s === null) return 0;
   const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
-  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es)) / Math.max(1, lands) - 1));
+  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es, s)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
 

@@ -21,7 +21,7 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
-import { landedOnHabit, seenShare, shrugsOff, stopsAt } from "./habits.ts";
+import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -199,6 +199,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     seven20,
     items,
     fells: carry.fells,
+    up: carry.up,
     takes: carry.takes,
     spare: carry.spare,
     heldLands: carry.endsFight ? 0 : s.held,
@@ -235,7 +236,7 @@ function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number
 
 /**
  * One foe's part of a landing of `left` (base, before its Block): what is dealt to it, whether it falls, and what goes
- * on. Velvet takes no more than takes her to her floor, a foe that gets back up no more than takes it to half, and nothing goes on past either.
+ * on. Velvet takes no more than takes her to her floor, and nothing goes on past her.
  */
 function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
@@ -243,7 +244,7 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
   const left = floorOf(reaches / less);
   const amount = hitOn(es, uid, left);
   const through = amount - Math.min(e.block, amount);
-  const floor = isVelvet(es, uid) ? lineTuning(es.game).velvetFloor : stopsAt(es.game, e);
+  const floor = isVelvet(es, uid) ? lineTuning(es.game).velvetFloor : 0;
   if (floor > 0 && through >= e.hp - floor) {
     const room = Math.max(0, e.hp - floor);
     return { dealt: through > room ? leastFor(es, uid, left, room + e.block) : left, fells: false, on: 0 };
@@ -264,13 +265,15 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   if (shrugsOff(es, uid, deals)) return e.hp;
   const amount = hitOn(es, uid, floorOf(deals / seenShare(es, s, uid, deals)));
   const through = amount - Math.min(e.block, amount);
-  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : stopsAt(es.game, e);
+  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, what it takes off the foes in all, whether it ends the fight (every foe falls and no wave is left to come), and what it had left once it had. Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly takes: number; readonly endsFight: boolean; readonly spare: number } {
+/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up; what it takes off the foes in all, the health one would have got back up with among it; whether it ends the fight (every foe falls for good and no wave is left to come), and what it had left once it had. Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly endsFight: boolean; readonly spare: number } {
   const fells: EnemyUid[] = [];
+  const up: EnemyUid[] = [];
+  const forGood = keepsDown(es, s);
   let left = deals;
   let takes = 0;
   for (const uid of carryOrder(es, at)) {
@@ -278,12 +281,17 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readon
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;
     takes += r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
-    if (r.fells) fells.push(uid);
+    if (r.fells) {
+      fells.push(uid);
+      const back = getsUpWith(es, s, e);
+      if (back > 0 && !forGood) up.push(uid);
+      else takes += back;
+    }
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const endsFight = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && es.enc.waves.every((w) => w.came > 0);
-  return { fells, takes, endsFight, spare: endsFight ? left : 0 };
+  const endsFight = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0 && es.enc.waves.every((w) => w.came > 0);
+  return { fells, up, takes, endsFight, spare: endsFight ? left : 0 };
 }
 
 /**
@@ -332,27 +340,29 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
     if (left <= 0 || es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
     const velvet = isVelvet(es, uid);
-    left = hitWith(es, s, uid, left);
+    left = hitWith(es, s, uid, left).on;
     if (velvet) break;
   }
   return l;
 }
 
-/** One foe takes its part of a landing of `left`; what goes on to the next. */
-function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): number {
+/** One foe takes its part of a landing of `left`: whether it falls, and what goes on to the next. */
+function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
   const r = onFoe(es, s, uid, left);
   const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
+  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.downForGood.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
   if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
-  const still = enemyByUid(es, uid);
+  // One that fell lost all it had, whether or not it got back up.
+  const leaves = r.fells ? 0 : Math.max(0, enemyByUid(es, uid)?.hp ?? 0);
   while (s.biggestOn.length < uid) s.biggestOn.push(0);
   s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
   while (s.mostTaken.length < uid) s.mostTaken.push(0);
-  s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - (still === null ? 0 : Math.max(0, still.hp)));
-  landedOnHabit(es, uid, had - (still?.hp ?? 0));
-  return r.on;
+  s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - leaves);
+  landedOnHabit(es, uid, had - leaves);
+  return r;
 }
 
 /**
@@ -367,8 +377,9 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
-    spare = hitWith(es, s, uid, landing.deals);
-    if (enemyByUid(es, uid) === null) fells.push(uid);
+    const r = hitWith(es, s, uid, landing.deals);
+    spare = r.on;
+    if (r.fells) fells.push(uid);
   }
-  return { ...each[0]!.landing, fells, takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), spare: es.enc.outcome === "victory" ? spare : 0, heldLands: es.enc.outcome === null ? s.held : 0 };
+  return { ...each[0]!.landing, fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), spare: es.enc.outcome === "victory" ? spare : 0, heldLands: es.enc.outcome === null ? s.held : 0 };
 }
