@@ -29,6 +29,11 @@ import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import type { EventDef } from "../content/events.ts";
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
+import type { DigDef } from "../content/digs.ts";
+import { DIGS, SWING_NOISE } from "../content/digs.ts";
+import { actOneFoeId } from "../content/act1/foes.ts";
+import { siteOf } from "../mechanics/course/digsite.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
@@ -197,8 +202,23 @@ function tierSaid(act: number): string {
   return below === 5000 ? `in Act ${act} half at ${tierName(top)} and half at ${tierName(low)}` : `in Act ${act} at ${tierName(top)}, or ${tierName(low)} about ${pct(below)} of the time`;
 }
 
+/** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
+function digLine(d: DigDef, act: number): string {
+  const site = siteOf(d, d.faces[0]!);
+  const rows = site.kinds.flatMap((k, at) => (k === "gold" ? [Math.floor(at / site.w)] : []));
+  const [first, last] = [d.gold(Math.min(...rows)), d.gold(Math.max(...rows))];
+  const gold = first.join() === last.join() ? `A block of gold holds ${first[0]} to ${first[1]}` : `The first block of gold holds ${first[0]} to ${first[1]}, and the last ${last[0]} to ${last[1]}`;
+  const prize = d.prize.k === "card" ? `${oneOf(game.content.cards[kindId(d.prize.kind)]!.name)} lies in the rock` : "a chest with a keepsake lies under it all";
+  const heard = d.hears === "touching" ? "on a block that touches it" : "below it";
+  const does = d.woken.k === "waits"
+    ? `Each ${game.content.enemies[actOneFoeId(d.woken.foe)]!.name} asleep in the rock wakes at swing ${d.wakes} ${heard}, and comes into your next fight on turn ${NOISE.waitTurn}. A second one makes it ${d.woken.grows} levels heavier instead`
+    : `What sleeps in the walls wakes at swing ${d.wakes} ${heard}, and bites for ${d.woken.hp[act - 1]} health as you climb past`;
+  return `You dig it a block at a time. Each swing makes ${SWING_NOISE} noise${d.climb ? ", and so does each block of the climb out" : ""}. ${gold}, and ${prize}. ${does}. Walk on whenever you like.`;
+}
+
 /** An event with every choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`), at the numbers of an act; `when` stands after its name. */
 export function eventLine(e: EventDef, act: number, when = ""): string {
+  if (e.dig !== undefined) return `${e.name}${when}. ${digLine(DIGS[e.dig], act)}`;
   const choices = e.choices.filter((c) => !walksOn(c)).map((c) => {
     const pays = c.pays.length === 0 ? "" : `pay ${priceWords(game, atAct(act), c)}`;
     const gets = getsWords(game, atAct(act), c);
@@ -315,6 +335,11 @@ export const wikiData: PackWikiData = {
         rules: rules("course.dig-on"),
       },
       {
+        title: "Events you dig",
+        text: `At some Events you dig, a block at a time, for gold, a card or a keepsake. Each swing makes ${SWING_NOISE} noise, which goes on to the act's count, and things sleep in the rock. You see what each block holds and what a swing at it wakes before you press, and you can walk on after any swing.`,
+        rules: rules("course.dig-event"),
+      },
+      {
         title: "The dark",
         text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
@@ -327,7 +352,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The act remembers",
         // looker-first-timer F7: the fights' own noise and the first turn's tell, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],

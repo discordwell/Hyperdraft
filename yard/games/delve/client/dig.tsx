@@ -5,12 +5,13 @@
 // her stands out, the pick on it. What a swing gives, and whether a sleeper hears it, stands on the block; the rest is its
 // tooltip.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -21,10 +22,12 @@ import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
 import type { Place, Shape } from "./shape.tsx";
+import { keepsakeArt } from "./shape.tsx";
 import { SIDE } from "./skin/digface.ts";
 import type { Lie } from "./skin/digstage.ts";
 import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
+import { pageObs } from "./table.tsx";
 import { BAR, Leftover, ON_SLAB, leftOver } from "./views.tsx";
 import { WaitFigure } from "./waits.tsx";
 
@@ -179,11 +182,22 @@ function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h:
   );
 }
 
+/** The keepsake a chest held. */
+function Found(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
+  const { got, size } = props;
+  const tip = useTip({ title: got.name, line: got.text });
+  return (
+    <span {...tip} data-dig-got={got.relic} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <Art artKey={keepsakeArt(got.relic)} w={size} h={size} fit="contain" />
+      <span className="display" style={{ fontSize: Math.round(size * 0.36), lineHeight: 1.15 }}>{got.name}</span>
+    </span>
+  );
+}
+
 /** The rock and what moves in it. */
-function Rock(props: { readonly v: DigView; readonly place: Place; readonly l: DigLayout; readonly level: MotionLevel; readonly phone: boolean }) {
+function Rock(props: { readonly v: DigView; readonly stage: DigStage; readonly place: Place; readonly l: DigLayout; readonly level: MotionLevel; readonly phone: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [stage] = useState(() => new DigStage());
-  const { v, place, l, level, phone } = props;
+  const { v, stage, place, l, level, phone } = props;
   useLayoutEffect(() => {
     const el = canvas.current!;
     const { w, h } = l.room;
@@ -217,17 +231,30 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const outTip = useTip(outWords);
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
   const mark = phone ? 58 : 92;
+  const got = v.got === null ? undefined : pageObs(props.model)?.inner.run.relics.find((r) => (r.relic as string) === v.got);
+  const store = useStore();
+  const [stage] = useState(() => new DigStage());
+  // The way up a shaft is seen before the page turns: the press starts it, and its act goes when she is out. A second press goes at once.
+  const [climbing, climb] = useState(false);
+  const going = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (going.current !== null) clearTimeout(going.current); }, []);
+  const climbs = (e: MouseEvent) => {
+    if (!v.out.climb || level === "off" || out === null || climbing) return;
+    e.stopPropagation();
+    climb(true);
+    going.current = setTimeout(() => store.send({ kind: "act", key: out }), stage.climb(performance.now()));
+  };
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, right: 0, top: phone ? l.room.y : 0, bottom: 0, overflow: "hidden" }}>
       <style>{CSS}</style>
-      <Rock v={v} place={place} l={l} level={level} phone={phone} />
+      <Rock v={v} stage={stage} place={place} l={l} level={level} phone={phone} />
       {v.blocks.map((b, at) => {
         const s = slept.get(at);
         if (s !== undefined && !b.open) return <Shut key={at} words={sleeperWords(v, s)} r={blockRect(l, v.w, at)} attrs={{ "data-sleeper": String(s.heard) }} />;
         if (b.open || b.swing !== null || b.words === null) return null;
         return <Shut key={at} words={{ title: cap(b.words), line: "Dig to the block beside it first." }} r={blockRect(l, v.w, at)} />;
       })}
-      {swings.map(({ b, at, k }) => (
+      {!climbing && swings.map(({ b, at, k }) => (
         <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} />
       ))}
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, boxSizing: "border-box", alignItems: "flex-start", ...(phone ? { top: 6, bottom: 6, padding: 8, gap: 6 } : { bottom: Math.round(l.room.h - l.face.y - l.face.h), padding: 22, gap: 18 }) }}>
@@ -239,24 +266,27 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         </p>
         <Noise noise={v.noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
+        {got !== undefined && <Found got={got} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />
-        <ActionButton actionKey={out} tip={outTip} moveOn="leave" style={phone ? { minHeight: TAP, padding: "0 12px" } : {}}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {outWords.title}
-            {v.out.noise > 0 && (
-              <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                <Glyph name="noise" size={phone ? 16 : 20} />
-                {v.out.noise}
-              </span>
-            )}
-            {v.out.hp > 0 && (
-              <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                <Glyph name="health" size={phone ? 16 : 20} />
-                {`-${v.out.hp}`}
-              </span>
-            )}
-          </span>
-        </ActionButton>
+        <span onClickCapture={climbs} style={{ display: "inline-flex" }}>
+          <ActionButton actionKey={out} tip={outTip} moveOn="leave" style={phone ? { minHeight: TAP, padding: "0 12px" } : {}}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {outWords.title}
+              {v.out.noise > 0 && (
+                <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                  <Glyph name="noise" size={phone ? 16 : 20} />
+                  {v.out.noise}
+                </span>
+              )}
+              {v.out.hp > 0 && (
+                <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                  <Glyph name="health" size={phone ? 16 : 20} />
+                  {`-${v.out.hp}`}
+                </span>
+              )}
+            </span>
+          </ActionButton>
+        </span>
         <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />
       </div>
     </div>

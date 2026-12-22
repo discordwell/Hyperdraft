@@ -731,6 +731,8 @@ export type EventMet = {
   readonly fell?: number;
   /** At one that is dug (2026-12-22; course/digsite.ts), the blocks broken so far, in order. */
   readonly dug?: readonly number[];
+  /** The keepsake its chest held, once it is open. */
+  readonly got?: string;
   readonly on?: true;
 };
 

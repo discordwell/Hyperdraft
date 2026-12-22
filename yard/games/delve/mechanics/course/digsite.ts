@@ -225,8 +225,8 @@ export function digMenu(game: Game, run: RunState, d: Dig, event: { readonly id:
   return [...offers.slice(0, lead), out, ...offers.slice(lead)];
 }
 
-/** What an act at a site leaves: the course's run state, the blocks broken, and whether she has gone on. */
-export type DigDone = { readonly r: Json | null; readonly dug: readonly number[]; readonly on: boolean };
+/** What an act at a site leaves: the course's run state, the blocks broken, the keepsake it gave, and whether she has gone on. */
+export type DigDone = { readonly r: Json | null; readonly dug: readonly number[]; readonly got?: string; readonly on: boolean };
 
 /** Takes one of the site's acts; null where the site does not take it now. */
 export function digApply(sim: Sim, r: Json | null, d: Dig, event: string, payload: string): DigDone | null {
@@ -245,12 +245,14 @@ export function digApply(sim: Sim, r: Json | null, d: Dig, event: string, payloa
   const s = swingAt(game, run, d, at);
   hearInAct(game, run, s.noise);
   emitMech(sim, COURSE, "swung", s.noise);
+  const had = run.relics.length;
   const next = s.gives === null ? r : change(sim, r, d.stop, s.gives, { n: 0 });
+  const got = s.gives?.k === "keepsake" && run.relics.length > had ? run.relics.at(-1) : undefined;
   if (s.stirs.length > s.wakes.length) emitMech(sim, COURSE, "stirred", s.stirs.length - s.wakes.length);
   const w = waiter(d);
   for (const _ of s.wakes) {
     emitMech(sim, COURSE, "woke", 1);
     if (w !== null) sendAhead(run, w.wait, w.grows, "next");
   }
-  return { r: next, dug: [...d.dug, at], on: false };
+  return { r: next, dug: [...d.dug, at], ...(got === undefined ? {} : { got }), on: false };
 }

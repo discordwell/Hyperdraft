@@ -54,6 +54,8 @@ export type DigView = {
   readonly blocks: readonly DigBlock[];
   readonly dug: readonly number[];
   readonly sleepers: readonly DigSleeper[];
+  /** The keepsake its chest held, once it is open. */
+  readonly got: string | null;
   /** Where Wren stands, and before the first swing the block that stands out. */
   readonly her: number;
   readonly first: number | null;
@@ -83,7 +85,7 @@ export type EventPage = {
   readonly dig?: DigView;
 };
 
-function digView(game: Game, run: RunState, d: Dig, event: string): DigView {
+function digView(game: Game, run: RunState, d: Dig, event: string, got: string | undefined): DigView {
   const near = new Set(reach(d));
   const up = new Set(awake(d));
   const gone = new Set(d.def.woken.k === "waits" ? d.site.sleepers.flatMap((s, i) => (up.has(i) ? [s.at] : [])) : []);
@@ -102,6 +104,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string): DigView {
       return { kind, open, holds, words: words(holds), swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: s.stirs.length - s.wakes.length, wakes: s.wakes.length } };
     }),
     dug: d.dug,
+    got: got ?? null,
     sleepers: d.site.sleepers.map((s, i) => ({ at: s.at, heard: eyes(d, s), of: d.def.wakes, awake: up.has(i) })),
     her: standsAt(d.site, (at, dug) => openAt(d, at, dug), firstBlock(d.site, reach(d, [])), d.dug),
     first,
@@ -154,6 +157,6 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),
-    ...(site === null ? {} : { dig: digView(game, run, site, d.id) }),
+    ...(site === null ? {} : { dig: digView(game, run, site, d.id, here.met?.got) }),
   };
 }

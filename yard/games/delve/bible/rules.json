@@ -368,7 +368,7 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. He does not wait past his act.",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug waits in your next fight by the same rule, and goes on to the boss if that fight is won before he comes in. He does not wait past his act.",
       "kind": "exact",
       "examples": [
         "noise-waits"
@@ -377,7 +377,7 @@
     {
       "id": "noise.act-count",
       "by": "noise",
-      "text": "Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
+      "text": "Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
       "kind": "exact",
       "examples": [
         "act-count",
@@ -410,6 +410,15 @@
       "kind": "exact",
       "examples": [
         "dig-on"
+      ]
+    },
+    {
+      "id": "course.dig-event",
+      "by": "course",
+      "text": "At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes 1 noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. She may stop after any swing, and climbing out of a hole makes noise too.",
+      "kind": "exact",
+      "examples": [
+        "dig-event"
       ]
     },
     {

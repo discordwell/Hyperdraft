@@ -13,6 +13,7 @@ import type { CutBlock } from "./digface.ts";
 import { SIDE, cut } from "./digface.ts";
 import type { MotionName } from "./motions.ts";
 import { MOTIONS, poseAt } from "./motions.ts";
+import { keepsake } from "./keepsakes.ts";
 import { shadow, solid, surface } from "./paint.ts";
 import { tool } from "./tools.ts";
 import type { Raster } from "./voxels.ts";
@@ -23,6 +24,8 @@ import { wren } from "./wren.ts";
 /** Where the face stands in the picture, in cells, and how many of the page's px a cell is. */
 export type Lie = { readonly wide: number; readonly high: number; readonly left: number; readonly foot: number; readonly over: number; readonly cell: number };
 
+/** The climb out: so long a block, and so long at each that bites. */
+const RUNG = 85, BITE = 190;
 /** She steps into the block's side of the cell she swings from, by this many cells. */
 const STEP_IN = 4;
 const STEP = 60, WIND = 130, AFTER = 280, STIR = 160, FLY = 430, GO = 1300;
@@ -35,8 +38,9 @@ const UP: Partial<Body> = { hx: 7, hy: 30, hz: -4, ta: 20, haft: 1, hs: -4 };
 type Spot = { readonly x: number; readonly y: number };
 type Loot = { readonly t0: number; readonly from: Spot; readonly to: Spot; readonly art: HTMLCanvasElement | null; readonly turn: number };
 type Chip = { readonly t0: number; readonly from: Spot; readonly vx: number; readonly vy: number; readonly ink: string };
-type Word = { readonly t0: number; readonly at: Spot; readonly text: string };
+type Word = { readonly t0: number; readonly at: Spot; readonly text: string; readonly ink: string };
 type Goer = { readonly t0: number; readonly from: Spot; readonly kind: string };
+type Climb = { readonly t0: number; readonly from: number; readonly rungs: number; readonly bites: readonly number[] };
 type Swing = { readonly t0: number; readonly step: Step; readonly hit: number };
 
 const xy = (w: number, at: number): readonly [number, number] => [at % w, Math.floor(at / w)];
@@ -48,6 +52,7 @@ export class DigStage {
   /** The rock as it is drawn from each time on, the last of them for good. */
   private rocks: { readonly from: number; readonly raster: Raster }[] = [];
   private swing: Swing | null = null;
+  private climbs: Climb | null = null;
   private right = true;
   private loot: Loot[] = [];
   private chips: Chip[] = [];
@@ -99,7 +104,7 @@ export class DigStage {
     const at = v.dug.at(-1);
     if (!same || last === undefined || at === undefined || v.dug.length !== was.dug.length + 1 || level === "off") {
       this.rocks = [{ from: -Infinity, raster: this.rock(v) }];
-      this.swing = null;
+      this.swing = this.climbs = null;
       this.right = v.first === null || v.first % v.w >= v.her % v.w;
       return;
     }
@@ -114,6 +119,17 @@ export class DigStage {
     for (const s of stirred) if (s.awake && v.woken.k === "waits") this.goers.push({ t0: hit + STIR, from: this.mid(s.at), kind: v.woken.who.kind });
   }
 
+  /** She climbs out past all that woke, each of whom bites; how long it takes. */
+  climb(now: number): number {
+    const v = this.view!;
+    const [, y] = xy(v.w, v.her);
+    const bites = v.sleepers.flatMap((s) => (s.awake ? [y - xy(v.w, s.at)[1]] : [])).sort((a, b) => a - b);
+    this.swing = null;
+    this.climbs = { t0: now, from: v.her, rungs: y, bites };
+    bites.forEach((n, i) => this.words.push({ t0: now + n * RUNG + i * BITE, at: { ...this.mid(v.her - n * v.w), x: this.mid(v.her).x + SIDE * 0.7 }, text: `-${v.woken.k === "bites" ? v.woken.hp : 0}`, ink: I.rose }));
+    return y * RUNG + bites.length * BITE + 60;
+  }
+
   /** What comes out of a block as it breaks: chips of its stone, and what it held, into her pack. */
   private breaks(v: DigView, was: DigView, at: number, hit: number): void {
     const from = this.mid(at), her = this.mid(v.her), to = { x: her.x - (this.right ? 6 : -6), y: her.y + 2 };
@@ -125,8 +141,8 @@ export class DigStage {
     if (holds === null) return;
     if (holds.k === "gold") {
       for (let i = 0; i < 6; i++) this.loot.push({ t0: hit + i * 35, from: { x: from.x + ((i * 7) % 15) - 7, y: from.y + ((i * 5) % 13) - 6 }, to, art: null, turn: i });
-      this.words.push({ t0: hit + 120, at: { x: from.x, y: from.y + SIDE * 0.55 }, text: `+${holds.n}` });
-    } else this.loot.push({ t0: hit + 60, from, to, art: surface(prizeOf(v.key === "well" ? "chest" : "lamp")), turn: 0 });
+      this.words.push({ t0: hit + 120, at: { x: from.x, y: from.y + SIDE * 0.55 }, text: `+${holds.n}`, ink: I.gold });
+    } else this.loot.push({ t0: hit + 60, from, to, art: surface((v.got === null ? null : keepsake(v.got)) ?? prizeOf(v.key === "well" ? "chest" : "lamp")), turn: 0 });
   }
 
   /** Draws it at `now` on a page `w` by `h` px; whether anything still moves. */
@@ -174,16 +190,26 @@ export class DigStage {
       ctx.lineJoin = "round";
       ctx.strokeStyle = I.coal;
       ctx.strokeText(x.text, X, Y);
-      ctx.fillStyle = I.gold;
+      ctx.fillStyle = x.ink;
       ctx.fillText(x.text, X, Y);
     }
     ctx.globalAlpha = 1;
-    return now < this.rocks.at(-1)!.from || this.swing !== null || this.goers.length + this.chips.length + this.loot.length + this.words.length > 0;
+    return now < this.rocks.at(-1)!.from || this.swing !== null || (this.climbs !== null && now < this.climbs.t0 + 4000) || this.goers.length + this.chips.length + this.loot.length + this.words.length > 0;
   }
 
   private stands(stamp: (image: HTMLCanvasElement, x: number, y: number, w?: number, h?: number, alpha?: number) => void, v: DigView, now: number): void {
     const foot = (at: number): Spot => { const m = this.mid(at); return { x: m.x, y: m.y - SIDE / 2 }; };
     let at = foot(v.her), body = poseAt(MOTIONS.dig, 0);
+    const c = this.climbs;
+    if (c !== null) {
+      // The time spent at each that has bitten her by now is not climbing.
+      let t = now - c.t0, bit = false;
+      for (const n of c.bites) if (t > n * RUNG) { bit = t < n * RUNG + BITE; t = Math.max(n * RUNG, t - BITE); }
+      const up = Math.min(c.rungs, t / RUNG);
+      const b = foot(c.from);
+      at = { x: b.x + (bit ? (noise(Math.floor(now / 40)) % 3) - 1 : 0), y: b.y + up * SIDE };
+      body = { ...body, hx: 9, hy: 24 + 4 * Math.sin(up * Math.PI), ta: -40, lean: bit ? -16 : 8, fy: 3 + 3 * Math.sin(up * Math.PI), by: 3 - 3 * Math.sin(up * Math.PI), shut: bit ? 1 : 0 };
+    }
     const s = this.swing;
     if (s !== null && now >= s.hit + AFTER) this.swing = null;
     else if (s !== null) {

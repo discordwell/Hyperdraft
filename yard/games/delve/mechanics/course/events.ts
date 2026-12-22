@@ -208,7 +208,7 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   if (dig !== null) {
     const done = here.met?.on === true ? null : digApply(sim, r, dig, here.def.id, payload);
     if (done === null) throw new Error(`the site here does not take ${payload} now`);
-    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...(done.on ? { on: true as const } : {}) });
+    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...((got) => (got === undefined ? {} : { got }))(done.got ?? here.met?.got), ...(done.on ? { on: true as const } : {}) });
   }
   if (payload === GO_ON) {
     if (here.met === null || here.met.on === true) throw new Error("nothing has been chosen here to go on from");
