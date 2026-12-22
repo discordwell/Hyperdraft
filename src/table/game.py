@@ -14,6 +14,7 @@ from typing import Any, Optional, Sequence
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort, Result
 from src.table import telling
+from src.table.patience import on_the_clock
 
 LEVELS = ("regular", "hard")
 
@@ -158,11 +159,7 @@ class TableGame:
     def bot(self, seat: str, deck: str, level: str, seed: int) -> Any:
         """One of our bots for a seat of a game already dealt."""
         made = importlib.import_module(f"src.ai.{self.id}.registry").BOTS[level](seed, deck)
-        made = made(seat) if callable(made) else made
-        for part in (made, getattr(made, "planner", None)):
-            if hasattr(part, "clock"):
-                part.clock = time.monotonic
-        return made
+        return on_the_clock(made(seat) if callable(made) else made, time.monotonic)
 
     def play_out(self, game: Any, seat: str, seed: int) -> Optional[float]:
         """How ``game`` ends for ``seat`` when both sides play it on from here with a quick sensible player: 1.0 won,
