@@ -88,7 +88,7 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
     >
       <span style={{ display: "flex", alignItems: "center", gap: phone ? 7 : 12 }}>
         <Sticker mark={{ deal, won, tried: true, seen: true }} size={phone ? 32 : 52} />
-        <span className="display" style={{ fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0, textWrap: "balance" }}>
           {deal.name}
         </span>
       </span>

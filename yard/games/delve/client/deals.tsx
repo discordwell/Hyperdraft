@@ -71,7 +71,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
       }}
     >
       <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.12 }}>
-        <span style={{ flex: 1 }}>{deal.name}</span>
+        <span style={{ flex: 1, textWrap: "balance" }}>{deal.name}</span>
         {/* A phone's slab has no hand over it to strike for: his crown stands by the name, and the words have the height. */}
         {phone && won > 0 && <span>×{won}</span>}
         {phone && (
