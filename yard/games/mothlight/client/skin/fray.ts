@@ -14,16 +14,6 @@ import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarde
 /** The hero's id on the stage. */
 const HERO = "hero";
 
-/** What a cue tells the stage beyond the shell's own beats, as the name of a pose. */
-export const say = {
-  /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow. */
-  again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
-  /** What was set to come last turn comes: `hits` blows of it. */
-  later: (hits: number) => `later::${hits}`,
-  /** The fight is won with the wick alight, or without; it is lost; its beacon is lit. */
-  kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon",
-} as const;
-
 type Act = {
   readonly who: FigureId;
   readonly look: Look;

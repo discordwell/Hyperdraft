@@ -3,8 +3,7 @@ import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
 import { blowOf, foeBlow } from "./skin/blows.ts";
-import { say } from "./skin/fray.ts";
-import { AFTER_MS, BEACON, LOST_MS, moodOf } from "./skin/light.ts";
+import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
