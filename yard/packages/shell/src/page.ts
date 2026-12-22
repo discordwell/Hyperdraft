@@ -217,7 +217,9 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
  *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
  *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
- *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   pressing it is a step back to that press's control. A press that only picks its own control, which stays marked
+ *   `data-selected="true"` (a card of an opened deck), opened nothing: the way back of the part it stands in may leave
+ *   that part whole. The proof backs out of each in turn, through every element of
  *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.

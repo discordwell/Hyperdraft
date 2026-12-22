@@ -63,11 +63,12 @@ export function foeParts(id: string): OwnPart[] {
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
     lines.push(`Each turn it builds ${one(model)}, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
-    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your back carriage for ${d.town.shell} each instead.`);
+    lines.push("It pays for each out of its own health, as much as the model has. So every model you beat brings it nearer its fall.");
+    lines.push(`With ${numberWord(t.townModels)} standing, or too little health left for the next, it hits you and your back carriage for ${d.town.shell} each instead.`);
     lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
-  if (town?.data.town !== undefined) lines.push(`${town.name} builds it. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
+  if (town?.data.town !== undefined) lines.push(`${town.name} builds it out of its own health. The first has ${town.data.town.hp} health, and each after it has ${town.data.town.step} more.`);
   if (d.role === "hook") {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");

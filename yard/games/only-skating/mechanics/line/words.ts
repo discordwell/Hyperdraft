@@ -19,7 +19,7 @@
 
 import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
-import { lineOf } from "../state.ts";
+import { lineOf, notchesOf } from "../state.ts";
 import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
@@ -104,6 +104,10 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
         continue;
       }
     }
+    if (op.op === "exhaustFromHand") {
+      out.push(`${wordsOf(game).exhaust ?? "Exhaust"} ${op.n === 1 ? "a card" : `up to ${numberWord(op.n)} cards`} from your hand.`);
+      continue;
+    }
     out.push(effectText(tc, [op], face));
   }
   out.push(...acts, ...fxSentences(fx, false, false, arm));
@@ -126,7 +130,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // The ground she skates it on is known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, held ?? [], now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null));
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight) }, now?.card);
   const d = her !== null ? her.d : does === null ? null : { ...does, symbols: [{}, {}] as const };
   // The Best Trick Medal changes what the words mean, so it changes the words.
   const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);
@@ -243,7 +247,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.marks", text: "Grabbed: you cannot ride while the grabber stands, and you land on him. Roped: you cannot play grinds next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Marked: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Framed: your best trick scores only when you land on the foe who framed it." },
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. The Forewarned hide theirs while your line rides. Land to see them." },
     { id: "line.velvet", text: `Velvet's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then the Receiver's arm reaches out of her, harder every turn, until you land on her again and it comes out at full health.` },
-    { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. Its hits get harder every turn." },
+    { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
     { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
     { id: "line.no-countdown", text: "Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number." },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

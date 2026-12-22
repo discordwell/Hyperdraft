@@ -90,7 +90,7 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
  */
 export function doubles(op: ApplyStatusOp): boolean {
   const n = op.stacks;
-  return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
+  return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.every === undefined && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
 }
 
 /** Whether a status goes on every enemy by a count: its clause says who before how many, so it stands alone. */

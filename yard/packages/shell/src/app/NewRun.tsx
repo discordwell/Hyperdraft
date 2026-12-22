@@ -97,8 +97,9 @@ export function NewRun() {
       {/* A new run takes the saved run's place (ask T7-title-pages), and ends his wins in a row: said before START, not after. */}
       <GivesUp />
       {laid && <DealOffer send={store.send} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 196px", minHeight: 0 } : { minHeight: 280 }) }} />}
-      {/* The deals lie over the wall's room on the lowest phones. */}
-      {hard && !(laid && phone && high < 330) && <DealWall />}
+      {/* The deals lie over the wall's room on the lowest phones. The wall is Hard's; Regular keeps its room, so START stands
+          still under the pointer that picks. Regression (a first player, 2026-12-22): HARD moved it 38 px, and the next click missed. */}
+      {!(laid && phone && high < 330) && <DealWall shown={hard} />}
       {!(laid && phone) && (
         <div className="row" style={{ gap: 10 }}>
           {back}
