@@ -87,7 +87,7 @@ describe("a card's words, read from its operations", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
       surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line at its base face; its better face is big.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2. Loud 4."],
     };

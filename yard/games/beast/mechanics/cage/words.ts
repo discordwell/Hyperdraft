@@ -202,7 +202,7 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       // coordinator's look, 2026-12-21): with "everything in it falls back to its nerve", Quiet on Set!+ lost its last
       // words, its Block among them, below the hand's face.
       if (k === 0) return "calm the cage";
-      return k === 50 ? "calm the cage halfway: each thing's panic is halved, rounded down" : `calm the cage part of the way: each thing's panic falls to ${shareOf(k, "what it was")}, rounded down`;
+      return k === 50 ? "calm the cage halfway: all panic in it is halved, rounded down" : `calm the cage part of the way: all panic in it falls to ${shareOf(k, "what it was")}, rounded down`;
     case "barsByCalm":
       return `put up as many bars as ${shareOf(k, "the panic calmed")}`;
     case "drawByCalm":
