@@ -258,10 +258,41 @@
 .clk-screen { display: flex; }
 .clk-shown { position: absolute; bottom: 7cqh; }
 .clk-shown > * { position: absolute; }
-.clk-comes { bottom: auto; top: 14cqh; animation: clk-comes 3.4s ease-in-out infinite; }
-.clk-comes .clk-chain { left: 50%; bottom: 80%; height: 60cqh; }
-.clk-flies { bottom: 60cqh; animation: clk-flies 2.6s ease-out infinite; }
-.clk-screen .clk-chalk { position: absolute; inset: 0; width: 100%; height: 100%; }
+.clk-shown > .clk-sign { position: relative; margin: 0 .1em; }
+.clk-shown:has(> .clk-sign) { translate: -50% 0; z-index: 4; white-space: nowrap; line-height: 0; }
+.clk-star { position: absolute; z-index: 5; width: 44cqh; height: 44cqh; margin: 0 0 -22cqh -22cqh; opacity: 0; }
+/* Without movement the pictures stand at the moment that says it: the gun is on, the workshop is hit. */
+.clk-1-less, .clk-1-hit, .clk-2-on, .clk-2-full { opacity: 0; }
+.clk-1-gun .clk-chain { left: 50%; bottom: 82%; height: 90cqh; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .clk-1-gun { animation: clk-1-gun 6.4s infinite; }
+  .clk-1-gun .clk-chain { animation: clk-1-chain 6.4s infinite; }
+  .clk-1-more { animation: clk-1-more 6.4s steps(1) infinite; }
+  .clk-1-less { animation: clk-1-less 6.4s steps(1) infinite; }
+  .clk-1-hit { animation: clk-1-hit 6.4s linear infinite; }
+  .clk-1-star { animation: clk-1-star 6.4s infinite; }
+  .clk-2-me { animation: clk-2-me 5.6s infinite; }
+  .clk-2-bot { animation: clk-2-bot 5.6s infinite; }
+  .clk-2-saw { animation: clk-2-saw 5.6s infinite; }
+  .clk-2-star { animation: clk-2-star 5.6s infinite; }
+  .clk-2-on { animation: clk-2-on 5.6s linear infinite; }
+  .clk-2-full { animation: clk-2-full 5.6s steps(1) infinite; }
+  .clk-2-less { animation: clk-2-less 5.6s steps(1) infinite; }
+}
+@keyframes clk-1-gun { 0% { translate: 0 -70cqh; } 16%, 56% { translate: 0 0; rotate: 0deg; opacity: 1; } 68% { translate: 46cqh -8cqh; rotate: 130deg; opacity: 1; } 76%, 100% { translate: 60cqh 44cqh; rotate: 200deg; opacity: 0; } }
+@keyframes clk-1-chain { 0%, 18% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes clk-1-more { 0% { opacity: 0; } 17%, 56% { opacity: 1; } 57%, 100% { opacity: 0; } }
+@keyframes clk-1-less { 0% { opacity: 1; } 17%, 56% { opacity: 0; } 57%, 100% { opacity: 1; } }
+@keyframes clk-1-hit { 0%, 44% { translate: -110cqh 0; opacity: 1; } 56% { translate: -50% 0; opacity: 1; } 57%, 100% { translate: -50% 0; opacity: 0; } }
+@keyframes clk-1-star { 0%, 55% { opacity: 0; scale: .2; } 58% { opacity: 1; scale: 1; } 64% { opacity: 1; scale: 1.05; } 70%, 100% { opacity: 0; scale: 1.1; } }
+@keyframes clk-2-me { 0%, 14%, 100% { translate: var(--home, 0) 0; } 22% { translate: calc(var(--home, 0px) + 8cqh) 0; } 28%, 34% { translate: calc(var(--home, 0px) - 34cqh) 0; } 46% { translate: var(--home, 0) 0; } }
+.clk-2-me:has(> .clk-sign) { --home: -50%; }
+@keyframes clk-2-bot { 0%, 30% { opacity: 1; } 34%, 92% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes clk-2-saw { 0%, 29% { opacity: 0; translate: -16cqh -40cqh; } 32% { opacity: 1; translate: -16cqh -44cqh; rotate: 40deg; } 44%, 94% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
+@keyframes clk-2-star { 0%, 27% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 37% { opacity: 1; scale: 1.15; } 44%, 100% { opacity: 0; scale: 1.2; } }
+@keyframes clk-2-on { 0%, 31% { opacity: 0; translate: 36cqh 36cqh; } 34% { opacity: 1; translate: 36cqh 36cqh; } 47% { opacity: 1; translate: -50% 0; } 48%, 100% { opacity: 0; translate: -50% 0; } }
+@keyframes clk-2-full { 0% { opacity: 1; } 47%, 98% { opacity: 0; } }
+@keyframes clk-2-less { 0% { opacity: 0; } 47%, 98% { opacity: 1; } }
 .clk-door { display: flex; }
 .clk-door > i { background-size: auto 168%; background-position: 50% 92%; }
 .clk-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(240 233 214 / .93), rgb(240 233 214 / .8) 45%, rgb(240 233 214 / .62)); }
@@ -271,8 +302,6 @@
 @keyframes clk-ring { from { transform: scale(1.5); opacity: 0; } }
 @keyframes clk-dash { to { stroke-dashoffset: -35; } }
 @keyframes clk-swing { 0% { rotate: -3deg; } 50% { rotate: 2deg; } }
-@keyframes clk-comes { 0%, 100% { translate: 0 -6cqh; } 50% { translate: 0 6cqh; } }
-@keyframes clk-flies { 0% { translate: 6cqh 24cqh; rotate: 0deg; } 60%, 100% { translate: -6cqh 0; rotate: -20deg; } }
 
 @media (max-width: 700px) {
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
@@ -292,4 +321,4 @@
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 62px; height: 100%; font-size: 14px; order: 1; }
   .clk-box-of-buttons .t-end { order: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path, .clk-comes, .clk-flies { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }

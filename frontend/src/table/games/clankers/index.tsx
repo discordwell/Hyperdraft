@@ -63,8 +63,8 @@ export default defineGame<Clankers>({
   }),
   wiki: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Every gun and plate makes the robot stronger at once. A hit goes from the outside in.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: `It flies past the robot into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },
+    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A hit goes from the outside in.', picture: <WeldScreen /> },
+    { title: 'What is left of a hit goes on', text: `It goes on into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },
   ],
   tell,
   beat,

@@ -146,12 +146,17 @@ def _card(c: C.Card) -> schema.WikiCard:
 SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted")
 
 
+# Who plays the two introduction pictures.
+SHOWN = ("Ironclad Foreman", "Modular Railgun", "Tungsten Carapace", "Sparkbot", "Tickle-Saw")
+
+
 def said() -> dict[str, dict]:
     """What the page needs in words and numbers before a match is there: the hover words, and the numbers of the introduction."""
     numbers = constants()
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
         "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
+        "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }
 
 
