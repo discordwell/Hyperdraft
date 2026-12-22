@@ -1,0 +1,216 @@
+// The exam's arithmetic and its plan (src/exam.ts, src/exam-plan.ts), on made-up runs of made-up cards.
+
+import { describe, expect, it } from "vitest";
+import type { KitRow } from "../src/kit-row.ts";
+import type { PersonRun, WonDeck } from "../src/exam.ts";
+import { atLeast, deckOf, foundOf, holds, isLike, likeness, passedOver, rivals, tells, whyOf, winsOf } from "../src/exam.ts";
+import type { Sat } from "../src/exam-plan.ts";
+import { planOf, startId } from "../src/exam-plan.ts";
+import { page } from "../src/exam-page.ts";
+import { mix, unit } from "../src/model.ts";
+
+type Offer = KitRow["cards"][number];
+const offer = (offered: readonly string[], took: string | null, from: Offer["from"] = "reward"): Offer => ({ act: 1, from, offered, took });
+
+const row = (start: string, won: boolean, salt = 0, cards: readonly Offer[] = []): KitRow => ({
+  v: 1, game: "made-up", commit: "c".repeat(40), player: "strongest", seed: 1, difficulty: "hard", salt, start, result: won ? "won" : "lost", act: 1, day: 1, seconds: 1, end: null, fights: [], cards, rests: [], forks: [], gifts: [], deck: [], relics: [], plays: "", kit: "",
+});
+const person = (start: string, won: boolean, more: Partial<PersonRun> = {}): PersonRun => ({ start, game: "made-up", commit: "c".repeat(40), difficulty: "hard", actions: 100, won, left: false, cards: [], plays: [], ...more });
+const many = <T>(n: number, of: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => of(i));
+
+describe("does it win at least as often", () => {
+  const starts = many(12, (i) => `s${i}`);
+
+  it("passes a player that wins far oftener from the same starts, and fails one that wins far less", () => {
+    const their = starts.map((s, i) => person(s, i < 6));
+    const wins = (won: boolean) => winsOf(their, starts.flatMap((s) => many(3, (salt) => row(s, won, salt))));
+    expect(wins(true)).toMatchObject({ verdict: "passed", player: { won: 36, runs: 36, starts: 12, rate: 1 }, person: { won: 6, runs: 12 }, unplayed: 0 });
+    expect(wins(false)).toMatchObject({ verdict: "failed", player: { won: 0, runs: 36, rate: 0 } });
+    expect(wins(true).more.rate).toBeCloseTo(0.5);
+    expect(wins(true).more.low).toBeGreaterThan(0);
+  });
+
+  it("settles nothing where the two win alike", () => {
+    const w = winsOf(starts.map((s, i) => person(s, i < 6)), starts.flatMap((s, i) => many(2, (salt) => row(s, (i + salt) % 2 === 0, salt))));
+    expect(w.verdict).toBe("open");
+    expect(w.sure).toBeGreaterThan(0.2);
+    expect(w.sure).toBeLessThan(0.8);
+  });
+
+  it("never passes on two runs of a person, however the player did", () => {
+    const w = winsOf([person("s0", false), person("s1", false)], many(40, (salt) => row(`s${salt % 2}`, true, salt)));
+    expect(w).toMatchObject({ verdict: "too few", player: { won: 40, runs: 40 } });
+  });
+
+  it("holds the player against the person on the starts it has played alone, each counted once", () => {
+    // The person won the first six; the player has played those alone, one of them nine times.
+    const w = winsOf(starts.map((s, i) => person(s, i < 6)), [...many(9, (salt) => row("s0", false, salt)), ...many(5, (i) => row(`s${i + 1}`, true)), row("elsewhere", true)]);
+    expect(w).toMatchObject({ person: { won: 6, runs: 6 }, player: { won: 5, runs: 14, starts: 6 }, unplayed: 6 });
+    expect(w.player.rate).toBeCloseTo(5 / 6);
+  });
+
+  it("says a run that was left was not won, and how many were", () => {
+    expect(winsOf([person("s0", false, { left: true }), person("s1", true)], [row("s0", true), row("s1", true)]).person).toMatchObject({ won: 1, runs: 2, left: 1 });
+  });
+
+  it("has the chance of one share being the larger right", () => {
+    expect(atLeast({ won: 5, runs: 10 }, { won: 5, runs: 10 })).toBeCloseTo(0.5, 3);
+    expect(atLeast({ won: 0, runs: 40 }, { won: 10, runs: 10 })).toBeLessThan(0.001);
+    expect(atLeast({ won: 7, runs: 10 }, { won: 3, runs: 10 }) + atLeast({ won: 3, runs: 10 }, { won: 7, runs: 10 })).toBeCloseTo(1, 3);
+  });
+});
+
+/** A deck of a big card twice and a small one. */
+const deck: WonDeck = { start: "s0", cards: new Map([["big", { weight: 0.8, copies: 2 }], ["small", { weight: 0.2, copies: 1 }]]) };
+
+describe("the deck a person won with", () => {
+  it("weighs each card taken by what it did in the later half of the fights", () => {
+    const d = deckOf({
+      start: "s0",
+      cards: [offer(["big", "x", "y"], "big"), offer(["big", "x"], "big", "shop"), offer(["small", "x"], "small"), offer(["never", "x"], "never"), offer(["x", "y"], null)],
+      plays: [{ starter: 9, small: 9 }, { big: 1 }, { starter: 5, big: 3 }, { big: 5, small: 2 }],
+    });
+    expect([...d!.cards]).toEqual([["big", { weight: 0.8, copies: 2 }], ["small", { weight: 0.2, copies: 1 }]]);
+  });
+
+  it("is none where no card taken was played late", () => {
+    expect(deckOf({ start: "s0", cards: [offer(["a", "b"], "a")], plays: [{ a: 1 }, { starter: 2 }] })).toBeNull();
+  });
+
+  it("is held by its weight and its copies, and no further by a third of two", () => {
+    expect(holds(deck, ["big", "x"])).toBeCloseTo(0.4);
+    expect(holds(deck, ["big", "big", "big", "small"])).toBeCloseTo(1);
+    expect(holds(deck, ["x"])).toBe(0);
+  });
+});
+
+describe("a deck like it", () => {
+  it("sets what was taken between blind picking and all the offers allowed", () => {
+    const l = likeness(deck, [offer(["big", "x"], "x"), offer(["big", "x"], "big"), offer(["small", "x"], null)]);
+    // Blind: each of the two offers it took from gives a big card half the time; the one it passed gives nothing.
+    expect(l.blind).toBeCloseTo(0.4);
+    expect(l.held).toBeCloseTo(0.4);
+    expect(l.most).toBeCloseTo(1);
+    expect(isLike(l)).toBe(false);
+  });
+
+  it("does not count what stood in a shop and was not bought", () => {
+    expect(likeness(deck, [offer(["big", "x"], null, "shop")]).most).toBe(0);
+  });
+
+  it("is had by a player that goes for it, seldom by one that draws at random, and never by one that was offered nothing of it", () => {
+    const cards = ["big", "small", ...many(18, (i) => `c${i}`)];
+    const offers = (run: number) => many(20, (i) => many(3, (k) => cards[Math.floor(unit(mix(mix(run, i), k)) * cards.length)]!));
+    const runs = (pick: (offered: readonly string[], run: number, i: number) => string | null) => many(200, (run) => row("s", true, run, offers(run).map((o, i) => offer(o, pick(o, run, i)))));
+    const drawn = foundOf([deck], runs((o, run, i) => o[Math.floor(unit(mix(mix(run + 7, i), 99)) * o.length)]!));
+    const set = foundOf([deck], runs((o) => o.find((c) => deck.cards.has(c)) ?? o[0]!));
+    const shuns = foundOf([deck], runs((o) => o.find((c) => !deck.cards.has(c)) ?? null));
+    expect(set.like / set.could).toBeGreaterThan(0.9);
+    expect(drawn.like / drawn.runs).toBeLessThan(0.35);
+    expect(shuns.like).toBe(0);
+    expect(tells(set, drawn)!.yes).toBe(true);
+    expect(tells(drawn, drawn)!.yes).toBe(false);
+    expect(foundOf([deck], [row("s", true, 0, [offer(["x", "y"], "x")])])).toEqual({ runs: 1, won: 1, like: 0, likeWon: 0, could: 0 });
+  });
+
+  it("counts a run lost with such a deck apart from one won", () => {
+    const its = [offer(["big", "x"], "big"), offer(["big", "x"], "big")];
+    expect(foundOf([deck], [row("a", true, 0, its), row("b", false, 0, its)])).toEqual({ runs: 2, won: 1, like: 2, likeWon: 1, could: 2 });
+  });
+});
+
+describe("why it falls short", () => {
+  const found = (won: number, runs: number) => ({ won, runs, like: 0, likeWon: 0, could: 0 });
+
+  it("blames the choosing where the person's cards win it more, and the playing where they do not and it stays behind the person", () => {
+    expect(whyOf(found(4, 40), found(24, 40), 0.5)!.fault).toBe("choosing");
+    expect(whyOf(found(0, 40), found(1, 40), 0.5)!.fault).toBe("playing");
+    expect(whyOf(found(16, 40), found(18, 40), 0.5)!.fault).toBe("unclear");
+    expect(whyOf(found(0, 0), found(1, 40), 0.5)).toBeNull();
+  });
+
+  it("names the weightiest card it passes over first", () => {
+    const rows = [row("a", false, 0, [offer(["big", "small"], "small"), offer(["big", "x"], "x"), offer(["big", "x"], null)])];
+    expect(passedOver([deck], rows)).toEqual([
+      { id: "big", weight: 0.8, offered: 3, took: 0 },
+      { id: "small", weight: 0.2, offered: 1, took: 1 },
+    ]);
+  });
+
+  it("takes a card offered to the person time and again and never taken for a rival, and no card of a deck", () => {
+    const met = many(3, () => ({ cards: [offer(["no", "big", "yes"], "yes")] }));
+    expect(rivals([...met, { cards: [offer(["once", "yes"], "yes")] }], [deck])).toEqual(["no"]);
+  });
+});
+
+describe("what an exam plays", () => {
+  const sat = (seed: number, won: boolean, more: Partial<Sat> = {}): Sat => {
+    const at = { game: "made-up", commit: "a".repeat(40), seed, difficulty: "hard", ...more };
+    return { ...person(startId(at), won), opening: "first", tuning: null, content: "Made Up", cards: [offer(["big", "x"], "big")], plays: [{ big: seed }], ...at };
+  };
+  const runs = [sat(11, true), sat(12, false), sat(13, true, { plays: [{ big: 1, starter: 9 }], cards: [offer(["small", "x"], "small"), offer(["big", "x"], "big")] })];
+  const plan = planOf(runs, { players: ["strongest", "told"], deckRuns: 40 });
+  const starts = (rows: string) => plan.jobs.filter((j) => j.rows.endsWith(rows)).flatMap((j) => plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => `${s.runId}/${salt}`)));
+
+  it("plays every start once before any twice, and the person's starts before others", () => {
+    expect(plan.jobs[0]).toMatchObject({ rows: "made-up.aaaaaaaa.hard.plain", starts: "made-up.aaaaaaaa.hard.own", salts: 1, player: "strongest" });
+    expect(plan.starts["made-up.aaaaaaaa.hard.own"]!.map((s) => s.setup.seed).sort()).toEqual([11, 12, 13]);
+  });
+
+  it("gives every way of choosing cards the same starts and rolls", () => {
+    const plain = [...new Set(starts(".plain"))].sort();
+    expect(plain).toHaveLength(40);
+    for (const arm of [".random", ".told", ".set"]) expect(starts(arm).sort(), arm).toEqual(plain);
+  });
+
+  it("draws the cards for the table before the player that is told of it", () => {
+    const at = (arm: string) => plan.jobs.findIndex((j) => j.rows.endsWith(arm));
+    expect(at(".drawn")).toBeGreaterThan(-1);
+    expect(at(".drawn")).toBeLessThan(at(".told"));
+  });
+
+  it("holds nothing of how a person's run went, for whoever plays it", () => {
+    // A person who lost where this one won and won where this one lost is asked for the same runs from the same starts.
+    const own = (p: ReturnType<typeof planOf>) => p.starts["made-up.aaaaaaaa.hard.own"];
+    expect(own(planOf(runs.map((r) => ({ ...r, won: !r.won })), { players: ["strongest"], deckRuns: 40 }))).toEqual(own(plan));
+    expect(JSON.stringify(plan)).not.toMatch(/won|lost|person|actions|profile/i);
+    for (const s of Object.values(plan.starts).flat()) expect(Object.keys(s.setup).every((k) => ["seed", "difficulty", "coldOpen", "tuning"].includes(k))).toBe(true);
+  });
+
+  it("asks for nothing about decks on a build nobody won on", () => {
+    const p = planOf([sat(11, false)], { players: ["strongest"], deckRuns: 40 });
+    expect(p.jobs.map((j) => j.rows)).toEqual(["made-up.aaaaaaaa.hard.plain", "made-up.aaaaaaaa.hard.plain"]);
+  });
+});
+
+describe("the page", () => {
+  const start = (seed: number) => startId({ game: "made-up", commit: "a".repeat(40), seed, difficulty: "hard" });
+  const big = [offer(["big", "x"], "big"), offer(["big", "y"], "big")];
+  const sat = many(8, (i): Sat => ({ ...person(start(i), i < 4), commit: "a".repeat(40), seed: i, opening: "first", tuning: null, content: "Made Up", cards: big, plays: [{ big: 3 }] }));
+  const plan = planOf(sat, { players: ["strongest"], deckRuns: 40 });
+  const other = [offer(["big", "x"], "x"), offer(["big", "y"], "y")];
+  const played = (won: (arm: string) => boolean) => new Map(plan.jobs.map((j) => {
+    const arm = j.rows.split(".").at(-1)!;
+    return [`${j.rows}|${j.starts}`, plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => row(s.runId, won(arm), salt, arm === "set" ? big : other)))] as const;
+  }));
+  const of = (rows: ReadonlyMap<string, readonly KitRow[]>) => page({ sat, short: [], unread: 0, titles: { "made-up": "A Made-up Game" }, names: { big: "The Big One" }, acts: { ["a".repeat(40)]: 3 }, players: ["strongest"], plan, rows, cannot: {}, done: { played: 1, of: 2 } });
+
+  it("says of a player that loses and never holds the deck that its choosing is at fault, where the deck wins in its hands", () => {
+    const { short, more } = of(played((arm) => arm === "set"));
+    expect(short).toContain("**A Made-up Game, Hard.** The person won 4 of 8");
+    expect(short).toMatch(/won 0 of 32 .*FAILED/);
+    expect(short).toContain("NEVER wins with one");
+    expect(short).toContain("CHOOSING is at fault");
+    expect(more).toContain("| The Big One | 100% | 0 of 80 |");
+  });
+
+  it("says its playing is, where the deck loses in its hands too", () => {
+    expect(of(played(() => false)).short).toContain("PLAYING is at fault");
+  });
+
+  it("names a game nobody has played yet, and says how much of the exam there is", () => {
+    const { short } = of(new Map());
+    expect(short).toContain("Not played yet: A Made-up Game, Hard (4 of 8)");
+    expect(short).toContain("1 of the 2 runs it wants are played");
+  });
+});

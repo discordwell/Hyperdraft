@@ -1,0 +1,285 @@
+// The exam of the strongest test player: wherever a person has played, does it win at least as often, and does it find
+// the decks the person won with. Where it does not, the page says whether its choosing or its playing is at fault.
+//
+//   node packages/sim/bin/exam.ts --runs DIR --out DIR [--game ID]... [--player P]... [--deck-runs N] [--minutes M] [--workers W]
+//   node packages/sim/bin/exam.ts --play DIR [--only TEXT]... [--minutes M] [--workers W]
+//
+//   --runs DIR      recorded runs of a person (*.jsonl, in it or in folders in it), outside any checkout. Each is replayed
+//                   on the build that wrote it (harness/cmd/read-runs.ts)
+//   --out DIR       where all of it goes, outside any checkout: a person's play is theirs, and the repository is public.
+//                   EXAM.md is the page, more.md the numbers behind it, bare/ what is played and its rows
+//   --game ID       only this game; repeatable
+//   --player P      a player to examine: any of play-build.ts, or told: the strongest, told what each card is worth on that
+//                   build by a table that some 400 quick runs make. Repeatable (default: strongest and told)
+//   --deck-runs N   runs of each player on each build, about: each start is played as often as that takes (default 40)
+//   --minutes M     for all of it. When the time is up it says what it has, and how much of the exam that is. Run again,
+//                   it goes on from its rows. 0 plays nothing (default: until it is done)
+//   --workers W     processes at once (default: the machine's worker slots)
+//   --play DIR      only plays: DIR is a bare/ folder, copied here. It holds builds, seeds and lists of card ids, and
+//                   nothing of a person or of how a run of theirs went. Copy its rows/ back and run the first form again
+//   --only TEXT     only jobs whose name holds TEXT ("only-skating", ".plain"); repeatable. Jobs are named in jobs.json
+//
+// What the numbers mean is said once in src/exam.ts, and what is played, in what order, in src/exam-plan.ts.
+
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import type { Kept } from "../../../harness/cmd/read-runs.ts";
+import { Watch, inCheckout } from "../../../harness/cmd/read-runs.ts";
+import { keptBuild } from "../../../harness/run/build-cache.ts";
+import { topOf } from "../../../harness/run/lanes.ts";
+import { capacity } from "../../lock/src/index.ts";
+import { atEnd } from "../../tmp/src/index.ts";
+import { page } from "../src/exam-page.ts";
+import type { Job, Plan, Sat } from "../src/exam-plan.ts";
+import { TOLD, planOf, startId } from "../src/exam-plan.ts";
+import { PLAYED } from "../src/exam.ts";
+import { FIND, worthsOf } from "../src/find-cards.ts";
+import type { KitRow } from "../src/kit-row.ts";
+import { readRows } from "../src/kit-row.ts";
+
+const YARD = resolve(import.meta.dirname, "../../..");
+const RUNNER = join(YARD, "packages/sim/bin/play-build.ts");
+/** A run still going after this many minutes is given up. */
+const LIMIT = "30";
+
+class Say extends Error {}
+
+const rowsIn = (file: string): KitRow[] => (existsSync(file) ? readRows(readFileSync(file, "utf8")) : []);
+const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8")) as T;
+
+/** Whole or not at all: a reader never finds half a file. */
+function put(file: string, text: string): void {
+  writeFileSync(`${file}.${process.pid}`, text);
+  renameSync(`${file}.${process.pid}`, file);
+}
+
+// ---- the person's runs ----------------------------------------------------------------------------------------------
+
+/** Folders of run logs: the one named and those in it. */
+const foldersIn = (dir: string): string[] => [dir, ...readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? [join(dir, d.name)] : []))];
+
+/** The build in full, and its name for its own content. */
+async function buildOf(game: string, asked: string): Promise<{ readonly commit: string; readonly content: string }> {
+  const kept = keptBuild({ repo: topOf(YARD), commit: asked, yard: YARD });
+  if ("why" in kept) throw new Say(kept.why);
+  const file = [kept.yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
+  if (file === undefined) throw new Say(`the build ${asked} has no game '${game}'`);
+  const { pack } = readJson<{ readonly pack: { readonly module: string; readonly export: string } }>(file);
+  const its = ((await import(pathToFileURL(join(kept.yard, "..", pack.module)).href)) as Record<string, { readonly content: { readonly name: string } }>)[pack.export]!;
+  return { commit: kept.commit, content: its.content.name };
+}
+
+type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>>; readonly acts: Readonly<Record<string, number>> };
+
+async function readRuns(runs: string, out: string, games: readonly string[], workers: number): Promise<ReadRuns> {
+  const at = join(out, "read");
+  const watch = new Watch({ folders: foldersIn(runs), out: at, beside: [], quietMs: 0, workers, say: () => {} });
+  const { found, not } = await watch.look();
+  if (found === 0) throw new Say(`${runs} holds no run of a person`);
+  const kept = readdirSync(join(at, "runs")).filter((f) => f.endsWith(".json")).map((f) => readJson<Kept>(join(at, "runs", f)));
+  const sat: Sat[] = [];
+  const short: Sat[] = [];
+  const [titles, names, acts]: [Record<string, string>, Record<string, string>, Record<string, number>] = [{}, {}, {}];
+  let unread = not;
+  for (const k of kept) {
+    if ("why" in k.read) continue;
+    const { facts: f, commit: on } = k.read;
+    if (games.length > 0 && !games.includes(f.game)) continue;
+    const { commit, content } = await buildOf(f.game, on);
+    titles[f.game] = f.title;
+    Object.assign(names, f.names);
+    acts[commit] = f.acts;
+    if (f.opening === null) {
+      unread++;
+      continue;
+    }
+    const start = { game: f.game, commit, seed: f.seed, difficulty: f.difficulty };
+    const run: Sat = { ...start, start: startId(start), opening: f.opening, tuning: f.tuning, content, actions: f.actions, won: f.result === "won", left: f.result === "abandoned" || f.result === "unfinished", cards: f.row.cards, plays: f.plays };
+    (f.actions >= PLAYED ? sat : short).push(run);
+  }
+  return { sat, short, unread, titles, names, acts };
+}
+
+// ---- playing --------------------------------------------------------------------------------------------------------
+
+function layOut(bare: string, plan: Plan): void {
+  for (const d of ["starts", "cards", "rows"]) mkdirSync(join(bare, d), { recursive: true });
+  for (const [name, starts] of Object.entries(plan.starts)) {
+    rmSync(join(bare, "starts", name), { recursive: true, force: true });
+    mkdirSync(join(bare, "starts", name));
+    for (const s of starts) writeFileSync(join(bare, "starts", name, `${s.runId}.jsonl`), `${JSON.stringify(s)}\n`);
+  }
+  for (const [name, table] of Object.entries(plan.cards)) put(join(bare, "cards", name), JSON.stringify(table));
+  put(join(bare, "jobs.json"), JSON.stringify(plan.jobs, null, 1));
+}
+
+const children = new Set<ReturnType<typeof spawn>>();
+atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
+
+type Ended = "done" | "stopped" | { readonly cannot: string };
+
+/** One command of play-build.ts, stopped at `until` or once `enough` says so. */
+function playBuild(args: readonly string[], until: number, enough: () => boolean = () => false): Promise<Ended> {
+  const child = spawn(process.execPath, [RUNNER, ...args, "--limit", LIMIT], { cwd: YARD, stdio: ["ignore", "ignore", "pipe"] });
+  children.add(child);
+  let said = "";
+  let stopped = false;
+  child.stderr.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-4000)));
+  const watch = setInterval(() => {
+    if (stopped || (Date.now() < until && !enough())) return;
+    stopped = true;
+    child.kill("SIGTERM");
+  }, 500);
+  return new Promise((done, fail) => {
+    child.on("error", fail);
+    child.on("close", (code) => {
+      children.delete(child);
+      clearInterval(watch);
+      const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
+      if (cannot !== undefined) return done({ cannot });
+      if (code !== 0 && !stopped) console.error(`  ${said.trim().split("\n").at(-1) ?? "stopped"}`);
+      done(stopped ? "stopped" : "done");
+    });
+  });
+}
+
+const buildArgs = (j: Job): string[] => ["--game", j.game, "--commit", j.commit];
+
+/** Plays the quick runs whose cards are drawn at random, and writes what they say each card is worth. */
+async function draw(bare: string, j: Job, workers: number, until: number): Promise<Ended> {
+  const file = join(bare, "rows", `${j.rows}.jsonl`);
+  const have = (): number => rowsIn(file).length;
+  const seeds = (player: string, from: number, runs: number): string[] => [...buildArgs(j), "--player", player, "--draft", j.draft!, "--seeds", "dev", "--from", String(from), "--runs", String(runs), ...(j.difficulty === "regular" ? ["--regular"] : []), "--workers", String(workers), "--out", file];
+  if (have() < FIND.first) {
+    const ended = await playBuild(seeds(FIND.player, FIND.from, FIND.first), until);
+    if (ended !== "done") return ended;
+  }
+  const first = rowsIn(file).slice(0, FIND.first);
+  const dear = first.reduce((s, r) => s + r.seconds, 0) / Math.max(1, first.length) > FIND.dear;
+  let ended: Ended = "done";
+  const rest = (player: string): Promise<Ended> => playBuild(seeds(player, FIND.from + FIND.first, FIND.runs - FIND.first), until, () => have() >= FIND.runs);
+  if (have() < FIND.runs) {
+    ended = await rest(dear ? FIND.narrow : FIND.player);
+    // A build from before the search took a limit of steps.
+    if (typeof ended === "object" && dear) ended = await rest(FIND.narrow.replace(/ --max-steps \d+/, ""));
+  }
+  const rows = rowsIn(file);
+  if (rows.length >= FIND.least) {
+    const { content } = await buildOf(j.game, j.commit);
+    put(join(bare, "cards", j.cards!), JSON.stringify(worthsOf(content, rows), null, 1));
+  }
+  return typeof ended === "object" ? ended : rows.length >= FIND.runs ? "done" : "stopped";
+}
+
+const startsAt = (bare: string, name: string): string[] => readdirSync(join(bare, "starts", name)).map((f) => f.replace(/\.jsonl$/, ""));
+const cardsOf = (j: Job): string => (j.cards === undefined || j.what === "drawn" ? "" : ` --cards ${j.cards}`);
+
+/** The rows of a job among those of its file: its starts, played by its player. */
+export function rowsOf(bare: string, j: Job): KitRow[] {
+  const rows = rowsIn(join(bare, "rows", `${j.rows}.jsonl`));
+  if (j.what === "drawn") return rows;
+  const starts = new Set(startsAt(bare, j.starts));
+  return rows.filter((r) => starts.has(r.start ?? "") && r.salt < j.salts && r.player.includes(cardsOf(j)));
+}
+
+const wanted = (bare: string, j: Job): number => (j.what === "drawn" ? FIND.runs : startsAt(bare, j.starts).length * j.salts);
+
+/** Plays what is still to be played, one job after another, until the time is up. */
+async function playAll(bare: string, jobs: readonly Job[], workers: number, until: number): Promise<void> {
+  const cannot = join(bare, "cannot.json");
+  const not: Record<string, string> = existsSync(cannot) ? readJson(cannot) : {};
+  for (const j of jobs) {
+    if (Date.now() >= until) return;
+    const [had, all] = [rowsOf(bare, j).length, wanted(bare, j)];
+    if (j.rows in not) continue;
+    if (had >= all && (j.what === "runs" || existsSync(join(bare, "cards", j.cards!)))) continue;
+    if (j.what === "runs" && j.cards !== undefined && !existsSync(join(bare, "cards", j.cards))) {
+      console.error(`${j.rows}: left out, its table is not made yet`);
+      continue;
+    }
+    console.error(`${new Date().toISOString().slice(11, 16)} ${j.rows}, ${j.starts.split(".").at(-1)}: ${had} of ${all} runs are there`);
+    const ended =
+      j.what === "drawn"
+        ? await draw(bare, j, workers, until)
+        : await playBuild([...buildArgs(j), "--player", j.player, "--starts", join(bare, "starts", j.starts), "--salts", String(j.salts), ...(j.cards === undefined ? [] : ["--cards", join(bare, "cards", j.cards)]), ...(j.draft === undefined ? [] : ["--draft", j.draft]), "--workers", String(workers), "--out", join(bare, "rows", `${j.rows}.jsonl`)], until);
+    if (typeof ended === "object") {
+      not[j.rows] = ended.cannot;
+      put(cannot, JSON.stringify(not, null, 1));
+      console.error(`  this build cannot play it: ${ended.cannot}`);
+    }
+  }
+}
+
+const doneOf = (bare: string, jobs: readonly Job[]): { readonly played: number; readonly of: number } => {
+  // Jobs on the same starts, one for the first time round and one for all, count once.
+  const last = new Map(jobs.map((j) => [`${j.rows}|${j.starts}|${j.cards ?? ""}`, j]));
+  return [...last.values()].reduce((s, j) => ({ played: s.played + Math.min(rowsOf(bare, j).length, wanted(bare, j)), of: s.of + wanted(bare, j) }), { played: 0, of: 0 });
+};
+
+// ---- the command ----------------------------------------------------------------------------------------------------
+
+async function main(): Promise<void> {
+  const { values: v } = parseArgs({
+    options: {
+      runs: { type: "string" },
+      out: { type: "string" },
+      game: { type: "string", multiple: true, default: [] },
+      player: { type: "string", multiple: true, default: [] },
+      "deck-runs": { type: "string", default: "40" },
+      minutes: { type: "string" },
+      workers: { type: "string", default: String(capacity()) },
+      play: { type: "string" },
+      only: { type: "string", multiple: true, default: [] },
+      help: { type: "boolean", default: false },
+    },
+  });
+  if (v.help) return console.log(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
+  const number = (name: string, text: string, least: number): number => {
+    const n = Number(text);
+    if (!Number.isFinite(n) || n < least) throw new Say(`--${name} needs a number of ${least} or more, not ${text}`);
+    return n;
+  };
+  const from = Date.now();
+  const workers = number("workers", v.workers, 1);
+  const until = v.minutes === undefined ? Infinity : from + number("minutes", v.minutes, 0) * 60_000;
+  const mine = (jobs: readonly Job[]): Job[] => jobs.filter((j) => v.only.length === 0 || v.only.some((t) => `${j.rows}|${j.starts}`.includes(t)));
+  const told = ({ played, of }: { readonly played: number; readonly of: number }): string => `${played} of ${of} runs are played${played < of ? `; the same command goes on from there` : ""}`;
+
+  if (v.play !== undefined) {
+    const bare = resolve(v.play);
+    const jobs = mine(readJson<Job[]>(join(bare, "jobs.json")));
+    if (jobs.length === 0) throw new Say(`no job there is named ${v.only.join(" or ")}`);
+    await playAll(bare, jobs, workers, until);
+    return console.log(told(doneOf(bare, jobs)));
+  }
+
+  if (v.runs === undefined || v.out === undefined) throw new Say("--runs and --out are needed, or --play; the flags are listed at the top of packages/sim/bin/exam.ts");
+  const [runs, out] = [resolve(v.runs), resolve(v.out)];
+  for (const [flag, dir] of [["runs", runs], ["out", out]] as const) if (inCheckout(dir)) throw new Say(`--${flag} ${dir} is inside a git checkout, and a person's play never goes there: name a folder outside`);
+  if (!existsSync(runs)) throw new Say(`there is no folder ${runs}`);
+  const read = await readRuns(runs, out, v.game, workers);
+  if (read.sat.length === 0) throw new Say(`no run there has ${PLAYED} actions or more`);
+  const players = v.player.length === 0 ? ["strongest", TOLD] : v.player;
+  const plan = planOf(read.sat, { players, deckRuns: number("deck-runs", v["deck-runs"], 1) });
+  const bare = join(out, "bare");
+  layOut(bare, plan);
+  await playAll(bare, mine(plan.jobs), workers, until);
+  const cannot = join(bare, "cannot.json");
+  const done = doneOf(bare, plan.jobs);
+  const { short, more } = page({ ...read, players, plan, rows: new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, rowsOf(bare, j)])), cannot: existsSync(cannot) ? readJson(cannot) : {}, done });
+  put(join(out, "EXAM.md"), short);
+  put(join(out, "more.md"), more);
+  console.log(`${short}\n${told(done)}. The page is ${join(out, "EXAM.md")}, the numbers behind it ${join(out, "more.md")}`);
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename)
+  try {
+    await main();
+  } catch (e) {
+    if (!(e instanceof Say || (e as { code?: string }).code?.startsWith("ERR_PARSE_ARGS") === true)) throw e;
+    console.error((e as Error).message);
+    process.exitCode = 1;
+  }

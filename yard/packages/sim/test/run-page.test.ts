@@ -41,6 +41,8 @@ const facts: RunFacts = {
     deck: ["lamp"],
     relics: [],
   },
+  tuning: null,
+  opening: null,
   starter: [],
   acts: 3,
   fightMs: [60_000, 20_000],

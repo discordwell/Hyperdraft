@@ -33,12 +33,16 @@ export type RunFacts = {
   readonly commit: string | null;
   readonly seed: number;
   readonly difficulty: string;
+  /** The named tuning it was played on; null for the game's own. */
+  readonly tuning: string | null;
   readonly startedAt: string | null;
   /** "unfinished": the log has no end. */
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly actions: number;
   /** Whether the pack, given the log's seed, difficulty and profile, begins in the state this run began in: where a test player begins. */
   readonly packStart: boolean;
+  /** The act's opening fight that with the seed and the difficulty alone begins the pack's run in that same state; null where none does. */
+  readonly opening: string | null;
   /** The player's own time, a pause over two minutes counted as two; null for a log with no times. */
   readonly playedMs: number | null;
   readonly undos: number;
@@ -256,9 +260,11 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
       commit: h.build.commit,
       seed: h.setup.seed,
       difficulty: h.setup.difficulty,
+      tuning: h.setup.tuning ?? null,
       startedAt: h.startedAt,
       actions: log.actions.length,
       packStart: beginsAs(game, h.setup, read.start),
+      opening: openingOf(game, h.setup, read.start),
       starter: Object.values(read.start.run.deck).map((c) => c.card as string),
       acts: game.content.acts.length,
       ...read.facts,
@@ -278,6 +284,11 @@ function beginsAs(base: Game, { seed, difficulty, coldOpen, profile }: RunLog["h
   } catch {
     return false;
   }
+}
+
+function openingOf(game: Game, { seed, difficulty }: RunLog["header"]["setup"], start: GameState): string | null {
+  const { coldOpen } = start.run;
+  return beginsAs(game, { seed, difficulty, coldOpen } as RunLog["header"]["setup"], start) ? coldOpen : null;
 }
 
 /** A run of a game on the chassis's own page (the first game). */

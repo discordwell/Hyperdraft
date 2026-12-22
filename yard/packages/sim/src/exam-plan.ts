@@ -1,0 +1,115 @@
+// What an exam plays (exam.ts says what it finds out): the commands, in the order that answers the most first. A plan is
+// bare: builds, seeds and lists of card ids. It names no person and holds nothing of how a run of theirs went, so it may
+// be played on any machine (bin/exam.ts --play).
+
+import { createHash } from "node:crypto";
+import type { PersonRun, WonDeck } from "./exam.ts";
+import { deckOf, rivals } from "./exam.ts";
+import { TAKE } from "./find-cards.ts";
+import type { KnownCards } from "./known-cards.ts";
+import { groupBy } from "./reading.ts";
+import { seedsOf } from "./seeds.ts";
+
+/** Where a run starts: the first line of a run log with nothing else in it, as `play-build.ts --starts` reads it. */
+export type BareStart = { readonly t: "head"; readonly game: string; readonly runId: string; readonly setup: { readonly seed: number; readonly difficulty: string; readonly coldOpen?: string; readonly tuning?: string } };
+
+/** One command of play-build.ts. */
+export type Job = {
+  /** "<game>.<build>.<difficulty>.<arm>": the file its rows go to. Two jobs may share one. */
+  readonly rows: string;
+  readonly game: string;
+  readonly commit: string;
+  /** "drawn": runs of a cheap player whose cards are drawn at random, and from them the table of what cards are worth. */
+  readonly what: "runs" | "drawn";
+  readonly player: string;
+  /** Folder of starts, and how many times each is played. */
+  readonly starts: string;
+  readonly salts: number;
+  readonly difficulty: string;
+  /** File of what cards are worth, laid on the player. */
+  readonly cards?: string;
+  readonly draft?: string;
+};
+
+export type Plan = {
+  readonly jobs: readonly Job[];
+  /** By folder name. */
+  readonly starts: Readonly<Record<string, readonly BareStart[]>>;
+  /** By file name. */
+  readonly cards: Readonly<Record<string, KnownCards>>;
+};
+
+/** A run a person played, with the start it began from in full. */
+export type Sat = PersonRun & { readonly seed: number; readonly opening: string; readonly tuning: string | null; /** The build's name for its own content (known-cards.ts). */ readonly content: string };
+
+/** Fewer starts than this are too few to look for a deck on: seeds of the test pool are added. */
+export const STARTS = 10;
+
+const short = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 10);
+export const startId = (s: { readonly game: string; readonly commit: string; readonly seed: number; readonly difficulty: string }): string => `s-${short([s.game, s.commit, s.seed, s.difficulty].join("|"))}`;
+
+/** The players the exam knows by a word of its own; any other is asked of play-build.ts as it stands. */
+export const TOLD = "told";
+export const armOf = (player: string): string => (player === "strongest" ? "plain" : player.replace(/^strongest /, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""));
+
+/** What a player set on a deck is told: the person's cards by weight, their rivals never, and the rest as it likes. */
+function listOf(deck: WonDeck, its: readonly string[], content: string): KnownCards {
+  const worth = [...[...deck.cards].map(([id, c]) => [id, Math.max(0.01, Math.round(c.weight * 100) / 100)] as const), ...its.map((id) => [id, -1] as const)];
+  return { v: 1, game: content, none: 0, worth: Object.fromEntries(worth) };
+}
+
+export type Asked = { readonly players: readonly string[]; /** Runs of each player on a build, about. */ readonly deckRuns: number };
+
+export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan {
+  const starts: Record<string, readonly BareStart[]> = {};
+  const cards: Record<string, KnownCards> = {};
+  const jobs: Job[] = [];
+  const bare = (s: Pick<Sat, "game" | "commit" | "seed" | "difficulty" | "tuning"> & { readonly opening?: string }): BareStart => ({
+    t: "head",
+    game: s.game,
+    runId: startId(s),
+    setup: { seed: s.seed, difficulty: s.difficulty, ...(s.opening === undefined ? {} : { coldOpen: s.opening }), ...(s.tuning === null ? {} : { tuning: s.tuning }) },
+  });
+  for (const ofGame of groupBy(sat, (s) => s.game).values()) {
+    // The builds a person played most say the most.
+    const builds = [...groupBy(ofGame, (s) => `${s.game}.${s.commit.slice(0, 8)}.${s.difficulty}`)].sort(([, a], [, b]) => b.length - a.length);
+    const first: Job[] = [];
+    const then: Job[] = [];
+    for (const [build, runs] of builds) {
+      const { game, commit, difficulty, tuning, content } = runs[0]!;
+      const decks = runs.flatMap((r) => (r.won ? (deckOf(r) ?? []) : []));
+      const own = runs.map(bare).sort((a, b) => a.runId.localeCompare(b.runId));
+      const have = new Set(own.map((s) => s.setup.seed));
+      const fill = decks.length === 0 ? [] : seedsOf("dev", STARTS).filter((seed) => !have.has(seed)).slice(0, Math.max(0, STARTS - own.length)).map((seed) => bare({ game, commit, seed, difficulty, tuning }));
+      const all = [...own, ...fill];
+      const salts = Math.max(1, Math.round(deckRuns / all.length));
+      starts[`${build}.own`] = own;
+      if (fill.length > 0) starts[`${build}.fill`] = fill;
+      const job = (arm: string, on: string, more: Partial<Job> = {}): Job => ({ rows: `${build}.${arm}`, game, commit, what: "runs", player: "strongest", starts: `${build}.${on}`, salts, difficulty, ...more });
+      const both = (arm: string, more: Partial<Job> = {}): Job[] => ["own", ...(fill.length > 0 ? ["fill"] : [])].map((on) => job(arm, on, more));
+      const table = `t-${short(build)}.json`;
+      const drawn = job("drawn", "own", { what: "drawn", cards: table });
+      const asked = players.map((p) => ({ p, more: p === TOLD ? { cards: table } : { player: p } }));
+      // Every start once by every player that needs no table, before any start twice.
+      for (const { p, more } of asked) if (p !== TOLD) first.push(job(armOf(p), "own", { ...more, salts: 1 }));
+      for (const { p, more } of asked) if (p !== TOLD) then.push(job(armOf(p), "own", more));
+      if (players.includes(TOLD) || decks.length > 0) then.push(drawn);
+      if (players.includes(TOLD)) then.push(job(TOLD, "own", { cards: table }));
+      if (decks.length === 0) continue;
+      const its = rivals(runs, decks);
+      decks.forEach((deck, i) => {
+        const list = listOf(deck, its, content);
+        const file = `c-${short(JSON.stringify(list))}.json`;
+        const on = `set${i}`;
+        // Dealt round the starts: no list says which start it came from, and all together the starts are the other arms'.
+        starts[`${build}.${on}`] = all.filter((_, j) => j % decks.length === i);
+        cards[file] = list;
+        then.push(job("set", on, { cards: file }));
+      });
+      then.push(...both("random", { draft: `random:${TAKE}` }));
+      for (const { p, more } of asked) if (fill.length > 0) then.push(job(armOf(p), "fill", more));
+    }
+    jobs.push(...first, ...then);
+  }
+  return { jobs, starts, cards };
+}
