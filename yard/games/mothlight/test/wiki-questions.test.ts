@@ -177,7 +177,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "yes", shows: "Ripples set with no Flame, the turn ended on 1 and on 2",
     run: () => {
       const lands = (energy: number) => lost(play(quiet(withEnergy(play(fight(["ripples", ...FILL, ...FILL]), "play:1"), energy)), "endTurn:"));
-      expect([lands(1), lands(2)]).toEqual([[n("ripples") + spark], [n("ripples")]]);
+      expect([lands(1), lands(2)]).toEqual([[2 * n("ripples") + spark], [2 * n("ripples")]]);
     },
   },
   "flame-gone": {

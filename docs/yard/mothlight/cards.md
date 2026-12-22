@@ -109,9 +109,9 @@ A burned card is out of the fight, and it raises every card that counts what has
 | **Tinderbox** `tinder` (Power) | 0 | uncommon | Whenever a card burns, draw a card. Burn a card now. | Whenever a card burns, draw a card. Burn up to 3 cards now. | Every burn draws a card back | the Wings | 5 |
 | **Salt Kiln** `kiln` | 1 | uncommon | Gain 6 Block. Burn up to 2 cards. Gain 1 Flame for each card burned this fight. Burns. | Gain 6 Block. Burn any number of cards. Gain 1 Flame for each card burned this fight. Burns. | The pile as Flame | the Wick |  |
 | **Flying Cinders** `cinders` | 1 | uncommon | Burn a card. Deal 6 damage, and again for each card burned this fight. | Burn a card. Deal 6 damage to every foe, and again for each card burned this fight. | Payoff: many small hits | the Wick |  |
-| **Letters Home** `letters` | 1 | uncommon | Stays. When this burns, gain 3 Flame and draw 2 cards. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw 2 cards. Burns. | Better burned than played | the Wick | 5, small |
+| **Letters Home** `letters` | 0 | uncommon | Stays. When this burns, gain 3 Flame and draw 2 cards. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw 2 cards. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
 | **Ash Moths** `ashmoths` | 0 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn any number of cards. For each, put 2 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
-| **Daybreak** `sunrise` | 2 | rare | Deal 16 damage to every foe, 10 more for each card burned this fight. | Deal 16 damage to every foe, 10 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
+| **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 16 damage to every foe, 10 more for each card burned this fight. | Burn up to 2 cards. Deal 16 damage to every foe, 10 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
 | **Burn the Boats** `boats` (Power) | 2 | rare | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 8 damage to every foe. | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 12 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
 | **Beach Fire** `bonfire` | 0 | rare | Burn your hand. Draw as many cards and one more. Burns. | Burn your hand. Draw as many cards and one more. Gain 1 energy. Burns. | A second hand |  | 5 |
 
@@ -152,7 +152,7 @@ You give up part of this turn for a larger next one. What you have set stands in
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Dusk Oil** `dusk` | 1 | common | Gain 8 Block. Next turn, gain 2 energy. Burns. | Gain 8 Block. Next turn, gain 2 energy and draw 2 cards. Burns. | Energy for a turn's wait |  |  |
 | **Signal Flare** `flare` | 1 | common | Deal 16 damage. Next turn, draw 2 cards. | Deal 16 damage. Next turn, draw 2 cards and gain 1 energy. | Cards for a turn's wait |  |  |
-| **Ripples** `ripples` | 1 | common | Next turn, deal 32 damage to every foe. | Each of your next 2 turns, deal 32 damage to every foe. | Damage for a turn's wait |  | 8+ |
+| **Ripples** `ripples` | 1 | common | Deal 14 damage to every foe. Next turn, deal it again. | Deal 14 damage to every foe. Each of your next 2 turns, deal it again. | The same blow now and next turn |  | 8+ |
 | **Mooring Line** `mooring` | 1 | common | Gain 5 Block. Next turn, gain 7 Block. | Gain 5 Block. Each of your next 2 turns, gain 7 Block. | Block now and Block later | the Wall | 8+ |
 | **Soundings** `soundings` | 1 | common | Draw 3 cards and gain 8 Block. Put one from your hand on top of your draw pile. | Draw 4 cards and gain 8 Block. Put 2 from your hand on top of your draw pile. | Chooses what comes next | the Ash |  |
 | **Long Swell** `swell` | 1 | common | Stays. Deal 12 damage, 8 more for each turn it stayed. | Stays. Deal 11 damage, doubled for each turn it stayed. | Grows while you hold it |  | 7 |
@@ -189,7 +189,7 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 | **Moth Swarm** `swarm` | 0 | uncommon | Put a Firefly in your hand for each card you played this turn. Burns. | Put a Firefly in your hand for each card you played this turn. Your Fireflies do 2 more damage this fight. Burns. | A long turn makes a longer one | the Ash | 4 |
 | **Echo Chamber** `echo` | 1 | rare | Deal 9 damage, once for each card you played this turn. | Deal 9 damage to every foe, once for each card you played this turn. | Payoff: plays times Flame | the Wick |  |
 | **Dawn Chorus** `chorus` (Power) | 1 | rare | Draw 2 cards. Each card you draw after the first 5 in a turn deals 9 damage to every foe. | Draw 2 cards. Each card you draw after the first 5 in a turn deals 9 damage to every foe, 1 more for each Flame you have. | Drawing is the attack | the Tide, the Ash | 11, 12 |
-| **Every Third Wave** `third` (Power) | 2 | rare | Draw 3 cards. Every third card you play in a turn happens twice. | Draw 3 cards. Every third card you play happens twice, counted on from turn to turn. | Makes the order of cards matter | the Wall | 10 |
+| **Every Third Wave** `third` (Power) | 1 | rare | Draw a card. Every third card you play in a turn happens twice. | Draw a card. Every third card you play happens twice, counted on from turn to turn. | Makes the order of cards matter | the Wall | 10 |
 
 ## Starting lanterns
 
@@ -318,7 +318,7 @@ Used by Marsh Wisp, Ash Moths, Open the Jar, Moth Dance, Moth Swarm, Warm Nest a
 
 ### 5. Burning
 
-Used by Everburning Lamp, Kindling, Moult, Paper Boat, Driftwood, Feed the Wick, Sootfall, Tinderbox, Letters Home, Ash Moths, Burn the Boats, Beach Fire, Ash Pan and Charred Rope.
+Used by Everburning Lamp, Kindling, Moult, Paper Boat, Driftwood, Feed the Wick, Sootfall, Daybreak, Tinderbox, Letters Home, Ash Moths, Burn the Boats, Beach Fire, Ash Pan and Charred Rope.
 
 - "Burn a card" makes you choose one while you hold one. "Up to" and "any number" let you stop at none. If you hold none, the rest of the card still happens.
 - "As many" and "for each" count the cards that this card burned.

@@ -40,7 +40,7 @@ export const wingCards: CardDef[] = [
   habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(up ? scale(heat, 9) : 9)])],
     ["Draw $0. Each card you draw after the first 5 in a turn deals $t0.0.",
     "Draw $0. Each card you draw after the first 5 in a turn deals $t0.0."]),
-  habit("third", "Every Third Wave", "rare", 2, () => [draw(3)], (up) => [rule("third", up)],
+  habit("third", "Every Third Wave", "rare", 1, () => [draw(1)], (up) => [rule("third", up)],
     ["Draw $0. Every third card you play in a turn happens twice.",
     "Draw $0. Every third card you play happens twice, counted on from turn to turn."]),
 ];
