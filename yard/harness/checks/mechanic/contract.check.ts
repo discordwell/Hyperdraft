@@ -112,6 +112,7 @@ async function newMemberFaults(game: Game): Promise<Fault[]> {
     if (m.tierWord !== undefined)
       for (let tier = 0; tier <= core.topTier(game); tier++) {
         const w = m.tierWord(tier);
+        if (w === null) continue;
         if (typeof w === "string" && w.trim() !== "") continue;
         out.push(fault("mechanic.tier-word", `${path}.tierWord`, `the module ${m.id} gives tier ${tier} no word: a card there would read by an empty name`));
         break;
