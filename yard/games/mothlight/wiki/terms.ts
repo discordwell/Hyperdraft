@@ -671,7 +671,7 @@ export const terms: GameTerms = {
       forms: ["(?<=\\bcards?\\b[^.]*)happens? twice"],
       short: "The card does all it says two times. You pay for it once.",
       page: [
-        "It is one card played, and it burns once.",
+        "It is one card played, and it burns once. What it does when it burns happens twice.",
         "Twice is the most, however many things ask for it.",
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
@@ -968,7 +968,7 @@ export const terms: GameTerms = {
       forms: ["[Dd]ark water"],
       short: "Something waits there. A lit lantern shows what it is before you sail to it.",
       page: [
-        "It holds a choice, or an ambush: a fight whose foes start with Flame, and which pays more gold than another.",
+        "It holds a choice, or an ambush: a fight whose foes start with more Flame, and which pays more gold than another.",
         `A win that adds a light shows ${word(reachOf(1))} rows ahead with one light in your lantern, and one row more for each light after.`,
         "With your lantern dark, you find out when you get there.",
       ],

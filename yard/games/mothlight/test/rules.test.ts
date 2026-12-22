@@ -249,10 +249,25 @@ describe("5. Burning", () => {
     expect(page(unseen).exhausted.map((c) => c.name)).toEqual(["Paper Boat", "Letters Home"]);
     expect(page(unseen).energy).toBe(2 + nums("letters+")[1]!);
     expect(flame(unseen)).toBe(nums("letters+")[0]);
-    // Boat 2, Letters 2, from a hand of four.
-    expect(page(unseen).hand).toHaveLength(8);
+    // Boat 2, Letters 1, from a hand of four.
+    expect(page(unseen).hand).toHaveLength(7);
     const played = play(fight(["boats", "driftwood", ...FILL], { relics: ["rope"] }), "play:1", "play:2:e1");
     expect(page(played)).toMatchObject({ energy: 1 + nums("driftwood")[1]!, block: 2 });
+  });
+
+  // A guest played Letters Home as the card that happens twice, was told that it did, and got it once (2026-12-22).
+  it("does what a card says as it burns twice, where the card happens twice", () => {
+    const s = fight(["twins", "letters", ...FILL, ...FILL]);
+    const once = play(s, "play:2"), twice = play(s, "play:1", "play:2");
+    expect([flame(once), flame(twice)]).toEqual([nums("letters")[0], 2 * nums("letters")[0]!]);
+    expect(page(twice).exhausted.map((c) => c.name)).toEqual(["Twin Stars", "Letters Home"]);
+  });
+
+  it("offers no second copy of a Power that does nothing twice", () => {
+    const all = rewardCards(game), run = (deck: string[]) => fight([...deck, ...FILL]).run;
+    const gone = (deck: string[]) => { const offered = mechOfferCards(game, run(deck), all); return all.filter((c) => !offered.includes(c)).map((c) => c.name).sort(); };
+    expect(gone([])).toEqual([]);
+    expect(gone(["third", "smoulder+", "pilotlight", "boats"])).toEqual(["Every Third Wave", "Smoulder"]);
   });
 
   it("fixes the cards first when several burn, and counts them for \"as many\"", () => {
@@ -354,7 +369,7 @@ describe("8. What is set for next turn", () => {
   it("fixes Comet Tail as the turn ends, itself counted", () => {
     const s = play(fight(["comet", "fold", ...FILL, ...FILL], { relics: ["star"] }), "play:1", "play:2", "play:3");
     expect(lost(s)).toEqual([0]);
-    expect(lost(play(quiet(s), "endTurn:"))).toEqual([3 * (nums("comet")[1]! + 2)]);
+    expect(lost(play(quiet(s), "endTurn:"))).toEqual([3 * nums("comet")[1]! + 2]);
   });
 
   it("does every line now with Spring Tide and leaves the list, or only draws", () => {
@@ -599,12 +614,12 @@ describe("14. Prices other than energy", () => {
     expect(legal(play(s, "play:2"))).toContain("play:1");
   });
 
-  it("gives up all Block for three more damage each on everyone, and gains it back upgraded", () => {
+  it("gives up all Block for two more damage each on everyone, and gains it back upgraded", () => {
     const s = fight(["breakers+", "fold", ...FILL], { room: "1_pier" });
     const [flat] = nums("breakers+") as [number];
     expect(lost(play(s, "play:1"))).toEqual([flat, flat]);
     const broke = play(s, "play:2", "play:1");
-    expect([page(broke).block, lost(broke)]).toEqual([0, [flat + 18, flat + 18]]);
+    expect([page(broke).block, lost(broke)]).toEqual([0, [flat + 12, flat + 12]]);
     expect(page(broke).nextTurn).toEqual(["Next turn, gain 6 Block."]);
   });
 });
@@ -618,7 +633,7 @@ describe("Small things", () => {
 
   it("pays for Letters Home played as for Letters Home burned", () => {
     const read = play(fight(["letters", ...FILL, ...FILL]), "play:1");
-    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 6, 3]);
+    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 3]);
   });
 
   it("sends First Light to every foe through the Ground Lens, with no foe chosen", () => {

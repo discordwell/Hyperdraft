@@ -244,7 +244,10 @@ describe("what it takes from you", () => {
     const hurt = end(s);
     const latch = shown(foes(s)[1]!);
     expect(hps(hurt)[1]).toBe(60 + latch);
-    expect(hps(end(play(s, "play:1", "play:2", "play:3")))[1]).toBeLessThan(60 + latch);
+    // The Urchin strikes first, so three Cocoons alone would all go to it.
+    const safe = play(s, "play:1", "play:2", "play:3");
+    (safe.screen as { enc: { player: { block: number } } }).enc.player.block = 30;
+    expect(hps(end(safe))[1]).toBeLessThan(60 + latch);
   });
 
   it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
@@ -254,6 +257,17 @@ describe("what it takes from you", () => {
     const eaten = play(lit, "endTurn:");
     expect(page(eaten).statuses["grit"]).toBe(0);
     expect(foes(eaten)[0]!.statuses["grit"]).toBe(3);
+  });
+});
+
+describe("a foe that stands alone in Acts 2 and 3", () => {
+  it("starts with Flame, which its first blow shows and lands with", () => {
+    const alone = fight("2_shore", FILL), pair = fight("2_nave", FILL);
+    expect(foes(alone)[0]!.statuses["grit"]).toBe(4);
+    expect(foes(pair).map((e) => e.statuses["grit"] ?? 0)).toEqual([0, 0]);
+    const before = alone.run.hp, after = end(alone);
+    expect(before - after.run.hp).toBe(shown(foes(alone)[0]!));
+    expect(foes(after)[0]!.statuses["grit"]).toBe(4);
   });
 });
 

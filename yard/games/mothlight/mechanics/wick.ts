@@ -126,6 +126,14 @@ const sideOf = (es: EncSim, card: CardUid): Side => dataOf(defOf(es.game, es.run
 /** The numbers of a standing rule, one for each Power or relic that has it. */
 const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === WICK && s.of === of ? [s.n] : []));
 const holds = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
+/** Rules that hold or do not: a second Power that brings one brings nothing. */
+const ONCE: ReadonlySet<Rule> = new Set(["third", "asOne"]);
+const holdsOnce = (game: Game, card: CardId): boolean => {
+  const def = game.content.cards[card]!;
+  if (def.type !== "habit") return false;
+  const { statics, triggers } = def.base.passives;
+  return triggers.length === 0 && statics.length > 0 && statics.every((s) => s.mod === "mech" && s.id === WICK && ONCE.has(s.of as Rule));
+};
 /** The same for a run between fights, where only relics hold. */
 const heldRule = (game: Game, run: RunState, of: Rule): number | null => {
   for (const r of run.relics) for (const s of relicDef(game.content, r).passives.statics) if (s.mod === "mech" && s.id === WICK && s.of === of) return s.n;
@@ -437,7 +445,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       return lights === null ? run : { ...run, lit: Math.min(run.lit + lights, heldRule(sim.game, sim.state.run, "star") ?? Infinity), last: "lit" };
     },
   },
-  offersCard: (game, run, card) => heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true,
+  offersCard: (game, run, card) =>
+    (heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true) && !(holdsOnce(game, card) && Object.values(run.deck).some((c) => c.card === card)),
   offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
   // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
   offerWeight: (game, run, card, { place }) => {
@@ -569,7 +578,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (by?.src === "card") later(es, s, { ev: "cardBlock", n });
     },
     cardDone(es, s, card) {
-      const { cost: paid, habits } = s.play;
+      const { cost: paid, habits, again: twice } = s.play;
+      // A card that happens twice burns once, and what it does as it burns happens twice.
+      if (twice && s.burning.includes(card)) s.burning.push(card);
       s.plays += 1;
       delete s.stayed[card];
       s.play = noPlay();

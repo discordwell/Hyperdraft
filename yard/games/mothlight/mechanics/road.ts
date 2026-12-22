@@ -151,7 +151,7 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
   if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
-  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} Flame` : `${when}, ${who} starts with ${foes.flame} Flame`);
+  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`);
   if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`);
   if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`);
   if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`);
@@ -237,7 +237,7 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
-  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} Flame` };
+  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` };
   const choice = choiceAt(run, stop);
   if (choice === null) return null;
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
@@ -385,7 +385,7 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
     const lay = (status: "bleeding" | "grit", n: number | undefined, on: EnemyUid | null) => {
       if (n !== undefined) applyStatus(es, on === null ? { unit: "player" } : { unit: "enemy", uid: on }, status, n, { source: { src: "case" }, target: on, subject: null, paired: false });
     };
-    const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} Flame`].filter(x => x !== null);
+    const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} more Flame`].filter(x => x !== null);
     if (each.length > 0) emitMech(es, "wick", "omen", 0, () => `${from}: each foe starts with ${each.join(" and ")}.`);
     if (you.flame !== undefined) emitMech(es, "wick", "omen", you.flame, () => `${from}: you start with ${you.flame} Flame.`);
     for (const foe of es.enc.enemies) { lay("bleeding", foes.bleeding, foe.uid); lay("grit", foes.flame, foe.uid); }
@@ -417,7 +417,7 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
 export function carriedWords(r: Json | null): string[] {
   return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
     const parts = [
-      foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} Flame`,
+      foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
