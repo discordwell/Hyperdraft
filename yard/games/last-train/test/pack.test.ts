@@ -186,6 +186,13 @@ describe("the probe pack", () => {
     expect([EAR_TAG.type, EAR_TAG.leaves]).toEqual(["junk", "never"]);
   });
 
+  // Regression: a Coal Shovel was sold and paid out to a deck with nothing that uses Heat (core CardDef `onlyMakes`).
+  it("tells the offers which cards only make Heat and which spend it", () => {
+    const marked = (is: (c: (typeof CARD_DEFS)[number]) => boolean) => CARD_DEFS.filter(is).map((c) => c.id as string).sort();
+    expect(marked((c) => c.type !== "junk" && c.onlyMakes === "heat")).toEqual((["bellows", "clinkers_rake", "coal_shovel", "runaway_boiler", "stokers_pride"] as const).map(card).sort());
+    expect(marked((c) => c.type !== "junk" && c.spends?.includes("heat") === true)).toEqual((["firebox_blast", "pressure_valve", "scalding_jet", "steam_hammer", "well_done"] as const).map(card).sort());
+  });
+
   it("offers the nine new cards after fights and in the shop, each at its rarity, and nothing it offers is a card no run may hold", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
     const met = new Map<string, Set<string>>();

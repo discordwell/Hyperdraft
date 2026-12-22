@@ -137,6 +137,9 @@ export const STOPS: readonly OwnStop[] = [
   { id: "unknown", name: MAP.unknown ?? "Unknown", line: `You see what it is when you reach it. In Act ${OFFER_ACT} it is ${inside(kind("deal").word)}.`, said: ["Unknown"] },
 ];
 
+/** What core keeps out of a reward and the shop (CardDef `onlyMakes`). */
+const ONLY_HEAT = "A card that only makes Heat comes once you hold a card that spends Heat, or beside one.";
+
 /** The run between fights, a section each. */
 export function runParts(): OwnPart[] {
   const rows = MAP.rows;
@@ -161,6 +164,7 @@ export function runParts(): OwnPart[] {
         `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
+        ONLY_HEAT,
         `Some cards you are offered are already better ones, marked +: ${and(better)}.`,
         `A hard fight also offers ${numberWord(eco.eliteRelicOffer)} fittings, and you take one.`,
       ],
@@ -175,6 +179,7 @@ export function runParts(): OwnPart[] {
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
         `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
+        ONLY_HEAT,
         `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
       ],
     },

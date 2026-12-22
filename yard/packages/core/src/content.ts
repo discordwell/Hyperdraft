@@ -89,6 +89,14 @@ type CardCommon = {
    * offer may draw it, as before.
    */
   readonly fenceOnly?: true;
+  /**
+   * The one thing the card makes, by the game's own word for it ("heat"), where making it is all the card does: it is no
+   * use until another card spends that. No reward and no shelf shows it to a deck with no card that `spends` it, unless
+   * one lies in the same offer already (run/rewards.ts `ofUse`). Absent: the card is of use by itself.
+   */
+  readonly onlyMakes?: string;
+  /** What the card spends of the things others make, by the same words. */
+  readonly spends?: readonly string[];
   /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
   readonly favor?: true;
 };

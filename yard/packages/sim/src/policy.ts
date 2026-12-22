@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
-import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -1756,8 +1756,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   const owned = new Set(b.relics);
   const buys: Buy[] = [];
   // Each shelf's pool as core rolls it (run/fence.ts rollFenceStock): a card only the shop sells is on the second shelf alone.
-  const cardPool = rewardCards(game);
-  const secondPool = eco.fence.secondShelf === undefined ? [] : fenceOnlyCards(game);
+  const cardPool = ofUse(game, b.deck, [], rewardCards(game));
+  const secondPool = eco.fence.secondShelf === undefined ? [] : ofUse(game, b.deck, [], fenceOnlyCards(game));
   const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
   const shelf = (group: "card" | "second", pool: readonly RewardCard[], priceOf: (c: RewardCard) => number) => {
     for (const c of pool) {

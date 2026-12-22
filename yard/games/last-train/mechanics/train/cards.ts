@@ -10,6 +10,7 @@
 import type { ActionCardDef, CardFace, JunkCardDef } from "../../../../packages/core/src/index.ts";
 import type { Act, ByTier, CardData, CowPlace, Hears, Paint, Route, Tally } from "../types.ts";
 import { TRAIN } from "../types.ts";
+import { flatActs } from "./data.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CARD_KEYS, CINDER, card } from "../../content/keys.ts";
 
@@ -152,6 +153,17 @@ function faceAt(k: Kind, tier: 0 | 1): CardFace {
   return { cost: k.cost[tier], keywords: [], effect: [op] };
 }
 
+/** What makes Heat, grows it or answers for it, and what only says when: a card of these alone does nothing until another spends Heat. */
+const MAKES_HEAT: ReadonlySet<Act["do"]> = new Set<Act["do"]>(["heat", "heatPer", "doubleHeat", "boiler", "on", "if", "burn"]);
+const SPENDS_HEAT: ReadonlySet<Act["do"]> = new Set<Act["do"]>(["spend", "blast"]);
+
+/** What core's offers read of a kind (core CardDef `onlyMakes`, `spends`), from the acts of its faces: whether Heat is all it makes, and whether it spends Heat. */
+function heatOf(k: Kind): Pick<ActionCardDef, "onlyMakes" | "spends"> {
+  const acts = [...k.played, ...k.coupled].flatMap(flatActs);
+  if (acts.some((a) => SPENDS_HEAT.has(a.do))) return { spends: ["heat"] };
+  return acts.every((a) => MAKES_HEAT.has(a.do)) ? { onlyMakes: "heat" } : {};
+}
+
 /** The card definition of a kind: both chassis faces, and its train data. */
 export function cardDefOf(key: CardKey): ActionCardDef {
   const k = KINDS[key];
@@ -172,6 +184,7 @@ export function cardDefOf(key: CardKey): ActionCardDef {
     symbols: [],
     base: faceAt(k, 0),
     upgraded: faceAt(k, 1),
+    ...heatOf(k),
     mech: { [TRAIN]: data },
   } as ActionCardDef;
 }
