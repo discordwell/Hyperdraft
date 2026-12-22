@@ -96,6 +96,11 @@ export type OwnPlan = {
   readonly opens?: readonly Offer[];
   /** What the page keeps shut of an act beside core's, by the act's number. */
   readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
+  /**
+   * The run as it stands late in its last act, where the module's rule of what it still offers (core `offersRelic`) reads
+   * what he holds by then: Delve!'s ore, which a forge still takes. Absent: the run as it starts.
+   */
+  readonly late?: (run: RunState) => RunState;
   /** What the odds take for granted beside the page's own line. */
   readonly taken?: string;
   /** How the test plays the module's part of a run (core-deal.ts). */
@@ -482,7 +487,7 @@ function partnerPool(game: Game): Pool {
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
-  const waits = waitsFor(game, run);
+  const waits = waitsFor(game, own.late?.(run) ?? run);
   const poolOf = (from: readonly RelicDef[]): Pool => ({
     leaves: "owned",
     holds: from.map((d) => {
