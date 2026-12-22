@@ -47,6 +47,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     Event, EventType, GameObject, GameState,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -118,10 +119,7 @@ def make_valiant_trigger(
 
     def valiant_handler(event: Event, state: GameState) -> InterceptorResult:
         _set_gate(state)
-        try:
-            new_events = effect_fn(event, state) or []
-        except Exception:
-            new_events = []
+        new_events = faults.effect(state, source_obj.id, "ability", effect_fn, event, state)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=list(new_events),
@@ -215,10 +213,7 @@ def make_expend_trigger(
         return event.payload.get('controller') == source_obj.controller
 
     def expend_handler(event: Event, state: GameState) -> InterceptorResult:
-        try:
-            new_events = effect_fn(event, state) or []
-        except Exception:
-            new_events = []
+        new_events = faults.effect(state, source_obj.id, "ability", effect_fn, event, state)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=list(new_events),

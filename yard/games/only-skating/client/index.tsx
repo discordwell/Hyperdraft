@@ -13,7 +13,6 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
-import { wantPages } from "../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { armOf } from "../mechanics/state.ts";
@@ -31,6 +30,7 @@ import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
+import { nextPictures } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -164,20 +164,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf: (face) => upgradeFaces(face),
   // The shell's nine sounds over one track (audio.ts).
   audio,
+  // What she meets next is fetched behind the page (next.ts).
+  nextPictures,
   hooks: null,
 };
-
-/**
- * The wiki file is read as the page opens, so a first click on a foe, a part or a card opens its page (LN496). T7 r6
- * (looker-rules 1): the shell reads it only when an explanation is first held, and until then knows only the terms'
- * pages, so a player who never right-clicked found every foe's, part's and card's page dead. Ask `T7-pages-at-start`
- * asks the shell to do this for every game. Not in a test, which reads no file.
- */
-export function readPagesAtStart(mode: string | undefined = env["MODE"]): boolean {
-  if (typeof document === "undefined" || mode === "test") return false;
-  wantPages();
-  return true;
-}
-readPagesAtStart();
 
 export default defineGame<Shape>(clientWith(DRESS));

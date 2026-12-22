@@ -51,7 +51,8 @@ function mapBoard(ore: Readonly<Record<number, number>> = {}): GameState {
   const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(11), difficulty: "hard" })));
   s.screen = { screen: "board" };
   const map = s.run.map!;
-  const third = map.stops.find((x) => x.row === 2)!;
+  // Not the bunk: a night there is a choice of its own, and no way on is offered until it is made (2026-12-22).
+  const third = map.stops.find((x) => x.row === 2 && x.kind !== "bunk")!;
   map.at = third.id;
   map.taken.push(third.id);
   s.run.day = 3;

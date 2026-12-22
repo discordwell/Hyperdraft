@@ -23,8 +23,12 @@
 //   made by an activation does no `fire`, `fireAll` or `swap` of its own (3.3); under `chain: "loop"` it does, but a car
 //   a Coupling Rod fired fires no Coupling Rod. A Coupling Rod is a card whose acts swap and fire. In a chain a card sets
 //   a given car firing at most once (`run.ts`). A hearing's `then` fires nothing; a loss's (`on lost`) does.
-// - `swap`: `ends` swaps the front and rear cars; `sides` the next car ahead of this one and the next behind. A boarder
-//   and a Hold ride with their car. With one car of the two, nothing swaps and `fire` fires that one.
+// - `swap` (`swapPair`): `ends` swaps the front and rear cars; `sides` the next car ahead of this one and the next behind,
+//   or, at an end of the train, the two cars nearest it (ask T7-early-rod-ends: the owner's "Swap two carriages.
+//   Activate both." then holds wherever two other cars stand). A boarder and a Hold ride with their car, and the swap is
+//   told (port `emit` "swap", `about` the nearer flatcar, n the other: the narration and the page's fold read it; A1
+//   examples-train finding 2). With one car of the two, nothing swaps and `fire` fires that one. `fire` fires the two cars swapped, the nearer the locomotive
+//   first, each on the flatcar it stands on as it fires.
 // - `loose` and `uncouple` take a car off through `run.ts` `leave`; an `uncouple`'s `then` is done only when a car came off. `highball` (a Played face only): `whistle.ts`
 //   `highball`, the hand's; a Coupled face's does nothing (a run starts no run).
 // - `aim`: a Played `target` sets `s.aim` to the card's target; a Coupled `weakest` sets `s.weakest` (`leave` clears it
@@ -35,7 +39,7 @@
 // - Every act stops once the fight is over (port `over`).
 
 import type { Act, Tally, TrainCtx } from "../types.ts";
-import { at } from "../types.ts";
+import { at, carNamed } from "../types.ts";
 import { aimOf } from "./aim.ts";
 import type { Chain } from "./run.ts";
 import { carAt, coupledFlatcars, dataOfCard, fireCar, flatcarOf, leave, newChain, sitsOut, standing } from "./run.ts";
@@ -193,13 +197,16 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
     }
     case "swap": {
       if (!mayFire(ctx, d)) return;
-      const from = fromOf(d);
-      if (act.which === "sides" && from === null) return;
-      const a = act.which === "ends" ? carAt(ctx, "front", null) : carAt(ctx, "ahead", from);
-      const b = act.which === "ends" ? carAt(ctx, "rear", null) : carAt(ctx, "behind", from);
-      if (a !== null && b !== null && a !== b) swapCars(ctx, a, b);
+      const [a, b] = swapPair(coupledFlatcars(ctx), act.which, fromOf(d));
+      if (a !== null && b !== null) swapCars(ctx, a, b);
       if (!act.fire) return;
-      for (const f of [...new Set([a, b])]) if (f !== null && !port.over()) fireBy(ctx, d, f);
+      // "Activate both": the two cars swapped, each where it stands when its turn to fire comes, so a swap the first
+      // one's fire makes moves neither out of its fire nor another car into it (the rod's own car among them).
+      const both = [a, b].flatMap((f) => (f === null ? [] : [s.cars[at(f)]!]));
+      for (const uid of both) {
+        const f = flatcarOf(ctx, uid);
+        if (f !== null && !port.over()) fireBy(ctx, d, f);
+      }
       return;
     }
     case "loose": {
@@ -259,6 +266,23 @@ function tally(ctx: TrainCtx, per: Tally): number {
   }
 }
 
+/**
+ * The two flatcars a swap takes among the coupled ones, in flatcar order: `ends` the front and rear cars; `sides` the cars
+ * either side of the swapping car at `from`, or with a car on one side only, the two nearest it on that side (ask
+ * T7-early-rod-ends). With one car to take, `[that car, null]`: nothing swaps, and that car alone fires. With none, or a
+ * `sides` swap from no car (a Played face), `[null, null]`. The one rule the act and a car's words where it stands read.
+ */
+export function swapPair(coupled: readonly number[], which: "ends" | "sides", from: number | null): readonly [number | null, number | null] {
+  const pair = (x: number | null, y: number | null): readonly [number | null, number | null] => (x === null || y === null || x === y ? [x ?? y, null] : [Math.min(x, y), Math.max(x, y)]);
+  if (which === "ends") return pair(carNamed(coupled, "front", null), carNamed(coupled, "rear", null));
+  if (from === null) return [null, null];
+  const ahead = carNamed(coupled, "ahead", from);
+  const behind = carNamed(coupled, "behind", from);
+  if (ahead !== null && behind !== null) return pair(ahead, behind);
+  const near = ahead ?? behind;
+  return near === null ? [null, null] : pair(near, carNamed(coupled, ahead === null ? "behind" : "ahead", near));
+}
+
 /** The car an act's car name is read from: the firing car's flatcar, or none for a Played face. */
 function fromOf(d: Doing): number | null {
   return d.at.face === "coupled" ? d.at.flatcar : null;
@@ -287,7 +311,7 @@ function isRod(ctx: TrainCtx, card: number): boolean {
   return c !== null && [...c.data.played[c.tier], ...c.data.coupled[c.tier]].some((a) => a.do === "swap" && a.fire);
 }
 
-/** Two cars change flatcars; a boarder and a Hold ride with their car. */
+/** Two cars change flatcars, told as `swap` (`about` flatcar a, n flatcar b); a boarder and a Hold ride with their car. */
 function swapCars(ctx: TrainCtx, a: number, b: number): void {
   const s = ctx.s;
   for (const rec of [s.cars, s.boarders, s.holds]) {
@@ -298,6 +322,7 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
     if (x === undefined) delete rec[at(b)];
     else rec[at(b)] = x;
   }
+  ctx.port.emit("swap", b, { flatcar: a });
 }
 
 /** A hit of n on one foe: a Played face's on its target while it stands, a car's where the train aims (carrying on under `overflow: "carry"`). */

@@ -30,8 +30,8 @@ const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
 /** Every card that digs. */
 const DIGGERS: readonly KindKey[] = kinds.filter((k) => (KINDS[k].course as CourseCardData).digs !== undefined);
-/** What may stand to the face card's left: nothing, a card that adds ore, digs the seam out, fires it twice, or digs first. */
-const LEADS: readonly (readonly KindKey[])[] = [[], ["dowsing"], ["gad"], ["swing"], ["follow", "pick"]];
+/** What may stand to the face card's left: nothing, a card that adds ore, has it dig more, digs the seam out, fires it twice, or digs first. */
+const LEADS: readonly (readonly KindKey[])[] = [[], ["claimcairn"], ["prospector"], ["gad"], ["swing"], ["follow", "pick"]];
 const STAMP = keepsakeId("stamp");
 
 /** The meadow's first fight, its course long enough for every lead and digger. */
@@ -127,7 +127,7 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
       const soft = faceSoft(o);
       if (soft !== null && took > 0) wrong.push(`${where}: the face says ${soft.name} is too soft, and it digs ${took}`);
       const digs = !(l.relics.includes(STAMP) && KINDS[l.row.at(-1)!].name === "Pick");
-      const alone = !l.row.slice(0, -1).some((k) => k === "gad" || k === "pick");
+      const alone = !l.row.slice(0, -1).some((k) => k === "gad" || k === "pick" || k === "claimcairn");
       if (soft === null && took === 0 && digs && alone) wrong.push(`${where}: it digs nothing on a seam with ore, and the face does not say it is too soft`);
     }
     expect(read).toBeGreaterThan(300);

@@ -1,513 +1,600 @@
-"""
-Server-side Cats mode adapter.
+"""Cats on the server: one pure-core game per session, every move one ``cats_core.apply``.
 
-Cats is round-based: both players act every round. This adapter implements a
-transactional per-action model rather than the priority/turn future pattern
-used by MTG-style engines:
+The session holds its Cats game in attributes this module sets; tests and
+routes read them through ``cats_state`` and ``seat_of``:
 
-- ``CATS_PLAY_CARD``  : human plays a card into the current trick. If both
-                       sides have committed, the round auto-resolves
-                       (resolve_trick + claim by AI if AI won + end_round).
-- ``CATS_CHOOSE_PILE``: trick winner (human side) picks a pile. After the
-                       pile is claimed we run end_round and begin the next.
+- ``_cats_state``: the core state (``src/engine/cats_core.py``);
+- ``_cats_seats``: the player ids in seat order (seat ``i`` is ``session.player_ids[i]``;
+  against the bot the person is seat 0, which leads the odd rounds);
+- ``_cats_cards`` and ``_cats_commanders``: each card id's definition and each
+  seat's Commander definition, for the rules text and flavor sent to the client;
+- ``_cats_last_trick``: the last ``TrickResolved`` and the ``Claimed`` that followed it;
+- ``_cats_bots``: the bot of each bot seat, by player id (``src.ai.cats.bot.Bot``):
+  Regular at Easy and Medium, Hard at Hard and Ultra.
 
-Because the cats engine's ``run_turn`` advances by one full round (and the
-human's two decisions span pounce/counter + claim phases), we drive the
-round manually here rather than relying on the CatsTurnManager's future
-infrastructure. Bot-vs-bot still uses ``turn_manager.run_turn`` for the
-spectator demo.
+The shared ``session.game`` stays the session's shell (players, ``start_game``,
+the turn manager); nothing here reads its zones. The core's seed is one draw
+from the shared game's RNG (``_get_rng``), so a seeded ``state.rng_seed`` replays
+the game (unseeded, that RNG takes its seed once from Python's global generator).
+Each bot's generator comes from the core's seed and its seat (``seed_for``), so
+the bots replay too.
+
+A seat's bot is built once and kept for the whole game: Hard keeps what its
+seat has seen. At each of that seat's decisions it is handed a ``CatsGame``
+around the session's state (``_bot_game``: the state only, no reference to the
+session), it answers with an action the port lists, and that action is taken
+through ``_take`` as a person's move is. The server alone gives Hard a wall
+ceiling (``hard.SERVER_CEILING_S``).
+
+A person's request is refused before the core is asked when another seat owes
+the move; otherwise the core's ``check`` is the answer. A taken move writes one
+log line per core event (``log_line``), then the bot seats move until a person
+owes the move or the game is over. When ``to_move`` is None the loser is marked
+lost on the shared players and the session is finished.
 """
 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.ai.cats import hard
+from src.ai.cats.bot import Bot
+from src.ai.cats.port import PORT, SEATS, CatsGame, core_action
+from src.ai.core.seeds import bot_rng, seed_for
+from src.engine import cats_core as C
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, broadcast_state, fits_log_line
 
 if TYPE_CHECKING:
+    from src.server.models import PlayerActionRequest
     from src.server.session import GameSession
-    from src.server.models import CardData, PlayerActionRequest
 
 
-_PILE_NAMES = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
+# The bot each requested level seats: Regular at Easy and Medium, Hard at Hard
+# and Ultra. Ultra seats no external agent in Cats; it plays Hard in-process.
+_BOT_LOGIC_FOR_LEVEL = {"easy": "regular", "medium": "regular", "hard": "hard", "ultra": "hard"}
+
+
+def _bot_logic(level: Any) -> str:
+    name = str(getattr(level, "value", level)).strip().lower()
+    if name not in _BOT_LOGIC_FOR_LEVEL:
+        raise ValueError(f"Unknown Cats difficulty: {level!r}")
+    return _BOT_LOGIC_FOR_LEVEL[name]
+
+
+# ── The session's game ──────────────────────────────────────────────────────
+
+
+def cats_state(session: "GameSession") -> Optional[C.CatsState]:
+    """The session's core state; None before ``setup_game``."""
+    return getattr(session, "_cats_state", None)
+
+
+def seat_of(session: "GameSession", player_id: Optional[str]) -> Optional[int]:
+    """The seat (0 or 1) a player id sits in; None for anyone else."""
+    seats = getattr(session, "_cats_seats", ())
+    return seats.index(player_id) if player_id in seats else None
+
+
+def _take(session: "GameSession", action: C.Action) -> None:
+    """Apply one action, keep the last trick and write its log lines. A refused action is a bug."""
+    before = session._cats_state
+    step = C.apply(before, action)
+    if not step.ok:
+        raise RuntimeError(f"Cats refused {action}: {step.reason}")
+    session._cats_state = step.state
+    round_now = before.round
+    for event in step.events:
+        if isinstance(event, C.TrickResolved):
+            session._cats_last_trick = (event, None)
+        elif isinstance(event, C.Claimed):
+            session._cats_last_trick = (session._cats_last_trick[0], event)
+        line = log_line(session, event, round=round_now)
+        if line is not None:
+            session._game_log.append(line)
+        if isinstance(event, C.RoundEnded):
+            round_now = event.round + 1
+
+
+def _bot_game(session: "GameSession") -> CatsGame:
+    """What a bot is handed at its decision: the port's game around the session's state, and nothing else."""
+    return CatsGame(session._cats_state)
+
+
+def _bot_move(session: "GameSession") -> bool:
+    """The bot seat that owes the move makes it; False when a person owes it or the game is over."""
+    turn = C.to_move(session._cats_state)
+    if turn is None:
+        return False
+    bot = session._cats_bots.get(session._cats_seats[turn[0]])
+    if bot is None:
+        return False
+    game = _bot_game(session)
+    action = core_action(game.state, bot.decide(game, PORT.decision(game), PORT))
+    if isinstance(action, str):
+        raise RuntimeError(f"Cats bot {bot.seat} named no move: {action}")
+    _take(session, action)
+    return True
+
+
+def _finish_if_over(session: "GameSession") -> None:
+    """Once the core's game is over: the loser is marked lost (nobody on a draw), then the match finishes."""
+    state = session._cats_state
+    if session.is_finished or C.to_move(state) is not None:
+        return
+    winner = C.outcome(state).winner
+    if winner is not None:
+        session.game.state.players[session._cats_seats[1 - winner]].has_lost = True
+    session.finish_match()
+
+
+def _drive_bots(session: "GameSession") -> None:
+    while _bot_move(session):
+        pass
+    _finish_if_over(session)
+
+
+def _action(request: "PlayerActionRequest", seat: int) -> C.Action | str:
+    """The core action a request asks for, or the reason it names none."""
+    if request.action_type == "CATS_PLAY_CARD":
+        if not request.card_id:
+            return "Choose a card to play."
+        return C.Action(C.PLAY, seat, card=request.card_id)
+    if request.action_type == "CATS_CHOOSE_PILE":
+        name = request.pile_name or ""
+        pile = name.removeprefix("pile_")
+        if pile not in C.PILES:
+            return f"There is no pile called {name!r}."
+        return C.Action(C.CLAIM_PILE, seat, pile=pile)
+    return f"Unknown Cats action: {request.action_type}"
+
+
+def _wait_words(session: "GameSession", seat: int, phase: str) -> str:
+    """What a person reads when another seat owes the move."""
+    other = session._cats_seats[seat]
+    who = "your opponent" if other in session.human_players else "the bot"
+    if phase == C.CLAIM:
+        return f"Wait for {who} to claim the trick."
+    return f"Wait for {who}'s card."
+
+
+# ── The log ─────────────────────────────────────────────────────────────────
+
+_PILE_WORD = {C.TERRITORY: "Territory", C.NAP: "Nap", C.SNACK: "Snack", C.ATTENTION: "Attention"}
+_TEST_WORDS = {C.LOWEST: "lowest Value", C.HIGHEST: "highest Value", C.FEWER_HAND: "fewer cards in hand",
+               C.MORE_PILES: "more pile cards", C.FEWER_PILES: "fewer pile cards"}
+
+
+def _fit(*texts: str) -> str:
+    """The first text that fits a log line (8 words); the last one otherwise."""
+    return next((t for t in texts if fits_log_line(t)), texts[-1])
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def log_line(session: "GameSession", event: Any, round: Optional[int] = None) -> Optional[GameLogEntry]:
+    """The log line for one core event: an icon key, at most 8 words, its numbers in the text.
+
+    Seats are named by ``session.player_names``. No line names a card the other
+    seat cannot see: a draw gives its count and its cause, a peek whose hand
+    was seen. ``turn`` is the round (the event's own when it has one).
+    Icon keys: ``play``, ``set``, ``discard``, ``draw`` and ``turn`` from the
+    kit, and ``trick``, ``claim``, ``attention``, ``score``, ``peek``,
+    ``shuffle`` and ``end``.
+    """
+    state = session._cats_state
+    seats = session._cats_seats
+
+    def pid(seat: Optional[int]) -> Optional[str]:
+        return None if seat is None else seats[seat]
+
+    def name(seat: int) -> str:
+        return session.player_names.get(seats[seat], f"Seat {seat + 1}")
+
+    def card(cid: str) -> str:
+        return state.spec(cid).name
+
+    def line(text: str, icon: str, seat: Optional[int], cards=()) -> GameLogEntry:
+        turn = getattr(event, "round", None) or round or state.round
+        return GameLogEntry(
+            turn=min(turn, C.ROUNDS), text=text, event_type=type(event).__name__, player=pid(seat),
+            timestamp=time.time(), icon=icon, card_ids=[c for c in cards if c],
+        )
+
+    if isinstance(event, C.CardPlayed):
+        who, what = name(event.seat), card(event.card)
+        return line(_fit(f"{who} played {what}.", f"{who}: {what}.", f"{what} was played."),
+                    "play", event.seat, [event.card])
+
+    if isinstance(event, C.TrinketPlayed):
+        who, what, pile = name(event.seat), card(event.card), _PILE_WORD[event.pile]
+        if event.attached:
+            return line(_fit(f"{who} attached {what} to {pile}.", f"{who}: {what} on {pile}.",
+                             f"{what} attached to {pile}."), "set", event.seat, [event.card])
+        return line(_fit(f"{who} discarded {what}: {pile} holds no more Trinkets.",
+                         f"{what} discarded: {pile} holds no more Trinkets."), "discard", event.seat, [event.card])
+
+    if isinstance(event, C.TrickResolved):
+        cards = [p[1] for p in (event.pounce, event.counter) if p is not None]
+        if event.winner is None:
+            text = "Two Trinkets: no one won the trick." if cards else "No cards left: no one won."
+            return line(text, "trick", None, cards)
+        who = name(event.winner)
+        if event.forfeit:
+            if len(cards) == 2:
+                text = _fit(f"{who} won: a Trinket forfeits the trick.", f"{who} won: a Trinket forfeits.")
+            else:
+                text = _fit(f"{name(1 - event.winner)} had no card: {who} won.", f"{who} won: no card to beat.")
+            return line(text, "trick", event.winner, cards)
+        rule = event.rule if event.rule in C.CATEGORIES else _TEST_WORDS[event.rule]
+        if event.tie:
+            text = _fit(f"{who} won: {rule}, tie to {event.tie}.", f"{who} won the tie: {event.tie}.",
+                        f"{who} won the trick.")
+        else:
+            won, lost = event.values if event.winner == event.pounce[0] else reversed(event.values)
+            text = _fit(f"{who} won: {rule}, {won} vs {lost}.", f"{who} won the trick.")
+        return line(text, "trick", event.winner, cards)
+
+    if isinstance(event, C.Claimed):
+        who, pile, points = name(event.seat), _PILE_WORD[event.pile], f"{event.points:+d}"
+        texts = {
+            None: (f"{who} claimed into {pile}: {points}.",),
+            C.FORCED_BY_SNACK: (f"Own Snack forced {who} into Snack: {points}.",
+                                f"Own Snack forced Snack: {points}."),
+            C.FORCED_SNACK_FULL: (f"Snack full: {who}'s claim went to Attention.",
+                                  "Snack full: the claim went to Attention."),
+            C.FORCED_NO_ROOM: (f"No room: {who}'s claim went to Attention.",
+                               "No room: the claim went to Attention."),
+            C.FORCED_ONE_PILE: (f"Only {pile} had room: {who} claimed it, {points}.",
+                                f"Only {pile} had room: {points}."),
+        }[event.forced]
+        return line(_fit(*texts), "claim", event.seat, event.cards)
+
+    if isinstance(event, C.Drew):
+        who, cards = name(event.seat), _plural(event.count, "card")
+        if event.cause == "refill":
+            return line(_fit(f"{who} drew {event.count} to refill.", f"Refill: {cards}."), "draw", event.seat)
+        return line(_fit(f"{who} drew {event.count} ({event.cause}).", f"{who} drew {cards}."),
+                    "draw", event.seat, [event.card])
+
+    if isinstance(event, C.Shuffled):
+        return line(_fit(f"{name(event.seat)} shuffled {event.count} discards into the library.",
+                         f"{event.count} discards shuffled into the library."), "shuffle", event.seat)
+
+    if isinstance(event, C.Marked):
+        who = name(event.seat)
+        return line(_fit(f"{who} gained {event.count} Attention ({event.cause}).",
+                         f"{who} gained {event.count} Attention."), "attention", event.seat, [event.card])
+
+    if isinstance(event, C.Scored):
+        who, points = name(event.seat), _plural(event.points, "point")
+        return line(_fit(f"{who} gained {points} ({event.cause}).", f"{who} gained {points}."),
+                    "score", event.seat, [event.card])
+
+    if isinstance(event, C.Peeked):
+        who, other = name(event.seat), name(1 - event.seat)
+        return line(_fit(f"{who} looked at {other}'s hand.", f"{who} looked at the other hand."),
+                    "peek", event.seat, [event.card])
+
+    if isinstance(event, C.RoundEnded):
+        return line(f"Round {event.round} ended.", "turn", None)
+
+    if isinstance(event, C.GameEnded):
+        a, b = event.totals
+        if event.winner is None:
+            return line(f"Draw, {a} to {b}.", "end", None)
+        won, lost = event.totals[event.winner], event.totals[1 - event.winner]
+        who = name(event.winner)
+        on = " on Attention" if won == lost else ""
+        return line(_fit(f"{who} won{on}, {won} to {lost}.", f"{who} won the game."), "end", event.winner)
+
+    return None
+
+
+# ── What the client is sent ─────────────────────────────────────────────────
+
+_PHASE = {C.POUNCE: "pounce", C.COUNTER: "counter_pounce", C.CLAIM: "claim", C.OVER: "pounce"}
+_CARD_TYPE = {C.CAT: "Cat", C.MOOD: "Mood", C.SNACK_CARD: "Snack", C.TRINKET: "Trinket", C.COMMANDER: "Commander"}
+
+
+def _effect_dto(effect: Any) -> dict:
+    """One of the core's effects as JSON: its type's name and its fields, a tuple as a list."""
+    fields = dataclasses.asdict(effect)
+    return {"type": type(effect).__name__,
+            **{k: list(v) if isinstance(v, tuple) else v for k, v in fields.items()}}
+
+
+def _card_dto(cid: str, spec: C.CardSpec, definition: Any) -> dict:
+    """A visible card: its stats, its texts, and its effect data (``effects``; a Trinket's ``attaches``)."""
+    dto = {
+        "id": cid,
+        "name": spec.name,
+        "value": spec.value,
+        "category": spec.category,
+        "card_type": _CARD_TYPE[spec.kind],
+        "text": definition.text,
+        "tapped": False,
+        "flavor": definition.flavor,
+        "sneaky": spec.sneaky,
+        "effects": [_effect_dto(e) for e in spec.effects],
+    }
+    if spec.pile is not None:
+        dto["attaches"] = spec.pile  # the pile a Trinket attaches to
+    return dto
+
+
+def _hidden(index: int) -> dict:
+    """A card of the other seat's hand that the viewer has not seen: its id names nothing."""
+    return {"id": f"hidden-{index}", "name": "Hidden Cat", "value": 0, "card_type": "Cat", "tapped": False}
+
+
+# ── The board's numbers, every one from the core's own functions ────────────
+
+# ``cats_core.apply`` for a move that is only looked at, never taken. Bound once, apart from the
+# ``C.apply`` that ``_take`` calls, so a test that watches ``C.apply`` sees taken moves only
+# (``test_cats_server_core``'s ``recorded``).
+_what_if = C.apply
+
+
+def _scores(state: C.CatsState, seat: int) -> dict:
+    """The seat's running score (``cats_core.score``) and each scoring pile's cap (``cats_core.cap``)."""
+    s = C.score(state, seat)
+    piles = {pile: {"points": getattr(s, pile), "cap": C.cap(state, seat, pile)} for pile in C.SCORING_PILES}
+    return {**piles, "bonus": s.bonus, "attention": s.attention, "total": s.total}
+
+
+def _laid(state: C.CatsState, seat: int, pile: str, cards: tuple[str, ...]) -> dict:
+    """The pile, and what laying ``cards`` into it adds to the seat's total (``cats_core.score`` before and after)."""
+    mine = state.seats[seat]
+    index = C.PILES.index(pile)
+    grown = dataclasses.replace(
+        mine, piles=tuple(held + cards if i == index else held for i, held in enumerate(mine.piles)))
+    after = dataclasses.replace(state, seats=tuple(grown if s == seat else state.seats[s] for s in (0, 1)))
+    return {"pile": pile, "points": C.score(after, seat).total - C.score(state, seat).total}
+
+
+def _forced_claim(state: C.CatsState, seat: int, cid: str) -> dict:
+    """Where a trick the seat wins with its own Snack ``cid`` is claimed, and what that claim adds to its total.
+
+    A win with an own Snack is always forced (rule 6: Snack while it has room,
+    else Attention). The pile and the cards are ``cats_core.forced_claim``'s:
+    at a Counter, the real Pounce card and ``cid`` (``cid`` alone after a
+    Trinket Pounce), which is exact; at a Pounce, where the Counter is not
+    known, two copies of ``cid``. As ``src/ai/cats/plans.py``'s
+    ``_forced_gain`` does, those cards are laid into that pile and the score is
+    read before and after: the pile's points and every standing effect, not the
+    claimed cards' own effects as they enter.
+    """
+    pile, cards = C.forced_claim(state, seat, cid)
+    return _laid(state, seat, pile, cards)
+
+
+def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
+    """What a claim would score for ``seat``; None unless it owes a claim or holds an own Snack at its card.
+
+    - ``piles``, while the seat owes a claim: each pile's ``points`` (the
+      seat's total after ``apply`` of that claim, minus its total before) or
+      ``reason`` (``check``'s words, which the server answers that claim with).
+    - ``forced``, while the seat owes a Pounce or a Counter and holds own Snack
+      cards: by card id, the pile a win with it would force the claim into and
+      the points that claim would add (``_forced_claim``).
+    """
+    turn = C.to_move(state)
+    if turn is None or turn[0] != seat:
+        return None
+    if turn[1] == C.CLAIM:
+        before = C.score(state, seat).total
+        piles = {}
+        for pile in C.PILES:
+            action = C.Action(C.CLAIM_PILE, seat, pile=pile)
+            reason = C.check(state, action)
+            points = None if reason else C.score(_what_if(state, action).state, seat).total - before
+            piles[pile] = {"points": points, "reason": reason}
+        return {"piles": piles, "forced": None}
+    snacks = [cid for cid in state.seats[seat].hand if state.spec(cid).kind == C.SNACK_CARD]
+    if not snacks:
+        return None
+    return {"piles": None, "forced": {cid: _forced_claim(state, seat, cid) for cid in snacks}}
 
 
 class CatsModeAdapter(ModeAdapter):
-    """Cats server adapter — round-based, transactional."""
+    """Cats: the core game, a bot on each bot seat, the ``cats`` payload and ``last_trick``."""
 
     async def setup_game(self, session: "GameSession") -> None:
-        from src.ai.cats_adapter import CatsAIAdapter
-        from src.engine.cats import begin_round
+        from src.cards.cats.CATS.decks import CATS_DECKS
+        from src.engine.turn_state import _get_rng
 
-        # Resolve difficulty
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get("difficulty", session.ai_difficulty or "medium")
-        else:
-            difficulty = session.ai_difficulty or "medium"
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
+        seats = list(session.player_ids)
+        decks = tuple(CATS_DECKS[session.deck_id_by_player[pid]] for pid in seats)
+        session._cats_seats = seats
+        session._cats_commanders = tuple(commander for commander, _ in decks)
+        session._cats_cards = {
+            C.card_id(seat, index): definition
+            for seat, (_, cards) in enumerate(decks)
+            for index, definition in enumerate(cards)
+        }
+        session._cats_last_trick = None
+        seed = _get_rng(session.game.state).getrandbits(32)
+        session._cats_state = C.new_game(decks, seed)
 
-        tm = session.game.turn_manager
-
-        # Register cats AI adapters on the turn manager — primarily for the
-        # bot_vs_bot path that calls run_turn(). The per-action human path
-        # below uses the same adapters via session._cats_ai_adapters.
-        cats_ai_adapters: dict[str, Any] = {}
-        for pid in session.player_ids:
+        bots: dict[str, Bot] = {}
+        for seat, pid in enumerate(seats):
             if pid in session.human_players:
                 continue
             profile = session.ai_profiles_by_player.get(pid) or {}
-            player_diff = profile.get("difficulty", difficulty)
-            if hasattr(player_diff, "value"):
-                player_diff = player_diff.value
-            adapter = CatsAIAdapter(difficulty=str(player_diff).strip().lower())
-            adapter.player_id = pid
-            cats_ai_adapters[pid] = adapter
-            if hasattr(tm, "set_ai_handler"):
-                tm.set_ai_handler(pid, adapter)
-            if hasattr(tm, "set_ai_player"):
-                tm.set_ai_player(pid)
-        # Stash adapters on the session for the transactional human-action path.
-        session._cats_ai_adapters = cats_ai_adapters  # type: ignore[attr-defined]
+            level = profile.get("difficulty") or session.ai_difficulty or "medium"
+            bots[pid] = Bot(SEATS[seat], _bot_logic(level), bot_rng(seed_for(seed, "cats bot", seat)),
+                            ceiling=hard.SERVER_CEILING_S)
+        session._cats_bots = bots
 
-        # Set the initial lead player. Cats begins round 1 with players[0] as
-        # lead (per design §3). In human_vs_bot the human is seat 0.
-        player_ids = list(session.game.state.players.keys())
-        if player_ids:
-            session.game.state.cats_lead_player = player_ids[0]
-            session.game.state.cats_round_number = 1
-            session.game.state.active_player = player_ids[0]
-
-        # Open round 1: untaps pile cards (none yet) and fires CATS_ROUND_START.
-        try:
-            begin_round(session.game.state)
-        except Exception as e:
-            print(f"[cats] begin_round failed during setup: {e}")
-
-        # Pre-play the AI's Pounce if AI is the round-1 follower (i.e. human leads).
-        # Cats §3: the *follower* (non-lead) plays first in the Pounce phase.
         if session.mode == "human_vs_bot":
-            self._maybe_play_ai_pounce(session)
+            _drive_bots(session)  # the bot's round-1 Pounce
 
     async def run_game_loop(self, session: "GameSession") -> None:
-        """Run the cats game loop.
+        """Bot against bot: play round by round, one ``CATS_ROUND_END`` frame per round.
 
-        - bot_vs_bot: drives full rounds via turn_manager.run_turn() until done.
-        - human_vs_bot: emits state and returns; the per-action path
-          (handle_action) advances rounds when the human submits decisions.
+        Against a person: send the first state and return; ``handle_action``
+        moves the game from there.
         """
-        if session.mode == "bot_vs_bot":
-            tm = session.game.turn_manager
-            while not session.is_finished:
-                try:
-                    await tm.run_turn()
-                except Exception as e:
-                    print(f"[cats] run_turn failed: {e}")
-                    break
+        if session.mode != "bot_vs_bot":
+            if session.on_state_change:
+                for pid in session.human_players:
+                    if session.player_sockets.get(pid):
+                        await session.on_state_change(pid, session.get_client_state(pid).model_dump())
+            return
 
-                # Record a replay frame per round so ReplayView's scrubber has
-                # something to anchor on. The cats engine doesn't route through
-                # the MTG priority pipeline, so _on_action_processed never
-                # fires — this is the cats equivalent of the per-turn record
-                # block in src/server/routes/bot_game.py:run_bot_game.
-                if session.record_actions_for_replay:
-                    round_num = int(getattr(session.game.state, "cats_round_number", 0) or 0)
+        while not session.is_finished:
+            played = session._cats_state.round
+            while not session.is_finished and session._cats_state.round == played and _bot_move(session):
+                pass
+            _finish_if_over(session)
+            if session.record_actions_for_replay:
+                for round_number in range(played, min(session._cats_state.round, C.ROUNDS + 1)):
                     session._record_frame(action={
                         "kind": "action_processed",
-                        "player_id": session.game.get_active_player(),
-                        "player_name": session.player_names.get(
-                            session.game.get_active_player(), ""
-                        ) if hasattr(session.game, "get_active_player") else "",
                         "action_type": "CATS_ROUND_END",
-                        "data": {"round_number": round_num},
+                        "data": {"round_number": round_number},
                     })
+            await broadcast_state(session)
+            if not session.is_finished and session.spectator_delay_ms > 0:
+                await asyncio.sleep(session.spectator_delay_ms / 1000.0)
 
-                if session.game.is_game_over():
-                    session.is_finished = True
-                    session.winner_id = session.game.get_winner()
-                    if session.on_state_change:
-                        for pid in session.player_ids:
-                            socket = session.player_sockets.get(pid)
-                            if socket:
-                                state = session.get_client_state(pid)
-                                await session.on_state_change(pid, state.model_dump())
-                    break
+    async def handle_action(self, session: "GameSession", request: "PlayerActionRequest") -> tuple[bool, str]:
+        """Take a person's ``CATS_PLAY_CARD`` or ``CATS_CHOOSE_PILE``, or refuse it with a reason."""
+        state = cats_state(session)
+        if state is None:
+            return False, "The game has not started."
+        seat = seat_of(session, request.player_id)
+        if seat is None:
+            return False, "You are not playing in this match."
+        turn = C.to_move(state)
+        if turn is None:
+            return False, "The game is over."
+        if turn[0] != seat:
+            return False, _wait_words(session, *turn)
+        action = _action(request, seat)
+        if isinstance(action, str):
+            return False, action
+        reason = C.check(state, action)
+        if reason is not None:
+            return False, reason
+        # No await from reading the state to storing the last bot move.
+        _take(session, action)
+        _drive_bots(session)
+        session._record_frame(action=request.model_dump())
+        await broadcast_state(session)
+        return True, "Action accepted"
 
-                # Broadcast updated state after each round.
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        socket = session.player_sockets.get(pid)
-                        if socket:
-                            state = session.get_client_state(pid)
-                            await session.on_state_change(pid, state.model_dump())
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """The ``cats`` payload and ``mode_state`` (the shapes ``useCatsGame.ts`` reads).
 
-                # Pacing delay for spectators.
-                if session.spectator_delay_ms > 0:
-                    await asyncio.sleep(session.spectator_delay_ms / 1000.0)
-            return
-
-        # human_vs_bot — broadcast initial state and return. The handle_action
-        # path drives subsequent rounds in response to player actions.
-        if session.on_state_change:
-            for pid in session.human_players:
-                socket = session.player_sockets.get(pid)
-                if socket:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Not used — cats uses a transactional per-action path, not futures."""
-        return {"action_type": "CATS_PLAY_CARD"}
-
-    async def handle_action(
-        self,
-        session: "GameSession",
-        request: "PlayerActionRequest",
-    ) -> tuple[bool, str]:
-        """Dispatch a cats player action.
-
-        Two action types:
-          - CATS_PLAY_CARD {card_id}    : commit a card to the current trick
-          - CATS_CHOOSE_PILE {pile_name}: winner picks a pile
-
-        After each human action we drive the AI's matching decision so the
-        round either fully resolves (both cards played → resolve + claim by
-        winner if AI won → end_round → begin_round + AI pounce if AI follows
-        next round) or pauses waiting for the human's next decision.
+        ``mode_state`` holds ``last_trick``, and the board's numbers: ``scores``
+        (each seat's running score and caps), ``trinkets`` (each seat's attached
+        Trinkets by pile, and its Trinket cap), ``marks`` (each seat's Attention
+        marks) and ``claim`` (``_claim_preview``, for the viewer's seat).
+        Seats are relative to the viewer; a viewer who is not seated (a Watch
+        spectator) sees seat 0 as "me". The other seat's hand is one
+        placeholder per card, except the cards the viewer has seen.
         """
-        from src.engine.cats import (
-            play_card_to_trick, resolve_trick, claim_pile, end_round,
-            begin_round, check_game_over, finalize_game,
-        )
+        state = cats_state(session)
+        if state is None:
+            return {}
+        me = seat_of(session, viewer_id)
+        me = 0 if me is None else me
+        seats = session._cats_seats
 
-        atype = request.action_type
-        state = session.game.state
+        def rel(seat: Optional[int]) -> Optional[str]:
+            return None if seat is None else ("me" if seat == me else "opponent")
 
-        if atype == "CATS_PLAY_CARD":
-            if not request.card_id:
-                return False, "CATS_PLAY_CARD requires card_id"
-            # Validate card is in the player's hand.
-            hand_zone = state.zones.get(f"HAND_{request.player_id}")
-            if hand_zone is None or request.card_id not in hand_zone.objects:
-                return False, "Card not in your hand"
+        def card(cid: str) -> dict:
+            return _card_dto(cid, state.spec(cid), session._cats_cards[cid])
 
-            # Determine whether this is pounce or counter for the player.
-            trick = state.cats_current_trick or {}
-            lead = getattr(state, "cats_lead_player", None)
-            follower = self._other_player(session, lead)
-            # If no pounce yet, only the follower may play; if counter,
-            # only the lead.
-            if trick.get("pounce_card") is None:
-                expected = follower
-                role = "pounce"
-            elif trick.get("counter_card") is None:
-                expected = lead
-                role = "counter"
-            else:
-                return False, "Both players have already played; resolve in progress"
+        def seat_payload(seat: int) -> dict:
+            s = state.seats[seat]
+            known = () if seat == me else state.seats[me].known
+            commander = session._cats_commanders[seat]
+            return {
+                "hand": [card(cid) if seat == me or cid in known else _hidden(i) for i, cid in enumerate(s.hand)],
+                "hand_size": len(s.hand),
+                "piles": {pile: [card(cid) for cid in s.pile(pile)] for pile in C.PILES},
+                "commander": None if commander is None else _card_dto(f"commander-{seat}", s.commander, commander),
+            }
 
-            if request.player_id != expected:
-                return False, f"Not your turn to play ({role})"
+        trick = state.trick
+        pounce_spec = state.spec(trick.pounce) if trick.pounce else None
+        installed = None
+        if pounce_spec is not None and pounce_spec.kind != C.TRINKET:
+            installed = pounce_spec.category or "Sleek"
+        game_over = state.phase == C.OVER or session.is_finished
+        cats: dict[str, Any] = {
+            "round_number": min(state.round, C.ROUNDS),
+            "phase": _PHASE[state.phase],
+            "lead_player": rel(state.lead),
+            "current_trick": {
+                "pounce_card": card(trick.pounce) if trick.pounce else None,
+                "counter_card": card(trick.counter) if trick.counter else None,
+                "winner": rel(trick.winner),
+                "installed_rule": installed,
+            },
+            "player": seat_payload(me),
+            "opponent": seat_payload(1 - me),
+            "game_over": game_over,
+        }
+        if game_over:
+            scores = [C.score(state, seat) for seat in (0, 1)]
+            cats["final_scores"] = {
+                rel(seat): {"territory": s.territory, "nap": s.nap, "snack": s.snack, "attention": s.attention,
+                            "total": s.total, "bonus": s.bonus}
+                for seat, s in enumerate(scores)
+            }
 
-            play_card_to_trick(state, request.player_id, request.card_id, role=role)
-            self._log(session, request.player_id, f"played {self._card_name(state, request.card_id)} ({role})")
+        last_trick = None
+        if session._cats_last_trick is not None:
+            done, claim = session._cats_last_trick
 
-            # If the human just played pounce, the AI plays counter; if the
-            # human just played counter, both cards are committed, run the
-            # full resolution. Either way we keep driving until we either
-            # hit a phase that needs the human (their pounce next round, or
-            # the human-winner's pile pick) or the game ends.
-            await self._drive_until_human(session, role_just_played=role)
+            def play(p):
+                return None if p is None else {"seat": rel(p[0]), "card": card(p[1])}
 
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-            return True, "Action accepted"
+            last_trick = {
+                "round": done.round,
+                "pounce": play(done.pounce),
+                "counter": play(done.counter),
+                "rule": done.rule,
+                "set_by": done.set_by,
+                "values": list(done.values) if done.values is not None else None,
+                "tie": done.tie,
+                "winner": rel(done.winner),
+                "forfeit": done.forfeit,
+                "pile": claim.pile if claim else None,
+                "points": claim.points if claim else None,
+                "forced": claim.forced if claim else None,
+            }
 
-        if atype == "CATS_CHOOSE_PILE":
-            pile_name = request.pile_name
-            if pile_name not in _PILE_NAMES:
-                return False, f"Unknown pile: {pile_name}"
-            # Validate this player is the trick winner.
-            trick = state.cats_current_trick or {}
-            winner = trick.get("winner")
-            if winner != request.player_id:
-                return False, "You did not win the current trick"
+        def by_seat(value) -> dict:
+            return {"me": value(me), "opponent": value(1 - me)}
 
-            claim_pile(state, winner, pile_name)
-            self._log(session, request.player_id, f"claimed trick into {pile_name}")
+        def trinkets(seat: int) -> dict:
+            s = state.seats[seat]
+            return {"piles": {pile: [card(cid) for cid in s.trinkets(pile)] for pile in C.PILES},
+                    "cap": C.trinket_cap(state, seat)}
 
-            # Continue the round: end_round → begin_round → AI pounce if AI follows.
-            await self._advance_to_next_decision(session)
-
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-            return True, "Action accepted"
-
-        if atype == "CATS_KNOCK_OVER":
-            # Pile-tap activated ability. Validation rules (per design §8.7):
-            #   1. card_id required
-            #   2. card must be in one of the player's piles
-            #   3. card must be untapped
-            #   4. card must have a registered CATS_KNOCK_OVER interceptor
-            # `activate_pile_card` enforces (2) and (3) internally; we surface
-            # rejections by inspecting state before/after so the client sees a
-            # clear error. (4) is verified by scanning state.interceptors.
-            from src.engine.cats import activate_pile_card
-            from src.engine.types import EventType
-
-            if not request.card_id:
-                return False, "CATS_KNOCK_OVER requires card_id"
-            card_id = request.card_id
-            piles = state.cats_piles.get(request.player_id, {}) if hasattr(state, "cats_piles") else {}
-            pile_name = None
-            for name in ("pile_territory", "pile_nap", "pile_snack", "pile_attention"):
-                if card_id in piles.get(name, []):
-                    pile_name = name
-                    break
-            if pile_name is None:
-                return False, "Card is not in one of your piles"
-            obj = state.objects.get(card_id)
-            if obj is None:
-                return False, "Card not found"
-            if obj.state.tapped:
-                return False, "Card is already knocked over (tapped)"
-            # Confirm a CATS_KNOCK_OVER interceptor exists for this card.
-            has_handler = False
-            for ic in state.interceptors.values():
-                if ic.source != card_id:
-                    continue
-                # A pile-activated handler is REACT-priority and filters on
-                # CATS_KNOCK_OVER events. Build a synthetic probe event with
-                # the right card_id so the interceptor's filter accepts it.
-                from src.engine.types import Event as _Event
-                probe = _Event(
-                    type=EventType.CATS_KNOCK_OVER,
-                    payload={"player": request.player_id, "card_id": card_id, "pile": pile_name},
-                    source=card_id,
-                )
-                try:
-                    if ic.filter(probe, state):
-                        has_handler = True
-                        break
-                except Exception:
-                    continue
-            if not has_handler:
-                return False, "Card has no activated ability"
-
-            events = activate_pile_card(state, request.player_id, card_id)
-            self._log(
-                session,
-                request.player_id,
-                f"knocked over {self._card_name(state, card_id)} ({pile_name})",
-            )
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-            if not events:
-                # activate_pile_card silently failed (eg owner mismatch). Surface as success=False.
-                return False, "Pile activation failed"
-            return True, "Action accepted"
-
-        return False, f"Unknown Cats action: {atype}"
-
-    # ─── Round-driving helpers ──────────────────────────────────────────
-
-    async def _drive_until_human(
-        self,
-        session: "GameSession",
-        *,
-        role_just_played: str,
-    ) -> None:
-        """Advance the round state machine until the human is needed (or game ends).
-
-        After the human plays pounce: AI plays counter, trick resolves, if AI
-        won the trick AI claims a pile + end_round + begin next round + AI
-        pounces if AI is the new follower; if human won, we stop at the claim
-        phase awaiting the human's CATS_CHOOSE_PILE.
-
-        After the human plays counter (i.e. trick has both cards): resolve,
-        same branching for winner.
-        """
-        from src.engine.cats import (
-            play_card_to_trick, resolve_trick, claim_pile,
-        )
-
-        state = session.game.state
-        trick = state.cats_current_trick or {}
-        lead = getattr(state, "cats_lead_player", None)
-        follower = self._other_player(session, lead)
-
-        # Step 1: if only pounce is set, the lead (whoever they are) must play counter.
-        if trick.get("pounce_card") is not None and trick.get("counter_card") is None:
-            counter_player = lead
-            if counter_player and counter_player not in session.human_players:
-                ai = self._ai_for(session, counter_player)
-                hand_zone = state.zones.get(f"HAND_{counter_player}")
-                hand_ids = list(hand_zone.objects) if hand_zone else []
-                if not hand_ids:
-                    # Empty hand edge case — skip
-                    return
-                if ai is not None:
-                    chosen = ai.choose_card(state, hand_ids)
-                else:
-                    chosen = hand_ids[0]
-                play_card_to_trick(state, counter_player, chosen, role="counter")
-                self._log(session, counter_player, f"played {self._card_name(state, chosen)} (counter)")
-                trick = state.cats_current_trick or {}
-            # If lead is human, we stop here and wait for their counter via /action.
-            elif counter_player in session.human_players:
-                return
-
-        # Step 2: if both cards committed, resolve.
-        if trick.get("pounce_card") and trick.get("counter_card") and not trick.get("winner"):
-            resolve_trick(state)
-            trick = state.cats_current_trick or {}
-            winner = trick.get("winner")
-            self._log(session, winner, "won the trick")
-
-        # Step 3: claim phase — winner picks a pile.
-        winner = trick.get("winner")
-        if winner is not None:
-            if winner in session.human_players:
-                # Stop and wait for the human's CATS_CHOOSE_PILE.
-                return
-            # AI claims via choose_pile.
-            ai = self._ai_for(session, winner)
-            available = self._available_piles(state, winner)
-            cards = [c for c in (trick.get("pounce_card"), trick.get("counter_card")) if c]
-            if ai is not None:
-                pile_choice = ai.choose_pile(state, cards, available)
-            else:
-                pile_choice = available[0] if available else "pile_attention"
-            claim_pile(state, winner, pile_choice)
-            self._log(session, winner, f"claimed trick into {pile_choice}")
-
-        # Step 4: advance to the next decision (end_round + begin next + AI pounce if needed).
-        await self._advance_to_next_decision(session)
-
-    async def _advance_to_next_decision(self, session: "GameSession") -> None:
-        """Run end_round + begin_round + AI pounce (if AI is follower next round).
-
-        If the game ends mid-advance, set session flags accordingly.
-        """
-        from src.engine.cats import (
-            end_round, begin_round, check_game_over, finalize_game,
-        )
-
-        state = session.game.state
-        end_events = end_round(state)
-        for ev in end_events:
-            pass  # events are processed in-engine
-
-        if check_game_over(state):
-            finalize_events = finalize_game(state)
-            session.is_finished = True
-            # Pick the winner — pull from cats_winners list.
-            winners = getattr(state, "cats_winners", []) or []
-            if len(winners) == 1:
-                session.winner_id = winners[0]
-            self._log(session, None, "Game over!")
-            return
-
-        # Begin the next round.
-        begin_events = begin_round(state)
-        for ev in begin_events:
-            pass
-
-        # If AI is the new follower, pre-play their pounce so the human's
-        # next decision sees the trick already opened.
-        self._maybe_play_ai_pounce(session)
-
-    def _maybe_play_ai_pounce(self, session: "GameSession") -> None:
-        """If the round's *follower* is an AI seat, have them play the Pounce now.
-
-        The follower is the *non-lead* player. Per cats §3 the follower commits
-        first ("intentionally backwards from intuition"). We pre-play here so
-        the human (the lead) sees a populated trick when they're prompted for
-        their Counter-pounce.
-        """
-        from src.engine.cats import play_card_to_trick
-
-        state = session.game.state
-        trick = state.cats_current_trick or {}
-        if trick.get("pounce_card") is not None:
-            return  # already played
-        lead = getattr(state, "cats_lead_player", None)
-        follower = self._other_player(session, lead)
-        if follower is None or follower in session.human_players:
-            return  # human will play, or no opponent
-
-        ai = self._ai_for(session, follower)
-        hand_zone = state.zones.get(f"HAND_{follower}")
-        hand_ids = list(hand_zone.objects) if hand_zone else []
-        if not hand_ids:
-            return
-        if ai is not None:
-            chosen = ai.choose_card(state, hand_ids)
-        else:
-            chosen = hand_ids[0]
-        play_card_to_trick(state, follower, chosen, role="pounce")
-        self._log(session, follower, f"played {self._card_name(state, chosen)} (pounce)")
-
-    # ─── Helpers ────────────────────────────────────────────────────────
-
-    def _other_player(self, session: "GameSession", pid: Optional[str]) -> Optional[str]:
-        if pid is None:
-            return None
-        for other in session.player_ids:
-            if other != pid:
-                return other
-        return None
-
-    def _ai_for(self, session: "GameSession", player_id: str):
-        adapters = getattr(session, "_cats_ai_adapters", None) or {}
-        return adapters.get(player_id)
-
-    def _available_piles(self, state, player_id: str) -> list[str]:
-        """Return non-full pile names for the given player. Always includes attention."""
-        from src.engine.cats import CATS_PILE_CAPS
-
-        piles = getattr(state, "cats_piles", {}).get(player_id, {})
-        available = []
-        for name in ("pile_territory", "pile_nap", "pile_snack"):
-            cap = CATS_PILE_CAPS.get(name, 999)
-            # We add 2 cards per claim; only include if there's room.
-            if len(piles.get(name, [])) + 2 <= cap:
-                available.append(name)
-        if not available:
-            available.append("pile_attention")
-        return available
-
-    def _card_name(self, state, card_id: str) -> str:
-        obj = state.objects.get(card_id)
-        if obj is None:
-            return "?"
-        return obj.name or "?"
-
-    def _log(self, session: "GameSession", player: Optional[str], text: str) -> None:
-        turn = int(getattr(session.game.state, "cats_round_number", 0) or 0)
-        name = session.player_names.get(player, "AI") if player else ""
-        full = f"{name}: {text}" if name else text
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=full,
-            event_type="cats_action",
-            player=player,
-            timestamp=time.time(),
-        ))
-
-    async def _broadcast(self, session: "GameSession") -> None:
-        if not session.on_state_change:
-            return
-        for pid in session.player_ids:
-            socket = session.player_sockets.get(pid)
-            if socket:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
+        return {
+            "cats": cats,
+            "mode_state": {
+                "last_trick": last_trick,
+                "scores": by_seat(lambda seat: _scores(state, seat)),
+                "trinkets": by_seat(trinkets),
+                "marks": by_seat(lambda seat: state.seats[seat].marks),
+                "claim": _claim_preview(state, me),
+            },
+            "player_fields": {
+                pid: {"hand_size": len(state.seats[seat].hand), "library_size": len(state.seats[seat].library)}
+                for seat, pid in enumerate(seats)
+            },
+        }

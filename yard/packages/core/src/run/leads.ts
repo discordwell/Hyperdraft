@@ -23,6 +23,10 @@ import { article } from "../text/grammar.ts";
 export const MIDPOINT_DAY = 4;
 /** Rule 118: a soured lead is open for 2 days. */
 const SOURED_DAYS = 2;
+/** Rule 114: the act's first board day, which brings its opening leads: day 1 where the act opens on its board (rule 107), else day 2. */
+export function openingDay(game: Game, run: RunState): 1 | 2 {
+  return actDef(game, run).opensOn === undefined ? 2 : 1;
+}
 /** Rule 121: 2 elite leads an act on Regular (Hard's 3 is economy.hard.elites). */
 const REGULAR_ELITES = 2;
 /** Rule 121: the first elite arrives by day 5 (day 4's lead is the midpoint). */
@@ -456,8 +460,8 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
-  // Rule 114: a new lead comes on days 3 to the act's last day but two, by the game's calendar.
-  if (tomorrow < 3 || !joinDays(game).includes(tomorrow)) return null;
+  // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
+  if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow)) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -492,7 +496,7 @@ export function newLeadArrives(sim: Sim): void {
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }
 
-/** Day 2's three leads (rule 114): an elite whose day is 2, then leads drawn by rule 149 with rngKeys.openingLeads(act). */
+/** The act's three opening leads (rule 114): an elite whose day it is, the lead the act opens on (rule 107), then leads drawn by rule 149 with rngKeys.openingLeads(act). */
 export function openingLeads(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
@@ -506,6 +510,8 @@ export function openingLeads(sim: Sim): void {
   eliteDays(game, run).forEach((d, i) => {
     if (d === day && !run.offered.includes(elites[i]!)) add(leadDef(game.content, elites[i]!));
   });
+  const opensOn = actDef(game, run).opensOn;
+  if (opensOn !== undefined) add(leadDef(game.content, opensOn));
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
     const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));

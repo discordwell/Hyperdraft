@@ -3,6 +3,8 @@ import { Crossing } from "./crossing.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
+import { game } from "../content/index.ts";
+import { cardArt } from "./card-art.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
 const svg = (box: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
@@ -36,6 +38,11 @@ function coast(key: string) {
     ${key.startsWith("panel") ? `<g transform="translate(250 175) scale(1.6)">${pip}</g>` : ""}`);
 }
 
+const cards = new Map(Object.values(game.content.cards).map(card => {
+  const drawing = cardArt(card);
+  return [`card/${card.id}`, { drawing, url: svgUrl(drawing) }];
+}));
+
 function badge(key: string) {
   const seed = hashId(key);
   const hue = [hero, light, boss, line][seed % 4];
@@ -47,9 +54,9 @@ function badge(key: string) {
 
 export const titleSky = svgUrl(coast("title"));
 export const art: ArtTable = {
-  picture: key => svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)),
+  picture: key => (key === "title" ? titleSky : (cards.get(key)?.url ?? svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)))),
   figure,
-  standIn: key => () => badge(key),
+  standIn: key => () => cards.get(key)?.drawing ?? badge(key),
 };
 export const stage: StageTable = {
   renderer: Crossing,

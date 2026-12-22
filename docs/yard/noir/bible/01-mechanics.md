@@ -14,7 +14,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **Drink.** Drinks are cards stronger than others of their cost, most of them energy, and a drink does nothing to you on the turn you take it **[owner, 2026-12-04: "alcohol takes a turn to start affecting you"]**. As your next turn starts your Drunk, the drinks in you, is read before it drops by 1. Up to 2 nothing happens; from 3 each Attack card you draw may miss, and from 4 each card may have dead symbols, the two rising 20 points in turn to 80% and 80% at 10 **[owner, 2026-12-04: "At 3 drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5 drinks it's a 40/20, etc."]**, and at 10 you refuse another **[owner, 2026-12-04: "You refuse to drink any more once you've hit ten."]**. Each card is marked as it is drawn, so you see what will miss before you act; an Attack that will miss can still be spent, and a card with dead symbols can still be played. A fight you end on the drinking turn is never read.
 
-**The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open, 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
+**The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open (after Act 1, a free day), 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
 
 **What the game counts.** The five symbols (boot, lens, lips, key, book) are the only categories any rule sorts cards by: case steps, hint symbols, Hunch, pairs and archetypes all read them. No card counts card types, names or archetypes.
 
@@ -186,7 +186,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
-186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
+186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
@@ -199,27 +199,27 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.11 Days and leads
 
 106. An act has 12 days, and on each day you do exactly one thing.
-107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
-108. On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
+107. Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
+108. On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
-114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
-115. **(order)** Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
+114. Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.
+115. **(order)** Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
 185. Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
 118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
 120. Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.
-121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
+121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
 122. Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.
 158. A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.
 187. **A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.
 
-### 2.12 Rewards, the Fence and upgrades
+### 2.12 Rewards, the shop and upgrades
 
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
@@ -295,9 +295,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 | Item | Value | Source |
 |---|---|---|
-| Days per act | 12: cold open, 10 free days, boss | D: 8 cases per act with 4 actions |
+| Days per act | 12: cold open (after Act 1, a free day), 10 free days, boss | D: 8 cases per act with 4 actions |
 | Off-duty actions | at most 4 per act | owner |
-| Lead flow | 3 on day 2, 1 a day on days 3–10, cap 4, follow-ups exempt | R: leads-and-narrative R1, in days |
+| Lead flow | 3 on the first board day, 1 a day after it to day 10, cap 4, follow-ups exempt | R: leads-and-narrative R1, in days |
 | Lifespan | 2, 4 or 6 days (Hard −1) | R: leads-and-narrative R2 |
 | Offered / followed per act | about 12.5 / 6 at 4 actions | D |
 | Cold rate | about 50% at 4 actions, 44% at 3 | D, inside the 30–65% band |

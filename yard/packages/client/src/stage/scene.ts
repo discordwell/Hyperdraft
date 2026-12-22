@@ -153,7 +153,11 @@ const EDGE: Mark = 0.95;
 const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
 
 /** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
-export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who;
+export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => {
+  const own = CASE_FIGURES[caseId]?.[p.who];
+  // The case's own painting of them only where it is on disk: a drawing never stands in for a painting they have.
+  return p.figure?.replace(/^person\./, "") ?? (own !== undefined && (isReal(`person/${own}`) || !isReal(`person/${p.who}`)) ? own : p.who);
+};
 
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
