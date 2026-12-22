@@ -2,34 +2,25 @@
 // goes on ahead to the act's boss and comes in there. So no dig is free for being the last Work's, and a deck that ends
 // its fights fast carries what it woke to the one fight that matters.
 //
-//   who    what the fight's own noise had told, or owed for the winning Work, as heavy as it was told
-//   most   `waitMost` of them; one more makes the lightest come a level heavier (2.10: heavier, not a crowd)
-//   when   one at a time from `waitFirst`, never on the first turn, shown from it as any told arrival is
+//   who    the first that the noise had told, or owed for the winning Work, as heavy as it was told
+//   most   one: each after makes him come a level heavier instead (2.10: heavier, not a crowd)
+//   when   the start of `waitTurn`, never the first turn, shown from it as any told arrival is
+//
+// Why one: from six real decks at the Great Tor's door on Hard, six shuffles each, 36 of 36 were won with nobody waiting,
+// 34 with one at any level from 1 to 9 (5 to 11 health more lost, by the level), and 31 with two or with three.
 
 import type { Json, RunState } from "../../../../packages/core/src/index.ts";
 import type { NoiseRun, NoiseTuning, Told, Wait } from "../types.ts";
 import { NOISE } from "../types.ts";
 
-/** Who waits with the boss of the act the run is in, the first to come in first. */
-export function waitsIn(run: Pick<RunState, "act" | "mech">, own: Json | null = run.mech?.[NOISE] ?? null): readonly Wait[] {
+/** Who waits with the boss of the act the run is in, or null. */
+export function waitsIn(run: Pick<RunState, "act" | "mech">, own: Json | null = run.mech?.[NOISE] ?? null): Wait | null {
   const r = own as unknown as NoiseRun | null;
-  return r !== null && r.act === run.act ? (r.waits ?? []) : [];
+  return r !== null && r.act === run.act ? (r.waits ?? null) : null;
 }
 
-/** Those who wait with `more` come to them. */
-export function joined(t: Pick<NoiseTuning, "waitMost">, waits: readonly Wait[], more: readonly Wait[]): readonly Wait[] {
-  const out = [...waits];
-  for (const w of more) {
-    if (out.length < t.waitMost) {
-      out.push(w);
-      continue;
-    }
-    const lightest = out.reduce((a, x, i) => (x.level < out[a]!.level ? i : a), 0);
-    out[lightest] = { ...out[lightest]!, level: out[lightest]!.level + 1 };
-  }
-  return out;
-}
+/** He who waits once `more` have gone to join him. */
+export const joined = (waits: Wait | null, more: readonly Wait[]): Wait | null => more.reduce<Wait | null>((w, x) => (w === null ? x : { ...w, level: w.level + 1 }), waits);
 
-/** Those who wait, as the boss's fight opens with them: told, each with the turn it comes on. */
-export const toldAtBoss = (t: Pick<NoiseTuning, "waitFirst" | "waitEvery">, waits: readonly Wait[]): Told[] =>
-  waits.map((w, i) => ({ kind: w.kind, level: w.level, due: t.waitFirst + i * t.waitEvery, waited: true }));
+/** He who waits as the boss's fight opens with him: told, with the turn he comes on. */
+export const toldAtBoss = (t: Pick<NoiseTuning, "waitTurn">, w: Wait | null): Told[] => (w === null ? [] : [{ ...w, due: t.waitTurn, waited: true }]);

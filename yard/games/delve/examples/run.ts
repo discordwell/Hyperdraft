@@ -1,10 +1,11 @@
 // The examples that end a fight and read the run (unit examples-noise, A1): a harder fight's pay, Keld's forge after a
 // fight won (the course's `hub`, taken by a `MechAction`), and the King's kit. Owed, by id: harder-pay, forge-raise,
-// forge-step, forge-free, kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
+// forge-step, forge-free, dig-on, kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
 // (noise.ts): each deck dealt in its listed order, a hand for every turn played.
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import { KIT } from "../content/kit.ts";
+import { DIG_ON } from "../mechanics/course/digon.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { card, cards, expect, fight, move, shown, work } from "./noise.ts";
 
@@ -94,6 +95,22 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: COURSE, at: "free", is: 0 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Brace1}" } },
       expect({ check: "tier", card: "Brace1", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }),
+    ],
+  },
+  {
+    // course.dig-on (2026-12-22). Two roots-metal Picks fell the Diggers and no ore is dug. The face stands open, so she digs
+    // on twice: 1 bluesilver ore each time, and a Starving Wolf goes ahead to the Great Tor, then comes a level heavier.
+    id: "dig-on",
+    title: "Digging on after a fight won: 1 bluesilver ore each time, and one more of the noise's wolves waits with the Great Tor",
+    teaches: [],
+    setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
+    script: [
+      work("{Pick1}@0,{Pick2}@1"),
+      expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: {} }),
+      { act: { do: "hub", id: COURSE, payload: DIG_ON } },
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
+      { act: { do: "hub", id: COURSE, payload: DIG_ON } },
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 2 } }),
     ],
   },
   {

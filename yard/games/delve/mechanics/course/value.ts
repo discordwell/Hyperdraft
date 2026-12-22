@@ -21,7 +21,9 @@
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
-import { placeIndex } from "../types.ts";
+import { PLACES, placeIndex } from "../types.ts";
+import type { OneMore } from "../noise/index.ts";
+import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
@@ -204,6 +206,16 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
   const deck = Math.max(1, Object.keys(run.deck).length);
   const draws = (FIGHTS_AN_ACT / 2) * TURNS_A_FIGHT * Math.min(1, hand / deck);
   return (step * draws * FOE_HP) / Math.max(1, t.forgeOre[pi]!);
+}
+
+/**
+ * What digging on is worth between fights (course/digon.ts), in health: its ore at the price the players weigh ore at (the
+ * content's `runWorth` over the leaf's), less what the one who waits for it costs standing at the act's boss.
+ */
+export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
+  const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
+  const cost = (a: OneMore["who"]): number => arrivalCost(game, run, a.kind, a.level);
+  return d.ore * orePrice(game, run, place) * (game.content.tuning.runWorth ?? 1) - (cost(d.more.who) - (d.more.was === null ? 0 : cost(d.more.was)));
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */

@@ -32,7 +32,7 @@ import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
 import type { AtBoss, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { RUN_ART } from "./shape.tsx";
-import { WaitMarks } from "./waits.tsx";
+import { WaitMark } from "./waits.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -298,7 +298,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
       <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
       {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
       {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
-      {props.atBoss !== undefined && foot !== undefined && <WaitMarks at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
+      {props.atBoss !== undefined && foot !== undefined && <WaitMark at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
       {harderAhead(map).map((s) => {
         const c = centres.at.get(s.id);
         if (c === undefined) return null;

@@ -438,6 +438,9 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("seamOre", 3);
   list("forgeOre", 3);
   list("harderOre", 3);
+  list("digOnOre", 3);
+  if (Array.isArray(t.digOnOre) && t.digOnOre.some((n) => !Number.isInteger(n) || n < 0)) at("digOnOre", "digOnOre is whole ore, 0 or more, for each place");
+  if (!Number.isInteger(t.digOnMost) || t.digOnMost < 0) at("digOnMost", "digOnMost is a whole number, 0 or more: how many times she may dig on after a fight");
   if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
   // A3 r1 cap 1 (bold B8): `cap` 0 is no top.
   if (!(Number.isInteger(t.cap) && t.cap >= 0)) at("cap", "cap is 0 (no top) or the most blocks a course holds");

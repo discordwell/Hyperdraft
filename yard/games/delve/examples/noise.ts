@@ -264,7 +264,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(noiseSaid("marked:1", "told:1"), heard("told.0.name", "Starving Wolf")),
       work("{PickB}@0,{PickC}@1"),
       // The empty room brought nothing in.
-      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1"), { check: "carried", id: NOISE, at: "waits", is: [{ kind: "delve_wolf", level: 1 }] }),
+      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1"), { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
     ],
   },
   {
@@ -290,21 +290,19 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
-    // noise.waits (2026-12-22, dig on). Two wolves the act's fights left behind them wait in the Great Tor's room, the
-    // second a level heavier.
+    // noise.waits (2026-12-22, dig on). A wolf the act's fights left behind them waits in the Great Tor's room, a level
+    // heavier for another.
     id: "noise-waits",
-    title: "What waits with the boss shows from his fight's first turn, and steps in front of him one at a time from turn 2",
+    title: "Who waits with the boss shows from the fight's first turn, and steps in front of him as turn 2 starts",
     teaches: [],
     setup: fight(7, cards("Brace", "brace", 18), {
-      mech: { [NOISE]: { act: 1, count: 0, waits: [{ kind: "delve_wolf", level: 1 }, { kind: "delve_wolf", level: 2 }] } },
-      enemies: { Tor: 1, WolfA: 2, WolfB: 3 },
+      mech: { [NOISE]: { act: 1, count: 0, waits: { kind: "delve_wolf", level: 2 } } },
+      enemies: { Tor: 1, Wolf: 2 },
     }),
     script: [
-      expect(heard("told.0.latest", 1), heard("told.1.latest", 2), { check: "enemies", are: ["Tor"] }),
+      expect(heard("told.0.level", 2), heard("told.0.latest", 1), { check: "enemies", are: ["Tor"] }),
       work(braces(1, 4)),
-      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["WolfA", "Tor"] }, { check: "enemyHp", enemy: "WolfA", is: 16 }),
-      work(braces(7, 4)),
-      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["WolfB", "WolfA", "Tor"] }, { check: "enemyHp", enemy: "WolfB", is: 21 }),
+      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Wolf", "Tor"] }, { check: "enemyHp", enemy: "Wolf", is: 21 }),
     ],
   },
   {

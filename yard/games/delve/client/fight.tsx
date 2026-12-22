@@ -659,7 +659,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const rows: Listed[] = !phone ? [] : [...told.map((x): Listed => ({ glyph: "arrive", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure })), ...(wakes !== null && noise !== null ? [{ glyph: "noise", n: wakes.hp, ...wakeWords(wakes) }] : [])];
   return (
     <>
-      {phone && rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={columnOf(l, "rim" as FigureId, l.rim)} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
+      {rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={l.rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
       {told.map(({ t, f, came, line, held, figure }) => {
         const r = figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).

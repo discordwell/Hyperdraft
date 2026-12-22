@@ -345,15 +345,15 @@ function withOre(x: S, ore: OreByMetal): S {
   return { ...x, inner };
 }
 
-/** The run with these waiting with its act's boss (mechanics/noise/waits.ts), and nothing on the act's count. */
-function withWaits(x: S, waits: readonly Wait[]): S {
+/** The run with `waits` waiting with its act's boss (mechanics/noise/waits.ts), and nothing on the act's count. */
+function withWaits(x: S, waits: Wait): S {
   const inner = structuredClone(x.inner);
-  inner.run.mech = { ...inner.run.mech, [NOISE]: { act: inner.run.act, count: 0, waits: [...waits] } };
+  inner.run.mech = { ...inner.run.mech, [NOISE]: { act: inner.run.act, count: 0, waits } };
   return { ...x, inner };
 }
 
-/** Two that wait as they were told, and one two levels heavier. */
-const THREE_WAIT: readonly Wait[] = [1, 3, 1].map((level) => ({ kind: "delve_wolf", level }));
+/** A wolf that two more have gone to join. */
+const WOLF_WAITS: Wait = { kind: "delve_wolf", level: 3 };
 
 /** G2: the forge's raises legal now, each with the deck's card it raises (the course's payload `raise:<uid>`). */
 function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: number }[] {
@@ -744,7 +744,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
           got.add(id);
-          if (id === FRAME.rewardPaid) push(FRAME.rewardWaits, withWaits(shown(s), THREE_WAIT));
+          if (id === FRAME.rewardPaid) push(FRAME.rewardWaits, withWaits(shown(s), WOLF_WAITS));
           // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.
           if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))));
           // G2 (2026-12-12): the keepsakes these rewards offer before their card, on fixture `keepsakes` (ask
@@ -765,7 +765,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       if (stops.length === 1 && stops[0]!.does === "boss" && !got.has(FRAME.bossWay)) {
         push(FRAME.bossWay, shown(s));
         got.add(FRAME.bossWay);
-        const waited = withWaits(shown(s), THREE_WAIT);
+        const waited = withWaits(shown(s), WOLF_WAITS);
         push(FRAME.bossWaits, waited);
         push(FRAME.fightWaits, press(waited, stops[0]!.key));
       }
@@ -949,12 +949,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.beside, fill(s));
   });
 
-  // Two Folds standing with two drystone walls (ask T5-fold-chip): the Horn-blower alone, whose first turn is his call and
-  // no blow (2026-12-22: the Shell-Beast's first blow brought a wall down), on a deck of six, the walls and the Folds set
-  // on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
-  // Pick on the face.
+  // Two Folds standing with two drystone walls (ask T5-fold-chip): the two Climbers, whose first turn lays no Fold flat
+  // (2026-12-22: the Shell-Beast's did, and the Horn-blower has a Watch before him now), on a deck of six, the walls and
+  // the Folds set on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5),
+  // and a Pick on the face.
   moment("two Folds", () => {
-    let s = enter(named("delve_a2_horn"), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
+    let s = enter(named("delve_a2_ravine"), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
     s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
     const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");

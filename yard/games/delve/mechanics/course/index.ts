@@ -657,6 +657,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
+  // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`).
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on: ${COURSE_TUNING.digOnOre[0]} ore of the place's metal on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. Each time, one more of what that fight's noise sends goes ahead to wait with the act's boss. She may dig on ${timesWord(COURSE_TUNING.digOnMost)} after a fight, until she goes on.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },

@@ -134,12 +134,12 @@ function promise10(risk: Mechanic): void {
   expect(t2.state.run.lastEncounter?.result).toBe("victory");
   expect(stirrers(t2.events)).toEqual([]);
   expect(mechEvents(t2.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.waits:1"]);
-  expect(noiseRunOf(t2.state).waits).toEqual([{ kind: STIRRER, level: 1 }]);
+  expect(noiseRunOf(t2.state).waits).toEqual({ kind: STIRRER, level: 1 });
   const once = work(fight("first", 7, game), "dug:3,hit:99", game);
   expect(once.state.run.lastEncounter?.result).toBe("victory");
   expect(stirrers(once.events)).toEqual([]);
   expect(mechEvents(once.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.marked:1", "noise.waits:1"]);
-  expect(noiseRunOf(once.state).waits).toEqual([{ kind: STIRRER, level: 1 }]);
+  expect(noiseRunOf(once.state).waits).toEqual({ kind: STIRRER, level: 1 });
 }
 
 /**
@@ -697,7 +697,7 @@ describe("noise.check", () => {
     expect(codes(withNoiseTuning(fixture, { cellHarder: 1.5 }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "later" }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "comes" }))).toEqual([]);
-    expect(codes(withNoiseTuning(fixture, { waitFirst: 1 }))).toEqual(["tuning"]);
+    expect(codes(withNoiseTuning(fixture, { waitTurn: 1 }))).toEqual(["tuning"]);
   });
 });
 
@@ -708,7 +708,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect([arrivalCost(fixture, run, STIRRER, 1), arrivalCost(fixture, run, STIRRER, 2)]).toEqual([0.6 * 20 + 4, 0.6 * 26 + 4 + 1.5 * 2]);
   });
 
-  it("is minus each arrival told and owed, the same once the fight is won, for they wait with the boss, and changes nothing it reads", () => {
+  it("is minus each arrival told and owed; once the fight is won, minus the one who waits with the boss, a level heavier for the other; and changes nothing it reads", () => {
     const s = edit(work(fight("first", 7), "dug:3").state, (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 2));
     const es = read(s);
     const before = JSON.stringify(s);
@@ -716,7 +716,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect(noise.value!(es, es.enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
     expect(JSON.stringify(s)).toBe(before);
     const won = edit(s, (x) => void (x.enc.outcome = "victory"));
-    expect(noise.value!(read(won), read(won).enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
+    expect(noise.value!(read(won), read(won).enc.mech!["noise"]!)).toBeCloseTo(-arrivalCost(fixture, s.run, STIRRER, 2), 9);
     expect(noise.value!(read(fight("first")), read(fight("first")).enc.mech!["noise"]!)).toBe(0);
   });
 

@@ -321,11 +321,11 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
-/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nothing. */
+/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nobody. */
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
   const who = waitsView(g, state.run);
-  return who.length === 0 ? {} : { atBoss: { boss: bossName(g, state.run), who } };
+  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), who } };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */

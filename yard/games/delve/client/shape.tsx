@@ -98,8 +98,8 @@ export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
 
-/** Those who wait with the act's boss, the first to come in first, and his name as his fight says it. */
-export type AtBoss = { readonly boss: string; readonly who: readonly ArrivalView[] };
+/** Who waits with the act's boss, and the boss's name as his fight says it. */
+export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
@@ -788,7 +788,7 @@ export const FRAME = {
    * It took the place of the reward whose choice went straight into the boss, a page the run no longer comes to.
    */
   bossWay: "boss-way",
-  /** 2026-12-22 (dig on; mechanics/noise/waits.ts): three wait with the act's boss, on a reward, on the act's map and as his fight opens. */
+  /** 2026-12-22 (dig on; mechanics/noise/waits.ts): one waits with the act's boss, on a reward, on the act's map and as his fight opens. */
   rewardWaits: "reward-waits",
   bossWaits: "boss-waits",
   fightWaits: "fight-waits",

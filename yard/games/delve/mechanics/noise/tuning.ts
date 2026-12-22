@@ -46,11 +46,9 @@ export const NOISE_TUNING: NoiseTuningAll = {
   // Fork won-fight (LN36 (3), 2026-12-09, the maintainer) stood at "cancels" until 2026-12-22 (dig on): the last Work's
   // dig cost nothing, and most of what the noise told never came.
   wonFight: "waits",
-  // Three heads fit beside the boss on a phone, and more is heavier, not a crowd (2.10). The first turn is hers to read
-  // them in; from the second they come one a turn, while he still stands: his fight ends as he falls.
-  waitMost: 3,
-  waitFirst: 2,
-  waitEvery: 1,
+  // The first turn is hers to read who waits with the boss (noise/waits.ts); he comes in on the next, while the boss
+  // still stands: that fight ends as the boss falls.
+  waitTurn: 2,
   drawsInAfter: 6,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
   loudGuard: 10,

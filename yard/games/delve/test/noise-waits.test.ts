@@ -1,6 +1,5 @@
-// Who waits with the act's boss (2026-12-22; dig on; mechanics/noise/waits.ts), in the pack's own acts: the most that
-// wait and what one more does, when they come in and where they stand, what they cost the test players, and that a run
-// saved before them goes on.
+// Who waits with the act's boss (2026-12-22; dig on; mechanics/noise/waits.ts), in the pack's own acts: what one more
+// does, when he comes in and where he stands, what he costs the test players, and that a run saved before him goes on.
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, EncSim, GameState, Json } from "../../../packages/core/src/index.ts";
@@ -49,42 +48,34 @@ const valueWon = (s: GameState): number => {
 };
 
 describe("who waits with the act's boss (rule noise.waits)", () => {
-  it("three wait at most, and one more makes the lightest of them, the first of two alike, come a level heavier", () => {
-    expect(NOISE_TUNING.waitMost).toBe(3);
-    const three = joined(NOISE_TUNING, [wolf(2)], [wolf(1), wolf(1)]);
-    expect(three).toEqual([wolf(2), wolf(1), wolf(1)]);
-    expect(joined(NOISE_TUNING, three, [wolf(1)])).toEqual([wolf(2), wolf(2), wolf(1)]);
-    expect(joined(NOISE_TUNING, three, [wolf(1), wolf(1), wolf(1)])).toEqual([wolf(3), wolf(2), wolf(2)]);
+  it("one waits, and each after makes him come a level heavier instead", () => {
+    expect(joined(null, [wolf(2)])).toEqual(wolf(2));
+    expect(joined(wolf(2), [wolf(1), wolf(3)])).toEqual(wolf(4));
+    expect(joined(null, [])).toBeNull();
+    expect(joined({ kind: "delve_eel", level: 1 }, [{ kind: "delve_crawler", level: 1 }])).toEqual({ kind: "delve_eel", level: 2 });
   });
 
-  it("his fight shows them from its first turn, and they step in front of him one a turn from turn 2, as heavy as they were told", () => {
-    let s = enter(7, { act: 1, count: 0, waits: [wolf(1), wolf(3), wolf(1)] });
-    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 1, 1, 1, true], [WOLF, 3, 2, 2, true], [WOLF, 1, 3, 3, true]]);
+  it("the boss's fight shows him from its first turn, and he steps in front of the boss as turn 2 starts, as heavy as he waited", () => {
+    const s = enter(7, { act: 1, count: 0, waits: wolf(3) });
+    expect(NOISE_TUNING.waitTurn).toBe(2);
+    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, true]]);
     expect(kindsOf(s)).toEqual(["delve_tor"]);
-    const line: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      const r = work(s, "", game);
-      expect(flat(r.events).filter((e) => e.e === "mech" && e.by === NOISE && e.ev === "arrived")).toHaveLength(1);
-      s = r.state;
-      line.push(kindsOf(s).indexOf("delve_tor"));
-    }
-    expect(line).toEqual([1, 2, 3]);
-    const second = read(s, game).enc.enemies[1]!;
-    const heavy = weightOf(game, s.run, WOLF, 3);
-    expect([second.maxHp, (second.statuses as Record<string, number>)["rise"]]).toEqual([heavy.hp, heavy.rise]);
-    expect(viewOf(s).told).toEqual([]);
+    const then = work(s, "", game).state;
+    expect(kindsOf(then)).toEqual([WOLF, "delve_tor"]);
+    const front = read(then, game).enc.enemies[0]!;
+    const heavy = weightOf(game, then.run, WOLF, 3);
+    expect([front.maxHp, (front.statuses as Record<string, number>)["rise"]]).toEqual([heavy.hp, heavy.rise]);
+    expect(viewOf(then).told).toEqual([]);
   });
 
-  it("they wait past the act's other fights, and none waits past the act", () => {
-    const run: NoiseRun = { act: 1, count: 0, waits: [wolf(1)] };
-    const plain = enter(2, run);
+  it("he waits past the act's other fights, and never past the act", () => {
+    const plain = enter(2, { act: 1, count: 0, waits: wolf(1) });
     expect(viewOf(plain).told).toEqual([]);
-    expect(runOf(plain).waits).toEqual([wolf(1)]);
+    expect(runOf(plain).waits).toEqual(wolf(1));
     const next = cloneState(plain).run;
-    expect(waitsView(game, next).map((a) => [a.name, a.hp])).toEqual([["Starving Wolf", weightOf(game, next, WOLF, 1).hp]]);
+    expect(waitsView(game, next)).toMatchObject({ name: "Starving Wolf", hp: weightOf(game, next, WOLF, 1).hp });
     next.act = 2;
-    expect(waitsView(game, next)).toEqual([]);
-    expect(viewOf(enter(14, { act: 2, count: 0, waits: [] })).told).toEqual([]);
+    expect(waitsView(game, next)).toBeNull();
   });
 
   it("the page says who goes on ahead, and with whom; past the boss's own fight there is nobody to wait with", () => {
@@ -92,11 +83,11 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     expect(viewOf(enter(7, { act: 1, count: 0 })).ahead).toBeNull();
   });
 
-  it("a test player pays for each at a won fight's leaf what it costs standing, and nothing in the boss's own", () => {
+  it("a test player pays for him at a won fight's leaf what he costs standing, for a level more the difference, and nothing in the boss's own", () => {
     const s = told(enter(2, { act: 1, count: 0 }), 1);
     expect(valueWon(s)).toBe(0 - arrivalCost(game, s.run, WOLF, 1));
-    const full = told(enter(2, { act: 1, count: 0, waits: [wolf(1), wolf(1), wolf(1)] }), 1);
-    expect(valueWon(full)).toBeCloseTo(arrivalCost(game, s.run, WOLF, 1) - arrivalCost(game, s.run, WOLF, 2));
+    const more = told(enter(2, { act: 1, count: 0, waits: wolf(1) }), 1);
+    expect(valueWon(more)).toBeCloseTo(arrivalCost(game, s.run, WOLF, 1) - arrivalCost(game, s.run, WOLF, 2));
     expect(valueWon(told(enter(7, { act: 1, count: 0 }), 1)) + 0).toBe(0);
   });
 

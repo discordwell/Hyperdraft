@@ -41,7 +41,7 @@ import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphNa
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { CourseScene } from "./plan.ts";
-import { chipsApart, phoneFightLayout, toldRow } from "./phone/fight.tsx";
+import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -164,6 +164,8 @@ const FOE_SPREAD = .94;
 const RIM_MIN = 110;
 /** How far a figure leaving the picture slides toward the nearer edge, at 1440 wide (the shell's director, `beat.exitSlide`). */
 const EXIT_SLIDE = 30;
+/** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
+const TOLD_STEP = 0.5;
 /**
  * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on: each later
  * one stands this and a gap higher.
@@ -345,13 +347,12 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
   // with eight legs, their 45 px chips one over the other).
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
-  const kept = group > foes.length ? to - (first + (foes.length - 0.5) * slot) : 0;
-  const { w: toldW, step: toldStep } = toldRow(inner, kept, told);
+  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
   const waiting = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldStep, height, rimW);
+    return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
-  const chipsY = !names && toldStep >= toldW ? waiting.map((p) => p.intent.y) : chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });

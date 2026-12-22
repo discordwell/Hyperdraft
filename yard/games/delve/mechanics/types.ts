@@ -728,9 +728,10 @@ export type EventMet = {
 
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
- * run has come to, in order (absent: none).
+ * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
+ * she did (absent: never).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[] };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -953,6 +954,7 @@ export const COURSE_EVENTS = {
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
   harder: "a harder fight was won and paid ore beyond what was dug, as the fight closed (n: the ore; LN117)",
+  dugOn: "she dug on in the face of a fight won, between fights (n: the ore; course/digon.ts)",
   // A3 r1, the pool's events (each said by words.ts `tell` and `tellAbout`; emitted by the family that names it).
   statused: "a foe or Wren gained a status from a card (n: the stacks; about: the card, and the foe when it is one)",
   ticked: "a status did its damage now, by a card (n: the damage; about: the card and the foe)",
@@ -1037,7 +1039,7 @@ export type NoiseState = {
  * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss, the first to
  * come in first (2026-12-22; noise/waits.ts). Both start again at each seam between acts. Absent `waits`: nobody.
  */
-export type NoiseRun = { act: number; count: number; waits?: readonly Wait[] };
+export type NoiseRun = { act: number; count: number; waits?: Wait };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1105,6 +1107,9 @@ export type CourseTuning = {
    * raise at the forge (LN117, LN45 (3)). 0 pays none.
    */
   readonly harderOre: readonly number[];
+  /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
+  readonly digOnOre: readonly number[];
+  readonly digOnMost: number;
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
@@ -1188,11 +1193,8 @@ export type NoiseTuning = {
    * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
   readonly wonFight: "cancels" | "comes" | "waits";
-  /** The most that wait with an act's boss; one more makes the lightest of them come a level heavier. */
-  readonly waitMost: number;
-  /** The turn of the boss's fight at whose start the first that waits comes in, and the turns from each to the next. */
-  readonly waitFirst: number;
-  readonly waitEvery: number;
+  /** The turn of the boss's fight at whose start he who waits there comes in. */
+  readonly waitTurn: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
 };

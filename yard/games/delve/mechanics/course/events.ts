@@ -15,6 +15,7 @@ import type { Change, EventChoice, EventDef, Outcome } from "../../content/event
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
 import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
+import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import { forgeApply, forgeMenu, oreOf, withFree } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -355,16 +356,17 @@ export function saidAt(here: EventHere): string | null {
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
  * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
- * while it waits on one (bunk.ts).
+ * while it waits on one (bunk.ts). After a fight won, dig on stands behind the raises (digon.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r)];
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r), ...digOnMenu(game, run, r, at)];
   },
   apply: (sim, r, payload) => {
     if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    if (payload === DIG_ON) return digOnApply(sim, r);
     return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
   },
-  trap: (_game, payload) => isTrap(payload),
+  trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
 };

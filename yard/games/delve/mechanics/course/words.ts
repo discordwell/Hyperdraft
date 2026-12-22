@@ -575,6 +575,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "fired":
     case "acted":
       return null;
+    case "dugOn":
+      return `You dig on for ${n} ore.`;
     // LN117: the close says it with the metal (index.ts `run.close`); this is the event with no words of its own.
     case "harder":
       return `The harder fight pays ${n} ore.`;
