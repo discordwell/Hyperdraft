@@ -1467,6 +1467,9 @@ const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
 const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: 13, lineHeight: 1.15 };
 
+/** What stands under the ways on where a phone's deals lie over them, in px. */
+const ENDS_FOOT = 12;
+
 /** A page of the ending: its picture, the lines said over it, and whether it is the video's end card. */
 export type EndingPage = { readonly picture: string; readonly lines: readonly Said[]; readonly card?: true };
 
@@ -1601,13 +1604,16 @@ function Ending(props: Dressed) {
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
   const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
+  // On a phone the deals he holds out take the window, and the ways on stand in one row under them with what the win did.
+  // Regression (webkit, 712 by 300, 2026-12-22): the ways stood in two rows, and a deal lay over TITLE SCREEN.
+  const under = offer && phone;
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
-  // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose deals
-  // cover the end card's words, or whose picture his block takes.
+  // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
+  // picture his block takes.
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
-  const lines: readonly Said[] = wonCard ? (offer && phone ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
-  const blocked = last && o !== null && o.block.length > 0 && !(offer && phone);
+  const lines: readonly Said[] = wonCard ? (under ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
+  const blocked = last && o !== null && o.block.length > 0 && !under;
   const beside = !won && !(phone && blocked);
   const pinned = (
     <>
@@ -1618,13 +1624,23 @@ function Ending(props: Dressed) {
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last && !under ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const caught = won && o !== null && <GateCaught o={o} />;
+  const ways = (
+    <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+      <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
+        TITLE SCREEN
+      </TipButton>
+      <ChooseButton send={props.send} deals={!offer} style={ends} />
+      {again}
+    </span>
+  );
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
       <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" over={pinned}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-          {last ? (
+          {last && under ? null : last ? (
             <>
               {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
                   2026-12-11). The left of the row always holds something, so the controls stand at the right on every
@@ -1635,17 +1651,11 @@ function Ending(props: Dressed) {
                     {WON_WORDS}
                   </span>
                 )}
-                {won && o !== null && <GateCaught o={o} />}
+                {caught}
                 {/* A lost run's button names its deal. */}
                 {!phone && won && <RunDeal />}
               </span>
-              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
-                <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
-                  TITLE SCREEN
-                </TipButton>
-                <ChooseButton send={props.send} deals={!offer} style={ends} />
-                {again}
-              </span>
+              {ways}
             </>
           ) : (
             <>
@@ -1666,9 +1676,16 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {!beside && (!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {!beside && !won && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {under && (
+        <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+          <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
+          {caught}
+          {ways}
+        </div>
+      )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, height: 164 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
     </div>
   );
 }

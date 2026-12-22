@@ -27,6 +27,7 @@ import { WON_WORDS, endingPagesOf } from "../views.tsx";
 
 const DESK: Size = { w: 1440, h: 900 };
 const PHONE: Size = { w: 750, h: 340 };
+const LOW: Size = { w: 712, h: 300 };
 
 const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
 
@@ -42,7 +43,7 @@ function page(kept: Past, save: Envelope<Shape> | null = null) {
 }
 
 function draw(store: Store<Shape>, size: Size): string {
-  const b = boxFor(size, size === PHONE ? "phone" : "desk");
+  const b = boxFor(size, size.h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
@@ -106,6 +107,24 @@ describe("the ending's last page", () => {
       const lines = draw(store, size).split("data-scene-lines=")[1]!;
       expect(lines.indexOf(WON_WORDS)).toBeGreaterThan(-1);
       expect(lines.indexOf("4 in a row on Hard. Your best yet.")).toBeGreaterThan(lines.indexOf(WON_WORDS));
+    }
+  });
+
+  // Regression (webkit, 712 by 300, 2026-12-22): the ways on stood in two rows, and a deal lay over TITLE SCREEN.
+  it("stands every way on under the deals he holds out on a phone, clear of them, with what the win did beside them", () => {
+    const s = state("ending-won");
+    const store = last({ ...s, run: { ...s.run, difficulty: "hard" } }, { won: true });
+    store.openDeals(true);
+    for (const size of [PHONE, LOW]) {
+      const m = draw(store, size);
+      const px = (region: string, side: string): number => Number(new RegExp(`data-region="${region}"[^>]*style="[^"]*[;"]?${side}:(\\d+)px`).exec(m)![1]);
+      expect(px("deals", "bottom")).toBeGreaterThan(px("ending-ways", "bottom") + px("ending-ways", "height"));
+      const ways = between(m, 'data-region="ending-ways"', 'data-region="deals"');
+      for (const at of ["to-title", "choose-run", "again"]) {
+        expect(ways, at).toContain(`data-control="${at}"`);
+        expect(m.split(`data-control="${at}"`).length - 1, at).toBe(1);
+      }
+      expect(ways).toContain("4 in a row on Hard. Your best yet.");
     }
   });
 
