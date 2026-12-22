@@ -516,7 +516,7 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
  * here. A Hundred Days holds the thing it takes.
  */
 export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHow): readonly { readonly uid: number; readonly kind: OutKind }[] =>
-  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
+  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: barsCounting(s), push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,

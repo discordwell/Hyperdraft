@@ -36,7 +36,7 @@ export type FoeCtx = PointCtx &
     readonly show: (move: string) => void;
   };
 
-/** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
+/** A door on the whole cage as it is judged: the bars that count at it (`counts`), the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
 export type DoorAt = { readonly bars: number; readonly push: number; readonly held: boolean; readonly mid: boolean };
 
 /**

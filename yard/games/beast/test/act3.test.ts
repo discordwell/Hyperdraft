@@ -69,8 +69,9 @@ describe("act three's encounters", () => {
     expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
-    // Office Security is in Act 2's cast, and at the gatehouse too (2026-12-22).
-    expect([...used].filter((id) => !listed.has(id))).toEqual([foeId("security")]);
+    // Office Security is in Act 2's cast, and at the gatehouse too; the Thing in the Old Wing is in Act 1's, and up the
+    // watchtower (2026-12-22).
+    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing")].sort());
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
   });
 
