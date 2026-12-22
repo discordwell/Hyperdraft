@@ -14,9 +14,9 @@
 //
 // The hunts are to hurt: most turns bring one strike more than she has guards for, and the game is losing as little as she
 // can. What a fight should cost of her 80 health on Hard, to the bold player with the deck a run brings to it
-// (players/run-decks.json; players/measure.ts says what it does cost): Act 1 7 to 11, a hard fight 14 to 17, the boss 30;
-// Act 2 8 to 12, 18 to 25, 30; Act 3 12 to 18, 25 to 30, 40 to 45. In each act a few hunters' heavy strikes have no
-// Through, so that a small body given up stops the whole of a big blow.
+// (players/run-decks.json; players/measure.ts says what it does cost): Act 1 7 to 11, a hard fight 14 to 17, the boss 16 to
+// 20; Act 2 8 to 12, 18 to 25, 26 to 32; Act 3 12 to 18, 25 to 30, 35 to 42. In each act a few hunters' heavy strikes have
+// no Through, so that a small body given up stops the whole of a big blow.
 
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
@@ -196,7 +196,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],
-    turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
+    turned: { turns: [[light(2), light(1), light(1)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -254,11 +254,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 115,
-    own: { word: "mouth", at: 85, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape", "through"), light(4)], [light(7), light(4), light(3)], [heavy(14, "gape", "through"), light(5)]],
-    frenzy: [[light(7), heavy(12, "gape"), light(4)]],
-    turned: { turns: [[light(7), heavy(10), light(4)], [heavy(13), light(5), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
+  "boss-2": { name: "Auntie Glim", health: 96,
+    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
+    frenzy: [[light(7), heavy(11, "gape"), light(3)]],
+    turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,

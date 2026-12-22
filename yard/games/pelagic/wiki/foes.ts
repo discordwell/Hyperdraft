@@ -146,7 +146,8 @@ function turnLines(key: FightKey): string[] {
   const turned = h.turned === undefined ? [] : turnedLines(key);
   // A strike for 1 is no less on Regular.
   const same = h.turns.flatMap((t, i) => (t.some((m) => m.does === "strike" && m.n <= EASIER.strike) ? [i + 1] : []));
-  const hard = `On Hard each strike is ${EASIER.strike} stronger${same.length === 0 ? "" : `, but not on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}.`;
+  const least = h.turned?.turns.some((t) => t.some((m) => m.does === "strike" && m.n <= EASIER.strike)) === true;
+  const hard = `On Hard each strike is ${EASIER.strike} stronger${same.length === 0 ? "" : `, but not on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}${least ? ", but of the three once his sword is broken only the first" : ""}.`;
   return [`Turn 1. It ${sleep === null ? "circles" : "sleeps"}${start === 0 ? "" : `, and Grows ${start}`}. Nothing strikes and nothing eats.`, ...hunts, ...woken, frenzy, ...turned, hard];
 }
 

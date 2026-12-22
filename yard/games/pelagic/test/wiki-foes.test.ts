@@ -80,7 +80,8 @@ describe("a hunter's page", () => {
       for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
         const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
-        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
+        const first = a.id.startsWith("turned") && linesOf(key, "Turn by turn").join(" ").includes("only the first");
+        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n, i) => n + (first && i > 0 ? 0 : more))]);
       }
     }
   });

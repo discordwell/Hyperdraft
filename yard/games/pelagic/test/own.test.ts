@@ -112,10 +112,15 @@ describe("Broadbill", () => {
 describe("Auntie Glim", () => {
   /** Who is in her mouth, and whether for the whole fight. */
   const inside = (w: Water): readonly unknown[] => fallView(w.es, w.s).mouth.map((m) => [m.name, m.stays]);
-  const glim = (given: { readonly floor: readonly string[]; readonly health: number; readonly deck?: readonly string[] }): Water => alone(new Water({ hunt: "boss-2", ...given }));
+  /** Sets her health so that so much is still to go until her light is out. */
+  function toGo(w: Water, n: number): Water {
+    const e = w.es.enc.enemies[0]! as { hp: number };
+    e.hp += n - own(w).count!.n;
+    return w;
+  }
 
   it("keeps in her mouth whoever takes health off her, and one that a kin blocks stays at home", () => {
-    const w = new Water({ hunt: "boss-2", floor: ["grouper^2", "krill"], health: 98 });
+    const w = toGo(new Water({ hunt: "boss-2", floor: ["grouper^2", "krill"] }), 20);
     const [striker, idle] = w.s.followers.map((f) => f.id) as [number, number];
     expect(endAhead(w.es, `${striker}:s`)!.enters).toEqual([striker]);
     const heard = saidAs(w, () => w.end([["grouper", "s"]]));
@@ -124,25 +129,24 @@ describe("Auntie Glim", () => {
   });
 
   it("lets them all out as her light goes out, as big as they were, and frenzies in the dark", () => {
-    const w = glim({ floor: ["grouper^2", "krill", "rockfish^3"], health: 77 });
+    const w = alone(toGo(new Water({ hunt: "boss-2", floor: ["grouper^2", "krill", "rockfish^3"] }), 5));
     w.end([["grouper", "s"]]);
     alone(w);
-    expect([own(w).count, own(w).turned]).toEqual([{ n: 1, of: 5, what: "health to go" }, null]);
+    expect([own(w).count, own(w).turned]).toMatchObject([{ n: 1, what: "health to go" }, null]);
     // The one whose strike puts it out comes home.
     const last = w.follower("rockfish").id;
     expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out." } });
     w.end([["rockfish", "s"]]);
     expect(w.floor).toEqual(["krill 1/1", "rockfish 5/5", "grouper 4/5"]);
-    expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], [7, 10, 4]]);
+    expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], [7, 9, 3]]);
     w.end();
-    expect(comes(w)).toEqual([14, 6, 5]);
+    expect(comes(w)).toEqual([13, 6, 4]);
   });
 
   it("has Whisk from the start until she is beaten", () => {
     const w = new Water({ hunt: "boss-2", first: "dealt" });
     expect([inside(w), [...w.deck, ...w.hand].includes("goatfish")]).toEqual([[["Whisk", true]], false]);
-    const hunter = w.es.enc.enemies[0]! as { hp: number };
-    hunter.hp = 73;
+    toGo(w, 1);
     w.s.followers = new Water({ floor: ["grouper"] }).s.followers;
     alone(w).end([["grouper", "s"]]);
     expect([own(w).now, inside(w), w.floor.length]).toEqual(["Her light is out.", [["Whisk", true]], 1]);
