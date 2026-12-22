@@ -102,7 +102,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   // ------------------------------------------------ who stands where
   const kindOf = (b) => (b.id === 'me' ? 'her' : kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
   const cut = (p) => { p.act = null; p.held = null; p.queue = Promise.resolve(); p.rate = 1 }
-  const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.id === 'me' || !b.hullMax ? 0 : 0.8 * (1 - b.hull / b.hullMax), run: 0, sunk: false } }
+  const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (b.id === 'me' ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
     let p = on.get(b.id); if (p) return p
     const kind = kindOf(b); p = b.id === 'me' ? makeHer() : kind === 'hulk' ? hulk(make, Number(b.id.replace(/\D/g, ''))) : make(kind, { side: b.mine ? 'you' : 'them', square: S })
@@ -118,7 +118,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)) }
+    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); if (b.guns) ship.arm(p, b.guns) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = { ...q, x: q.x + Math.cos(q.turn) * S * 0.5, z: q.z + Math.sin(q.turn) * S * 0.5 }; aboard(p) }
     if (!was) return
     const h = on.get('me').at0, back = (q) => { const c = Math.cos(h.turn), n = Math.sin(h.turn); return { x: h.x + q.x * c - q.z * n, z: h.z + q.x * n + q.z * c, turn: h.turn + q.turn } }
@@ -160,7 +160,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       if (!live()) return
       const p = on.get(a.id), big = p?.kind === 'her'
       say('act', a)
-      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q) return
+      const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q) return; if (d.t === 'hit' && q.kind === 'her') ship.struck(q, flat(d.cell), { harm: d.dmg > 0 })
         if (d.t === 'gone') { if (d.why === 'crushed' && p === on.get('me') && q.kind !== 'hulk') go(q, 'smash', { at: [q.at0.x + 1, q.at0.z] }); else if (d.why !== 'spent' && q.kind !== 'hulk') go(q, 'sink', {}); else if (q.kind === 'hulk') breaks(q); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
         else if (!q.act && !q.rides && !['her', 'hulk'].includes(q.kind) && a.do !== 'move') go(q, 'hit', { from: p ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z] }) }) }
       const along = (s, from = 0.1) => { for (const w of a.with ?? []) if (on.has(w.id)) carry(w.id, w.to, s * from, s) }
@@ -180,7 +180,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
           go(p, 'fire', { side: right ? 'right' : 'left', rows, power: a.some }, -1)
           await wait(ROW.first); does(ROW.each * rows.length); await wait(ROW.each * rows.length + 0.55)
         } else {
-        for (const q of a.sides ?? []) void wait(q.f * 2.05).then(() => live() && say('side', q)); go(p, 'fire', { side: right ? 'right' : 'left', cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines: B.open ? a.lines.map((l) => [flat(l.from), flat(l.cells.at(-1) ?? l.from)]) : null }, 4.6)
+        go(p, 'fire', { side: right ? 'right' : 'left', cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines: B.open ? a.lines.map((l) => [flat(l.from), flat(l.cells.at(-1) ?? l.from)]) : null }, 4.6)
+        await wait(ship.lead ?? 0); if (!live()) return // how long she takes before her first gun
+        for (const q of a.sides ?? []) void wait(q.f * 2.05).then(() => live() && say('side', q));
         does(2.05); await wait(2.4) }
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]); if (a.cells.length || a.at) go(p, p.kind === 'torpedo' || p.kind === 'carrier' || p.kind === 'tugs' ? 'hit' : ({ rammer: 'ram', bomber: 'bomb', tow: 'hook' })[p.kind] ?? 'fire', { at: end })
