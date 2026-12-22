@@ -767,12 +767,8 @@ export type CagePort = {
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
   /** A thing does what its own rule says (cage/foes), told once: the event `sign`. */
   readonly sign: (sign: FoeSign) => void;
-  /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
-  readonly strike: (by: number, amount: number) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
-  /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
-  readonly blowOf: (by: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -903,6 +899,7 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "squeezed",
+  "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
@@ -910,11 +907,15 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "follows",
   "cutsBars",
+  "walksIn",
+  "rams",
   "cuts",
   "sits",
   "types",
   "barks",
   "rolls",
+  "handsBack",
+  "harder",
   "misses",
   "forgets",
   "caps",
@@ -940,6 +941,8 @@ export type FoeSign = {
   readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */
+  readonly to?: readonly number[];
 };
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

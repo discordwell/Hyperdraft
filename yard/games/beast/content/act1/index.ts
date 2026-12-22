@@ -163,7 +163,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
-  // The thing in the wall, alone; it hides by its own data.
+  // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
   { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },

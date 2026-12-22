@@ -21,7 +21,7 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -385,11 +385,6 @@ describe("the pages on a phone", () => {
         expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
         for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
       }
-  });
-
-  it("keeps her removal's deck whole, Back and every card a finger's press", () => {
-    for (const s of SIZES)
-      for (const cards of [1, 10, 30]) keep(phoneRemovalLayout(s, { cards }), `her deck of ${cards}`);
   });
 
   it("keeps the ending, the title and the drawers whole", () => {

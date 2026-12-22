@@ -156,7 +156,7 @@ export function turnOf(game: Game, deck: readonly DeckCard[], r: Reads = READS):
       case "otherFlips": return 0.5 * bar.flip;
       case "handsWithGrip": return 0.5 * bar.hands;
       case "kinds": return KINDS.reduce((a, x) => a + 1 - Math.exp(-0.7 * bar[x]), 0);
-      case "paidRides": return r.rides;
+      case "ridden": return r.rides;
       case "grindBlock": return 0.7 * lasts * each((f) => (f.print.grind > 0 ? f.block : 0));
       case "grinds": return 0.3 + 0.7 * bar.grind;
       case "hands": return 0.3 + 0.7 * bar.hands;

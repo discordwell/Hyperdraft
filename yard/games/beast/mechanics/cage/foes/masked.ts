@@ -4,10 +4,14 @@ import type { Foe, FoeCtx } from "./foe.ts";
 
 const BURN = "Burn It Open";
 
-/** Whether his next move is the burning: he has gas, and a cell is left for him once each loose one in front of him has burned one. */
+/** Whether his next move is the burning: he has gas, and a cell is left for him once each loose one in front of him who has a move to make has burned one. */
 function burns(x: FoeCtx): boolean {
   if (x.me.spent === true) return false;
-  const before = Object.entries(x.s.foes ?? {}).filter(([uid, me]) => Number(uid) < x.uid && me.ask === x.me.ask && me.spent !== true && !x.s.inCage.includes(Number(uid)));
+  const row = x.port.things();
+  const before = row.slice(0, row.findIndex((th) => th.uid === x.uid)).filter((th) => {
+    const me = x.s.foes?.[th.uid];
+    return me?.ask === x.me.ask && me.spent !== true && !x.s.inCage.includes(th.uid) && th.move !== undefined && th.justIn !== true;
+  });
   return x.s.cells.length > before.length;
 }
 
@@ -22,10 +26,7 @@ export const masked: Foe = {
   enters: (x) => {
     if (x.s.opening === true) x.me.spent = true;
   },
-  shut: (x) => {
-    if (burns(x)) x.show(BURN);
-  },
-  shows: (x, picked) => (burns(x) ? BURN : picked),
+  puts: { move: BURN, when: burns },
   after: (x) => {
     if (x.move === BURN) x.me.spent = true;
   },

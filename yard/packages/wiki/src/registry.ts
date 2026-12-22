@@ -193,6 +193,9 @@ export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${
  */
 export const OTHER_WORDS = "Other words for it: ";
 
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+
 /** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
 export type LaterPage = AskPage & { readonly act: number };
 

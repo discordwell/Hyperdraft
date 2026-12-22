@@ -15,13 +15,13 @@ const stones = (on: readonly number[]) => ({ before: (_es: unknown, c: { stones?
 const left = (s: Parameters<typeof courseIn>[0]): number[] => Object.keys(courseIn(s, game).stones ?? {}).map((b) => Number(b) + 1);
 
 describe("Hod-carrier", () => {
-  it("drops a stone on each block no card was laid on and nothing stands on, on both his moves, and tips the hod: 9, and 14 on Hard", () => {
+  it("drops a stone on each block no card was laid on and nothing stands on, on both his moves, and tips the hod: 9, and 18 on Hard", () => {
     const row: Row = ["pick", null, { stands: "cairn" }, null, null];
     const turn = asShown(foeFight([TIP], row));
     expect(turn.signs).toEqual([1, 3, 4].map((block) => ({ foe: turn.signs[0]!.foe, kind: "stone", on: { block } })));
     expect(turn.said[0]).toBe("Hod-carrier leaves a stone on block 2.");
     expect([left(turn.next), turn.lost]).toEqual([[2, 4, 5], 9]);
-    expect(asShown(foeFight([TIP], row, { hard: true })).lost).toBe(14);
+    expect(asShown(foeFight([TIP], row, { hard: true })).lost).toBe(18);
     const shore = asShown(foeFight([{ key: "watch" }, { key: "hod", move: "Shore Up" }], ["mattock", null, null, null]));
     expect([left(shore.next), read(shore.next, game).enc.enemies[0]!.block]).toEqual([[3, 4, 5], 10]);
   });
