@@ -48,6 +48,8 @@ export type LeadCardProps = {
    * card carries a FOLLOW only where following it is legal now, never one that cannot be pressed (Her Mark 4c, item 4).
    */
   readonly follow: boolean;
+  /** What picks it as the next to come, where a case let you hear of it before the board does (Reward.tsx). */
+  readonly pick?: string | null;
   readonly arrived: boolean;
   readonly lifting: boolean;
   readonly onFollow: () => void;
@@ -400,6 +402,13 @@ export function LeadCard(props: LeadCardProps) {
         {l.joined !== undefined && <span className="lead-job" data-joined="true">{joinedLine(l.joined)}</span>}
         {l.ready !== undefined && <Ready ready={l.ready} />}
         <Facts lead={l} day={obs.run.day} act={act} />
+        {props.pick !== undefined && (
+          <div className="lead-go">
+            <ActionButton actionKey={props.pick} moveOn="take">
+              THIS ONE
+            </ActionButton>
+          </div>
+        )}
         {go.length > 0 && (
           <div className="lead-go" data-split={split ? "true" : undefined}>
             {!split ? (

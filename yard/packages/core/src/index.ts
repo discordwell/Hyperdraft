@@ -71,6 +71,7 @@ export * from "./text/grammar.ts";
 export * from "./text/render.ts";
 export { partsInHand, partsNow } from "./text/hand.ts";
 export * from "./text/words.ts";
+export * from "./text/things.ts";
 
 export * from "./run/new-run.ts";
 export * from "./run/days.ts";

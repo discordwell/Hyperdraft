@@ -110,6 +110,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "takeThing": {
       const thing = screen.view === "reward" && screen.choice.choice === "thing" ? screen.choice.options[a.at] : undefined;
       if (thing?.gives === "card") return `take ${cardLabel(thing.card)}`;
+      if (thing?.gives === "relic" || thing?.gives === "exhibit") return `take ${thing.name}`;
+      if (thing?.gives === "lead") return `have ${thing.lead.title} come next`;
       return thing === undefined ? `take the ${a.at + 1}th` : thing.gives === "gold" ? `take ${thingSaid(thing, w)}` : `have ${thingSaid(thing, w)}`;
     }
     case "buyCard": {

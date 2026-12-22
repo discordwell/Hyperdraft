@@ -37,6 +37,8 @@ export function StashThings(props: { readonly things: readonly ThingView[]; read
             </ActionButton>
           );
         if (t.gives === "gold") return <Tile key={at} k={key} size={size} glyph="gold" word={`+${t.n}`} tip={{ title: `${t.n} coin`, line: "A shop takes it." }} />;
+        // A Stash holds nothing else (content/map.ts STASH).
+        if (t.gives !== "deck") return null;
         const work = WORK[t.does];
         return <Tile key={at} k={key} size={size} glyph={work.glyph} word={work.ask(t.n)} tip={{ title: work.ask(t.n), line: work.tip(t.n) }} />;
       })}

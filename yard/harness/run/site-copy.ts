@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
+import { reasonOf } from "./reason.ts";
 
 /** `site`: the folder of the site's build, or null where only the tree itself builds, and then `why`. */
 export type SiteBuilt = { readonly site: string | null; readonly why: string | null; /** The game's own files that no commit would hold. */ readonly lacking: readonly string[] };
@@ -25,15 +26,8 @@ const run = (cmd: string, args: readonly string[], cwd: string, env: NodeJS.Proc
   const r = spawnSync(cmd, args, { cwd, env, encoding: "utf8", maxBuffer: 1 << 28 });
   return { ok: r.status === 0, out: r.stdout ?? "", err: r.stderr ?? "" };
 };
-/** The line of a failed command that says what is wrong and the one that says where, as a bundler prints them; else its last ones. */
-export function wrongIn(said: string): string {
-  const lines = said.split("\n").map((l) => l.replace(/[\u2500-\u257f]/g, "").trim()).filter((l) => l !== "" && !/^at /.test(l));
-  const at = lines.findIndex((l) => /^\[[A-Z_]+\] |^\w*Error: /.test(l));
-  // The shell's build runs in packages/shell and names files from there.
-  return (at < 0 ? lines.slice(-3) : lines.slice(at, at + 2)).join(" / ").replace(/(?:\.\.\/){2}(?=games\/|packages\/)/g, "yard/");
-}
 const must = (r: Ran, what: string): string => {
-  if (!r.ok) throw new Error(`${what}: ${wrongIn(`${r.out}\n${r.err}`)}`);
+  if (!r.ok) throw new Error(`${what}: ${reasonOf(`${r.err}\n${r.out}`, 3)}`);
   return r.out.trim();
 };
 

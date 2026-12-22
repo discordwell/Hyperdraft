@@ -10,6 +10,12 @@ export class PageDied extends Error {}
 /** How long a page that threw is still given to come up: some faults are got past. */
 const GRACE_MS = 15_000;
 
+/** Waits for a page's hooks, and until it answers them. */
+export async function hooked(page: Page, timeout?: number): Promise<void> {
+  await page.waitForFunction(() => "__yard" in window, null, timeout === undefined ? {} : { timeout });
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+}
+
 export async function openUp(page: Page, url: string, timeout?: number): Promise<void> {
   let threw: string | null = null;
   let late: NodeJS.Timeout | undefined;
@@ -25,8 +31,7 @@ export async function openUp(page: Page, url: string, timeout?: number): Promise
   page.on("pageerror", hear);
   const up = async (): Promise<void> => {
     await page.goto(url);
-    await page.waitForFunction(() => "__yard" in window, null, timeout === undefined ? {} : { timeout });
-    await page.evaluate(() => (window as unknown as Win).__yard.ready());
+    await hooked(page, timeout);
   };
   try {
     await Promise.race([up().catch((x: unknown) => Promise.reject(threw === null ? x : died())), given]);
