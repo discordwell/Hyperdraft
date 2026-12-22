@@ -4,7 +4,7 @@
 // Text: closes a cuff if you played an Attack or put nothing on the case
 
 import type { EncSim, OpModule } from "@yard/core";
-import { spendLimit } from "@yard/core";
+import { emitMech, spendLimit } from "@yard/core";
 
 /** Cuffs it takes to hold you. */
 const PAIR = 2;
@@ -17,19 +17,21 @@ export const cuff: OpModule<"cuff"> = {
     if (quiet(es)) return;
     const { enc } = es;
     enc.cuffs = (enc.cuffs ?? 0) + 1;
-    if (enc.cuffs < PAIR) {
-      // One hand left: one card a turn.
-      const delta = Math.min(0, 1 - spendLimit(es));
-      enc.encounterSpendDelta += delta;
-      es.log.emit({ e: "spendLimit", delta, lasts: "encounter" });
+    if (enc.cuffs >= PAIR) {
+      enc.lostDay = { heals: op.heals };
+      emitMech(es, "case", "cuff", enc.cuffs, () => "He closes the other cuff. You sleep in the cell.");
       return;
     }
-    enc.unpaid = true;
-    enc.lostDay = { heals: op.heals };
-    enc.outcome = "victory";
+    // One hand left: one card a turn.
+    const delta = Math.min(0, 1 - spendLimit(es));
+    enc.encounterSpendDelta += delta;
+    emitMech(es, "case", "cuff", enc.cuffs, () => "He closes a cuff. One hand left: you spend one card a turn.");
+    if (delta !== 0) es.log.emit({ e: "spendLimit", delta, lasts: "encounter" });
   },
   text(op, tc) {
     const second = tc.combat !== null && (tc.combat.es.enc.cuffs ?? 0) >= PAIR - 1;
-    return `if you played an Attack or put nothing on the case, closes a cuff${second ? `: you sleep in the cell, wake a day later with ${op.heals} more health, and nothing is paid` : ""}`;
+    return second
+      ? `if you played an Attack or put nothing on the case, closes the other cuff: nothing is paid, and you wake a day later with ${op.heals} more health`
+      : "if you played an Attack or put nothing on the case, closes a cuff, and you spend one card a turn";
   },
 };

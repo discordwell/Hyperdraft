@@ -30,8 +30,8 @@ export type TrackBeat = { readonly steps: readonly TrackStep[] };
 /** Why a wave comes in (rules 176, 180, 182). */
 export type WaveWhy = "turn" | "called" | "cleared" | "again";
 
-/** How a won encounter ended: its last step filled (rule 39), or its room cleared with no wave left (rule 181). */
-export type EncounterWay = "cracked" | "passed";
+/** How a won encounter ended: its last step filled (rule 39), its room cleared with no wave left (rule 181), or with the hero out of it and nothing paid (a way out taken, an arrest). */
+export type EncounterWay = "cracked" | "passed" | "left";
 
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 

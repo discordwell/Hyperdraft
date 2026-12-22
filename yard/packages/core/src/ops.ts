@@ -250,8 +250,8 @@ export type AnySymbolOp = { readonly op: "anySymbol" };
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
 /**
  * An arrest (Harrow's Lt. Strand): he closes a cuff on you at the end of a turn you played an Attack or put nothing on
- * the case. With one on you spend one card a turn. The second ends the fight: its case closes and pays nothing, and you
- * wake a day later with `heals` more health.
+ * the case. With one on you spend one card a turn. The second ends the fight as the enemies' turn does: its case closes
+ * and pays nothing, and you wake a day later with `heals` more health.
  */
 export type CuffOp = { readonly op: "cuff"; readonly heals: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */

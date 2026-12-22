@@ -77,6 +77,13 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     if (enc.outcome !== null) return;
   }
 
+  // Taken in (ops.ts CuffOp), once everybody else has had his swing: the case closes, and pays nothing.
+  if (enc.lostDay !== undefined) {
+    enc.unpaid = true;
+    enc.outcome = "victory";
+    return;
+  }
+
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
   wavesOnTheirTurn(es);
   if (enc.outcome !== null) return;

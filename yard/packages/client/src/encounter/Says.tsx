@@ -50,7 +50,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   const size = Math.max(16, 20 * m.layout.u);
   return (
     <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays">
-      <span>{paying.now.says}:</span>
+      <span>{paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card ? paying.now.says : `${paying.now.says}:`}</span>
       <PayCoin pay={paying.now} size={size} focusable={false} />
       {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
     </span>

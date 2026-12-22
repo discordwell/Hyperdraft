@@ -131,7 +131,12 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
-  for (const twin of twinsOf(es, target)) takeHp(es, twin, lost, "damage");
+  // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
+  if (lost > 0)
+    for (const twin of twinsOf(es, target)) {
+      es.log.emit({ e: "hit", target: twin, amount: lost, attack, absorbed: 0 });
+      takeHp(es, twin, lost, "damage");
+    }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
   settle(es);
   return lost;

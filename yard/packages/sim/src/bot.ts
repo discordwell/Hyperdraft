@@ -401,6 +401,8 @@ export type EncounterSetup = {
   readonly kit?: readonly FindDef[];
   /** Who owes the player one as it starts. */
   readonly favors?: RunState["favors"];
+  /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
+  readonly act?: RunState["act"];
 };
 
 /** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
@@ -445,6 +447,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
     relics: setup.relics,
     flags: setup.flags,
   });
+  if (setup.act !== undefined) run.act = setup.act;
   if (setup.favors !== undefined) run.favors = setup.favors;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };

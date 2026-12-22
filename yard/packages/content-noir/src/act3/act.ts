@@ -3,7 +3,9 @@
 import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { DOT } from "../act2/people.ts";
 import { panel } from "../panel.ts";
-import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
+import { FLATFOOT } from "../act2/enemies.ts";
+import { fightLeads } from "./fights/index.ts";
+import { LEAGUE_KNOWS, STRAND_DOWN, TENANTS_OUT } from "./flags.ts";
 import { act3BossDef, act3Carried } from "./house.ts";
 import { A3_7, A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./leads.ts";
 import { act3ColdOpens, act3Ending } from "./spine.ts";
@@ -29,11 +31,13 @@ export const act3Def: ActDef = {
   opensOn: A3_7,
   boss: act3BossDef,
   midpoint: A3_MIDPOINT,
-  elites: [...act3EliteLeads],
-  pool: [...act3PoolLeads],
+  elites: [...act3EliteLeads, ...fightLeads("elite")],
+  pool: [...act3PoolLeads, ...fightLeads("pool")],
   street: [act3StreetLeads[0].id, ...act3StreetLeads.slice(1).map((l) => l.id)],
   // Act3-staged.md section 5: the League knows on day 5, the Tenants are out on day 9 (rule 185).
   calendar: [{ from: 5, flag: LEAGUE_KNOWS }, { from: 9, flag: TENANTS_OUT }],
+  // Put a lieutenant down on your own stairs, and there is a policeman everywhere you go.
+  joins: { flag: STRAND_DOWN, enemy: FLATFOOT },
   opening: act3Opening,
   // Run-whole.md R9: the ending, after the last boss pays nothing.
   ending: act3Ending,
