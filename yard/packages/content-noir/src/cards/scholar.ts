@@ -21,8 +21,9 @@ const airtightCase: Passives = {
   triggers: [{ on: "turnStart", when: null, effect: [damage({ base: 3, per: 3, of: { count: "filledSteps" } }, { target: allEnemies })] }],
   statics: [],
 };
-// Grit once for each of the five symbols, whenever you first pitch it: it asks for a pitch you would not have made.
-const method = (...more: Effect): Passives => ({ triggers: [{ on: "symbolSpent", when: null, effect: [{ op: "gainGrit", n: 1 }, ...more] }], statics: [] });
+// Each of the five symbols counts for one more the first time you pitch it in a case, whatever the case asks for: it
+// wants a pitch you would not have made. The upgraded one pays Grit with it.
+const method = (...more: Effect): Passives => ({ triggers: [{ on: "symbolSpent", when: null, effect: [fill(1), ...more] }], statics: [] });
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
@@ -84,7 +85,7 @@ export const scholarCards: readonly CardDef[] = [
   {
     id: cardId("method"), name: "Method", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["wild"],
     base: { ...face(1, []), passives: method() },
-    upgraded: { ...face(1, []), passives: method(fill(1)) },
+    upgraded: { ...face(1, []), passives: method({ op: "gainGrit", n: 1 }) },
   },
   {
     // 2026-12-06, BRIEF 5.8 ("what would be my option for doing a big chunk of damage very quickly?"): Spire's Fiend

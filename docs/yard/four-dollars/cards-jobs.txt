@@ -122,7 +122,7 @@ Lateral Thinking|draws, and free with four symbols
 Process of Elimination|throw two out, draw two
 Train of Thought|a Hunch pays next turn
 Loose Thread|pitch it to draw next turn
-Method|Grit for each new symbol pitched
+Method|each new symbol pitched counts one more
 Throw the Book at Him|throw the hand out, a hit for each
 Airtight Case|filled steps hit the room each turn
 The Big Picture|a Hunch hits the room

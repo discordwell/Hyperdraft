@@ -219,12 +219,15 @@ describe("cards that ask for a different turn", () => {
     expect(enc(play(noir, played, 1, 1)).player.energy).toBe(left);
   });
 
-  it("Method pays 1 Grit for each symbol the first time it is pitched, and never again", () => {
-    const s = play(noir, setHand(bar("method", "duck", "duck", "duck", "snoop"), [1, 2, 3, 4, 5]), 1);
-    const kinds = (uid: number) => { const d = noir.content.cards[s.run.deck[uid as CardUid]!.card]!; return d.type === "junk" ? 0 : d.symbols.length; };
-    const once = end(noir, s, [2]);
-    expect(enc(once).player.statuses.grit).toBe(kinds(2));
-    expect(enc(end(noir, setHand(once, [3]), [3])).player.statuses.grit).toBe(kinds(2));
+  it("Method fills 1 for each symbol the first time it is pitched, and never again", () => {
+    const by = (method: boolean): number[] => {
+      const s = setHand(bar("method", "duck", "duck", "snoop"), [1, 2, 3, 4]);
+      const once = end(noir, method ? play(noir, s, 1) : s, [2]);
+      const twice = end(noir, setHand(once, [3]), [3]);
+      return [steps(once) - steps(s), steps(twice) - steps(once)];
+    };
+    expect(by(true)[0]! - by(false)[0]!).toBe(1);
+    expect(by(true)[1]).toBe(by(false)[1]);
   });
 
   it("See Through Him makes every symbol in the hand wild for the turn, and no longer", () => {

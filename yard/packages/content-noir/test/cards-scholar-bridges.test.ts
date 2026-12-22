@@ -95,7 +95,7 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
     ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
-    ["Method", "uncommon", 1, "habit", ["wild"], "The first time you spend each symbol, gain 1 Grit.", "The first time you spend each symbol, gain 1 Grit and Fill 1."],
+    ["Method", "uncommon", 1, "habit", ["wild"], "The first time you spend each symbol, Fill 1.", "The first time you spend each symbol, Fill 1 and gain 1 Grit."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
       "Exhaust up to 4 cards from your hand. Deal 6 damage, and again for each card Exhausted this case. Exhaust.",
