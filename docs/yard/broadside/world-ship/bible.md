@@ -50,7 +50,7 @@ have never found out what it is. And every child in the harbor has put an ear to
 
 Nobody in this game is wicked, and nobody is a monster. Each road ends with somebody who has a good reason.
 
-- **The Harbor.** Tugs with lines on her, line boats trying to moor her again, fire boats, pilots, a chain across the mouth. She has been their wall, their market and their stove. The spring was enough for the town that was there before her, and it is not enough for this one. *At the chain, the Harbormaster:* "You're taking the heat out of my children's stove." *An hour after the first wall is open, from far behind:* "The icebreaker's in. We weren't expecting her for another forty years."
+- **The Harbor.** Tugs with lines on her, line boats trying to moor her again, fire boats, pilots, a chain across the mouth. She has been their wall, their market and their stove. The spring was enough for the town that was there before her, and it is not enough for this one. *At the chain, the Harbormaster:* "You're taking the heat out of my children's stove." *In the evening, when the first wall is open, from far behind:* "The icebreaker's in. We weren't expecting her for another forty years."
 - **The Cracks.** The way through is a trade there, and it is learned at home. They plant flags where the ice bears. Since they have heard that she is coming, they plant a few where it doesn't. *At the end is the Press, two floes as large as counties and four hundred tugs drawing them together with her between, and at its head the oldest of the pilots:* "We've spent nine hundred years learning the way through. You're going to make it a straight line." *When he has been down it and back:* "I'd got it down to nine days."
 - **The Punctual.** The seven who swept up behind her. They stayed where the signal reached them, and their children's children still sweep, in ships as old as she is and kept much better. The signal hangs in a frame. *At the end of the road, the captain of the Prompt:* "You said a week." She would hand the length over to anybody who will be there tomorrow as well. That is what the last fight is about.
 
@@ -66,7 +66,7 @@ Nobody in this game is wicked, and nobody is a monster. Each road ends with some
 | The first mile | Nobody else can do this | Behind her lies a clean black lane as wide as she is. Everybody else threads the cracks |
 | The first death | She can stop, and somebody else will try | The deck stops humming, and only then is it plain that it always did; a portrait is hung in a corridor that already has eighty |
 | The first wall | That is what the guns are for | Every needle goes to forty, and it isn't an enemy |
-| A win | We were late, and we came round | The last wall opens on the harbor, from behind, with the washing out |
+| A win | We were late, and we came round | The last wall opens on the harbor, from the back, with the washing out |
 
 **What she weighs is never said. It is seen, five times in a run at most, and always in something small:** a boat with its
 engine off that goes on coming nearer; a buoy that has moved over to her by morning; a wall that gives by the width of a
