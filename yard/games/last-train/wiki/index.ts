@@ -144,7 +144,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Foes ahead, alongside and aboard",
-        text: "A foe ahead lays Drag. A foe alongside hits the carriage its intent names. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
+        text: "Most foes ahead lay Drag. A foe alongside hits you, or the carriage its intent names. A foe aboard climbs onto a carriage, and that carriage does nothing until you beat the foe. Your carriages choose who they hit: a foe on a carriage first, then one ahead, then one alongside.",
         rules: rules("train.foes", "train.sit-out", "train.aim"),
       },
       {
