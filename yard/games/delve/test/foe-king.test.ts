@@ -71,6 +71,11 @@ describe("the King takes the card that hurt most, and its block", () => {
     expect(asShown(none).signs).toEqual([]);
   });
 
+  it("Cracks count for the card that laid them, so of a small strike and a Feather and Plug he takes the plug", () => {
+    const f = fight([{ kind: "featherplug", tier: 3 }, null, "pick"], { foes: [KING], before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 20 }) });
+    expect(held(asShown(f).next, f, 0)).toEqual([[uid(f, 0)], 1]);
+  });
+
   it("at three blocks he takes the card and leaves the block; a used-up card has gone, so he takes its block alone; a wide card loses one", () => {
     const three = fight(["pick"], { before: (_es, c) => void (c.len = 3) });
     const kept = asShown(three);

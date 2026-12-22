@@ -20,7 +20,7 @@ export const bearer: Foe = {
     "His shield covers the right half of the course as the fight opens. A hit from a covered block is stopped, whichever foe it was for: it does no harm, strikes off no Guard, and gives the foe nothing that rides on the hit.",
     "The card has still fired. Its digging, Guard, walls and lights work as ever, and so do Cracks it leaves without a hit. Things beside the course are not covered.",
     "A card partly under the shield is under it. On a course of an odd length the middle block is under it on either side.",
-    "After his move he turns the shield to the half that did more harm that Work, to any foe. If neither did more, or he has lost his move, it stays. It is gone when he falls.",
+    "After his move he turns the shield to the half that did more harm that Work, to any foe, by hits or by the Cracks it laid. If neither did more, or he has lost his move, it stays. It is gone when he falls.",
   ],
   enters: (x) => cover(x, true),
   readies: (x) => cover(x, onRight(x)),

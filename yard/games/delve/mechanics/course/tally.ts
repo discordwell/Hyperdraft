@@ -1,7 +1,7 @@
 // The tally read (2026-12-22, the foes' rule 11): what each laid card and each thing that stands took from the foes this
-// Work, their health and the Guard it struck off. Harm past a foe's last health is not in it, and what Cracks do belongs
-// to no card. The foes' part of the Work writes it, hit by hit (foes/index.ts); the King, the Shield-bearer and the
-// Lamp-thief read it.
+// Work, their health and the Guard it struck off. Harm past a foe's last health is not in it. The Cracks a card lays
+// count for it, by the health they take as the foe's turn starts. The foes' part of the Work writes it, hit by hit
+// (foes/index.ts), and the Cracks as the Work ends; the King, the Shield-bearer and the Lamp-thief read it.
 
 import type { FoeRef, Tallied } from "../types.ts";
 

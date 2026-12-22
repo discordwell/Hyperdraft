@@ -50,7 +50,7 @@ export const thief: Foe = {
   more: [
     `His sack holds ${THIEF.opens} lights as he comes in. His Snatch strikes past your walls once for each light in it, ${THIEF.most} times at most, and not at all with an empty sack.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
-    `The first card, or thing that stands, to take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
+    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],

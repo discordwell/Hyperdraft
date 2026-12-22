@@ -55,7 +55,7 @@ function passOn(x: FoeCtx): void {
 export const stowe: Foe = {
   says: () => "Each turn he takes the card that hurt most, and its block. A Hall Miner carries them off.",
   more: [
-    "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
+    "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
     "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",

@@ -7,7 +7,7 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -153,9 +153,9 @@ class Fight {
   on(block: number) {
     return this.course.blocks[block - 1]!.stands;
   }
-  /** The move a foe shows for this turn, by its name: null in the dark, and once the foe has gone. */
-  next(i = 0): string | null {
-    return this.screen.enemies[i]?.intent?.name ?? null;
+  /** The move a foe shows for this turn, by its name: null in the dark, and once the foe has gone. The foe by its place in the line, or the first of its kind. */
+  next(foe: number | EnemyId = 0): string | null {
+    return (typeof foe === "number" ? this.screen.enemies[foe] : this.screen.enemies.find((e) => e.enemy === foe))?.intent?.name ?? null;
   }
   /** Whether each foe's intent shows. */
   get shown(): boolean[] {
@@ -291,7 +291,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         // In the caves every foe's move shows, one's that hangs over the course too.
         const f = fight(["wedge", "pick"], { place: "salt", foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
         return Array.from({ length: TURNS }, (_, turn) => {
-          const shown = f.next();
+          // The King calls Hall Miners in front of him.
+          const shown = f.next(d.id);
           // Some foes take a card or a block: the row is laid on the turns it may be.
           const row = rows[turn % rows.length]!;
           f.work(f.may(row) ? row : "");
