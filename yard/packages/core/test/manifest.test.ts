@@ -9,9 +9,9 @@ const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => par
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
 
 describe("the manifests on the trunk", () => {
-  it("hold the first game, the anchor and the probe pack, and the first game is the default", () => {
-    // `pnpm yard new` adds a game's manifest beside these: the trunk holds these three and any game started since.
-    expect(gameIds()).toEqual(expect.arrayContaining(["anchor", "four-dollars", "probe"]));
+  it("hold the first game and the probe pack, and the first game is the default", () => {
+    // `pnpm yard new` adds a game's manifest beside these: the trunk holds these two and any game started since.
+    expect(gameIds()).toEqual(expect.arrayContaining(["four-dollars", "probe"]));
     expect(DEFAULT_GAME).toBe("four-dollars");
   });
 
@@ -33,7 +33,7 @@ describe("the manifests on the trunk", () => {
 
   it("say which part a game lacks, and the first game has every one", () => {
     expect(() => needPart(readManifest("probe"), "wiki", "pnpm wiki:check")).toThrow("probe has no wiki: yard/games/probe/game.json names none, and pnpm wiki:check needs one");
-    expect(() => needPart(readManifest("anchor"), "client", "pnpm gfx")).toThrow(/anchor has no client/);
+    expect(() => needPart(readManifest("probe"), "client", "pnpm gfx")).toThrow(/probe has no client/);
     const first = readManifest("four-dollars");
     for (const part of ["story", "docs", "art", "client", "wiki", "trace"] as const) expect(needPart(first, part, "a test")).toBeDefined();
   });
@@ -101,7 +101,7 @@ describe("clientOf", () => {
 
   it("is null for a game with no client", () => {
     expect(clientOf(parse(toy))).toBeNull();
-    expect(clientOf(readManifest("anchor"))).toBeNull();
+    expect(clientOf(readManifest("probe"))).toBeNull();
   });
 
   // Regression (2026-12-08, the X5 check): a manifest naming a client that is not on disk was read as a game with one.
@@ -120,17 +120,17 @@ describe("gameArg", () => {
   it("is the first game when --game is not given, and the game named when it is", () => {
     expect(gameArg(["--runs", "2"])).toBe("four-dollars");
     expect(gameArg(["--runs", "2", "--game", "probe"])).toBe("probe");
-    expect(gameArg(["--game=anchor"])).toBe("anchor");
+    expect(gameArg(["--game=stub"])).toBe("stub");
   });
 
   it("refuses --game with no id, and two games, never taking the last one silently", () => {
     expect(() => gameArg(["--game"])).toThrow("--game needs a game's id");
     expect(() => gameArg(["--game", "--runs"])).toThrow("--game needs a game's id");
-    expect(() => gameArg(["--game", "anchor", "--game=probe"])).toThrow("--game is given twice: anchor, probe");
-    expect(gameArg(["--game", "anchor", "--game", "anchor"])).toBe("anchor");
+    expect(() => gameArg(["--game", "stub", "--game=probe"])).toThrow("--game is given twice: stub, probe");
+    expect(gameArg(["--game", "stub", "--game", "stub"])).toBe("stub");
   });
 
   it("leaves the rest of the arguments for a tool that takes no game", () => {
-    expect(withoutGame(["--tag", "x", "--game", "probe", "--id", "y", "--game=anchor"])).toEqual(["--tag", "x", "--id", "y"]);
+    expect(withoutGame(["--tag", "x", "--game", "probe", "--id", "y", "--game=stub"])).toEqual(["--tag", "x", "--id", "y"]);
   });
 });
