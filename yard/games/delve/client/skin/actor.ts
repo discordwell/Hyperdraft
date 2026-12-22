@@ -108,8 +108,8 @@ export class Actor {
   private last(): Running | undefined { return this.played.at(-1); }
 
   /** Where a card is done: at whom it strikes, at the face, on its block, or where she stands. */
-  private place(card: string, spot: Spot, digs: boolean, on: FigureId | null, now: number): { readonly goal: number; readonly mark: number } {
-    const g = this.ground, m = moveOf(card, digs), c = g.cell;
+  private place(card: string, spot: Spot, digs: boolean, sets: boolean, on: FigureId | null, now: number): { readonly goal: number; readonly mark: number } {
+    const g = this.ground, m = moveOf(card, digs, sets), c = g.cell;
     const foe = on === null ? null : g.foe(on);
     if (m.stand === "foe" && foe !== null) return { goal: foe.near+3*c-reachOf(m)*c, mark: foe.near };
     if (m.stand === "face") {
@@ -132,9 +132,9 @@ export class Actor {
   /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. */
   begin(name: string, plan: Plan, t: number, blow: number | null) {
     const g = this.ground, c = g.cell;
-    const move = moveOf(name, plan.digs > 0);
+    const sets = plan.sets === true, move = moveOf(name, plan.digs > 0, sets);
     const first = plan.on[0] ?? null;
-    const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, first, t);
+    const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, sets, first, t);
     const from = this.x(t), was = this.body(t);
     const contact = blow ?? t+plan.lead;
     const near = Math.abs(goal-from) < 2*c;
@@ -177,7 +177,7 @@ export class Actor {
   private leave(r: Running, t: number) {
     const n = r.plan.then;
     if (n === null) this.go(r, t+STAY.home, this.ground.home, true);
-    else this.go(r, t+STAY.on, this.place(n.card, n.spot, n.digs, n.on, t).goal, false);
+    else this.go(r, t+STAY.on, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal, false);
   }
 
   private go(r: Running, t0: number, to: number, home: boolean) {
@@ -273,7 +273,9 @@ export class Actor {
       : motion === "plant" || motion === "stack" ? a.at >= .5
       : motion === "build" ? a.at > .9
       : false;
-    return { lead: gone && pieces.length > 0 ? null : lead, off };
+    // A spade slings a stone and stays in her hands.
+    const flies = pieces.some((p) => p.of !== "throw" || p.item.kind === lead?.kind);
+    return { lead: gone && flies ? null : lead, off };
   }
 
   /** The blow lands as high as what it lands on: she reaches up at the tall and goes down to the low. */

@@ -154,7 +154,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   // The seam.
   delve_burst: ["heave", "face", in_("maul", 1.6), null, { of: "ore", out: true, many: 9 }, dust],
   delve_lode: ["pry", "face", in_("bar", 1.5), null, { of: "ore", out: true, many: 6 }],
-  delve_shake: ["rap", "face", in_("maul", 1.4), null, { of: "ore", many: 5 }, dust],
+  delve_shake: ["rap", "face", in_("maul", 1.4), null, { of: "ore", many: 5 }, { of: "roof" }, dust],
   delve_follow: ["look", "face", in_("lamp", .9), in_("chisel"), { of: "ore", many: 2 }, next],
   delve_gad: ["tap", "face", in_("maul", 1.35), in_("spike", 1.2), { of: "ore", many: 9 }, dust],
   delve_dowsing: ["look", "block", in_("rod", 1.2), null, { of: "ore", many: 3 }],
@@ -191,7 +191,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_kit: ["gather", "block", in_("sack", 1.1), null, along],
   delve_barrow: ["topple", "block", null, null, { of: "roll", item: in_("cart", 1, I.wood) }],
   delve_aside: ["gather", "block", in_("cloth", 1.3, I.scarf), null],
-  delve_clear: ["gather", "block", in_("spade", 1.1), null, { of: "ore", many: 6, ink: I.stone }, dust],
+  delve_clear: ["throw", "block", in_("spade", 1.35), null, { of: "throw", item: in_("stone", .8), spin: 1 }, dust],
   delve_rubble: ["gather", "block", in_("stone", 1.1), null, dust],
   delve_wind: ["rest", "here", null, in_("pick"), { of: "call" }],
   delve_spit: ["hone", "here", null, null, { of: "call" }],
@@ -217,13 +217,18 @@ const LENGTH: Readonly<Partial<Record<Held, number>>> = { shield: 4, crest: 4, s
 /** How far before her each motion does its work on a block: at arm's length of what it builds. */
 const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, topple: 18, look: 16, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
 
+/** A card whose work comes once the whole row has fired (plan.ts `sets`): what she does as it fires. Its row in ACTS is that work. */
+export const SETS: Readonly<Record<string, Row>> = {
+  delve_burst: ["tap", "face", in_("hammer", 1), in_("wedge", 1.3), sparks],
+};
+
 const made = new Map<string, Move>();
 /** The act of a card, or as it digs at the face. A card of no row (a branch's, before its own test has run) is struck as the pick is. */
-export function moveOf(card: string, digs = false): Move {
-  const key = `${card}:${digs}`;
+export function moveOf(card: string, digs = false, sets = false): Move {
+  const key = `${card}:${digs}:${sets}`;
   let move = made.get(key);
   if (move === undefined) {
-    const own = ACTS[card] ?? ACTS["delve_pick"]!;
+    const own = (sets ? SETS[card] : undefined) ?? ACTS[card] ?? ACTS["delve_pick"]!;
     const [motion, stand, lead = null, off = null, ...pieces] = digs ? digging(own) : own;
     // What drives is the hammer, what lands is the edge it is set to.
     const end = motion === "tap" ? 10 : (lead === null ? 2 : (LENGTH[lead.kind] ?? 9)*(lead.size ?? 1));
