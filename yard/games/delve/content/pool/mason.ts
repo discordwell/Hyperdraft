@@ -7,6 +7,7 @@
 // (S16: `fall`, `bites`, `guards`) are read where a wall fires and where a foe's hit meets it (work.ts, index.ts).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
+import { LIFT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 /** The small numbers, D: 2 at stone. */
@@ -19,7 +20,10 @@ export const MASON_KINDS = {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
-  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front", more: s(1) }] } },
+  // The road's payoff with no Fold (2026-12-22: each wall thrown hits for the health of them all,
+  // where one hit dealt their sum): three walls of 15 are three hits of 45, and nothing stands after it. A raise has the
+  // last wall hit once more. Its own M first, so it is a card with no wall to throw.
+  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "topple", who: "front", again: LIFT }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",

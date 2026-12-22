@@ -418,12 +418,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-move": {
     says: "fact",
-    shows: "What each thing's sign says is what it then does: the Third Chair's 4×2 and the Night Guard's 6 take 14. The example's own move is one of the first boss's, 4 twice. How the sign draws it is the client's test.",
-    plays: [{ setup: fight(room("third_chair"), { Chair: 1, G: 2 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Wheel Round 4x2"), intent("G", "Baton 6")), end(), now(hp(70 - 4 * 2 - 6), intent("G", "Throw the Net 9"))] }],
+    shows: "What each thing's sign says is what it then does: they wind up and hit nobody, the 18 and the 15 they said take 33, and then the Third Chair's 4×2 and the Night Guard's 6 take 14. The example's own move is one of the first boss's, 4 twice. How the sign draws it is the client's test.",
+    plays: [{ setup: fight(room("third_chair"), { Chair: 1, G: 2 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Glare at You: winds up, and hits for 18 next turn")), end(), now(hp(70), intent("Chair", "Charge Right Over You 18"), intent("G", "Baton and Net 15")), end(), now(hp(37), intent("Chair", "Wheel Round 4x2"), intent("G", "Baton 6")), end(), now(hp(37 - 4 * 2 - 6), intent("G", "Throw the Net 9"))] }],
     holds: () => {
       expect(answer("next-move")).toContain("2×4 is two hits of 4");
       expect(THINGS.find((e) => e.id === "beast_grey")!.pattern.actions.flatMap((a) => a.effect)).toContainEqual({ op: "attack", amount: 4, times: 2 });
     },
+  },
+  "winds-up": {
+    says: "fact",
+    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. Two Guards both wind up for 15: with one shut in only 15 comes, and with both loose two Ducks take 10 of the 30.",
+    plays: [
+      {
+        setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, some(20, "Quiet", "wait_for_it")),
+        script: [now(intent("M1", "Batter 4"), intent("M2", "Circle the Light: winds up, and hits for 10 next turn")), end(), now(hp(66), intent("M2", "Drop from the Ceiling 10"), intent("M3", "Drop from the Ceiling 10"))],
+      },
+      {
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), ...some(5, "Quiet", "wait_for_it")]),
+        script: [now({ check: "incoming", is: 0 }), play("Surprise1", "G2"), play("Surprise2", "G2"), play("Surprise3", "G2"), play("Bars1"), play("Bars2"), end(), now(board("G1"), hp(70), { check: "incoming", is: 15 })],
+      },
+      {
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, some(10, "Duck", "duck")),
+        script: [end(), now(hp(70), { check: "incoming", is: 30 }), play("Duck6"), play("Duck7"), end(), now(hp(50))],
+      },
+    ],
   },
   "move-order": {
     says: "fact",
@@ -437,7 +455,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     ],
     holds: () => {
       expect(THINGS.filter((e) => e.pattern.then.kind !== "cycle" || e.pattern.swaps.length > 0).map((e) => e.name), "things that do not go round their moves").toEqual([]);
-      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
+      // What a room has a thing open with (core `EnemySlot.opensWith`): the turn it winds up and the blow after it.
+      const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
+      expect(windUps.size, "many wind up").toBeGreaterThan(10);
+      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
       expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "The Extra Dog", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
@@ -456,8 +477,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     shows: "The shoes hiding in the crates show no move, and none after a card's Loud. A card aimed at them shows it, even while they are in the air. Found You! aimed at a moth shows it too.",
     plays: [
-      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Shoes", "none")), play("Hello"), now(intent("Shoes", "none")), play("Bed", "Shoes"), now(intent("Shoes", "Kick 2x3"))] },
-      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Shoes", "none")), play("Found", "M1"), now(intent("Shoes", "Kick 2x3"))] },
+      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Shoes", "none")), play("Hello"), now(intent("Shoes", "none")), play("Bed", "Shoes"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn"))] },
+      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Shoes", "none")), play("Found", "M1"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn"))] },
     ],
   },
   "hype-use": {

@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -830,6 +830,43 @@ describe("a card in the Cardboard Box", () => {
   });
 });
 
+describe("the cards Wait For It leaves", () => {
+  const waiting = (): BeastState => play(fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "surprise", "put_up_bars", "duck"]), "wait_for_it");
+
+  it("have an open box set down for them, which says how many he starts his next turn with", () => {
+    const s = waiting();
+    const t = client.facts.truth(engine.observe(s) as BeastObs);
+    expect([t[VALUE.box], t[VALUE.nextHand]]).toEqual([0, 8]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(markup).toMatch(new RegExp(`NEXT HAND <span data-value-of="${VALUE.nextHand}">8<`));
+      expect(markup).toContain("The cards left in your hand go in it as your turn ends.");
+      expect(onPage(markup, `[data-value-of="${VALUE.box}"]`)).toBe(false);
+    }
+    expect(encOf(press(s, "endTurn:press")).piles.hand).toHaveLength(8);
+  });
+
+  // Both ends of their stay lie in the turn's end, so no observation names them: they were drawn as cards used up.
+  it("stand in the box while the things take their turn, and are never counted as used up", () => {
+    const s = waiting();
+    const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
+    const r = engine.step(s, "endTurn:press" as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
+    const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
+    let view = engine.present(s);
+    const most: { box: readonly number[]; exhausted: number | null }[] = [];
+    for (const e of flat(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      const h = presentedHand({ obs, shown, view })!;
+      most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
+    }
+    expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
+    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    expect(most[most.length - 1]!.box).toEqual([]);
+  });
+});
+
 describe("a card a thing took", () => {
   it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
@@ -929,7 +966,7 @@ describe("a thing that holds a prize", () => {
   // Regression (T7 r10 p1, looker-rules 6, 2026-12-15): the chip said "it does nothing on its next turn", while the
   // Grey Man's Counted went from +2 to +3 on the move he lost.
   it("loses its next move, and the Grey Man still counts it", () => {
-    const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0])!.chips[0]!;
+    const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
     expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
@@ -951,7 +988,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(looked).toContain("SCP-173 can&#x27;t move while you look at it. You aimed a card at it, so it loses its next move.");
     expect(looked).not.toContain("prize");
     const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
-    expect(intentOf(lost, false, game, [], true)!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
+    expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
 
   it("shows a card held what aiming it there does to the next move: SCP-173's lost, SCP-096's two harder", () => {

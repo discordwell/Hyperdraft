@@ -26,8 +26,8 @@ const card = (label: string, key: KindKey, upgraded = false): DeckEntry => ({ la
 
 /** Last to Leave's bars at its base face (A3 r1: the dares' numbers are P-dares'). */
 const LTL = ((KINDS.last_to_leave as Kind).base.ops.find((o) => "cage" in o && o.cage === "bars") as { readonly n: number }).n;
-/** Two Lab Specimens in the cage after Jump Scare and Found You!: each pushes 3, 1 for the other and its panic, 6 and 2 more for the second card's Loud, and 4. */
-const TWO_PUSH = 3 + 1 + 8 + 3 + 1 + 4;
+/** Two Lab Specimens in the cage after Jump Scare and Found You!: each pushes 3 and its panic, 6 and 2 more for the second card's Loud, and 4. */
+const TWO_PUSH = 3 + 8 + 3 + 4;
 /** The held door's price on two under Last to Leave's bars. */
 const HELD_TWO = (TWO_PUSH - LTL) * CAGE_TUNING.doorPrice;
 
@@ -169,8 +169,8 @@ const DARE_AHEAD_UP: ModuleExample = {
   ],
 };
 
-// dare.door (promise 19's second fight): a held door is a door. Without Duck the two push 20 against 14 bars; he
-// holds the door for 12 health, it shuts on two, and the dare is won.
+// dare.door (promise 19's second fight): a held door is a door. Without Duck the two push 18 against 14 bars; he
+// holds the door for 8 health, it shuts on two, and the dare is won.
 const DARE_HELD: ModuleExample = {
   id: "dare-held",
   title: `A held door judges a dare as a shut one does: held on two for ${HELD_TWO} health, it wins Last to Leave's dare on two`,
