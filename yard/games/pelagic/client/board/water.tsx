@@ -1071,6 +1071,10 @@ function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u
   return <Life fig={FIG.hero} at={u.marenBar} u={u} now={hp} after={struck ? hp : after} most={max} hers doubt={b.doubt && !struck} marks={statusChips(statuses as Statuses).length} tip={tip as unknown as Record<string, unknown>}><Held fig={FIG.hero} statuses={statuses} size={Math.round(size * 0.7)} /></Life>;
 }
 
+/** Auntie Glim's lamp is out before her, at the height of what a phone writes along the top of the water: so that is written before the lamp. */
+const lampOn = (h: Hunter): boolean => h.own?.count?.what === "health to go";
+const LAMP = 117;
+
 function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const { board: b, u } = props;
   const h = b.hunter!;
@@ -1114,7 +1118,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? word * 8.4 + 8 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? word * 8.4 + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
         </div>
@@ -1206,7 +1210,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
 }
 /** A boss's rule in one row, on a phone: a tap says all of it. */
 const FOLDED = (own: Own): string | null =>
-  own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Whoever strikes her stays in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : null;
+  own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : null;
 function TailNumber(props: { readonly h: Hunter; readonly n: number; readonly size: number }) {
   const tip = useTip({ title: "Its tail", line: `${props.h.foe.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "tail" ? [p.text] : [])).join(" ") ?? ""}. Nobody can guard it.`.replace(/^./, (x) => x.toUpperCase()) }, { page: THING.foe(props.h.foe.enemy as string) });
   return (
