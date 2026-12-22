@@ -132,8 +132,8 @@ describe("the Gatehouse Guard's step", () => {
     const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
     expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
     const g = playIn(f, 0, 1);
-    // Surprise! is 5 and a noise of 1, which the dog makes 2: all of it on him, the noise alone on the rest.
-    expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([7, 2, 2]);
+    // Surprise! is 5 and a noise of 1: all of it on him, the noise alone on the rest.
+    expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([6, 1, 1]);
   });
 });
 
