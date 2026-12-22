@@ -61,3 +61,13 @@ export const relicName = (id: string): string => {
   if (def === undefined) throw new Error(`wiki/numbers.ts: no relic ${id}`);
   return def.name;
 };
+
+/** The acts whose cases of one kind all have more health each day (content `CaseDef.grows`), in words, and the day it stops. */
+const growsIn = (tier: "normal" | "elite"): { readonly acts: string; readonly until: number } => {
+  const all = Object.values(noir.content.cases).filter((c) => c.tier === tier);
+  const acts = noir.content.acts.map((a) => a.act).filter((act) => all.filter((c) => c.act === act).every((c) => c.grows !== undefined));
+  return { acts: `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}`, until: Math.max(...all.filter((c) => acts.includes(c.act)).map((c) => c.grows!.days[1])) };
+};
+/** Where an elite has less health the earlier you go, and where everybody in an ordinary case does. */
+export const ELITES_GROW = growsIn("elite");
+export const CASES_GROW = growsIn("normal");

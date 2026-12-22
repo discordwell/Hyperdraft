@@ -14,7 +14,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { DEAD_FROM, FAVORS, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -531,6 +531,7 @@ export const terms: GameTerms = {
         "The case is the row of steps along the top. Spend cards to put their symbols on it.",
         "It closes the moment the last step fills, even with enemies still standing.",
         "You can also close an ordinary case by beating everyone in it.",
+        `In ${CASES_GROW.acts} the enemies of an ordinary case have more HP each day until day ${CASES_GROW.until}.`,
         `Closing it pays gold and a card: ${pays("normal")} gold for an ordinary case, ${pays("elite")} for an elite.`,
       ],
     }),
@@ -760,7 +761,7 @@ export const terms: GameTerms = {
     row({
       id: "elite",
       short: "A harder case, ringed in red on the map. It pays more, and a relic.",
-      page: [`It pays ${pays("elite")} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "One of its steps is to beat the elite, and the others take symbols. You need them all.", "Clear the room before that and, most often, its last wave comes back.", "In Act 1 the elite has more HP each day until day 9. The lead's card shows what it has today and tomorrow.", "Each act has 2 elite leads. On Hard it has 3, and you must follow the first."],
+      page: [`It pays ${pays("elite")} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of 5 cards.`, "One of its steps is to beat the elite, and the others take symbols. You need them all.", "Clear the room before that and, most often, its last wave comes back.", `In ${ELITES_GROW.acts} the elite has more HP each day until day ${ELITES_GROW.until}. The lead's card shows what it has today and tomorrow.`, "Each act has 2 elite leads. On Hard it has 3, and you must follow the first."],
     }),
     row({ id: "boss", short: `The case on day ${eco.daysPerAct}. It ends the act.`, page: [`The bosses of Acts 1 and 2 pay ${pays("boss")} gold, a choice of 3 relics and a choice of 3 rare cards.`, "One of its steps is to beat the boss, and the others take symbols. You need them all.", "Clear the room before that and, most often, its last wave comes back.", "Closing the last act's boss case wins the run."] }),
     row({ id: "cold-open", short: "The case on day 1 of an act. It is chosen for you.", page: ["It pays like any ordinary case.", "In Act 1 it is one of three."] }),
