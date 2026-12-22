@@ -102,6 +102,16 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
   return at;
 }
 
+/**
+ * Whether a kin that strikes says its numbers at its side, since another is right under it. Of three or fewer, with one that
+ * hangs asleep yet, all say them under themselves: at its side one's lay on the next one's (Auntie Glim's, 2026-12-22).
+ */
+export function atItsSide(b: Pick<Board, "kin" | "lanes">, k: Kin): boolean {
+  if (k.does !== "strike") return false;
+  const strikes = b.kin.filter((x) => x.does === "strike" || x.does === "hidden");
+  return strikes.length > 3 ? k.tapped || b.lanes.length > 4 : !strikes.some((x) => x.tapped) && b.lanes.length > 4;
+}
+
 /** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
 export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
   const over = b.fish.filter((f) => f.goes === "over");

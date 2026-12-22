@@ -10,7 +10,7 @@ import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
 import { jawsOf } from "./boss.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
-import { crowded, fishSize, lies, struckAt } from "./stand.ts";
+import { atItsSide, crowded, fishSize, lies, struckAt } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -59,7 +59,8 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     // By her lamp: how much more health puts it out.
     if (c !== null && b.hunter.own?.count?.what === "health to go") {
       const q = lamp(c);
-      out.set("lamp", { x: q.x - 34, y: Math.max(22, q.y + 2), fade: c.fade });
+      // On a phone her rule is written along the top of the water (stand.ts `folds`), and this under it.
+      out.set("lamp", { x: q.x - 34, y: Math.max(m.phone ? 35 / m.k : 22, q.y + 2), fade: c.fade });
     }
     // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes. Of his own, whose numbers stand
     // close by on that way, before its head instead, where its strike would have gone.
@@ -128,7 +129,7 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     const f = b.fish.find((x) => x.fig === id);
     if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
-    return k !== undefined && (k.holds !== null ? crowded(strikers) : k.does === "strike" && b.lanes.length > 4) ? 1 : 0;
+    return k !== undefined && (k.holds !== null ? crowded(strikers) : atItsSide(b, k)) ? 1 : 0;
   };
   return pins(
     b,

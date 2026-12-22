@@ -25,7 +25,7 @@ import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.t
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -1894,7 +1894,7 @@ export class Scene {
         g.sleep = strikes ? 0 : 1;
         g.tense = strikes ? 1 : 0;
         g.s = strikers > 3 && k.does === "strike" ? 0.72 : 0.94;
-        g.beside = strikers > 3 && k.does === "strike";
+        g.beside = atItsSide(b, k);
         g.dead = 0;
         if (spent) g.x += 20;
       } else if (holding !== undefined) {
@@ -1915,7 +1915,7 @@ export class Scene {
         const p = this.lanes.get(k.uid)?.way.way.pts[0];
         g.rot = p === undefined ? 0 : Math.atan2(-p.dy, -p.dx) * 0.8;
         g.tense = eaten ? 0 : 1;
-        g.beside = this.lanes.size > 4;
+        g.beside = atItsSide(b, k);
         g.x += sway(3.1, 4);
       } else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
       else if (k.dazzled) g.rot = -0.12 + sway(2.4, 0.05);
