@@ -175,6 +175,12 @@ class Drafter:
         self.tags = Tags()
         self.seen: dict[str, float] = {c: 0.0 for c in COLORS}     # how good each colour is that is still coming round
 
+    def copied(self) -> "Drafter":
+        other = Drafter(0, 0.0, self.eye)
+        other.taste, other.pool, other.seen = self.taste, self.pool[:], dict(self.seen)
+        other.tags.gives, other.tags.wants = dict(self.tags.gives), dict(self.tags.wants)
+        return other
+
     def depth(self) -> dict[str, float]:
         out = {c: 0.0 for c in COLORS}
         for n in self.pool:
@@ -207,9 +213,9 @@ class Drafter:
 
     def choose(self, pack: Sequence[str], take: int, part: float, number: int) -> list[str]:
         depth = self.depth()
-        best = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye.worth[n] - 2) for n in self.pool
+        pair = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye.worth[n] - 2) for n in self.pool
                                          if len(COLOURS[n]) == 2 and set(COLOURS[n]) == set(p)), p))
-        best = tuple(sorted(best, key=lambda c: -depth[c]))
+        best = tuple(sorted(pair, key=lambda c: -depth[c]))
         out = []
         left = list(pack)
         for _ in range(min(take, len(left))):
