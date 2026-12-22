@@ -1,6 +1,6 @@
 // A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`). Regression (living,
-// 2026-12-22): no game filled in `migrateSave`, so every new build refused the run its player was in the middle of, and
-// the first step of a new run was written over it.
+// 2026-12-22): the template left `migrateSave` out, and most games made from it did too, so every new build refused the
+// run its player was in the middle of, and the first step of a new run was written over it.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
