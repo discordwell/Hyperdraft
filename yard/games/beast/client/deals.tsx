@@ -8,6 +8,8 @@ import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS } from "../deals/index.ts";
 import { PALETTE } from "./skin.tsx";
 
+/** The ink of everything he writes himself. */
+const CHALK = PALETTE.pink;
 /** The stickers' inks and the letters' on each, in the order the deals are listed: ten before one comes twice. */
 const STICKERS: readonly (readonly [fill: string, text: string])[] = [
   [PALETTE.door, PALETTE.paper],
@@ -25,7 +27,7 @@ const placeOf = (deal: Deal): number => Math.max(0, Object.keys(DEALS).indexOf(d
 const inkOf = (deal: Deal): (typeof STICKERS)[number] => STICKERS[placeOf(deal) % STICKERS.length]!;
 
 /** A sponsor's sticker: a badge with a notched edge, his chalk ring and the count on one he has won with; an outline until it is tried. */
-function Sticker(props: { readonly mark: DealMark; readonly size: number }) {
+export function Sticker(props: { readonly mark: DealMark; readonly size: number }) {
   const { mark, size } = props;
   const [fill, text] = inkOf(mark.deal);
   const inked = mark.tried || mark.won > 0;
@@ -37,7 +39,7 @@ function Sticker(props: { readonly mark: DealMark; readonly size: number }) {
     <span aria-hidden="true" style={{ position: "relative", display: "inline-block", width: size, height: size, flex: "none" }}>
       <svg viewBox="0 0 40 40" width={size} height={size} style={{ display: "block", overflow: "visible" }}>
         {mark.seen ? (
-          <polygon points={edge} fill={inked ? fill : PALETTE.paper} stroke={mark.won > 0 ? PALETTE.pink : inked ? PALETTE.paper : fill} strokeWidth={mark.won > 0 ? 3 : 2} strokeLinejoin="round" />
+          <polygon points={edge} fill={inked ? fill : PALETTE.paper} stroke={mark.won > 0 ? CHALK : inked ? PALETTE.paper : fill} strokeWidth={mark.won > 0 ? 3 : 2} strokeLinejoin="round" />
         ) : (
           <circle cx={20} cy={20} r={17} fill="none" stroke={PALETTE.sage} strokeWidth={2} strokeDasharray="5 4.7" />
         )}
@@ -50,10 +52,10 @@ function Sticker(props: { readonly mark: DealMark; readonly size: number }) {
   );
 }
 
-/** How many times he has won with it, in his pink. */
+/** How many times he has won with it, in his chalk. */
 function Won(props: { readonly n: number; readonly size: number; readonly style?: CSSProperties }) {
   return (
-    <span className="display" style={{ display: "grid", placeItems: "center", minWidth: props.size, height: props.size, boxSizing: "border-box", padding: "0 3px", borderRadius: props.size, background: PALETTE.pink, color: PALETTE.paper, fontSize: props.size * 0.7, lineHeight: 1, ...props.style }}>
+    <span className="display" style={{ display: "grid", placeItems: "center", minWidth: props.size, height: props.size, boxSizing: "border-box", padding: "0 3px", borderRadius: props.size, background: CHALK, color: PALETTE.paper, fontSize: props.size * 0.7, lineHeight: 1, ...props.style }}>
       {props.n}
     </span>
   );
@@ -96,7 +98,7 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
           ×
         </span>
         <svg viewBox="0 0 140 40" preserveAspectRatio="xMinYMax meet" style={{ position: "absolute", left: phone ? 14 : 22, bottom: phone ? -4 : -7, height: "116%", overflow: "visible" }}>
-          <path d={SIGNED} pathLength={1} fill="none" stroke={PALETTE.pink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1.2" strokeDashoffset={held ? 0 : 1.1} style={{ transition: held ? "stroke-dashoffset 420ms ease-out 60ms" : "none" }} />
+          <path d={SIGNED} pathLength={1} fill="none" stroke={CHALK} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1.2" strokeDashoffset={held ? 0 : 1.1} style={{ transition: held ? "stroke-dashoffset 420ms ease-out 60ms" : "none" }} />
         </svg>
       </span>
     </span>

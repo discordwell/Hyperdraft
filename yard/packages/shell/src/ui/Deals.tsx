@@ -132,8 +132,8 @@ export function DealWall() {
   );
 }
 
-/** The run's deal by its mark and its name, its face a hover away; a tap's size on a phone. */
-function DealTag(props: { readonly deal: Deal; readonly size: number; readonly named: boolean }) {
+/** A run's deal by its mark and its name, its face a hover away; a tap's size on a phone. */
+export function DealTag(props: { readonly deal: Deal; readonly size: number; readonly named: boolean }) {
   const { Mark } = useDress();
   const phone = useForm() === "phone";
   const { deal } = props;

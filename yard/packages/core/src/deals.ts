@@ -40,7 +40,7 @@ export function dealFileFaults(id: DealId, data: unknown): string[] {
   const d = data as Record<string, unknown>;
   if (typeof d["name"] !== "string" || d["name"].trim() === "") out.push("its name is missing");
   const face = d["face"];
-  const words = typeof face === "string" ? face.split(/\s+/).filter((w) => w !== "").length : 0;
+  const words = typeof face === "string" ? face.split(" ").filter((w) => w !== "").length : 0;
   if (words === 0) out.push("its face is missing");
   else if (words > DEAL_WORDS) out.push(`its face holds ${words} words, more than ${DEAL_WORDS}`);
   const sets = d["sets"];

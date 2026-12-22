@@ -24,10 +24,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { ActionDef, AttackOp, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList } from "../../../packages/core/src/index.ts";
-import type { Committed, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Committed, Deal, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { DealTag } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/still.ts";
@@ -40,6 +41,7 @@ import { behindTip } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
+import { Sticker } from "./deals.tsx";
 import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
@@ -108,13 +110,21 @@ function seedOf(o: BeastObs): number {
   return typeof s === "number" && Number.isInteger(s) && s >= 0 ? s : SEED_UNREAD;
 }
 
+/** A video's `deal`, where the run's tuning is one. */
+const dealIn = (tuning: string | undefined): Pick<PastVideo, "deal"> => {
+  const d = engine.deals?.list.find((x) => x.tuning === tuning);
+  return d === undefined ? {} : { deal: d.id };
+};
+/** The deal a video was shot under, or null: with none, or under one the game no longer has. */
+const dealOf = (v: PastVideo): Deal | null => engine.deals?.list.find((d) => d.id === v.deal) ?? null;
+
 /** The run's video once `step` ends it (`step.ended`), numbered `n`, with the plans kept and the act it ended in; else null. */
 export function videoOf(step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[], n: number): PastVideo | null {
   if (step.ended === null) return null;
   const all = withPlan(plans, keepPlan(step.after) ?? keepPlan(step.before));
   // The run's close has put the last fight's cells on the block; a step whose after holds none keeps what was before it.
   const block = step.after.block.length >= step.before.block.length ? step.after.block : step.before.block;
-  return { n, seed: seedOf(step.after), difficulty: step.after.run.difficulty, result: step.ended, plans: all, caged: kindsIn(block), left: leftOn(all) };
+  return { n, seed: seedOf(step.after), difficulty: step.after.run.difficulty, result: step.ended, plans: all, caged: kindsIn(block), left: leftOn(all), ...dealIn(step.after.run.tuning?.name) };
 }
 
 /** The book with `kinds` added, each once, after what it holds. */
@@ -186,7 +196,7 @@ function readVideo(x: unknown): PastVideo | null {
   if (!Array.isArray(x["plans"]) || !Array.isArray(x["caged"])) return null;
   const plans = readPlans(x["plans"]);
   if (plans.length !== x["plans"].length || !x["caged"].every(isStr)) return null;
-  return { n: x["n"], seed, difficulty, result, plans, caged: [...new Set(x["caged"] as string[])], left };
+  return { n: x["n"], seed, difficulty, result, plans, caged: [...new Set(x["caged"] as string[])], left, ...(isStr(x["deal"]) ? { deal: x["deal"] } : {}) };
 }
 
 /** What `Slice.device` reads: a stored history, every part checked; anything unreadable is `NO_HISTORY`. */
@@ -224,7 +234,7 @@ const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost:
 
 /** The tooltips of the drawers' controls (B5.4-tip-every-control). */
 export const HISTORY_TIPS = {
-  video: (v: PastVideo) => ({ title: `Video #${v.n}`, line: `${ENDED[v.result]} on ${SETTING[v.difficulty]}. Click to see the plans he chalked.` }),
+  video: (v: PastVideo) => ({ title: `Video #${v.n}`, line: `${ENDED[v.result]} on ${SETTING[v.difficulty]}${dealOf(v) === null ? "" : ` with ${dealOf(v)!.name}`}. Click to see the plans he chalked.` }),
   list: { title: "All videos", line: "Back to the list of your past videos." },
   sheet: (act: number, place: string) => ({ title: `Act ${act}: ${place}`, line: `Show the plan he chalked in Act ${act}.` }),
 } as const;
@@ -349,6 +359,7 @@ const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard 
 /** One past video in the list: its last picture with its number, how it ended and its setting; a press opens it. */
 function VideoRow(props: { readonly video: PastVideo; readonly at: number; readonly send: ViewProps<Shape>["send"] }) {
   const v = props.video;
+  const deal = dealOf(v);
   const row: CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: COLUMN, padding: 6, boxSizing: "border-box", textAlign: "left", textTransform: "none", minHeight: 0 };
   return (
     <Press words={HISTORY_TIPS.video(v)} control={CONTROL.video} attrs={{ "data-video": String(v.n) }} onClick={() => props.send({ kind: "local", msg: { t: "video", n: props.at } })} style={row}>
@@ -360,6 +371,7 @@ function VideoRow(props: { readonly video: PastVideo; readonly at: number; reado
       </span>
       <span style={CHIP}>{ENDED[v.result]}</span>
       <span style={CHIP}>{SETTING[v.difficulty]}</span>
+      {deal !== null && <Sticker mark={{ deal, won: 0, tried: true, seen: true }} size={30} />}
     </Press>
   );
 }
@@ -408,6 +420,7 @@ function Thumb(props: { readonly enemy: EnemyDef; readonly size: number; readonl
 /** One past video opened: its number and how it ended, a sheet tab for each act's plan, the plan, and what it caught. */
 function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<Shape>["box"]; readonly send: ViewProps<Shape>["send"] }) {
   const v = props.video;
+  const deal = dealOf(v);
   const [shown, show] = useState(0);
   const at = Math.min(shown, v.plans.length - 1);
   const plan = v.plans[at] ?? null;
@@ -427,6 +440,7 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
         </span>
         <span style={CHIP}>{ENDED[v.result]}</span>
         <span style={CHIP}>{SETTING[v.difficulty]}</span>
+        {deal !== null && <DealTag deal={deal} size={30} named={false} />}
       </div>
       {/* A tab for each act's sheet, where the video reached more than one: a page of one plan offers no choice of it. */}
       {v.plans.length > 1 && (

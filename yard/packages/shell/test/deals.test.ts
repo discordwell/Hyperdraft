@@ -1,11 +1,9 @@
 // The game's deals on the shell's pages (2026-12-22): offered once a player has won on Hard, taken in one press, played
-// for one run and no other, and kept on the wall. Drawn on the fixture game with four deals over core's own book of them.
+// for one run and no other, and kept on the wall. Drawn on the fixture game with four deals.
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import type { DealBook, DealTable, Profile } from "../../core/src/index.ts";
-import { NEW_PROFILE, NO_DEALS, bookAfterRun, dealTable, withDeals } from "../../core/src/index.ts";
-import type { GameClient, Send } from "../src/game.ts";
+import type { Deal, DealTable, GameClient, Send } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { memoryStore } from "../src/session/save.ts";
@@ -16,36 +14,41 @@ import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
-const FILES = Object.fromEntries(["lead boots", "loud bell", "long road", "last light"].map((name) => [name.replace(" ", "-"), { name, face: `The ${name}, and its catch.`, sets: {} }]));
-const table: DealTable = dealTable({ tunings: withDeals({ base: {} as never, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }] }, FILES) })!;
+const LIST: readonly Deal[] = ["lead boots", "loud bell", "long road", "last light"].map((name) => ({ id: name.replace(" ", "-"), tuning: `deal-${name.replace(" ", "-")}`, name, face: `The ${name}, and its catch.` }));
 
-type P = ReturnType<typeof engine.profiles.parse> & { readonly deals?: DealBook };
-const book = (p: P): Profile => ({ ...NEW_PROFILE, deals: p.deals ?? NO_DEALS });
-/** The fixture game with four deals, its book of them in the profile as a game's engine keeps it. */
+/** What the player has done with them, the plainest a game may keep: won on Hard once, and how often with each. */
+type Book = { readonly open: boolean; readonly won: Readonly<Record<string, number>> };
+type P = ReturnType<typeof engine.profiles.parse> & { readonly deals?: Book };
+const bookOf = (p: P): Book => p.deals ?? { open: false, won: {} };
+const three = (b: Book): readonly Deal[] => (b.open ? LIST.filter((d) => b.won[d.id] === undefined).slice(0, 3) : []);
+const table: DealTable<TinyShape> = {
+  list: LIST,
+  offered: (p) => three(bookOf(p)),
+  wall: (p) => LIST.map((deal) => ({ deal, won: bookOf(p).won[deal.id] ?? 0, tried: false, seen: bookOf(p).won[deal.id] !== undefined || three(bookOf(p)).includes(deal) })),
+  opened: (p) => ({ ...p, deals: { ...bookOf(p), open: true } }) as P,
+};
+/** The fixture game with four deals, its book of them in the profile. */
 const dealt: GameClient<TinyShape> = {
   ...tiny,
   engine: {
     ...engine,
     contentHash: (v) => (v?.startsWith("deal-") === true ? `tiny-${v}` : engine.contentHash(v)),
-    deals: { list: table.list, offered: (p) => table.offered(book(p)), wall: (p) => table.wall(book(p)), opened: (p) => ({ ...p, deals: table.opened(book(p)).deals! }) },
-    profiles: {
-      ...engine.profiles,
-      parse: (raw) => ({ ...engine.profiles.parse(raw), ...((raw as Partial<P> | null)?.deals === undefined ? {} : { deals: (raw as P).deals }) }) as P,
-      afterRun: (p, s, result) => ({ ...engine.profiles.afterRun(p, s, result), deals: bookAfterRun(table.list, (p as P).deals ?? NO_DEALS, { deal: table.list.find((d) => d.tuning === s.variant)?.id ?? null, won: result === "won", hard: s.difficulty === "hard" }) }) as P,
-    },
+    deals: table,
+    profiles: { ...engine.profiles, parse: (raw) => ({ ...engine.profiles.parse(raw), ...((raw as P | null)?.deals === undefined ? {} : { deals: (raw as P).deals }) }) as P },
   },
 };
 
-/** A browser whose last finished run left this book in its save, as the slot holds it. */
-const after = (...runs: readonly { readonly deal: string | null; readonly won: boolean }[]) => {
+/** A page whose save keeps this book, on a player who started his last run on Hard. */
+const after = (deals: Book) => {
   const storage = memoryStore();
-  const { store } = testStore({ game: dealt, storage });
-  store.newRun("hard");
-  const env = JSON.parse(storage.getItem(storageKey(tiny.ns, "save"))!) as { profile: P };
-  env.profile = { ...env.profile, deals: runs.reduce((b, r) => bookAfterRun(table.list, b, { ...r, hard: true }), NO_DEALS) };
-  storage.setItem(storageKey(tiny.ns, "save"), JSON.stringify(env));
+  testStore({ game: dealt, storage }).store.newRun("hard");
+  const key = storageKey(tiny.ns, "save");
+  const env = JSON.parse(storage.getItem(key)!) as { readonly profile: P };
+  storage.setItem(key, JSON.stringify({ ...env, profile: { ...env.profile, deals } }));
   return testStore({ game: dealt, storage }).store;
 };
+const LOST: Book = { open: false, won: {} };
+const WON: Book = { open: true, won: {} };
 const laid = (markup: string): string[] => [...markup.matchAll(/data-control="deal-([^"]*)"/g)].map((m) => m[1]!);
 const nothing: Send<TinyShape> = () => undefined;
 
@@ -53,22 +56,22 @@ describe("the new-run page of a game with deals", () => {
   const page = (store: ReturnType<typeof after>) => render(store, createElement(NewRun));
 
   it("shows a player of Hard who has not won the wall alone, no name on it", () => {
-    const markup = page(after({ deal: null, won: false }));
+    const markup = page(after(LOST));
     expect(laid(markup)).toEqual([]);
     expect(tagsWith(markup, { "data-deal-mark": "", "data-tip": "Not met yet" })).toHaveLength(4);
     expect(tagsWith(markup, { "data-control": "start" })).toHaveLength(1);
-    for (const d of table.list) expect(markup).not.toContain(d.name);
+    for (const d of LIST) expect(markup).not.toContain(d.name);
   });
 
   it("lays three out once he has won on Hard, with the way on with none beside them, and marks what he has won with", () => {
-    const markup = page(after({ deal: null, won: true }, { deal: "lead-boots", won: true }));
-    expect(laid(markup)).toEqual(["long-road", "last-light", "loud-bell"]);
+    const markup = page(after({ open: true, won: { "lead-boots": 1 } }));
+    expect(laid(markup)).toEqual(["loud-bell", "long-road", "last-light"]);
     expect(tagsWith(markup, { "data-control": "start", "data-deal": "" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-deal-mark": "lead-boots", "data-won": "1" })).toHaveLength(1);
   });
 
   it("says nothing of deals on Regular, nor for a game with none", () => {
-    const store = after({ deal: null, won: true });
+    const store = after(WON);
     store.newRun("regular");
     expect(page(store)).not.toContain("data-region=\"deal");
     const plain = testStore().store;
@@ -112,7 +115,7 @@ describe("a run with a deal", () => {
   });
 
   it("gives an ending the offer with no way on of its own, and the way to the deals by name", () => {
-    const store = after({ deal: null, won: true });
+    const store = after(WON);
     const offer = render(store, createElement(DealOffer<TinyShape>, { send: nothing, none: false }));
     expect(laid(offer)).toHaveLength(3);
     expect(tagsWith(offer, { "data-control": "start" })).toEqual([]);

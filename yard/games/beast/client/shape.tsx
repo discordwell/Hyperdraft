@@ -745,6 +745,8 @@ export type PastVideo = {
   readonly caged: readonly string[];
   /** The hard rooms it walked past (the bar's count): caught at the gate on a won run. */
   readonly left: number;
+  /** The sponsor's deal it was shot under, by its id (deals/<id>.ts); absent with none. */
+  readonly deal?: string;
 };
 
 /**
