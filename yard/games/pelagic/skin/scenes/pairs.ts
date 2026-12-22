@@ -1,5 +1,5 @@
-import { along, animal, arm, at, band, beams, blob, bubbles, burst, coat, cord, edge, eye, falling, food, glow,  gradient, ground, inked, line, oval, p,
-  path, ring, scene, shape, stroke, type At, type Scenes } from './kit.ts'
+import { along, animal, at, beams, blob, coat, eye, falling, food, glow, ground, inked, line, oval, p, path, ring,
+  scene, shadow, shape, stroke, type At, type Scenes } from './kit.ts'
 
 /** The tricks of two colours. */
 const dusk = ['#43325f','#6d4d78','#b98a8e'], vents = '#ffe98a', lilac = '#b59cf0'
@@ -51,4 +51,24 @@ export const pairs: Scenes = {
       stroke('M-540 -120Q-500 -160 -450 -120',p.foam,20,.9),-9) +
       at(900,410,claw,16,1.02) + falling(690,640,44,120,'#ffb52e') + falling(560,690,34,100,'#ffb52e')
   })),
+  // Three lamps on one crumb, and it catches fire.
+  hot_light: () => scene(['#2f3d24','#5c5f26','#8f7a2c'],(() => {
+    const lamps = [[300,170,16],[220,420,0],[330,660,-15]] as const
+    const ray = (x: number, y: number) => path(`M${x} ${y-14}L1230 300L1230 530L${x} ${y+14}Z`,'#fff3a0').replace('/>',' opacity=".5"/>')
+    return glow(1230,415,560,480,'#ffd23a') + ray(420,226) + ray(360,436) + ray(440,646) + `<defs><g id="lamp">${animal('flashlight_fish','blue',0,0,400)}</g></defs>` +
+      lamps.map(([x,y,a]) => `<use href="#lamp" transform="translate(${x} ${y}) rotate(${a})"/>`).join('') +
+      shape('M1230 690C1040 690 1000 520 1060 400Q1090 460 1130 450Q1080 260 1220 80Q1230 210 1320 250Q1350 220 1340 170Q1480 330 1450 500C1440 620 1360 690 1230 690Z',coat('#ff8a1e','#ffcf3a')) +
+      path('M1236 660C1120 660 1090 560 1130 480Q1170 520 1200 500Q1180 370 1250 270Q1270 370 1340 400Q1390 480 1370 550C1350 630 1300 660 1236 660Z','#fff08a') + food(1240,560,76)
+  })()),
+  // The sounder says there is a floor here. The floor looks up.
+  false_bottom: () => scene(['#5fa392','#3f6f82','#2c3560'],(() => {
+    const one = shape('M-130 110C-130 -60 -80 -120 0 -120S130 -60 130 110Z',coat('#3c4a78','#7a6fb0'),12) + eye(-50,-34,34,[.06,-.16],'#cfef5a') + eye(50,-34,34,[.06,-.16],'#cfef5a') +
+      stroke('M-34 40Q0 22 34 40',line(),10) + path(ring(-80,54,9)+ring(-40,80,9)+ring(0,88,9)+ring(40,80,9)+ring(80,54,9),'#d8f27a')
+    let rows = ''
+    for (let j=0; j<4; j++) for (let i=-1; i<9; i++) {
+      const k = .74+j*.2, x = 800+(i-3.5+(j%2)*.5)*196*k, y = 330+j*132+((x-800)/800)**2*110
+      rows += `<use href="#sleeper" transform="translate(${Math.round(x)} ${Math.round(y)}) scale(${k.toFixed(2)})"/>`
+    }
+    return beams(900,1100,7) + shadow('blue_shark','blue',900,120,620,'#234e52',-6) + glow(800,420,980,330,'#cfef8c',.7) + `<defs><g id="sleeper">${one}</g></defs>` + rows
+  })()),
 }

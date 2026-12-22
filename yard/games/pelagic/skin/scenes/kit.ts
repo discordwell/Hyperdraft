@@ -61,14 +61,19 @@ export const ring = (x: number, y: number, rx: number, ry = rx) =>
 
 /** A smooth closed outline round these points. */
 export function blob(points: readonly At[]) {
-  const mid = (a: At, b: At) => `${round((a[0]+b[0])/2)} ${round((a[1]+b[1])/2)}`
-  const last = points.at(-1)!
-  return `M${mid(last,points[0]!)}` + points.map((a,i) =>
-    `Q${round(a[0])} ${round(a[1])} ${mid(a,points[(i+1)%points.length]!)}`).join('') + 'Z'
+  const mid = (a: At, b: At): At => [round((a[0]+b[0])/2),round((a[1]+b[1])/2)]
+  const start = mid(points.at(-1)!,points[0]!)
+  let from = start, d = `M${start[0]} ${start[1]}q`
+  for (const [i,a] of points.entries()) {
+    const to = mid(a,points[(i+1)%points.length]!)
+    d += [a[0]-from[0],a[1]-from[1],to[0]-from[0],to[1]-from[1]].map(v => round(v)).map((v,k) => v < 0 || (!k && !i) ? `${v}` : ` ${v}`).join('')
+    from = to
+  }
+  return d + 'Z'
 }
 
 /** The points of a smooth line through these, each with the direction across it. */
-export function along(points: readonly At[], steps = 6) {
+export function along(points: readonly At[], steps = 5) {
   const out: { x: number, y: number, u: number, v: number, t: number }[] = []
   const n = points.length-1
   for (let i=0; i<=n*steps; i++) {
@@ -101,18 +106,19 @@ export function arm(points: readonly At[], r0: number, r1: number, cups: 1 | -1 
     .replace('/>',' opacity=".55"/>')
   if (!cups) return a
   const spine = along(points,20)
-  let d = '', o = '', next = 0, gone = 0
+  const rows = new Map<number,string>()
+  let next = 0, gone = 0
   for (const [i,s] of spine.entries()) {
     const before = spine[i-1]
     if (before) gone += Math.hypot(s.x-before.x,s.y-before.y)
     const r = (r0+(r1-r0)*s.t)*.36
     if (gone < next || r < 5) continue
-    next = gone+r*2.5
-    const x = round(s.x+s.u*cups*r*1.45), y = round(s.y+s.v*cups*r*1.45)
-    d += ring(x,y,round(r))
-    if (r > 9) o += ring(x,y,round(r*.42))
+    next = gone+r*2.6
+    const width = 4*round(r/2)
+    rows.set(width,(rows.get(width) ?? '') + `M${round(s.x+s.u*cups*r*1.45)} ${round(s.y+s.v*cups*r*1.45)}h0`)
   }
-  return a + path(d,skin.cup) + path(o,skin.dark)
+  for (const [w,d] of rows) a += path(d,'none',skin.cup,w) + (w > 18 ? path(d,'none',skin.dark,round(w*.42)) : '')
+  return `<g stroke-linecap="round">${a}</g>`
 }
 
 export function eye(x: number, y: number, r: number, look: At = [0,0], iris: string = p.iris) {
