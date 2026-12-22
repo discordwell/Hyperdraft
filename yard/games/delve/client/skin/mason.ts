@@ -151,7 +151,7 @@ export class Mason extends Boss {
     const { from, to, t0 } = this.stones;
     for (let i = from; i < to; i++) {
       const u = part(v.t, t0+(i-from)*NEXT, t0+(i-from)*NEXT+FLIES);
-      if (u > 0 && u < 1) put(v, block(`${round(-420*u)}:${k}`), home+height*(.62-.79*u), y-height*(.06+.9*4*u*(1-u)*.62));
+      if (u > 0 && u < 1) put(v, block(`${round(420*u)}:${k}`), home+height*(.62-.79*u), y-height*(.06+.9*4*u*(1-u)*.62));
       burst(v, part(v.t, t0+(i-from)*NEXT+FLIES, t0+(i-from)*NEXT+FLIES+260), i+20, 10, at.x, y-height*.12, height*.26, height*.12, SPARKS);
     }
     if (this.hauled !== null) this.drags(v, part(v.t, this.hauled.t0, this.hauled.t0+this.hauled.ms));
@@ -268,7 +268,7 @@ export class Mason extends Boss {
       const t0 = FALL.maul+130+[0,60,190,240,390][i]!, u = part(e, t0, t0+640), last = part(e, t0+640, t0+860), to = rest.x+h*(-.42+.24*i);
       if (u <= 0) continue;
       const x = up.x+(foot.x-up.x)*u, y = up.y+(foot.y-up.y)*u, s = size(y)*.9;
-      put(v, block(`${round(-(540*u+180*last))}:${(k*(s+(.9-s)*last)).toFixed(1)}`), x+(to-x)*last, y+(f.y+h*.05*(i%2)-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
+      put(v, block(`${round(540*u+180*last)}:${(k*(s+(.9-s)*last)).toFixed(1)}`), x+(to-x)*last, y+(f.y+h*.05*(i%2)-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
     }
   }
   /** Up out of his hands and out of sight, and down on the landing he stands on. */
