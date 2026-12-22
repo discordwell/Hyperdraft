@@ -21,7 +21,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
-import { Practise, PractiseButton, practices } from "./practise.tsx";
+import { Practise, PractiseButton, practiceEnds, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
@@ -49,6 +49,7 @@ export const SHOP_WORDS = {
   poor: (n: number) => `You need ${n} catch.`,
   pick: "Pick a card to clean out.",
   ends: "Ends your visit",
+  oneThing: "Your catch buys one thing here. Then you go on.",
   kept: (names: readonly string[]) => `Never cleaned out: ${names.join(", ")}.`,
   removeCard: (name: string, n: number) => ({ title: `Clean out ${name}: ${n} catch`, line: "It leaves the gang's deck for good." }),
   leave: "LEAVE",
@@ -89,7 +90,7 @@ export function buyEnds(o: PgObs, thing: FenceView["cards"][number] | FenceView[
   return f.removalUsed || f.noRemoval === true || f.removalPrice > left;
 }
 
-/** The word under what ends the visit. */
+/** The word under what ends the visit; where each thing she can pay for ends it, one line under the title says so instead. */
 const Ends = () => <span data-buy-ends="true" style={{ fontSize: "var(--fs-sm)" }}>{SHOP_WORDS.ends}</span>;
 
 /**
@@ -138,6 +139,8 @@ function Stock(props: Page) {
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
+  const last = [...f.cards.filter((_, i) => buys[i] != null).map((c) => buyEnds(o, c)), ...f.relics.filter((_, i) => keeps[i] != null).map((r) => buyEnds(o, r)), ...(props.removes.length > 0 ? [props.ends] : []), ...(practices(o).length > 0 ? [practiceEnds(o)] : [])];
+  const oneThing = last.length > 1 && last.every((x) => x);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
   const phone = props.box.form === "phone";
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
@@ -150,22 +153,22 @@ function Stock(props: Page) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} head={<ShopTitle box={props.box} />}>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <><Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} />{buys[i] != null && buyEnds(o, c) && <Ends />}</> }))} />
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} head={<ShopTitle oneThing={oneThing} box={props.box} />}>
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <><Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} />{!oneThing && buys[i] != null && buyEnds(o, c) && <Ends />}</> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} ends={keeps[i] != null && buyEnds(o, r)} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} ends={!oneThing && keeps[i] != null && buyEnds(o, r)} box={props.box} />
           ))}
         </div>
       )}
-      {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.ends} send={props.send} box={props.box} />}
+      {f.noRemoval === true ? <PractiseButton {...props} quiet={oneThing} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={!oneThing && props.ends} send={props.send} box={props.box} />}
     </StopPage>
   );
 }
 
-/** The cleaners' title and the shrimp's one line. */
-function ShopTitle(props: { readonly box: DesignBox }) {
+/** The cleaners' title and the shrimp's one line; and, where any one thing she can pay for ends the visit, that it does. */
+function ShopTitle(props: { readonly oneThing: boolean; readonly box: DesignBox }) {
   return (
     <Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box}>
       {SHOP_WORDS.line !== null && (
@@ -173,6 +176,7 @@ function ShopTitle(props: { readonly box: DesignBox }) {
           {SHOP_WORDS.line}
         </q>
       )}
+      {props.oneThing && <span data-buy-ends="true">{SHOP_WORDS.oneThing}</span>}
     </Title>
   );
 }

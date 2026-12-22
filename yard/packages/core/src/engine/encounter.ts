@@ -2,9 +2,9 @@
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
 import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
+import type { ActNo, CardFace, CastRef, Content, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import { lendCaseCards } from "./deals.ts";
@@ -452,6 +452,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     }
   }
   es.enc.turnState.played += 1;
+  if (countsItself(es.game.content, def.id)) es.enc.timesPlayed = { ...es.enc.timesPlayed, [def.id]: (es.enc.timesPlayed?.[def.id] ?? 0) + 1 };
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
   // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
@@ -468,6 +469,17 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
   runCardDone(es, uid, ctx.target);
+}
+
+/** The cards whose plays some card counts (the `timesPlayed` count), read once a content. */
+const counted = new WeakMap<Content, ReadonlySet<string>>();
+function countsItself(content: Content, card: CardId): boolean {
+  let ids = counted.get(content);
+  if (ids === undefined) {
+    const found = JSON.stringify(Object.values(content.cards)).split('"count":"timesPlayed","card":"').slice(1);
+    counted.set(content, (ids = new Set(found.map((x) => x.slice(0, x.indexOf('"'))))));
+  }
+  return ids.has(card);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */
@@ -536,8 +548,8 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
     es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
     return;
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" ? { left: true as const } : {}) });
-  es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" || how === "taken" ? { left: true as const } : {}) });
+  es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid) });
 }
 

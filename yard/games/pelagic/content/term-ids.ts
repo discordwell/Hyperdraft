@@ -59,6 +59,7 @@ export const TERM = {
   beckon: "beckon",
   gape: "gape",
   rake: "rakes",
+  tail: "tail",
   threads: "threads",
   dark: "dark",
   glowing: "glowing",

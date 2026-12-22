@@ -2,10 +2,10 @@
 // what they leave waiting in the fights ahead, and the way kept for the last page. The choices themselves are data
 // (content/road.ts); what an answer says and what it does are read from the same line here.
 
-import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
+import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
-  raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -16,6 +16,7 @@ import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
+import type { Room } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -155,7 +156,7 @@ const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Cha
 /** One line of an answer. `cost`: it takes something. `card`, `relic`: what it names, for the page to show. */
 export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
-const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 
@@ -254,11 +255,25 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
   });
 }
 
-/** What a stop asks, for the chart's page: its name, and its answers one to a line. */
+/** Who a fight begins with, each name once. */
+export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(game.content, id).enemies.map((slot) => enemyDef(game.content, slot.enemy).name))];
+
+/** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, the others by the lantern's light; null at any other stop. */
+export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
+  const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
+  if (id === null) return null;
+  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes.map((foe) => enemyDef(game.content, foe).name))]);
+  const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
+  return [list(foesOf(game, id)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
+}
+
+/** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
-  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` };
   const choice = choiceAt(run, stop);
-  if (choice === null) return null;
+  if (choice === null) {
+    const foes = waitingAt(game, run, r, stop);
+    return foes === null && stop.kind !== "ambush" ? null : { ...(foes === null ? {} : { name: foes }), says: stop.kind === "ambush" ? `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` : "" };
+  }
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
   return { name: choice.name, says };
 };
@@ -313,10 +328,14 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
     const { does } = comesTo(game, run, r, stop, choice.answers[i]!);
+    // A wreck's two relics are taken in the same words, so each is named.
+    const alike = choice.answers.filter(answer => answer.says === view.says).length > 1;
+    const relic = alike ? view.lines.find(line => line.relic !== undefined)?.relic : undefined;
+    const called = `${choice.name}: ${view.says}${relic === undefined ? "" : `, ${relicDef(game.content, relicId(relic)).name}`}`;
     const say = (cost: boolean): string => view.lines.filter(line => line.cost === cost).map(line => line.text).join(", ") || "nothing";
     const offer = (card: CardInstance | null) => ({
       worth: does.reduce((sum, change) => sum + worth(game, run, r, stop, change, card), 0),
-      offer: { payload: payloadOf(view.id, card?.uid), name: `${choice.name}: ${view.says}${card === null ? "" : ` (burn ${game.content.cards[card.card]!.name}${card.tier > 0 ? "+" : ""})`}`, price: say(true), gives: say(false), forced: true as const },
+      offer: { payload: payloadOf(view.id, card?.uid), name: `${called}${card === null ? "" : ` (burn ${game.content.cards[card.card]!.name}${card.tier > 0 ? "+" : ""})`}`, price: say(true), gives: say(false), forced: true as const },
     });
     return view.burns === null ? [offer(null)] : view.burns.map(uid => offer(run.deck[uid]!));
   });

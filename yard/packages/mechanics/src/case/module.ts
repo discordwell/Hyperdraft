@@ -187,7 +187,8 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
-  afterFoeHit: (es, _s, hit) => {
+  afterFoeHit: (es, s, hit) => {
+    ruleOf(es)?.afterFoeHit?.(es, s, hit);
     const who = es.enc.enemies.find((e) => e.uid === hit.foe);
     if (who !== undefined && es.enc.phase === "player") sawBlow(es, who.enemy, hit.amount);
   },

@@ -4,8 +4,8 @@
 // same, the biggest is the one that joined first, the smallest the one that joined last.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import type { Cause, Colour, FallState, Foe, Follower, KeywordName, Kept, Was, Who } from "../types.ts";
-import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf } from "./data.ts";
+import type { Cause, Colour, Face, FallState, Foe, Follower, KeywordName, Kept, Was, Who } from "../types.ts";
+import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf, youngOf } from "./data.ts";
 import type { Bearer, Body, Words } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { fallTuning } from "./tuning.ts";
@@ -70,6 +70,12 @@ export function foodCounts(es: EncSim, s: FallState, f: Follower): number {
 }
 /** The pieces of food a young one still has to eat; null of one that is grown. */
 export const foodNeeded = (es: EncSim, s: FallState, f: Follower): number | null => (f.young === null ? null : Math.ceil(f.young / foodCounts(es, s, f)));
+/** What a card cast young needs before it is grown: its Young, less what a keepsake takes off; and in food to eat. */
+export const youngNeeds = (es: EncSim, s: FallState, face: Face): number => Math.max(1, youngOf(face) - keepsakeStatic(es, s, "young_less"));
+export function foodToGrow(es: EncSim, s: FallState, key: string, tier: number): number {
+  const w = wordsOf(es.game, key, tier);
+  return w.face === null ? 0 : Math.ceil(youngNeeds(es, s, w.face) / Math.max(1, valueOf(es, s, w, "self_eat", null)));
+}
 
 /** A static of this creature by name, its guests' counted; 0 where none has it. */
 export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): number {
@@ -131,6 +137,13 @@ export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<Key
 /** The flag that says a follower with this keyword stood this fight. */
 export const HAD = "had ";
 
+/** What each of hers that borrows keywords has of them now, by its id. */
+export function borrowing(es: EncSim, s: FallState): ReadonlyMap<number, string> {
+  const out = new Map<number, string>();
+  for (const f of allMine(s)) if (borrows(es, f)) out.set(f.id, [...borrowed(es, s, f)].sort().join(" "));
+  return out;
+}
+
 /** What each keyword a body borrows adds to its power and its toughness. */
 const EACH_KEYWORD = 2;
 
@@ -190,12 +203,12 @@ export function smallest(es: EncSim, s: FallState, but?: Follower | null): Follo
   return best;
 }
 
-/** Whether it has the keyword now, its guests' and what the floor gives it counted (Orange Roughy, Siphonophore, a Rise for the turn). */
+/** Whether it has the keyword now, its guests' and what the floor gives it counted (Orange Roughy, Siphonophore). */
 export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boolean {
   const top = topOf(s, f);
   // One with no card has no hand to go back to, whatever gives it Rise.
   if (kw === "rise" && top.card === null) return false;
-  if (kw === "rise" && (top.rise || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0))) return true;
+  if (kw === "rise" && s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) return true;
   if (kw === "quick" && top.quick) return true;
   if (kw === "gulp") return gulpOf(es, s, top) > 0;
   if (wordsNow(es, top).keywords.has(kw) || (borrows(es, top) && borrowed(es, s, top).has(kw))) return true;

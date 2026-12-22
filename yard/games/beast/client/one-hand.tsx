@@ -46,7 +46,7 @@ export function rungTip(r: Rung, name: string | null): TipWords {
   const pays = rungPays(r);
   const told = (r.trophies ?? []).map((t) => `${t.name}: ${t.text}`).join(" ");
   const line = r.pays === "trophy" ? told : `${pays.charAt(0).toUpperCase()}${pays.slice(1)}.`;
-  return { title: `Shut in ${r.heads !== undefined ? (r.heads === 1 ? "one" : numberWord(r.heads)) : (name ?? "it")}`, line };
+  return { title: r.push !== undefined ? `Shut the door on a push of ${r.push}` : `Shut in ${r.heads !== undefined ? (r.heads === 1 ? "one" : numberWord(r.heads)) : (name ?? "it")}`, line };
 }
 
 /** What shutting in one thing adds, and what its door would then cost him; `more` null once it is in. */
@@ -58,7 +58,7 @@ type Plays = readonly (PlayPreview | null)[];
 const stateOf = (r: Rung, i: number, plays: Plays): "lit" | "held" | "off" => (r.now !== undefined ? "lit" : plays.length > 0 && plays.every((p) => p?.oneHand?.rungs[i]?.now !== undefined) ? "held" : "off");
 
 /** The signs as rows of what a tap on a phone's cage lists, and on a thing: whether it sleeps, and on what. */
-export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.heads !== undefined).map((r) => rungTip(r, null));
+export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.on === undefined).map((r) => rungTip(r, null));
 export function sleepRows(room: RoomNow | undefined, uid: number, name: string): readonly TipWords[] {
   const own = room?.rungs.find((x) => x.on === uid), more = room?.more.find((x) => x.uid === uid);
   const adds = own !== undefined ? [own] : (more?.wins ?? []).map((i) => room!.rungs[i]!);
@@ -81,35 +81,59 @@ function Pays(props: { readonly r: Rung; readonly size: number; /** The number i
 const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
-/** One sign of the cage's tag: what it pays over a dot for each head it asks. */
+/** One sign of the cage's tag: what it pays over a dot for each head it asks, or over the push it asks. */
 function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"; readonly phone: boolean }) {
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, null), { focusable: false });
   const dot = phone ? 3 : 5;
   return (
-    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
+    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
       <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
+        {r.push !== undefined && <><Glyph name="push" size={phone ? 9 : 16} /><span style={{ fontSize: phone ? 10 : 17 }}>{r.push}</span></>}
         {Array.from({ length: r.heads ?? 0 }, (_, i) => <span key={i} style={{ width: dot, height: dot, borderRadius: "50%", background: PALETTE.ink }} />)}
       </span>
     </span>
   );
 }
 
-/** The open cage's tag in a room that asks how many, in the place a fight's tag hangs (pay.tsx `CagePay`). */
+/** The open cage's tag in a room that asks how many, or how much push, in the place a fight's tag hangs (pay.tsx `CagePay`). */
 export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect }) {
   const phone = useForm() === "phone";
-  const rungs = props.room.rungs.filter((r) => r.heads !== undefined);
+  const rungs = props.room.rungs.filter((r) => r.on === undefined);
   if (rungs.length === 0) return null;
   const { rect: r } = props;
   return (
-    <div data-one-hand="heads" className="display" style={{ ...PAPER, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "1px 2px" : "3px 5px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
-      {rungs.map((x) => <TagRung key={x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
+    <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...PAPER, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "1px 2px" : "3px 5px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
+      {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
     </div>
   );
 }
 
 interface Feet { readonly x: number; readonly y: number }
+
+/** How big a thing's sign is drawn, and about how much of the row it takes with what it costs beside it. */
+const addSize = (phone: boolean, bed: boolean): number => (phone ? 15 : bed ? 54 : 30);
+const addWide = (rungs: readonly Rung[], costs: number | null, size: number): number =>
+  rungs.reduce((w, r) => w + (r.pays === "money" ? size * 1.8 : size * Math.max(1, r.trophies?.length ?? 1)), size * 0.7) + (costs === 0 ? 0 : size * (costs === null ? 1 : 2));
+
+/**
+ * The row each of these signs stands in, 0 at its thing's feet: one that would lie over the next stands a row higher,
+ * and so hides neither that sign nor the thing it belongs to. Regression (2026-12-22, a phone in Room for One More): five in a row put the last two so near together that the
+ * second's sign hid what the first would cost.
+ */
+export function signRows(signs: readonly { readonly x: number; readonly wide: number }[]): readonly number[] {
+  const starts: number[] = [];
+  const rows = signs.map(() => 0);
+  for (const i of signs.map((_, k) => k).sort((a, b) => signs[b]!.x - signs[a]!.x)) {
+    const { x, wide } = signs[i]!;
+    const free = starts.findIndex((start) => x + wide <= start);
+    const row = free < 0 ? starts.length : free;
+    starts[row] = x;
+    rows[i] = row;
+  }
+  return rows;
+}
 
 /**
  * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
@@ -120,7 +144,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const { rungs, now, phone, costs, name } = props;
   const words = addsTip(rungs, name, now === "lit" ? null : { uid: props.uid, wins: [], costs });
   const tip = useTip(words, { focusable: false });
-  const size = phone ? 15 : props.bed ? 54 : 30;
+  const size = addSize(phone, props.bed);
   // In a row of its own (`at` null) it stands where the row puts it.
   const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (phone ? 8 : 0), top: props.at.y, transform: phone ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
@@ -159,10 +183,12 @@ export function Mores(props: { readonly cage: CageView; readonly plays: Plays; r
     return [{ uid, rungs: rungs.map((i) => room.rungs[i]!), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
   });
   const row = phone ? signs.filter((x) => x.now === "lit") : [];
+  const loose = signs.filter((x) => !row.includes(x));
+  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, x.costs, addSize(phone, x.bed)) })));
   const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
   return (
     <>
-      {signs.filter((x) => !row.includes(x)).map((x) => <Adds key={x.uid} {...x} phone={phone} />)}
+      {loose.map((x, i) => <Adds key={x.uid} {...x} at={{ x: x.at.x, y: x.at.y - up[i]! * addSize(phone, x.bed) * 1.6 }} phone={phone} />)}
       {row.length > 0 && (
         <div style={{ position: "absolute", left: mid, top: Math.max(...row.map((x) => x.at.y)), transform: "translate(-50%, -100%)", display: "flex", zIndex: 2 }}>
           {row.map((x) => <Adds key={x.uid} {...x} at={null} phone={phone} />)}

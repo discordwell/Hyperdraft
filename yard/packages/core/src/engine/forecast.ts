@@ -92,8 +92,9 @@ export type FoeThen = { readonly hp: number; readonly block: number };
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
   if (nobodyComes(es.game, es.run) && !isAbout(caseHere(es), op.enemy)) return 0;
-  if (op.upTo === null) return op.count;
-  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
+  const room = op.upTo === null ? op.count : op.upTo - hereOf(es, op.enemy);
+  const left = op.inAll === undefined ? op.count : op.inAll - es.enc.arrived.filter((o) => o.includes(`/${op.enemy}#`)).length;
+  return Math.max(0, Math.min(op.count, room, left));
 }
 
 /**
@@ -172,6 +173,8 @@ export type TurnForecast = {
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
   /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
+  /** The hits on you as your turn ends, before any enemy comes to act, that no held card deals (a module's own: the car in Taken for a Ride, the beast's Third Chair): not in `hits` or `pastBlock`. */
+  readonly early: { readonly hits: number; readonly pastBlock: number };
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
@@ -254,6 +257,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   const comes: EnemyId[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
+  const early = { hits: 0, pastBlock: 0 };
   let drew = false;
   let foundOut = false;
   let met = false;
@@ -303,13 +307,16 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
         if (e.e === "cardMoved" && !enemyTurn && e.from === "hand" && e.to === "exhausted" && faceOf(es.game, sim.run, e.card)?.held !== undefined) fromHand.push({ card: e.card, hits: 0, pastBlock: 0 });
         const goesOff = fromHand[fromHand.length - 1];
-        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn && goesOff !== undefined) {
+        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn) {
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
-          hits += e.amount;
-          pastBlock += past;
-          taken += e.taken ?? 0;
-          goesOff.hits += e.amount;
-          goesOff.pastBlock += past;
+          const by = goesOff ?? early;
+          by.hits += e.amount;
+          by.pastBlock += past;
+          if (goesOff !== undefined) {
+            hits += e.amount;
+            pastBlock += past;
+            taken += e.taken ?? 0;
+          }
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
@@ -342,7 +349,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         // intent is shown: it does nothing here, so every number after it is what is known, a floor.
         const unknown = arrived && e !== null && (hidden(at, actor.uid) || pickedLast(at, actor.uid));
         if (unknown && e !== null) e.intent = null;
-        const intent = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
+        const shows = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
+        // The move he makes now, kept as it is: his own swing may turn him to the next man (Both Sides of the Street).
+        const intent = shows === null ? null : { ...shows };
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
@@ -464,6 +473,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     comes,
     bySource,
     fromHand,
+    early,
     closes,
     kept,
     bleedNext,

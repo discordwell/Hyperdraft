@@ -141,6 +141,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // On its block alone: a card spent on the stone wears `SPENT`.
   breaks: { as: "ground", glyph: "boulder", title: "The stone breaks", rank: 26 },
   stops: { as: "tag", glyph: "stopped", title: "Stopped", rank: 70 },
+  // The card does it no harm, and takes a ring of its shell with it: the number is what its blow loses.
+  ring: { as: "tag", glyph: "ring-broken", title: "Breaks a ring", rank: 70, good: true },
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
   splits: { as: "tag", glyph: "stuck", title: "Splits", rank: 69, good: true },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
@@ -164,6 +166,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lowers: { as: "range", glyph: "loosed", title: "The shield comes down", rank: 30, good: true },
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
+  nears: { as: "ground", glyph: "jaws", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
   loosens: { as: "seam", glyph: "seam", title: "Shakes ore loose", rank: 9, good: true },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
@@ -184,6 +187,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
   runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
   drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
+  // On the King, a number for each Miner this Work fells.
+  topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
 
 /** A card that breaks a stone and does nothing else. */
@@ -278,8 +283,8 @@ const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph:
 
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
-/** The number a mark shows: the sign's own, or that 0. */
-const numberOf = (s: Sign): number | null => (zeroed(s) ? 0 : (s.n ?? null));
+/** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" ? `−${s.n}` : s.n);
 /** An Eel's shock along the row: its move's, or the last as it falls. */
 const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */

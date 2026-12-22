@@ -13,8 +13,10 @@ import type { Scene } from "./scene.ts";
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
 
-/** What a fish let go somewhere does: an order to stand by, or, `act`, its Act at once, its order staying what it was. */
-export type Let = { readonly order: OrderChoice; readonly side: 1 | -1; readonly act: boolean };
+/** What a fish may do at once when it is let go: its Act, over the seabed's second button; or rise, over the hand. */
+export type Does = "act" | "rise";
+/** What a fish let go somewhere does: an order to stand by, or, `does`, something at once, its order staying what it was. */
+export type Let = { readonly order: OrderChoice; readonly side: 1 | -1; readonly does: Does | null };
 
 /**
  * What the fish would do if it were let go at `p`, or null where nothing is near. The place it is in holds it a little.
@@ -25,12 +27,10 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const { m } = s;
   const side = p.x < m.food.x ? -1 : 1;
   const told = s.hand?.id === f.id ? s.hand.told : f.order;
-  // A finger is below the fish it carries, so over a phone's hand it must come further.
-  const rises = f.order.kind === "r" || s.may(f.id, { kind: "r" });
-  if (rises && finger.y > m.H + (m.phone ? 40 : 0)) return { order: { kind: "r" }, side, act: false };
+  if (onHand(s, finger, f) && f.rise?.can === true) return { order: told, side, does: "rise" };
   // Over the hand, one that may not rise is in no place of the water's: it stays as it was told.
-  if (overHand(s, finger)) return { order: told, side, act: false };
-  if (onAct(s, p, f)) return f.act?.can === true ? { order: told, side, act: true } : null;
+  if (overHand(s, finger)) return { order: told, side, does: null };
+  if (onAct(s, p, f)) return f.act?.can === true ? { order: told, side, does: "act" } : null;
   const list: { readonly order: OrderChoice; readonly d: number }[] = [];
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number): void => void list.push({ order, d: d + (cur !== null && sameOrder(cur, order) ? -16 : 0) });
@@ -47,21 +47,26 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   put({ kind: "e" }, down);
   const best = list.sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
-  return may(best.order) ? { order: best.order, side, act: false } : null;
+  return may(best.order) ? { order: best.order, side, does: null } : null;
 }
 
 /** Whether the pointer is well over the hand, below the water; a finger is below the fish it carries, so on a phone it must come further. */
 export const overHand = (s: Scene, finger: Pt): boolean => finger.y > s.m.H + (s.m.phone ? 66 : 24);
 
+/** Whether the pointer has a fish with Rise over the hand: a little sooner than one that has no business there. A finger is below the fish it carries, so over a phone's hand it must come further. */
+const onHand = (s: Scene, finger: Pt, f: Fish): boolean => f.rise !== null && finger.y > s.m.H + (s.m.phone ? 40 : 0);
+
 /** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
 
-/** Why a fish may not be put where it is held: it joined this turn, there is nothing left to eat, or its Act cannot be done (it says why itself). A dark strike may be guarded like any other. */
-export type Refusal = "new" | "empty" | "act";
+/** Why a fish may not be put where it is held: it joined this turn, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
+export type Refusal = "new" | "empty" | Does;
 
 /** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
-export function refusedAt(s: Scene, p: Pt, f: Fish): Refusal | null {
+export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | null {
   const { m } = s;
+  if (onHand(s, finger, f)) return f.rise!.can ? null : "rise";
+  if (overHand(s, finger)) return null;
   const { x, y } = p;
   if (onAct(s, p, f)) return f.act!.can ? null : "act";
   const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;

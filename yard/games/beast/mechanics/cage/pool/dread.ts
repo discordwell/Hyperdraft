@@ -22,7 +22,9 @@ export const DREAD_KINDS = {
   // The cash-in: three times the room's stacks now, and then they are gone (B9). A3 r2 (judge-bold B15): what it runs in
   // puts up bars of all its push, so the room it runs in at once has a door; the round-1 fixer's traces read the Dread
   // running the whole room in on one turn and holding the door for 20 to 42 health.
-  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("creepLoose", 1), c("tickNow", 300), c("barsOnOwnRun", 100)), upgraded: face(1, c("creepLoose", 2), c("tickNow", 400), c("barsOnOwnRun", 100)) },
+  // 2026-12-22: it waits in his hand for the stack, and its floor of Creeped Out 1 went for the words that say so. Drawn on a
+  // young stack it was played for nothing or lost, and a boss came to its nerve with no bars up.
+  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, pocket: true, rarity: "uncommon", base: face(1, c("tickNow", 300), c("barsOnOwnRun", 100)), upgraded: face(1, c("tickNow", 400), c("barsOnOwnRun", 100)) },
   // An aimed reader: twice its stack as Fright, three times at its better face, and the stack stays.
   boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(2, c("scare", 4), c("scareByCreep", 200)), upgraded: face(2, c("scare", 4), c("scareByCreep", 300)) },
   // Fright now into Fright every turn: the bridge from any deck that frightens (F2: a reader with its floor first).

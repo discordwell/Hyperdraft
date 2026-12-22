@@ -102,6 +102,9 @@ export function openPlayerTurn(es: EncSim): void {
   enc.turn += 1;
   enc.phase = "player";
   const stays = enc.turnState.blockStays === true || hasStatic(es, "blockStays");
+  // What was spent last turn (the `takeBack` operation).
+  if (enc.turnState.spentNow === undefined) delete enc.spentLast;
+  else enc.spentLast = enc.turnState.spentNow;
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });

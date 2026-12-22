@@ -829,6 +829,23 @@ describe("a thing's push chip", () => {
       expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
     }
   });
+
+  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Lab Rat said "9. That is 7 of its own and 2 for
+  // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
+  // gives it.
+  it("says each part of the push by what gives it", () => {
+    const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
+    const [rat] = f.things;
+    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("That is");
+    const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
+    const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
+    expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}\\. That is ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toContain("from Found Footage");
+    const g = foeFight(["rats"], ["duck"]);
+    const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;
+    expect(pushOfLine(swarm)).toMatch(/That is \d+ of its own and 2 by its own rule\./);
+  });
 });
 
 describe("the counts with no figure of their own", () => {
