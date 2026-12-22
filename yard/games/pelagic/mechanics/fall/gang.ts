@@ -29,7 +29,7 @@ import { NEW_RUN } from "../state.ts";
 import type { Colour, FallRun, FallTuning, Met, Pending } from "../types.ts";
 import { followDeck, gainCard, loseCard } from "./button.ts";
 import { cardOf } from "./data.ts";
-import { homeMenu, setHome } from "./home.ts";
+import { homeMenu, practicePrice, setHome } from "./home.ts";
 import { cardWeight, deckColours } from "./lean.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, withPiece } from "./run.ts";
@@ -330,9 +330,6 @@ function wayOffers(game: Game, run: RunState, stop: string, piece: string): HubO
   });
   return out;
 }
-
-/** What the next practice at the shop costs. */
-export const practicePrice = (game: Game, r: FallRun | null): number => fallTuning(game).practice.price + fallTuning(game).practice.more * (r?.practised ?? 0);
 
 /** At the shop: each card she can have practised for catch. Sold where the shop takes no card out, so with the collection. */
 function practiceOffers(game: Game, run: RunState, r: FallRun | null): HubOffer[] {
