@@ -105,6 +105,9 @@ function driveDownTo(es: EncSim, floor: number): void {
     frame.next += 1;
     execute(es, op, frame.ctx);
   }
+  // What is pushed while a choice waits for its answer comes after it: it waits under the stack the choice holds.
+  const waits = es.enc.pending;
+  if (waits !== null && es.stack.length > 0) es.enc.pending = { ...waits, stack: [...es.stack.splice(0), ...waits.stack] };
 }
 
 function execute(es: EncSim, op: Op, ctx: EffectCtx): void {
@@ -162,7 +165,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "differentStatusesOn": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit));
+      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit), c.among);
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];

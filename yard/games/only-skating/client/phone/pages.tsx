@@ -38,7 +38,9 @@ import { FightWon, PlaceBehind, ToldLine, WorkAsked, atPump, fixCloser, fixKey, 
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
+import { QuitsHead } from "../quits.tsx";
 import { StashThings } from "../stash.tsx";
+import { TurnedUp } from "../trace.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
@@ -119,7 +121,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const h = props.box.size.h - PHONE.bar - 2 * PHONE.edge;
   // Walk on stands at the column's foot, out of the list that scrolls, so it is in sight on every phone (T7 r6,
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
-  const walk = offer.length === 0 ? null : offerParts(offer, o.gods.arm).walk;
+  const walk = offer.length === 0 ? null : offerParts(offer).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
@@ -446,7 +448,7 @@ function PhoneReward(props: Props) {
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten ?? null} phone />}
+      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -456,6 +458,7 @@ function PhoneReward(props: Props) {
         </h2>
       )}
       {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={CARD} gap={PHONE.gap * 2} />}
+      {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
           {relics.map((x) => (
@@ -485,6 +488,7 @@ function PhoneShop(props: Props) {
           <PartsForSale parts={shop.parts} phone onLook={look} />
           <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+            <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
             <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
             <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />

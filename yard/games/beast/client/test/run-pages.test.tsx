@@ -1333,7 +1333,8 @@ describe("the pages between fights", () => {
   // nine buttons that said REMOVECARD).
   it("draws the page that takes a card out of his deck as one: its heading, each card its own button, and his deck kept", () => {
     const state = structuredClone(PAGES.get("study")!);
-    (state as { screen: unknown }).screen = { ...state.screen, left: 1, does: "remove" };
+    // As a room's prize opens it (core run/rewards.ts), with no way back: the page this state came from may be a Rest's, which has one.
+    (state as { screen: unknown }).screen = { screen: "study", left: 1, does: "remove" };
     const m = modelOf(obsOf(state));
     const parts = studyParts(m);
     expect(parts.cards.length).toBeGreaterThan(0);

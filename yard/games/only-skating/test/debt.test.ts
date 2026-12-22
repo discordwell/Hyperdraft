@@ -1,6 +1,6 @@
 // The debt in a fight (unit debt-fight; docs/yard/only-skating/mechanic/synthesis.md 2.8, 3, 9.2; promises 27, 43):
 // the debt writes none of the line's state, the chassis blessings, the Oathless's Sign Here, the debt's check and its
-// carried line. The Bailiffs are test/bailiff.test.ts's, the cut test/cut.test.ts's. The fights are the fixture's
+// carried line. The Bailiffs are test/bailiff.test.ts's, the run's side test/debt-run.test.ts's. The fights are the fixture's
 // (test/helpers/fixture.ts), each started through the engine with both modules.
 //
 // Carried from round 1's file, on the new rules: the L62 plant in each member (promise 18 then, 27 now), Sign Here held
@@ -25,20 +25,20 @@ import { FIXTURE_STATUSES, FOE, FX, fixture, plantHand, withContent, withTuning 
 
 const DECK = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless", "ollie", "ollie"];
 
-/** Each session blessing's god (types.ts `BLESSINGS_OF`; synthesis 3). */
+/** Each blessing's god (types.ts `BLESSINGS`; synthesis 3). */
 const GOD: Readonly<Partial<Record<BlessingId, Kind>>> = { frenzy: "spin", callus: "grind", overgrowth: "grind", regrowth: "grind", more: "flip", afterglow: "flip", loophole: "hands", upTheSleeve: "hands" };
 
-/** Blessings held awake: each one's debt let go before this fight. */
-const awake =
+/** Blessings held, each one's debt let go before this fight. */
+const paid =
   (...ids: readonly BlessingId[]) =>
-  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: GOD[id]!, act: 1, debt: i + 1, awake: true })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
+  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: GOD[id]!, act: 1, debt: i + 1 })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
 
-/** Blessings held asleep: each one's debt owed. */
-const asleep =
+/** Blessings held, each one's debt still owed. */
+const owed =
   (...ids: readonly BlessingId[]) =>
   (r: DebtRun): DebtRun => ({
     ...r,
-    blessings: ids.map((id, i) => ({ id, god: GOD[id]!, act: 1, debt: i + 1, awake: false })),
+    blessings: ids.map((id, i) => ({ id, god: GOD[id]!, act: 1, debt: i + 1 })),
     owed: ids.map((id, i) => ({ id: i + 1, god: GOD[id]!, blessing: id, act: 1, from: "stash" as const })),
     nextId: ids.length + 1,
   });
@@ -68,7 +68,7 @@ function edit(g: Game, s: GameState, change: (es: EncSim) => void): GameState {
 /** A write of the line's Grip, as a debt member would make it if it wrote the line (the break of promise 27). */
 const writeGrip = (es: EncSim): void => void (lineOf(es)!.grip += 1);
 
-const owesTheScab = (g: Game) => fightOf(g, FX.rail, DECK, { debt: asleep("callus") });
+const owesTheScab = (g: Game) => fightOf(g, FX.rail, DECK, { debt: owed("callus") });
 
 /** Each member of the debt this unit builds, the engine's own path that runs it, and that member with the write planted. */
 const PLANTS: readonly { readonly member: string; readonly plant: Partial<Mechanic<DebtState, DebtRun>>; readonly run: (g: Game) => unknown }[] = [
@@ -128,7 +128,7 @@ describe("the debt writes none of the line's state (promise 27, L62)", () => {
         seen.push({ before, after: JSON.stringify(lineOf(es)) });
       };
     const g = withHooks({ turnStart: watch(debt.hooks.turnStart!), turnEnd: watch(debt.hooks.turnEnd!) }, quiet);
-    let s = fightOf(g, FX.carry, DECK, { debt: asleep("callus", "more") });
+    let s = fightOf(g, FX.carry, DECK, { debt: owed("callus", "more") });
     for (let turn = 0; turn < 3; turn++) s = endTurn(g, s, "ride").state;
     expect(seen.length).toBeGreaterThanOrEqual(6);
     for (const x of seen) expect(x.after).toBe(x.before);
@@ -138,23 +138,23 @@ describe("the debt writes none of the line's state (promise 27, L62)", () => {
 // ---- the chassis blessings (promise 43; LN344) ----------------------------------------------------------------------------
 
 describe("the blessings the debt acts on (promise 43)", () => {
-  it("promise 43: Frenzy awake is 1 more energy every turn, after the turn's energy is set (LN344: core's afterDraw); asleep, none", () => {
-    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: awake("frenzy") })).enc.player.energy).toBe(4);
-    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: asleep("frenzy") })).enc.player.energy).toBe(3);
-    const later = endTurn(quiet, fightOf(quiet, FX.rail, DECK, { debt: awake("frenzy") }), "ride").state;
+  it("promise 43: Frenzy is 1 more energy every turn, after the turn's energy is set (LN344: core's afterDraw), owed for or paid", () => {
+    expect(read(fixture, fightOf(fixture, FX.rail, DECK)).enc.player.energy).toBe(3);
+    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: paid("frenzy") })).enc.player.energy).toBe(4);
+    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: owed("frenzy") })).enc.player.energy).toBe(4);
+    const later = endTurn(quiet, fightOf(quiet, FX.rail, DECK, { debt: paid("frenzy") }), "ride").state;
     expect(read(quiet, later).enc.player.energy).toBe(4);
   });
 
-  it("promise 43: Callus awake starts every turn with 5 Block; asleep, none", () => {
-    const s = fightOf(quiet, FX.rail, DECK, { debt: awake("callus") });
+  it("promise 43: Callus starts every turn with 5 Block", () => {
+    const s = fightOf(quiet, FX.rail, DECK, { debt: paid("callus") });
     expect(read(quiet, s).enc.player.block).toBe(5);
     // The trooper's 6 takes it; her next turn starts with 5 again.
     expect(read(quiet, endTurn(quiet, s, "ride").state).enc.player.block).toBe(5);
-    expect(read(quiet, fightOf(quiet, FX.rail, DECK, { debt: asleep("callus") })).enc.player.block).toBe(0);
   });
 
   it("a card in play answers a blessing's Block: Everything Is a Ledge puts a grind on the bar as Callus gives it, and the fight goes on", () => {
-    let s = plantHand(shipped, fightOf(shipped, "a1_first_boots", [...DECK, "everything_is_a_ledge"], { debt: awake("callus") }), ["everything_is_a_ledge"]);
+    let s = plantHand(shipped, fightOf(shipped, "a1_first_boots", [...DECK, "everything_is_a_ledge"], { debt: paid("callus") }), ["everything_is_a_ledge"]);
     s = play(shipped, s, inHand(shipped, s, "everything_is_a_ledge")[0]!).state;
     const next = endTurn(shipped, s, "ride");
     expect(read(shipped, next.state).enc.player.block).toBe(5);
@@ -169,7 +169,7 @@ describe("the blessings the debt acts on (promise 43)", () => {
     const stops: string[] = [];
     const rides = (what: string, deck: readonly string[], parts: readonly string[]): void => {
       try {
-        let s = fightOf(shipped, "a1_first_boots", deck, { debt: awake("callus"), parts });
+        let s = fightOf(shipped, "a1_first_boots", deck, { debt: paid("callus"), parts });
         s = edit(shipped, plantHand(shipped, s, [...deck.slice(-1), "ollie"]), (es) => (es.enc.player.energy = 9));
         for (const c of [...deck.slice(-1), "ollie"]) {
           const uid = inHand(shipped, s, c)[0];
@@ -186,24 +186,24 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(stops).toEqual([]);
   });
 
-  it("promise 43: Overgrowth awake starts a fight with 8 Block and keeps her Block between turns; asleep, neither", () => {
-    const s = fightOf(quiet, FX.rail, DECK, { debt: awake("overgrowth") });
+  it("promise 43: Overgrowth starts a fight with 8 Block and keeps her Block between turns; without it, neither", () => {
+    const s = fightOf(quiet, FX.rail, DECK, { debt: paid("overgrowth") });
     expect(read(quiet, s).enc.player.block).toBe(8);
     // The trooper's 6 leaves 2, and the 2 stays through her next turn's start.
     expect(read(quiet, endTurn(quiet, s, "ride").state).enc.player.block).toBe(2);
-    const off = fightOf(quiet, FX.rail, DECK, { debt: asleep("overgrowth") });
+    const off = fightOf(quiet, FX.rail, DECK);
     expect(read(quiet, off).enc.player.block).toBe(0);
-    // Asleep, 20 Block less the trooper's 6 is gone at her next turn's start.
+    // Without it, 20 Block less the trooper's 6 is gone at her next turn's start.
     const planted = edit(quiet, off, (es) => (es.enc.player.block = 20));
     expect(read(quiet, endTurn(quiet, planted, "ride").state).enc.player.block).toBe(0);
   });
 
-  it("promise 43: More awake draws 2 more cards every turn; asleep, the five", () => {
-    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: awake("more") })).enc.piles.hand).toHaveLength(7);
-    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: asleep("more") })).enc.piles.hand).toHaveLength(5);
+  it("promise 43: More draws 2 more cards every turn", () => {
+    expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: paid("more") })).enc.piles.hand).toHaveLength(7);
+    expect(read(fixture, fightOf(fixture, FX.rail, DECK)).enc.piles.hand).toHaveLength(5);
   });
 
-  it("promise 43: Up the Sleeve awake makes the first card she plays each turn cost 1 less, in the hand and in the play; asleep, none", () => {
+  it("promise 43: Up the Sleeve makes the first card she plays each turn cost 1 less, in the hand and in the play", () => {
     // T4 r4 integrator: core had no cost hook (ask T4-cost-less), so the blessing did nothing; core's Mechanic.costLess now.
     const costs = (s: GameState): number[] => {
       const es = read(quiet, s);
@@ -213,8 +213,8 @@ describe("the blessings the debt acts on (promise 43)", () => {
       const es = read(quiet, s);
       return es.enc.piles.hand.map((h) => faceOf(quiet, es.run, h.uid)!.cost);
     };
-    const on = fightOf(quiet, FX.rail, DECK, { debt: awake("upTheSleeve") });
-    const off = fightOf(quiet, FX.rail, DECK, { debt: asleep("upTheSleeve") });
+    const on = fightOf(quiet, FX.rail, DECK, { debt: paid("upTheSleeve") });
+    const off = fightOf(quiet, FX.rail, DECK);
     expect(costs(off)).toEqual(printed(off));
     expect(costs(on)).toEqual(printed(on).map((c) => Math.max(0, c - 1)));
     // Play the dearest card: it costs one less; then every card costs what it says, until her next turn.
@@ -232,7 +232,7 @@ describe("the blessings the debt acts on (promise 43)", () => {
   it("promise 43: Up the Sleeve never makes a card cost less than nothing: a free first card costs 0 and gives no energy", () => {
     // T4 r4 verifier, finding 7: removing core playCost's floor passed every test, and a free first card under Up the
     // Sleeve would then give her an energy.
-    const s = plantHand(quiet, fightOf(quiet, FX.rail, [...DECK, "frontside_180"], { debt: awake("upTheSleeve") }), ["frontside_180", "ollie"], 3);
+    const s = plantHand(quiet, fightOf(quiet, FX.rail, [...DECK, "frontside_180"], { debt: paid("upTheSleeve") }), ["frontside_180", "ollie"], 3);
     const es = read(quiet, s);
     const free = es.enc.piles.hand.find((h) => faceOf(quiet, es.run, h.uid)!.cost === 0)!;
     expect(playCost(es, free.uid, faceOf(quiet, es.run, free.uid)!)).toBe(0);
@@ -240,16 +240,9 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(read(quiet, after).enc.player.energy).toBe(3);
   });
 
-  it("in the codex arm a blessing works from the moment it is taken, and no Bailiff comes into her fights (synthesis 3)", () => {
-    const codex = withTuning({ bargain: "codex" }, fixture, { bargain: "codex" });
-    const s = fightOf(codex, FX.rail, DECK, { debt: asleep("frenzy") });
-    expect(read(codex, s).enc.player.energy).toBe(4);
-    expect(debtIn(codex, s).standing).toEqual([]);
-    expect(read(codex, s).enc.enemies.map((e) => e.enemy)).toEqual([FOE.plain]);
-  });
 });
 
-// ---- Sign Here (2.12; the session attempt's 5.5) ---------------------------------------------------------------------------
+// ---- Sign Here (2.12) ------------------------------------------------------------------------------------------------
 
 describe("the Oathless's Sign Here", () => {
   const signed = (g: Game): GameState => edit(g, fightOf(g, FX.rail, DECK), (es) => mechEnemyOp(es, { id: DEBT, ev: "sign" }, 1, null));
@@ -319,7 +312,7 @@ describe("the debt's check and its carried line", () => {
   });
 
   it("says what she owes beside her coin, and in a fight the fight's copy, so a debt let go stops showing at once", () => {
-    const s = fightOf(fixture, FX.rail, DECK, { debt: asleep("more", "loophole") });
+    const s = fightOf(fixture, FX.rail, DECK, { debt: owed("more", "loophole") });
     const es = read(fixture, s);
     const r = es.run.mech?.[DEBT] as unknown as DebtRun;
     expect(debtCarried(fixture, r)).toBe("owes 2: the Kick, the Catch");

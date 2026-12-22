@@ -148,7 +148,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shown = all.filter((s): s is Sym => s !== "wild");
   const pool: Pool = { symbols: shown, wilds: all.length - shown.length + hunch + pooled };
   const some = enc.outcome === null && shown.length + pool.wilds > 0;
-  const goes = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
+  const goes: Pool & { readonly over?: Pool } = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
+  if (goes.over !== undefined) putOnOptional(es, spareTake(es.enc.progress, goes.over));
   if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst);
 
   // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule

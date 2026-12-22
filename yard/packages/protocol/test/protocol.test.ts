@@ -42,6 +42,7 @@ describe("action names", () => {
         offDutyLeft: 4,
         offDutyNot: null,
         offDutyUsable: 4,
+        offDutyLosers: [],
         restHeals: 0,
         mustFollow: null,
         leads: [
@@ -70,10 +71,10 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(board).map((n) => n.name)).toEqual(["follow Mr. Ashworth's Letter by the docks", "follow Mr. Ashworth's Letter by the house", "rest"]);
-    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
+    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why; the days off are those that can still be taken.
     const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
     // The words table's name for an off-duty action, "day off" (noirWords.daysOff, 2026-12-09).
-    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 days off left; the days left allow 2):", "  No day off two days running (rule 109)."]);
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (2 days off left):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       ...NOIR_VOCABULARY,

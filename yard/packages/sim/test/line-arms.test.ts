@@ -135,7 +135,8 @@ describe("each arm at its own weights drafts apart from the base, over whole run
     const sameAsBase = (runs: ReturnType<typeof draftOf>, rewards = 0) => runs.filter((picks, i) => picks.length >= rewards && JSON.stringify(picks.map((p) => p.taken)) === JSON.stringify(base[i]!.map((p) => p.taken))).length;
     // Against the base, never against a share of its own: that one moves with every card rewritten.
     expect(first(focus) - first(base)).toBeGreaterThan(0.2);
-    expect(top(focus, "bruiser") - top(base, "bruiser")).toBeGreaterThan(0.3);
+    // Its line is more of its deck than whichever line the base happens to lean on.
+    expect(top(focus, "bruiser")).toBeGreaterThan(top(base));
     // The even arm's largest line is a smaller share of its deck than the base's, and far smaller than the focus arm's
     // line. On the doubled pool whole (2026-12-20) the base spreads its own deck nearly as the even arm does: 0.372
     // against 0.330 on these seeds (0.042 apart; 0.078 on dev[6100..6112), 0.049 over 36 seeds), where the pools before

@@ -26,7 +26,8 @@ const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
 const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
 
 describe("the Lamp-thief takes the brightest light each turn", () => {
-  it("every other move of his on Hard is the Snatch; on Regular one in three", () => {
+  // 2026-12-22 (the first turn): as his first move the Snatch was 36 past every wall.
+  it("he slips in, and from turn two every other move of his on Hard is the Snatch, on Regular one in three", () => {
     const moves = (hard: boolean): string[] => {
       const alone = fight([], { hard });
       let f = { ...alone, s: encounterState(game, { caseId: fightId(306), difficulty: hard ? "hard" : "regular", soured: false, deck: [], relics: [], flags: [], hp: 900 }, 1) };
@@ -39,8 +40,8 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
       }
       return out;
     };
-    expect(moves(true)).toEqual(["Snatch", "Cosh", "Snatch", "Cosh", "Snatch", "Slip Away", "Snatch"]);
-    expect(moves(false)).toEqual(["Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away", "Snatch"]);
+    expect(moves(true)).toEqual(["Slip In", "Snatch", "Cosh", "Snatch", "Cosh", "Snatch", "Slip Away"]);
+    expect(moves(false)).toEqual(["Slip In", "Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away"]);
   });
 
   it.each([[false, 570, [24, 22, 8]], [true, 1349, [36, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {

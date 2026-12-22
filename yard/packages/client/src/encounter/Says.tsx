@@ -12,20 +12,43 @@ import { Fact, PayCoin } from "../run/parts.tsx";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
-/** The line, a caption at the foot of the picture as a comic page sets one: over the shoes, clear of the health and the tags under it. It takes no press. */
-export function SaysLine(props: { readonly m: EncounterModel }) {
-  const { m } = props;
+/** Where the line may stand: its foot, and the part of the picture's width it is set in; null when none stands. */
+function bandOf(m: EncounterModel): { readonly line: string; readonly x: number; readonly w: number; readonly foot: number } | null {
   const says = saysOf(m);
   if (says === null || m.enc.turn > 1) return null;
   const l = m.layout;
-  // Cards they hold of yours stand over their plates (Holds.tsx): the line goes above them.
-  const held = m.enc.enemies.some((e) => (e.holds?.length ?? 0) > 0) ? (l.phone === true ? 22 : 32 * l.u) : 0;
+  // Cards they hold of yours stand over their plates (Holds.tsx), on a phone each on a row of its own: the line goes above them.
+  const most = Math.max(0, ...m.enc.enemies.map((e) => e.holds?.length ?? 0));
+  const held = most === 0 ? 0 : l.phone === true ? 6 + 22 * most : 32 * l.u;
   // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
   const across = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
+  return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - 6 * l.u - held };
+}
+
+/** The line's letters, and about how wide one is and how tall a row of them, in parts of their size (styles.ts .enc-says). */
+const LETTERS = { size: 25, wide: 0.52, tall: 1.15, round: 0.46 };
+
+/** The top of the line for a word `half` wide to each side of `x`, for what else is written there (Standers.tsx: a name at the feet); null where the line does not reach it. */
+export function lineOver(m: EncounterModel, x: number, half: number): number | null {
+  const band = bandOf(m);
+  if (band === null) return null;
+  const size = LETTERS.size * m.layout.u;
+  const long = band.line.length * LETTERS.wide * size;
+  const rows = Math.ceil(long / (band.w - 1.4 * size));
+  // A line that wraps takes the whole width it is given.
+  const reach = (rows > 1 ? band.w : long + 1.4 * size) / 2;
+  return Math.abs(x - (band.x + band.w / 2)) > reach + half ? null : band.foot - (rows * LETTERS.tall + LETTERS.round) * size - 4;
+}
+
+/** The line, a caption at the foot of the picture as a comic page sets one: over the shoes, clear of the health and the tags under it. It takes no press. */
+export function SaysLine(props: { readonly m: EncounterModel }) {
+  const { m } = props;
+  const band = bandOf(m);
+  if (band === null) return null;
   return (
-    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.playerPlate.y - 6 * l.u) + held, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
-      <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
-        {says.line}
+    <div data-region="says" style={{ position: "absolute", left: band.x, width: band.w, bottom: m.layout.backdrop.h - band.foot, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+      <span role="note" className="enc-says" style={{ fontSize: LETTERS.size * m.layout.u }}>
+        {band.line}
       </span>
     </div>
   );

@@ -39,8 +39,8 @@ export const PARK = "a4-park";
 /** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
 export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, hp: 1300, reach: 16, fast: 12, block: 35, hooks: 5 },
-  hard: { velvet: 60, arm: 14, hp: 5000, reach: 22, fast: 22, block: 60, hooks: 7 },
+  regular: { velvet: 60, arm: 10, hp: 2500, reach: 16, fast: 12, block: 35, hooks: 5 },
+  hard: { velvet: 60, arm: 14, hp: 7000, reach: 22, fast: 22, block: 60, hooks: 7 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
 export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
