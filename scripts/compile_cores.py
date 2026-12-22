@@ -22,6 +22,7 @@ CORES = {
                     "src/ai/hearthstone/master.py"],
     "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/bot.py"],
     "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick"))],
+    "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "mind"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",

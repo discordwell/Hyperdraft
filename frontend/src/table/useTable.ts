@@ -14,7 +14,7 @@ import type { Beat, Board, Move, Page, Preview, Step } from './types';
 /** From one of the opponent's moves to the next. */
 export const PACE_MS = 1300;
 /** One beat of a step; many of them go quicker. */
-const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 : 0.42);
+export const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 : 0.42);
 /** A card held up: long enough to be read when it is new to this match, else to be known again. */
 const READ = 1.9;
 const KNOWN = 0.8;

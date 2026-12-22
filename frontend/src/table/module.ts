@@ -114,6 +114,8 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
+  asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
 

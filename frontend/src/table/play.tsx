@@ -13,8 +13,10 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, hasThings, isUse, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
+/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
+const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
@@ -59,6 +61,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
   /** What the pointer went down on. It outlives a new board: a card is often pulled before the last move has come back. */
   const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean } | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
@@ -209,7 +212,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // While one thing is being aimed at another, nothing on the table moves: a preview brings no ghosts. Only what is held
   // stands where it was put, from the moment it was put there.
   const aiming = !rested && (made ? made.targets.length > 0 : hasThings(asked));
-  const first = hold?.source && hold.picked.some((p) => p.startsWith('place:')) && hasThings(asked) ? openTo(moves, hold, nowhere)[0] : undefined;
+  const first = hold?.source && hold.picked.some((p) => p.startsWith('place:') && !isUse(p)) && hasThings(asked) ? openTo(moves, hold, nowhere)[0] : undefined;
   useEffect(() => {
     if (!first || !hold) return;
     let live = true;
@@ -230,7 +233,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   live.current = now;
 
   const pick = useCallback((id: string, how: Grip, at: { x: number; y: number } | null) => {
-    const next: Hold = { source: id, picked: [] };
+    const next = takenUp(live.current.moves, id);
     taken.current = at;
     setInHand(!!els.current.get(thing(id))?.closest('[data-hand]'));
     setMark(null);
@@ -280,7 +283,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const r = els.current.get(spot)?.getBoundingClientRect();
         if (!r) continue;
         const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
-        if (far < 34 && (!best || far < best[0])) best = [far, spot];
+        if (far < (pointer.current.touch ? NEAR.finger : NEAR.mouse) && (!best || far < best[0])) best = [far, spot];
       }
       if (best) return best[1];
     }
@@ -387,7 +390,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           setRaised(over);
         }
       } else if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
-      else if (usable(press.id) && s.hold?.picked.length === 0) setBy('drag');
+      else if (usable(press.id) && s.hold?.picked.every(isUse)) setBy('drag');
       else if (press.id !== null && !press.slid) {
         const why = s.table.yours && !s.hold ? refusalOf(s.moves, press.id) : null;
         if (why) note(why, thing(press.id));
@@ -429,6 +432,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else if (spot !== null) {
           const held = document.querySelector('.t-held-card');
           if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
+          letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);
         } else if (athome(e.clientX, e.clientY)) {
           drop();
@@ -512,6 +516,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       window.removeEventListener('keydown', key);
     };
   }, [mount, drop, give, pick, tap, note, look, spotAt, athome]);
+
+  // A card that asks for a target only once it is there ("when it enters, exile a creature") was let go on one already.
+  useEffect(() => {
+    const at = letGoOn.current;
+    if (!at || !table.yours || !table.step || table.step.n <= at.n) return;
+    letGoOn.current = null;
+    if (game.asking?.(board) !== at.source) return;
+    const meant = moves.filter((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === at.on);
+    if (meant.length === 1) make(meant[0]);
+  }, [table.yours, table.step, moves, board, game, make]);
 
   // What was put on the table has made room for itself: what lies under the pointer now is what is aimed at.
   useLayoutEffect(() => {

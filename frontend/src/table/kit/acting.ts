@@ -18,6 +18,17 @@ export interface Hold {
   picked: readonly Spot[];
 }
 
+/** A way to use a card that is named beside it ("use:0"), and no place where it would stand. */
+export const isUse = (spot: Spot): boolean => spot.startsWith('place:use:');
+
+/** What a thing is taken up for. One that can do nothing but one aimed use (a ninja, once nobody has blocked) is held for
+ * that at once, so that what it is let go on is its answer. */
+export function takenUp(moves: readonly Move[], source: string): Hold {
+  const own = moves.filter((m) => can(m) && m.source === source);
+  const use = own[0]?.placement ? place(own[0].placement) : null;
+  return { source, picked: use && isUse(use) && own.every((m) => m.placement === own[0].placement && m.targets.length > 0) ? [use] : [] };
+}
+
 export const can = (m: Move): boolean => m.why_not === null;
 
 /** Placements that stand nowhere on the board ("face down", a colour of mana): no spot, but one of the ways to choose from. */

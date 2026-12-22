@@ -181,3 +181,23 @@ def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
     attack(g, "Photon Blaster")
     g.mover, g.turn, g.asked = 0, 7, None
     assert plate(g, 0, "Photon Blaster")["cannot"] == "Miraidon ex can't attack this turn"
+
+
+def test_harm_is_seen_to_come_from_the_attack_that_does_it():
+    def told(g: C.Game, move_id: str) -> dict:
+        before, action = g.copied(), PORT.named(g, move_id)
+        PORT.apply(g, action)
+        beats = GAME.beats(before, g, action, SEATS[0])
+        at = next(i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters"))
+        assert beats[at - 1]["kind"] == "strike" and beats[at - 1]["by"] == by
+        return beats[at - 1]
+
+    g = position([("Fezandipiti ex", "RRR")], ["Dreepy", "Ralts"])  # it asks for its target first
+    by = g.seats[0].active.id
+    attack(g, "Cruel Arrow")
+    bench = g.seats[1].bench[0].id
+    assert (one := told(g, f"pick|{bench}"))["name"] == "Cruel Arrow" and one["at"] == [bench]
+    g = position([("Mew ex", "RRR")], [("Dragapult ex", "RP"), "Dreepy"])  # it strikes as the one it copies
+    by = g.seats[0].active.id
+    attack(g, "Genome Hacking")
+    assert told(g, "pick|1")["name"] == "Phantom Dive"
