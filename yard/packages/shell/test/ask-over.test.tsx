@@ -142,7 +142,7 @@ describe("the window's asks", () => {
     // A build whose site names no shelf has no way to offer; a desk's window is asked as it always was.
     vi.stubEnv("VITE_YARD_HOME", "");
     expect(appAt(game, 390, 844)).not.toContain('data-control="other-games"');
-    expect(appAt(game, 600, 1000, false)).not.toContain('data-region="cover"');
+    expect(appAt(game, 600, 1000, false)).not.toContain('data-region="upright"');
     vi.unstubAllEnvs();
   });
 
