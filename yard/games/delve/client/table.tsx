@@ -24,7 +24,7 @@ import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
-import { digAt, idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
+import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
@@ -1591,7 +1591,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, strikes, dealt, c.tier), data, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, strikes, dealt, c.tier), data, c.tier, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
@@ -1613,9 +1613,9 @@ function honedTier(o: Observation, uid: number, card: string): number {
 }
 
 /** A card's line with what a Hone gave it: a card that keeps a tier of its own (Keld's Heirloom) says both as one number. */
-function honedOn(line: string, data: CourseCardData, honed: number): string {
+function honedOn(line: string, data: CourseCardData | null, metal: number, honed: number): string {
   if (honed === 0) return line;
-  const own = data.ops.reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? op.n : 0), 0);
+  const own = (data?.ops ?? []).reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? stepsAt(op.n, metal) : 0), 0);
   return own > 0 ? line.replace(honedLine(own), honedLine(own + honed)) : `${line} ${honedLine(honed)}`;
 }
 
