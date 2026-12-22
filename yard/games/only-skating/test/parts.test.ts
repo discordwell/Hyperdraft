@@ -3,13 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, RelicId } from "../../../packages/core/src/index.ts";
-import { closeCase, legalActions, relicId, rollFenceStock } from "../../../packages/core/src/index.ts";
+import { closeCase, legalActions, observe, relicId, rollFenceStock } from "../../../packages/core/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { act, edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 
 const RAIL = "a1-first-boots";
@@ -79,6 +79,71 @@ describe("the parts at work", () => {
     const kept = hurt(75);
     expect([kept.screen.screen, kept.run.gold]).toEqual(["encounter", 0]);
     expect(hurt(74).screen.screen).toBe("over");
+  });
+
+  it("Locals Only: a plain card is a trick of the kind the spot favours first, and says so", () => {
+    const s = at(["locals_only"], ["ollie"]);
+    const kind = lineIn(game, s).spot.kinds[0]!;
+    const r = play(game, s, one(s, "ollie"));
+    expect(lineIn(game, r.state).bar[kind]).toBe(1);
+    expect(lineIn(game, r.state).trickPoints).toBeGreaterThan(0);
+    expect(seen(r.events).map(([k]) => k)).toEqual(["locals_only"]);
+    const hand = observe(game, s).screen;
+    expect(hand.view === "encounter" ? hand.hand[0]!.text : "").toContain("A ");
+  });
+
+  it("Long Ride Home: the bar that wins a fight starts the next one", () => {
+    let s = at(["long_ride_home"], ["kickflip", "fifty_fifty"]);
+    for (const k of ["kickflip", "fifty_fifty"]) s = play(game, s, one(s, k)).state;
+    const bar = { ...lineIn(game, s).bar };
+    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(lineIn(game, nextFight(game, s, fight(RAIL))).bar).toEqual(bar);
+  });
+
+  it("Cargo Shorts: the hand stays, and she draws 2 fewer", () => {
+    const s = at(["cargo_shorts"], ["ollie", "brace"]);
+    const r = endTurn(game, s, "ride");
+    const hand = read(game, r.state).enc.piles.hand.map((h) => Number(h.uid));
+    expect(hand).toEqual(expect.arrayContaining([one(s, "ollie"), one(s, "brace")]));
+    expect(hand.length).toBe(2 + 5 - 2);
+    expect(seen(r.events)).toContainEqual(["cargo_shorts", 2]);
+  });
+
+  it("Blood Tape: a card she is short for is paid with 4 health an energy, never her last", () => {
+    const s = edit(game, at(["blood_tape", "knee_pads"], ["five_forty"], { hp: 20 }), (es) => void (es.enc.player.energy = 1));
+    const cost = 2;
+    const r = play(game, s, one(s, "five_forty"));
+    expect([r.state.run.hp, read(game, r.state).enc.player.energy]).toEqual([20 - 4 * (cost - 1), 0]);
+    // Knee Pads hears it: what it took is hers as Block.
+    expect(read(game, r.state).enc.player.block).toBeGreaterThanOrEqual(4);
+    expect(seen(r.events)).toEqual(expect.arrayContaining([["blood_tape", 4], ["knee_pads", 4]]));
+    const last = edit(game, s, (es) => void (es.run.hp = 4));
+    expect(legalActions(game, last).some((a) => a.action.t === "play")).toBe(false);
+  });
+
+  it("Dumpster Key: a card skipped is a card of hers thrown away", () => {
+    let s = at(["dumpster_key"], ["ollie"]);
+    s = play(game, s, one(s, "ollie")).state;
+    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+    while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    const before = Object.keys(s.run.deck).length;
+    s = act(game, s, legalActions(game, s).find((a) => a.action.t === "skipCard")!.key).state;
+    const out = legalActions(game, s).find((a) => a.action.t === "removeCard");
+    expect(out, JSON.stringify(legalActions(game, s).map((a) => a.key))).toBeDefined();
+    s = act(game, s, out!.key).state;
+    expect(Object.keys(s.run.deck).length).toBe(before - 1);
+  });
+
+  it("The Sponsor's Sticker: 15 coin for an energy every turn; short of 15 it takes none and gives none", () => {
+    const turns = (gold: number): readonly number[] => {
+      const s = fightOf(game, fight(RAIL), DECK, { gold, parts: ["sponsors_sticker"] });
+      const next = endTurn(game, s, "ride").state;
+      return [s.run.gold, read(game, s).enc.player.energy, read(game, next).enc.player.energy];
+    };
+    expect(turns(40)).toEqual([25, 4, 4]);
+    expect(turns(14)).toEqual([14, 3, 3]);
   });
 
   it("Stencil: a card fixed at a stop takes its copies along", () => {

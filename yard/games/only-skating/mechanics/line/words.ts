@@ -17,8 +17,9 @@
 // One word means one thing (LN450): "the line" is the points, "the bar" the symbols; "adds" and "+N" are points, "puts"
 // is symbols, "Gain" is Block. The parts and the rules keep the same words.
 
-import type { ActionCardDef, Amount, CardDef, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardDef, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
+import { lineOf } from "../state.ts";
 import type { Arm, CardAct, CardLine, Clause, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
@@ -101,14 +102,16 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
 export const STYLE = "Style";
 
 /** A card's words at a tier, for every card carrying `mech.line` (core `cardText`), a Style's its clauses alone; null for any other card, which the chassis words. */
-export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   if (card.type === "junk") return null;
   const does = cardFxOf(card);
   if (card.type === "habit") return does === null ? null : [`${STYLE}.`, ...does.fx[at(tier)].map((c) => clauseWords(c, true, lineTuning(game).bargain))].join(" ");
   const line = cardLineOf(game, card);
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
-  const d = line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
+  // A plain card under Locals Only is a trick of the ground it is skated on, which only a fight knows.
+  const local = line !== null && isPlain(line, tier) && held?.includes("locals_only") === true && now?.fight != null ? (lineOf(now.fight)?.spot.kinds[0] ?? null) : null;
+  const d = line !== null && local !== null ? { ...line, kind: local, symbols: [{ [local]: 1 }, { [local]: 1 }] as const } : line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
   return d === null ? null : dataWords(game, card, d, tier, held, snaps);
 }
 

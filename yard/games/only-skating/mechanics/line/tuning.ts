@@ -59,6 +59,10 @@ export const LINE_TUNING: LineTuning = {
     strongboxPer: 5,
     bailCoin: 75,
     bailHealth: 1,
+    cargoFewer: 2,
+    bloodPer: 4,
+    stickerCoin: 15,
+    stickerEnergy: 1,
   },
 };
 

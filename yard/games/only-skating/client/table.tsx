@@ -543,7 +543,7 @@ export const sceneOf: SceneOf = (m, box) => {
 // ---- the hand -----------------------------------------------------------------------------------------------------------
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard

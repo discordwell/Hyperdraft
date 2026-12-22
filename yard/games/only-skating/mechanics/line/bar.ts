@@ -15,7 +15,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
-import { symbolsAt } from "./data.ts";
+import { isPlain, symbolsAt } from "./data.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -36,6 +36,19 @@ export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.sp
 /** The kinds of a print that are the turn's second trick of their kind: what Bell-Metal Bearings adds to. */
 export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.filter((k) => print[k] > 0 && s.printed[k] === 1);
 
+/** The kind a card is a trick of on this ground: its own, or the first the spot favours for a plain card under Locals Only; null for one of none. */
+export function kindHere(es: EncSim, s: LineState, d: CardLine, tier: number): Kind | null {
+  return d.kind ?? (holds(es, "locals_only") && isPlain(d, tier) ? (s.spot.kinds[0] ?? null) : null);
+}
+
+/** What a card prints on this ground: its own symbols, or one of the spot's kind for a plain card under Locals Only. */
+export function symbolsHere(es: EncSim, s: LineState, d: CardLine, tier: number): Bar {
+  const own = symbolsAt(d, tier);
+  const kind = barSize(own) > 0 ? null : kindHere(es, s, d, tier);
+  if (kind !== null && isPlain(d, tier)) own[kind] = 1;
+  return own;
+}
+
 /**
  * What one play of a card puts on the bar: its print at its tier, plus a Wind Up waiting (on a spin trick), Bell-Metal
  * Bearings (the second trick of a kind a turn), Again (the first trick a turn, twice) and the Ultimate bonus (the second trick of
@@ -43,7 +56,7 @@ export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.
  */
 export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Bar {
   const t = lineTuning(es.game);
-  const out = symbolsAt(d, tier);
+  const out = symbolsHere(es, s, d, tier);
   if (barSize(out) === 0) return out;
   if (out.spin > 0) out.spin += s.windUps;
   // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she

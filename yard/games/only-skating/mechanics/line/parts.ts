@@ -13,7 +13,7 @@ import { PART_KEYS, part } from "../../content/keys.ts";
 import type { Clause, Kind, LineTuning } from "../types.ts";
 import { KINDS, LINE, LINE_EV } from "../types.ts";
 import { clauseWords, countSaid } from "./effects.ts";
-import { numberWord, shareWord } from "./say.ts";
+import { KIND_WORD, numberWord, shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** A usual fight and its prices in her health, from which a row says what a part is worth a fight (value.ts fills it in). */
@@ -60,6 +60,9 @@ const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => c
 
 /** The foes lose their turn the first time she rides on. */
 const WHISTLE: readonly Clause[] = [{ on: "firstRide", do: [{ act: "flinch", n: 1 }] }];
+
+/** What a hit takes comes back as Block, before the next one of their turn. */
+const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 1, per: "lost" }] }];
 
 export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
@@ -205,6 +208,51 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     says: () => "When you fix a card, every copy of it is fixed.",
     did: (n) => `${n} fixed`,
     worth: (w) => 0.8 * w.card,
+  },
+
+  // ---- ways to play the turn ----------------------------------------------------------------------------------------------
+  locals_only: {
+    says: () => "Your plain cards are tricks of this spot's kind.",
+    did: (n) => `Now a ${KIND_WORD[KINDS[n - 1] ?? "spin"].one}`,
+    // Two plain cards a landing: each one more on the multiplier's count, and its points under it.
+    worth: (w) => w.landings * 2 * w.symbol("spin") + w.landings * 8 * (w.times - 1) * w.foe,
+    reads: ["trick", "spot"],
+  },
+  long_ride_home: {
+    says: () => "The bar you win a fight with starts the next one.",
+    did: (n) => `${n} on the bar`,
+    worth: (w) => 4 * w.symbol("spin"),
+    reads: ["bar"],
+  },
+  cargo_shorts: {
+    says: (p) => `The cards left in your hand stay there. Draw ${p.cargoFewer} fewer each turn.`,
+    did: (n) => `${n} kept`,
+    worth: (w) => 0.3 * w.turns * w.card,
+  },
+  blood_tape: {
+    says: (p) => `Out of energy, you can still play cards, for ${p.bloodPer} health for each energy you are short.`,
+    did: (n) => `\u2212${n} health`,
+    worth: (w, p) => w.turns * Math.max(0, 1.2 * w.energy - 0.5 * p.bloodPer),
+    reads: ["energy"],
+  },
+  dumpster_key: {
+    says: () => "When you skip a card, throw one of yours away.",
+    did: () => "Thrown away",
+    worth: (w) => 2 * w.card,
+  },
+  sponsors_sticker: {
+    says: (p) => `Each fight takes ${p.stickerCoin} coin from you and gives ${p.stickerEnergy} more energy every turn.`,
+    did: (n) => `\u2212${n} coin`,
+    worth: (w, p) => w.turns * p.stickerEnergy * w.energy,
+    makes: ["energy"],
+    reads: ["coin"],
+  },
+  knee_pads: {
+    says: (_p, t) => fxSays(KNEE_PADS, t),
+    did: blockUp,
+    worth: (w) => 0.5 * w.hits * w.block,
+    makes: ["block"],
+    fx: KNEE_PADS,
   },
 };
 

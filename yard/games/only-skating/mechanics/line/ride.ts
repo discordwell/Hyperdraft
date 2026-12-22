@@ -13,7 +13,7 @@
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's: in the session arm Block
 // stops them, in the codex arm they pass it (`lineBeforeBlock`).
 
-import type { EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, emitMech, gainGold, hesitate } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { debtTuning } from "../debt/tuning.ts";
@@ -155,6 +155,13 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.landedOn = [];
   // Wire Pads: Block as a fight opens; Toe Caps: Block every turn.
   if (es.enc.turn === 1 && holds(es, "wire_pads")) partBlock(es, "wire_pads", t.parts.wirePads);
+  if (es.enc.turn === 1 && holds(es, "long_ride_home")) partDid(es, "long_ride_home", barSize(s.bar));
+  // The sponsor is paid as the fight opens, by whoever has it.
+  if (es.enc.turn === 1 && holds(es, "sponsors_sticker") && es.run.gold >= t.parts.stickerCoin) {
+    gainGold(es, -t.parts.stickerCoin);
+    s.sponsored = true;
+    partDid(es, "sponsors_sticker", t.parts.stickerCoin);
+  }
   if (es.enc.turn === 1 && holds(es, "slate_tape")) partDid(es, "slate_tape", t.parts.slateTape);
   if (holds(es, "toe_caps")) partBlock(es, "toe_caps", t.parts.toeCaps);
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
@@ -205,6 +212,18 @@ export function lineKeepsUp(es: EncSim, s: LineState): boolean {
   partDid(es, "bail_money", 1);
   return true;
 }
+
+/** Blood Tape: health for the energy a card's cost is short of. */
+export const lineShortOf = {
+  health: (es: EncSim, _s: LineState, short: number): number | null => (holds(es, "blood_tape") ? short * lineTuning(es.game).parts.bloodPer : null),
+  pay: (es: EncSim, s: LineState, health: number): void => {
+    partDid(es, "blood_tape", health);
+    loseHealth(es, s, health);
+  },
+};
+
+/** Cargo Shorts: the whole hand stays as her turn ends. */
+export const lineKeepsHand = (es: EncSim): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : []);
 
 /** Block kept through her next turn's start: all of it under Last Rail or Scab Over (promise 13). */
 export function lineKeepsBlock(es: EncSim, s: LineState): number {

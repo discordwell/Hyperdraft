@@ -26,7 +26,7 @@ import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -130,6 +130,8 @@ export type HandCardView = CardView & {
    * when not marked. It can still be played.
    */
   readonly deadSymbols: readonly CardSymbol[];
+  /** The health playing it now takes for the energy she is short of (`Mechanic.shortOf`). Absent: none. */
+  readonly health?: number;
   /** Rule 81: a Drink card, and your Drunk is at the cap, so you refuse it. */
   readonly refused: boolean;
   readonly playable: boolean;
@@ -1230,6 +1232,9 @@ function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: nu
   return { opener, then, next };
 }
 
+/** The health a card of this cost takes for the energy she is short of, or null where she has the energy, or cannot pay. */
+const shortNow = (es: EncSim, cost: number): number | null => (cost > es.enc.player.energy ? mechShort(es, cost - es.enc.player.energy) : null);
+
 function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
   const { game, enc } = es;
   const cview = (uid: CardUid) => combatCardView(es, uid, "elsewhere");
@@ -1353,6 +1358,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         ...combatCardView(es, h.uid, "hand"),
         cost: face === null || !hasEnergyPool(game) ? null : playCost(es, h.uid, face),
+        ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],

@@ -331,7 +331,14 @@ export type LineState = {
   flinch: number[];
   /** Bail Money has just paid: nothing hurts her until her next turn. */
   bailed: boolean;
+  /** The sponsor has been paid this fight: its energy comes every turn. */
+  sponsored: boolean;
+  /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
+  wonWith: Bar | null;
 };
+
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with. */
+export type LineRun = { readonly bar: Bar };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
@@ -647,6 +654,13 @@ export type LineTuning = {
     /** Bail Money: the coin it takes, and the health she stays at. */
     readonly bailCoin: number;
     readonly bailHealth: number;
+    /** Cargo Shorts: the cards fewer she draws each turn. */
+    readonly cargoFewer: number;
+    /** Blood Tape: the health each energy she is short of takes. */
+    readonly bloodPer: number;
+    /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
+    readonly stickerCoin: number;
+    readonly stickerEnergy: number;
   };
 };
 

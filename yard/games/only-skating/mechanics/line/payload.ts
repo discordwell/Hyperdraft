@@ -246,6 +246,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", t.parts.patchworkDeck);
   }
+  if (es.enc.outcome === "victory") s.wonWith = { ...bar };
   const landed = s.cards;
   const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;
   if (kept > 0) stood(es, s, "keepSpins");
@@ -287,7 +288,10 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
-  if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
+  if (es.enc.outcome === null) {
+    habitsAtTurnEnd(es, s);
+    if (holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
+  }
   s.whistled = false;
   s.roped = false;
   s.heckled = false;

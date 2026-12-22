@@ -14,11 +14,11 @@ import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyU
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Kind, LineCard, LineState, Reader } from "../types.ts";
-import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
-import { blessingSize, blockOf, holds, printOf, putOnBar, seconds } from "./bar.ts";
-import { cardLineOf, isPlain, pointsAt, symbolsAt } from "./data.ts";
+import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { cardLineOf, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lockPlayed } from "./state.ts";
@@ -43,7 +43,8 @@ function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier
 /** The kind of trick that scores nothing now: the last trick's in the line, on a heckled turn; null where nothing is stale. */
 export function staleKind(es: EncSim, s: LineState): Kind | null {
   const last = s.heckled ? [...s.cards].reverse().find((c) => !c.plain) : undefined;
-  return last === undefined ? null : (dataOf(es, last.uid as CardUid)?.d.kind ?? null);
+  const at = last === undefined ? null : dataOf(es, last.uid as CardUid);
+  return at === null ? null : kindHere(es, s, at.d, at.tier);
 }
 
 /** Every third trick of a turn is heard. */
@@ -62,7 +63,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const t = lineTuning(es.game);
   const add = printOf(es, s, d, tier);
   const trick = barSize(add) > 0;
-  const stale = trick && ((d.kind !== null && d.kind === staleKind(es, s)) || hushedNow(es, s));
+  const kind = kindHere(es, s, d, tier);
+  const stale = trick && ((kind !== null && kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
@@ -85,13 +87,14 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
     partDid(es, "shrine_nose", nose);
     partDid(es, "cracked_deck", cracked);
   }
+  if (isPlain(d, tier) && kind !== null) partDid(es, "locals_only", 1 + KINDS.indexOf(kind));
   if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
   costHeard(es, s, uid);
-  if (firstGrind(s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
+  if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
-  if (trick) trickAgainstSign(es, s, d.kind);
+  if (trick) trickAgainstSign(es, s, kind);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
@@ -131,7 +134,7 @@ export const lineCardOp: {
 };
 
 /** Whether a card would be, or is as it joins, the turn's first grind trick. */
-const firstGrind = (s: LineState, d: CardLine, tier: number): boolean => s.printed.grind === 0 && symbolsAt(d, tier).grind > 0;
+const firstGrind = (es: EncSim, s: LineState, d: CardLine, tier: number): boolean => s.printed.grind === 0 && symbolsHere(es, s, d, tier).grind > 0;
 
 /** A card with points and no symbol, which joins the line plain. */
 function plainCard(es: EncSim, uid: CardUid): boolean {
@@ -169,7 +172,7 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
   const own = heldNow(es, s, card, "cheaper");
   const at = dataOf(es, card);
-  const free = at !== null && firstGrind(s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
+  const free = at !== null && firstGrind(es, s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
 }
 
@@ -177,7 +180,7 @@ export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: Card
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: CardFace): string | null {
   const at = dataOf(es, card);
   if (at === null) return null;
-  if (s.roped && symbolsAt(at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
+  if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
   return null;
 }
 
@@ -195,7 +198,8 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   const wings = s.rode && blessingWorks(es, "wings") ? blessingSize(es, "wings", "cards", 0) : 0;
   const owed = s.next.draw;
   s.next.draw = 0;
-  return chassis + night + wings + owed;
+  const fewer = holds(es, "cargo_shorts") ? lineTuning(es.game).parts.cargoFewer : 0;
+  return Math.max(0, chassis + night + wings + owed - fewer);
 }
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
@@ -208,6 +212,7 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
     s.wipedOut = false;
   }
   if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
+  if (s.sponsored) delta += t.parts.stickerEnergy;
   delta += s.next.energy;
   s.next.energy = 0;
   if (delta === 0) return;

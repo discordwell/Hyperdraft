@@ -159,6 +159,13 @@ export const PART_KEYS = [
   "shopping_cart",
   "bail_money",
   "stencil",
+  "locals_only",
+  "long_ride_home",
+  "cargo_shorts",
+  "blood_tape",
+  "dumpster_key",
+  "sponsors_sticker",
+  "knee_pads",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

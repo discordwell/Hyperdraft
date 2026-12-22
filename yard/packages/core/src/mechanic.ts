@@ -421,6 +421,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly costs?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
   /**
+   * What a hand card's cost may be paid with where her energy is `short` of it by so much: `health` it takes, or null for
+   * nothing; read without changing the state. A price that would leave her with none is refused. `pay` takes it, as the
+   * card leaves the hand. The defining module's only. Absent: a card she has too little energy for is refused.
+   */
+  readonly shortOf?: { readonly health: (es: EncSim, s: S, short: number) => number | null; readonly pay: (es: EncSim, s: S, health: number) => void };
+  /**
    * She is at 0 health: true where the module kept her up, her health set above 0 by it, and the fight goes on (a
    * relic's "pay 75 and stay at 1"). The defining module's only. Absent: she is lost.
    */
@@ -975,6 +981,19 @@ export function mechHabitWorth(es: EncSim, card: CardUid): number {
 export function mechCosts(es: EncSim, card: CardUid, face: CardFace): number {
   const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
   return m?.costs?.(es, mechState(es, m), card, face) ?? face.cost;
+}
+
+/** The health a hand card takes for the energy she is `short` of (`shortOf`), or null where she cannot pay for it. */
+export function mechShort(es: EncSim, short: number): number | null {
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  const health = m?.shortOf?.health(es, mechState(es, m), short) ?? null;
+  return health === null || health >= es.run.hp ? null : health;
+}
+
+/** Takes what `mechShort` priced. */
+export function payShort(es: EncSim, health: number): void {
+  const m = es.game.rules.mechanics.defining;
+  m.shortOf?.pay(es, mechState(es, m), health);
 }
 
 /** Whether the defining module keeps her up at 0 health (`keepsUp`). */
