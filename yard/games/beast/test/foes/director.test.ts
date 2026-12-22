@@ -18,23 +18,29 @@ const signs = (t: ReturnType<typeof asShown>) => t.signs.map((s) => [s.kind, s.n
 describe("O-5", () => {
   it("hits 2 harder after a move that got past his Block, and it is drawn before he ends the turn", () => {
     const turn = asShown(facing("Hold Him"));
-    expect([turn.lost, signs(turn), moveOf(turn.after, 0)]).toEqual([6, [["harder", 2]], "Hold Him 8"]);
+    expect([turn.lost, signs(turn), moveOf(turn.after, 0)]).toEqual([9, [["harder", 2]], "Hold Him 11"]);
   });
 
   it("hits no harder after a move he blocked whole, or one a prize took", () => {
     const f = facing("Hold Him", ["duck", "duck"]);
     const blocked = asShown(playIn(playIn(f, 0), 1));
-    expect([blocked.lost, signs(blocked), moveOf(blocked.after, 0)]).toEqual([0, [], "Hold Him 6"]);
+    expect([blocked.lost, signs(blocked), moveOf(blocked.after, 0)]).toEqual([0, [], "Hold Him 9"]);
     const paid = asShown(playIn(facing("Hold Him", ["prize"]), 0, 0));
     expect([paid.lost, signs(paid)]).toEqual([0, []]);
   });
 
   it("counts a move that hits twice once, though both hits land", () => {
     const turn = asShown(facing("Stand Aside"));
-    expect([turn.lost, signs(turn), moveOf(turn.after, 0)]).toEqual([6, [["harder", 2]], "Hold Him 8"]);
+    expect([turn.lost, signs(turn), moveOf(turn.after, 0)]).toEqual([8, [["harder", 2]], "Hold Him 11"]);
   });
 
-  // Regression (2026-12-22): a wind-up said its blow as written, 17, while her count made it 21.
+  it("brings the shutters down on her own man too, who makes no move that turn", () => {
+    const turn = asShown(foeFight([{ key: "director", move: "Shutters Down" }, "security"]));
+    expect([turn.lost, moveOf(turn.after, 1)]).toEqual([21, "Bolt Cutters 10"]);
+    expect(asShown(foeFight([{ key: "director", move: "Hold Him" }, "security"])).lost).toBe(16);
+  });
+
+  // Regression (2026-12-22): a wind-up said its blow as written, 21, while her count made it 25.
   it("reaches for the switch with the blow it will be, her count in it", () => {
     let s = encounterState(game, { caseId: pieceCaseId({ key: "a2_boss" }), difficulty: "regular", soured: false, deck: Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 500 }, 1);
     const said: string[] = [];
@@ -44,6 +50,6 @@ describe("O-5", () => {
       said.push(screen.enemies[0]!.intent!.text);
       s = act(s, "endTurn:press", game).state;
     }
-    expect(said).toEqual(["Security to the Lift: calls one more in", "Hold Him 6", "Stand Aside 5x2", "Reach for the Switch: winds up, and hits for 21 next turn", "Shutters Down 21"]);
+    expect(said).toEqual(["Security to the Lift: calls one more in", "Hold Him 9", "Stand Aside 6x2", "Reach for the Switch: winds up, and hits for 25 next turn", "Shutters Down 25"]);
   });
 });

@@ -77,7 +77,7 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined): numbe
 /**
  * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, its count,
  * Cornered and Starstruck in it; `n`, as its wind-up is written, where that move hits nobody. Regression (2026-12-22): O-5
- * wound up for 17 with a count of 4 on her, and hit for 21.
+ * wound up for 21 with a count of 4 on her, and hit for 25.
  */
 export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);

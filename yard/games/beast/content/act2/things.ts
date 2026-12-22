@@ -191,11 +191,12 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
     // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
     // 2026-12-22, later: the count of 1 a move, made or lost, went for her rule, and Shutters Down (11) is said a turn
-    // ahead, at 17. In the players' fights it took 13 health a time with her guard still loose, and 3 without him. At 14
-    // she took no more from those who came with 45 health or more than a Hard room does.
+    // ahead. In the players' fights it took 13 health a time with her guard still loose, and 3 without him: he makes no
+    // move that turn now. What that took off her went onto hits he sees coming (6, 3 twice and 11 before): the same 55
+    // boards of players' Hard runs lose 24 of 47 health to her, 25 before, and 14 of the runs end there, 16 before.
     name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe",
     opener: [calls("Security to the Lift", 0)],
-    moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 17))],
+    moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
 };
 
