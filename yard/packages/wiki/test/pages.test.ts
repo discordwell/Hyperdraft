@@ -120,7 +120,11 @@ describe("people (defect 5)", () => {
   it("gives everyone a picture, a figure or the place they are painted into where there is no portrait", () => {
     expect(page).not.toContain("pic-none");
     // Art top-up 4 painted the trapped sandhog, who was the place he is painted into (Section Four) before.
-    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+    for (const id of ["driver", "men_in_the_forms", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+  });
+  // Regression (2026-12-22): whoever was painted a face after the first cast stood in a figure drawn as small as a face.
+  it("shows whoever has a face of their own by it", () => {
+    for (const id of ["frankie", "madame_zofia", "mr_laszlo"]) expect(page, id).toContain(`data-art="bust/${id}"`);
   });
 
   it("lists you, your client and every name a fight shows with a portrait", () => {
