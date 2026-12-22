@@ -34,7 +34,7 @@ export function busyTurn(e: Engine): PgState {
         if (o.screen.view !== "encounter" || o.turn === null || o.screen.pending !== null || !key.startsWith("endTurn")) continue;
         const f = fallView(e, s);
         const n = Math.min(4, f.followers.length) * 3 + Math.min(2, f.kin.length) * 4 + Math.min(3, f.sources.length) + Math.min(4, o.screen.discard.length);
-        if (f.followers.length > 0 && f.followers.length < 6 && f.hand.length > 2 && (best === null || n > best.n)) best = { s: { ...s, draft: { orders: [], spend: [] } }, n };
+        if (f.followers.length > 0 && f.followers.length < 6 && f.hand.length > 2 && o.screen.discard.length > 0 && (best === null || n > best.n)) best = { s: { ...s, draft: { orders: [], spend: [] } }, n };
       }
   }
   if (best === null) throw new Error("no turn with fish");
