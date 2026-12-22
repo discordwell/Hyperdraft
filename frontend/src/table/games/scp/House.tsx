@@ -1,7 +1,7 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { MoveButton, Painting, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
@@ -11,9 +11,9 @@ import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { SAYS } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
-/** Puts light on a canvas behind the board. */
-export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: Site, key: string, on = true) {
-  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null);
+/** The canvas behind the board that light is put on. */
+export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
     own.load().catch(() => undefined); // the page's own colours stay
@@ -26,7 +26,7 @@ export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: 
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
   useEffect(() => glow.current?.show(on), [on, key]);
-  return canvas;
+  return <canvas key={key} ref={canvas} className="scp-light" aria-hidden />;
 }
 
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
@@ -36,8 +36,7 @@ export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: n
     return typeof to === 'number' ? to : null;
   };
   const lit = houseLights(board, { heat, flame }); // `Glow` draws only what has changed
-  const canvas = useGlow((c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s)), lit, s, s.phone ? 'phone' : 'desk', on);
-  return <canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden />;
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
