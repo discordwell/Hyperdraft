@@ -35,7 +35,8 @@ def one(args: argparse.Namespace, n: int) -> dict:
                              "seed": args.seed + n})
     record = args.out / f"{args.game}-{args.model}-{args.seed + n}-{page['id']}.jsonl"
     config = json.dumps({"mcpServers": {"hyperdraft": {"type": "http", "url": f"{args.at}/mcp"}}})
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE_CODE_", "CLAUDECODE", "CLAUDE_EFFORT", "CLAUDE_PID"))}
+    # A run started from inside another Claude Code must not take itself for a part of it; how it retries stays as set.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE") or "RETR" in k}
     began = time.time()
     with open(record, "w") as out, tempfile.TemporaryDirectory() as empty:
         subprocess.run(["claude", "-p", PROMPT.format(code=page["guest"]["code"], name=args.model.title()),
