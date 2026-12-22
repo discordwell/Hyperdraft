@@ -1,5 +1,5 @@
 /** `/play/<match>`: a board with the frame around it. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, doorOf, playOf } from '../routes';
 import { table as server } from './api';
@@ -30,8 +30,12 @@ export default function MatchPage() {
 
 function Match({ id }: { id: string }) {
   const [pace, setPace] = useState<Pace>(readPace);
-  const table = useTable(id, PACES[pace]);
+  const [game, setGame] = useState<GameModule | null>(null);
+  const table = useTable(id, PACES[pace], game);
   const loaded = useGameModule(table.page?.game ?? null);
+  useEffect(() => {
+    if (loaded.state === 'ready') setGame(loaded.game);
+  }, [loaded]);
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
   useEffect(() => {
@@ -70,6 +74,9 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
 
   const over = !!table.over;
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
+  const { wait } = table;
+  const covered = empty || panel === 'intro';
+  useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
@@ -188,7 +195,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
         {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
       </span>
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
-      <span className="t-strip-decks">{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
+      <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>

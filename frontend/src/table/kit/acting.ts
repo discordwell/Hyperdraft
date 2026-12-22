@@ -83,9 +83,8 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot): Answer |
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
-export function standingOf(moves: readonly Move[], hold: Hold | null, id: string): Standing {
+export function standingOf(moves: readonly Move[], hold: Hold | null, id: string, asked = question(moves, hold ?? { source: null, picked: [] })): Standing {
   if (hold?.source === id) return 'held';
-  const asked = question(moves, hold ?? { source: null, picked: [] });
   if (asked.spots.has(thing(id))) return 'spot';
   if (hold) return null;
   const own = moves.filter((m) => m.source === id);

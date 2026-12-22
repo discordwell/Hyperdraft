@@ -40,6 +40,8 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
   … whatever else this game shows }
 ```
 
+`beats(before, after, action, seat)` lists what happened inside a move that has several parts (a fight, a round's end), in order, as `seat` may know it. How they are shown is in `docs/cards/FRAME.md`, "Beats".
+
 Zones are lists of ids; `cards` holds each visible card once, with its numbers as they are now. The client finds what a move changed by comparing two boards by id, so give a card the same id for as long as it is the same card.
 
 ## Putting a game on the table

@@ -1,6 +1,4 @@
-import { useEffect } from 'react';
 import ClankersGame from '../games/clankers';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 
 /**
  * Clankers game view — minimal wrapper that renders the clankers.tsx board.
@@ -14,7 +12,6 @@ import { useDiscoveryStore } from '../stores/discoveryStore';
  * spectator/replay adapter (same pattern as components/game/CatsBoard.tsx).
  */
 export function ClankersGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('clankers'), []);
   return <ClankersGame />;
 }
 

@@ -8,7 +8,7 @@ import math
 import random
 
 from src.ai.draft import combat
-from src.ai.draft.bot import WAITS, Mind, sensible, worth_back
+from src.ai.draft.bot import WAITS, Mind, missed, sensible, worth_back
 from src.ai.draft.value import in_hand, value
 from src.engine import draft_core as D
 
@@ -67,8 +67,7 @@ def _best(g: D.Game, seat: int, moves: list[tuple]) -> tuple:
 def _main(g: D.Game, seat: int) -> tuple:
     moves = D.priority_moves(g, seat)
     if lands := [m for m in moves if m[0] == "land"]:
-        have = [c for i in g.bf if g.obj[i].ctl == seat for c in g.obj[i].card.taps]
-        return min(lands, key=lambda m: min((have.count(c) for c in g.obj[m[1]].card.taps), default=9))
+        return min(lands, key=lambda m: missed(g, seat, m[1]))
     first: dict[tuple, tuple[float, tuple]] = {}
     for m in sensible(g, seat, moves):
         card = g.obj[m[1]].card
