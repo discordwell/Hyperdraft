@@ -37,7 +37,7 @@ import { actKeyOn } from "./act.ts";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox } from "./measure.ts";
+import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
 import { edgeOf } from "./pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -151,8 +151,9 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
 function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
   const { u, now, after, most } = props;
   const size = letter(u, 27, 15);
-  const { w, h, more } = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
-  const left = props.at.x * u.k - (w - more) / 2 - (props.hers ? 0 : more);
+  const box = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
+  const { w, h } = box;
+  const left = lifeLeft(u, props.at.x, box, props.hers);
   const col = props.hers ? "var(--game-hers)" : "var(--game-hunt)";
   const keep = Math.max(0, Math.min(now, after));
   const pct = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / Math.max(1, most)))).toFixed(1)}%`;
@@ -715,7 +716,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
-      {says && (lane.comes || lane.hidden) && (
+      {says && (lane.comes || lane.hidden) && b.verdict !== "wins" && (
         <span {...tip} style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
             {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (
@@ -817,7 +818,7 @@ function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u
   const statuses = props.m.view?.encounter?.statuses ?? {};
   // On a desk each status says its own words (`Held`); a phone's marks are too small to tap, so its plate says them.
   const said = u.phone ? statusChips(statuses as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null ? null : heroLine(a))}${said}` });
+  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || b.verdict === "wins" ? null : heroLine(a))}${said}` });
   const size = letter(u, 27, 15);
   // A dark strike that has landed took what nobody could say: from there on her life is what it is, with no promise beside it.
   const struck = b.playing && b.doubt && hp < after;
@@ -832,20 +833,23 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const said = u.phone ? statusChips(h.foe.statuses).map((c) => ` ${c.tip}`).join("") : "";
   const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, true)) }, { page: THING.foe(h.foe.enemy as string) });
   const chips = besideLanes(h.foe);
+  // Under his life on a desk; before it on a phone, where his kin stand right under it.
   const kx = u.hunterBar.x * u.k;
   const v = h.view;
+  const intents = chips.length === 0 ? null : (
+    <div role="group" data-intent-of={h.fig} aria-label="Intent" style={{ display: "flex", gap: 6, pointerEvents: "auto" }}>
+      {chips.map((c, i) => <IntentChipView key={i} chip={c} u={u.phone ? 0.72 : 0.86} />)}
+    </div>
+  );
   return (
     <>
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusChips(h.foe.statuses).length} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={h.foe.statuses} size={Math.round(size * 0.7)} /></Life>
       <div style={{ position: "absolute", left: kx, top: u.hunterBar.y * u.k + size * 0.95, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
         {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} />}
-        {chips.length > 0 && (
-          <div role="group" data-intent-of={h.fig} aria-label="Intent" style={{ display: "flex", gap: 6, pointerEvents: "auto" }}>
-            {chips.map((c, i) => <IntentChipView key={i} chip={c} u={u.phone ? 0.72 : 0.86} />)}
-          </div>
-        )}
+        {!u.phone && intents}
       </div>
+      {u.phone && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
     </>
   );
 }

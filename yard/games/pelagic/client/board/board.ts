@@ -169,6 +169,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const planned = o.plan?.outcome ?? null;
   const v = m.view?.encounter ?? null;
   const { fall } = mech;
+  // A hunter that dies as her turn ends strikes no more, dark or not: nothing is left to doubt then.
+  const chief = enc.enemies.find(isHunter);
+  const over = chief !== undefined && after?.foes[chief.uid as number]?.dies === "end";
 
   const pulled = new Map((out?.strikes ?? []).flatMap((s) => s.guards.filter((g) => out!.pulled.includes(g.follower)).map((g) => [g.follower, s.ref] as const)));
   const fish = fall.followers.map((f): Fish => {
@@ -199,7 +202,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       strike: a?.strike ?? null,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
-      doubt: a?.doubt ?? false,
+      doubt: a?.doubt === true && !over,
       pulled: pulled.get(f.id) ?? null,
     };
   });
@@ -265,7 +268,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     lanes,
     food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
-    doubt: after?.hidden === true || lifted?.doubt === true,
+    doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,

@@ -11,7 +11,7 @@ import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
 import type { Refusal } from "./hold.ts";
-import { placeAt, refusedAt, spotAt } from "./hold.ts";
+import { overHand, placeAt, refusedAt, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
 import { sameOrder } from "../turn.tsx";
@@ -202,13 +202,15 @@ class Live {
     s.touched = s.clock;
     const was = h.order;
     const acted = h.act;
-    const now = placeAt(s, h, f, was, finger);
+    const there = placeAt(s, h, f, was, finger);
+    h.refused = there?.order.kind === "r" || overHand(s, finger) ? null : refusedAt(s, h, f);
+    // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
+    const now = h.refused === null ? there : { order: h.told, side: h.side, act: false };
     h.act = now?.act === true;
     if (now !== null) {
       h.order = now.order;
       h.side = now.side;
     }
-    h.refused = now?.order.kind === "r" ? null : refusedAt(s, h, f);
     if (h.refused !== null) {
       if (h.no === 0) h.no = 1;
     } else h.no = 0;

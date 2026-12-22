@@ -29,7 +29,7 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const rises = f.order.kind === "r" || s.may(f.id, { kind: "r" });
   if (rises && finger.y > m.H + (m.phone ? 40 : 0)) return { order: { kind: "r" }, side, act: false };
   // Over the hand, one that may not rise is in no place of the water's: it stays as it was told.
-  if (finger.y > m.H + (m.phone ? 90 : 24)) return { order: told, side, act: false };
+  if (overHand(s, finger)) return { order: told, side, act: false };
   if (onAct(s, p, f)) return f.act?.can === true ? { order: told, side, act: true } : null;
   const list: { readonly order: OrderChoice; readonly d: number }[] = [];
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
@@ -49,6 +49,9 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side, act: false } : null;
 }
+
+/** Whether the pointer is well over the hand, below the water; a finger is below the fish it carries, so on a phone it must come further. */
+export const overHand = (s: Scene, finger: Pt): boolean => finger.y > s.m.H + (s.m.phone ? 90 : 24);
 
 /** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;

@@ -424,7 +424,7 @@ export class Scene {
   private drop(x: number, y: number, n: number, good: boolean): void {
     // Two that land together stand side by side.
     const near = this.drops.filter((d) => d.age < 0.5 && Math.abs(d.y - y) < 60 && Math.abs(d.x - x) < 200).length;
-    this.drops.push({ x: x + near * Math.max(74, 50 / this.m.k), y: near > 0 ? this.drops.at(-1)!.y : y, s: `−${n}`, good, age: 0 });
+    this.drops.push({ x: x + near * Math.max(92, 56 / this.m.k), y: near > 0 ? this.drops.at(-1)!.y : y, s: `−${n}`, good, age: 0 });
   }
 
   // ---- what happens for good: the turn's beats ---------------------------------------------------------------------------------

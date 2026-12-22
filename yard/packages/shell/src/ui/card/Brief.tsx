@@ -56,7 +56,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
     <>
       <div style={{ position: "absolute", left: edge, right: edge, top: edge, bottom: low || foot === null ? edge : FOOT + edge, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: low ? 5 : 3 }}>
         {/* No taller than it is wide: a picture is twice as wide as high, and a tall window would show only its middle. */}
-        <div className="card-window" style={{ position: "relative", flex: "1 1 0", minHeight: 0, maxHeight: Math.round(inner * 0.9), overflow: "hidden", ...(low ? { border: "none" } : { borderRadius: 3 }) }}>
+        <div className="card-window" style={{ position: "relative", flex: "1 1 0", minHeight: 0, ...(low ? {} : { maxHeight: Math.round(inner * 0.9) }), overflow: "hidden", ...(low ? { border: "none" } : { borderRadius: 3 }) }}>
           {f.art !== null ? <Art artKey={f.art} w={inner} h={Math.round(inner / 2)} style={{ position: "absolute", inset: 0 }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.round(inner * 0.4)} />}
           {low && foot !== null && <span style={{ position: "absolute", right: 0, ...(tight ? { bottom: 0 } : { top: 0 }), display: "inline-flex" }}>{foot}</span>}
         </div>
