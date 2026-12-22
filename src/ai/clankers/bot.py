@@ -361,8 +361,7 @@ class Bot:
 
     def _opening(self, s: C.State) -> C.Move:
         """Keep what the first three turns can pay for, and two dearer cards at most."""
-        twins = _twins(s, self.me)  # of two alike the first goes
-        cards = sorted((x for x in C.in_hand(s, self.me) if x[0] not in twins), key=lambda x: x[1].cost)
+        cards = sorted(C.in_hand(s, self.me), key=lambda x: x[1].cost)
         early = [c for _, c in cards if c.cost <= 3]
         robots = sum(c.kind == C.CHASSIS for c in early)
         dear = [x for x, c in cards if c.cost > 3]
