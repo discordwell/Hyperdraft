@@ -17,6 +17,7 @@
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Kind, PartyId, SpotShape } from "../bible/story.ts";
+import type { PartKey } from "../content/keys.ts";
 
 export type { Kind, PartyId, SpotShape };
 
@@ -119,15 +120,16 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `land`: she has landed, the line is empty and the fight goes on;
  * - `hurt`: she lost health; - `hit`: a foe's hit reached her, through her Block or not;
  * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
- * - `third`: the turn's third, sixth, ninth trick was played.
+ * - `third`: the turn's third, sixth, ninth trick was played;
+ * - `firstRide`: the first ride of a fight, just before its `ride`.
  */
-export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
+export type Moment = "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
 export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "keepSpins" | "hang" | "freeGrind" | "cheaper";
@@ -328,6 +330,13 @@ export type LineState = {
   next: { draw: number; energy: number; back: number[] };
   /** Whether a hit took health since her last turn ended (Not a Scratch). */
   scratched: boolean;
+  /** Rides and cards played, this fight: a part may answer the first. */
+  rides: number;
+  plays: number;
+  /** Foes, by uid, who lose the move they show next (`flinch` in their own turn): it is taken as her turn starts. */
+  flinch: number[];
+  /** Bail Money has just paid: nothing hurts her until her next turn. */
+  bailed: boolean;
 };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
@@ -336,6 +345,8 @@ export type LandingItem = {
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   readonly words: string;
+  /** The part of hers it comes from: it is seen to do it as she lands. */
+  readonly by?: PartKey;
 };
 
 /**
@@ -416,7 +427,7 @@ export const LINE_EV = {
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
   skated: "skated",
-  /** A card's clause happened; n: how much; about.card: whose. A Style in play flashes on it. */
+  /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;
 export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
@@ -636,6 +647,14 @@ export type LineTuning = {
     readonly trenchWheels: number;
     /** The codex arm's Dark God's Wheels: energy more on each fight's first turn. */
     readonly codexWheels: number;
+    /** Flat Bar: what every card costs. */
+    readonly flatCost: number;
+    /** The Strongbox: what each landing deals more, for each so many coin. */
+    readonly strongbox: number;
+    readonly strongboxPer: number;
+    /** Bail Money: the coin it takes, and the health she stays at. */
+    readonly bailCoin: number;
+    readonly bailHealth: number;
   };
 };
 

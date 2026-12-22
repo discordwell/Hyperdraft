@@ -24,6 +24,7 @@ import { giveHand, handFor } from "./hand.ts";
 import { deal, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
+import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -210,6 +211,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   emitLanded(es, s, foe, bar);
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing = deal(es, s, foe);
+  // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
+  for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -225,8 +228,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
     // Silk (the codex arm's): Block as she lands, for their turn after it.
     if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
-    if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
-    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
+    if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
+    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", t.parts.patchworkDeck);
   }
   const landed = s.cards;
   const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;

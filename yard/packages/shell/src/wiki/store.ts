@@ -6,6 +6,9 @@
 import { cancelDrags } from "../ui/drag.ts";
 import { focusQuietly, tips } from "../ui/Tip.tsx";
 
+/** The page a run is planned from, as the panel's pages are named: `openWiki(PLAN_PAGE)` opens it for a game that has one. */
+export const PLAN_PAGE = "plan";
+
 /** A question the panel asks when it opens: a refused action's Why (`openWhy`). */
 export type WhyAsk = { readonly reason: string; readonly action: string | null };
 
@@ -63,7 +66,7 @@ export class WikiStore {
 
 export const wiki = new WikiStore();
 
-/** Opens the game's wiki at a page (`t:<term>`, `c:<card>`, `r:<trophy>`, `e:<foe>`, `u:<rule>`), or at its words. */
+/** Opens the game's wiki at a page (`t:<term>`, `c:<card>`, `r:<trophy>`, `e:<foe>`, `u:<rule>`, `PLAN_PAGE`), or at its words. */
 export const openWiki = (page: string | null = null): void => wiki.open(page);
 
 /** Opens the panel on a refused action's Why: the reason at once, and on the hosted page the model's answer to it. */
