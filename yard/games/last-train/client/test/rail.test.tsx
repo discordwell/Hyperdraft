@@ -4,6 +4,7 @@
 import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeGear } from "../rail/gear.ts";
+import { landFiles } from "../rail/land.ts";
 import type { Going } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
@@ -161,5 +162,25 @@ describe("the wheels on a drawing", () => {
         wheels(0.45).forEach((xs, i) => xs.forEach((v, k) => expect(v, `${art} ${i}`).toBeCloseTo(whole[i]![k]! * 0.45, 3)));
       }
     });
+  });
+});
+
+describe("the land going by", () => {
+  const all = (act: number, but = ""): Record<string, string> =>
+    Object.fromEntries(["far", "floor", "gorge", "line", "mist", "near", "rim", "sheet", "side-track", "sky", "track"].filter((key) => key !== but).map((key) => [`../../art/land/${act}-${key}.webp`, `/assets/${act}-${key}.webp`]));
+
+  it("asks for each picture of its act by its own address", () => {
+    for (const act of [1, 2, 3] as const) {
+      const files = landFiles(act, all(act));
+      expect(Object.keys(files!), `act ${act}`).toEqual(expect.arrayContaining(["sheet", "side-track", "sky"]));
+      for (const [key, url] of Object.entries(files!)) expect(url).toBe(`/assets/${act}-${key}.webp`);
+    }
+  });
+
+  // Regression (2026-12-22, a run played on a build of a checkout without the art): the page asked for a picture named "undefined".
+  it("asks for none where the build has not all of them", () => {
+    expect(landFiles(1, {})).toBeNull();
+    expect(landFiles(1, all(1, "sheet"))).toBeNull();
+    expect(landFiles(4, all(4))).toBeNull();
   });
 });

@@ -19,6 +19,23 @@ type Cuts = {
 };
 const table: Partial<Record<Act, Cuts>> = CUTS;
 
+/**
+ * An act's pictures by the name each is cut under, or null where the act has no land or the build has not every picture of
+ * it. Regression (2026-12-22): a checkout that leaves the art out builds with none, and its page asked for a picture named
+ * "undefined"; there the act's painted place stands alone, as it does while the land is on its way.
+ */
+export function landFiles(act: Act, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
+  const cuts = table[act];
+  if (cuts === undefined) return null;
+  const out: Record<string, string> = {};
+  for (const key of [...Object.keys(cuts.strips), "sheet"]) {
+    const url = Object.entries(from).find(([path]) => path.endsWith(`/land/${act}-${key}.webp`))?.[1];
+    if (url === undefined) return null;
+    out[key] = url;
+  }
+  return out;
+}
+
 const vertex = `
   attribute vec2 aPosition;
   uniform mat3 uProjectionMatrix, uWorldTransformMatrix, uTransformMatrix;
@@ -576,19 +593,19 @@ export function makeLand(_art: ArtTable): Land {
     place(act) {
       if (wanted === act && (loaded || pending.length > 0)) return pending;
       wanted = act;
-      const cuts = table[act];
       if (act === showing?.act) {
         loaded = true;
         pending = [];
         return pending;
       }
       loaded = false;
-      if (!cuts) return pending = [];
+      const files = landFiles(act);
+      if (files === null) return pending = [];
       const images: Images = {};
-      const loads = [...Object.keys(cuts.strips), "sheet"].map((key) => {
+      const loads = Object.entries(files).map(([key, url]) => {
         const img = new Image();
         images[key] = img;
-        img.src = urls[`../../../../../art-runs/yard-last-train/final/night-line/land/${act}-${key}.webp`]!;
+        img.src = url;
         return img.decode();
       });
       pending = [Promise.all(loads).then(() => {
