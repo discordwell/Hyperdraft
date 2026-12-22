@@ -26,7 +26,8 @@ import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { doorsNote } from "../behind.ts";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
@@ -37,7 +38,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
 import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
-import { TO_WIKI, trophyPage } from "../wiki.tsx";
+import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
@@ -177,7 +178,7 @@ function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
   const tip = useTip(bonusTip(props.b));
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
+      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
         <Glyph name="liked" size={22} title="Bonus" />
         <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
         <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
@@ -245,12 +246,14 @@ export function PhoneRun(props: Dressed) {
       </PhonePage>
     );
   const size = props.box.size;
+  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
+  const note = doorsNote(gameAt(o), o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length, note: note !== null });
   const geometry = phonePlanGeometry(rows, l.plan);
-  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
   const keyR = rectOf(l, "key")!;
+  const noteR = rectOf(l, "note");
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
@@ -284,6 +287,7 @@ export function PhoneRun(props: Dressed) {
           </div>
         );
       })}
+      {note !== null && noteR !== null && <DoorsNote note={note} style={{ ...box(noteR), padding: "0 8px", display: "flex", alignItems: "center", fontSize: 13, lineHeight: 1.25, overflow: "hidden" }} />}
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>

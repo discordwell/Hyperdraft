@@ -25,7 +25,7 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { CLIMBS, behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
+import { CLIMBS, WALK_PAST, behindCount, behindOf, behindTip, doorsNote, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, gameAt, packRun, gameOf } from "../acts.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
@@ -243,9 +243,9 @@ describe("the hard rooms walked past, in the bar", () => {
     const hard = Object.values(game.content.map?.passed ?? {});
     expect(hard.length).toBeGreaterThan(0);
     // A4 (2026-12-19): every act's flag says it in one phrase, the Yard having no stairs.
-    expect(CLIMBS).toBe("goes on ahead of you to the front gate");
-    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(/, and it has gone on ahead of you to the front gate\.$/);
-    expect(walksPastLine(2, "Hard fight")).toContain(`gets out and ${CLIMBS}.`);
+    expect(CLIMBS).toBe("waits for you with the Doorman");
+    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(/, and it waits for you with the Doorman\.$/);
+    expect(walksPastLine(2, "Hard fight")).toContain(`what is in them ${CLIMBS}.`);
     expect(behindTip(1, true).line).toContain(CLIMBS);
   });
 
@@ -257,7 +257,7 @@ describe("the hard rooms walked past, in the bar", () => {
     const gate: BeastObs = { ...page("boss"), run: { ...page("boss").run, act: lastAct } };
     expect(moreAhead(game, gate)).toBe(false);
     expect(moreAhead(game, { ...page("board"), screen: { view: "over", result: "won", ending: [] } } as never)).toBe(false);
-    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and goes on ahead of you to the front gate.");
+    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and waits for you with the Doorman.");
     expect(behindTip(1, moreAhead(game, gate)).line).toBe("What was in it got out.");
   });
 });
@@ -746,6 +746,24 @@ describe("a way on that walks past a Hard room", () => {
     const tipOf = (id: string): string => html2text(/data-tip-line="([^"]*)"/.exec(new RegExp(`<button[^>]*data-stop="${id}"[^>]*>`).exec(markup)?.[0] ?? "")?.[1] ?? "");
     expect(tipOf("c")).toContain(walksPastLine(1, "Hard fight"));
     expect(tipOf("b")).not.toContain("walks past");
+  });
+
+  // The Hard tuning (2026-12-22): only hovers said what walking past a Hard room does, and no page before the last fight
+  // named what a run had walked past.
+  it("says it at the Hard room's own door, and beside the plan with who is behind the Doorman's doors already", () => {
+    const o = page("board");
+    const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });
+    const map = { ...o.run.map!, at: "a", stops: [stop("a", "fight", 0, 1), stop("b", "fight", 1, 0), stop("h", "hard", 1, 2), stop("d", "fight", 2, 1)], paths: [["a", "b"], ["a", "h"], ["b", "d"], ["h", "d"]] } as unknown as MapFacts;
+    const at = (flags: readonly string[]): BeastObs => ({ ...o, run: { ...o.run, map, flags } }) as never;
+    const flags = Object.values(game.content.map!.passed!).slice(0, 2) as string[];
+    const hard = `Walk past the Hard fight, and it ${CLIMBS}.`;
+    expect(doorsNote(game, at([]), ["b"])).toBeNull();
+    expect(doorsNote(game, at([]), ["b", "h"])).toBe(hard);
+    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors: SCP-173 and SCP-096.");
+    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors already: SCP-173 and SCP-096.`);
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
+    expect(html2text(markup)).toContain(hard);
+    expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
   });
 });
 

@@ -447,7 +447,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
     expect(textAt("peekaboo", 0)).toBe("Give a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery. Frighten it 3. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 7. Frighten it 8 for each Starstruck on it. Take its Starstruck off. Loud 2.");
+    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5. Frighten it 8 for each Starstruck on it. Loud 2.");
     expect(textAt("got_you", 0)).toContain("for each time it got out");
     expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");

@@ -25,10 +25,10 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.1 Symbols and cards
 
 1. There are five symbols: boot, lens, lips, key and book, always listed in that order.
-2. A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
+2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
-5. A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.
+5. A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own "Whenever".
 6. **Exhaust:** after you play this card, or after it is Exhausted from your hand by an effect, it leaves your deck until the encounter ends.
 7. **Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.
 8. **Pocket:** if this card is still in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.
@@ -53,7 +53,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 160. You can play at most 30 cards in one turn.
 162. Effects that happen next turn are shown until they happen.
 164. "Cards you played this turn" never counts the card that reads it.
-173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.
+173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.
 
 ### 2.3 Spending
 
@@ -128,7 +128,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 67. Damage that hits several times works out each hit separately, and damage aimed at several enemies hits each of them, left to right, before its next hit.
 68. **(order)** An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.
 69. **(order)** After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).
-70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.
+70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and "the target" still means the enemy that died.
 71. A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.
 72. **Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).
 73. **Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.
@@ -399,7 +399,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 8. Over the first 3 turns, with no wave brought early, incoming never exceeds the top of its band and averages at least its bottom; each later wave on its own, and the room with every step filled at the earliest turn, stays at most half above the band's top. The owner's wine cellar is the one exception.
 9. Pocket appears on at most 4 cards.
 10. Every wiki rule has an executable example, and the build runs them all.
-11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
+11. A scry happens only inside your own play of a card: from the card's own text, or from a relic whose text says the cards it names scry as you play them. No trigger, Spent: text, intent, on-fill effect, reward or rival result ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 13. Every card's upgraded face does something its base does not in some state a real case reaches.
 14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves are written for one turn (on Hard or soured the engine keeps one a turn, rule 177); and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
@@ -411,6 +411,12 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 20. Every person a step names is in the picture while its beat is open, and every person a picture or a line names is one the game knows; a line has at most 12 words, and a beat says at most one; every spot is on the picture, and Augie's spots lie left of the leftmost enemy of the case's largest row by at least his width. A step worked on a person of the picture, or with his shoulder to something (the force pose), names what it is worked on, and he faces it: toward the person or the thing, and right for a step worked with an enemy (screen M3, 2026-12-04: Calm her faces Bridget at his left; the screen turns him only where the art paints the pose facing left).
 21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
 22. **Standing constraint:** no card or relic gives you anything that outlasts the encounter (healing, gold, cards, relics) without limit by the turn, the kill, a drink, a status or a spend, so lingering earns nothing that leaves the fight and no rule has to end a stall; growth that ends with the encounter (Grit, statuses, energy, the spend limit) has no limit, and lint 12 and rule 160 bound what one turn can do **[maintainer, ruling 13, 2026-12-04; narrowed 2026-12-06 by BRIEF 5.10, the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like you're breaking the game a little bit"]**.
+
+**The doubled pool's lints (2026-12-19).** The build also fails a pool that breaks these.
+- **T1.** No two or more relic or Habit triggers on statuses set each other off in a ring; one that sets off itself is V28's.
+- **T2.** Every card face that changes an intent to Hesitate has Exhaust, no Spent: text changes an intent, and a relic or Habit changes one only on turn 1, so no Hesitate comes twice in a fight.
+- **T3.** A spend that lasts past the turn (a spend limit raised for the encounter or always, or a raise or a Both every turn) comes only from the seven items `content-plan.test.ts` names, each rare or a boss relic but Index Box.
+- **T5.** Lint 12 counts each scry of a play, so a play that scries twice sets off "whenever you scry" twice.
 
 Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today four rats stand from 0.48.
 
@@ -605,6 +611,14 @@ Every sample in section 6 is written with these, and its text is rendered from t
 - `restoreSymbols` (operation, part 4 V36): "the leftmost card in your hand with dead symbols gets them back", rule 168's effect that gives symbols back. Hair of the Dog.
 - `playedThisTurn` with `only: "drink"` (count, part 4 V2): "Drink card you played this turn", and as a condition "if you played no Drink card this turn". Breath Mints.
 - `addDrunk` with a negative n in a relic (operation, rule 143's, in a new slot): "your Drunk drops by 1", never below 0. Breath Mints.
+
+**The doubled pool's forms (2026-12-19).** Its plan's section 5, F1 to F6 (F0 is rule 70's re-aim); each prints:
+- `scryBonus` with `when` (static, F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more.", the condition read as each scry begins. Shot Glass, Shiner.
+- `subjectHas` (condition, F2), a symbol or a Drink card: on a spent card it joins the lead, "Whenever you spend a boot card, ...", a wild counting (rule 2); on another hook with a card, "if it is a boot card". Working Stiff, Steel Toes, Monocle, Party Line, Corkscrew.
+- `block` (count, F3), your Block: "equal to your Block", "for each Block you have", "if you have 10 or more Block". Stiff-Arm, Dig In, Last Man Standing, Sap Gloves.
+- A `statusApplied` trigger on your Grit (F4): "Whenever you gain Grit, ...". Hothead, Mean Streak, Range Finder.
+- `habitInPlayFirst` (the game's tuning, F5; rule 5): a Habit is in play while its own text happens.
+- `drinkScries` (static, F6; rule 173, lint 11): "Whenever you play a Drink card, scry 2.", a scry as the last step of the Drink card's own play. Corner Booth.
 
 **Drinking's numbers** are the owner's (BRIEF 5.3) and live in core's `tuning`: `drunkCap` 10 (rules 81, 143), and `missByDrunk` and `deadByDrunk`, each turn's chances by the Drunk read (rule 165) in basis points, 0 to 10. Each roll is compared with its chance, so more Drunk only adds marks, and the free line (2) is the largest Drunk whose chances are both 0.
 
@@ -953,3 +967,18 @@ Measured on Hard against the reference as it now plays (the sim's expert, a boss
 - **A trigger that watches for a defeat says a flee counts:** "Whenever an enemy is defeated or flees on your turn" (Back Alley Rules, Lead Pipe, Prize Belt). Rule 58 already made a flee a defeat; the words now say it.
 - **A spend that closes the case says what the optional step would have taken:** the symbols lost, and that the optional step takes symbols only when it goes first (rule 42). The FIRST toggle is ringed while the staged spend holds a symbol the optional step takes.
 - **The reference plays a boss's fight by encounter search** (4 candidate plans, 6 rollouts each, 4 turns on), every other fight by the turn search. A one-turn search sees one enemy turn, and Mayor Hale's threat is his second: the expert spent its answer on turn 1. Hale's numbers stay; against the stronger line they still cost a deck 3.5 HP a fight more than his old ones.
+
+### 11.31 The doubled pool, form F0: a card's later hits (2026-12-19)
+
+- **Rule 70: the rest of a card's damage moves on.** Once the enemy a card targeted is down, its later hits, and a later damage part of the same card, hit the leftmost enemy instead (the owner, LN447: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well"). A status or an intent change aimed at the dead enemy still does nothing, and a count or condition on the target still reads it: "If this defeats the target" holds, and "if the target has Exposed" reads the enemy that died. Damage on all enemies, and a relic's or a Habit's at the enemy it names, still skips one that has died.
+
+### 11.32 The doubled pool, forms F1 to F6 (2026-12-19)
+
+The engine forms the doubled pool's cards and relics are built on, ahead of the cards.
+
+- **A scry bonus may hold only while a condition does** (F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more." The condition is read as each scry begins.
+- **Rule 2: a wild counts where a text names a card by its symbol** (F2). "Whenever you spend a boot card" pays for a card that shows a boot or a wild, so a boot an effect made wild still pays it (rule 151), and a card spent with dead symbols under Open Tab shows 1 wild and pays it too. "Whenever you spend a Drink card" pays for a card with a Drink.
+- **Your Block is a count** (F3), the number on screen: "Deal damage equal to your Block.", "if you have 10 or more Block". Damage at the end of your turn that defeats an enemy settles as any other hit does (rule 69), and what watches for a defeat on your turn happens.
+- **"Whenever you gain Grit"** (F4): a trigger on Grit put on you says it as every card does, "gain". It fires however you gain it: a card, a Spent: text, a relic.
+- **Rule 5: a Habit is in play from the moment you play it** (F5). What it does as you play it can set off its own "Whenever": Hothead's own 2 Grit deals its 6 damage to all enemies, and a Habit that scries as you play it already listens for the scry. It counts after the Habits already in play (rule 13). Before, a Habit joined play only once its text had finished; no Habit had text of its own to play then.
+- **A relic may make a Drink card scry as you play it** (F6), the owner's own example of 2026-12-19, for the relic Corner Booth the pool adds: "Whenever you play a Drink card, scry 2." The scry is the last step of the card's own text (rule 173), after its Drunk is added, so a pause stays inside your own play of a card, where a card's own scry already stops (lint 11, reworded to say so); what watches for the Drink card, such as Bar Tab's draw, comes after your answer. A Drink card spent does not scry (rule 10). The card's own text does not change: the relic's says it.
