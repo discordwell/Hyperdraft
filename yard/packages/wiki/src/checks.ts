@@ -338,7 +338,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
 
 /** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
 function effectKey(def: CardDef, upgraded: boolean): string {
-  if (def.type === "junk") return JSON.stringify({ junk: def.leaves });
+  if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
   const face = upgraded ? def.upgraded : def.base;
   const passives = "passives" in face ? face.passives : null;
   return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
