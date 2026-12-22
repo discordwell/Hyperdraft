@@ -383,10 +383,14 @@ export function pagesNamed(text: string, pages: readonly AskPage[], terms: Compi
 /**
  * The pages an answer shows as links: those it gives (most useful first), then those its words name, so an answer from
  * the site's model that names the cards it rests on links them as the wiki's own answer does; each one the pages hold.
+ * A rule named as a word of the game is gives way to the word's page, which links the rule: two links of one name said
+ * nothing of which is which ("Panic" beside "panic").
  */
 export function answerLinks(answer: Answer, pages: readonly AskPage[], terms: CompiledTerms | null, title?: string): string[] {
-  const has = new Set(pages.map((p) => p.id));
-  return [...new Set([...answer.pages, ...pagesNamed(answer.answer, pages, terms, title)])].filter((id) => has.has(id)).slice(0, MOST_LINKS);
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  const links = [...new Set([...answer.pages, ...pagesNamed(answer.answer, pages, terms, title)])].map((id) => byId.get(id)).filter((p) => p !== undefined);
+  const named = new Set(links.filter((p) => p.kind === "term").map((p) => p.title.toLowerCase()));
+  return links.filter((p) => p.kind !== "rule" || !named.has(p.title.toLowerCase())).map((p) => p.id).slice(0, MOST_LINKS);
 }
 
 /** What the wiki says to a question, with no model: its best page's words and the pages they rest on. */
