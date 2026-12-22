@@ -92,9 +92,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
   // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
   hornblower: { hits: 1.5, health: 1.12 },
-  hallminer: { hits: 1.5, health: 1.12 },
-  thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
-  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {

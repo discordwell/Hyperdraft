@@ -63,7 +63,7 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
-    // It opens on its Snatch, its move hidden, as the walls go up.
+    // It opens on its Snatch as the walls go up.
     const laid = layAll(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
@@ -76,7 +76,7 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them").toBe(27);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them, one for each light in its sack").toBe(27);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
     expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");
@@ -100,7 +100,7 @@ describe("a foe whose hits pass walls", () => {
     expect(of("regular", foe("Foreman"))).toEqual([]);
     expect(of("hard", foe("Foreman"))).toEqual([{ name: "Sweep", whole: true }]);
     expect(of("hard", "delve_wolf")).toEqual([]);
-    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true], ["Call a Miner", true]]);
+    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true]]);
   });
 
   it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {

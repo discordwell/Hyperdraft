@@ -1,0 +1,94 @@
+// The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. A card that does
+// 40 or more shakes one loose." Each turn is played as it was shown (`asShown`).
+
+import { describe, expect, it } from "vitest";
+import type { CourseState } from "../mechanics/types.ts";
+import type { CardUid, EncSim } from "../../../packages/core/src/index.ts";
+import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { dataFn } from "../mechanics/course/data.ts";
+import { lightsLit } from "../mechanics/course/ops/counts.ts";
+import { courseIn, edit, read } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
+
+type Opts = { readonly hard?: boolean; readonly move?: string; readonly len?: number; readonly foes?: readonly FoePut[]; readonly before?: (es: EncSim, c: CourseState) => void };
+const fight = (row: Row, o: Opts = {}): FoeFight =>
+  foeFight(o.foes ?? [{ key: "thief", ...(o.move === undefined ? {} : { move: o.move }) }], row, { hard: o.hard ?? true, len: o.len ?? 6, ...(o.before === undefined ? {} : { before: o.before }) });
+const sack = (s: FoeFight["s"], f: FoeFight) => stateOfFoe(s, f.foes[0]!)?.n;
+const lights = (s: FoeFight["s"]) => lightsLit(courseIn(s, game), dataFn(game));
+const uid = (f: FoeFight, i: number): number => f.uids[i]! as number;
+const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
+/** The sack with this many lights in it, all his own. */
+const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
+
+describe("the Lamp-thief takes the brightest light each turn", () => {
+  it.each([[false, 380, [24, 22, 8]], [true, 500, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+    expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
+    expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
+  });
+
+  it("his Snatch strikes past walls once for each light in the sack, four times at most, and shows its number in the dark", () => {
+    const lost = (n: number, row: Row = []) => asShown(fight(row, { before: holding(n) })).lost;
+    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 9, 27, 36, 36]);
+    expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(27);
+    expect(headOf(fight([]))).not.toBeNull();
+  });
+
+  it("he makes his move, then takes the light that counts as most, and the newest of two alike", () => {
+    const f = fight(["moonstone", "lamp"]);
+    const turn = asShown(f);
+    expect(turn.signs).toEqual([{ foe: f.foes[0], kind: "takes", on: { light: uid(f, 0) } }]);
+    expect([sack(turn.next, f), lights(turn.next)]).toEqual([4, 1]);
+    const alike = fight(["lamp", "lamp"]);
+    const took = asShown(alike);
+    expect([took.signs.map((x) => x.on), took.lost], "three blows, not four").toEqual([[{ light: uid(alike, 1) }], 27]);
+    expect(signs(fight(["pick"])), "no light of hers").toEqual([]);
+    expect(signs(fight(["lamp"], { foes: [{ key: "thief", stilled: true }] })), "no move").toEqual([]);
+  });
+
+  it("one card that takes 40 from him, 30 on Regular, shakes one light out at once, however many hits it is, and many small cards none", () => {
+    const f = fight([{ kind: "mattock", tier: 4 }]);
+    const turn = asShown(f);
+    // It falls out in the Work, so his Snatch strikes twice; he takes it again after.
+    expect(turn.signs.map((x) => x.kind)).toEqual(["shakes", "gives", "takes"]);
+    expect([turn.lost, sack(turn.next, f), courseIn(turn.next, game).built]).toEqual([18, 3, []]);
+    const shaken = (row: Row, hard = true) => asShown(fight(row, { hard })).signs.filter((x) => x.kind === "shakes").length;
+    const pick36: Row = [{ kind: "pick", tier: 5 }];
+    expect([shaken(pick36), shaken(pick36, false)]).toEqual([0, 1]);
+    expect(shaken([{ kind: "hail", tier: 4 }]), "24 twice").toBe(1);
+    expect(shaken(Array.from({ length: 5 }, () => ({ kind: "pick", tier: 4 }) as const)), "24 five times").toBe(0);
+    expect(asShown(fight([{ kind: "mattock", tier: 4 }], { before: holding(0) })).signs, "an empty sack").toEqual([]);
+  });
+
+  it("what he took last falls out first, and when he falls the whole sack is hers, lit beside the course", () => {
+    const f = fight(["lamp", "moonstone", "pick"], { foes: [{ key: "thief" }, { key: "hound" }], before: (es) => void (es.run.hp = es.run.maxHp = 500) });
+    const first = press(f);
+    expect(stateOfFoe(first.next, f.foes[0]!)?.holds).toEqual([uid(f, 1)]);
+    const s = edit(first.next, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+      toHandOrDiscard(es, uid(f, 2) as CardUid);
+    }, game);
+    const turn = asShown({ ...f, s, payload: `${uid(f, 2)}@0` });
+    const gives = turn.signs.filter((x) => x.kind === "gives").map((x) => x.on);
+    // The Moonstone, then the three he came with, each a Lampstone made for the fight.
+    expect(gives[0]).toEqual({ light: uid(f, 1) });
+    expect(gives).toHaveLength(4);
+    expect([lights(s), lights(turn.next)]).toEqual([1, 6]);
+  });
+
+  it("a wall's light goes dark while he has it, and burns again on its wall", () => {
+    const f = fight(["wall", "niche"], { move: "Slip Away" });
+    const turn = asShown(f);
+    expect(turn.signs.map((x) => [x.kind, x.on])).toEqual([["takes", { light: uid(f, 0) }]]);
+    expect([lights(turn.next), courseIn(turn.next, game).built.map((b) => b.uid), sack(turn.next, f)]).toEqual([0, [uid(f, 0)], 4]);
+  });
+
+  // The design's own fight against him (its fight 20), turn 1.
+  it("Chisel and Hail each do 40, so two lights fall out of the sack in one Work", () => {
+    const f = fight([{ kind: "moonstone", tier: 2 }, { kind: "lightroom", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "hail", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
+    const turn = asShown(f);
+    expect(turn.signs.filter((x) => x.kind === "shakes").map((x) => x.on)).toEqual([{ card: uid(f, 2) }, { card: uid(f, 3) }]);
+    expect([turn.hits.reduce((a, [, n]) => a + n, 0), sack(turn.next, f)]).toEqual([252, 2]);
+  });
+});

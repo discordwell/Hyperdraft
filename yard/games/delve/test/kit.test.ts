@@ -13,7 +13,10 @@ import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
+import { shutBlocks } from "../mechanics/course/foes/index.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import type { CourseState } from "../mechanics/types.ts";
+import { courseIn } from "./helpers/course-fixture.ts";
 
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
 const THE_KING = foeId("stowe");
@@ -53,24 +56,28 @@ const enc = (s: GameState) => {
 /** Picks laid on the course's first blocks, as many as are in hand, up to four (every place's course holds four). */
 function picksLaid(s: GameState): string {
   const picks = enc(s).piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId("pick"));
-  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${i}`).join(",")}`;
+  const c = courseIn(s, game);
+  const open = Array.from({ length: c.len }, (_, b) => b).filter((b) => !shutBlocks(c).has(b));
+  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${open[i]}`).join(",")}`;
 }
 
 // A4 (2026-12-18, asks T5-king-idles): the King is act three's (content/act3/foes.ts). He opens on Call the Rows, two
-// blows the shield takes and a call the horn stops; each piece takes one part off a turn, never a whole turn.
+// blows the shield takes, and a Hall Miner comes when none has empty arms, unless the horn stops him; each piece takes one part off a turn, never a whole turn.
 describe("promise 17: each keeper's thing takes one thing off the King's side", () => {
   it("promise 17: the menders' bucket (dew): his menders stop patching the King", () => {
     const mended = (pieces: readonly Piece[]) => {
       const s = kingAlone(pieces);
       enc(s).enemies[0]!.hp -= 100;
-      return enc(pass(s)).enemies[0]!.hp - enc(s).enemies[0]!.hp;
+      // The Hall Miner who comes stands in front of him.
+      const hp = (at: GameState) => enc(at).enemies.find((e) => e.enemy === foeId("stowe"))!.hp;
+      return hp(pass(s)) - hp(s);
     };
     expect([mended(["warmth"]), mended(["warmth", "dew"])]).toEqual([KING.mends, 0]);
   });
 
-  it("promise 17: the horn (song): the King's call brings none of his rank", () => {
+  it("promise 17: the horn (song): nobody comes to carry for the King", () => {
     const rank = (pieces: readonly Piece[]) => enc(pass(kingAlone(pieces))).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
-    // Turn 1 is his opener: his blows (the shield keeps Wren whole for the count) and his call.
+    // Turn 1 is his opener, his blows on the shield. He stands with nobody to carry for him, so one comes.
     expect([rank(["warmth"]), rank(["warmth", "song"])]).toEqual([1, 0]);
   });
 
@@ -80,10 +87,15 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
   it("promise 17: the horn's words: the rank he opens with stands by him, and none joins it", () => {
     const miners = (s: GameState) => enc(s).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
     const turns = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((t) => pass(t), s);
-    // His opener and each move of his cycle, Call a Miner among them.
-    const horn = fight(20, ["warmth", "song"], 7, 2000);
+    // Both carry a block of hers already (2026-12-22), so on his opener and each move of his cycle he would call one in.
+    const laden = (s: GameState) => {
+      const c = enc(s).mech!["course"] as unknown as CourseState;
+      for (const me of Object.values(c.foes!)) if (me.ask === "hallminer") me.n = 1;
+      return s;
+    };
+    const horn = laden(fight(20, ["warmth", "song"], 7, 2000));
     expect([miners(horn), miners(turns(horn, 5))]).toEqual([KING.rankAtStart, KING.rankAtStart]);
-    expect(miners(turns(fight(20, ["warmth"], 7, 2000), 1))).toBe(KING.rankAtStart + 1);
+    expect(miners(turns(laden(fight(20, ["warmth"], 7, 2000)), 1))).toBe(KING.rankAtStart + 1);
     expect(KING.rankAtStart).toBeGreaterThan(0);
     expect(KIT_DOES.song).toBe("Nobody answers the King's call: no more miners join his fight.");
   });
@@ -160,9 +172,8 @@ describe("the keepers' things in the King's words", () => {
 
   it("each of the King's moves says the thing that takes its part off, by name", () => {
     const bucket = `mends ${KING.mends}, unless you have the bucket the King's menders patch him with`;
-    const call = `1 Hall Miner arrives, up to ${KING.rankCap} Hall Miners, unless you have the King's horn`;
-    expect(said("Call a Miner")).toMatch(new RegExp(`^${call}, \\d+ damage \\(reaches past your walls\\) and ${bucket}$`));
-    expect(said("Call the Rows")).toMatch(new RegExp(`^\\d+ damage twice, unless you have the shield that takes the King's first blow, ${call}, gains \\d+ Rise and ${bucket}$`));
+    expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice \\([^)]+\\) and ${bucket}$`));
+    expect(said("Call the Rows")).toMatch(new RegExp(`^\\d+ damage twice, unless you have the shield that takes the King's first blow, gains \\d+ Rise and ${bucket}$`));
     for (const a of king.pattern.actions) expect(clauses(tc, a.effect), a.name).not.toMatch(/kit holds|morning|Stowe|dew|song|colour|warmth/);
   });
 });
