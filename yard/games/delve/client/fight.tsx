@@ -97,7 +97,7 @@ const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE
  * "After this Work" read as the turn's end, while Work's own words say the foes act in it). Wren's is `NextTag`.
  */
 function AfterTag(props: { readonly figure: FigureId; readonly after: After; readonly r?: Rect; readonly u?: number; readonly won: boolean; readonly justIn?: boolean }) {
-  const { hp, block, down, lost, hit, back, sent, guarded = 0, bite = 0, comes = 0 } = props.after;
+  const { hp, block, down, lost, hit, back, sent, guarded = 0, bite = 0, comes = 0, flees = false } = props.after;
   const arrived = useArrived(props.figure);
   const line = afterLine(props.after, props.won, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
@@ -110,9 +110,10 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
   // Taking no press there, it is hidden from a finger's reading too: its column says it.
   const quiet = phone && props.r !== undefined;
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} aria-hidden={quiet || undefined} className="display" style={{ ...where, ...tagStyle(u), ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${flees ? "" : `${hp} health. `}${line}`} aria-hidden={quiet || undefined} className="display" style={{ ...where, ...tagStyle(u), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
-      <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>
+      {/* The log's own word: the door and arrow of its glyph, after the tag's arrow, read as two arrows. */}
+      {flees ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>flees</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
       {block > 0 && (
         <>
           <Glyph name="guard" size={Math.max(12, 16 * u)} />
@@ -265,6 +266,9 @@ export const AFTER_TITLE = "Once the course fires";
 /** A glyph's name, as Names prints it under a status chip (the shell's ChipFace). */
 const glyphTitle = (g: string): string => (glyphTable as Readonly<Record<string, { readonly title: string }>>)[g]?.title ?? g;
 
+/** A foe that flees as its boss falls, in words. */
+const FLEES_LINE = "It flees as the boss falls, and the fight is won.";
+
 /** A move's hits in words: "hits you for 9", "hits you 2 times for 6". */
 export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.times > 1 ? `hits you ${h.times} times for ${h.n}` : `hits you for ${h.n}`)).join(", then ");
 
@@ -280,6 +284,7 @@ export function afterLine(a: After, won = false, justIn = false): string {
   // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
   const bites = won || a.bite === undefined || a.bite === 0 ? "" : a.bite >= a.hp ? ` Its Cracks take the last ${a.bite} as its turn starts, so it falls before it moves.` : ` Its Cracks take ${a.bite} more as its turn starts, before it moves.`;
   const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.${bites}`;
+  if (a.flees === true) return FLEES_LINE;
   if (a.down) return won ? "It falls, and the fight is won." : (a.comes ?? 0) === 0 ? "It falls before the foes act." : a.comes === 1 ? "It falls, and one more comes in." : `It falls, and ${a.comes} more come in.`;
   // 2026-12-22 (Buttress): the hits it takes back from the walls it strikes, in the foes' turn.
   const back = a.back.length === 0 || won ? "" : ` ${a.sent === true ? "What you stop of its move hits it back" : "It strikes your walls and is hit back"} ${a.back.length === 1 ? `for ${a.back[0]}` : `${a.back.length} times, for ${sum(a.back)} in all`}${sum(a.back) >= a.hp + a.block ? ", and falls" : ""}.`;
@@ -305,7 +310,7 @@ export const afterListed = (a: After, won: boolean, justIn = false): Listed => (
 export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
 /** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
-export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly guarded?: number; readonly bite?: number; readonly comes?: number };
+export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true };
 
 /**
  * What the Work as laid leaves of each foe, by its uid, the last to fall carrying how many of a waiting wave come in as
@@ -336,7 +341,7 @@ export const heroFalls = (a: Pick<Outcome, "hero" | "won">): number | undefined 
 
 /** The digits an after tag draws past its arrow: health, what its Cracks take and their glyph (not on a phone, `bites`), what a Buttress hits it back for and its glyph, what Wren's Guard hits it for and its glyph, Guard and its glyph, a lost move's glyph, each changed hit, its times and its glyph. */
 export const afterDigits = (a: After, bites = true): number =>
-  digitsOf(a.hp) + (bites && !a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
+  (a.flees === true ? 5 : digitsOf(a.hp)) + (bites && !a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
 
 /**
  * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on). The print's Salt and
@@ -580,6 +585,7 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (!clears) return `It comes in once every foe in the room has fallen${latest}, with ${t.hp} health.`;
     const then = `This Work fells every foe in the room, so it comes in then, with ${t.hp} health`;
     if (came === null || came.struck === 0) return `${then}.`;
+    if (came.flees === true) return FLEES_LINE;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
   return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
@@ -603,7 +609,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       {/* A wave comes once the foes standing have fallen, and the noise's in its own time: one word tells the two apart. */}
       <Chip glyph="arrive" {...(t.from === "cleared" ? { lead: <span style={{ fontSize: "0.85em", marginRight: 2 }}>then</span> } : {})} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
-      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, lost: false, hit: null, back: [] }} won={false} justIn />}
+      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
       {props.held && (
         // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
         <div data-held-back={t.id} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, whiteSpace: "nowrap" }}>

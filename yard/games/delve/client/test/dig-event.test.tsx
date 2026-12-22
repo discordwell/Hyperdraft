@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { DigKey } from "../../content/digs.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
-import { swingWords } from "../dig.tsx";
+import { farWords, swingWords } from "../dig.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 
@@ -60,6 +60,19 @@ describe("the page of an event that is dug", () => {
     expect(words("chalk", 2, (kind) => kind === "mark").line).toBe("It may hide a mark that says who drew the arrow. The swing makes 1 noise.");
     expect(words("chalk", 2, (kind) => kind === "arrow").line).toMatch(/^As likely as not it is true, and 6 lake-iron ore lies under it\. If not, it is a den: it bites for 12, and what lives there stands in your next fight from its first turn, with \d+ health\. The swing makes 1 noise\.$/);
     expect(words("table", 3, (kind) => kind === "find").line).toMatch(/The swing makes 1 noise\. The next Stone Hound wakes, and stands in your next fight from its first turn, with \d+ health\.$/);
+  });
+
+  // A first player (2026-12-22): from afar the Lampstone said only that she must dig to the block beside it.
+  it("a find past her reach is said to be what it is said to be from beside it", () => {
+    for (const [key, act] of SITES)
+      for (const b of digPage(atDigs(key, act, 1)[0]!)!.blocks.filter((x) => x.words !== null && !x.open)) {
+        const v = digPage(atDigs(key, act, 1)[0]!)!, far = farWords(b)!;
+        expect(far.line).toMatch(/Dig to the block beside it first\.$/);
+        if (b.swing !== null && b.either === null && !b.swing.den) expect(swingWords(v, b)).toMatchObject({ title: far.title, line: expect.stringContaining(far.line.replace(/ ?Dig to the block beside it first\.$/, "")) });
+      }
+    const lamp = digPage(atDigs("seam", 1, 1)[0]!)!.blocks.find((b) => b.is === "lamp")!;
+    expect(farWords(lamp)).toEqual({ title: "A Lampstone", line: "It goes into your deck. Dig to the block beside it first." });
+    for (const [form, size] of FORMS) expect(page(atDigs("seam", 1, 1)[0]!, form, size)).toContain('aria-label="A Lampstone. It goes into your deck. Dig to the block beside it first."');
   });
 
   it.each(FORMS)("on a %s, who she woke stands by each fight that may be next on the map", (form, size) => {

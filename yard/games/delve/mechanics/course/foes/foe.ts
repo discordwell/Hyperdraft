@@ -75,7 +75,7 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
-  readonly says: (hard: boolean) => string;
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
   /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
