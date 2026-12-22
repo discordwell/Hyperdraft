@@ -274,7 +274,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Snatch (a reach of 8, three times), Cosh (a batter of 22), then Slip Away (a blow of 8).
+    // The Lamp-thief: Snatch (a reach of 8, once for each of the three lights in his sack), Cosh (a batter of 22), then Slip Away (a blow of 8).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
       // The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls, which keep 10 each.

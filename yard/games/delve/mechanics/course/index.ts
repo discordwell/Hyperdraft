@@ -25,7 +25,7 @@ import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnSt
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy } from "./foes/index.ts";
-import { blocksBack, heldCards, drawLength } from "./foes/holds.ts";
+import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, foeName, hitOutside, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";

@@ -58,7 +58,8 @@ describe("the Lamp-eater eats her newest light", () => {
     const ate = edit(f.s, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry", holds: [lamp], own: { held: [takeLight(c, dataFn(game), c.built[0]!)] as never } }), game);
     expect([beside(ate), lit(ate)]).toEqual([[], 0]);
     const t = asShown({ ...f, s: ate });
-    expect([given(t), beside(t.next), lit(t.next), stateOfFoe(t.next, f.foes[0]!)]).toEqual([[lamp], [lamp], 1, undefined]);
+    // The Mender gets it up again in the same turn, with nothing in it (2026-12-22, course/foes/tender.ts).
+    expect([given(t), beside(t.next), lit(t.next), stateOfFoe(t.next, f.foes[0]!)]).toEqual([[lamp], [lamp], 1, { ask: "hungry" }]);
     const none = press({ ...f, s: edit(ate, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry" }), game) });
     const onSecond = (turn: { readonly hits: readonly (readonly [number, number])[] }) => turn.hits.filter(([foe]) => foe === f.foes[1]).length;
     expect([onSecond(t), onSecond(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
