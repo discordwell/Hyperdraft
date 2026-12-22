@@ -132,6 +132,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   stays: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
+  // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
+  stuns: "silent",
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
@@ -146,6 +148,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   mouth: "boss.jaws",
   "light-out": "boss.dark",
   meal: "boss.meal",
+  // The one it lets go is heard as it joins.
+  frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
   arrives: "kin.comes",
   second: "second",

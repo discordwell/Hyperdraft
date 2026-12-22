@@ -1094,7 +1094,9 @@ export class Scene {
           a.gone = true;
           a.fade = 0;
           this.gulped++;
-          this.counted = this.board.hunter?.own?.will ?? null;
+          // A belly swells by what is in it; one that hangs each in a pouch of its own has one more.
+          const own = this.board.hunter?.own ?? null;
+          this.counted = own === null ? null : own.word === "holds" ? own.will : (this.counted ?? own.wears) + 1;
           at.play = null;
           at.swell = 0.2;
           this.fizz(at.x, at.y, 14);

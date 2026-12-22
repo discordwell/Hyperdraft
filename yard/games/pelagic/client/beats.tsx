@@ -414,7 +414,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.join:
         // Those her light lets go come out of her mouth, close on one another.
         if (fish !== null && kids.slice(0, i).some((x) => isEv(x, FALL_EV.lightOut))) return [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, FIG.foe(hunterOf(at) ?? 0)) }, 0.6)];
-        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, by) })];
+        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) ? FIG.foe(hunterOf(at) ?? 0) : by) })];
       case FALL_EV.room:
         return fish === null ? [] : [own(lv, "room", fish)];
       // What dies sinks, and is food: its body first where nothing else says it died.
@@ -452,6 +452,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return fish === null ? [] : [own(lv, "swell", fish)];
       case FALL_EV.hurt:
         return fish === null ? [] : [own(lv, "hurt", fish, { to: by, n: e.n }, act ? 0.4 : 1)];
+      case FALL_EV.stuns:
+        return fish === null ? [] : [own(lv, "hurt", fish, { to: by }, 0.4)];
       case FALL_EV.sting:
         return fish === null ? [] : [own(lv, "sting", fish, { to: by, n: e.n })];
       case FALL_EV.stung:
@@ -506,8 +508,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     put(i, ...beats.map((y, j) => counted(y, j === 0 ? takes : 0, lv)));
   });
 
-  // A foe's own hit on several of hers at once, which nobody can guard, is one blow, and then what each takes of it.
-  const raked = act && actor !== null ? kids.findIndex((x) => isEv(x, FALL_EV.hurt) && ownOf(mechOf(x)!).cause?.by === "foe") : -1;
+  // A foe's own hit on several of hers at once, which nobody can guard, is one blow, and then what each takes of it: a Rake, or a tail that stuns.
+  const raked = act && actor !== null ? kids.findIndex((x) => isEv(x, FALL_EV.stuns) || (isEv(x, FALL_EV.hurt) && ownOf(mechOf(x)!).cause?.by === "foe")) : -1;
   if (raked >= 0) put(raked - 1, own(lv, "rake", FIG.foe(actor!), { n: mechOf(kids[raked])!.n }));
   // Each strike of the hunt's draws back before it comes: the first as the act starts, or as what it did before it is done (it ate, its tail came down); the next as the one before it lands.
   const before = (i: number): boolean => [...plan.keys()].some((j) => j < i);
