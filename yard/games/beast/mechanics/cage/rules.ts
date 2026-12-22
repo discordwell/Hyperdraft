@@ -355,7 +355,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
   landNoise(s, port, ctx, { landed, rough });
-  if (s.foes !== undefined && landed > (s.sound?.landed ?? 0)) s.sound = { card: card?.uid ?? null, landed, rough };
+  if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
@@ -875,7 +875,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       s.chalk.pending = 0;
       const whole = s.whole;
       delete s.whole;
-      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, ...whole });
+      const before = s.last ?? null;
+      if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
+      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
       payCalm(s, port, ctx);
       // The card is done, so one that ran the counting thing in is not counted.
@@ -1114,6 +1116,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.popperCount = 0;
   delete s.loudest;
   delete s.sound;
+  delete s.last;
   s.marks = [];
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.

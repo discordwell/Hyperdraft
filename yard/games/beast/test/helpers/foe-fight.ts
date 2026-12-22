@@ -4,7 +4,7 @@
 
 import { expect } from "vitest";
 import type { CardUid, EncSim, EnemyId, EnemyOrigin, EventBlock, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { addEnemy, enemyDef, forecastTurn, relicId } from "../../../../packages/core/src/index.ts";
+import { addEnemy, enemyDef, forecastTurn, observe, relicId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game as pack } from "../../content/index.ts";
@@ -118,6 +118,14 @@ export function lineOf(f: FoeFight, i: number): CageThing {
   const x = viewOf(f).things.find((t) => t.uid === f.things[i]);
   if (x === undefined) throw new Error(`thing ${i} is off the board`);
   return x;
+}
+
+/** What the sign over a thing of the row says of its next move, by its place, as every screen reads it ("Nip 3"). */
+export function moveOf(f: FoeFight, i: number): string {
+  const { screen } = observe(f.game, f.s);
+  const e = screen.view === "encounter" ? screen.enemies.find((x) => (x.uid as number) === f.things[i]) : undefined;
+  if (e?.intent == null) throw new Error(`thing ${i} shows no move`);
+  return e.intent.text;
 }
 
 export type Told = { readonly signs: readonly FoeSign[]; readonly said: readonly string[]; readonly events: readonly EventBlock[] };

@@ -42,6 +42,7 @@ export function initLine(es: EncSim): LineState {
     sand: 0,
     marked: false,
     heckled: false,
+    sign: null,
     seized: [],
     landedOn: [],
     mostTaken: [],

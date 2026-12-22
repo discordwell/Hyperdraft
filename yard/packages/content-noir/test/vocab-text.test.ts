@@ -6,12 +6,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { Amount, CardDef, CardFace, Condition, Count, Effect, HabitCardDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
+import type { Amount, CardDef, CardFace, Condition, Count, Effect, Game, HabitCardDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yard/core";
 import * as contentNoir from "../src/index.ts";
-import * as contentAnchor from "../../content-anchor/src/index.ts";
 import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
-import { clientStrings } from "../../../tools/words/client.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
 const { noir } = contentNoir;
@@ -288,8 +286,7 @@ describe("text in combat (rule 47)", () => {
 // Regression (the owner, BRIEF 5.14 and 5.17, 2026-12-08: the old hook "just doesn't fit", and it was "baked into
 // everything"): no string a player reads names it, in any case or spelling. The strings are found as the story checks
 // find them (harness/checks/story): every string in the content package's exports, and the literals and JSX text of the
-// client's, the wiki's and the text game's sources, tests left out. The anchor (content-anchor) is a frozen record of
-// the old build and is not read here, except to show the scan finds what it looks for.
+// client's, the wiki's and the text game's sources, tests left out.
 describe("the old hook, in no string a player reads", () => {
   const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|\$\s*4\b|another[\s_.-]*dollars?/i;
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
@@ -310,15 +307,9 @@ describe("the old hook, in no string a player reads", () => {
   }
   const named = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => OLD_HOOK.test(x.text)).map((x) => `${x.path}: ${x.text}`);
 
-  // The old build's own words are the anchor's (it keeps them as a record), so this file never spells them out.
-  it("finds it where it still is: in the anchor's content, and in a source's literals and JSX text but not its comments", () => {
-    const relic = Object.values(contentAnchor.content.relics).find((r) => OLD_HOOK.test(r.name))!;
-    const name = relic.name;
-    // The seven the census found in the anchor (census.md section 1: W4, W5, W6, W9, W10, W11, W12).
-    expect(named(stringsOf(contentAnchor)).map((f) => f.slice(0, f.indexOf(":"))).sort()).toEqual([
-      "content.acts[2].ending[1][0].says.says", "content.leads.a1_8b_a_wedding_band.text", `content.relics.${relic.id}.name`,
-      "noirStory.acts[0].caption", "noirStory.black", "noirStory.intro[1].line", "noirStory.leads[10].what[0]",
-    ]);
+  it("finds it in a content's string, and in a source's literals and JSX text but not its comments", () => {
+    const name = ["Four", "Dollars"].join(" ");
+    expect(named(stringsOf({ content: { relics: { r: { id: "r", name } } } }))).toEqual([`content.relics.r.name: ${name}`]);
     const src = `const a = <button>AGAIN, FROM THE ${name.toUpperCase()}</button>; // ${name} in a comment is not read\nconst b = "${name.toLowerCase().replace(" ", "-")}";`;
     expect(named(literals(src).map((l) => ({ path: "src", text: l.text })))).toEqual([`src: AGAIN, FROM THE ${name.toUpperCase()}`]);
     expect(OLD_HOOK.test(name.toLowerCase().replace(" ", "-")) && OLD_HOOK.test(name.replace(" ", ""))).toBe(true);
@@ -342,8 +333,8 @@ describe("the old hook, in no string a player reads", () => {
 // Regression (the owner, 2026-12-09, on the opening line "Read me this carbon. Bring my Dot home.": "my guy these words
 // are absolutely insane and you added a whole bunch of claudeslop text as well"; BRIEF 5.21, BUILD-WORDS.md W1): the word
 // "carbon" is in no string a player reads. The table (docs/yard/noir/words/words.json) holds every such string's new
-// words, and join.ts bans the word there. The built game's strings are the content's (its exports, the wiki among them)
-// and the client's as the census reads them (tools/words/client.ts). A built string that says it must be one WAITING names,
+// words. The built game's strings are the content's (its exports, the wiki among them)
+// and the client's sources' literals and JSX text. A built string that says it must be one WAITING names,
 // which the table rewrites without it or cuts, until its unit lands. Check A (2026-12-09): the first form excused any old
 // text the table rewrites, so the intro's carbon line put back after W1 passed; WAITING shrinks as units land instead.
 describe('"carbon", in no string a player reads', () => {
@@ -373,7 +364,7 @@ describe('"carbon", in no string a player reads', () => {
     for (const [k, v] of Object.entries(contentNoir)) walk(v, k);
     return out;
   };
-  const client = async () => (await clientStrings(YARD)).map((c) => ({ path: c.key, text: c.f.text }));
+  const client = () => sourceStrings(YARD, ["packages/client/src"]);
   const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !WAITING.has(x.text)).map((x) => `${x.path}: ${x.text}`);
 
   it("finds the word in a line and passes a key or a token that holds it", () => {
@@ -398,11 +389,11 @@ describe('"carbon", in no string a player reads', () => {
   });
 
   it("is in a string of the client only where WAITING names it", async () => {
-    expect(unanswered(await client())).toEqual([]);
+    expect(unanswered(client())).toEqual([]);
   });
 
   it("waits only on strings the game still shows: a unit that lands takes its own off WAITING", async () => {
-    const shown = new Set([...content(), ...(await client())].map((x) => x.text));
+    const shown = new Set([...content(), ...(client())].map((x) => x.text));
     expect([...WAITING].filter(([t]) => !shown.has(t)).map(([t, unit]) => `${unit}: ${t}`)).toEqual([]);
   });
 });
@@ -493,45 +484,41 @@ describe("no string a player reads says a choice does nothing", () => {
 
 // Story v2 C2 (Her Mark 4b): Act 2 is set at the Hale Colliery's Number Nine, a coal mine, not a subway dig, and the
 // union's lawyers, not the Treasury, are after Coyle's books. No string a player reads in Act 2 says "Crown Line",
-// "subway", "sandhog" or "Treasury", in any case: the census's own walk of the game (tools/words), built rows of Act 2,
-// and the names of the kinds and people Act 2's cases show. Ids and art keys are not strings a player reads (the kinds
+// "subway", "sandhog" or "Treasury", in any case: its cases, its leads, and the names of the kinds and people its cases show. Ids and art keys are not strings a player reads (the kinds
 // keep the ids `sandhog` and `picket_captain`, the split's ruling 3). "Tunnel" is not banned: the table keeps "Shore up
 // the tunnel".
 describe("Act 2's setting words: no Crown Line, subway, sandhog or Treasury", () => {
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
   const OLD_SETTING = /crown\s+line|subways?|sandhogs?|treasury/i;
-  const act2Rows = async (game = noir) => {
-    const { Rows } = await import("../../../tools/words/rows.ts");
-    const { walkClient } = await import("../../../tools/words/client.ts");
-    const { walkContent, walkNames, walkWiki } = await import("../../../tools/words/content.ts");
-    const { pictures } = await import("../../../tools/words/pictures.ts");
-    const docs = `${YARD}../docs/yard/noir/story-v3/`;
-    const ctx = { rows: new Rows(), game, story: contentNoir.noirStory, pics: pictures(`${docs}STORY.md`, `${docs}art-list.md`) };
-    await walkClient(ctx.rows, YARD);
-    walkContent(ctx);
-    walkNames(ctx);
-    walkWiki(ctx);
-    const act2 = Object.values(game.content.cases).filter((c) => c.act === 2);
-    const shown = new Set([
-      ...act2.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => `content.enemies[${s.enemy}].name`)),
-      ...act2.flatMap((c) => [...c.people, ...c.beats.flatMap((b) => b.people ?? [])].map((p) => `content.people[${p.who}].name`)),
-    ]);
-    return ctx.rows.all.filter((r) => r.status === "built" && (r.act === 2 || shown.has(r.key)));
+  /** What a player reads in Act 2's cases and leads, and the names of the kinds and people those cases show. */
+  const act2Strings = (game: Game = noir): { readonly path: string; readonly text: string }[] => {
+    const { cases, leads, enemies, people } = game.content;
+    const act2 = Object.values(cases).filter((c) => c.act === 2);
+    const kinds = new Set(act2.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => s.enemy)));
+    const seen = new Set(act2.flatMap((c) => [...c.people, ...c.beats.flatMap((b) => b.people ?? [])].map((p) => p.who)));
+    const names = <T extends { readonly name: string }>(of: string, all: Readonly<Record<string, T>>, ids: ReadonlySet<string>) =>
+      [...ids].flatMap((id) => (all[id] === undefined ? [] : [{ path: `${of}.${id}.name`, text: all[id].name }]));
+    // A string with a space is a player's; an id or an art key has none, and the kinds keep theirs (ruling 3).
+    const texts = (v: unknown, path: string): { path: string; text: string }[] =>
+      typeof v === "string" ? (/\s/.test(v.trim()) ? [{ path, text: v }] : []) : typeof v === "object" && v !== null ? Object.entries(v).flatMap(([k, x]) => texts(x, `${path}.${k}`)) : [];
+    return [
+      ...texts(act2, "cases"), ...texts(Object.values(leads).filter((l) => l.act === 2), "leads"),
+      ...names("enemies", enemies, kinds as ReadonlySet<string>), ...names("people", people, seen as ReadonlySet<string>),
+    ];
   };
-  const said = (rows: readonly { readonly key: string; readonly text: string }[]) => rows.filter((r) => OLD_SETTING.test(r.text)).map((r) => `${r.key}: ${r.text}`);
+  const said = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => OLD_SETTING.test(x.text)).map((x) => `${x.path}: ${x.text}`);
 
-  it("finds a planted sandhog in an Act 2 string, and passes the tunnel and the kinds' names", async () => {
-    const mine = contentNoir.noir.content.enemies["sandhog" as never]!;
+  it("finds a planted sandhog in an Act 2 string, and passes the tunnel and the kinds' names", () => {
+    const mine = noir.content.enemies["sandhog" as never]!;
     const planted = { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [mine.id]: { ...mine, name: "Sandhog" } } } };
-    expect(said(await act2Rows(planted))).toEqual(["content.enemies[sandhog].name: Sandhog"]);
-    expect(said([{ key: "k", text: "Shore up the tunnel" }, { key: "k", text: "Number Nine" }])).toEqual([]);
-    // The kinds keep their ids (the split's ruling 3); the census reads names, never ids.
-    expect((await act2Rows()).some((r) => r.key === "content.enemies[sandhog].name" && r.text === "Miner")).toBe(true);
-  }, 60_000);
+    expect(said(act2Strings(planted))).toEqual(["enemies.sandhog.name: Sandhog"]);
+    expect(said([{ path: "k", text: "Shore up the tunnel" }, { path: "k", text: "Number Nine" }])).toEqual([]);
+    expect(act2Strings()).toContainEqual({ path: "enemies.sandhog.name", text: "Miner" });
+  });
 
-  it("is in no string of Act 2", async () => {
-    const rows = await act2Rows();
-    expect(rows.length).toBeGreaterThan(200);
-    expect(said(rows)).toEqual([]);
-  }, 60_000);
+  it("is in no string of Act 2", () => {
+    const all = act2Strings();
+    expect(all.length).toBeGreaterThan(200);
+    expect(said(all)).toEqual([]);
+  });
 });

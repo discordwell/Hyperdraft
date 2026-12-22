@@ -32,16 +32,11 @@ const TENANT = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });
 const end = (payload: "press" | "hold" = "press"): Step => ({ act: { do: "endTurn", payload } });
 const DUCKS = (n: number): readonly DeckEntry[] => Array.from({ length: n }, (_, i) => card(`Duck${i + 1}`, "duck"));
-/** The Flagpole, which counts the extra cards he draws, and two moths. */
+/** The Flagpole, which counts the extra cards he draws, and two moths of nerve 20. */
 const POLE = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a3_pole" }), { P: 1, M: 2, N: 3 }, deck);
-/** Two typewriters, which count the cards he plays: nerve 12, push 5. */
-const DESK = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_desk" }), { T: 1, U: 2 }, deck);
 /** Three cards that draw one each, and two more. */
 const DRAWS = (one: KindKey, two: KindKey): readonly DeckEntry[] => [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Extra1", one), card("Extra2", two), ...DUCKS(6)];
 const DRAW_THREE: readonly Step[] = [play("Gift"), play("Count1"), play("Count2")];
-/** Five cards the typewriters let go, then three they count, the last of which runs one of them in. */
-const TYPED: readonly DeckEntry[] = [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), ...DUCKS(6)];
-const TYPE_EIGHT: readonly Step[] = [...DRAW_THREE, play("Duck1"), play("Duck2"), play("Duck3"), play("Over1", "T"), play("Over2", "T")];
 const seen = (at: string, is: Json): MechCheck => ({ check: "observed", id: CAGE, at, is });
 const events = (...are: string[]): MechCheck => ({ check: "events", id: CAGE, are });
 /** The thing at a place in board order: its Fright, panic and push, and whether it is in the cage. */
@@ -195,22 +190,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "stop-counting": {
     says: "fact",
-    shows: "Two loose typewriters give the cage 1 panic each at the sixth card. Both run in by the fourth, eight cards give it none.",
+    shows: "Three extra cards drawn with the Flagpole loose give the cage 3 panic, and the next turn it counts from none. Run in by the fourth card, it lets him draw three for nothing.",
     plays: [
-      { setup: DESK([card("Gift", "gift_card"), ...DUCKS(6)]), script: [play("Gift"), ...[1, 2, 3, 4].map((n) => play(`Duck${n}`)), now(seen("own", 0)), play("Duck5"), now(seen("own", 2))] },
+      { setup: POLE(DRAWS("duck", "duck")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), end(), now(seen("own", 1), seen("nextDraw", null))] },
       {
-        setup: DESK([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Found1", "found_you"), card("Found2", "found_you"), card("Gift", "gift_card"), card("Count", "head_count"), ...DUCKS(6)]),
-        script: [play("Over1", "T"), play("Over2", "T"), play("Found1", "U"), play("Found2", "U"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true })), play("Gift"), play("Count"), ...[1, 2].map((n) => play(`Duck${n}`)), now(seen("own", 0))],
+        setup: POLE([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Over3", "over_shoulder"), card("Last", "last_one"), card("Gift", "gift_card"), card("Count1", "head_count"), ...DUCKS(6)]),
+        script: [play("Over1", "P"), play("Over2", "P"), play("Over3", "P"), play("Last"), now(...thing(0, { inCage: true })), play("Gift"), play("Count1"), now(seen("own", 0), seen("nextDraw", null))],
       },
     ],
   },
   "own-panic-off": {
     says: "fact",
-    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. At 9, a burst leaves it 9, and a held door none.",
+    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. With a moth in the cage a burst leaves the 3, and a held door none.",
     plays: [
       { setup: POLE(DRAWS("duck", "hold_still")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), play("Extra2"), now(seen("own", 0))] },
-      { setup: DESK(TYPED), script: [...TYPE_EIGHT, now(seen("own", 9), ...thing(0, { inCage: true })), end(), now(seen("own", 9), ...thing(0, { inCage: false }))] },
-      { setup: DESK(TYPED), script: [...TYPE_EIGHT, end("hold"), now(seen("own", 0))] },
+      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), now(seen("own", 3), ...thing(1, { inCage: true })), end(), now(seen("own", 3), ...thing(1, { inCage: false }))] },
+      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), end("hold"), now(seen("own", 0))] },
     ],
   },
   "hits-count": {
@@ -426,7 +421,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, and a Masked Man, whose rule has him burn a cell open once.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
@@ -437,7 +432,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     holds: () => {
       expect(THINGS.filter((e) => e.pattern.then.kind !== "cycle" || e.pattern.swaps.length > 0).map((e) => e.name), "things that do not go round their moves").toEqual([]);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);

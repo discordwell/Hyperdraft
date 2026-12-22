@@ -44,8 +44,7 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import { tallyTrait } from "../../mechanics/cage/tally-words.ts";
-import type { Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
+import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 
@@ -81,8 +80,6 @@ type ThingTwo = {
   readonly apart?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
-  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
-  readonly tally?: Tally;
 };
 
 const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
@@ -107,11 +104,11 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
   security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)] },
-  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6.
+  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6. What each asks is in
+  // mechanics/cage/foes/clerk.ts (2026-12-22).
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
-  // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types every card he plays (2026-12-22): his
-  // hand of five is free, and a turn that draws more has to shut it in first.
-  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", tally: { of: "played", free: 5 }, moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
+  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8.
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
@@ -121,9 +118,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
   // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
-  // The last one from Lab Four, still growing: each move bigger than the last, then full grown.
+  // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Every card that frightens
+  // it adds to its push (mechanics/cage/foes/vents.ts), so its own is 12, from 14 (2026-12-22).
   vents: {
-    name: "The One from the Vents", role: "regular", nerve: 40, push: 14, cls: "euclid",
+    name: "The One from the Vents", role: "regular", nerve: 40, push: 12, cls: "euclid",
     opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
     moves: [hit("Full Grown", "bite", 14)],
   },
@@ -143,8 +141,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [calls("1:1", 0)],
     moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong.
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
+  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
+  // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here
+  // (2026-12-22; 4 twice and 9 before).
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
@@ -155,8 +155,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
     moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
-  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
-  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
+  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. In the cage it lies down and
+  // pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
+  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
@@ -208,7 +209,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   }));
   const opened = t.opener?.length ?? 0;
   const cycle = actions.slice(opened, opened + t.moves.length).map((a) => a.id);
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }), ...(t.tally === undefined ? {} : { tally: t.tally }) };
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
   return {
     id: actTwoThingId(key),
     name: t.name,
@@ -218,7 +219,6 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     pattern: { actions: nonEmpty(actions, `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
-    ...(t.tally === undefined ? {} : { traits: [{ id: `${PREFIX}a2_${key}_tally`, ...tallyTrait(t.tally) }] }),
   };
 }
 

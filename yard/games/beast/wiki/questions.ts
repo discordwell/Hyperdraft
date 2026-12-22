@@ -85,14 +85,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "draw-price",
       q: "Does it cost anything to draw more cards?",
-      a: "No, drawing is free, and so is playing. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
+      a: "No, drawing is free. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
       also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
     },
     {
       id: "stop-counting",
       q: "How do I stop a thing counting my cards?",
       a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
-      also: ["What do I do about a thing that counts my cards?", "How do I beat the Typewriter?", "How do I beat the Thing up the Flagpole?"],
+      also: ["What do I do about a thing that counts my cards?", "How do I beat the Thing up the Flagpole?"],
     },
     {
       id: "own-panic-off",
@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {

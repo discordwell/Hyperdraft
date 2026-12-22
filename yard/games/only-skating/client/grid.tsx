@@ -32,6 +32,7 @@ import { PLOT_LINE, keyKinds, mapLayout, stopLine, stopSays } from "../../../pac
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
+import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -98,7 +99,10 @@ export function BehindItem(props: { readonly o: Observation | null }) {
 // ---- what a stop shows ---------------------------------------------------------------------------------------------------
 
 /** A stop as the core's map holds it: the shell's facts, and the marks of the case standing there (core `MapStopView.marks`). */
-export type Stop = MapStopFacts & { readonly marks?: readonly string[] };
+export type Stop = MapStopFacts & { readonly marks?: readonly string[]; readonly detour?: true };
+
+/** A stop on the undercity's side road (core `MapStopView.detour`): it stands below the street. */
+const isBelow = (s: MapStopFacts): boolean => (s as Stop).detour === true;
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
 
@@ -172,6 +176,8 @@ export type ZineGeometry = {
   /** The key's strip along the bottom, and the skyline's band along the top that no stop stands in. */
   readonly keyH: number;
   readonly skyH: number;
+  /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
+  readonly below: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   at(id: string): { readonly x: number; readonly y: number };
   sizeOf(s: Pick<MapStopFacts, "kind">, open: boolean): number;
 };
@@ -186,6 +192,8 @@ const BOSS = 1.5;
 const OPEN = 1.1;
 /** The least room between two stops' rings, and the plain stop's sizes: largest, and least on the page and in the drawer. */
 const GAP = 8;
+/** The line under the undercity's stops its name stands on. */
+const BELOW_NAME_H = 24;
 const MOST = 64;
 const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
 
@@ -193,13 +201,15 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
  * side, the boss's row at the far end; each row's stops centred along the short side, the widest row filling it. The
  * plain stop is the largest at which every stop open now keeps `GAP` clear of its neighbours, in its row and in the next,
- * the skyline's band and the key's strip clear. Pure.
+ * the skyline's band and the key's strip clear. The undercity's stops stand in a pocket of their own along the page's
+ * foot (its far side, down a drawer), under the street's. Pure.
  */
 export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game, keyApart = false): ZineGeometry {
   const orient: Orient = w >= h ? "across" : "down";
   const at = mapLayout(map, "down");
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row));
-  const count = (row: number): number => [...at.values()].filter((q) => q.row === row).length;
+  const lower = map.stops.filter(isBelow);
+  const count = (row: number): number => map.stops.filter((s) => !isBelow(s) && at.get(s.id)?.row === row).length;
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
   // The key: the kinds of stop over the four kinds of trick, two rows across the page and more down a drawer's column.
   const keyH = keyApart ? 0 : w >= 560 ? KEY_ROWS_H : KEY_COLUMN_H;
@@ -207,13 +217,16 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   // box's foot is a stop in sight (T7 r6, looker-screen 1). The skyline is still drawn, dim, behind them.
   const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
   const long = orient === "across" ? w : h - keyH;
-  const short = orient === "across" ? h - keyH - skyH : w;
+  const whole = orient === "across" ? h - keyH - skyH : w;
+  /** How much of the short side the undercity takes, at a plain stop's size. */
+  const pocketOf = (s: number): number => (lower.length === 0 ? 0 : Math.round(s * HARD * OPEN + 2 * GAP + BELOW_NAME_H));
+  const shortOf = (s: number): number => whole - pocketOf(s);
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
   const padLongOf = (s: number): number => (s * BOSS * OPEN) / 2 + GAP / 2;
   const padShortOf = (s: number): number => (s * HARD * OPEN) / 2 + GAP / 2;
   const fits = (s: number): boolean => {
     const along = (long - 2 * padLongOf(s)) / rows;
-    const across = widest <= 1 ? Infinity : (short - 2 * padShortOf(s)) / (widest - 1);
+    const across = widest <= 1 ? Infinity : (shortOf(s) - 2 * padShortOf(s)) / (widest - 1);
     return along >= Math.max(((BOSS + 1) * OPEN * s) / 2, HARD * OPEN * s) + GAP && across >= HARD * OPEN * s + GAP;
   };
   let stop = MOST;
@@ -222,23 +235,35 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const sizeOf = (s: Pick<MapStopFacts, "kind">, open: boolean): number => Math.round(stop * (s.kind === LAST_STOP ? BOSS : hard.has(s.kind) ? HARD : 1) * (open ? OPEN : 1));
   const padLong = padLongOf(stop);
   const padShort = padShortOf(stop);
+  const short = shortOf(stop);
   const step = widest <= 1 ? 0 : (short - 2 * padShort) / (widest - 1);
   // Each stop's place in its row, from the left as the core counts it.
   const place = new Map<string, number>();
   for (let r = 0; r <= rows; r++)
     map.stops
-      .filter((s) => at.get(s.id)?.row === r)
+      .filter((s) => !isBelow(s) && at.get(s.id)?.row === r)
       .sort((a, b) => (at.get(a.id)?.x ?? 0) - (at.get(b.id)?.x ?? 0))
       .forEach((s, i) => place.set(s.id, i));
+  const alongOf = (y: number): number => padLong + y * (long - 2 * padLong);
+  const low = new Set(lower.map((s) => s.id));
+  const ends = lower.map((s) => alongOf(at.get(s.id)!.y));
+  const half = (stop * HARD * OPEN) / 2 + 3 * GAP;
+  const from = Math.min(...ends) - half;
+  const to = Math.max(...ends) + half;
   return {
     orient,
     stop,
     keyH,
     skyH,
     sizeOf,
+    below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: to - from },
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5, row: 0 };
-      const along = padLong + p.y * (long - 2 * padLong);
+      const along = alongOf(p.y);
+      if (low.has(id)) {
+        const deep = short + GAP + (stop * HARD * OPEN) / 2;
+        return orient === "across" ? { x: along, y: skyH + deep } : { x: deep, y: along };
+      }
       const across = short / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
       return orient === "across" ? { x: along, y: skyH + across } : { x: across, y: along };
     },
@@ -321,6 +346,7 @@ export function ZineMap(props: ZineMapProps) {
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.map(props.act)} w={w} h={mapH} fit={geo.orient === "across" ? "fill" : "cover"} />
       </div>
+      {geo.below !== null && <Pocket box={geo.below} w={w} h={mapH} across={geo.orient === "across"} />}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {map.paths.map(([a, b]) => {
           const p = geo.at(a);
@@ -394,6 +420,51 @@ export function ZineMap(props: ZineMapProps) {
   );
 }
 
+/**
+ * The undercity on the page: a hole worn in the paper under the street, wet black, with a red lamp down it and something
+ * long moving behind the stops. Its name and what it pays run along its foot. A picture, never a control.
+ */
+function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; readonly w: number; readonly h: number; readonly across: boolean }) {
+  const { x, y, w, h } = props.box;
+  // The same edge each time the page is drawn: it is worn into the paper.
+  const worn = (i: number): number => ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 5 + Math.sin(i * 1.7) * 3;
+  const edge: string[] = [];
+  const steps = 26;
+  for (let i = 0; i <= steps; i++) edge.push(`${(x + (w * i) / steps).toFixed(1)} ${(y + worn(i)).toFixed(1)}`);
+  for (let i = 1; i <= 8; i++) edge.push(`${(x + w + worn(i + 40)).toFixed(1)} ${(y + (h * i) / 8).toFixed(1)}`);
+  for (let i = steps; i >= 0; i--) edge.push(`${(x + (w * i) / steps).toFixed(1)} ${(y + h - 3 + worn(i + 80) * 0.5).toFixed(1)}`);
+  for (let i = 7; i >= 1; i--) edge.push(`${(x + worn(i + 120)).toFixed(1)} ${(y + (h * i) / 8).toFixed(1)}`);
+  const d = `M${edge.join("L")}Z`;
+  const cord = (k: number): string => {
+    const mid = y + h * (0.24 + 0.2 * k);
+    let out = `M${x} ${mid}`;
+    for (let i = 1; i <= 12; i++) out += `Q${(x + (w * (i - 0.5)) / 12).toFixed(1)} ${(mid + (i % 2 ? -1 : 1) * (7 + 3 * k) + worn(i + 9 * k)).toFixed(1)} ${(x + (w * i) / 12).toFixed(1)} ${(mid + worn(i + 5 * k)).toFixed(1)}`;
+    return out;
+  };
+  return (
+    <div data-region="undercity" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, pointerEvents: "none" }}>
+      <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} style={{ position: "absolute", inset: 0 }}>
+        <defs>
+          <radialGradient id="under-lamp" cx=".84" cy=".4" r=".62">
+            <stop offset="0" stopColor="#7d1f26" />
+            <stop offset=".45" stopColor="#30121a" />
+            <stop offset="1" stopColor="#0a0c10" />
+          </radialGradient>
+        </defs>
+        <path d={d} fill="url(#under-lamp)" stroke="#05060a" strokeWidth={5} strokeLinejoin="round" />
+        {[0, 1, 2].map((k) => (
+          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? "#6d3440" : "#43232c"} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
+        ))}
+        <path d={d} fill="none" stroke="#b9a37a" strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
+      </svg>
+      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: "0 1px 2px #000" }}>
+        <span className="display" style={{ fontSize: props.across ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
+        {props.across && <span style={{ color: "var(--game-spin)" }}>Pays {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** The party faces a page's fights wear, for the key's Fight beside its star: `most` of them. */
 export const keyFaces = (map: MapFacts, most: number): readonly string[] => [...new Set(map.stops.flatMap((x) => marksOf(x as Stop).party ?? []))].slice(0, most).map(partyGlyph);
 
@@ -408,7 +479,8 @@ export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly
   return (
     <div className="col small" data-region="map-key" style={{ alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, color: INK.onPaper, borderTop: `var(--stroke-hair) solid ${INK.key}`, ...props.style }}>
       <div className="row" style={{ alignItems: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap" }}>
-        {keyKinds(map).map((k) => (
+        {/* The undercity's kinds are named by its pocket. */}
+        {keyKinds({ ...map, stops: map.stops.filter((s) => !isBelow(s)) }).map((k) => (
           // Any kind the key words as a fight wears the party faces: the key names "Fight" once, by the kind of the first
           // such stop ahead, and when that was the act's first fight or a follow-up the faces went (T7 r5 p1, first-timer
           // 3: after a1-mid the key's Fight was the star alone while the map drew a bell, a dome, a helmet and a skull).

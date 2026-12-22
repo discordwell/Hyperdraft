@@ -80,7 +80,8 @@ export type EndOffer = {
   readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
   /**
    * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
-   * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up). For a shut door: none where the cell takes every bar, more under
+   * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
+   * but those a guard cuts. For a shut door: none where the cell takes every bar, more under
    * Scaffolding, whose cell takes only the bars it needs, or The Old Padlock, whose door leaves half the bars it did not
    * need, and any that go up as the door shuts (Folding Chairs, Scaffolding past the first). The module's own turn end,
    * on a copy.
@@ -470,6 +471,8 @@ export const VALUE = {
   takes: (p: EndPayload) => `takes:${p}`,
   lets: (p: EndPayload) => `lets:${p}`,
   breaks: (p: EndPayload) => `breaks:${p}`,
+  /** The bars an end with nothing in the cage leaves standing for his next turn (`EndOffer.barsLeft`). */
+  stays: (p: EndPayload) => `stays:${p}`,
   /** An open dare, by its place in the dare's list: its bet, its forfeit and its pay. */
   dareBet: (i: number) => `dare-bet:${i}`,
   dareForfeit: (i: number) => `dare-forfeit:${i}`,
@@ -545,12 +548,15 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
-  eatsInside: "quiet",
-  eatsOutside: "quiet",
+  cuts: "hit",
+  sits: "lost",
+  takes: "net",
   givesBack: "draw",
   burns: "cell",
+  types: "loud",
+  eatsInside: "quiet",
+  eatsOutside: "quiet",
   stepsIn: "block",
-  takes: "net",
   tomorrow: "waits",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
@@ -749,8 +755,6 @@ export type Look = {
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
-  /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it. */
-  cardArt(card: string): string | null;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: Drawn;
   /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */

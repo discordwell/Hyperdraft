@@ -22,7 +22,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { Check, Ctx, Falls, Game, Plan, Verdict } from "../checks/types.ts";
-import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
+import { ManifestError, onCore, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { openHarness, sideOf } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { failedByMaker, readRecords, recordAtGate } from "../run/records.ts";
@@ -36,7 +36,7 @@ const YARD = resolve(HARNESS, "..");
 
 /** Game `id`, from its manifest (packages/core/src/manifest.ts). An unknown id is a ManifestError that names the known ones. */
 export async function loadGame(id: string): Promise<Game> {
-  const m = readManifest(id);
+  const m = onCore(readManifest(id));
   const mod = (await import(packUrl(m))) as Record<string, unknown>;
   const game = mod[m.pack.export] as Game | undefined;
   if (typeof game !== "object" || game === null || !("content" in game) || !("rules" in game)) throw new Error(`${m.pack.module} has no game export '${m.pack.export}'`);

@@ -12,7 +12,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { SymbolName } from "../theme/symbols.ts";
-import type { Observation } from "@yard/core";
+import type { FavorView, Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { BUILD_COMMIT } from "../../run/variant.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
@@ -79,6 +79,17 @@ function Days(props: { readonly day: number }) {
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-day={i + 1} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
+    </span>
+  );
+}
+
+/** Somebody who owes you one, as his calling card. */
+function OwesYou(props: { readonly f: FavorView }) {
+  const { f } = props;
+  const tip = useTip({ title: `${f.name} owes you one`, line: `${f.text} Once, any time on your turn, for nothing.` });
+  return (
+    <span {...tip} className="paper display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`} style={{ padding: "2px 6px", borderBottom: "3px solid var(--aim-line)", borderRadius: 2, fontSize: "var(--fs-sm)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      {f.name.toUpperCase()}
     </span>
   );
 }
@@ -177,6 +188,8 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       )}
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
       {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} />}
+      {/* In a fight they lie in the left margin, to be thrown (encounter/Favors.tsx). */}
+      {props.fight !== true && props.compact !== true && run.favors?.map((f) => <OwesYou key={f.favor} f={f} />)}
       <span style={{ flex: 1 }} />
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open

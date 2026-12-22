@@ -6,7 +6,7 @@
 //
 // `profileAfterRun` keeps what a player has done with them (`DealBook`), and `dealsOffered` picks the three laid out.
 
-import type { Content } from "./content.ts";
+import type { CardDef, Content } from "./content.ts";
 import type { Profile } from "./run/new-run.ts";
 import type { NamedTuning, TuningName, Tunings, TuningValue } from "./tunings.ts";
 import { isTuningValue, isVariantName } from "./variant.ts";
@@ -21,11 +21,14 @@ export type DealFile = {
   readonly sets: Readonly<Record<string, TuningValue>>;
   /** The cards and relics a run under it is never offered, by id: what the deal makes worth nothing, or what would undo its catch. */
   readonly leaves?: readonly string[];
+  /** The cards only a run under it holds, beside the pack's own: what a rule of the deal makes, never offered. */
+  readonly adds?: readonly CardDef[];
 };
 
 /** A deal's id: its file's name. */
 export type DealId = string;
-export type Deal = { readonly id: DealId; readonly tuning: TuningName; readonly name: string; readonly face: string };
+/** A deal as the game lays it out for a player. (What a run was dealt of a game's cases is another thing, state.ts `Deal`.) */
+export type DealOffer = { readonly id: DealId; readonly tuning: TuningName; readonly name: string; readonly face: string };
 
 /** The most words a deal's face may hold, gift and catch together. */
 export const DEAL_WORDS = 35;
@@ -50,7 +53,9 @@ export function dealFileFaults(id: DealId, data: unknown): string[] {
   else for (const [path, v] of Object.entries(sets)) if (!isTuningValue(v)) out.push(`${path}: ${JSON.stringify(v)} is not a number, a word, a yes-or-no or a list of numbers or words`);
   const leaves = d["leaves"];
   if (leaves !== undefined && !(Array.isArray(leaves) && leaves.every((x) => typeof x === "string"))) out.push("what it leaves out is not a list of ids");
-  for (const k of Object.keys(d)) if (!["name", "face", "sets", "leaves"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
+  const adds = d["adds"];
+  if (adds !== undefined && !(Array.isArray(adds) && adds.every((x) => typeof (x as Partial<CardDef> | null)?.id === "string"))) out.push("what it adds is not a list of cards");
+  for (const k of Object.keys(d)) if (!["name", "face", "sets", "leaves", "adds"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
   return out;
 }
 
@@ -59,20 +64,20 @@ export function withDeals(tunings: Tunings, deals: Readonly<Record<DealId, DealF
   const read = Object.entries(deals).map(([id, d]): NamedTuning => {
     const faults = dealFileFaults(id, d);
     if (faults.length > 0) throw new Error(`deal ${id}: ${faults.join("; ")}`);
-    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id, ...(d.leaves === undefined ? {} : { leaves: d.leaves }) };
+    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id, ...(d.leaves === undefined ? {} : { leaves: d.leaves }), ...(d.adds === undefined ? {} : { adds: d.adds }) };
   });
   return { base: tunings.base, list: [...tunings.list, ...read] };
 }
 
-const dealOf = (t: NamedTuning): Deal | null => (t.deal === undefined ? null : { id: t.deal, tuning: t.name, name: t.title, face: t.about });
+const dealOf = (t: NamedTuning): DealOffer | null => (t.deal === undefined ? null : { id: t.deal, tuning: t.name, name: t.title, face: t.about });
 
 /** The game's deals in its own order; none for a game that has none. */
-export function dealsOf(game: { readonly tunings?: Tunings }): readonly Deal[] {
+export function dealsOf(game: { readonly tunings?: Tunings }): readonly DealOffer[] {
   return (game.tunings?.list ?? []).flatMap((t) => dealOf(t) ?? []);
 }
 
 /** The deal a run's tuning is, or null for a variant or none. */
-export function dealNamed(game: { readonly tunings?: Tunings }, tuning: TuningName | null | undefined): Deal | null {
+export function dealNamed(game: { readonly tunings?: Tunings }, tuning: TuningName | null | undefined): DealOffer | null {
   return dealsOf(game).find((d) => d.tuning === tuning) ?? null;
 }
 
@@ -119,7 +124,7 @@ export const winsWith = (book: DealBook, id: DealId): number => book.runs[id]?.w
  * run with a deal that ends, so a player who never wins with one still meets them all; once every deal is won, any
  * three by the same turning. Fewer than three where fewer are left.
  */
-export function dealsOffered(deals: readonly Deal[], book: DealBook): readonly Deal[] {
+export function dealsOffered(deals: readonly DealOffer[], book: DealBook): readonly DealOffer[] {
   const unwon = deals.filter((d) => winsWith(book, d.id) === 0);
   const from = unwon.length > 0 ? unwon : deals;
   // A deal's first win moves them on by leaving the list, so that run is not counted again here.
@@ -128,18 +133,18 @@ export function dealsOffered(deals: readonly Deal[], book: DealBook): readonly D
 }
 
 /** The book with the three on the table noted as seen. */
-function noted(deals: readonly Deal[], book: DealBook): DealBook {
+function noted(deals: readonly DealOffer[], book: DealBook): DealBook {
   const fresh = dealsOffered(deals, book).filter((d) => !book.seen.includes(d.id));
   return !book.open || fresh.length === 0 ? book : { ...book, seen: [...book.seen, ...fresh.map((d) => d.id)] };
 }
 
 /** The book of a player known to have won on Hard before their profile kept one: the offer stands at once. */
-export function openedBook(deals: readonly Deal[], book: DealBook): DealBook {
+export function openedBook(deals: readonly DealOffer[], book: DealBook): DealBook {
   return book.open || deals.length === 0 ? book : noted(deals, { ...book, open: true });
 }
 
 /** The book once a run has ended: under `deal` (null for none), won or lost, on Hard or not. */
-export function bookAfterRun(deals: readonly Deal[], book: DealBook, run: { readonly deal: DealId | null; readonly won: boolean; readonly hard: boolean }): DealBook {
+export function bookAfterRun(deals: readonly DealOffer[], book: DealBook, run: { readonly deal: DealId | null; readonly won: boolean; readonly hard: boolean }): DealBook {
   const open = book.open || (run.won && run.hard);
   // The three it was taken from are noted too: a deal the game gained since the last run was laid out among them.
   const was = noted(deals, book);
@@ -150,13 +155,13 @@ export function bookAfterRun(deals: readonly Deal[], book: DealBook, run: { read
 }
 
 /** A deal as the wall of them shows it: won with (how many times), tried, or never yet laid out (`seen` false: its name stays hidden). */
-export type DealMark = { readonly deal: Deal; readonly won: number; readonly tried: boolean; readonly seen: boolean };
+export type DealMark = { readonly deal: DealOffer; readonly won: number; readonly tried: boolean; readonly seen: boolean };
 
 /** The game's deals over a player's profile, as a page draws them (packages/shell/src/engine.ts `DealTable`). */
 export type DealTable = {
-  readonly list: readonly Deal[];
+  readonly list: readonly DealOffer[];
   /** The deals laid out now; none before the player has won on Hard. */
-  offered(profile: Profile): readonly Deal[];
+  offered(profile: Profile): readonly DealOffer[];
   wall(profile: Profile): readonly DealMark[];
   /** The profile of a player the page knows to have won on Hard before profiles kept it. */
   opened(profile: Profile): Profile;
