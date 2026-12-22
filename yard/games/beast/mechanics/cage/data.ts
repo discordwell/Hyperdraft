@@ -4,8 +4,8 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, StepJudge, StepPay, Tally, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TALLY_OF, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 
@@ -26,7 +26,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field", "allOne", "parts"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field", "allOne", "parts", "tally"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -40,6 +40,8 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
   if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
+  const tally = raw["tally"] as Readonly<Record<string, Json>> | undefined;
+  if (tally !== undefined && (!(TALLY_OF as readonly unknown[]).includes(tally["of"]) || !isCount(tally["free"]))) return "counts his cards by a word the cage does not have, or with a free share that is no whole number";
   const counts = raw["counts"] as number | undefined;
   const shy = raw["shy"] as number | undefined;
   return {
@@ -53,6 +55,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
     ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
+    ...(raw["tally"] === undefined ? {} : { tally: raw["tally"] as unknown as Tally }),
   };
 }
 
@@ -82,15 +85,16 @@ export function readCard(raw: Json | undefined): CardData | string {
 
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
- * gate's, A4) true, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
+ * gate's, A4) true and `waited` its percent, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["hides", "calls", "queue", "step", "gate"]);
+  const bad = extra(raw, ["hides", "calls", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
+  if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
   const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
   if (typeof step === "string") return `has a step that ${step}`;
   const gate = raw["gate"] === undefined ? undefined : readGate(raw["gate"]);
@@ -99,6 +103,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["queue"] === true ? { queue: true as const } : {}),
+    ...(raw["waited"] === undefined ? {} : { waited: raw["waited"] as number }),
     ...(step === undefined ? {} : { step }),
     ...(gate === undefined ? {} : { gate }),
   };
@@ -175,14 +180,15 @@ export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCard
 }
 
 /**
- * The front gate's queue for a run (`CaseData.queue`; story 6.2): for each Hard room it walked past, in the order the
- * walking past set their flags (content `MapRules.passed`), that room's first thing, at its own act's size. Empty for a
- * game with no plan, or a run that took every Hard room it met.
+ * The front gate's queue for a run (`CaseData.queue`; story 6.2): for each Hard room it walked past, that room's first
+ * thing, at its own act's size, the last walked past first (the coordinator, 2026-12-22: "newest first"; oldest first, a
+ * run met Act 1's things alone). The flags stand in the order walking past set them (content `MapRules.passed`). Empty
+ * for a game with no plan, or a run that took every Hard room it met.
  */
 export function queueOf(game: Game, flags: readonly string[]): readonly string[] {
   const passed = game.content.map?.passed ?? {};
   const roomByFlag = new Map(Object.entries(passed).map(([kase, flag]) => [flag as string, kase]));
-  return flags.flatMap((f) => {
+  return [...flags].reverse().flatMap((f) => {
     const kase = roomByFlag.get(f);
     const first = kase === undefined ? undefined : casesOf(game)[kase]?.enemies[0]?.enemy;
     return first === undefined ? [] : [first as string];

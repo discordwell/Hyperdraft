@@ -3,6 +3,8 @@
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
+import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
@@ -35,6 +37,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map" },
     keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
+    credits: CREDITS,
   },
   engine,
   skin: skins,
@@ -51,7 +54,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  audio: null,
+  audio,
   hooks: null,
 };
 

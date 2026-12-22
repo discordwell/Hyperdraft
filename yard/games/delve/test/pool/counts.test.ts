@@ -99,10 +99,11 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
   const capstone = stands("capstone", { op: "tierPer", at: "right", count: "cairn", per: 1 });
   const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
 
-  it("S14: a footing counts for a card to its right that reads Cairns, and not for one to its left", () => {
+  // 2026-12-22: and so does every other thing standing, the capstone itself among them (Set the Foot).
+  it("S14: a footing and each other thing standing count for a card to its right that reads Cairns, and not for one to its left", () => {
     const after = workOnce([laid(1, foot, 0), laid(2, capstone, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
     const before = workOnce([laid(2, capstone, 0), laid(1, foot, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 1, STONE]);
+    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 2, STONE]);
   });
 
   it("S14: a footing is the Work's: the next Work it counts for nothing", () => {
@@ -134,7 +135,8 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
   it("S12: a doubler doubles a footing as it doubles what stands", () => {
     const doubler = stands("double-cairns", { op: "countDouble", count: "cairn" });
     const { f } = workOnce([laid(1, foot, 0), laid(2, capstone, 2), laid(3, edge, 3)], { foes: [{ hp: 999 }], cards: [doubler], course: { built: [built(9, doubler, 1)] } });
-    expect(tierOf(f.calls, 3)).toBe(STONE + 2);
+    // The footing, the doubler and the capstone itself are three, doubled to six.
+    expect(tierOf(f.calls, 3)).toBe(STONE + 6);
   });
 
   it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Tinker's Kit counts five kinds and no copy twice", () => {
