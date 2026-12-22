@@ -39,7 +39,7 @@ const Fight = (): ReactNode => (
       <Unit art="28667c8b-d02c-4e57-a050-1549207b65d1" name="Thragtusk" of="G" pt={[5, 3]} />
     </div>
     <div className="mx-lane" data-by="you">
-      <Unit art="b979d70e-d514-420f-886c-f60e2bb1861f" name="Gravedigger" of="B" pt={[2, 2]} falls />
+      <Unit art="639b48f0-3426-46cf-b857-4611f7de4826" name="Cemetery Reaper" of="B" pt={[2, 2]} falls />
       <span className="mx-tie"><i /></span>
       <Unit art="92e78cec-aaf9-4fe8-887b-b7e356d63315" name="Siege-Gang" of="R" pt={[2, 2]} falls />
     </div>

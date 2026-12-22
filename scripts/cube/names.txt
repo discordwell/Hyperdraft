@@ -79,13 +79,13 @@ Blood Artist
 Shambling Ghast
 Reassembling Skeleton
 Vampire Nighthawk
-Marauding Blight-Priest
+Hypnotic Specter
 Gorging Vulture
 Midnight Reaper
 Phyrexian Rager
-Gravedigger
+Cemetery Reaper
 Ravenous Chupacabra
-Disciple of Bolas
+Gatekeeper of Malakir
 Gray Merchant of Asphodel
 Okiba-Gang Shinobi
 Throat Slitter
@@ -97,7 +97,7 @@ Village Rites
 Doom Blade
 Vicious Offering
 Unearth
-Read the Bones
+Night's Whisper
 Victimize
 Vraska's Contempt
 Dauthi Marauder
@@ -150,17 +150,17 @@ Burning Sun's Avatar
 Llanowar Elves
 Experiment One
 Sakura-Tribe Elder
-Satyr Wayfinder
+Imperious Perfect
 Elvish Visionary
 Scavenging Ooze
 Strangleroot Geist
 Eternal Witness
-Reclamation Sage
+Thrashing Brontodon
 Rishkar, Peema Renegade
 Splinterfright
 Steel Leaf Champion
 Penumbra Spider
-Briarpack Alpha
+Briarhorn
 Armorcraft Judge
 Kessig Cagebreakers
 Thragtusk
@@ -170,17 +170,17 @@ Prey Upon
 Ram Through
 Travel Preparations
 Overrun
-Garruk's Uprising
-Hardened Scales
+Ravenous Baloth
+Managorger Hydra
 Call of the Herd
 Thornweald Archer
 Merfolk Branchwalker
 Jadelight Ranger
-Nessian Asp
+Deadbridge Goliath
 Renegade Krasis
 Crocanura
 Elephant Guide
-Beast Within
+Epic Confrontation
 Tireless Tracker
 Affectionate Indrik
 # two colours
@@ -195,7 +195,7 @@ Judith, the Scourge Diva
 Terminate
 Leafkin Avenger
 Bloodbraid Elf
-Rhythm of the Wild
+Ghor-Clan Rampager
 Good-Fortune Unicorn
 Selesnya Charm
 Armadillo Cloak
@@ -205,23 +205,23 @@ Ayli, Eternal Pilgrim
 Crackling Drake
 Balmor, Battlemage Captain
 Electrolyze
-Rhizome Lurcher
-Izoni, Thousand-Eyed
+Lotleth Troll
+Jarad, Golgari Lich Lord
 Heroic Reinforcements
 Lightning Helix
 Figure of Destiny
 Shambleshark
-Fathom Mage
+Shardless Agent
 Zegana, Utopian Speaker
 Reflector Mage
 Silver-Fur Master
-Blightning
+Falkenrath Aristocrat
 Domri's Ambush
 Conclave Mentor
 Cruel Celebrant
 Sprite Dragon
 Putrefy
-Glowspore Shaman
+Dreg Mangler
 Skyknight Legionnaire
 Master Biomancer
 # no colour
@@ -267,10 +267,10 @@ token:spider c:b pow=2 tou=4
 token:wolf c:g pow=2 tou=2 -o:forestwalk
 token:beast c:g pow=3 tou=3 -o:trample -o:deathtouch
 token:elephant c:g pow=3 tou=3
-token:insect c=bg pow=1 tou=1 -o:flying -o:deathtouch
 token:knight c:w pow=2 tou=2 o:vigilance
 token:thopter pow=1 tou=1 id=c o:flying
 token:servo pow=1 tou=1 id=c
 token:snake c:b pow=1 tou=1 o:deathtouch -t:enchantment
 token:myr pow=1 tou=1 id=c -o:{T}
 token:bird c:w pow=1 tou=1 o:flying -t:soldier -t:spirit
+token:"elf warrior" c=g pow=1 tou=1

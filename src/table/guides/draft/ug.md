@@ -10,7 +10,7 @@ A one- or two-mana creature that evolves and three lands. The large cards are dr
 
 Before you cast a creature, look at who would grow by it: power or toughness larger than theirs is enough. If nobody would, there may be a better order.
 
-Fathom Mage draws a card for each counter it gets: cast it while larger ones are still in your hand.
+Shardless Agent brings a second, cheaper card with it: cast it before you attack, so that you know what you got.
 
 Master Biomancer makes every later creature enter larger, and so everybody evolves again.
 
