@@ -265,6 +265,10 @@ export type RunTally = {
  *   car" after the first knocked it loose finds no car and lands on Daisy (3.7; T4 r1 verifier, finding 7).
  */
 export type TurnTally = {
+  /** The cards whose carriages have activated this turn: one that does again is a repeat, whatever set it off. */
+  woke: number[];
+  /** The cards laid over a loaded carriage this turn (Swing Coupling), coupled at once: each activates as the turn ends, as any laid card does. */
+  laid: number[];
   drawn: number;
   drawnPast: number;
   repeats: number;

@@ -82,7 +82,8 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     car(ctx, f, 2, 2, "headbutt");
     car(ctx, f, 3, 3, "dead_mans_switch");
     leave(ctx, 3, "discard");
-    expect([ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([2, 73, 2]);
+    // Neither had activated this turn, so neither is a repeat.
+    expect([ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([2, 73, 0]);
   },
   // "Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn."
   runaway_boiler: () => {
@@ -114,8 +115,9 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     car(ctx, f, 3, 3, "coal_shovel");
     runTrain(ctx, "run");
     expect(ctx.s.cars).toEqual({ 1: 3, 2: 2, 3: 1 });
-    // Headbutt fired in its turn and again from the rod; the shovel fired from the rod and had no turn of its own after.
-    expect([hp(f), ctx.s.heat, ctx.s.run.repeats]).toEqual([71, 2, 2]);
+    // Headbutt fired in its turn and again from the rod, a repeat; the shovel fired from the rod, its first, and had no
+    // turn of its own after.
+    expect([hp(f), ctx.s.heat, ctx.s.run.repeats]).toEqual([71, 2, 1]);
   },
 };
 
@@ -405,14 +407,16 @@ describe("the acts of a Coupled face", () => {
 
   // T4 r1 verifier, finding 4: reading this turn's repeat fires passed every test. A highball is a second run in the
   // turn: its Flywheel counts the repeats of its own run, "this run", not the turn's.
-  it("a coupled Flywheel counts the repeat fires of its own run: a highball's starts again", () => {
+  // Regression (a player's look, 2026-12-21): Open Her Up ran every carriage again and a Flywheel counted none of them.
+  it("a coupled Flywheel counts every carriage that activates again in its own run, and in a highball that is all of them", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "double_shift");
     const fly = car(ctx, f, 3, 3, "flywheel");
     runTrain(ctx, "run");
     runTrain(ctx, "highball");
-    expect([hitsBy(f, fly), ctx.s.turn.repeats]).toEqual([[4, 4], 2]);
+    // The pass: Brace again by Double Shift, 1. The highball: Brace, Double Shift, Brace once more and the Flywheel itself, 4.
+    expect([hitsBy(f, fly), ctx.s.turn.repeats]).toEqual([[4, 16], 5]);
   });
 
   it("sets the weakest foe as the train's aim while a Semaphore stands", () => {

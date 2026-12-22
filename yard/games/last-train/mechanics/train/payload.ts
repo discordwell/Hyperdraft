@@ -116,8 +116,27 @@ function ownCost(ctx: TrainCtx, card: number): number {
 }
 
 function switchFrees(ctx: TrainCtx, nth: number): boolean {
-  if (nth !== 0 || !ctx.port.fittings().has(FLYING_SWITCH)) return false;
+  if (nth + ctx.s.turn.laid.length !== 0 || !ctx.port.fittings().has(FLYING_SWITCH)) return false;
   return ctx.t.flyingSwitch !== "idle" || ctx.s.turn.played === 0;
+}
+
+/** A card laid over a loaded carriage, as the train's act inside the turn reads it (core `Mechanic.inTurn`): "swing:12@3". */
+export const swingOf = (payload: string): Lay | null => {
+  const m = /^swing:(.+)$/.exec(payload);
+  const w = m === null ? null : parsePayload(m[1]!);
+  return w === null || w.highball || w.lays.length !== 1 ? null : w.lays[0]!;
+};
+export const swingPayload = (l: Lay): string => `swing:${l.card}@${l.flatcar}`;
+
+/** Why a card cannot be laid over a loaded carriage now, or null: the fitting, the card in the hand, a carriage loaded there, its cost. */
+export function swingProblem(ctx: TrainCtx, payload: string): string | null {
+  const lay = swingOf(payload);
+  if (lay === null) return `"${payload}" lays no card over a carriage: write it swing:card@carriage`;
+  if (!ctx.port.fittings().has(SWING_COUPLING)) return "nothing on this train swaps a loaded carriage";
+  if (!ctx.port.hand().some((h) => h.uid === lay.card)) return "that card is not in your hand";
+  if (ctx.s.cars[at(lay.flatcar)] === undefined) return `carriage ${lay.flatcar} holds no card`;
+  const cost = layCost(ctx, lay.card, 0);
+  return cost <= ctx.port.energy() ? null : `laying it costs ${cost} energy: you have ${ctx.port.energy()}`;
 }
 
 /** What a highball costs: Bigger Whistle's price with it bolted on. */

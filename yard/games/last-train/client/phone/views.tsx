@@ -28,8 +28,8 @@ import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
-import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, pilesOf, wonLines } from "../pages.tsx";
-import { castName, closingOf } from "../said.ts";
+import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf } from "../pages.tsx";
+import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties } from "../title.tsx";
@@ -251,7 +251,7 @@ export function PhoneReward(props: Props) {
   const berth = berthOf(m);
   const won = m.won ?? null;
   const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
-  const close = beaten === undefined ? null : closingOf(beaten.id as string);
+  const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o, won!.fight));
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
   const ways = [skip, leave].filter((k): k is ActionKey => k !== null);
   const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}` });
@@ -469,13 +469,12 @@ export function PhoneShed(props: Props) {
 
 /** The run's end on a phone: its picture at the left; its lines and TITLE in the column at the right. */
 export function PhoneEnding(props: Props) {
-  const o = pageObs(props.model)?.inner;
+  const lt = pageObs(props.model);
+  const o = lt?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines = won
-    ? panel !== undefined
-      ? panel.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
-      : wonLines()
+    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },
@@ -494,7 +493,7 @@ export function PhoneEnding(props: Props) {
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
         <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
-          {won ? <Art artKey={panel === undefined ? "panel/home_cab" : panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
+          {won ? panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
         </span>
         <Abs r={L.lines} style={{ ...SCROLLS_DOWN, fontSize: 13 }}>
           {title !== "" && <h1 style={{ fontSize: 20, margin: "0 0 6px" }}>{title}</h1>}

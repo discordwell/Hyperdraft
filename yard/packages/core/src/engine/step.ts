@@ -23,7 +23,8 @@ import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
 import { aimable, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
-import { payloadsOf } from "../mechanic.ts";
+import type { Json, Mechanic } from "../mechanic.ts";
+import { modulesOf, payloadsOf } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
@@ -54,6 +55,13 @@ function inBlock(sim: Sim, block: BlockKind, label: string, body: () => void): v
   sim.log.close();
 }
 
+/** The module that acts inside a turn by this id (mechanic.ts `inTurn`), with its fight's state, or null. */
+function inTurnOf(es: EncSim, id: string): { readonly act: NonNullable<Mechanic["inTurn"]>; readonly state: Json } | null {
+  const m = modulesOf(es.game).find((x) => x.id === id);
+  const state = es.enc.mech?.[id];
+  return m?.inTurn === undefined || state === undefined ? null : { act: m.inTurn, state };
+}
+
 function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => void): void {
   // Rule 175: a line shows until your next action.
   clearLine(es.enc);
@@ -75,6 +83,12 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
     case "endTurn":
       endTurn(es, action.payload, between);
       return;
+    case "mech": {
+      const m = inTurnOf(es, action.id);
+      if (m === null) throw new Error(`no module ${action.id} acts inside a turn`);
+      inBlock(es, "play", action.id, () => m.act.apply(es, m.state, action.payload));
+      return;
+    }
     default:
       throw new Error(`action ${action.t} is not an encounter action`);
   }
@@ -195,12 +209,17 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
 
 /**
  * Whether `action` ends the turn with a payload the defining module takes though its menu does not list it (mechanic.ts
- * EndTurnPayloads.problem), on a player turn with no choice open.
+ * EndTurnPayloads.problem), or is a module's act inside the turn (`Mechanic.inTurn`), on a player turn with no choice open.
  */
 function payloadLegal(game: Game, state: GameState, action: Action): boolean {
-  if (action.t !== "endTurn" || state.screen.screen !== "encounter") return false;
+  if ((action.t !== "endTurn" && action.t !== "mech") || state.screen.screen !== "encounter") return false;
   const enc = state.screen.enc;
   if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
+  if (action.t === "mech") {
+    const es = encSim({ game, state, log: createLog(false) });
+    const m = inTurnOf(es, action.id);
+    return m !== null && m.act.problem(es, m.state, action.payload) === null;
+  }
   return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload) === null;
 }
 
@@ -228,6 +247,11 @@ export function legalAction(game: Game, state: GameState, key: string): LegalAct
   if (listed !== undefined) return listed;
   if (key.startsWith("endTurn:")) {
     const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
+    return payloadLegal(game, state, action) ? legal(action) : null;
+  }
+  const mech = state.screen.screen === "encounter" ? /^mech:([^:]+):(.*)$/.exec(key) : null;
+  if (mech !== null) {
+    const action: Action = { t: "mech", id: mech[1]!, payload: mech[2]! };
     return payloadLegal(game, state, action) ? legal(action) : null;
   }
   const prefix = "scryPlace:";

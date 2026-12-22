@@ -106,11 +106,11 @@ const facts: Bible["facts"] = [
   { id: "hook.road", says: "The stoker's rules of the road: keep the boiler hot, pick up the damned, and never stop." },
   { id: "world.guard", says: "The line runs up and out over the Devil's cattle guard, and nobody has ever gone out that way but him, on this engine." },
   { id: "boss-1.tie", says: "The Hangman Express is the Devil's, and he sends it after her.", tie: { from: "boss-1", to: "villain", how: "serves" } },
-  { id: "boss-1.harm", says: "The Hangman Express took the back car with Buck in it.", harm: { by: "boss-1", to: "ox" } },
+  { id: "boss-1.harm", says: "The Hangman Express took the back carriage with Buck in it.", harm: { by: "boss-1", to: "ox" } },
   { id: "boss-2.tie", says: "The Company Town is the Devil's works, and he sets it on her.", tie: { from: "boss-2", to: "villain", how: "serves" } },
   { id: "boss-2.harm", says: "The Company Town has had Bright walking one of its wheels since the day he and Buck came down.", harm: { by: "boss-2", to: "yokemate" } },
   { id: "boss-2.makes", says: "The Company Town builds what is sent after the train, and each model is worse than the last." },
-  { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train in silence, as tall as the engine." },
+  { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
   { id: "world.rim", says: "At the rim the cows who walked all the way up stand at the cattle guard, and not one will step on it." },
   { id: "villain.herd", says: "He bought every head aboard, and if he gets his engine back they all go back." },
   { id: "end.guard", says: "The train rolls out over the cattle guard, and the Devil's horse will not cross it." },
@@ -147,15 +147,13 @@ const act1: Scene[] = [
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
     ],
   },
-  // The cold opens: a run sees one. One of each kind of trouble.
-  { key: "a1-first-gate", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Yard Gate", fight: true,
-    opening: say("stoker", "That's CowTrans swinging the yard gate shut across the line. Don't you dare stop!"),
-    close: say("player", "Tell him it was open.") },
+  // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts): what they go for is
+  // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
-    opening: say("stoker", "Heelers! They're going for the back wheels."),
+    opening: say("stoker", "CowTrans heelers! They always go for the last carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
-    opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every car we've got."),
+    opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),
     close: shown("The brand crew walk home along the line with their irons gone cold.") },
   // 6.3: the run's opening choice, after the first fight. She trades from a handcar on the next track.
   {
@@ -198,12 +196,12 @@ const act1: Scene[] = [
   // The harm, before the fight: the hook lifts the back car off the rails with Buck in it, and the black train runs
   // on ahead up the next track.
   {
-    key: "a1-late", act: 1, day: 10, slot: "late", title: "The Back Car", fight: false,
+    key: "a1-late", act: 1, day: 10, slot: "late", title: "The Back Carriage", fight: false,
     names: { people: ["boss-1"] }, states: ["boss-1.harm"],
-    opening: say("stoker", "That's the Hangman Express coming up on the next track. It always takes the back car first."),
+    opening: say("stoker", "That's the Hangman Express coming up on the next track. It always takes the back carriage first."),
     lines: [
-      say("ox", "I'm in the back car."),
-      say("ox", "Keep going! Don't stop for me!", { when: "from the back rail, as the hook lifts the car away" }),
+      say("ox", "I'm in the back carriage."),
+      say("ox", "Keep going! Don't stop for me!", { when: "from the back rail, as the hook lifts the carriage away" }),
     ],
     close: say("player", "I'm not stopping. I'm catching up."),
   },
@@ -213,7 +211,7 @@ const act1: Scene[] = [
     opening: say("boss-1", "In this country we hang horse thieves, and that goes for the iron horse."),
     lines: [
       say("player", "I'm already dead."),
-      say("boss-1", "Then I'll just take the train, one car at a time."),
+      say("boss-1", "Then I'll just take the train, one carriage at a time."),
       say("ox", "He's writing something down.", { when: "as it closes, climbing back over the tender" }),
     ],
     close: say("stoker", "That'll be 'empty'. He's never had to write that before."),
@@ -229,6 +227,10 @@ const act1: Scene[] = [
   },
 
   // ---- the pool (16) ----
+  // The gate comes once there is a train to lose: its keeper puts the brake on every carriage at the back.
+  fight("a1-gate", 1, 4, "The Yard Gate",
+    say("stoker", "That's CowTrans swinging the yard gate shut across the line. Don't you dare stop!"),
+    say("player", "Tell him it was open.")),
   // LN275: any piece here can be dealt on rows 10 and 11, after the hook has lifted Buck and the back car away, so none
   // has him speak or names the back car (T2 referee finding 1, its second way).
   fight("a1-fences", 1, 2, "Fence Riders",
@@ -238,16 +240,16 @@ const act1: Scene[] = [
   fight("a1-thieves", 1, 2, "Rustlers",
     say("stoker", "Rustlers, climbing aboard. They'll take anything that isn't bolted down."),
     say("stoker", "They've jumped off with our fire bucket. They always get something."),
-    { lines: [say("player", "So did I.")], optional: step("Chase them off the cars", "gold") }),
+    { lines: [say("player", "So did I.")], optional: step("Chase them off the carriages", "gold") }),
   // The Devil names his own crews as they come, in Acts 1 and 2: he thinks each name is a kindness. In Act 1 they come
   // from row 7, once he has ridden up beside the train (LN275, T2 referee finding 2, its first way).
   fight("a1-tipping", 1, 7, "Cow Tippers",
     say("villain", "My Cow Tippers, ma'am. I'd hold on to something."),
-    say("stoker", "Nobody tips this engine's cars."),
-    { optional: step("Right the leaning car", "heal") }),
+    say("stoker", "Nobody tips this engine's carriages."),
+    { optional: step("Right the leaning carriage", "heal") }),
   fight("a1-notice", 1, 3, "Pasture Due",
-    say("stoker", "That imp's sticking CowTrans notices on the cars. They say we're pasture due. Nobody's shown us a pasture yet."),
-    shown("The notices peel off the cars and blow away down the line.")),
+    say("stoker", "That imp's sticking CowTrans notices on the carriages. They say we're pasture due. Nobody's shown us a pasture yet."),
+    shown("The notices peel off the carriages and blow away down the line.")),
   fight("a1-gap", 1, 3, "Steer Clear",
     say("stoker", "They've lifted a rail up ahead and left a CowTrans sign that says Steer Clear. That's the Boss's idea of a warning."),
     say("stoker", "They've put the rail back. Buck would have laid it straighter.")),
@@ -343,7 +345,7 @@ const act2: Scene[] = [
       say("stoker", "He's counting us."),
       say("villain", "They say the cream rises to the top. Not down here, it doesn't. My Company Town will see to you."),
     ],
-    drawn: [{ what: "He looks along the cars at the cows on the roofs, and he is not smiling.", hint: { cover: "Clinker: \"He's counting us.\" A cattleman counts his herd." } }],
+    drawn: [{ what: "He looks along the carriages at the cows on the roofs, and he is not smiling.", hint: { cover: "Clinker: \"He's counting us.\" A cattleman counts his herd." } }],
     close: shown("He spurs ahead toward the smoke."),
   },
   // The harm, seen: Bright in the wheel by the line, with the other half of Buck's yoke on.
@@ -384,15 +386,15 @@ const act2: Scene[] = [
   fight("a2-vote", 2, 2, "The Steering Committee",
     say("villain", "Ma'am, my Steering Committee would like a word."),
     say("ox", "They've adjourned."),
-    { meets: meet(["chair", "villain"]), lines: [say("chair", "All in favour of the third car?")] }),
+    { meets: meet(["chair", "villain"]), lines: [say("chair", "All in favour of the third carriage?")] }),
   // LN276 (T2 referee finding 7): was "Bob Wire", a working country musician's stage name. Haywire is baling wire and
   // a wire-stringer gone wrong, a word of the trade and the hayfield; the key stays a2-wire.
   fight("a2-wire", 2, 2, "Haywire",
     say("stoker", "That's a wire-stringer. It'll have the line fenced off before we get there."),
     say("ox", "I never saw a fence lose before.")),
   fight("a2-paper", 2, 3, "Repossession",
-    say("bailiff", "I'm from CowTrain repossessions. I have a paper here for the third car back."),
-    say("ox", "Tell him the third car's full."),
+    say("bailiff", "I'm from CowTrain repossessions. I have a paper here for the third carriage back."),
+    say("ox", "Tell him the third carriage's full."),
     { meets: meet(["bailiff", "bailiff"]), optional: step("Take his ledger", "gold") }),
   fight("a2-slag", 2, 2, "The Slag Run",
     say("stoker", "They're pouring slag across the line ahead, and it's still white-hot."),
@@ -400,7 +402,7 @@ const act2: Scene[] = [
     { optional: step("Scoop up the cold slag for ballast", "card") }),
   fight("a2-band", 2, 7, "The Company Band",
     say("villain", "A little moosic for the journey, ma'am."),
-    say("player", "They've stopped playing. The tuba's still on the back car."),
+    say("player", "They've stopped playing. The tuba's still on the back carriage."),
     { lines: [say("stoker", "He's been saving that one.")], optional: step("Keep the tuba", "gold") }),
   // The Town makes worse as she gets closer (LN220): a run that met Model One can meet Model Two.
   hard("a2-second", 2, 7, "Model Two",
@@ -409,7 +411,7 @@ const act2: Scene[] = [
     { follows: "a2-first-model", names: { people: ["boss-2"] } }),
   // A price on the long train: he charges for every car.
   hard("a2-sums", 2, 5, "The Auditor",
-    say("assessor", "There's a charge on every car, ma'am."),
+    say("assessor", "There's a charge on every carriage, ma'am."),
     shown("The Auditor sits on the slag, still adding up the train as it goes."),
     { meets: meet(["assessor", "assessor"]) }),
   // It turns the train and the cars come off in another order; what that does in the fight is T3's.
@@ -422,7 +424,7 @@ const act2: Scene[] = [
     { meets: meet(["hand", "hand"]), lines: [say("player", "Get on and see.")], optional: aboard("Blow the whistle for the stragglers", "card") }),
   stop("a2-heap", 2, 4, "Out to Pasture",
     say("ox", "That's old Ezra up on the slag heap. They put him out to pasture."),
-    say("ox", "Ezra's on the back car with us. He says it's the best seat he's ever had."),
+    say("ox", "Ezra's on the back carriage with us. He says it's the best seat he's ever had."),
     { meets: meet(["retired", "ox"]), lines: [say("retired", "Out to pasture, they said. There isn't any pasture.")], optional: aboard("Ask him the way through the works", "tip") }),
   stop("a2-wages", 2, 2, "The Pay Window",
     say("stoker", "That's the pay window. I've fired this engine as long as I can remember, and I've never once been paid."),
@@ -430,7 +432,7 @@ const act2: Scene[] = [
     { optional: step("Hold Clinker's hand out as you pass", "gold", [say("stoker", "All those wages, and it's all in scrip.")]) }),
   // The one offer the player answers, and pays for: a car left on a siding (the price is T3's).
   stop("a2-deal", 2, 3, "The Offer",
-    say("villain", "Here's a brand-new deal, ma'am. Leave one car on that siding, and I'll pay you what it's worth."),
+    say("villain", "Here's a brand-new deal, ma'am. Leave one carriage on that siding, and I'll pay you what it's worth."),
     say("villain", "I'll see you up the line, ma'am."),
     { optional: step("Take his deal", "gold") }),
 ];
@@ -465,11 +467,11 @@ const act3: Scene[] = [
     ],
   },
   { key: "a3-first-riders", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Outriders", fight: true,
-    opening: say("stoker", "Those are his outriders. Keep them off the cars."),
+    opening: say("stoker", "Those are his outriders. Keep them off the carriages."),
     close: say("yokemate", "They ride well. He rides better.") },
   { key: "a3-first-ties", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Burning Ties", fight: true,
     opening: say("stoker", "The ties are on fire ahead of us. If we go fast enough, we'll be over them before they go."),
-    close: shown("The line burns behind the back car.") },
+    close: shown("The line burns behind the back carriage.") },
   // The guard, shown before it is used, from the junction: the rim is the end of the line. Nobody says what it does to
   // a horse. LN276 (T2 referee finding 5): it was titled "At the Rim", six rows short of it.
   {
@@ -486,12 +488,18 @@ const act3: Scene[] = [
     close: say("stoker", "I've waited my whole life to hear that."),
     drawn: [{ what: "He sits his horse at the canyon's edge with the fire behind him, as tall as the trestle's towers, and says nothing.", hint: { cover: null } }],
   },
-  // LN220's number, in talk. He says nothing; his hand is reaching for the cab.
+  // He has said nothing since the last offer. He says one thing as he comes alongside, and the train runs only once he
+  // has (client/said.ts), and one as he falls: her name, for the first time, and what he has wanted all along. LN220's
+  // number is in talk. (A player's look, 2026-12-21: "He said nothing that I saw... no defeat, no last word.")
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Devil Himself", fight: true,
     states: ["villain.herd"],
-    opening: say("stoker", "Sixty miles an hour, and that horse isn't even breathing hard."),
-    lines: [say("ox", "He bought every one of us. Don't let him have us back.")],
+    opening: say("villain", "End of the line, nine hundred and four.", { when: "as he comes alongside, his hand out for the cab" }),
+    lines: [
+      say("stoker", "Sixty miles an hour, and that horse isn't even breathing hard."),
+      say("ox", "He bought every one of us. Don't let him have us back."),
+      say("villain", "Daisy. Stop the train.", { when: "as his horse rears and he drops behind" }),
+    ],
     close: say("stoker", "There's the rim!"),
   },
   // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and his own phrase is the Devil's
@@ -511,7 +519,7 @@ const act3: Scene[] = [
 
   // ---- the pool (10) ----
   fight("a3-pack", 3, 2, "Coyotes",
-    say("yokemate", "There are coyotes on the roof of the back car, and they're the size of ponies."),
+    say("yokemate", "There are coyotes on the roof of the back carriage, and they're the size of ponies."),
     say("player", "I didn't know coyotes could ride a train.")),
   fight("a3-hounds", 3, 3, "The Hounds",
     say("stoker", "Those are his own hounds. They're faster than his horse."),
@@ -527,7 +535,7 @@ const act3: Scene[] = [
     { lines: [say("ox", "They drove every one of us down here.")] }),
   stop("a3-rock", 3, 2, "The Lookout",
     say("watcher", "I can see the rim from up here. Can you get me to it?"),
-    shown("She stands on the roof of the first car, looking up the line."),
+    shown("She stands on the roof of the first carriage, looking up the line."),
     { meets: meet(["watcher", "watcher"]), optional: aboard("Ask her what's ahead", "tip") }),
   hard("a3-saws", 3, 5, "The Trestle Gang",
     say("ox", "They're cutting the trestle out from under us."),
@@ -618,6 +626,16 @@ export const story: Bible = {
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },
+    // A fight a run comes to a second time: its opening line is not said twice (client/said.ts). (A player's look,
+    // 2026-12-21: "the one personal moment became a repeat.") A third time nobody says anything.
+    { path: "again/a1-gate", text: "Another gate, and the same bull leaning on it.", story: true },
+    { path: "again/a1-thieves", text: "It's the same rustlers. They've come back for the rest.", story: true },
+    { path: "again/a1-mark", text: "This is your second inspection. You failed the first one.", story: true },
+    { path: "again/a2-vote", text: "The committee has voted to try that again.", story: true },
+    { path: "again/a2-paper", text: "I've come back with a bigger piece of paper.", story: true },
+    { path: "again/a3-first-ties", text: "He's lit the ties again. He's burning up his own line to stop us.", story: true },
+    { path: "again/a3-pack", text: "The coyotes are back. I think they like it up there.", story: true },
+    { path: "again/a3-smoke", text: "Them again. I'm not going back down that road.", story: true },
     // 6.1: the chart's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "chart/key/fight", text: "Fight", story: false },
     { path: "chart/key/hard-fight", text: "Hard fight", story: false },
@@ -641,7 +659,7 @@ export const story: Bible = {
 export type ChartStop = { readonly stop: "fight" | "hard-fight" | "pick-up" | "unknown"; readonly trouble?: "ahead" | "alongside" | "aboard" };
 
 export const chart: Readonly<Record<string, ChartStop>> = {
-  "a1-first-gate": { stop: "fight", trouble: "ahead" },
+  "a1-gate": { stop: "fight", trouble: "ahead" },
   "a1-first-dogs": { stop: "fight", trouble: "alongside" },
   "a1-first-irons": { stop: "fight", trouble: "aboard" },
   "a1-fences": { stop: "fight", trouble: "alongside" },

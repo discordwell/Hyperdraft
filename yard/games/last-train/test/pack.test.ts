@@ -215,7 +215,7 @@ describe("the probe pack", () => {
       }
     expect([...dealt].sort()).toEqual(FIGHT_KEYS.map(fight).sort());
     // Each fight stands on a stop of its act's sheet, its tier the stop's: the cold opens on the first row.
-    expect(c.acts.map((a) => a.coldOpens)).toEqual([[fight("a1_gate")], [fight("a2_gang")], [fight("a3_outriders")]]);
+    expect(c.acts.map((a) => a.coldOpens)).toEqual([[fight("a1_heelers")], [fight("a2_gang")], [fight("a3_outriders")]]);
     expect(c.oneWay).toBe("on");
   });
 

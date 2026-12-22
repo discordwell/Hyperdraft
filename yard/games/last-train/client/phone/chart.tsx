@@ -83,7 +83,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
       </div>
       {map !== null && (
         <div data-region="chart" style={{ ...at(L.sheet), borderRadius: 6, background: PAPER, color: INK, boxShadow: `inset 0 0 0 1px ${INK}, 0 0 0 2px ${DEVIL}` }}>
-          <RunMap map={chartWords(map)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
+          <RunMap map={chartWords(map, o.run.act)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
         </div>
       )}
       {L.column !== null && <StopColumn r={L.column} parts={parts} o={o} />}

@@ -14,7 +14,7 @@
 // Cinders) is given as far as it is known and marked not sure.
 
 import type { CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, payloadsOf, redrawPiles, runTurnEnd, seed } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, TrainState } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
@@ -134,7 +134,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
     return a === undefined ? 0 : a.thrown + a.owed;
   };
   const was = billed();
-  const laid = new Set(payloadsOf(game).cards(payload).map((c) => c as number));
+  const laid = new Set([...train().turn.laid, ...payloadsOf(game).cards(payload).map((c) => c as number)]);
   endTurn(es, payload);
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
@@ -323,6 +323,18 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean 
     return data !== null && data.coupled[c!.tier > 0 ? 1 : 0].some(readsCinders);
   });
   return reads && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard].some((uid) => deck[uid]?.card === CINDER);
+}
+
+/**
+ * What ending the turn would leave were a card first laid over a loaded carriage (whistle.ts `swing`): read on a public
+ * copy, so a card the swing draws is not seen. Null where the train refuses either.
+ */
+export function swingAhead(game: Game, state: GameState, swing: string, payload: string): TurnAhead | null {
+  const copy = cloneState(state);
+  redrawPiles(copy, SCREEN_SEED);
+  const r = legalAction(game, copy, `mech:${TRAIN}:${swing}`);
+  const next = r === null ? null : step(game, copy, r.action, { events: false });
+  return next === null || !next.ok ? null : turnAhead(game, next.state, payload);
 }
 
 /** The other draws a pass that turns on the draw is played on: a number that is the same on every one is said, any other is not sure. */

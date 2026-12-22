@@ -68,12 +68,15 @@ export type LtState = {
 export type LtAction =
   /** Every action of the pack's, its key the pack's own. */
   | { readonly t: "inner"; readonly action: Action }
-  | { readonly t: "lay"; readonly card: number; readonly flatcar: number }
+  /** `swing`: over a loaded carriage (Swing Coupling), which is done at once, the old card back in the hand. */
+  | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly swing?: true }
   | { readonly t: "lift"; readonly card: number };
 
 /** The client's own events: a card marked to lay, and one taken back. Each stands in a block `BLOCK.lay`. */
 export type LayEvent = { readonly e: "laid"; readonly card: number; readonly flatcar: number } | { readonly e: "lifted"; readonly card: number; readonly flatcar: number };
-export type LtEvent = GameEvent | LayEvent;
+/** What a foe says as it falls, told just before its fall (said.ts `lastWordsOf`): the page says it, and the fall waits. */
+export type WordsEvent = { readonly e: "words"; readonly enemy: number; readonly by: string; readonly text: string };
+export type LtEvent = GameEvent | LayEvent | WordsEvent;
 
 /**
  * The blocks the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -120,6 +123,8 @@ export type LtObs = {
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
+  /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
+  readonly carriages?: number;
 };
 
 /** A Berth's card: the flatcar it rides and the card's uid in the deck. */
@@ -171,6 +176,8 @@ export type Local = {
   readonly removing?: true;
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
   readonly ending?: Ending;
+  /** What a foe says as it falls, while its fall plays (absent: nothing). */
+  readonly saying?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
 };
@@ -257,6 +264,7 @@ export type Model = {
   readonly fallen?: readonly Fallen[];
   readonly removing?: true;
   readonly ending?: Ending;
+  readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
   readonly shell: ShellState;
 };

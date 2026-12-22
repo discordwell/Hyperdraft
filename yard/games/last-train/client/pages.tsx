@@ -6,7 +6,7 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -32,7 +32,8 @@ import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } fr
 import { art } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
-import { castName, closingOf } from "./said.ts";
+import { castName, closingOf, metBefore } from "./said.ts";
+import { Front, atRest, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
 import { TAP as PHONE_TAP } from "./phone/rect.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
@@ -283,11 +284,11 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
  * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
-function Haul(props: { readonly won: Won }) {
+function Haul(props: { readonly won: Won; readonly o: Observation }) {
   const w = props.won;
   // The fight's closing line, said under its name (said.ts `closingOf`).
   const beaten = Object.values(game.content.cases).find((c) => c.name === w.fight);
-  const close = beaten === undefined ? null : closingOf(beaten.id as string);
+  const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(props.o, w.fight));
   return (
     <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
@@ -323,7 +324,7 @@ export function Reward(props: Props) {
   return (
     <>
     <Page {...props} region="reward" style={{ bottom: room }}>
-      {won !== null && <Haul won={won} />}
+      {won !== null && <Haul won={won} o={o} />}
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
           {choice.options.map((f, i) => (
@@ -651,29 +652,60 @@ export function Shed(props: Props) {
 
 // ---- the ending --------------------------------------------------------------------------------------------------------
 
-/** The last scene's lines a won run ends on (bible/story.ts `a3-end`): Clinker's fire going out, and Daisy's answer. */
-export function wonLines(): readonly Said[] {
-  const end = story.scenes.find((s) => s.key === "a3-end");
-  const lines = (end?.lines ?? []).filter((l) => l.by === "player" || l.text.startsWith("The fire"));
-  return lines.map((l) => ({ by: castName(l.by), text: l.text }));
+/** The last scene (bible/story.ts `a3-end`). */
+const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
+
+/**
+ * The pictures a won run ends on, before its last page: the bible's last scene, a line a picture, Daisy's answer with the
+ * line it answers. Each stands the figures the fights drew in front of a place (staged.tsx). Regression (a player's
+ * look, 2026-12-21): a won run went from the last blow to one picture of a roaring firebox, with nobody in it, over the
+ * words that the fire was going out.
+ */
+export function endingPictures(): readonly ScenePicture[] {
+  const said: Said[][] = [];
+  for (const l of LAST_SCENE?.lines ?? []) {
+    const line = { by: castName(l.by), text: l.text };
+    if (l.by === "player") said.at(-1)?.push(line);
+    else said.push([line]);
+  }
+  return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
+}
+
+/** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
+function picturedOf(panel: string, lines: readonly Said[]): ScenePicture {
+  const own = art.picture(`panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`) !== null;
+  const s = own ? null : stagingOf(panel);
+  return s === null ? { picture: panelKey(panel), lines } : { picture: s.picture, lines, front: <Front s={s} /> };
+}
+
+/** The train at rest in the field, on the last page of a run won. */
+export function TrainAtRest(props: { readonly carriages: number; readonly w: number; readonly h: number }) {
+  const s = atRest(props.carriages);
+  return (
+    <span style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
+      <Art artKey={s.picture} w={props.w} h={props.h} fit="cover" />
+      <Front s={s} />
+    </span>
+  );
 }
 
 /** The run's end, won or lost, with the run bar still up; TITLE goes back to the title. */
 export function Ending(props: Props) {
-  const o = pageObs(props.model)?.inner;
+  const lt = pageObs(props.model) ?? null;
+  const o = lt?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines: readonly Said[] = won
-    ? panel !== undefined
-      ? panel.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
-      : wonLines()
+    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },
       ];
-  const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
-  const w = Math.min(720, props.box.size.w - 96);
-  const h = Math.round(w / 2);
+  const title = won ? (LAST_SCENE?.title ?? "") : "";
+  // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
+  if (won && props.model.seamAt < seamPictures(lt).length) return <Page {...props} region="ending">{null}</Page>;
+  const w = Math.min(won ? 1040 : 720, props.box.size.w - 96, Math.round(1.77 * (props.box.size.h - 260)));
+  const h = Math.round(won ? w / 1.77 : w / 2);
   const { w: W, h: H } = props.box.size;
   return (
     <>
@@ -689,7 +721,7 @@ export function Ending(props: Props) {
       {won && title !== "" && <h1 style={{ fontSize: "var(--fs-title)" }}>{title}</h1>}
       {won && (
         <span data-region="ending-picture" style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", display: "block" }}>
-          <Art artKey={panel === undefined ? "panel/home_cab" : panelKey(panel.panel)} w={w} h={h} fit="cover" />
+          {panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
         </span>
       )}
       {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). */}
@@ -781,7 +813,9 @@ export function panelKey(panel: string): string {
  */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
   const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
-  return panels.map((p) => ({ picture: panelKey(p.panel), lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
+  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))));
+  const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
+  return won ? [...pictures, ...endingPictures()] : pictures;
 }
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
@@ -852,7 +886,8 @@ export function RestOver(props: Props) {
  * goes on.
  */
 export const over: Views<Shape>["over"] = (m) => {
-  if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver };
-  if (m.rest !== null && route(m).view !== "rest") return { name: REST_OVER, view: RestOver };
+  // Nothing of the page under a card is played before the card is closed: no pass of the train runs behind it.
+  if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
+  if (m.rest !== null && route(m).view !== "rest") return { name: REST_OVER, view: RestOver, holds: true };
   return null;
 };

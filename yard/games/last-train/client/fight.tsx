@@ -50,7 +50,7 @@ import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from ".
 import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
-import { openingOf } from "./said.ts";
+import { answerOf, metBefore, openingOf } from "./said.ts";
 import type { Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
@@ -550,13 +550,15 @@ function SitsOut(props: { readonly flatcar: number; readonly rect: Rect; readonl
   return <span data-sits-out={props.flatcar} data-veil={mask === null ? "box" : "car"} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none", zIndex: 1, borderRadius: mask === null ? 4 : 0, background: "var(--ink)", opacity: 0.55, ...mask }} />;
 }
 
-/**
- * A foe the turn fells, darkened where it stands, as a carriage that sits out is: what will be gone is seen on the foe
- * itself before any number is read. Cut to its picture (`figureMask`); a stand-in keeps its skull alone.
- */
-function FallsVeil(props: { readonly uid: number; readonly rect: Rect; readonly art: string }) {
-  const mask = figureMask(props.art, props.rect);
-  return mask === null ? null : <span data-falls-veil={props.uid} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none", background: "var(--ink)", opacity: 0.5, ...mask }} />;
+/** The mark on a foe the turn fells, stamped on the foe itself: who will be gone is seen before any number is read. */
+const FALLS_MARK = 62;
+function FallsMark(props: { readonly uid: number; readonly rect: Rect }) {
+  const s = Math.min(FALLS_MARK, props.rect.h * 0.5);
+  return (
+    <span data-falls={props.uid} aria-hidden="true" style={{ position: "absolute", left: props.rect.x + props.rect.w / 2 - s / 2, top: props.rect.y + props.rect.h * 0.4 - s / 2, width: s, height: s, display: "grid", placeItems: "center", borderRadius: "50%", pointerEvents: "none", zIndex: "var(--z-live)", background: "var(--plate)", color: "var(--game-ring)", border: "3px solid var(--game-ring)" }}>
+      <Glyph name="falls" size={s * 0.66} />
+    </span>
+  );
 }
 
 /**
@@ -783,7 +785,11 @@ export function Fight(props: Props) {
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
-  const opening = v !== null && v.turn === 1 ? openingOf(enc.case.id as string) : [];
+  // A boss says his line as he comes alongside, before the train runs (views.tsx `waits`), and the crew answer him on the
+  // first turn. A foe that falls with something to say says it over everything else.
+  const caseId = enc.case.id as string;
+  const met = metBefore(o.inner, enc.case.name);
+  const opening = m.saying !== undefined ? [m.saying] : v === null || v.turn > 1 || v.enemies.length === 0 ? [] : [...openingOf(caseId, met), ...(v.turn === 1 ? answerOf(caseId) : [])];
   const comesAt = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8, w: COMES.w };
   const captionAt: (Rect & { readonly px?: number }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening) : captionRoom(l, comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }]);
   // Lines from the carriage rested on to what it hits, or from every carriage that hits the foe rested on.
@@ -821,7 +827,7 @@ export function Fight(props: Props) {
         <Captions
           lines={opening}
           words="line"
-          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ...(phone === null ? { ["--fs-lg" as string]: "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${captionNamePx(captionAt.px ?? PHONE_CAPTION.px)}px` }) } as CSSProperties}
+          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ...(phone === null ? { ["--fs-lg" as string]: m.saying !== undefined ? "var(--fs-title)" : "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${captionNamePx(captionAt.px ?? PHONE_CAPTION.px)}px` }) } as CSSProperties}
         />
       )}
       {l.foes.map((f) => {
@@ -833,7 +839,7 @@ export function Fight(props: Props) {
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
-            {falls && !m.shell.busy && <FallsVeil uid={f.uid} rect={f.box} art={f.art} />}
+            {falls && !m.shell.busy && <FallsMark uid={f.uid} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
               <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
@@ -868,7 +874,7 @@ export function Fight(props: Props) {
         const spot = l.cars[x.flatcar - 1];
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} onRest={(on) => setPointedLay((n) => (on ? x.flatcar : n === x.flatcar ? null : n))} />;
       })}
-      {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
+      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
       {/* A picked card's foes, each a press that plays it there (on a phone its plate too: HELD_AT_RULE). */}
       {aim !== null &&
         drops.flatMap((d) => {
