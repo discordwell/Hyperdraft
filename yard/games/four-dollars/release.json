@@ -1,14 +1,14 @@
 {
- "commit": "fafab2bc3dbca46c422951ca91b50b8c7058bdc0",
+ "commit": "9fd7f643083cb53fa258937c8b318a9732f6811a",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T19:20:06Z",
+ "moved": "2026-12-22T19:29:31Z",
  "news": {
-  "said": "The end-of-turn number is right",
-  "at": "2026-12-22T19:20:06Z"
+  "said": "Save Mrs. Toth's furniture",
+  "at": "2026-12-22T19:29:31Z"
  }
 }
