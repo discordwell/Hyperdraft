@@ -29,11 +29,11 @@ import type { HandView } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { PHONE_MATH, RunBar } from "./bar.tsx";
-import { actKey } from "./board/act.ts";
+import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
 import { boardOf } from "./board/board.ts";
-import { live } from "./board/live.ts";
+import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
@@ -425,12 +425,10 @@ export function Fight(props: Props) {
   // ---- the hand
   // What stands in Maren's arms has left the row.
   const row = hands.hand.filter((x) => !m.local.arms.some((a) => a.card === x.uid));
-  // An empty place at its end for each follower told to rise: what stands in it is the water's to draw.
-  const rising = t?.draft.orders.filter((x) => x.kind === "r").length ?? 0;
-  const slots = slotsOf(box, l, row.length + rising);
+  const slots = slotsOf(box, l, row.length);
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const cards = cardsOf({ row, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
-  const last = slots[row.length - 1];
+  const last = slots.at(-1);
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
@@ -565,13 +563,13 @@ export function Fight(props: Props) {
 }
 
 /** The letter each place in the water is named by for a fish taken by its number; `g` again is the next strike. */
-const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", r: "r", g: "g" };
+const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", g: "g" };
 
 /**
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
- * waits, E eats, R rises, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one
- * result); T is its Act, at once or, where that names something, with what it may name lit. With none taken: E ends the
- * turn, M turns MATH.
+ * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
+ * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
+ * taken: E ends the turn, M turns MATH.
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -591,6 +589,14 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: next });
+    return true;
+  }
+  if (t !== null && m.local.pick !== null && key === "r") {
+    const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
+    if (up === null) return true;
+    risesSaid("done");
+    send({ kind: "local", msg: { t: "pick", follower: null } });
+    send({ kind: "act", key: up });
     return true;
   }
   if (t !== null && m.local.pick !== null && key === "t") {

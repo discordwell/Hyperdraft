@@ -158,8 +158,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     for (const [i, x] of fish.entries()) {
       const t: TurnView = engine.observe(s).turn!;
       const from = JSON.stringify(t.draft);
-      // A fish told to rise has no place in the water yet, only its key.
-      const ways = (t.choices[x.id] ?? []).filter((c) => c.key !== null && c.order.kind !== "r" && nameOf(c.order) !== nameOf(t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" }));
+      const ways = (t.choices[x.id] ?? []).filter((c) => c.key !== null && nameOf(c.order) !== nameOf(t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" }));
       for (const [w, c] of ways.entries()) {
         const next = engine.step(s, c.key!);
         if (!next.ok) continue;
@@ -180,7 +179,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
               if (k > 0) await page.keyboard.press(String(i + 1));
               await page.keyboard.press("g");
             }
-          } else await page.keyboard.press({ s: "a", w: "w", e: "e", r: "r" }[c.order.kind as "s"]);
+          } else await page.keyboard.press({ s: "a", w: "w", e: "e" }[c.order.kind as "s"]);
         } else if (how === "drag") {
           await down(a);
           await move(a, b);

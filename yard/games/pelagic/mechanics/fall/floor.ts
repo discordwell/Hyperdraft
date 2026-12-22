@@ -203,12 +203,12 @@ export function smallest(es: EncSim, s: FallState, but?: Follower | null): Follo
   return best;
 }
 
-/** Whether it has the keyword now, its guests' and what the floor gives it counted (Orange Roughy, Siphonophore, a Rise for the turn). */
+/** Whether it has the keyword now, its guests' and what the floor gives it counted (Orange Roughy, Siphonophore). */
 export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boolean {
   const top = topOf(s, f);
   // One with no card has no hand to go back to, whatever gives it Rise.
   if (kw === "rise" && top.card === null) return false;
-  if (kw === "rise" && (top.rise || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0))) return true;
+  if (kw === "rise" && s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) return true;
   if (kw === "quick" && top.quick) return true;
   if (kw === "gulp") return gulpOf(es, s, top) > 0;
   if (wordsNow(es, top).keywords.has(kw) || (borrows(es, top) && borrowed(es, s, top).has(kw))) return true;

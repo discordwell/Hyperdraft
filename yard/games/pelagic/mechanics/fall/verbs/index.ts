@@ -24,7 +24,7 @@ import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
 import { gain, lay, unlay } from "./ground.ts";
-import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
+import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
 import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
@@ -346,11 +346,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (draws) draw(c.es, c.s, back.length, c.cause);
   }),
   escape: v("free", 0, (c, free) => void (me(c) !== null && lift(c.es, c.s, me(c)!, c.cause, { n: free ? FREE : 0, from: c.es.enc.turn + 1, until: c.es.enc.turn + 1 }))),
-  riseturn: v("b", 1, (c, b) => {
-    if (!isFollower(b)) return;
-    topOf(c.s, b).rise = true;
-    given(c, "rise", 1, b);
-  }),
+  rise: v("b", 1, (c, b) => void (isFollower(b) && rise(c.es, c.s, b, c.cause))),
   // ---- doing again
   again_joins: v("turns", 1, (c, turns) => {
     for (const f of [...allMine(c.s)])

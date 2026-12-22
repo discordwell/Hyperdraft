@@ -104,7 +104,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Rise. Each time it goes back to your hand, it comes back 1 bigger.
     plain: [
       [{ floor: ["lanternfish"], hand: ["undertow", "jet-away"] }, (w) => w.cast("undertow", { name: ["lanternfish"] }).cast("lanternfish").cast("jet-away", { name: ["lanternfish"] }).cast("lanternfish"), { floor: ["lanternfish 3/3"] }],
-      [{ hand: ["lanternfish"] }, (w) => w.cast("lanternfish").end([["lanternfish", "r"]]).cast("lanternfish"), { floor: ["lanternfish 2/2"] }],
+      [{ hand: ["lanternfish"] }, (w) => w.cast("lanternfish").end().rise("lanternfish").cast("lanternfish"), { floor: ["lanternfish 2/2"], paid: 0 }],
     ],
     // Rise. Each time any follower goes back to your hand, this grows 1, in your hand too.
     practised: [
@@ -197,10 +197,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "cleaner-shrimp": {
-    // When it joins, another follower strikes once more this turn.
-    plain: [[{ floor: ["grenadier"], hand: ["cleaner-shrimp"] }, (w) => w.cast("cleaner-shrimp", { name: ["grenadier"] }).end([["grenadier", "s"]]), { dealt: 4 }]],
     // Rise. When it joins, another follower strikes once more this turn.
-    practised: [[{ floor: ["grenadier"], hand: ["cleaner-shrimp+"], deck: ["nip", "scraps"] }, (w) => w.cast("cleaner-shrimp+", { name: ["grenadier"] }).end([["grenadier", "s"], ["cleaner-shrimp+", "r"]]), { dealt: 4, hand: ["cleaner-shrimp+", "nip", "scraps"] }]],
+    plain: [
+      [{ floor: ["grenadier"], hand: ["cleaner-shrimp"] }, (w) => w.cast("cleaner-shrimp", { name: ["grenadier"] }).end([["grenadier", "s"]]), { dealt: 4 }],
+      [{ floor: ["grenadier", "cleaner-shrimp"] }, (w) => { w.rise("cleaner-shrimp").cast("cleaner-shrimp", { name: ["grenadier"] }); expect(w.paid).toBe(1); w.end([["grenadier", "s"]]); }, { dealt: 4 }],
+    ],
+    // Rise. When it joins, another follower strikes once more this turn, and can still guard.
+    practised: [[{ floor: ["grenadier"], hand: ["cleaner-shrimp+"] }, (w) => w.cast("cleaner-shrimp+", { name: ["grenadier"] }).end([["grenadier", "s>h"]]), { dealt: 4 }]],
   },
   "comb-jelly": {
     // When it joins, gain 1 mana of any colour for each follower that joined this turn. (Two fry, a jelly: 3. The run costs 2, she costs 2.)
@@ -763,7 +766,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Rise. When it leaves your floor, a fry joins with all it had grown.
     plain: [
       [{ floor: ["snipe-eel^2"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["snipe-eel"] }), { floor: ["fry 3/3"], hand: ["snipe-eel"] }],
-      [{ floor: ["snipe-eel^2"] }, (w) => w.end([["snipe-eel", "r"]]), { floor: ["fry 3/3"] }],
+      [{ floor: ["snipe-eel^2"] }, (w) => w.rise("snipe-eel"), { floor: ["fry 3/3"] }],
     ],
     // Rise. When it leaves your floor, two fry join, each with all it had grown.
     practised: [[{ floor: ["snipe-eel+^2"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["snipe-eel"] }), { floor: ["fry 3/3", "fry 3/3"] }]],
@@ -1275,7 +1278,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["siphonophore"] }, () => 0, { floor: ["siphonophore 2/3"] }],
       // Shoal, Rise and Gulp are its own while it has them.
       [{ floor: ["siphonophore", "krill"] }, (w) => w.end([["siphonophore", "s"], ["krill", "s"]]), { dealt: 4 + 1 + 1 + 1 }],
-      [{ floor: ["siphonophore", "lanternfish"], deck: ["nip", "scraps"] }, (w) => w.end([["siphonophore", "r"]]), { floor: ["lanternfish 1/1"], hand: ["nip", "scraps", "siphonophore"] }],
+      [{ floor: ["siphonophore", "lanternfish"], deck: ["nip", "scraps"] }, (w) => w.rise("siphonophore"), { floor: ["lanternfish 1/1"], hand: ["siphonophore"] }],
       [{ floor: ["siphonophore", "whiptail-gulper"], food: 3 }, (w) => w.end([["siphonophore", "s"]]), { dealt: 5, food: 2, floor: ["siphonophore 5/6", "whiptail-gulper 1/4"] }],
       [{ floor: ["siphonophore", "krill"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["krill"] }), { floor: ["siphonophore 2/3", "fry 1/1", "fry 1/1"] }],
     ],
@@ -1477,21 +1480,21 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "night-rise": {
-    // For the rest of the fight, all followers have Rise, join Quick, and cost 1 less each time they join.
+    // For the rest of the fight, all followers have Rise and join Quick.
     plain: [
       [{ hand: ["night-rise", "rockfish"] }, (w) => w.cast("night-rise").cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }],
-      [{ hand: ["night-rise", "wreckfish"], deck: Array(8).fill("nip") as string[] }, (w) => { w.cast("night-rise").cast("wreckfish").end([["wreckfish", "r"]]).cast("wreckfish"); expect(w.paid).toBe(4 - 1); w.end([["wreckfish", "r"]]).cast("wreckfish"); }, { paid: 4 - 2 }],
+      [{ hand: ["night-rise", "wreckfish"] }, (w) => { w.cast("night-rise").cast("wreckfish").rise("wreckfish").cast("wreckfish"); expect(w.paid).toBe(4 + 4 + 3); expect(() => w.rise("wreckfish")).toThrow("refused"); w.end().rise("wreckfish").cast("wreckfish"); }, { paid: 2 }],
       // Regression (the player of the tide, 2026-12-22): one that stood before it, taken off and joined again by the whale, was not Quick.
       [{ floor: ["rockfish"], hand: ["night-rise", "beaked-whale"] }, (w) => w.cast("night-rise").cast("beaked-whale").end([["rockfish", "s"]]), { dealt: 2 }],
-      // A fry has no card to go back to her hand as: no Rise is said of it, and it cannot be told to.
-      [{ floor: ["rockfish", "fry"], hand: ["night-rise"] }, (w) => { w.cast("night-rise"); expect(() => w.end([["fry", "r"]])).toThrow("refused"); }, { also: (w) => expect(w.s.followers.map((f) => has(w.es, w.s, f, "rise"))).toEqual([true, false]) }],
+      // A fry has no card to go back to her hand as: no Rise is said of it, and it cannot rise.
+      [{ floor: ["rockfish", "fry"], hand: ["night-rise"] }, (w) => { w.cast("night-rise"); expect(() => w.rise("fry")).toThrow("refused"); }, { also: (w) => expect(w.s.followers.map((f) => has(w.es, w.s, f, "rise"))).toEqual([true, false]) }],
       // Its colour is paid less too.
-      [{ hand: ["night-rise", "lanternfish", "jet-away"] }, (w) => w.cast("night-rise").cast("lanternfish").cast("jet-away", { name: ["lanternfish"] }).cast("lanternfish"), { paid: 4 + 1 + 1 + 0 }],
+      [{ hand: ["night-rise", "lanternfish"] }, (w) => w.cast("night-rise").cast("lanternfish").rise("lanternfish").cast("lanternfish"), { paid: 4 + 1 + 0 }],
     ],
-    // For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they join.
+    // For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they rise.
     practised: [
       [{ hand: ["night-rise+", "rockfish"] }, (w) => w.cast("night-rise+").cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }],
-      [{ hand: ["night-rise+", "wreckfish"], deck: Array(8).fill("nip") as string[] }, (w) => w.cast("night-rise+").cast("wreckfish").end([["wreckfish", "r"]]).cast("wreckfish"), { paid: 4 - 2 }],
+      [{ hand: ["night-rise+", "wreckfish"] }, (w) => w.cast("night-rise+").cast("wreckfish").rise("wreckfish").cast("wreckfish"), { paid: 4 + 4 + 2 }],
     ],
   },
   upwelling: {
@@ -1674,7 +1677,10 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["hot-seep"] }, (w) => w.cast("hot-seep"), { sources: 1, dealt: 0 }],
   ],
   // Glow or Drift. It gives no mana the turn you lay it. When you lay it, your newest follower has Rise this turn.
-  "dim-water": [[{ hand: ["dim-water"], floor: ["grenadier", "rockfish"], deck: ["nip", "scraps"] }, (w) => w.cast("dim-water").end([["rockfish", "r"]]), { floor: ["grenadier 2/1"], hand: ["nip", "rockfish", "scraps"] }]],
+  "dim-water": [
+    [{ hand: ["dim-water", "rockfish"] }, (w) => w.cast("rockfish").cast("dim-water", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 2/2"], paid: 2 + 1 }],
+    [{ hand: ["dim-water"], floor: ["rockfish"] }, (w) => w.cast("dim-water"), { floor: ["rockfish 2/2"], hand: [] }],
+  ],
   // Drift or Heat. It gives no mana the turn you lay it. When you lay it, you can sink a follower to draw a card.
   "warm-silt": [
     [{ hand: ["warm-silt"], floor: ["fry", "moray"] }, (w) => w.cast("warm-silt", { name: ["fry"] }), { paid: 0, floor: ["moray 3/2"], hand: HAND(1) }],

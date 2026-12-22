@@ -127,8 +127,9 @@ function huntOver(es: EncSim, s: FallState, hunter: EnemyUid, how: "killed" | "f
 }
 /** The hunter swims away with the `n` food it has eaten, by its own rule: that is a hunt won. */
 export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, n: number): void {
-  tell(es, s, FALL_EV.away, n, { who: { e: e.uid }, cause: ruleCause("own") });
   huntOver(es, s, e.uid, "fled");
+  // Told after it is gone: the log says so once, in these words (`retells`).
+  tell(es, s, FALL_EV.away, n, { who: { e: e.uid }, cause: ruleCause("own") });
 }
 
 // ---- what a foe does in the hunt's turn: eat, Grow, Rake, wait, rest -----------------------------------------------------------------

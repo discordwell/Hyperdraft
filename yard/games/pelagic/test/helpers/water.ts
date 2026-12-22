@@ -145,7 +145,7 @@ export class Water {
     s.followers = floor.map((f, i): Follower => {
       const face = f.card === null ? null : faceAt(cardOf(this.game, idOf(f.key))!, f.tier);
       const [power, toughness] = face?.body === undefined ? TOKEN[f.key]! : [face.body.power, face.body.toughness];
-      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, rise: false };
+      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null };
     });
     s.nextId = 200;
     s.joins = 50;
@@ -231,6 +231,11 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `act:f${this.follower(k).id}${at}${named === "" ? "" : `:${named}`}` });
     return this;
   }
+  /** One of hers with Rise goes back to her hand. */
+  rise(k: string): this {
+    this.take({ t: "mech", id: FALL, payload: `rise:f${this.follower(k).id}` });
+    return this;
+  }
   /** Inks with cards of the hand; one of no colour is said with the colour picked: "nip:h". */
   ink(...cards: readonly string[]): this {
     const parts = cards.map((c) => {
@@ -252,7 +257,7 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", "r", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
+  /** Ends the turn: each follower by its key and what it does, "s", "e", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
   end(orders: readonly (readonly [string, string])[] = []): this {
     const used = new Set<number>();
     const text = orders
