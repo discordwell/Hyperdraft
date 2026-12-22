@@ -234,17 +234,31 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   // The box is brought to its focus only when the focus or the sizes change, never on a draw for anything else: the map
   // is a new object each draw, and with it in the effect's keys a finger's scroll was put back whenever the page drew.
   const placed = useRef("");
-  const at = `${focusKey}|${size.w}|${size.h}|${room.w}|${room.h}`;
+  // The box is as tall as the key under it leaves, known only once the key's rows are laid out.
+  const [tall, setTall] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null || typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(() => setTall(el.clientHeight));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  const at = `${focusKey}|${size.w}|${size.h}|${room.w}|${tall}`;
   useEffect(() => {
     const el = ref.current;
     if (el === null) return;
     if (placed.current !== at && focus.length > 0) {
       placed.current = at;
       const g = zineGeometry(map, size.w, size.h, game, true);
-      const ps = focus.map((id) => g.at(id));
+      // Where the box cannot hold them all, the ways on come before where she stands: a way down the hole in the street is
+      // at the page's foot, and one of the street's ways may be at its head.
+      const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
+      const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
+      const ways = Object.keys(props.open);
+      const ps = ways.length > 0 && span(spots(focus)) > el.clientHeight ? spots(ways) : spots(focus);
       const mid = { x: (Math.min(...ps.map((p) => p.x)) + Math.max(...ps.map((p) => p.x))) / 2, y: (Math.min(...ps.map((p) => p.y)) + Math.max(...ps.map((p) => p.y))) / 2 };
       el.scrollLeft = Math.max(0, Math.min(size.w - room.w, mid.x - room.w / 2));
-      el.scrollTop = Math.max(0, Math.min(size.h - room.h, mid.y - room.h / 2));
+      el.scrollTop = Math.max(0, mid.y - el.clientHeight / 2);
     }
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });

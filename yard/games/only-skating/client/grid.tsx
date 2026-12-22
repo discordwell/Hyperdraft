@@ -38,6 +38,7 @@ import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
+import { SIGN_RED } from "./glyphs.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
 import { KIND_FOR, useTermTip } from "./line.tsx";
 import { MAP_SKY } from "./standins.tsx";
@@ -103,6 +104,8 @@ export type Stop = MapStopFacts & { readonly marks?: readonly string[]; readonly
 
 /** A stop on the undercity's side road (core `MapStopView.detour`): it stands below the street. */
 const isBelow = (s: MapStopFacts): boolean => (s as Stop).detour === true;
+/** The hole in the street: the undercity's way in, Brother Many's stop. */
+const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.kind as string) === "door";
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
 
@@ -355,9 +358,12 @@ export function ZineMap(props: ZineMapProps) {
           const walked = taken.has(a) && taken.has(b);
           const onNow = a === map.at && next.has(b);
           const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
-          // Her rose pen solid behind her; dotted pencil ahead, darker on the ways open now; faint where it is shut.
+          // Her rose pen solid behind her; dotted pencil ahead, darker on the ways open now; faint where it is shut. The
+          // ways down the hole are its signs' red, so no stop's own ways are lost among them.
           const look = walked
             ? { stroke: INK.pen, width: 5, dash: undefined, opacity: 1 }
+            : isHole(byId.get(b)) && !behind
+              ? { stroke: SIGN_RED, width: onNow ? 5 : 3.5, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
             : onNow
               ? { stroke: INK.key, width: 4, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
               : behind
@@ -371,6 +377,7 @@ export function ZineMap(props: ZineMapProps) {
           );
         })}
       </svg>
+      {geo.orient === "across" && <Keeper map={map} geo={geo} />}
       {map.stops.map((s) => {
         const stop = s as Stop;
         const p = geo.at(s.id);
@@ -461,6 +468,28 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         <span className="display" style={{ fontSize: props.across ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
         {props.across && <span style={{ color: "var(--game-spin)" }}>Pays {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}</span>}
       </div>
+    </div>
+  );
+}
+
+/** Brother Many's picture: his figure's share of its canvas, its foot's share off the bottom, and the canvas's shape. */
+const MANY = { tall: 0.844, foot: 0.096, wide: 1264 / 1392 } as const;
+
+/**
+ * Brother Many standing in the hole in the street, beside the way down to him, for as long as he is there to
+ * meet: the one stop on the page with somebody standing at it, so the way down is seen before any other. A picture,
+ * never a control.
+ */
+function Keeper(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
+  const { map, geo } = props;
+  const hole = map.stops.find(isHole), box = geo.below;
+  const on = map.stops.find((s) => map.paths.some(([a, b]) => a === hole?.id && b === s.id));
+  if (hole === undefined || on === undefined || box === null || hole.been === "taken") return null;
+  const p = geo.at(hole.id), q = geo.at(on.id);
+  const tall = (box.h * 1.3) / MANY.tall, wide = tall * MANY.wide, foot = p.y + geo.stop * 0.62;
+  return (
+    <div data-region="keeper" aria-hidden="true" style={{ position: "absolute", left: (p.x + q.x) / 2 - wide / 2, top: foot - tall * (1 - MANY.foot), width: wide, height: tall, pointerEvents: "none", opacity: hole.been === "passed" ? 0.3 : 1, filter: "drop-shadow(0 0 10px #000)" }}>
+      <Art artKey="char/many/idle" w={wide} h={tall} fit="contain" />
     </div>
   );
 }
@@ -600,7 +629,8 @@ function ZineStop(props: {
   const term = stopTerm(s.kind);
   const tip = useTip({ title: words.title, line }, term === null ? {} : { page: `t:${term}` });
   const size = props.size;
-  const ring = props.here || open ? INK.pen : INK.key;
+  const hole = isHole(s) && s.been === undefined;
+  const ring = props.here || open ? INK.pen : hole ? SIGN_RED : INK.key;
   const look: CSSProperties = {
     position: "absolute",
     left: props.x - size / 2,
@@ -618,7 +648,7 @@ function ZineStop(props: {
     color: INK.onPaper,
     border: `${props.here || open ? 4 : 3}px solid ${ring}`,
     // A hard fight's second ring; a stop marked on the way she plans, her pen round it.
-    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : ""].filter((x) => x !== "").join(", ") || undefined,
+    boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
   };
   const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };

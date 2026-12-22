@@ -49,7 +49,7 @@ const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="eveno
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
 
 /** The red of the undercity's signs. */
-const SIGN_RED = "#ec5a45";
+export const SIGN_RED = "#ec5a45";
 /** A kind of trick with the forbidding ring struck across it: Old No's sign. */
 const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${SIGN_RED}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 

@@ -1174,8 +1174,8 @@ export type MapRules = {
   readonly opens?: "fork";
   /**
    * The acts' side roads (only-skating's undercity, the owner, 2026-12-22): each a line of stops of its own beside the
-   * page's rows, right of them all, entered from the last stop of the row before it and coming out on the last stop of the
-   * row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
+   * page's rows, right of them all, entered from the last stop of the row before it (or from every one: `Detour.mouths`)
+   * and coming out on the last stop of the row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
    * counts do not read it: the page beside it is the same page with it or without it.
    */
   readonly detours?: readonly Detour[];
@@ -1184,9 +1184,10 @@ export type MapRules = {
 /**
  * A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind
  * of each of its stops in order. `ways`: the places in `road` (from 0) with a way out to the page's next row too, beside
- * the road's own next stop, so a player may leave before its end.
+ * the road's own next stop, so a player may leave before its end. `mouths`: "row", every stop of the row before it leads
+ * down to it, so no route passes by without the choice; absent, that row's last stop alone.
  */
-export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[] };
+export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[]; readonly mouths?: "row" };
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
