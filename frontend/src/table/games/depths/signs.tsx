@@ -123,10 +123,8 @@ export const To = ({ foe = false }: { foe?: boolean }) => (
   <svg className="dp-to" viewBox="0 0 16 20" style={foe ? { transform: 'scaleX(-1)' } : undefined} aria-hidden><path d="M2 2L14 10L2 18Z" fill="#f1ead3" stroke="#17262c" strokeWidth="1.5" /></svg>
 );
 
-/** Depths between two boats. */
-export const Fathoms = () => (
-  <svg className="dp-fathoms" viewBox="0 0 22 30" aria-hidden><path d="M11 3V27M4 9L11 2L18 9M4 21L11 28L18 21" fill="none" stroke="#f1ead3" strokeWidth="3.4" /></svg>
-);
+/** What a torpedo loses on its way. */
+export const Loss = ({ n }: { n: number }) => <span className="dp-loss"><span>−{n}</span><small>distance</small></span>;
 
 /** It can step in and take the shot; `unsure` when nobody can know. */
 export const Guard = ({ unsure = false }: { unsure?: boolean }) => (

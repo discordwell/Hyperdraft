@@ -43,7 +43,7 @@ function Happening({ beat }: { beat: PkBeat }): ReactNode {
     case 'ko': return <Fall beat={beat} />;
     case 'prize': return <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': return <Fly from={`zone:${beat.seat}.deck`} to={`pk:hand:${beat.seat}`} beat={beat} />;
-    case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} />;
+    case 'look': case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} />;
     default: return null;
   }
 }
@@ -164,7 +164,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
 
 /** Cards the other side takes, shows or throws away: held up between the two for a moment. */
 function Shown({ beat }: { beat: PkBeat }) {
-  const word = { find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
+  const word = { look: 'The top of your deck', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
   const arts = beat.arts ?? [];
   return (
     <div className="pk-shown" data-kind={beat.kind}>

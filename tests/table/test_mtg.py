@@ -400,3 +400,20 @@ def test_a_copy_of_a_card_has_the_cards_picture():
     do(match, "Cast Three Steps Ahead on your Llanowar Elves")
     arts = [c["art"] for c in match.board()["cards"].values() if c["name"].startswith("Llanowar Elves")]
     assert len(arts) == 2 and len(set(arts)) == 1
+
+
+def test_a_rooms_second_door_opens_once():
+    """It could be paid for again and again, a 6/6 Demon each time (seen in a match of Jeskai against Golgari)."""
+    match = table({"board": ["Unholy Annex"] + ["Swamp"] * 10}, {})
+    door = next(l for l in labels(match) if "Ritual Chamber" in l)
+    do(match, door)
+    assert names(match, "you", "creatures") == ["Demon"] and not any("Ritual Chamber" in l for l in labels(match))
+
+
+def test_a_token_that_leaves_the_battlefield_is_gone():
+    """Returned to a hand, a Demon stayed there as a card."""
+    match = table({"board": ["Unholy Annex", "Island"] + ["Swamp"] * 5, "hand": ["Boomerang Basics"]}, {})
+    do(match, next(l for l in labels(match) if "Ritual Chamber" in l))
+    do(match, "Cast Boomerang Basics on your Demon")
+    assert not names(match, "you", "creatures") and "Demon" not in names(match, "you", "hand")
+    assert names(match, "you", "graveyard") == ["Boomerang Basics"]

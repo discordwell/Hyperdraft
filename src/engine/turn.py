@@ -15,7 +15,7 @@ from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
 
 from .mana import ManaSystem
-from .types import GameState, Event, EventType, CardType
+from .types import GameState, Event, EventType, CardType, ZoneType
 
 if TYPE_CHECKING:
     from .priority import PrioritySystem
@@ -873,6 +873,18 @@ def check_planeswalker_zero_loyalty_sbas(state: GameState, pipeline=None) -> lis
 #    can override by setting ``state._legend_rule_keep_picker`` to a
 #    callable ``(controller, name, candidates_list) -> chosen``.
 # -----------------------------------------------------------------------------
+
+def tokens_cease(state: GameState) -> None:
+    """A Magic token anywhere but on the battlefield ceases to exist (CR 704.5d). It keeps the zone it went to, for
+    what triggered on that move, and is in no hand, library, graveyard or exile."""
+    if state.game_mode != "mtg":
+        return
+    for zone in state.zones.values():
+        if zone.type in (ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE) and any(
+                oid in state.objects and state.objects[oid].state.is_token for oid in zone.objects):
+            zone.objects[:] = [oid for oid in zone.objects
+                               if oid not in state.objects or not state.objects[oid].state.is_token]
+
 
 def check_legend_rule_sbas(state: GameState, pipeline=None) -> list[Event]:
     """Apply the legend rule: for each player, group legendary permanents on

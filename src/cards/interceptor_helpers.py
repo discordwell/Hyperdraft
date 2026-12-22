@@ -11655,6 +11655,7 @@ def make_room_setup(
             description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
+            precondition_fn=lambda o, st: not is_door_unlocked(o, door2_name),
         )
 
         # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).

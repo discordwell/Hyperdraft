@@ -35,8 +35,7 @@ export interface GameModeMeta {
     | ''
     | '/pkm'
     | '/ygo'
-    | '/mc'
-    | '/depths';
+    | '/mc';
 }
 
 export const GAME_MODES: GameModeMeta[] = [
@@ -87,7 +86,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'DPT',
     name: 'Depths',
     title: 'Submarine Fleet: Depths',
-    gameViewSuffix: '/depths',
+    gameViewSuffix: '',
   },
   {
     id: 'cats',
