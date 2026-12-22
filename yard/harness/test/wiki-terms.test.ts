@@ -123,6 +123,12 @@ describe("wiki.term-figures", () => {
     expect(codes(await termFigures.run(game, withLine("block", "A hit takes 5 of it.")))).toEqual(["wiki.figure-unheld"]);
   });
 
+  it("holds the questions a term's page answers to the same sources as its lines", async () => {
+    const asked = (a: string) => withTerms({ ...scaffoldTerms, questions: { "t:drunk": [{ id: "drunk-drop", q: "How fast does it wear off?", a }] } });
+    expect(codes(await termFigures.run(game, asked("It drops by 1 as your turn starts.")))).toEqual([]);
+    expect(codes(await termFigures.run(game, asked("It drops by 2 as your turn starts.")))).toEqual(["wiki.figure-unbacked"]);
+  });
+
   // 2026-12-21: the Beast's prize money says what a Hard fight and a boss pay, read from its `economy.gold`; no rule does.
   it("passes what a fight pays on the money's own term, read from the pack, and fails it on another's or typed wrong", async () => {
     const paid = (id: string, forms: readonly string[], line: string) => withLine(id, line, { forms });

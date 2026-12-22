@@ -9,13 +9,20 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
+import { caseId } from "../../../../packages/core/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
+import { DRESS } from "../dress.tsx";
+import { engine } from "../engine.tsx";
 import { figureOf } from "../skin/cast.ts";
-import { layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
+import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
-import { cast } from "../skin/theatre.tsx";
+import { cast, inFight } from "../skin/theatre.tsx";
 
 const ENEMIES = Object.keys(game.content.enemies);
 
@@ -58,6 +65,31 @@ describe("the 3D cast", () => {
   // Scene aside now, so nothing stands over a thing's place.
   it("stands no Scene aside in any room", () => {
     expect(Object.keys(game.content.cases).filter((c) => sceneAsideOf(game, c) !== null)).toEqual([]);
+  });
+});
+
+describe("the Beast in a fight", () => {
+  // Regression (seen on the pages, 2026-12-22): a rig stands centred on its whole width, and his is half as wide again as
+  // he is tall, so in every fight the hand he waves with was cut off by the window's left edge.
+  it("keeps the hand he waves with inside the window at every size of the grid", () => {
+    /** The share of its height the stage draws a figure at (`size` in packages/shell/src/cinema/stage.tsx). */
+    const DRAWN = 0.92;
+    const him = inFight(HERO);
+    let left = 0;
+    for (let t = 0; t <= 6; t += 0.25) {
+      him.animate(t, 0, 0);
+      left = Math.min(left, new THREE.Box3().setFromObject(him.root, true).min.x);
+    }
+    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
+    const o = engine.observe(encounterState(game, { caseId: caseId("beast_boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+    const past = SIZE_GRID.map(([w, h]) => {
+      const box = boxFor({ w, h });
+      if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
+      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const at = l.stands.get(HERO)!;
+      return { size: `${w} by ${h}`, px: Math.round(l.stage.x - (at.feet.x + left * at.height * DRAWN)) };
+    });
+    expect(past.filter((p) => p.px > 0)).toEqual([]);
   });
 });
 

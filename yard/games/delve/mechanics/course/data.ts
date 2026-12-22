@@ -383,12 +383,13 @@ export function courseFaults(game: Game): MechFault[] {
   for (const def of Object.values(game.content.enemies)) {
     const path = `enemies.${def.id}.mech.course`;
     for (const m of parseFoeData(mechOf(def), path).problems) out.push(fault("foe", path, m));
-    def.pattern.actions.forEach((a, i) =>
-      a.effect.forEach((op, j) => {
-        if (op.op !== "attack") return;
-        for (const f of op.flags ?? []) if (!HIT_WORDS(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].effect[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, rime, rime:N)`));
-      }),
-    );
+    def.pattern.actions.forEach((a, i) => {
+      for (const on of ["effect", "hardEffect"] as const)
+        (a[on] ?? []).forEach((op, j) => {
+          if (op.op !== "attack") return;
+          for (const f of op.flags ?? []) if (!HIT_WORDS(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].${on}[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, rime, rime:N)`));
+        });
+    });
   }
   out.push(...tuningFaults(game, t));
   return out;

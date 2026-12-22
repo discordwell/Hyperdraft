@@ -8,12 +8,12 @@
 // file: the terms its words say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { modulesOf, relicText, rulesOf } from "@yard/core";
+import { enemyMaxHp, initialRun, modulesOf, relicText, rulesOf, seed } from "@yard/core";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
 import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
-import { OTHER_WORDS, compileTerms, pageOf } from "./registry.ts";
+import { OTHER_WORDS, compileTerms, pageOf, questionLine } from "./registry.ts";
 import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
 
 // The file's shape is the registry's (registry.ts), which a game's page reads it with.
@@ -31,6 +31,16 @@ export function hiddenAct(game: Game): number {
 /** A foe the static wiki hides until asked: one first met in the hidden act. */
 export function spoilerFoe(game: Game, def: EnemyDef): boolean {
   return def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game);
+}
+
+/** A foe's page: its health, then a move a line, with Hard's of each where they are others. */
+function foeText(game: Game, d: EnemyDef, health: string): string {
+  const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
+  const move = (m: ReturnType<typeof foeMoves>[number]): string => {
+    const said = m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`;
+    return m.hard === null ? said : `${said} (on Hard: ${m.hard})`;
+  };
+  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, ...foeMoves(game, d).map(move)].join("\n");
 }
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -65,13 +75,15 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
     // A move's words name it already ("Howl: gains 2 Rise", "Bite 8"); one that does not is named first.
-    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: [`${health} ${d.hp}.`, ...foeMoves(game, d).map((m) => (m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`))].join("\n"), extra: [] })),
+    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health), extra: [] })),
     ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
   const asks = input.terms.asks ?? {};
+  const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
+  for (const page of Object.keys(questions)) if (!has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
   const terms = compileTerms(input.terms, title);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const named = [
@@ -94,8 +106,10 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     // their names, a rule as a rule (its title alone reads as a thing's name: "Makes it: Salt.").
     const things = (xs: readonly string[]) => xs.filter((x) => !x.startsWith("u:"));
     const ruled = makes.filter((x) => x.startsWith("u:")).map((x) => titles.get(x)!);
+    const answers = questions[d.id] ?? [];
     const lines = [
       ...d.text.split("\n"),
+      ...answers.map(questionLine),
       ...(things(makes).length > 0 ? [`Makes it: ${listed(things(makes))}.`] : []),
       ...(ruled.length > 0 ? [`Made by the rule${ruled.length > 1 ? "s" : ""} ${and(ruled)}.`] : []),
       ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : []),
@@ -103,8 +117,8 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ].filter((x) => x !== "");
     // A line said once: a page's first line is its popout, which a game's page may say again.
     const text = lines.filter((x, i) => lines.indexOf(x) === i).join("\n");
-    const links = [...new Set([...d.extra, ...makes, ...reads, ...said(`${d.short ?? ""}\n${d.text}`)])].filter((x) => x !== d.id && has(x));
-    return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }) };
+    const links = [...new Set([...d.extra, ...makes, ...reads, ...said([d.short ?? "", d.text, ...answers.map(questionLine)].join("\n"))])].filter((x) => x !== d.id && has(x));
+    return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }), ...(answers.length === 0 ? {} : { questions: answers }) };
   });
   const body = { v: 1 as const, game: input.id, title, pages };
   return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages };
