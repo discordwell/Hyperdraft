@@ -311,12 +311,11 @@ function tigerShark({ body, moves }: Rig) {
   }
   eye(upper, 24, 11, 17.4, 5.2, '#e7e5bd')
   upper.tube(bar, [[42, 5, 13, .3], [40, 3, 15.4, 1.5], [37, 3.4, 16.4, .3]], 0, undefined, 2)
-  const away = new T.Vector3()
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 5 }: Told) => {
     const live = 1 - sink, slow = t * 1.25, shed = ease(leave, .22, .42), eaten = clamp(n, 0, 7) * (1 - shed)
     lie.turn(20, 0, u => .16 * coil * u - .12 * strike * u + 1.15 * recoil * (u - .3) + .4 * sink * u, { yaw: u => (.52 * sin(slow - u * 1.9) + .5 * leave * sin(leave * 22 - u * 3)) * live * u + .3 * recoil * u })
     head.position.set(27 + 20 * strike, 0, 0)
-    head.scale.setScalar(1 + .22 * strike)
+    head.scale.setScalar(1.1 + .18 * strike)
     head.rotation.z = .04 + .1 * strike - .1 * coil + .24 * recoil
     // Its mouth never quite shuts.
     const gape = .2 + .05 * sin(t * .9) * live + .2 * coil + .62 * strike - .1 * recoil + .5 * shed * (1 - ease(leave, .5, .7))
@@ -327,10 +326,11 @@ function tigerShark({ body, moves }: Rig) {
     paddle.rotation.z = .24 + .1 * sin(t * .8) * live - .3 * strike + .5 * recoil + .3 * coil
     // The sack fills a step at a time; each thing in it is there or not, and the skin quakes when it is struck.
     const quake = 1 + .1 * recoil * sin(t * 16) + .015 * breath, full = eaten / 7
-    const [sx, sy] = lie.at(46, -13 - 15 * full, 0)
+    const [sx, sy] = lie.at(46, -11 - 17 * full, 0)
+    sack.visible = full > .01
     sack.position.set(sx, sy, 0)
     sack.rotation.z = lie.ahead(46)
-    sack.scale.set((.66 + .4 * full) * quake, (.4 + .84 * full) / quake, .84 + .2 * full)
+    sack.scale.set((.66 + .4 * full) * quake, (.3 + .94 * full) / quake, .84 + .2 * full)
     const put = (j: Joint, step: number, x: number, y: number, z: number, roll: number, size: number) => {
       const out = ease(eaten, step - 1, step), c = cos(sack.rotation.z), s = sin(sack.rotation.z)
       j.visible = out > .02
@@ -348,13 +348,13 @@ function tigerShark({ body, moves }: Rig) {
     body.position.set(7 * (cos(ring) - 1) * live + 16 * strike - 9 * coil - 10 * recoil + 40 * up, 4 * sin(ring) * live - 9 * coil + 130 * up - 24 * sink, 0)
     body.scale.set(1, 1, 1)
     spat.visible = shed > 0
-    if (shed > 0) {
+    spat.position.set(0, 0, 0)
+    if (spat.visible) {
       body.updateMatrix()
-      away.set(78 + 26 * shed, 4 - 120 * ease(leave, .3, 1.1), 10).applyMatrix4(body.matrix.clone().invert())
-      spat.position.copy(away)
-      spat.rotation.z = 5 * leave
-      spat.scale.setScalar(ease(leave, .2, .32))
+      spat.position.set(78 + 26 * shed, 4 - 120 * ease(leave, .3, 1.1), 10).applyMatrix4(body.matrix.clone().invert())
     }
+    spat.rotation.z = 5 * leave
+    spat.scale.setScalar(max(.01, ease(leave, .2, .32)))
   })
 }
 
@@ -365,9 +365,10 @@ function hood(j: Joint, k: number, o = 0) {
   flesh(j, HOOD, [[at(-13), 0, 0, 6.2 * k, 5.6 * k], [at(-5), .6 * k, 0, 7.4 * k, 6.6 * k], [at(4), .8 * k, 0, 6.6 * k, 6 * k], [at(10), 0, 0, 4.2 * k, 4 * k], [at(13), -.4 * k, 0, 3 * k, 3 * k]], blend(HOOD, PLUME, .6), 8)
   j.tube(BILL, [[at(9), -.2 * k, 0, 4 * k, 3.6 * k], [at(18), -.8 * k, 0, 2.7 * k, 2.4 * k], [at(31), -2 * k, 0, .1]], 0, undefined, 3)
   j.tube(TIP, [[at(3), -1.6 * k, 5.6 * k, .4 * k], [at(10), -1.4 * k, 3.9 * k, 1.1 * k], [at(24), -1.6 * k, 2 * k, .3 * k]], 0, undefined, 2)
-  j.oval(TIP, at(4.4), 1.8 * k, 4.6 * k, 3.9 * k, 3.7 * k, 2 * k)
+  j.oval(p.pupil, at(4.4), 1.8 * k, 4.6 * k, 3.7 * k, 3.6 * k, 2 * k)
   j.oval('#d8f3f2', at(4.6), 1.8 * k, 5.4 * k, 3.1 * k, 3 * k, 1.8 * k, 0, 1)
   j.oval(p.pupil, at(5), 1.8 * k, 6.8 * k, 1.3 * k, 1.3 * k, .8 * k, 0, 1)
+  j.oval(p.foam, at(4), 2.8 * k, 7 * k, .5 * k, .5 * k, .3 * k, 0, 1)
 }
 
 // The Gannets. The flock seen from under the water: a sheet of silver, the bellies on it, and every head put through to look.
@@ -488,7 +489,7 @@ function gannet({ body, moves }: Rig) {
 function snakeMackerel({ body, moves }: Rig) {
   const coat = '#b4c3d3', back = '#46506a', web = '#65728f', long = 292, finlets = 8
   const trunk = body.joint(), lie = limber(trunk, long, 54)
-  const girth = (u: number) => 9.2 - 6 * ease(u, .5, 1)
+  const girth = (u: number) => 8.7 - 5.6 * ease(u, .5, 1)
   const row = (n: number, make: (u: number) => Knot) => Array.from({ length: n }, (_, i) => make(i / (n - 1)))
   trunk.tube(coat, [[8, 0, 0, 9, 7.4], ...row(44, u => [-u * long, 0, 0, girth(u), girth(u) * .8]), [-long - 5, 0, 0, .1]], 0, p.foam, 1)
   const over = lift(trunk, 5)
@@ -521,12 +522,12 @@ function snakeMackerel({ body, moves }: Rig) {
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
     const live = 1 - sink, under = clamp(n, 0, 1), swim = t * 2.2
     // Wound: three lengths of it one over another, and the jaws up out of the front of them. Let go, all of it is one line.
-    const wound = (u: number) => (.86 + .06 * breath + .3 * coil) * (1 - ease(u, .02, .17)) + PI * (ramp(u, .25, .385) - ramp(u, .575, .71)) - .5 * ease(u, .86, 1) + .05 * sin(swim - u * 9) * live
+    const wound = (u: number) => (.86 + .06 * breath + .3 * coil) * (1 - ease(u, .02, .17)) + PI * (ramp(u, .24, .395) - ramp(u, .555, .735)) - .5 * ease(u, .88, 1) + .05 * sin(swim - u * 9) * live
     const way = (u: number) => {
       const lying = lerp(wound(u), .11 * sin(swim - u * 7) * live, under), up = lerp(lying, PI / 2 + .04 * sin(u * 6), strike)
       return lerp(lerp(up, .3 + 2.5 * u, .9 * recoil), .5 - 1.3 * u, sink)
     }
-    const hx = lerp(lerp(54 - 8 * coil, 118, under), 44, strike) - 6 * recoil, hy = lerp(lerp(16 - 5 * coil, -34, under), 138, strike) + 44 * recoil
+    const hx = lerp(lerp(54 - 8 * coil, 118, under), 44, strike) - 6 * recoil, hy = lerp(lerp(22 - 5 * coil, -34, under), 138, strike) + 44 * recoil
     lie.turn(hx, hy, way)
     head.position.set(hx, hy, .4)
     head.rotation.z = way(0) + .06 * sin(t * .8) * live * (1 - strike) - .2 * recoil
@@ -536,7 +537,7 @@ function snakeMackerel({ body, moves }: Rig) {
     beads.forEach((bead, i) => {
       const k = (i + (t * .5) % 1) / beads.length
       bead.visible = under > .1
-      bead.position.set(108 + 3 * sin(t * 2 + i * 2.2), -18 + 104 * k, 0)
+      bead.position.set((108 + 3 * sin(t * 2 + i * 2.2)) * under, (-18 + 104 * k) * under, 0)
       bead.scale.setScalar(under * (.5 + .7 * k) + .01)
     })
     body.rotation.set(.06, -.16, -.4 * leave)
