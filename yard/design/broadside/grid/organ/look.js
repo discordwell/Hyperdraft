@@ -58,7 +58,6 @@ const COMMON = /* glsl */`
   float burst(float t){ return t < 0.0 ? 0.0 : (1.0 - exp(-t*45.0))*(exp(-t*4.2) + 0.10*exp(-t*0.9)); }
   // how far a place on the ice is from her side: a round body and a bow that runs out, melted into one line without a corner
   float beside(vec2 q){ vec2 b = abs(q - vec2(-54.0, 0.0)) - vec2(82.0, 24.0); float body = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 32.0, t = clamp((q.x - 40.0)/126.0, 0.0, 1.0), bow = length(q - vec2(40.0 + 126.0*t, 0.0)) - mix(54.0, 5.0, pow(t, 1.7)), h = clamp(0.5 + 0.5*(bow - body)/40.0, 0.0, 1.0); return mix(bow, body, h) - 40.0*h*(1.0 - h); }
-  // what her windows give to the ice there: a district that is dark gives none
   float grain(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))) + hash(p*0.71) - 1.0; } // two throws of noise, one step of the screen wide each: a slow fall of light has no edges then
   // the light of her guns on a point of her own frame
   float full(vec3 q, float reach){ float s = 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 6.0) continue; vec2 g = uGun[i], d = q.xz - g; float on = g.y == 0.0 ? 1.0 : smoothstep(-46.0, -4.0, d.y*sign(g.y)); s += on*burst(t)/(1.0 + (dot(d, d) + q.y*q.y*0.3)/(reach*reach)); } return s; }
