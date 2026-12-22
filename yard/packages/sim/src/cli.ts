@@ -23,7 +23,9 @@
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
-//   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
+//   --habits full               all of that person's habits, on a map or a board of leads: those three at a person's shares,
+//                               some card rewards passed, and a foe's own rule not known in the first fight against it
+//   --salt N                    the salt of the fallible, run-spread and full habits' rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
@@ -417,7 +419,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(route === undefined ? {} : { route: { salt } }),
-    ...(habits === undefined ? {} : { habits }),
+    ...(habits === undefined ? {} : { habits, ...(habits === "full" && salt !== 17 ? { habitsSalt: salt } : {}) }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(bossC3 === undefined ? {} : { bossC3 }),
@@ -494,7 +496,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.route !== undefined) parts.push("route=random");
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
-  const salt = s.fallible?.salt ?? s.spread?.salt;
+  const salt = s.fallible?.salt ?? s.spread?.salt ?? s.habitsSalt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
