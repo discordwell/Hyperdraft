@@ -14,9 +14,8 @@ import type { CageState } from "../mechanics/types.ts";
 import { holdsOne } from "../mechanics/cage/deals.ts";
 import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { foeBreaks } from "../mechanics/cage/foes/index.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -53,24 +52,17 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 /**
  * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
  * copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: the bars are then those of now
- * less the cuts he is shown and the `broken` that hits he is shown break.
+ * less the cuts he is shown.
  */
-function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean, broken: number): number {
+function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
   const now = cageStateOf(state)?.bars ?? 0;
   if (now === 0) return 0;
   if (unknown) {
     const shown = o.screen.view === "encounter" ? o.screen.enemies.flatMap((e) => e.intent?.parts ?? []) : [];
-    return Math.max(0, now - broken - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
+    return Math.max(0, now - shown.reduce((a, p) => a + (p.part === "mech" && p.ev === "cut" ? p.n : 0), 0));
   }
   const r = step(game, state, l.action, { events: false });
   return r.ok ? Math.min(now, cageStateOf(r.state)?.bars ?? 0) : now;
-}
-
-/** The things outside the cage whose hits break the bars by their own rule and that have a move to make, by name (`EndOffer.hits`). */
-function breakersOf(state: GameState, o: Observation, inside: readonly number[]): string[] {
-  const cage = cageStateOf(state);
-  if (cage === null || o.screen.view !== "encounter") return [];
-  return o.screen.enemies.filter((e) => e.intent !== null && !inside.includes(e.uid) && foeBreaks(cage, e.uid)).map((e) => e.name);
 }
 
 /**
@@ -124,8 +116,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     walksIn: inside.filter((uid) => !now.includes(uid)),
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total, bars, breakers: breakersOf(state, o, inside), afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown, bars),
+    hits: { total, bars, afterBlock, unknown },
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
@@ -251,6 +243,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...(cage.oneHand === undefined ? {} : { oneHand: cage.oneHand }),
       ...(cage.offer === undefined ? {} : { offer: cage.offer }),
       door: cage.door,
+      ...(cage.stored === undefined ? {} : { stored: cage.stored }),
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,
       hype: cageStateOf(r.state)?.hype ?? null,
@@ -262,7 +255,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       takes: takenIn(r.events),
       typed: next.typed,
       kept: next.kept,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

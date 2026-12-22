@@ -31,7 +31,7 @@ export function faceOf(game: Game, run: RunState, uid: CardUid): CardFace | null
   const def = cardDef(game.content, inst.card);
   if (def.type === "junk") return null;
   const face = inst.tier > 0 ? def.upgraded : def.base;
-  return game.rules?.mechanics?.defining.face?.(run, inst.card, face) ?? face;
+  return game.rules?.mechanics?.defining.face?.(run, inst.card, face, uid) ?? face;
 }
 
 export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {

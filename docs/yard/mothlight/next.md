@@ -27,7 +27,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 | --- | --- |
 | Fight | An ordinary fight. Gold is a range. |
 | Hard fight | An elite: a choice of two relics, more gold. Two or three an act, each reachable by more than one way. |
-| Cove | Rest, pay for a warm bed that heals you to full, or upgrade a card. |
+| Cove | Rest or upgrade a card; before that, a warm bed for gold. |
 | Shop | Five cards, three relics, one card removed for a price that shows once you ask. |
 | Wreck | No fight: a relic of two, or gold. Rare. |
 | Dark water | A question mark. **With the lantern lit, the chart shows what it is.** Behind it: a small choice, or an ambush that pays better. |
@@ -55,7 +55,7 @@ Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six st
 
 A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan.
 
-The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King rights himself once with 35 health unless he falls while you hold exactly 1 energy, so the act's end asks for the wick too. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
+The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King gets up once with 60 health if he falls while you hold exactly 1 energy, so his light is paid for. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
 
 ## The look and the sound
 

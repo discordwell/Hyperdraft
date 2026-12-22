@@ -5,7 +5,7 @@
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -38,15 +38,18 @@ export type Road = {
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
   /** The most lights the lantern has had. */
   readonly best: number;
-  /** The warm beds it has paid for. */
-  readonly beds?: number;
 };
 
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
 export const roadIn = (r: Json | null | undefined): Road => (r as Lantern | null | undefined)?.road ?? newRoad;
 export const roadOf = (run: Pick<RunState, "mech">): Road => roadIn(run.mech?.["wick"]);
-/** What the next warm bed asks. */
-export const bedPrice = (r: Json | null): number => BED.base + BED.step * (roadIn(r).beds ?? 0);
+/** What a warm bed would heal now, and its price: as much as a rest, or as far as the gold goes. `rest`: what a rest heals. */
+export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonly hp: number; readonly gold: number } => {
+  const heals = Math.min(rest, Math.floor(gold / BED.each));
+  return { hp: heals, gold: heals * BED.each };
+};
+const BEDDED = "bed";
+
 const litIn = (r: Json | null): number => (r as Lantern | null)?.lit ?? 0;
 
 // ---- the light on the chart --------------------------------------------------------------------------------------
@@ -321,8 +324,12 @@ const payloadOf = (answer: string, card?: CardUid): string => (card === undefine
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
   if (here === null) {
-    const [gold, hp] = [bedPrice(r), run.maxHp - run.hp];
-    return choosingAt(game, run) !== null && run.gold >= gold && hp > 0 ? [{ payload: "bed", name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}`, instead: true, heals: { hp, gold } }] : [];
+    const { gold, hp } = bedOf(run, restHealOf(game, run)), stop = run.map === undefined ? null : stopAt(run.map);
+    const slept = roadIn(r).done.some(d => d.act === run.act && d.stop === stop?.id && d.choice === BEDDED);
+    // The bots pay for a whole night, and only for one.
+    return choosingAt(game, run) !== null && hp > 0 && !slept
+      ? [{ payload: BEDDED, name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}, and the cove's choice is still yours`, leave: { worth: hp >= Math.floor(run.maxHp * 0.25) ? 1 : 0 } }]
+      : [];
   }
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
@@ -401,10 +408,12 @@ export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   const here = choiceHere(run, r);
-  if (here === null && payload === "bed" && menu(sim.game, run, r).length > 0) {
-    gainGold(sim, -bedPrice(r));
-    healRun(sim, run.maxHp);
-    return { ...litByRest(sim.game, run, r as Lantern), road: { ...roadIn(r), beds: (roadIn(r).beds ?? 0) + 1 } };
+  if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {
+    const { gold, hp } = bedOf(run, restHealOf(sim.game, run));
+    gainGold(sim, -gold);
+    healRun(sim, hp);
+    const next = litByRest(sim.game, run, r as Lantern), road = roadIn(next);
+    return { ...next, road: { ...road, done: [...road.done, { act: run.act, stop: stopAt(run.map!)!.id, choice: BEDDED, answer: BEDDED }] } };
   }
   if (here === null || !menu(sim.game, run, r).some(offer => offer.payload === payload)) throw new Error(`nothing here takes ${payload}`);
   const { stop, choice } = here;

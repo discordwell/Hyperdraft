@@ -10,12 +10,13 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
 import { drawsNothing } from "../mechanics/cage/deals.ts";
+import { blockOf } from "../mechanics/cage/index.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
 import { act, cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 
-const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const;
+const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const;
 type Deal = (typeof DEALT)[number];
 
 /** A run under a deal, `more` in its deck, and the game it plays. */
@@ -356,9 +357,62 @@ describe("A Cell for Two", () => {
   });
 });
 
+describe("Shush Storage", () => {
+  const deal = "shush-storage";
+  const { dealt, state } = runOf(deal);
+  const cage = (s: GameState): CageView => dealt.rules.mechanics.defining.observe!(read(s, dealt), cageIn(s, dealt) as never) as unknown as CageView;
+  /** The run's next fight, in this room, once this many of the last one's things were shut in. */
+  const after = (last: number, room = "moths"): GameState => {
+    const from = structuredClone(state);
+    from.run.mech = { ...from.run.mech, cage: { cells: [], last: Array.from({ length: last }, () => "beast_moth") } as never };
+    return fightIn(dealt, from, room);
+  };
+  const holding = (s: GameState, kinds: readonly KindKey[], inside = 0): GameState =>
+    edit(s, (es, c) => {
+      for (const k of kinds) toHand(es, deckOf(s, k)[0]!);
+      for (const e of es.enc.enemies.slice(0, inside)) putIn(es, c, e.uid);
+    }, dealt);
+
+  it("Peer Pressure is in the first deck, and the run's first fight has the intern alone", () => {
+    expect(deckOf(state, "peer_pressure")).toHaveLength(1);
+    expect(cage(fightIn(dealt, state, "guards")).stored).toMatchObject({ heads: 1, push: 0 });
+  });
+
+  it("the ones asleep are heads for his cards and push nothing", () => {
+    const s = holding(after(4), ["peer_pressure"], 1);
+    const { push } = cage(s);
+    const [, second] = read(s, dealt).enc.enemies;
+    // Two, and three more for each of the five asleep and the one just shut in.
+    const hit = playOne(dealt, s, "peer_pressure", 1).state;
+    expect(cage(hit).things.find((x) => x.uid === (second!.uid as unknown as number))!.fright).toBe(2 + 3 * 6);
+    expect(cage(hit).stored).toMatchObject({ heads: 5, push: 0 });
+    expect(cage(edit(hit, (_es, c) => void (c.panic = {}), dealt)).push).toBeLessThanOrEqual(push * 3);
+  });
+
+  it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {
+    const s = edit(holding(after(4, "guards"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
+    const whisper = playOne(dealt, s, "surprise", 1).state;
+    expect(cage(whisper).stored).toMatchObject({ heads: 5, push: 0 });
+    const loud = playOne(dealt, whisper, "hello");
+    expect(cageEvents(loud.events)).toContain("woken:5");
+    expect(cage(loud.state).stored).toMatchObject({ heads: 5, push: 15 });
+    expect(cage(loud.state).push).toBe(cage(loud.state).things.filter((x) => x.inCage).reduce((n, x) => n + x.push, 15));
+    const next = edit(holding(after(4, "guards"), ["hello"]), () => undefined, dealt);
+    expect(cage(endTurn(playOne(dealt, next, "hello").state, "press", dealt).state).stored).toMatchObject({ heads: 5, push: 0 });
+  });
+
+  it("a door shuts in only tonight's, and they are the next fight's", () => {
+    const s = edit(holding(after(4), [], 3), (es, c) => void (c.bars = 40), dealt);
+    const over = endTurn(s, "press", dealt).state;
+    expect(won(over)).toBe(true);
+    expect(blockOf(over.run.mech!["cage"]!)).toMatchObject({ cells: [{ heads: 3 }], last: ["beast_moth", "beast_moth", "beast_moth"] });
+    expect(cage(fightIn(dealt, over, "guards")).stored).toMatchObject({ heads: 4, push: 0 });
+  });
+});
+
 describe("what a deal keeps out", () => {
   it("is offered nowhere, and is nothing in a plain run", () => {
-    for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const) {
+    for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const) {
       const { dealt, state } = runOf(deal);
       const out = new Set(dealt.content.notOffered);
       expect(out.size).toBeGreaterThan(0);
