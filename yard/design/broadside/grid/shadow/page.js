@@ -23,7 +23,7 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { me, then: after, chips: f.seen.me.bays }; if (f.seen.turn === 1) broke = []
+  was = { me, then: after, chips: f.seen.me.bays, dark: me.dark }; if (f.seen.turn === 1) broke = []
   ice(t, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
@@ -55,23 +55,24 @@ function floes(t, [x, y]) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
+  t.root.classList.toggle('dark', !!(t.busy && was ? was.dark : (future?.seen ?? v).me.dark))
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.chips) bay(t, was.me, c, v) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
   const hits = next.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.card)
-  const lost = outOf(hits), then = rules.left(future.state, lost)
+  // whom she comes down on is marked even when she is lost before she goes (a fresh player, 2026-12-22, took it that small ships cannot be crushed)
+  const goes = future.turns.at(-1).over === 'lost' ? coming(rules, rules.afloat(future.state), 2) : future
+  const lost = outOf(hits), then = brings(goes.turns[0]) ?? { n: [], full: {} }
   for (const c of now.me.bays) bay(t, now.me, c.n === null || lost.has(c.bay) ? c : { ...c, n: then.n[c.bay] || c.n }, v, hits.filter((h) => h.bay === c.bay || h.side?.includes(c.bay)))
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full[side]) {
     const holds = then.full[side], bold = holds && now.me.fires
     for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], bold ? 10 : 6, holds ? GOLD : HARM, bold ? 1 : 0.7, { y: sc.UP + 0.4, dash: holds ? 0 : 9 })
     t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, holds ? 'full side:<br>each counts double' : 'no full side:<br>one is shot out first', `fullside${holds ? '' : ' broken'}`)
   }
-  // whom she comes down on is marked even when she is lost before she goes (a fresh player, 2026-12-22, took it that small ships cannot be crushed)
-  const goes = future.turns.at(-1).over === 'lost' ? coming(rules, rules.afloat(future.state), 2) : future
   for (const q of now.foes) foe(t, q, future, goes)
   due(t, v)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
-  runs(t, future); fires(t, v); apart(t)
+  runs(t, future); fires(t, v); out(v); apart(t)
 }
 /** A Torpedo held over a bay: the line it will run, turn by turn, whom it meets there and when. Nobody has given another order by then. (A fresh player, 2026-12-22: "its path missed by one column each time".) */
 const WHEN = ['this turn', 'next turn', 'the turn after', 'in three turns']
@@ -92,20 +93,23 @@ function runs(t, future) {
 const SIDES = ['up', 'down', 'east', 'west']
 function apart(t) {
   const box = (e) => e.getBoundingClientRect(), over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+  const hits = []; for (const e of [...t.root.querySelectorAll('.tag.hit:not(.held)')].sort((a, b) => box(a).top - box(b).top)) { const b = box(e), by = Math.max(0, ...hits.filter((q) => over(b, q)).map((q) => q.bottom - b.top + 1)); e.style.translate = by ? `0 ${by.toFixed(0)}px` : ''; hits.push(box(e)) } // two bays hit, one beside the other
   const still = [...t.root.querySelectorAll('.tag:is(.chip,.hit)')].map(box), mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1]
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e), up = (b.top + b.bottom) / 2 < mid; let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
-  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-top > *')].map(box)
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
-    const put = ([side, by]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : '' }
-    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h]]))]) {
-      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
+    const put = ([side, by, aside]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : ''; e.style.marginLeft = aside ? `${aside}px` : '' }
+    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h], [c, -h, 36], [c, -h, -36], [c, -2 * h]]))]) {
+      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + bar.reduce((n, q) => n + over(b, q) * 5, 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
       if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
     }
     put(best.spot); taken.push(best.b)
   }
 }
+/** What her bays count once they have fired at her: before she goes. Not told when she never goes. */
+const brings = (turn) => turn?.events.find((e) => e.t === 'brings')
 /** The bays whose cards are shot out this turn: before she fires. */
 const outOf = (hits) => new Set(hits.filter((h) => h.lost && h.card !== 'tug').flatMap((h) => h.side ?? [h.bay]))
 /** One bay. Empty: its outline on her deck. Loaded: a mark beside her rail, and a line to where it lies. */
@@ -116,18 +120,20 @@ function bay(t, me, c, v, hits = []) {
   const beside = [...v.foes, ...v.small.filter((q) => !q.rides)].some((q) => q.cells.some((w) => c.cells.some((d) => Math.abs(w[0] - d[0]) + Math.abs(w[1] - d[1]) <= 1))), to = sc.flat([c.at[0] - o * me.facing[1] * (beside ? 0.1 : 1.15), c.at[1] + o * me.facing[0] * (beside ? 0.1 : 1.15)])
   if (!beside) sc.high.line([at, to], 1.6, '#ffffff', 0.7, { y: 2 })
   const out = hits.some((h) => h.lost && h.card !== 'tug'), n = c.id && (c.n === null ? c.takes : c.n)
-  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug, ${c.tug} ${c.tug === 1 ? 'hit' : 'hits'}</em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
+  t.tag(to, beside ? sc.UP : 4, `${c.id ? `<i>${short(c.id)}</i><b>${n}</b>` : ''}${out ? '<em>shot out first</em>' : ''}${c.tug ? `<em>Tug<s>,</s> ${c.tug}<s> ${c.tug === 1 ? 'hit' : 'hits'}</s></em>` : ''}`, `chip${hits.length ? ' struck' : ''}${out ? ' out' : ''}${c.n === null ? ' holds' : ''}`).style.setProperty('--tone', cards[c.id ?? 'tug'].tone)
 }
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
+const astern = (me, [x, y]) => (x - me.at[0]) * me.facing[0] + (y - me.at[1]) * me.facing[1] < 0
 const gives = (e) => `${e.lights} ${e.lights === 1 ? 'light' : 'lights'}`
 /** A foe: its size, when it fires, and what this turn does to it. */
 function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
   const last = next.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), gone = next.gone.find((e) => e.id === q.id && e.why !== 'left') ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'), soon = !gone && later?.gone.find((e) => e.id === q.id && e.why === 'crushed')
+  const lands = come.shots.filter((s) => s.by === q.id).flatMap((s) => s.hits).filter((h) => h.to === 'me' && h.dmg), end = lands.find((h) => h.bay < 0) // where it hits her and nothing takes it
   const under = gone?.why === 'crushed', off = !gone && next.gone.some((e) => e.id === q.id && e.why === 'left')
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : off ? 'breaks off' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && (!off || q.aims) && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && '<s>in her wake: </s>only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', off && q.aims && 'then breaks off', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
@@ -142,11 +148,17 @@ function fires(t, v) {
   if (!v.me.fires && !rules.legal(t.state).some((k) => k.key === 'fire')) return say('Fire')
   if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, v.me.fires ? t.state : rules.step(t.state, 'fire').state, 1).turns[0] }
   const { turn } = read, lost = outOf(turn.shots.flatMap((s) => s.hits).concat(turn.bumps).filter((h) => h.to === 'me' && h.card)), out = v.me.bays.filter((c) => lost.has(c.bay) && c.n !== null).length
-  const goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = rules.left(t.state, lost).n.filter(Boolean).length, mine = (e) => turn.events.some((h) => h.t === 'hit' && h.to === e.id && (h.by === 'gust' || v.me.bays.some((c) => c.id === h.by)))
+  const goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = brings(turn)?.n.filter(Boolean).length ?? 0, mine = (e) => turn.events.some((h) => h.t === 'hit' && h.to === e.id && (h.by === 'gust' || v.me.bays.some((c) => c.id === h.by)))
   const wrecks = turn.gone.filter((e) => e.why === 'destroyed' && v.foes.some((q) => q.id === e.id) && mine(e)).map((e) => kinds[v.foes.find((q) => q.id === e.id).kind].name)
   const bays = goes === loaded ? (goes === 1 ? '1 bay' : `${goes} bays`) : `${goes} of ${loaded} bays`
-  const does = `${out ? `${out} shot out first, ` : ''}${!goes ? 'nobody comes past' : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}`
+  const does = `${out ? `${out} shot out first, ` : ''}${!brings(turn) ? 'she is lost before' : !loaded ? 'none is left to fire' : !goes ? 'nobody comes past' : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}`
   say(`${v.me.fires ? 'She fires' : 'Fire'} ${goes ? bays : ''}<small>${does}</small>`, `${v.me.fires ? 'told' : wrecks.length ? 'good' : goes ? '' : 'none'}${out ? ' less' : ''}`)
+}
+
+/** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
+function out(v) {
+  const b = root.querySelector('[data-key="dark"]'); if (!b) return
+  b.className = b.disabled ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
 }
 
 // ---------------------------------------------------------------- while a turn plays

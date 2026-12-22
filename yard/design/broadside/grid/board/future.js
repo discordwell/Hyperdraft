@@ -7,9 +7,10 @@ export const bodies = (seen) => [{ ...seen.me, id: 'me', mine: true }, ...seen.f
 function read(events, before, after, sure) {
   const at = new Map(bodies(before).map((b) => [b.id, b])), paths = new Map(), shots = [], bumps = [], hurt = new Map(), gone = []
   let shot = null
-  const go = (id, to) => { if (!paths.has(id)) paths.set(id, [at.get(id)?.at ?? to]); paths.get(id).push(to) }
+  // who only turns where it lies goes nowhere: a ship held fast was drawn with the arrow of a later turn (a fresh player, 2026-12-22)
+  const go = (id, to, turns) => { const from = paths.get(id)?.at(-1) ?? at.get(id)?.at ?? to; if (turns && String(from) === String(to)) return; if (!paths.has(id)) paths.set(id, [from]); paths.get(id).push(to) }
   for (const e of events) {
-    if (e.t === 'go' || e.t === 'shove' || e.t === 'turn') { go(e.id, e.at); shot = null }
+    if (e.t === 'go' || e.t === 'shove' || e.t === 'turn') { go(e.id, e.at, e.t === 'turn'); shot = null }
     else if (e.t === 'gun') { if (shot?.guns && shot.by === e.id && shot.side === e.side) shot.lines.push({ from: e.from, cells: e.cells }); else shots.push(shot = { n: shots.length + 1, by: e.id, side: e.side, guns: true, lines: [{ from: e.from, cells: e.cells }], hits: [] }) }
     else if (e.t === 'shot') shots.push(shot = { n: shots.length + 1, by: e.id, lines: [{ cells: e.cells, at: e.at }], hits: [] })
     else if (e.t === 'hit') { const h = hurt.get(e.to) ?? { dmg: 0, stopped: 0 }; h.dmg += e.dmg; h.stopped += e.stopped ?? 0; hurt.set(e.to, h); (shot ? shot.hits : bumps).push(e) }
