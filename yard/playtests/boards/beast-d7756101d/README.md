@@ -10,7 +10,7 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 | a person's habits (`habits.jsonl`) | 40 | 7 | 4, 15, 14 |
 | Creeped Out forced (`dread.jsonl`) | 16 | 2 | 0, 7, 7 |
 | the Crowd forced (`crowd.jsonl`) | 16 | 4 | 0, 1, 11 |
-| the Show forced (`show.jsonl`) | 12 | 4 | 0, 2, 6 |
+| the Show forced (`show.jsonl`) | 13 | 5 | 0, 2, 6 |
 | the Volume forced (`volume.jsonl`) | 16 | 4 | 0, 3, 9 |
 | Bars forced (`build.jsonl`) | 16 | 6 | 1, 2, 7 |
 | the Giveaway forced (`giveaway.jsonl`) | 16 | 5 | 0, 3, 8 |
@@ -19,28 +19,28 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 
 | room | met | ended | health in | cost | to hits | to held doors | turns |
 |---|---|---|---|---|---|---|---|
-| The Front Gate | 85 | 35 | 55 | 38.7 | 35.6 | 3.1 | 9.7 |
-| O-5 | 144 | 16 | 57 | 30.2 | 25.3 | 4.8 | 6.5 |
+| The Front Gate | 86 | 35 | 54 | 37.9 | 35.2 | 3.3 | 10.0 |
+| O-5 | 145 | 16 | 57 | 30.1 | 25.3 | 4.8 | 6.5 |
 | The Mask | 38 | 12 | 47 | 29.4 | 28.2 | 1.2 | 6.4 |
-| First One Out | 122 | 13 | 50 | 16.3 | 9.6 | 6.7 | 2.5 |
+| First One Out | 123 | 13 | 50 | 16.3 | 9.6 | 6.7 | 2.5 |
 | The Loading Dock | 55 | 1 | 66 | 14.9 | 6.5 | 8.4 | 2.3 |
-| Loose Dogs | 73 | 0 | 66 | 10.6 | 1.4 | 9.2 | 1.2 |
+| Loose Dogs | 74 | 0 | 66 | 10.7 | 1.6 | 9.1 | 1.2 |
 | Over the Fence | 59 | 0 | 61 | 7.2 | 3.7 | 3.5 | 2.4 |
 | The Machine Room | 32 | 0 | 56 | 15.2 | 9.2 | 6.0 | 7.4 |
 | Hard to Destroy | 29 | 4 | 53 | 26.0 | 22.1 | 3.8 | 7.3 |
 | One to One | 71 | 2 | 52 | 20.5 | 17.6 | 2.9 | 6.8 |
 
-To hits and to held doors are known of 3526 of the 3526 fights, so the two need not add up to the cost. Over all of them:
+To hits and to held doors are known of 3548 of the 3548 fights, so the two need not add up to the cost. Over all of them:
 
 | kind of room | fights | to hits | to held doors | of that, to end the fight on turn 1 |
 |---|---|---|---|---|
-| ordinary | 2675 | 7941 | 13293 | 6232 |
-| hard | 452 | 5453 | 2204 | 104 |
-| last | 399 | 9582 | 2270 | 0 |
+| ordinary | 2693 | 8060 | 13393 | 6292 |
+| hard | 453 | 5453 | 2212 | 104 |
+| last | 402 | 9620 | 2300 | 0 |
 
 ## The Front Gate
 
-85 met it; came with 55 of 70 health, left with 16, in 9.7 turns; ended 35; 30 cards, 9.5 of them better, 10.5 trophies, 103 money; 35.6 health to hits and 3.1 to held doors a fight (85 of them).
+86 met it; came with 54 of 70 health, left with 16, in 10.0 turns; ended 35; 30 cards, 9.4 of them better, 10.5 trophies, 103 money; 35.2 health to hits and 3.3 to held doors a fight (86 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -129,10 +129,11 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | a person's habits | 2000087 | 31, 31 | 0, 0 | 10 | 210 | toolbox, spare_key, bedtime, seekers_lamp, tally_wall, ring_light, feedback_loop, night_vision, prop_box, sticky_note | buffering, 2 bury_tape+, cardboard_box+, 2 duck+, hello+, help_me_out+, house+, lose_count+, over_shoulder+, overnight+, pile_in+, 2 prize+, 3 put_up_bars+, 3 surprise+, 2 unboxing+ |
 | a person's habits | 2000094 | 38, 38 | 0, 0 | 7 | 264 | snack_bag, prize_wheel, glow_stick, blackout, seekers_lamp, commentary, gift_bag, donation_box | 2 bet_cant+, 2 brace+, buffering, check_locks+, contagious+, cool_down, crowd_wild+, double_feature+, 2 duck+, flicker+, hello+, help_me_out+, jump_scare+, make_noise+, mic_drop+, musical_chairs+, peekaboo+, 2 put_up_bars, put_up_bars+, steel_bars+, 3 surprise+, warehouse+ |
 | the Giveaway forced | 2000017 | 61, 61 | 0, 0 | 7 | 38 | gift_bag, prize_wheel, chalk, clown_car, reading_glasses, boombox, seekers_lamp, teleprompter, ring_light, prop_box | bargain_bin, behind, bet_cant+, brace, buffering, 3 bury_tape, 2 duck, gift_card, got_you, hello, lean_on_it+, look_behind, lose_count, peekaboo+, 3 put_up_bars, steel_bars, 3 surprise+, 2 take_cover, tally_marks |
+| the Show forced | 2000108 | 41, 70 | 0, 24 | 33 | 80 | toolbox, clicker, prop_box, padlock, seekers_lamp, glow_stick, commentary, indoor, gaffer | 2 bet_cant, buffering, cage_match, 2 duck, going_live, hello, 2 jump_scare, like_sub, lose_count, measure, 3 put_up_bars, reaction_shot, selfie, slam, 3 surprise+, take_cover, thumbnail, triple_dog, turn_it_up, wait_for_it |
 
 ## O-5
 
-144 met it; came with 57 of 70 health, left with 27, in 6.5 turns; ended 16; 24 cards, 7.1 of them better, 6.3 trophies, 81 money; 25.3 health to hits and 4.8 to held doors a fight (144 of them).
+145 met it; came with 57 of 70 health, left with 27, in 6.5 turns; ended 16; 24 cards, 7.1 of them better, 6.3 trophies, 81 money; 25.3 health to hits and 4.8 to held doors a fight (145 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -237,6 +238,7 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | Creeped Out forced | 2000080 | 70, 46 | 24, 0 | 7 | 24 | snack_bag, folding_chairs, earplugs, biscuit, commentary, clicker, donation_box | bet_i_can, buffering, dont_flinch, 2 duck, final_round, gift_card, hello, house+, 2 knitted+, last_to_leave+, 2 lights_low, live_stream, look_behind, monster_vents, nightmare_fuel, 3 put_up_bars, quiet_set, shout_out, 4 surprise+, take_cover+, tally_marks |
 | the Show forced | 2000024 | 27, 4 | 23, 0 | 12 | 68 | clicker, indoor, seekers_lamp | bet_i_can, buffering, 2 cool_down, duck, duck+, 2 going_live, hello+, lean_on_it, like_sub, live_stream, night_shift, 3 put_up_bars, 2 selfie, shout_out, 4 surprise+ |
 | the Show forced | 2000045 | 52, 29 | 23, 0 | 7 | 119 | boombox, reading_glasses, echo_chamber, clown_car, padlock, laugh_track, clicker | bet_cant, buffering, 2 duck, hello, 2 last_to_leave, live_stream, 2 prize, 3 put_up_bars, reaction_shot, 4 surprise+, take_cover, triple_dog, turn_it_up, unboxing, wait_for_it |
+| the Show forced | 2000108 | 70, 47 | 23, 0 | 6 | 112 | toolbox, clicker, prop_box, padlock, seekers_lamp, glow_stick | 2 bet_cant, buffering, 2 duck, going_live, hello, 2 jump_scare, like_sub, lose_count, measure, 3 put_up_bars, selfie, slam, 3 surprise+, triple_dog, turn_it_up |
 | the Crowd forced | 2000066 | 43, 21 | 22, 0 | 7 | 138 | gift_bag, tally_wall, feedback_loop, donation_box, studio_audience | bring_friend, buffering, cardboard_box, creepy_mask, domino, dont_flinch, 2 duck, hello+, house, 2 jump_scare, lean_in_hard, lose_count, musical_chairs, 3 put_up_bars, steel_bars+, 4 surprise+ |
 | the Crowd forced | 2000080 | 70, 48 | 22, 0 | 6 | 49 | snack_bag, folding_chairs, earplugs, biscuit, toolbox, commentary, prize_wheel, clicker | bring_friend+, buffering, bump+, dont_flinch, 2 duck, group_photo, head_count, hello, 2 help_me_out+, hold_still, look_behind, mixed_company, musical_chairs+, 3 plus_one+, 3 put_up_bars, 4 surprise+, tally_marks+ |
 | the Volume forced | 2000101 | 66, 44 | 0, 22 | 6 | 51 | clipboard, studio_audience, seekers_lamp, gift_bag, sticky_note, snack_bag | buffering, bury_tape, dont_flinch, 2 duck, 3 encore, found_you, got_you, hello, hold_still, jump_scare, 3 put_up_bars, short_circuit, slam, speaker_stack, 2 stage_dive, steel_bars, 4 surprise+, 2 take_cover+ |
@@ -328,7 +330,7 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 
 ## First One Out
 
-122 met it; came with 50 of 70 health, left with 34, in 2.5 turns; ended 13; 28 cards, 8.0 of them better, 8.8 trophies, 99 money; 9.6 health to hits and 6.7 to held doors a fight (122 of them).
+123 met it; came with 50 of 70 health, left with 34, in 2.5 turns; ended 13; 28 cards, 7.9 of them better, 8.8 trophies, 98 money; 9.6 health to hits and 6.7 to held doors a fight (123 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -392,6 +394,7 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | the Crowd forced | 2000045 | 69, 53 | 16, 0 | 4 | 226 | boombox, reading_glasses, echo_chamber, clown_car, padlock, earplugs, clicker, commentary, velvet_rope | bet_cant+, buffering, 2 conga_line, 2 duck, found_you, free_samples+, got_you, hello, jump_scare, 2 last_to_leave, prize, prize+, 3 put_up_bars, read_rules, 4 surprise+, take_cover+, tally_marks |
 | Bars forced | 2000045 | 56, 40 | 16, 0 | 5 | 192 | boombox, reading_glasses, echo_chamber, clown_car, padlock, earplugs, clicker, commentary, velvet_rope | bet_cant+, brace, buffering, deluxe_cage+, 2 duck, free_samples+, hello, jump_scare, 2 last_to_leave, musical_chairs, 3 prize, 3 put_up_bars, 4 surprise+, take_cover+, tally_marks, triple_dog |
 | the Crowd forced | 2000073 | 48, 33 | 15, 0 | 3 | 120 | clipboard, tally_wall, bedtime, hard_hat, seekers_lamp, donation_box, indoor, prize_wheel, clown_car | bring_friend, buffering, bump, dont_flinch, double_take, 2 duck, encore, hello, help_me_out, hundred_days, last_to_leave, never_seen, pile_in, 3 put_up_bars, quiet_set, slam, steel_bars, 3 surprise+ |
+| the Show forced | 2000108 | 29, 14 | 7, 8 | 2 | 49 | toolbox, clicker, prop_box, padlock, seekers_lamp, glow_stick, commentary, indoor, gaffer | 2 bet_cant, buffering, cage_match, 2 duck, going_live, hello, 2 jump_scare, like_sub, lose_count, measure, 3 put_up_bars, reaction_shot, selfie, slam, 3 surprise+, take_cover, triple_dog, turn_it_up |
 | Bars forced | 2000031 | 39, 24 | 15, 0 | 4 | 4 | creepy_doll, chalk, gift_bag, turnstile, late_checkout, poker_chip, must_go, feedback_loop, reading_glasses, catch_release | brace, buffering, creepy_mask, 2 dont_flinch, 2 duck, free_samples, hello, help_me_out, lose_count, 2 not_you, peekaboo, 3 put_up_bars, rattle, sneak_peek, stage_dive, steel_bars, surprise, 3 surprise+ |
 | the strongest, free choice | 2000045 | 16, 2 | 14, 0 | 3 | 178 | boombox, reading_glasses, echo_chamber, clown_car, padlock, earplugs, clicker, commentary, velvet_rope | bet_cant, brace, buffering, crowd_wild, 2 duck, flicker, hello, last_to_leave, make_noise, nightmare_fuel, 3 prize, 3 put_up_bars, reaction_shot, superfan, 4 surprise+, take_cover, unboxing, wait_for_it, warehouse |
 | Creeped Out forced | 2000038 | 66, 52 | 2, 12 | 2 | 102 | snack_bag, velvet_rope, blackout, commentary, creepy_doll, hard_hat, collector_shelf, night_vision, seekers_lamp | buffering, domino, 2 dont_flinch, double_take, 2 duck, hello, jump_scare, 2 knitted, last_one, 2 last_to_leave, lean_on_it, lights_low, mosh_pit, 2 musical_chairs, nightmare_fuel, 3 put_up_bars, 3 surprise, 2 under_bed |
@@ -519,7 +522,7 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 
 ## Loose Dogs
 
-73 met it; came with 66 of 70 health, left with 55, in 1.2 turns; ended 0; 25 cards, 7.1 of them better, 7.4 trophies, 118 money; 1.4 health to hits and 9.2 to held doors a fight (73 of them).
+74 met it; came with 66 of 70 health, left with 55, in 1.2 turns; ended 0; 25 cards, 7.0 of them better, 7.4 trophies, 118 money; 1.6 health to hits and 9.1 to held doors a fight (74 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -544,6 +547,7 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | Bars forced | 2000073 | 66, 47 | 7, 12 | 2 | 46 | clipboard, tally_wall, bedtime, hard_hat, seekers_lamp, donation_box, indoor, prize_wheel, clown_car | behind, buffering, double_take, 2 duck, encore, hello, hundred_days, last_to_leave, never_seen, peekaboo+, 3 put_up_bars, quiet_set, slam, steel_bars, 3 surprise+ |
 | Creeped Out forced | 2000010 | 66, 48 | 0, 18 | 1 | 39 | clipboard, bedtime, ring_light, second_camera, donation_box, sticky_note, echo_chamber, feedback_loop | boo, buffering, bump, cold_spot, contagious, 2 duck, flicker+, got_you, hello, house, jump_scare, knitted, lights_low, live_stream, 2 monster_vents, 2 over_shoulder, overnight, peekaboo, peekaboo+, 3 put_up_bars, short_circuit, 4 surprise+, unboxing, under_bed |
 | the Giveaway forced | 2000094 | 68, 50 | 0, 18 | 1 | 165 | snack_bag, glow_stick, blackout, seekers_lamp, hard_hat, reading_glasses, commentary | bet_cant, buffering, double_take, 2 duck, giveaway, got_you, hello, hundred_days, last_to_leave+, over_shoulder, peekaboo, 3 put_up_bars, steel_bars+, 3 surprise+, trick_or_treat, warehouse+ |
+| the Show forced | 2000108 | 67, 50 | 17, 0 | 1 | 134 | toolbox, clicker, prop_box, padlock, seekers_lamp, glow_stick, commentary | 2 bet_cant, buffering, 2 duck, going_live, hello, 2 jump_scare, like_sub, lose_count, measure, 3 put_up_bars, selfie, slam, 3 surprise+, triple_dog, turn_it_up |
 | the Giveaway forced | 2000108 | 66, 49 | 17, 0 | 1 | 134 | toolbox, clicker, prop_box, padlock, seekers_lamp, clipboard, glow_stick, commentary | 2 bet_cant, buffering, bury_tape, 2 duck, got_you, hello, 3 jump_scare, lose_count, measure, peekaboo, 3 put_up_bars, selfie, 4 surprise+, triple_dog |
 | a person's habits | 2000241 | 63, 47 | 0, 16 | 1 | 184 | clicker, chalk, glow_stick, seekers_lamp, biscuit, collector_shelf, sticky_note, prop_box, commentary | buffering, 2 bury_tape, cardboard_box, check_locks+, clear_shelves, 2 cool_down, dont_flinch, 2 duck, found_you, hello+, jump_scare+, 2 musical_chairs+, overnight+, 3 put_up_bars, scaffolding+, 4 surprise+, take_cover+ |
 | the Show forced | 2000038 | 65, 49 | 0, 16 | 1 | 43 | snack_bag, velvet_rope, hard_hat, blackout, commentary, creepy_doll, collector_shelf, seekers_lamp | buffering, cardboard_box, crowd_wild+, domino, 2 duck, go_viral, hello, house, hype_man, jump_scare, lean_on_it+, 3 put_up_bars, 2 reaction_shot, shout_out, sneak_peek, 4 surprise+, wait_for_it |
@@ -820,16 +824,16 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 
 | act | room | tier | met | came with | cost | to hits | to held doors | turns | ended |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | The Grey Man | boss | 170 | 60 | 24.8 | 17.1 | 7.7 | 4.4 | 4 |
+| 1 | The Grey Man | boss | 171 | 60 | 24.8 | 17.1 | 7.7 | 4.4 | 4 |
 | 1 | Don't Look | elite | 47 | 56 | 18.6 | 10.7 | 7.9 | 2.9 | 1 |
 | 1 | Keep Looking | elite | 60 | 63 | 11.4 | 1.0 | 10.4 | 2.6 | 0 |
-| 1 | Bear Hugs | elite | 73 | 56 | 7.7 | 2.8 | 5.0 | 2.8 | 0 |
-| 1 | The Barricade | normal | 23 | 66 | 24.3 | 11.1 | 13.2 | 4.9 | 0 |
+| 1 | Bear Hugs | elite | 74 | 56 | 7.7 | 2.7 | 5.0 | 2.8 | 0 |
+| 1 | The Barricade | normal | 24 | 66 | 24.0 | 11.0 | 13.1 | 4.8 | 0 |
 | 1 | The Coat Rack | normal | 23 | 65 | 14.4 | 0.3 | 14.1 | 1.0 | 0 |
 | 1 | Hall Moths | normal | 26 | 64 | 10.1 | 0.0 | 10.1 | 1.0 | 0 |
 | 1 | The Mirror | normal | 1 | 35 | 8.0 | 0.0 | 8.0 | 1.0 | 0 |
-| 1 | Cell Nine | normal | 171 | 58 | 7.3 | 2.1 | 5.2 | 3.0 | 1 |
-| 1 | The Night Shift's Lockers | normal | 172 | 60 | 6.7 | 0.9 | 5.8 | 1.4 | 0 |
+| 1 | Cell Nine | normal | 172 | 58 | 7.3 | 2.1 | 5.2 | 3.0 | 1 |
+| 1 | The Night Shift's Lockers | normal | 173 | 60 | 6.6 | 0.9 | 5.7 | 1.4 | 0 |
 | 1 | Two Guards | normal | 30 | 65 | 6.1 | 2.5 | 3.6 | 2.2 | 0 |
 | 1 | The Drains | normal | 47 | 70 | 6.1 | 1.5 | 4.6 | 2.9 | 0 |
 | 1 | The Drain | normal | 45 | 66 | 4.7 | 0.7 | 4.0 | 1.4 | 0 |
@@ -837,10 +841,10 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | 1 | The Room With No Door | normal | 12 | 62 | 4.2 | 0.6 | 3.7 | 1.3 | 0 |
 | 1 | Two Chairs | normal | 20 | 64 | 3.8 | 0.0 | 3.8 | 2.0 | 0 |
 | 1 | The Laundry | normal | 18 | 55 | 3.6 | 0.0 | 3.6 | 2.6 | 0 |
-| 1 | The Moth Catcher | normal | 55 | 70 | 3.3 | 2.4 | 0.9 | 2.8 | 0 |
-| 1 | The Tenant | normal | 112 | 66 | 2.3 | 0.0 | 2.3 | 1.2 | 0 |
+| 1 | The Moth Catcher | normal | 56 | 70 | 3.4 | 2.4 | 0.9 | 2.9 | 0 |
 | 1 | The Padded Cell | normal | 7 | 44 | 2.3 | 0.0 | 2.3 | 1.0 | 0 |
-| 1 | The Prize Cupboard | normal | 43 | 67 | 2.0 | 1.3 | 0.7 | 2.0 | 0 |
+| 1 | The Tenant | normal | 113 | 66 | 2.3 | 0.0 | 2.3 | 1.2 | 0 |
+| 1 | The Prize Cupboard | normal | 44 | 67 | 2.0 | 1.3 | 0.7 | 1.9 | 0 |
 | 1 | Side by Side | normal | 11 | 54 | 1.9 | 0.8 | 1.1 | 1.8 | 0 |
 | 1 | Loose Wheels | normal | 70 | 70 | 1.9 | 0.0 | 1.9 | 1.6 | 0 |
 | 1 | One Wish | normal | 10 | 56 | 1.2 | 0.0 | 1.2 | 1.1 | 0 |
@@ -848,39 +852,39 @@ To hits and to held doors are known of 3526 of the 3526 fights, so the two need 
 | 1 | Feeding Time | normal | 71 | 64 | 0.1 | 0.0 | 0.1 | 1.0 | 0 |
 | 1 | The Third Chair | normal | 1 | 66 | 0.0 | 0.0 | 0.0 | 2.0 | 0 |
 | 1 | A Thousand Crates | normal | 2 | 58 | 0.0 | 0.0 | 0.0 | 1.0 | 0 |
-| 2 | O-5 | boss | 144 | 57 | 30.2 | 25.3 | 4.8 | 6.5 | 16 |
+| 2 | O-5 | boss | 145 | 57 | 30.1 | 25.3 | 4.8 | 6.5 | 16 |
 | 2 | The Plague Doctor | elite | 45 | 45 | 21.0 | 15.9 | 5.0 | 5.8 | 6 |
 | 2 | One to One | elite | 71 | 52 | 20.5 | 17.6 | 2.9 | 6.8 | 2 |
 | 2 | Through the Walls | elite | 57 | 49 | 13.6 | 12.4 | 1.2 | 6.8 | 5 |
 | 2 | The Typing Pool | normal | 68 | 61 | 17.4 | 1.8 | 15.6 | 1.4 | 0 |
 | 2 | Burned Open | normal | 49 | 52 | 16.8 | 4.0 | 12.9 | 1.8 | 0 |
 | 2 | The Quiet Room | normal | 3 | 16 | 11.0 | 4.3 | 6.7 | 2.7 | 2 |
-| 2 | Held | normal | 163 | 48 | 9.3 | 3.8 | 5.5 | 2.0 | 2 |
+| 2 | Held | normal | 164 | 48 | 9.3 | 3.8 | 5.5 | 2.0 | 2 |
 | 2 | The White Room | normal | 23 | 41 | 9.3 | 3.5 | 5.8 | 2.9 | 1 |
-| 2 | The Control Room | normal | 146 | 50 | 8.9 | 3.9 | 5.0 | 2.3 | 2 |
-| 2 | The Filing Room | normal | 71 | 57 | 8.5 | 1.9 | 6.6 | 1.6 | 0 |
+| 2 | The Control Room | normal | 147 | 50 | 9.0 | 3.8 | 5.1 | 2.3 | 2 |
+| 2 | The Filing Room | normal | 72 | 57 | 8.4 | 1.9 | 6.5 | 1.6 | 0 |
 | 2 | Overtime | normal | 59 | 52 | 8.1 | 3.5 | 4.7 | 2.9 | 0 |
 | 2 | Nets | normal | 67 | 66 | 8.0 | 6.5 | 1.6 | 4.0 | 0 |
+| 2 | Lab Rats | normal | 100 | 66 | 8.0 | 4.2 | 3.8 | 1.9 | 0 |
 | 2 | Her Desk | normal | 8 | 40 | 8.0 | 3.8 | 4.2 | 2.1 | 0 |
-| 2 | Lab Rats | normal | 99 | 66 | 7.8 | 4.2 | 3.7 | 1.9 | 0 |
 | 2 | The Meeting | normal | 76 | 55 | 5.4 | 1.0 | 4.4 | 1.8 | 1 |
 | 2 | Lab Four | normal | 41 | 55 | 5.2 | 1.8 | 3.5 | 2.5 | 0 |
 | 2 | The Last One from Lab Four | normal | 1 | 5 | 5.0 | 5.0 | 0.0 | 2.0 | 1 |
 | 2 | No Such Department | normal | 4 | 20 | 1.8 | 1.8 | 0.0 | 1.0 | 0 |
-| 2 | The Canteen | normal | 51 | 54 | 1.0 | 0.8 | 0.2 | 1.0 | 0 |
-| 2 | The Post Room | normal | 15 | 44 | 0.5 | 0.0 | 0.5 | 1.0 | 0 |
-| 3 | The Front Gate | boss | 85 | 55 | 38.7 | 35.6 | 3.1 | 9.7 | 35 |
+| 2 | The Canteen | normal | 52 | 53 | 1.1 | 0.9 | 0.2 | 1.0 | 0 |
+| 2 | The Post Room | normal | 16 | 43 | 0.5 | 0.0 | 0.5 | 1.0 | 0 |
+| 3 | The Front Gate | boss | 86 | 54 | 37.9 | 35.2 | 3.3 | 10.0 | 35 |
 | 3 | The Mask | elite | 38 | 47 | 29.4 | 28.2 | 1.2 | 6.4 | 12 |
 | 3 | Hard to Destroy | elite | 29 | 53 | 26.0 | 22.1 | 3.8 | 7.3 | 4 |
 | 3 | The Machine Room | elite | 32 | 56 | 15.2 | 9.2 | 6.0 | 7.4 | 0 |
 | 3 | The Storm Drains | normal | 20 | 47 | 20.6 | 15.6 | 5.0 | 3.9 | 1 |
-| 3 | First One Out | normal | 122 | 50 | 16.3 | 9.6 | 6.7 | 2.5 | 13 |
+| 3 | First One Out | normal | 123 | 50 | 16.3 | 9.6 | 6.7 | 2.5 | 13 |
 | 3 | The Loading Dock | normal | 55 | 66 | 14.9 | 6.5 | 8.4 | 2.3 | 1 |
-| 3 | The Flagpole | normal | 16 | 40 | 13.1 | 8.8 | 4.4 | 2.2 | 0 |
+| 3 | The Flagpole | normal | 17 | 39 | 12.9 | 8.8 | 4.1 | 2.2 | 0 |
 | 3 | The Floodlights | normal | 30 | 46 | 11.6 | 6.7 | 4.9 | 3.8 | 2 |
-| 3 | The Radio Room | normal | 108 | 47 | 11.3 | 3.4 | 7.9 | 2.1 | 3 |
-| 3 | The Queue | normal | 91 | 46 | 11.2 | 7.8 | 3.4 | 4.0 | 6 |
-| 3 | Loose Dogs | normal | 73 | 66 | 10.6 | 1.4 | 9.2 | 1.2 | 0 |
+| 3 | The Radio Room | normal | 110 | 47 | 11.5 | 3.6 | 7.9 | 2.1 | 3 |
+| 3 | The Queue | normal | 92 | 46 | 11.4 | 7.9 | 3.4 | 4.0 | 6 |
+| 3 | Loose Dogs | normal | 74 | 66 | 10.7 | 1.6 | 9.1 | 1.2 | 0 |
 | 3 | The Gatehouse | normal | 7 | 45 | 9.6 | 7.9 | 1.7 | 3.7 | 0 |
 | 3 | The Kennels | normal | 49 | 44 | 8.1 | 1.6 | 6.5 | 2.7 | 0 |
 | 3 | Over the Fence | normal | 59 | 61 | 7.2 | 3.7 | 3.5 | 2.4 | 0 |
