@@ -56,6 +56,26 @@ describe("a tooltip's place", () => {
     }
   });
 
+  // Regression (a first-time player, shot-0223, 2026-12-22): the Grey Man's words leaned out under him, over three cards of
+  // the hand, with the stage beside him empty.
+  it("stands beside a tall thing with no room over it, before it leans out under it", () => {
+    const grey = { x: 1160, y: 180, w: 340, h: 410 };
+    const kept = [{ x: 1200, y: 143, w: 46, h: 27 }, { x: 1110, y: 603, w: 225, h: 56 }, { x: 115, y: 603, w: 235, h: 72 }];
+    const at = placeTip(grey, { w: 312, h: 177 }, { w: 1728, h: 934 }, kept);
+    expect(at).toEqual({ x: 840, y: 296.5 });
+  });
+
+  // Regression (the Beast's fresh player, 2026-12-22): at 1024 by 768 a foe's long explanation lay over its own forecast, its
+  // neighbour's and the line that opened the fight: every place by the foe covered one of them.
+  it("stands against the box's side, level with its anchor, where every place by it covers a part kept clear", () => {
+    const line = [{ x: 72, y: 76, w: 830, h: 32 }, { x: 336, y: 114, w: 302, h: 32 }];
+    const signs = [494, 666, 870].map((x) => ({ x, y: 270, w: 56, h: 26 }));
+    const plates = [44, 444, 616, 788].map((x) => ({ x, y: 480, w: 200, h: 60 }));
+    const foe = { x: 616, y: 308, w: 156, h: 170 };
+    const at = placeTip(foe, { w: 300, h: 267 }, { w: 1024, h: 768 }, [...line, ...signs, ...plates]);
+    expect(at).toEqual({ x: 8, y: 205 });
+  });
+
   // Regression (a player's notes, 2026-12-22): with a card picked up, the tooltip over delve's first two blocks covered the
   // hero's health and forecast. Every place that touches the block covered the plate or the hand, so it stood on the plate.
   describe("over delve's course at 1728 by 934", () => {
