@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import type { ActionKey, CardFace, Rect } from "../../../packages/shell/src/game.ts";
+import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -20,8 +20,8 @@ import { BAR_H } from "./bar.tsx";
 export const CLOSER = { at: (key: string): string => `closer:${key}`, take: "closer-take" } as const;
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
-export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(props.tip);
+export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, props.page === undefined ? {} : { page: props.page });
   return (
     <UiButton control={CLOSER.at(props.at)} label={props.label} tip={tip} onClick={() => props.onLook(props.at)} {...(props.attrs === undefined ? {} : { attrs: props.attrs })} style={{ minWidth: 0, minHeight: 0, textTransform: "none", ...props.style }}>
       {props.children}
@@ -33,7 +33,7 @@ export const BARE: CSSProperties = { padding: 0, border: "none", background: "tr
 
 export type CloseUp = {
   /** The act that takes it, or null where she cannot (her coin does not reach): it can still be looked at. */
-  readonly key: ActionKey | null;
+  readonly key: string | null;
   /** What is looked at: cards side by side (a fix: as it is, then as it becomes), or a thing with a picture, a name and words. */
   readonly show: { readonly cards: readonly CardFace[] } | { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode };
   /** A line over the buttons, where the thing's own face does not say it all. */
@@ -44,7 +44,12 @@ export type CloseUp = {
   readonly look?: CSSProperties;
 };
 
-const ASPECT = 212 / 152;
+/** The letter of a card and a part on their page, where each stands in its own button: here they stand in none. */
+export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" };
+
+/** A card as a page draws it: brought up, it is this same card, larger, its words with it. */
+const PAGE_CARD = { w: 152, h: 212 } as const;
+const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
 const DESK = { card: 440, side: 280, gap: 40, thing: 560 } as const;
 const HAND = { card: 320, side: 168, gap: 14, thing: 470 } as const;
 
@@ -79,9 +84,9 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
       onClick={(e) => {
         if (e.target === e.currentTarget) onBack();
       }}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)" }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)", ...LETTER }}
     >
-      {"cards" in up.show ? <Cards cards={up.show.cards} room={{ w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) }} zone={props.zone} arrow={phone ? 18 : 34} text={phone ? 16 : 22} /> : <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} />}
+      {"cards" in up.show ? <Cards cards={up.show.cards} room={{ w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) }} zone={props.zone} arrow={phone ? 18 : 34} /> : <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} />}
       <div className="col" style={{ flex: `0 0 ${at.side}px`, alignItems: "stretch", justifyContent: "center", gap: phone ? 10 : 16 }}>
         {up.says !== undefined && (
           <p data-words="rules" style={{ margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35 }}>
@@ -100,7 +105,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
 }
 
 /** Cards side by side, as large as the room holds them, an arrow between a card and what it becomes. */
-function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number; readonly text: number }) {
+function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
   const n = props.cards.length;
   const gaps = (n - 1) * props.arrow * 2;
   const h = Math.floor(Math.min(props.room.h, ((props.room.w - gaps) / n) * ASPECT));
@@ -114,7 +119,11 @@ function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { re
               <path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="var(--hot)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
-          <Card face={c} w={w} h={h} zone={`${props.zone}-closer`} tips kindWord={false} textLeast={props.text} />
+          <span style={{ display: "block", width: w, height: h, flex: "none" }}>
+            <span style={{ display: "block", width: PAGE_CARD.w, height: PAGE_CARD.h, transformOrigin: "0 0", transform: `scale(${w / PAGE_CARD.w})` }}>
+              <Card face={c} w={PAGE_CARD.w} h={PAGE_CARD.h} zone={`${props.zone}-closer`} tips kindWord={false} />
+            </span>
+          </span>
         </span>
       ))}
     </div>

@@ -3476,8 +3476,8 @@
   "rarity": "common",
   "family": null,
   "cost": 1,
-  "text": "Gain Block equal to half of what is coming at you. Draw 1 card.",
-  "upgrade": "Gain Block equal to half of what is coming at you. Draw 1 card.",
+  "text": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
+  "upgrade": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
   "upgrade_cost": 0,
   "job": "A small card on a small turn, a wall on a bad one.",
   "enables": [
@@ -3661,8 +3661,8 @@
   "rarity": "common",
   "family": null,
   "cost": 0,
-  "text": "+5 to the line for each symbol on the bar, and empty the bar.",
-  "upgrade": "+7 to the line for each symbol on the bar, and empty the bar.",
+  "text": "+5 to the line for each symbol on the bar and empty the bar.",
+  "upgrade": "+7 to the line for each symbol on the bar and empty the bar.",
   "upgrade_cost": 0,
   "job": "Points never decay. It wants another turn.",
   "enables": [
@@ -3686,7 +3686,7 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+2 to the line. A spin. Draw 1 card for every two spins on the bar.",
+  "text": "+2 to the line. A spin. Draw 1 card for every 2 spins on the bar.",
   "upgrade": "+2 to the line. A spin. Draw 1 card for each spin on the bar.",
   "upgrade_cost": 1,
   "job": "The more she turns, the more she draws.",
@@ -3711,8 +3711,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+4 to the line. A spin. Put one more spin on the bar for each landing this fight.",
-  "upgrade": "+4 to the line. A spin. Put one more spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
+  "text": "+4 to the line. A spin. Put a spin on the bar for each landing this fight.",
+  "upgrade": "+4 to the line. A spin. Put a spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Small landings add up to a 720.",
   "enables": [
@@ -3735,8 +3735,8 @@
   "rarity": "rare",
   "family": "spin",
   "cost": 1,
-  "text": "+3 to the line. A spin. This stays in the line when you land. Land: double its points.",
-  "upgrade": "+3 to the line. A spin. This stays in the line when you land. Land: triple its points.",
+  "text": "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
+  "upgrade": "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
   "upgrade_cost": 1,
   "job": "Every landing leaves it bigger.",
   "enables": [
@@ -3840,7 +3840,7 @@
   "family": "hands",
   "cost": 1,
   "text": "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn.",
-  "upgrade": "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn and gain 1 Grip.",
+  "upgrade": "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 1 more card next turn.",
   "upgrade_cost": 1,
   "job": "A bad turn deals a big hand.",
   "enables": [
@@ -4076,8 +4076,8 @@
   "rarity": "common",
   "family": "flip",
   "cost": 1,
-  "text": "+12 to the line. Two flips. A Pebble goes on top of your draw pile for this fight.",
-  "upgrade": "+12 to the line. Two flips. A Pebble goes in your discard pile for this fight.",
+  "text": "+12 to the line. Two flips. Put a Pebble on top of your draw pile for this fight.",
+  "upgrade": "+12 to the line. Two flips. Put a Pebble in your discard pile for this fight.",
   "upgrade_cost": 1,
   "job": "Power now for a stone in the next hand.",
   "enables": [
@@ -4101,7 +4101,7 @@
   "family": null,
   "cost": 0,
   "text": "Draw 1 card for each kind on the bar.",
-  "upgrade": "Scry 2 for each kind on the bar, then draw 1 card for each.",
+  "upgrade": "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
   "upgrade_cost": 0,
   "job": "A mixed bar into cards.",
   "enables": [
@@ -4125,8 +4125,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 3,
-  "text": "+10 to the line. A spin, a grind, a hand trick and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
-  "upgrade": "+10 to the line. Two spins, two grinds, two hand tricks and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "text": "+10 to the line. A hand trick, a spin, a grind and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "upgrade": "+10 to the line. Two hand tricks, two spins, two grinds and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
   "upgrade_cost": 3,
   "job": "The gods pay for it.",
   "enables": [
@@ -4921,7 +4921,7 @@
   "name": "Sawdust",
   "kind": "keepsake",
   "rarity": "common",
-  "text": "When you lose a symbol from the bar, add 5 to the line.",
+  "text": "When you lose a symbol from the bar, +5 to the line.",
   "job": "Decay pays.",
   "enables": [
    "big trick"

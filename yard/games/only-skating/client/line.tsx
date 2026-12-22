@@ -172,7 +172,7 @@ export const pointsOf = (v: Pick<LineView, "points">): number => v.points.tricks
 /** What the line is drawn as while it is dragged: a taped cut-out of it, its points and its bar. */
 export function lineFace(line: LineView): CardFace {
   const bar = KINDS.filter((k) => line.bar[k] > 0).map((k) => `${line.bar[k]} ${line.bar[k] === 1 ? KIND_NAME[k].one : KIND_NAME[k].many}`);
-  return { uid: LINE_UID, title: "Line", text: `${pointsOf(line)}${bar.length === 0 ? "" : `: ${bar.join(", ")}`}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
+  return { uid: LINE_UID, title: "Line", text: `${sumWords(line)}${bar.length === 0 ? "" : `: ${bar.join(", ")}`}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
 }
 
 /**
@@ -264,6 +264,13 @@ function MoreChip(props: { readonly cards: readonly LineChip[] }) {
 export function sumOf(v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } {
   const times = v.times.n;
   return times === 1 ? { points: pointsOf(v), times, plain: 0 } : { points: v.points.tricks, times, plain: v.points.plain };
+}
+/** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
+export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
+  const s = sumOf(v);
+  const written = `${s.points}${s.times === 1 ? "" : ` ×${figure(s.times)}`}${s.plain > 0 ? ` +${s.plain}` : ""}`;
+  const deals = [...new Set(v.lands.map((l) => l.landing.deals))];
+  return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${deals[0]!}`;
 }
 /** The room "×3.67" takes beside the line's points, and "+10" after it. */
 const TIMES_W = 62;
@@ -420,10 +427,10 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
   const v = props.line;
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
-  const points = pointsOf(v);
+  const named = open ? `Your line: ${sumWords(v)}` : "Your line";
   const sum = sumOf(v);
   const tip = useTip({
-    title: open ? `Your line: ${points}` : "Your line",
+    title: named,
     line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") : "Every card you play goes in here. Nothing hits until you land it.",
   });
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -453,7 +460,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         data-zone={ZONE.line}
         data-control={CONTROL.line}
         role="group"
-        aria-label={open ? `Your line: ${points}` : "Your line"}
+        aria-label={named}
         style={{ position: "absolute", left: 0, top: 0, width: r.w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", ...LINE_LOOK, borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
         <Spot line={v} />

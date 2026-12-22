@@ -304,6 +304,34 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // The more of them there are.
   dominoes: { name: "Dominoes", rarity: "uncommon", kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1 }), fx: [[when("land", does("drain", 3, "foes"))], [when("play", does("drain", 3, "foes"))]] },
   say_yes: { name: "Say Yes", rarity: "uncommon", kind: null, snap: [true, false], calls: true, cost: same(0), fx: same([when("play", does("energy", 2), does("draw", 2))]) },
+  // A dare, and what a full hand, a crowd of Styles or a big spin is good for.
+  disaster: { name: "Disaster", rarity: "common", kind: "spin", cost: same(1), points: same(8), symbols: sym({ spin: 2 }), fx: [[when("ride", does("wipe"))], [when("ride", does("wipe"), does("points", 15))]] },
+  juggling_act: { name: "Juggling Act", rarity: "rare", kind: "flip", cost: same(1), points: same(6), symbols: sym({ flip: 1 }), fx: [[when("play", { ...put("flip"), per: "inHand" })], [when("play", { ...put("flip", 2), per: "inHand" })]] },
+  duck: { name: "Duck!", rarity: "common", kind: null, cost: less(1), fx: same([when("play", does("block", 0.5, "coming"))]), draw: same(1) },
+  steeze: { name: "Steeze", rarity: "uncommon", kind: "flip", style: true, cost: less(1), fx: same([when("turn", { ...put("flip"), per: "styles" })]) },
+  encore: { name: "Encore", rarity: "rare", kind: "flip", cost: less(2), points: same(2), symbols: sym({ flip: 1 }), fx: same([when("play", does("again", 1, "styles"))]) },
+  fingerflip: { name: "Fingerflip", rarity: "uncommon", kind: "flip", cost: same(0), points: same(0), symbols: sym({ flip: 1 }), fx: [[{ ...when("play", does("again")), spend: 2 }], [{ ...when("play", { ...does("again", 1, "spent"), every: 2 }), spend: "all" }]] },
+  cover_shot: { name: "Cover Shot", rarity: "uncommon", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[when("seven20", does("coin", 15))], [when("seven20", does("coin", 5, "spins"))]] },
+  too_cool: { name: "Too Cool", rarity: "common", kind: null, style: true, cost: same(1), fx: [[when("land", does("block", 2, "inHand"))], [when("end", does("block", 2, "inHand"))]] },
+  bank_it: { name: "Bank It", rarity: "common", kind: null, cost: same(0), fx: [[when("play", does("points", 5, "onBar"), does("clear"))], [when("play", does("points", 7, "onBar"), does("clear"))]] },
+  // What builds from one landing to the next, and what waits for the end of a long turn.
+  where_am_i: { name: "Where Am I?", rarity: "uncommon", kind: "spin", cost: same(1), points: same(2), symbols: sym({ spin: 1 }), fx: [[when("play", { ...does("draw", 1, "spins"), every: 2 })], [when("play", does("draw", 1, "spins"))]] },
+  on_a_roll: { name: "On a Roll", rarity: "uncommon", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1 }), fx: [[when("play", { ...put("spin"), per: "landings" })], [when("play", { ...put("spin"), per: "landings" }), when("land", does("hand"))]] },
+  broken_record: { name: "Broken Record", rarity: "rare", kind: "spin", cost: same(1), points: same(3), symbols: sym({ spin: 1 }), fx: [[when("while", { ...does("stays"), keeps: "this" }), when("land", does("times", 2))], [when("while", { ...does("stays"), keeps: "this" }), when("land", does("times", 3))]] },
+  ledge_hog: { name: "Ledge Hog", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("play", { ...does("become"), kind: "grind" })], [when("play", { ...does("become"), kind: "grind" }), when("play", does("block", 2, "grinds"))]] },
+  eat_it: { name: "Eat It", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ hands: 1 }), fx: [[{ ...when("hurt", does("draw")), next: true }], [{ ...when("hurt", does("grip"), does("draw")), next: true }]] },
+  gazelle_flip: { name: "Gazelle Flip", rarity: "uncommon", kind: "flip", cost: same(4), points: same(14), symbols: sym({ flip: 2, spin: 1 }), fx: [[when("held", does("cheaper", 1, "kinds"))], [when("held", does("cheaper", 1, "onBar"))]] },
+  impossible: { name: "Impossible", rarity: "rare", kind: "flip", cost: same(5), points: same(20), symbols: sym({ flip: 2 }), fx: [[when("held", does("cheaper", 1, "tricksThisTurn"))], [when("held", does("cheaper", 1, "tricksInLine"))]] },
+  // What a bad day pays, and the small change of a turn.
+  did_you_see_that: { name: "Did You See That?", rarity: "uncommon", kind: "spin", style: true, cost: less(1), fx: same([when("seven20", does("halve"))]) },
+  whiplash_claim: { name: "Whiplash Claim", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("hurt", does("coin", 1, "lost"))], [when("hurt", does("coin", 2, "lost"))]] },
+  salad_grind: { name: "Salad Grind", rarity: "uncommon", kind: "grind", snap: same(true), cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("play", does("heal", 4))], [when("play", does("heal", 3, "kinds"))]] },
+  bluntslide: { name: "Bluntslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), block: same(3), fx: [[when("play", does("block", 1, "before"))], [when("play", does("block", 2, "before"))]] },
+  nightmare_flip: { name: "Nightmare Flip", rarity: "common", kind: "flip", cost: same(1), points: same(12), symbols: sym({ flip: 2 }), fx: [[when("play", { ...does("pebble"), to: "top" })], [when("play", { ...does("pebble"), to: "discard" })]] },
+  manual: { name: "Manual", rarity: "common", kind: null, cost: same(0), fx: [[when("play", does("draw", 1, "kinds"))], [when("play", does("scry", 2, "kinds")), when("play", does("draw", 1, "kinds"))]] },
+  say_your_prayers: { name: "Say Your Prayers", rarity: "uncommon", kind: "hands", cost: same(3), points: same(10), symbols: sym({ hands: 1, spin: 1, grind: 1, flip: 1 }, { hands: 2, spin: 2, grind: 2, flip: 2 }), block: same(4), fx: same([when("held", does("cheaper", 1, "blessings"))]) },
+  when_in_rome: { name: "When in Rome", rarity: "common", kind: null, cost: same(1), points: same(5), symbols: sym({}), fx: [[when("play", does("suits"))], [when("play", does("suits", 2))]] },
+  not_yet: { name: "Not Yet", rarity: "common", kind: null, cost: same(0), fx: [[when("play", does("later"))], [when("play", does("later", 2))]] },
   bomb_the_hill: { name: "Bomb the Hill", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), fx: [[when("ride", does("energy", 1, "ridden"))], [when("ride", does("energy", 1, "ridden"), does("draw", 1, "ridden"))]] },
 
   // ---- the readers 6.3 adds for the gods' road, the long ride and the mix (5.2): plain cards ----
