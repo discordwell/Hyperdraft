@@ -219,10 +219,11 @@ describe("One More Crisp", () => {
   it("one card is held, and the next comes up as it is played", () => {
     const { dealt, s } = laid("guards", ["put_up_bars", "duck", "surprise", "buffering"]);
     expect(handKinds(s, dealt)).toEqual(["put_up_bars"]);
-    expect(nextOf(s, dealt)).toEqual({ of: 3, stops: 1 });
+    // Buffering is not one of the first cards of a turn, so it is not one of the next.
+    expect(nextOf(s, dealt)).toEqual({ of: 2, stops: 0 });
     const one = playOne(dealt, s, "put_up_bars").state;
     expect(handKinds(one, dealt)).toEqual(["duck"]);
-    expect(nextOf(one, dealt)).toEqual({ of: 2, stops: 1 });
+    expect(nextOf(one, dealt)).toEqual({ of: 1, stops: 0 });
     expect(handKinds(playOne(dealt, one, "duck").state, dealt)).toEqual(["surprise"]);
   });
 
@@ -235,9 +236,25 @@ describe("One More Crisp", () => {
     }
   });
 
+  it("Buffering on top goes under the next card while the turn's first five come up, and then its odds are shown", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "buffering", "duck", "surprise", "surprise", "put_up_bars", "hello"]);
+    const four = playAll(dealt, s, [["put_up_bars"], ["duck"], ["surprise", 0], ["surprise", 0]]);
+    expect(handKinds(four, dealt)).toEqual(["put_up_bars"]);
+    expect(nextOf(four, dealt)).toEqual({ of: 2, stops: 1 });
+    expect(handKinds(playOne(dealt, four, "put_up_bars").state, dealt)).not.toEqual(["hello"]);
+  });
+
+  it("with only Buffering left to come up, the rest is shuffled under it first", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "buffering"]);
+    const { of, stops } = nextOf(s, dealt) as { readonly of: number; readonly stops: number };
+    expect([of, stops]).toEqual([read(s, dealt).enc.piles.discard.length, 0]);
+    expect(handKinds(playOne(dealt, s, "put_up_bars").state, dealt)).toHaveLength(1);
+    expect(nextOf(playOne(dealt, s, "put_up_bars").state, dealt)).toBeDefined();
+  });
+
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
-    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "put_up_bars", "buffering", "duck"]);
-    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0]]);
+    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "duck", "put_up_bars", "buffering", "hello"]);
+    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0], ["duck"]]);
     expect(cageIn(up, dealt).inCage).toHaveLength(3);
     const last = playOne(dealt, up, "put_up_bars");
     expect(cageEvents(last.events)).toContain("burst:3");
@@ -246,7 +263,7 @@ describe("One More Crisp", () => {
     expect(legalActions(dealt, last.state).filter((l) => l.action.t === "play")).toEqual([]);
     // The next turn starts with a card that can be played.
     const next = endTurn(last.state, "press", dealt).state;
-    expect(handKinds(next, dealt)).toEqual(["duck"]);
+    expect(handKinds(next, dealt)).toEqual(["hello"]);
   });
 
   it("no card comes up twice in a turn, so the last one is the last", () => {

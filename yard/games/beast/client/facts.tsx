@@ -23,6 +23,7 @@
 // Director and its end, Act 3 to the front gate and Day One; the cover's past videos and book show a device that played
 // the frames' own finished runs. Every page reads content through the run's own game (acts.ts `gameOf`, `gameAt`).
 
+import { CRISP } from "../mechanics/cage/tuning.ts";
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
@@ -1340,14 +1341,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
     const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
     if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
-    // The deal that holds one card, two plays in: the next one's odds stand where the free cards are counted.
+    // The deal that holds one card, as far in as Buffering may be the next: its odds stand where the free cards are counted.
     const holds = dealsOf(game).find((d) => d.id === "one-more-crisp");
     if (holds !== undefined) {
       const next = (s: S): S => {
         const l = packObs(s).legal.find((x) => x.action.t === "play");
         return l === undefined ? s : press(s, asKey(l.key));
       };
-      push("fight-deal-one", next(next(enter(fight("moths"), { variant: holds.tuning, seed: RUN_SEED, difficulty: "hard" }))));
+      let s = enter(fight("moths"), { variant: holds.tuning, seed: RUN_SEED, difficulty: "hard" });
+      for (let i = 0; i < CRISP.safe && (cageIn(s)?.next?.stops ?? 0) === 0; i++) s = next(s);
+      push("fight-deal-one", s);
     }
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));

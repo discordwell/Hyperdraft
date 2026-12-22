@@ -62,6 +62,9 @@ export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1, pa
 export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, padded = false, before = 0): number =>
   nerve - Math.max(1, Math.floor((nerve - Math.floor((nerve * (padded ? CAGE_POOL.paddedBps : t.burstBps)) / 10000)) / 2 ** before));
 
+/** One More Crisp (deals.ts): Buffering is never one of the first so many cards of a turn. */
+export const CRISP = { safe: 5 } as const;
+
 /** Each game's numbers over the defaults, put together once. */
 const tunings = new WeakMap<Partial<CageTuning>, CageTuning>();
 
