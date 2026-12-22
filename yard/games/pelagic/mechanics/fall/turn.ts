@@ -42,7 +42,7 @@ function stings(es: EncSim, s: FallState): void {
       f.damage += n;
       hurtFrom(f, cause);
       f.stung -= 1;
-      tell(es, FALL_EV.stung, n, { who: { f: f.id }, cause });
+      tell(es, s, FALL_EV.stung, n, { who: { f: f.id }, cause });
     }
   });
 }

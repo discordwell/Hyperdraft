@@ -24,7 +24,10 @@ import { fallTuning } from "./tuning.ts";
 
 // ---- reading a foe -----------------------------------------------------------------------------------------------------
 
-export const ruleCause = (key: string): Cause => ({ by: "rule", key });
+// A declaration, not a const: round.ts calls it as the files load, which may be before this one has.
+export function ruleCause(key: string): Cause {
+  return { by: "rule", key };
+}
 export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key: enemyByUid(es, uid)?.enemy ?? "", id: uid as number });
 
 export { foeMark as foeState };
@@ -96,10 +99,10 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
     showMarks(es, s, uid);
-    tell(es, FALL_EV.second, health, { who: { e: uid }, cause });
+    tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
-  if (kin.length > 0) tell(es, FALL_EV.flee, kin.length, { cause });
+  if (kin.length > 0) tell(es, s, FALL_EV.flee, kin.length, { cause });
   defeatEnemies(es, [uid], "killed");
   defeatEnemies(es, es.enc.enemies.map((k) => k.uid), "fled");
 }
@@ -116,7 +119,7 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   if (took <= 0) return;
   s.fall -= took;
   foeGrows(es, s, e.uid, took);
-  tell(es, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
+  tell(es, s, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
 }
 
 /** Every follower takes `n`, all of them at once. */
@@ -128,7 +131,7 @@ function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
       f.damage += takes;
       hurtFrom(f, cause);
       happen(es, s, { what: "struck", who: { f: f.id }, n: takes, foe: { e: e.uid }, cause });
-      tell(es, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
+      tell(es, s, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
     }
   });
 }
@@ -145,8 +148,8 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
-      tell(es, FALL_EV.huntGrows, n, own);
-    } else tell(es, FALL_EV.stays, 0, own);
+      tell(es, s, FALL_EV.huntGrows, n, own);
+    } else tell(es, s, FALL_EV.stays, 0, own);
   },
   text: (ev, n) => {
     if (ev === "eat") return `eats up to ${n} from the fall`;
@@ -161,9 +164,12 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
 
 const arrivalsOn = (es: EncSim, turn: number): readonly string[] => caseOf(es.game, es.enc.caseId).arrivals?.[String(turn)] ?? [];
 
-/** The kin the hunt said would come this turn, while there is room for one; none once the hunter has risen. They act from this round on. */
+/**
+ * The kin the hunt said would come this turn, while there is room for one; none once the hunter has risen, and none after a
+ * turn she inked with Blot. They act from this round on.
+ */
 export function arrive(es: EncSim, s: FallState): void {
-  if (s.risen) return;
+  if (s.risen || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
   for (const key of arrivalsOn(es, es.enc.turn)) {
     if (es.enc.enemies.filter((e) => isKin(es, e)).length >= fallTuning(es.game).floor) return;
     const kind = enemyId(idOf(key));
@@ -171,7 +177,7 @@ export function arrive(es: EncSim, s: FallState): void {
     const e = enemyByUid(es, uid);
     if (e !== null) e.justIn = false;
     foeMark(s, uid);
-    tell(es, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
+    tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
   }
 }
 
@@ -190,10 +196,10 @@ export function stageTurns(es: EncSim, s: FallState): void {
   const { turn } = es.enc;
   const own = { who: { e: uid }, cause: ruleCause("stage") } as const;
   const stage = stageOf(foe, turn);
-  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, FALL_EV.stage, stage, own);
+  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, s, FALL_EV.stage, stage, own);
   else if (stage === 3) {
     foeGrows(es, s, uid, foe.stages.grow);
-    tell(es, FALL_EV.huntGrows, foe.stages.grow, own);
+    tell(es, s, FALL_EV.huntGrows, foe.stages.grow, own);
   }
 }
 
@@ -245,7 +251,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       showMarks(es, s, uid);
       hurtFrom(e, cause);
       const lost = foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false });
-      tell(es, FALL_EV.stung, lost, { who: { e: uid }, cause });
+      tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause });
     }
   });
   if (es.enc.outcome !== null) return;
@@ -256,8 +262,10 @@ export function huntBegins(es: EncSim, s: FallState): void {
   }
 }
 
-/** The round is over: what was Dazzled no longer is, the kin's wounds close, and each may block again. */
+/** The round is over: what was Dazzled no longer is, the kin's wounds close, and each may block again. Of a foe that is gone nothing is kept. */
 export function huntRests(es: EncSim, s: FallState): void {
+  const here = new Set(es.enc.enemies.map((e) => String(e.uid)));
+  for (const uid of Object.keys(s.foes)) if (!here.has(uid)) delete s.foes[uid];
   for (const e of es.enc.enemies) {
     const now = foeMark(s, e.uid);
     now.dazzled = 0;
