@@ -1,0 +1,180 @@
+"""A board in words, for a reader who cannot see it.
+
+Everything is written from what ``board()`` gives, so an AI knows exactly what a person at that side can see. A game
+may write its own ``TableGame.tell``; ``position`` here is what it gets without one.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Iterable, Optional
+
+_COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
+NOT_FACTS = {"name", "text", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
+
+
+def short(id_: str) -> str:
+    """A move or card id as it is told: the counted ids without their zeros, everything else as it is."""
+    return _COUNTED.sub(r"\1", id_)
+
+
+def slug(name: str) -> str:
+    """A deck's or game's name as a file is called."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def _is_unsure(value: Any) -> bool:
+    return isinstance(value, dict) and value.get("unsure") is True
+
+
+def value(v: Any) -> str:
+    if _is_unsure(v):
+        return "?"
+    if v is True or v is False:
+        return "yes" if v else "no"
+    if isinstance(v, (list, tuple)):
+        return "/".join(value(x) for x in v) or "none"
+    if isinstance(v, dict):
+        return ", ".join(f"{k} {value(x)}" for k, x in v.items() if x not in (None, False, [], {}))
+    return str(v)
+
+
+def facts(card: dict[str, Any]) -> list[str]:
+    """A card's numbers and marks as they are now, without the ones that say nothing."""
+    said = []
+    for key, v in card.items():
+        if key in NOT_FACTS or v is None or v is False or v == [] or v == {}:
+            continue
+        said.append(key.replace("_", " ") if v is True else f"{key.replace('_', ' ')} {value(v)}")
+    return said
+
+
+def card(cards: dict[str, Any], id_: Any) -> str:
+    known = cards.get(id_) if isinstance(id_, str) else None
+    if known is None or _is_unsure(known):
+        return "?" if _is_unsure(id_) or known is not None else short(str(id_))
+    return f"[{short(id_)}] {value(known.get('name', '?'))}" + "".join(f", {f}" for f in facts(known))
+
+
+def _is_zone(v: Any, cards: dict[str, Any]) -> bool:
+    return isinstance(v, list) and any(isinstance(x, str) and x in cards for x in v)
+
+
+def _part(title: str, part: dict[str, Any], cards: dict[str, Any], depth: int = 0) -> list[str]:
+    """One dict of a board: its plain values on the first line, then its zones card by card."""
+    plain, below = [], []
+    pad = " " * (depth + 1)
+    for key, v in part.items():
+        name = key.replace("_", " ")
+        if key in ("id", "art") or v is None or v == [] or v == {}:
+            continue
+        if isinstance(v, str) and v in cards:
+            below.append(f"{pad}{name}: {card(cards, v)}")
+        elif _is_zone(v, cards):
+            if len(v) > 8 or key in ("graveyard", "discard", "archive", "scrap"):
+                below.append(f"{pad}{name} ({len(v)}): " + ", ".join(value(cards[x]["name"]) if x in cards else "?" for x in v))
+            else:
+                below += [f"{pad}{name}:", *(f"{pad} {card(cards, x)}" for x in v)]
+        elif isinstance(v, dict) and not _is_unsure(v):
+            below += _part(name, v, cards, depth + 1)
+        elif isinstance(v, list) and v and all(isinstance(x, dict) and not _is_unsure(x) for x in v):
+            below += [line for n, x in enumerate(v, 1) for line in _part(f"{name} {n}", x, cards, depth + 1)]
+        else:
+            plain.append(f"{name} {value(v)}")
+    return [" " * depth + f"{title}: " + ", ".join(plain), *below]
+
+
+def position(board: dict[str, Any]) -> str:
+    """Any game's board, side by side in words."""
+    cards = board.get("cards", {})
+    rest = {k: v for k, v in board.items() if k not in ("you", "foe", "cards")}
+    return "\n".join(_part("Table", rest, cards) + _part("You", board["you"], cards) + _part("They", board["foe"], cards))
+
+
+def _places(board: dict[str, Any]) -> dict[str, str]:
+    """Where each card lies: card id -> "your hand", "their minions"."""
+    cards, where = board.get("cards", {}), {}
+
+    def walk(part: Any, path: str) -> None:
+        if isinstance(part, str):
+            if part in cards:
+                where.setdefault(part, path)
+        elif isinstance(part, dict):
+            for key, v in part.items():
+                if key not in ("cards", "id"):
+                    walk(v, f"{path} {key}".replace("_", " ").strip())
+        elif isinstance(part, list):
+            for v in part:
+                walk(v, path)
+
+    for side, word in (("you", "your"), ("foe", "their")):
+        walk(board.get(side), word)
+    walk({k: v for k, v in board.items() if k not in ("you", "foe", "cards")}, "")
+    return where
+
+
+def _numbers(part: Any, cards: dict[str, Any], path: str = "") -> dict[str, Any]:
+    """The plain values of a side by their path."""
+    if isinstance(part, dict) and not _is_unsure(part):
+        found: dict[str, Any] = {}
+        for key, v in part.items():
+            if key not in ("id", "art"):
+                found.update(_numbers(v, cards, f"{path} {key}".replace("_", " ").strip()))
+        return found
+    if isinstance(part, list) or (isinstance(part, str) and part in cards):
+        return {}
+    return {path: part}
+
+
+def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """What is different between two boards of one side, in words: numbers, then cards that moved or changed."""
+    said: list[str] = []
+    for side, word in (("you", "you"), ("foe", "they")):
+        was, now = _numbers(before.get(side), before["cards"]), _numbers(after.get(side), after["cards"])
+        diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items() if was.get(k) != v]
+        if diffs:
+            said.append(f"{word}: " + ", ".join(diffs))
+    old, new = _places(before), _places(after)
+    for id_ in {**old, **new}:
+        a, b = before["cards"].get(id_), after["cards"].get(id_)
+        name = value((b or a or {}).get("name", "?")) if not _is_unsure(b) else value((a or {}).get("name", "?"))
+        if old.get(id_) != new.get(id_):
+            said.append(f"[{short(id_)}] {name}: {old.get(id_, 'new')} -> {new.get(id_, 'out of sight')}")
+        elif isinstance(a, dict) and isinstance(b, dict) and not _is_unsure(b) and a != b:
+            diffs = [f"{k.replace('_', ' ')} {value(a.get(k))} -> {value(v)}" for k, v in b.items()
+                     if k not in NOT_FACTS and a.get(k) != v]
+            if diffs:
+                said.append(f"[{short(id_)}] {name}: " + ", ".join(diffs))
+    return said
+
+
+def texts(board: dict[str, Any], told: set[str]) -> list[str]:
+    """What the cards in sight say, for the names not told yet (``told`` is added to)."""
+    said = []
+    for known in board.get("cards", {}).values():
+        name = known.get("name") if isinstance(known, dict) else None
+        text = known.get("text") if isinstance(known, dict) else None
+        if isinstance(name, str) and name not in told:
+            told.add(name)
+            if isinstance(text, str) and text:
+                said.append(f"{name}: {text}")
+    return said
+
+
+def listed(moves: Iterable[Any], limit: int = 80) -> str:
+    """The moves one can make now, one a line: the handle, then the words."""
+    able = [m for m in moves if not m.disabled_reason]
+    lines = [f"{short(m.id)}  {m.label}{' (turns something up)' if m.chance and m.kind != 'end_turn' else ''}" for m in able]
+    if len(lines) > limit:
+        lines = lines[:limit] + [f"... and {len(able) - limit} more; `look` with find=<word> lists the ones you ask for"]
+    return "\n".join(lines)
+
+
+def find(moves: Iterable[Any], said: str) -> Optional[Any]:
+    """The move a reader means by a handle, a full id or its exact words."""
+    said = said.strip().strip("`")
+    able = list(moves)
+    for match in (lambda m: said in (m.id, short(m.id)), lambda m: m.label.lower() == said.lower()):
+        hits = [m for m in able if match(m)]
+        if hits:
+            return next((m for m in hits if not m.disabled_reason), hits[0])
+    return None

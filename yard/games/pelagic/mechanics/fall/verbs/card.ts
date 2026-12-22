@@ -1,17 +1,177 @@
 // Cards: drawn, looked at, moved between her piles.
+//
+// A look waits until nothing else does (FallState.looks), then she is asked through core's scry, which takes one; the
+// others go under the deck, or to the spent pile where the card says so. After END TURN nothing is asked: the dearest
+// card is taken by itself.
 
-import type { EncSim } from "../../../../../packages/core/src/index.ts";
-import type { Cause, FallState } from "../../types.ts";
-import { unbuilt } from "../../unbuilt.ts";
+import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
+import { beginScry, drawCards, shuffleDiscardIntoDraw, toDiscard, toDrawTop, toExhausted, toHandOrDiscard } from "../../../../../packages/core/src/index.ts";
+import type { CardKind, Cause, FallState, Look } from "../../types.ts";
+import { FALL, FALL_EV } from "../../types.ts";
+import { cardByUid, faceAt } from "../data.ts";
+import { byId } from "../floor.ts";
+import { countTurn } from "../ledger.ts";
+import { ENDED, happen, oneThing, tell } from "../queue.ts";
+import { grow } from "./food.ts";
+
+/** Where a card lies: "floor" is anywhere it is in use (a follower's, a laid source's, one held). A card being played lies where its play will send it. */
+export type Lies = "hand" | "spent" | "deck" | "floor";
+export function lies(es: EncSim, uid: number, s?: FallState): Lies {
+  const { piles } = es.enc;
+  if ((piles.resolving as number | null) === uid) return s?.playing?.to === "hand" ? "hand" : s?.playing?.to === "discard" ? "spent" : s?.playing?.to === "top" ? "deck" : "floor";
+  if (piles.discard.includes(uid as CardUid)) return "spent";
+  if (piles.hand.some((h) => (h.uid as number) === uid)) return "hand";
+  if (piles.unseen.includes(uid as CardUid) || piles.window.includes(uid as CardUid)) return "deck";
+  return "floor";
+}
+
+const PLAYED = { hand: "hand", spent: "discard", top: "top", floor: "exhausted" } as const;
+/** Moves a card out of whatever pile holds it; one being played goes there as its play finishes. */
+export function moveCard(es: EncSim, s: FallState, card: number, to: "hand" | "spent" | "top" | "floor", _cause?: Cause): void {
+  const uid = card as CardUid;
+  if (es.enc.piles.resolving === uid) {
+    if (s.playing?.card === card) s.playing.to = PLAYED[to];
+    return;
+  }
+  if (to === "hand") toHandOrDiscard(es, uid);
+  else if (to === "spent") toDiscard(es, uid);
+  else if (to === "top") toDrawTop(es, uid);
+  else toExhausted(es, uid);
+}
 
 export function draw(es: EncSim, s: FallState, n: number, cause: Cause): void {
-  return unbuilt("kernel", `draw ${[es, s, n, cause].length}`);
+  for (let i = 0; i < n && es.enc.outcome === null; i++) {
+    if (drawCards(es, 1) === 0) return;
+    const { hand } = es.enc.piles;
+    happen(es, s, { what: "draws", who: { c: hand[hand.length - 1]!.uid }, n: 1, cause });
+  }
 }
+
 /** Asked once nothing else waits, and in her turn alone; after END TURN it takes the dearest card by itself. */
-export function look(es: EncSim, s: FallState, n: number, cause: Cause, o?: { readonly spend?: boolean; readonly grow?: number }): void {
-  return unbuilt("kernel", `look ${[es, s, n, cause, o].length}`);
+export function look(es: EncSim, s: FallState, n: number, cause: Cause, o: { readonly spend?: boolean; readonly grow?: number } = {}): void {
+  if (n > 0) s.looks.push({ n, spend: o.spend === true, grow: o.grow ?? null, cause });
 }
-/** Moves a card out of whatever pile holds it. */
-export function moveCard(es: EncSim, s: FallState, card: number, to: "hand" | "spent" | "top", cause: Cause): void {
-  return unbuilt("kernel", `moveCard ${[es, s, card, to, cause].length}`);
+
+/** The op that goes on after she has answered a look. */
+export const LOOKED = "looked";
+
+/** Asks the first look that waits. Call it when nothing is under way: as a play or an act has been done, and after the draw. */
+export function askLooks(es: EncSim, s: FallState): void {
+  while (s.looks.length > 0 && es.enc.outcome === null && es.enc.pending === null) {
+    if (s.flags[ENDED] === 1) {
+      oneThing(es, s, () => void takeLooks(es, s));
+      return;
+    }
+    const [l] = s.looks;
+    deckAsOne(es);
+    const { piles } = es.enc;
+    const some = piles.unseen[0] ?? piles.discard[0];
+    if (some === undefined) {
+      s.looks.shift();
+      continue;
+    }
+    tell(es, s, FALL_EV.look, l!.n, { cause: l!.cause });
+    es.stack.push({ effect: [{ op: "mech", id: FALL, ev: LOOKED, n: 0 }], next: 0, ctx: { source: { src: "card", card: some, attack: false }, target: null, subject: null, paired: false }, done: null });
+    beginScry(es, l!.n, 1);
+    const choice = pendingOf(es)?.choice;
+    if (choice?.choice !== "scryPlace") {
+      // Nothing to show: the deck and the spent pile are empty.
+      es.stack.pop();
+      s.looks.shift();
+      continue;
+    }
+    s.flags[SHOWN] = choice.revealed.length;
+  }
 }
+const pendingOf = (es: EncSim): EncSim["enc"]["pending"] => es.enc.pending;
+/** How many cards the look being asked shows. */
+const SHOWN = "shown";
+
+/** The cards kept on top of the deck lie at its front again, so a look shows the top as it lies and no more. */
+function deckAsOne(es: EncSim): void {
+  const { piles } = es.enc;
+  if (piles.window.length === 0) return;
+  for (const [i, card] of piles.window.entries()) es.log.emit({ e: "cardMoved", card, from: "window", to: "unseen", index: i });
+  piles.unseen = [...piles.window, ...piles.unseen];
+  piles.window = [];
+}
+
+/** She has answered: the card she took is on top of the deck, and those she left are the last of the spent pile. */
+export function looked(es: EncSim, s: FallState): void {
+  const l = s.looks.shift();
+  const shown = s.flags[SHOWN] ?? 0;
+  delete s.flags[SHOWN];
+  const { piles } = es.enc;
+  const [took] = piles.window;
+  if (l === undefined || took === undefined) return;
+  const left = shown > 1 ? piles.discard.slice(1 - shown) : [];
+  oneThing(es, s, () => taken(es, s, l, took, left));
+  askLooks(es, s);
+}
+function taken(es: EncSim, s: FallState, l: Look, took: CardUid, left: readonly CardUid[]): void {
+  countTurn(s.ledger, "looks");
+  toHandOrDiscard(es, took);
+  if (!l.spend) {
+    for (const uid of left) under(es, uid);
+    return;
+  }
+  const by = l.cause.by === "follower" && l.cause.id !== undefined ? byId(s, l.cause.id) : null;
+  if (l.grow !== null && by !== null) grow(es, s, by, l.grow * left.filter((u) => kindOf(es, u) === "follower").length, l.cause);
+}
+function under(es: EncSim, uid: CardUid): void {
+  const { piles } = es.enc;
+  const at = piles.discard.indexOf(uid);
+  if (at < 0) return;
+  piles.discard.splice(at, 1);
+  piles.unseen.push(uid);
+  es.log.emit({ e: "cardMoved", card: uid, from: "discard", to: "unseen", index: piles.unseen.length - 1 });
+}
+
+/** Every look that waits, answered by itself: the dearest card. Returns whether there was one. */
+export function takeLooks(es: EncSim, s: FallState): boolean {
+  if (s.looks.length === 0) return false;
+  for (const l of s.looks.splice(0)) {
+    deckAsOne(es);
+    const { piles } = es.enc;
+    const top: CardUid[] = [];
+    while (top.length < l.n) {
+      if (piles.unseen.length === 0) {
+        if (top.length > 0) break;
+        shuffleDiscardIntoDraw(es);
+        if (piles.unseen.length === 0) break;
+      }
+      const uid = piles.unseen[0]!;
+      toDiscard(es, uid);
+      top.push(uid);
+    }
+    const took = dearest(es, top);
+    if (took === null) continue;
+    tell(es, s, FALL_EV.look, top.length, { cause: l.cause });
+    taken(es, s, l, took as CardUid, top.filter((u) => u !== took));
+  }
+  return true;
+}
+
+// ---- which card ------------------------------------------------------------------------------------------------------------
+
+export const kindOf = (es: EncSim, uid: number): CardKind | null => cardByUid(es, uid)?.data.kind ?? null;
+/** A card's whole cost, as printed. */
+export function costOf(es: EncSim, uid: number): number {
+  const c = cardByUid(es, uid);
+  if (c === null) return 0;
+  const { cost } = faceAt(c.data, c.tier);
+  return cost.generic + Object.values(cost.pips).reduce((n, k) => n + k, 0);
+}
+/** The dearest of these cards, of a kind where one is said; of two the same, the first. */
+export function dearest(es: EncSim, of: readonly number[], kind?: CardKind, most = Number.POSITIVE_INFINITY): number | null {
+  let best: number | null = null;
+  let cost = -1;
+  for (const uid of of) {
+    if (kind !== undefined && kindOf(es, uid) !== kind) continue;
+    const n = costOf(es, uid);
+    if (n <= most && n > cost) [best, cost] = [uid, n];
+  }
+  return best;
+}
+export const handOf = (es: EncSim): readonly number[] => es.enc.piles.hand.map((h) => h.uid as number);
+export const spentOf = (es: EncSim): readonly number[] => es.enc.piles.discard as readonly number[];

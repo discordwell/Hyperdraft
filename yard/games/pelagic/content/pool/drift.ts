@@ -169,7 +169,7 @@ export const DRIFT: Cards = {
       ask: one("spent", "follower(it)"),
     },
     practised: {
-      text: "Take a follower back from your spent pile, and another for each follower that sank this turn.",
+      text: "Take a follower back from your spent pile, and the dearest one left there for each follower that sank this turn.",
       rule: ["cast: regain(aim); regain_more(sunk)"],
       ask: one("spent", "follower(it)"),
     },
@@ -296,10 +296,12 @@ export const DRIFT: Cards = {
     plain: {
       text: "Act: it splits in two, each half its size, rounded up.",
       rule: ["act: split(0)"],
+      act: "split",
     },
     practised: {
       text: "Act: it splits in two, each as big as it was.",
       rule: ["act: split(1)"],
+      act: "split",
     },
     fact: "Tears itself in half, and each half grows the arms it lacks.",
   }),

@@ -2,8 +2,8 @@
 Tests for the Edge of Eternities (EOE) Warp mechanic.
 
 Warp lets a card be cast from your hand for an alternate (warp) cost. The
-permanent is exiled at the beginning of the next end step. Each card may be
-warp-cast at most once per game.
+permanent is exiled at the beginning of the next end step. A card may be
+warped each time it is in the hand; there is no limit per game.
 """
 
 import asyncio
@@ -45,9 +45,7 @@ def _ensure_warp_module():
 _warp = _ensure_warp_module()
 parse_warp_cost = _warp.parse_warp_cost
 card_has_warp = _warp.card_has_warp
-has_warp_been_used = _warp.has_warp_been_used
 is_warp_pending = _warp.is_warp_pending
-reset_warp_used = _warp.reset_warp_used
 is_warp_castable_from_hand = _warp.is_warp_castable_from_hand
 
 from src.engine.turn import Phase
@@ -84,7 +82,6 @@ def _make_warp_creature(name="Warp Goblin", warp_cost="{1}{R}"):
              f"its warp cost. Exile this creature at the beginning of the "
              f"next end step, then you may cast it from exile on a later turn.)",
     )
-    reset_warp_used(card)
     return card
 
 
@@ -186,11 +183,11 @@ def test_warp_action_not_surfaced_when_unpayable():
 # =============================================================================
 
 @_skip_if_no_integration
-def test_warp_cast_marks_card_def_used():
+def test_warp_cast_marks_the_spell_warped():
     card = _make_warp_creature()
     game, p1, gobj = _setup_game_for_cast(card, mana_count=2)
 
-    assert not has_warp_been_used(card)
+    assert not is_warp_pending(gobj)
     action = PlayerAction(
         type=ActionType.CAST_SPELL,
         player_id=p1.id,
@@ -201,7 +198,6 @@ def test_warp_cast_marks_card_def_used():
         game.emit(e)
 
     assert gobj.zone == ZoneType.STACK
-    assert has_warp_been_used(card)
     assert is_warp_pending(gobj)
 
 
@@ -250,8 +246,9 @@ def test_warp_creature_exiled_at_next_end_step():
 
 
 @_skip_if_no_integration
-def test_one_warp_per_card_definition():
-    """A single CardDefinition can be warp-cast at most once."""
+def test_another_copy_of_a_warped_card_can_be_warped():
+    """Warp has no limit per game: a second copy of the card (the same
+    CardDefinition) is offered its warp cast after the first is warped."""
     card = _make_warp_creature()
     game, p1, gobj = _setup_game_for_cast(card, mana_count=4)
 
@@ -277,9 +274,10 @@ def test_one_warp_per_card_definition():
         name=card.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=card.characteristics, card_def=card,
     )
+    game.mana_system.get_pool(p1.id).add(ManaType.RED, 2)
     legal2 = game.priority_system.get_legal_actions(p1.id)
     warp_actions2 = [a for a in legal2 if a.card_id == gobj2.id and a.ability_id == "hand:warp"]
-    assert warp_actions2 == [], f"expected no warp option after warp used, got {warp_actions2}"
+    assert len(warp_actions2) == 1, f"expected the second copy's warp option, got {warp_actions2}"
 
 
 @_skip_if_no_integration
@@ -334,10 +332,10 @@ if __name__ == "__main__":
     test_card_has_warp()
     test_warp_action_surfaced_when_payable()
     test_warp_action_not_surfaced_when_unpayable()
-    test_warp_cast_marks_card_def_used()
+    test_warp_cast_marks_the_spell_warped()
     test_warp_cast_resolves_to_battlefield()
     test_warp_creature_exiled_at_next_end_step()
-    test_one_warp_per_card_definition()
+    test_another_copy_of_a_warped_card_can_be_warped()
     test_warp_castable_from_hand_check()
     test_warp_creature_not_exiled_if_already_left_battlefield()
     print("All warp tests passed.")

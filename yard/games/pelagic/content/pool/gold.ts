@@ -40,11 +40,13 @@ export const GOLD: Cards = {
     plain: {
       text: "Act: sink another follower. This grows by its toughness.",
       rule: ["act: k=th(aim); sink(aim); grow(me,k)"],
+      act: "sink another",
       actAsk: one("mine", "it!=me"),
     },
     practised: {
       text: "Act: sink another follower. This grows by its power and its toughness.",
       rule: ["act: k=th(aim)+pw(aim); sink(aim); grow(me,k)"],
+      act: "sink another",
       actAsk: one("mine", "it!=me"),
     },
     fact: "Drinks its dinner through a straw as long as its body.",
@@ -101,8 +103,8 @@ export const GOLD: Cards = {
       rule: ["joins: draw(timesjoined(me))"],
     },
     practised: {
-      text: "Rise. When any follower joins that has joined before in this fight, draw a card for each time it has.",
-      rule: ["joins yours if timesjoined(it)>1: draw(timesjoined(it)-1)"],
+      text: "Rise. When it joins, draw a card for each time it has joined this fight. When any other follower joins again, draw a card.",
+      rule: ["joins: draw(timesjoined(me))", "joins other if timesjoined(it)>1: draw(1)"],
     },
     fact: "Comes up every night, in a shell it has been building for twenty years.",
   }),
@@ -126,11 +128,11 @@ export const GOLD: Cards = {
     cost: cost(1, "glow", "drift"), body: [3, 2],
     plain: {
       text: "When a kin blocks it or strikes it, Dazzle that kin and take this back to your hand unhurt.",
-      rule: ["struck if it!=hunter: dazzle(it); escape()"],
+      rule: ["struck if it is not hunter: dazzle(it); escape()"],
     },
     practised: {
       text: "When a kin blocks it or strikes it, Dazzle that kin and take this back to your hand unhurt. It costs nothing next turn.",
-      rule: ["struck if it!=hunter: dazzle(it); escape(free=1)"],
+      rule: ["struck if it is not hunter: dazzle(it); escape(free=1)"],
     },
     fact: "Leaves a glowing arm stuck to whatever bit it, and jets away.",
   }),
@@ -139,11 +141,11 @@ export const GOLD: Cards = {
     name: "Salp", animal: "salp", rarity: "uncommon", step: 2, builds: ["shoal", "rise", "gulp"],
     cost: cost(0, "glow", "drift"), body: [1, 1],
     plain: {
-      text: "When it joins, if you have room, it may eat 1 food: another Salp joins.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins.",
       rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,0)"],
     },
     practised: {
-      text: "When it joins, if you have room, it may eat 1 food: another Salp joins, as grown as this one.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as this one.",
       rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,1)"],
     },
     fact: "Buds off chains of hundreds of itself when food is thick.",

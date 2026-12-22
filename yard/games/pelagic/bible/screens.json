@@ -28,13 +28,13 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat",
       "mark": "changed",
-      "why": "A table a Magic player knows on sight (LN2003, LN2028): Maren's side and the foe's facing, her sources and followers in play, attackers and blockers named by the player, the hand along the bottom, every pile opened by touch. Whether the foe plays from a deck of its own or shows its next act is T3's fork (LN2029); the story reads either way. None of the reference's intent glyphs, and nothing of Magic's own (LN2027). End turn; no timer (L75)."
+      "why": "Maren's side and the hunt's facing: her sources and her floor of six followers, the hunter and its kin, the food between them, the hand along the bottom, every pile opened by touch. The player says who strikes, who eats and who holds back; which kin guard, and who guards Maren, follows from the floor and is shown before the turn ends. The hunter's plate says its turns to come. None of the reference's intent glyphs. End turn; no timer (L75)."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Card reward",
       "mark": "changed",
-      "why": "Pick one of three or skip, and inspect a card large, as the reference. Changed: the offer leans to the colours of mana the gang already holds, by a stated weight the tuning owns, and never to none, so a second colour stays open (LN2008, LN2031). No relic that changes the reward."
+      "why": "Pick one of three or pass, and inspect a card large, as the reference. Changed: the offer leans to the colours the gang already holds and to what the gang is becoming, by weights the tuning owns, and never to those alone, so a second colour stays open (LN2008, LN2031). No relic that changes the reward."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -52,7 +52,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Merchant",
       "mark": "changed",
-      "why": "The cleaners, a rock where shrimp clean visiting fish and trade (synthesis 6.2): followers and tricks, keepsakes, and one card cleaned out of the deck, all for catch; enter, look and leave. One line from a shrimp as it opens. No potions."
+      "why": "The cleaners, a rock where shrimp clean visiting fish and trade (synthesis 6.2): followers and tricks, keepsakes, and one service, a card cleaned out of the deck or, once cards can stay at home, a card practised; all for catch; enter, look and leave. One line from a shrimp as it opens. No potions."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -75,7 +75,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Deck view",
       "mark": "changed",
-      "why": "The gang screen: every follower and trick, with the sources the depths have given. Basic mana is added and removed freely here, and one button balances the mana and says its answer in one line, which the player can overrule (LN2005, LN2006, LN2030). Inspect and sort as the reference."
+      "why": "The gang screen: every follower and trick, with the sources she has. Her plain sources follow the deck by themselves, and one line says how many of each colour. Where cards can stay at home, one touch sends a card home or brings it back. Inspect and sort as the reference."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -135,19 +135,19 @@
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Collection and crafting",
       "mark": "absent",
-      "why": "No collection: every card comes from the starter, the rewards and the cleaners."
+      "why": "No crafting: every card comes from the starter, the rewards and the cleaners. Where cards can stay at home, the gang screen shows the ones left there."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Deck builder",
       "mark": "changed",
-      "why": "The gang screen between fights: no collection browser. Basic mana is added and removed freely, and the button sets how many sources of which colours, says so in one line and can be overruled (LN2005, LN2006, LN2030)."
+      "why": "The gang screen between fights: no collection browser. How many sources of which colours is the deck's own doing, said in one line; the player sets none."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Mulligan: the opening hand",
       "mark": "changed",
-      "why": "An opening hand and a mulligan a Magic player knows. Whether the shuffle is smoothed, and whether the player is told, is T3's."
+      "why": "No mulligan: the first six cards always hold two or three sources, and the rules say so."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
@@ -159,31 +159,31 @@
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Play screen: phase ladder and stops",
       "mark": "changed",
-      "why": "The turn's steps shown in Pelagic's own words and marks, only those a single-player fight keeps (T3). No stops to set."
+      "why": "No phases: she plays, then ends the turn, and what that brings happens one thing at a time. No stops to set."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Play screen: pass button, priority and Full Control",
       "mark": "changed",
-      "why": "One control ends the turn. Answers at instant speed are kept only if the screen can make them plain (LN2028), which T3 decides; no priority passes and no Full Control."
+      "why": "One control ends the turn. Nothing is answered at instant speed; no priority passes and no Full Control."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Play screen: the stack and targeting",
       "mark": "changed",
-      "why": "Targets are chosen by touch, with a line drawn from the card to its target. Whether a stack is shown is T3's."
+      "why": "Targets are chosen by touch, with a line drawn from the card to its target. No stack: each thing is finished before the next begins."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Play screen: attack and block",
       "mark": "changed",
-      "why": "The player names attackers, and names a blocker for each of the foe's attackers, by touch and never by a drag alone (LN2009). Several blockers on one attacker if T3 keeps it. Damage among blockers is assigned for the player."
+      "why": "The player says who strikes and who eats, by touch and never by a drag alone (LN2009). Guards choose themselves by one rule for both sides, shown before the turn ends."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Play screen: paying mana",
       "mark": "changed",
-      "why": "Sources are chosen for the player with a preview, and can be chosen by hand by touch. No keyboard shortcuts; whether mana floats is T3's."
+      "why": "Sources give their mana as they are laid and as each turn starts and a card is paid by itself: no source is tapped by hand. Mana not spent is gone."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",
@@ -207,7 +207,7 @@
       "table": "docs/yard/pelagic/research/parity.json",
       "screen": "Limited deck building",
       "mark": "changed",
-      "why": "Basic mana added freely and the button with its line; a smallest deck, and what fills a short one, is T3's."
+      "why": "Her sources follow the deck. A smallest deck, ten, twelve and fourteen cards by act, and what fills a short one is the cards she has at home."
     },
     {
       "table": "docs/yard/pelagic/research/parity.json",

@@ -53,7 +53,7 @@ function stacks(s: object, id: StatusKey): number {
  * missing information 7 and 17).
  */
 export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string {
-  if (d.note !== undefined) return d.note;
+  if (d.note !== undefined) return d.note.startsWith(d.name) ? d.note : `${d.name}: ${d.note.replace(/^(?:It|Its|A|An|The|Each)\b/, (x) => x.toLowerCase())}`;
   const does: Readonly<Record<StatusDef["behaviour"], string>> = {
     hitBonus: "adds 1 damage per stack to each hit of its owner's attacks",
     takesMore: "makes its owner take more attack damage",
@@ -373,7 +373,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const standing = v.standing?.length ?? 0;
   // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
   // the chassis's "Exhaust", the game's own as it gives it ("Used up").
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -596,7 +596,7 @@ function fence(v: FenceView, w: Words): string[] {
     `${w.dayOffName.fence}:`,
     ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
-    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
+    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`]),
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
@@ -650,7 +650,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
     case "study":
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
-      lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. Upgraded, they read:`);
+      lines.push(`${w.dayOffName.study}: ${s.left} ${w.upgrade === undefined ? "upgrade" : "card"}${s.left === 1 ? "" : "s"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. ${w.upgrade?.done ?? "Upgraded"}, they read:`);
       for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
       break;
     case "over":

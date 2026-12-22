@@ -11,6 +11,7 @@ import type { AudioBed, AudioSound, Delivered, GameAudio, GameEvent, GameShape, 
 import type { AudioProbe, SoundLog, SoundOutcome } from "../page.ts";
 import { RATE, dbToGain, levelTake } from "./level.ts";
 import type { Asked, Mix } from "./pick.ts";
+import { quiet } from "../art/coming.ts";
 import { mixOf } from "./pick.ts";
 
 /** A bed drawn in the page. */
@@ -29,7 +30,12 @@ export type AudioWorld = {
   loop(bed: DrawnBed, rate: number): Promise<AudioBuffer>;
   /** A looping media element for the first of a bed's files the browser plays, or null when it plays none. */
   element(files: readonly string[]): HTMLMediaElement | null;
+  /** Resolves when the page waits for none of its pictures: a track's file, megabytes long, is asked for then. Absent: at once. */
+  calm?(): Promise<void>;
 };
+
+/** The longest a track waits for the page's pictures, in ms. */
+const LONGEST_HUSH = 20_000;
 
 /** A drawing rendered offline in the browser. */
 function offline(draw: (ctx: BaseAudioContext) => void, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
@@ -72,6 +78,7 @@ export function browserWorld(): AudioWorld {
       el.preload = "auto";
       return el;
     },
+    calm: () => Promise.race([quiet(), new Promise<void>((go) => setTimeout(go, LONGEST_HUSH))]),
   };
 }
 
@@ -92,8 +99,9 @@ type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number)
  * A file bed's media element and its way into the context: made once a page, on the press that unlocks sound, and
  * played again each time its bed is wanted. iOS plays a media element outside a press only once a press has loaded it,
  * and a bed most often starts outside one (a replay settling on a new page); a new element each time was refused there.
+ * `asked`: its file has been asked for, so playing it again takes nothing from the page's pictures.
  */
-type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null };
+type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null; asked: boolean };
 
 export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly audio: GameAudio<G>;
@@ -246,7 +254,6 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       if (m.pause !== null) clearTimeout(m.pause);
       m.pause = null;
       if (el.paused) el.currentTime = 0;
-      el.preload = "auto";
       m.source.disconnect();
       m.source.connect(gain);
       now2.stop = (at) => {
@@ -262,7 +269,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // no fault: the bed it gave way to is the page's. Regression (the join of block world's two lines, 2026-12-13): NEW
       // RUN, then START within the crossfade, logged "bed home: AbortError: The play() request was interrupted by a call
       // to pause()".
-      now2.resume = () =>
+      now2.resume = () => {
+        m.asked = true;
+        el.preload = "auto";
         void el.play().then(
           () => {
             if (this.bed === now2) fadeIn();
@@ -271,6 +280,19 @@ export class AudioPlayer<G extends GameShape = GameShape> {
             if (this.bed === now2) fail(String(e));
           },
         );
+      };
+      // The page's pictures come before its music (2026-12-22): the first press opened a page of pictures and started a
+      // track of 2.5 MB beside them, half a minute of the owner's line. Loaded inside this press but asking for nothing
+      // yet, the element may play outside one (iOS).
+      const calm = m.asked ? undefined : this.world.calm?.();
+      if (calm !== undefined) {
+        el.preload = "none";
+        el.load?.();
+        void calm.then(() => {
+          if (this.bed === now2 && !this.hidden && !m.asked) now2.resume?.();
+        });
+        return;
+      }
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
       if (!this.hidden) now2.resume();
       return;
@@ -295,7 +317,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const had = this.media.get(id);
     if (had !== undefined) return had;
     const el = this.world.element(files);
-    const m = el === null || this.ctx === null ? null : { el, source: this.ctx.createMediaElementSource(el), pause: null };
+    const m = el === null || this.ctx === null ? null : { el, source: this.ctx.createMediaElementSource(el), pause: null, asked: false };
     this.media.set(id, m);
     return m;
   }

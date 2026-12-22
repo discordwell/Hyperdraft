@@ -1,0 +1,25 @@
+## The plan
+
+Damage from the first turn, and every order makes the next attacker better. You win by turn six or seven of yours; after that the others are bigger. Spend your hand, the Ticker and the Tips fill it.
+
+## What to keep
+
+Hare, Grasshopper, Hummingbird, Fox. Ticker on the first turns. Overdraft with a Trader that slips past.
+
+## Lines
+
+Orders before the attack: Fox gains 2 for each this turn, Grasshopper slips past after one.
+
+Overdraft on Hummingbird: 3 more damage nobody blocks, and 3 Cash for the rest of the turn.
+
+After Hours on Lone Wolf: it attacks alone twice, and the second time it has its bonus twice.
+
+Pump and Dump is the last blow: a Trader that has attacked and owes hits once more for all its Attack, past every blocker. Count your own Capital first: its Debt falls due.
+
+Stock Split copies the Trader as it stands, with half the Debt each. Split the one that owes and slips past.
+
+## Traps
+
+Lone Wolf's bonus is for attacking alone: do not send the others with it when it would be blocked no worse.
+
+A Hummingbird has 1 Health. Three Debt on it are lost to the first Short Sale, so load it on the turn it strikes.

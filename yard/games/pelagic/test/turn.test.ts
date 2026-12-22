@@ -1,133 +1,53 @@
-// The start of her turn (T4 unit fall-round, 2026-12-19): promises 11 and 30 of bible/plan.ts, each example a function
-// of the game it plays.
+// Her turn's start: what wears off, what bites, and what the hunt may not do on turn 1.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EventBlock, Game, GameState, Json, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { BASIC, KIT } from "../content/keys.ts";
-import { NAMED_CARDS } from "../content/cards.ts";
-import { cardDefOf, foeOf, idOf } from "../mechanics/fall/data.ts";
-import { join, theHunter } from "../mechanics/fall/floor.ts";
-import { fallOf } from "../mechanics/state.ts";
-import type { FallCase, FallRun, FallState } from "../mechanics/types.ts";
-import { FALL } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, read } from "./helpers/fight.ts";
-import { game as fixture } from "./helpers/fixture.ts";
-import { FOES, hunt, testKey, withTestFoes } from "./helpers/foes.ts";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { shownStrikes } from "../mechanics/fall/block.ts";
+import { endTurn, fallIn, read } from "./helpers/fight.ts";
+import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
+import { eat, foeAt, follower, grow, stage, standing, strike, wait, withCards, withHunt } from "./helpers/hunt.ts";
 
-/** A hunter that strikes 2 and a kin that waits, then strikes 1. */
-const MEND: CaseDef = hunt("mend", FOES.plain, [FOES.waiter]);
-/** A hunter that strikes 6, in a fight the kit joins. */
-const KIT_FIGHT: CaseDef = { ...hunt("kit", FOES.heavy), mech: { [FALL]: { kit: true } satisfies FallCase as unknown as Json } };
-/** The kit's pieces as content cards (the pack's are its own): each a 1/1, so a strike of 6 kills one it meets. */
-const KIT_CARDS = KIT.map((k) => cardDefOf(k, { ...NAMED_CARDS["lanternfish"]!, name: `Kit ${k}` }));
-
-const base = withTestFoes(fixture);
-const game: Game = {
-  ...base,
-  content: {
-    ...base.content,
-    cards: { ...base.content.cards, ...Object.fromEntries(KIT_CARDS.map((c) => [c.id, c])) },
-    cases: { ...base.content.cases, [MEND.id]: MEND, [KIT_FIGHT.id]: KIT_FIGHT },
-  },
+const at = (h: TestHunt, o: Stage, cards: Readonly<Record<string, TestCard>> = {}): readonly [Game, GameState] => {
+  const g = withCards(withHunt(game, h), cards);
+  return [g, stage(g, o)];
 };
-const DECK = [...Array.from({ length: 4 }, () => idOf(BASIC.drift)), ...Array.from({ length: 6 }, () => "rockfish")];
+const body = (power: number, toughness: number, more: object = {}) => ({ power, toughness, ...more });
+const biter = { power: 3, toughness: 4, moves: [[strike(3)], [eat(2)]] } as const;
 
-// ---- reading and planting a fight ------------------------------------------------------------------------------------
-
-function withFloor(g: Game, s: GameState, kinds: readonly string[], fresh = false): GameState {
-  return edit(g, s, (es) => {
-    const f = fallOf(es);
-    if (f === null) throw new Error("no fall in this fight");
-    for (const k of kinds) {
-      const x = join(es, f, idOf(k), null, 0);
-      if (x !== null) x.isNew = fresh;
-    }
+describe("her turn's start", () => {
+  it("damage wears off, everyone untaps and is no longer new, and what was for the turn is over", () => {
+    const [g, s] = at({}, { floor: [body(2, 5, { damage: 4, isNew: true, tapped: true, more: 1, clear: true, wake: true, pump: { power: 3, toughness: 3 } })] });
+    const f = follower(g, endTurn(g, s).state, 1)!;
+    expect([f.damage, f.isNew, f.tapped, f.more, f.clear, f.wake, f.pump]).toEqual([0, false, false, 0, false, false, { power: 0, toughness: 0 }]);
   });
-}
-const fallIn = (g: Game, s: GameState): FallState => {
-  const f = fallOf(read(g, s));
-  if (f === null) throw new Error("no fall in this fight");
-  return f;
-};
-const foesIn = (g: Game, s: GameState) => {
-  const es = read(g, s);
-  const h = theHunter(es);
-  return { hunter: es.enc.enemies.find((e) => e.uid === h), kin: es.enc.enemies.filter((e) => foeOf(g, e.enemy)?.role === "kin") };
-};
-/** The round alone on a copy, by the game's own module (no hunt's turn, no turn start after it). */
-function roundOn(g: Game, s: GameState, payload: string): GameState {
-  return edit(g, s, (es) => {
-    const f = fallOf(es);
-    if (f === null) throw new Error("no fall in this fight");
-    (g.rules.mechanics.defining as unknown as Mechanic<FallState, FallRun>).hooks.turnEnd?.(es, f, { payload, heard: [] });
+
+  it("the Stung take their Sting before anything else: one that falls to it does nothing as the turn starts", () => {
+    const early: TestCard = { power: 1, toughness: 3, rule: ["starts: drop(1)"] };
+    const [g, s] = at({}, { floor: [body(1, 3, { key: "early", stung: 3 }), body(1, 3, { key: "early", stung: 2 })] }, { early });
+    const after = endTurn(g, s).state;
+    // The first sank and left 3 food; the second is hurt, is Stung 1 now, and dropped 1.
+    expect([standing(g, after), fallIn(g, after).fall, follower(g, after, 2)!.damage, follower(g, after, 2)!.stung]).toEqual([[2], 4, 2, 1]);
   });
-}
-const guardsMet = (events: readonly EventBlock[]): number[] => flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" && e.by === FALL && e.ev === "guard" ? [e.n] : []));
 
-const faultsOf = () => {
-  const faults: string[] = [];
-  const check = (what: string, got: unknown, want: unknown) => {
-    if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
-  };
-  return { faults, check };
-};
-
-// ---- promise 11: damage wears off ------------------------------------------------------------------------------------
-
-/**
- * Promise 11's example: Bosun strikes into an untapped kin (1/3) and the Rockfish strikes the hunter; a
- * new Bosun guards the hunter's strike of 2. What each holds after the round, and as her next turn starts.
- */
-function damageWearsOff(g: Game): string[] {
-  const { faults, check } = faultsOf();
-  const struck = withFloor(g, fightOf(g, MEND.id, DECK), ["grouper", "rockfish"]);
-  const before = foesIn(g, struck);
-  const round = roundOn(g, struck, "1:s,2:s");
-  check("after the round: Bosun's damage", fallIn(g, round).followers[0]?.damage, 1);
-  check("after the round: the kin's health", foesIn(g, round).kin[0]?.hp, (before.kin[0]?.hp ?? 0) - 2);
-  check("after the round: the hunter's health", foesIn(g, round).hunter?.hp, (before.hunter?.hp ?? 0) - 2);
-  const next = endTurn(g, struck, "1:s,2:s").state;
-  check("her next turn: Bosun's damage", fallIn(g, next).followers[0]?.damage, 0);
-  check("her next turn: the kin's health", foesIn(g, next).kin[0]?.hp, before.kin[0]?.maxHp);
-  check("her next turn: the hunter's wound stays", foesIn(g, next).hunter?.hp, (before.hunter?.hp ?? 0) - 2);
-
-  const guard = withFloor(g, fightOf(g, testKey("plain"), DECK), ["grouper"], true);
-  const guarded = endTurn(g, guard, "1:g>h");
-  check("a guard: what it took in the hunt's turn", guardsMet(guarded.events), [2]);
-  check("a guard: its damage as her turn starts", fallIn(g, guarded.state).followers.map((f) => f.damage), [0]);
-  return faults;
-}
-
-describe("the turn's start", () => {
-  it("promise 11: damage on followers and kin wears off before her next turn, and the hunter's wounds stay", () => {
-    expect(damageWearsOff(game)).toEqual([]);
+  it("on turn 1 nothing strikes and nothing eats: the hunter grows and its kin wait", () => {
+    const h: TestHunt = { fall: 5, turns: [[grow(1)], [strike(4, "heavy")]], kin: { biter }, comes: { 1: ["biter"] } };
+    const [g, first] = at(h, { turn: 1 });
+    expect(shownStrikes(read(g, first))).toEqual([]);
+    const second = endTurn(g, first).state;
+    expect([second.run.hp, fallIn(g, second).fall]).toEqual([first.run.hp, 5]);
+    // From turn 2 on it hunts: a strike of 4 is 5 now, and the kin's own order begins.
+    expect(shownStrikes(read(g, second)).map((x) => x.amount)).toEqual([5, 3]);
   });
-});
 
-// ---- promise 30: the kit fills the floor ----------------------------------------------------------------------------
-
-/**
- * Promise 30's example: a kit of nine; six join, three wait; a body dies and the next waiting body joins, new. The full
- * kit is six pieces, the first ones there three bodies and the sea pigs two (content/kit.ts `KIT_BODIES`; the join).
- */
-function kitFills(g: Game): string[] {
-  const { faults, check } = faultsOf();
-  const kit = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs"];
-  const bodies = ["kit-first", "kit-first", "kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs", "kit-pigs"];
-  const s = fightOf(g, KIT_FIGHT.id, DECK, { kit });
-  const f = fallIn(g, s);
-  check("the floor at the fight's start", f.followers.map((x) => x.kind), bodies.slice(0, 6));
-  check("waiting", f.kitWaiting, bodies.slice(6));
-  // The first body guards the strike of 6 and dies; as her next turn starts the seventh joins, new, and two wait.
-  const next = fallIn(g, endTurn(g, s, "1:g>h").state);
-  check("the floor after a death", next.followers.map((x) => x.kind), [...bodies.slice(1, 6), bodies[6]]);
-  check("the body that joined is new", next.followers.map((x) => x.isNew), [false, false, false, false, false, true]);
-  check("still waiting", next.kitWaiting, bodies.slice(7));
-  return faults;
-}
-
-describe("the kit", () => {
-  it("promise 30: the floor holds six followers a side, the kit fills it to six and the rest join as places open", () => {
-    expect(kitFills(game)).toEqual([]);
+  it("a Dazzled kin neither acts nor blocks this round, and next round it does what it was about to do", () => {
+    const h: TestHunt = { kin: { biter }, comes: { 2: ["biter"] } };
+    const [g, s] = at(h, { fall: 6, floor: [body(2, 3)], foes: { 1: { dazzled: 1 } } });
+    const after = endTurn(g, s, "1:s").state;
+    expect([foeAt(g, after, 0)!.hp, after.run.hp]).toEqual([198, s.run.hp]);
+    expect(shownStrikes(read(g, after)).map((x) => x.amount)).toEqual([3]);
+    // Free again: it blocks, and its strike comes.
+    const next = endTurn(g, after, "1:s").state;
+    expect([foeAt(g, next, 0)!.hp, standing(g, next), after.run.hp - next.run.hp]).toEqual([198, [], 3]);
   });
 });

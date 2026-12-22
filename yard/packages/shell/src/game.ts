@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { runKeptOf } from "./session/past.ts";
@@ -1277,6 +1278,8 @@ export type GameClient<G extends GameShape> = {
    * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
    */
   readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /** How large the page is sent the game's pictures, by the names they have in the art run (art/sent.ts), over what every game sends (`SENT`). The build makes the copies. */
+  readonly sent?: SentTable;
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be

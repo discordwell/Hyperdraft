@@ -1,0 +1,104 @@
+"""Rogue: the ninja. In and out of the fire: many small cards in one turn."""
+from src.cards.hearth.kit import *
+
+R = "Rogue"
+_after = lambda g, me, t: g.sides[me].played > 0
+
+hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take cards back out of the fire and play a whole hand in one turn.")
+weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=True)
+power(R, "Draw Steel", 2, "Equip a 1/2 Dagger.", "kamigawa/satoru_umezawa",
+      lambda g, me, src, t: g.equip(me, g.make("dagger")))
+
+spell(R, "first_strike", "Throwing Stars", 0, "Deal {2} damage to an unhurt minion.", "kamigawa/throwing_stars",
+      lambda g, me, src, t: g.hit(t, 2, src.id, me, spell=True), "any:minion",
+      target_if=lambda g, me, m: m.hp >= m.top)
+
+
+def _sleight(g, me, src, t):
+    g.take_back(me, t)
+    g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand)
+
+
+spell(R, "sleight", "Quick Hands", 1, "Take a card back from your hearth, then burn a card.", "kamigawa/ninjas_cunning",
+      _sleight, "own:stone", chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
+
+
+def _pair(g, me, m, t):
+    if t:
+        g.hit(t, 3, m.id, me)
+
+
+minion(R, "twin_knives", "Twin Knives", 3, 3, 3,
+       "When played: If you played another card this turn, deal 3 damage to any target.", "kamigawa/cloak_and_dagger",
+       target="any:character", target_if=_after, play=_pair)
+
+spell(R, "smoke_bomb", "Smoke Bomb", 2, "Return an enemy minion to its owner's hand.", "kamigawa/smoke_bomb",
+      lambda g, me, src, t: g.bounce(t), "foe:minion")
+
+spell(R, "red_cut", "Red Cut", 2, "Deal {2} damage to any target, or {4} if you played another card this turn.",
+      "kamigawa/path_of_the_shadow",
+      lambda g, me, src, t: g.hit(t, 4 if chained(g, me) else 2, src.id, me, spell=True), "any:character")
+
+
+def _shadow(g, me, m, t):
+    n = 2 * (g.sides[me].played - 1)
+    if n:
+        g.buff(m, n, n)
+
+
+minion(R, "lone_shadow", "The Lone Shadow", 3, 2, 2, "When played: +2/+2 for each other card you played this turn.",
+       "kamigawa/toshiro_umezawa", play=_shadow)
+
+minion(R, "throat_cutter", "Silent Visitor", 5, 4, 4,
+       "When played: If you played another card this turn, destroy an enemy minion.", "kamigawa/throat_slitter",
+       target="foe:minion", target_if=_after, play=lambda g, me, m, t: t and g.destroy(t))
+
+
+def _fan(g, me, src, t):
+    for m in g.sides[1 - me].board[:]:
+        g.hit(m.id, 1, src.id, me, spell=True)
+    g.draw(me)
+
+
+spell(R, "ring_of_blades", "Ring of Blades", 2, "Deal {1} damage to all enemy minions. Draw a card.", "kamigawa/splice_bushido",
+      _fan, ember=None)
+
+
+def _cheaper(g, me, m, seat, info):
+    if seat == me:
+        hand = g.sides[me].hand
+        for i, c in enumerate(hand):
+            if c.id == info["card"].id:
+                hand[i] = c._replace(less=c.less + 2)
+
+
+minion(R, "night_smuggler", "Night Smuggler", 2, 2, 3, "Cards you take back cost 2 less.", "kamigawa/higure_the_still_wind",
+       on={"taken": _cheaper}, worth=1)
+
+
+def _runner(g, me, m, seat, info):
+    if info["minion"] is m and m.hp > 0:
+        g.draw(me)
+
+
+minion(R, "roof_runner", "Roof Runner", 3, 3, 2, "Stealth. After this attacks, draw a card.",
+       "kamigawa/ninja_of_the_deep_hours", "Stealth", on={"attacked": _runner}, worth=1.5)
+
+token(R, "shade", "Shade", 1, 1, 1, "Charge.", "kamigawa/ninjitsu_art_of_duplication", "Charge")
+spell(R, "strike_force", "Out of the Dark", 4, "Summon a 1/1 Shade with Charge for each card you played this turn, this one too.",
+      "kamigawa/ninja_strike_force", lambda g, me, src, t: g.summon(me, "shade", g.sides[me].played))
+
+
+def _grand(g, me, m, t, left=2):
+    g.question(me, "grandmaster", "Take a card back", cards=stones(g, me), note=left, skip="No more")
+
+
+def _granted(g, me, ask, id):
+    if id:
+        g.take_back(me, id, 3)
+        if ask.note > 1:
+            _grand(g, me, None, 0, ask.note - 1)
+
+
+minion(R, "grandmaster", "The Grandmaster", 6, 5, 5, "When played: Take up to two cards back from your hearth. They cost 3 less.",
+       "kamigawa/ninja_grandmaster_sasuke", play=_grand, chosen=_granted)

@@ -128,6 +128,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   arrives: "kin.comes",
   second: "second",
   flee: "flee",
+  deed: "silent",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------

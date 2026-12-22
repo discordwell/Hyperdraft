@@ -41,7 +41,26 @@ from src.cards.hearthstone.warlock import SUMMONING_PORTAL, VOIDWALKER
 from src.cards.hearthstone.classic import VENTURE_CO_MERCENARY
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -79,16 +98,17 @@ def play_from_hand(game, card_def, owner):
         characteristics=card_def.characteristics,
         card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': obj.id,
-            'from_zone_type': ZoneType.HAND,
-            'to_zone_type': ZoneType.BATTLEFIELD,
-            'controller': owner.id
-        },
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={
+                'object_id': obj.id,
+                'from_zone_type': ZoneType.HAND,
+                'to_zone_type': ZoneType.BATTLEFIELD,
+                'controller': owner.id
+            },
+            source=obj.id
+        ))
     return obj
 
 
@@ -100,7 +120,9 @@ def cast_spell(game, card_def, owner, targets=None):
         characteristics=card_def.characteristics,
         card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     return obj

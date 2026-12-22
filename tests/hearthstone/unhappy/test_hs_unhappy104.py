@@ -52,7 +52,7 @@ from src.cards.hearthstone.rogue import SHADOWSTEP, EDWIN_VANCLEEF, SAP
 from src.cards.hearthstone.warrior import UPGRADE, FIERY_WAR_AXE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

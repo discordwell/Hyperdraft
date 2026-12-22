@@ -11,6 +11,7 @@
 import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Family, FallFoe, HitFlag } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { FIGHTS, KIN, hunterOf } from "./keys.ts";
@@ -57,7 +58,7 @@ type Body = readonly [power: number, toughness: number];
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], how: "reach" },
   // What it hits, or what hits it, is Stung 2.
-  "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: 2, how: "reach" },
+  "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: FALL_TUNING.threads, how: "reach" },
   "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
   // It strikes every turn, so it never blocks.
   "kin-drawn": { name: "Lightfish", family: "lure", bodies: [[1, 1], [2, 2], [3, 2]], moves: ["strike", "strike"] },
@@ -77,6 +78,8 @@ type HunterSpec = {
   readonly frenzy: readonly [Turn, ...Turn[]];
   /** How much stronger each strike is with each frenzied turn: 1 where nothing is said. */
   readonly grows?: number;
+  /** The body it rises in when it falls: its health, and what each kin still standing adds as it eats them. */
+  readonly second?: { readonly health: number; readonly each: number };
   readonly how?: ActionDef["how"];
 };
 
@@ -164,8 +167,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A finish, twice.
   "boss-3": { name: "Carmine", health: 150, how: "reach",
     turns: [[grow(1)], [light(7)], [heavy(16)], [eat(4), light(9)], [heavy(20)], [light(10), heavy(12)]],
-    frenzy: [[light(10), heavy(18)]], grows: 2 },
-  // His second body (`second: { health: 90, each: 10 }` in `mech.fall`) waits for its own step: until then he falls once.
+    frenzy: [[light(10), heavy(18)]], grows: 2, second: { health: 90, each: 10 } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
@@ -224,6 +226,7 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     family: fight.family,
     power: strikePowerOf(h.turns),
     ...(h.dark === true ? { dark: true } : {}),
+    ...(h.second === undefined ? {} : { second: h.second }),
     stages: { hunts: 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
   };
   return {

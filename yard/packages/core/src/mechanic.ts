@@ -130,9 +130,9 @@ export type EndTurnPayloads = {
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
    * checks the payload with `problem`. Text in `name`'s words that names what the module refuses before any payload
    * exists (a card not in the hand, a block off the course) is answered `{ refused }` in the module's words: it read
-   * "unknown command" (T5 r3, LN32 (3)).
+   * "unknown command" (T5 r3, LN32 (3)). `view`: what the module shows of itself (`observe`), for the names on it.
    */
-  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
+  readonly read?: (typed: string, card: (named: string) => CardUid | null, view?: Json) => string | { readonly refused: string } | null;
   /**
    * What ending the turn on this payload would fire, in the order it fires (HG; ask T5-forecast-member; delve's rule 2.3
    * and promise 3, "what is shown is what happens"): each fire's place in the module's own order, its card, the tier it
@@ -574,7 +574,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * rolled card. The shop's stock does not (its shelves are the trunk's). The rarity is rolled first, as before; then
    * each card of that rarity is drawn with odds in proportion to its weight (rng.ts `drawWeighted`). A weight is a
    * whole number from 1 to `WEIGHT_MOST` (1000), or 0 for a card that may not stand at this place: the place then holds
-   * one of the others, of the rarity rolled where one is left and of any where none is, and where every card weighs 0 the
+   * one of the others, of the rarity rolled or the nearest to it, and where every card weighs 0 the
    * place is drawn as if none did. A module whose every weight is 1 rolls what a module with no weight rolls. Absent:
    * every card even, the draw as before.
    */

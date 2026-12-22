@@ -38,6 +38,8 @@ export type Words = {
   /** Each day off as a screen names it, and as its action is typed. */
   readonly dayOffName: Readonly<Record<DayOff, string>>;
   readonly dayOffAction: Readonly<Record<DayOff, string>>;
+  /** Making a card better, as it is typed, and what a card made better is: absent, "upgrade" and "Upgraded". Pelagic's are "practise" and "Practised". */
+  readonly upgrade?: { readonly act: string; readonly done: string };
   /** Leaving the upgrade day off early, and leaving the shop. */
   readonly finishUpgrades: string;
   readonly leaveShop: string;
@@ -171,6 +173,8 @@ export type Words = {
    * word of what leaves.
    */
   readonly exhaust?: string;
+  /** The discard pile's name, before its count and where it is shuffled: absent, "Discard". Pelagic's says "Spent pile". */
+  readonly discardPile?: string;
   /**
    * The piles line's word for the cards a module says stand on its board (`Mechanic.standing`), before their count:
    * absent, "Standing" (the second game's course). The fourth game's cars say "In cars": its goal line counts the foes

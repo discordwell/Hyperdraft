@@ -1,26 +1,25 @@
-// The fall between fights (T4 unit fall-run; the architect's headers, 2026-12-19; 6.1 `run`, story 7.6, promises 18 and
-// 30). The run state is the kit alone (`FallRun`): pieces the Unknowns' ways bring, in the order brought, standing on
-// her side as a fight opens (`initFall`). Nothing of a fight's floor, fall, grown bodies or inks is carried
-// (promise 18). `close` pays the fight's deeds done (12; `deedPays` each, in catch, the run's gold). No `pays`: a deed is
-// paid only when done, so it is no fixed pay of a case.
-//
-// What the kit gains as a fight closes (story 7.6, the bible's `collectible`): the first ones there, every run, once the
-// run is in the act the kit is spent in (the act's call comes before its first fight closes); and a won fight's find,
-// an elite's always and another's only while the kit lacks that kind. The Unknowns' pieces come by their ways (gang.ts).
-// No piece leaves: the story names no place where one does, and the kit is spent in the run's last fight.
+// The run: what lasts from one fight to the next. Who comes to the whale (`kit`), which cards stay at home, how often she
+// has cast each, which card has fed which, and what a won fight's deeds pay.
 
-import type { EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, RunState, RunStep, Sim } from "../../../../packages/core/src/index.ts";
 import { cardId, gainGold } from "../../../../packages/core/src/index.ts";
-import { story } from "../../bible/story.ts";
 import { KIT } from "../../content/keys.ts";
-import type { FallRun, FallState, FightDeed } from "../types.ts";
+import { fallRunOf } from "../state.ts";
+import type { FallRun, FallState, FightDeed, Follower } from "../types.ts";
+import { FALL, FALL_EV } from "../types.ts";
+import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
+import { firstRows, placed, tellHome } from "./home.ts";
+import { tell } from "./queue.ts";
+import { wonGrowth } from "./state.ts";
 import { fallTuning } from "./tuning.ts";
+
+// ---- who comes to the whale --------------------------------------------------------------------------------------------
 
 /** A kit piece's key (content/keys.ts `KIT`). */
 export type KitPiece = (typeof KIT)[number];
 
-/** Each kit piece's kind in the story's collectible (bible/story.ts `collectible.kinds`). */
+/** Each piece's kind in the story (bible/story.ts `collectible`): two of a kind are one creature met in two places. */
 export const KIT_KIND: Readonly<Record<KitPiece, string>> = {
   "kit-first": "crowd",
   "kit-freed": "freed",
@@ -31,111 +30,109 @@ export const KIT_KIND: Readonly<Record<KitPiece, string>> = {
   "kit-pigs": "walkers",
 };
 
-/** The piece every run brings (the collectible's `fixed`), and the act whose call brings it. */
+/** The piece every run brings, once it is in the act the kit stands in. */
 export const KIT_FIXED: KitPiece = "kit-first";
+const KIT_ACT = 3;
 
-/**
- * The pieces a won fight finds, by the fight's key (the collectible's `finds` that are fights): an elite's always goes
- * in; another's only while the kit lacks its kind. The squid pack freezing in Act 3 leaves the late one behind
- * (synthesis 12: the squid fed in Act 2 comes 3/3, the one found in Act 3 1/1). The story places that squid in "The
- * Pack, Freezing" (`a3-flashes`), which the pack's twenty fights do not hold; the pack's frozen pack, Frozen Squid
- * (`a3-first-frozen`), finds it (integrator, round 1).
- */
-export const KIT_FINDS: Readonly<Record<string, { readonly piece: KitPiece; readonly elite: boolean }>> = {
-  "a3-unfed": { piece: "kit-unfed", elite: true },
-  "a3-first-frozen": { piece: "kit-deserter-late", elite: false },
+/** The pieces a won fight finds, by the fight's key: a hard fight's always, another's only while the kit has none of its kind. */
+export const KIT_FINDS: Readonly<Record<string, { readonly piece: KitPiece; readonly always: boolean }>> = {
+  "a3-unfed": { piece: "kit-unfed", always: true },
+  "a3-first-frozen": { piece: "kit-deserter-late", always: false },
 };
-
-/** Followers on her side at the win that make Win in a crowd (synthesis 12: "three followers or more"). */
-export const CROWD_AT_WIN = 3;
-
-/** The gang's own two that Bring everyone through asks for at the win (synthesis 12: Bosun and Whisk). */
-export const TOGETHER: readonly string[] = ["grouper", "goatfish"];
 
 const isPiece = (k: string): k is KitPiece => (KIT as readonly string[]).includes(k);
 
-/** The story's words for a piece ("the firefly squid"), from the bible's collectible. */
-function storyName(piece: KitPiece): string {
-  const c = story.collectible;
-  const kind = KIT_KIND[piece];
-  if (c === null) return piece;
-  if (c.fixed.kind === kind) return c.fixed.name;
-  return [...c.carried, ...c.finds].find((p) => p.kind === kind)?.name ?? piece;
-}
+/** A piece's name, as its card says it. */
+export const kitName = (game: Game, piece: string): string => game.content.cards[cardId(idOf(piece))]?.name ?? piece;
 
-/** A piece's name as the screens say it: its content card's (the pack keys one by the piece), or the story's. */
-export function kitName(game: Game, piece: string): string {
-  const def = game.content.cards[cardId(idOf(piece))];
-  if (def !== undefined) return def.name;
-  return isPiece(piece) ? storyName(piece) : piece;
-}
-
-/** The run state with a piece added to the kit, or as it was when the piece is there already or the kit holds its kind (`onlyNewKind`); the rest of it kept. */
+/** The run's state with a piece in the kit; as it was where it holds that piece, or with `onlyNewKind` one of its kind. */
 export function withPiece(r: FallRun, piece: KitPiece, onlyNewKind = false): FallRun {
   if (r.kit.includes(piece)) return r;
   if (onlyNewKind && r.kit.some((k) => isPiece(k) && KIT_KIND[k] === KIT_KIND[piece])) return r;
   return { ...r, kit: [...r.kit, piece] };
 }
 
-export function fallRunInit(_game: Game, _run: RunState): FallRun {
-  return { kit: [] };
-}
+// ---- a fight's deeds ------------------------------------------------------------------------------------------------------
 
-/**
- * Whether a deed of the fight was done at its win (12, LN2042), read from the floor as the fight ended:
- * - `together`: Bosun and Whisk both stand on her side;
- * - `untouched`: no hit reached Maren this fight (an inked strike halved to 0 is no hit, nor is the ink's bill):
- *   `fallAfterHit` sets `touched` when a hit takes her health;
- * - `crowd`: three followers or more stand on her side.
- */
+/** Followers at the win that make a crowd. */
+export const CROWD_AT_WIN = 3;
+/** The two that "Bring everyone through" asks for: Bosun and Whisk. */
+export const TOGETHER: readonly string[] = ["grouper", "goatfish"];
+
+/** The deeds of the fight she is in. */
+export const fightDeeds = (es: EncSim): readonly FightDeed[] => caseOf(es.game, es.enc.caseId).deeds ?? [];
+
+/** Whether a deed was done, by the floor as the fight ended. A guest stands there as its host does. */
 export function deedDone(s: FallState, deed: FightDeed): boolean {
+  const all: readonly Follower[] = s.followers.flatMap((f) => [f, ...f.guests]);
   switch (deed) {
     case "together":
-      return TOGETHER.every((kind) => s.followers.some((f) => f.kind === kind));
+      return TOGETHER.every((key) => all.some((f) => f.key === key));
     case "untouched":
       return !s.touched;
     case "crowd":
-      return s.followers.length >= CROWD_AT_WIN;
+      return all.length >= CROWD_AT_WIN;
   }
 }
 
-/** The deeds of the fight that were done, in the case's order (none on a loss, or with no fall state). */
-export function deedsDone(es: EncSim, s: FallState | null): readonly FightDeed[] {
-  if (s === null || es.enc.outcome !== "victory") return [];
-  return (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(s, d));
+// ---- the run's state --------------------------------------------------------------------------------------------------------
+
+export function fallRunInit(game: Game, run: RunState): FallRun {
+  return { kit: [], home: [], cast: firstRows(game, run), fed: [], practised: 0, passed: 0 };
 }
 
-/**
- * As a fight closes: each deed done pays `deedPays` catch (the run's gold), and the kit gains what the fight brings.
- * Nothing reads the fight's length, its floor, its fall, its grown bodies or the inks (promise 18): the run state
- * is the kit alone.
- */
-export function fallRunClose(es: EncSim, s: FallState | null, r: FallRun): FallRun {
-  const done = deedsDone(es, s);
-  const pay = done.length * fallTuning(es.game).deedPays;
-  if (pay > 0) gainGold(es, pay);
-  if (es.enc.outcome !== "victory") return r;
-  let next = r;
-  const kitAct = story.collectible?.act ?? 3;
-  if (es.run.act >= kitAct) next = withPiece(next, KIT_FIXED);
-  for (const [key, find] of Object.entries(KIT_FINDS)) {
-    if (es.enc.caseId === idOf(key)) next = withPiece(next, find.piece, !find.elite);
-  }
+/** As a fight is won: her cards keep what they say they keep, each deed done pays, and the kit gains what the fight brings. */
+export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): FallRun {
+  if (es.enc.outcome !== "victory") return before;
+  const { grown: _grown, next: _next, ...rest } = before;
+  const r: FallRun = s === null ? before : { ...rest, ...wonGrowth(es, s, before) };
+  const done = s === null ? [] : fightDeeds(es).filter((d) => deedDone(s, d));
+  if (s !== null) for (const d of done) tell(es, s, FALL_EV.deed, fightDeeds(es).indexOf(d), { cause: { by: "rule", key: "deed" } });
+  if (done.length > 0) gainGold(es, done.length * fallTuning(es.game).deedPays);
+  const first = es.run.act >= KIT_ACT ? withPiece(r, KIT_FIXED) : r;
+  const found = Object.entries(KIT_FINDS).find(([key]) => es.enc.caseId === idOf(key))?.[1];
+  return found === undefined ? first : withPiece(first, found.piece, !found.always);
+}
+
+/** Between fights, as her deck changes or a day starts: a card just taken is placed, and her plain sources follow. */
+export function fallSettle(sim: Sim, r: FallRun, after: RunStep): FallRun {
+  const next = placed(sim.game, sim.state.run, after === "pass" ? { ...r, passed: r.passed + 1 } : r);
+  tellHome(sim, r, next);
+  followDeck(sim, next.home);
   return next;
 }
 
-/** A list in words: "a", "a and b", "a, b and c". */
-function listed(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+/** The cards that stay at home, which no fight's draw pile holds. */
+export const fallSitsOut = (_run: RunState, r: FallRun | null): readonly CardUid[] => (r?.home ?? []) as CardUid[];
+
+/** Her mana stones in this act. */
+export const stonesIn = (game: Game, act: number): number => fallTuning(game).stones[Math.min(Math.max(act, 1), 3) - 1]!;
+
+// ---- what a fight tells the run ----------------------------------------------------------------------------------------------
+
+const write = (es: EncSim, r: FallRun): void => {
+  es.run.mech = { ...(es.run.mech ?? {}), [FALL]: r };
+};
+
+/** She has cast this card from her hand once more. */
+export function castOnce(es: EncSim, uid: CardUid): void {
+  const r = fallRunOf(es.run);
+  write(es, { ...r, cast: { ...r.cast, [uid]: (r.cast[uid] ?? 0) + 1 } });
 }
 
-/**
- * What the run carries, in words: who comes to the whale, each by name (LN2016: the things held, never a count out of
- * the set), or null with no kit. In a fight whose case stands the kit on her side, null: the kit is on the floor.
- */
-export function fallCarried(game: Game, r: FallRun, fight?: { readonly es: EncSim; readonly s: FallState | null }, _run?: RunState): string | null {
-  if (r.kit.length === 0) return null;
-  if (fight !== undefined && caseOf(game, fight.es.enc.caseId).kit === true) return null;
+/** One card has fed another: each pair is kept once, by key, the one that fed first. A card does not feed its own kind. */
+export function fedOnce(es: EncSim, from: string, to: string): void {
+  const r = fallRunOf(es.run);
+  const pair = `${from}>${to}`;
+  if (from !== to && !r.fed.includes(pair)) write(es, { ...r, fed: [...r.fed, pair] });
+}
+
+// ---- what the run line says ----------------------------------------------------------------------------------------------------
+
+const listed = (names: readonly string[]): string => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** Who comes to the whale, by name, or null with no one; null too in the fight they stand in, where they are on the floor. */
+export function fallCarried(game: Game, r: FallRun, fight?: { readonly es: EncSim; readonly s: FallState | null }): string | null {
+  if (r.kit.length === 0 || (fight !== undefined && caseOf(game, fight.es.enc.caseId).kit === true)) return null;
   return `Coming to the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
 }

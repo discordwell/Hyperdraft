@@ -13,10 +13,11 @@ import { YGOActionBar } from './YGOActionBar';
 import YGOCardDetailPanel from './YGOCardDetailPanel';
 import YGOTurnBanner from './YGOTurnBanner';
 import YGOBanishedModal from './YGOBanishedModal';
-import YGOExtraDeckModal from './YGOExtraDeckModal';
+import { YGOPickBar } from './YGOPickBar';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
-import { type CardIntent } from '../../stores/cardZoneStore';
+import { useCardZoneStore, type CardIntent } from '../../stores/cardZoneStore';
+import type { YgoCards, YgoOptionCard, YgoTargetPick } from '../../hooks/useYGOGame';
 import { useDropChoiceStore } from '../../stores/dropChoiceStore';
 import ZoneHighlight from '../cards/ZoneHighlight';
 import { cardSummon, handStagger, modalBackdrop, modalContent, gameOverOverlay } from '../../utils/ygoAnimations';
@@ -69,6 +70,59 @@ const PHASE_DISPLAY = ['DRAW', 'STANDBY', 'MAIN1', 'BATTLE_STEP', 'MAIN2', 'END'
 
 function isInBattlePhase(phase: string): boolean {
   return ['BATTLE_START', 'BATTLE_STEP', 'DAMAGE_STEP', 'DAMAGE_CALC', 'BATTLE_END'].includes(phase);
+}
+
+// ======================================================================
+// Pick mode: a move waiting on the person's picks
+// ======================================================================
+
+/** One group of picks: how many, among which ids, and the line that asks for them. */
+interface PickStep {
+  count: number;
+  ids: string[];
+  prompt: string;
+}
+
+/**
+ * The one move the board is waiting to send. `cards`: its steps in order (a
+ * Tribute Summon's tributes, or each target declaration), the picks made so
+ * far, lit cards clicked one by one. `options`: an activation's choices, one
+ * button each; a click sends that choice.
+ */
+type PickMode =
+  | { kind: 'cards'; steps: PickStep[]; picked: string[]; send: (picks: string[]) => void }
+  | { kind: 'options'; prompt: string; options: YgoOptionCard[][]; send: (picks: string[]) => void };
+
+/** Words as the plan counts them: tokens that hold a letter. */
+function wordCount(line: string): number {
+  return line.split(/\s+/).filter((token) => /[a-zA-Z]/.test(token)).length;
+}
+
+const MAX_PROMPT_WORDS = 8;
+
+function tributeStep(count: number, ids: string[]): PickStep {
+  return { count, ids, prompt: `Pick ${count} monster${count > 1 ? 's' : ''} to tribute.` };
+}
+
+function targetStep(target: YgoTargetPick): PickStep {
+  const ask = target.count === 1 ? 'Pick a target' : `Pick ${target.count} targets`;
+  const full = `${ask}: ${target.what}`;
+  return { count: target.count, ids: target.ids, prompt: wordCount(full) <= MAX_PROMPT_WORDS ? full : `${ask}.` };
+}
+
+function optionsPrompt(cardName: string): string {
+  const full = `Pick one for ${cardName}.`;
+  return wordCount(full) <= MAX_PROMPT_WORDS ? full : 'Pick one.';
+}
+
+/** The step the next pick belongs to, or null once every pick is made. */
+function currentStep(mode: Extract<PickMode, { kind: 'cards' }>): PickStep | null {
+  let before = 0;
+  for (const step of mode.steps) {
+    if (mode.picked.length < before + step.count) return step;
+    before += step.count;
+  }
+  return null;
 }
 
 // ======================================================================
@@ -208,6 +262,8 @@ interface YGOMonsterZoneSlotProps {
   isMyTurn: boolean;
   inBattlePhase: boolean;
   attackMode: string | null;
+  /** A pick mode is on and this slot's card is one of its picks. */
+  lit: boolean;
   selectedFieldCard: string | null;
   oppMonsterZones: (CardData | null)[];
   onFieldCardClick: (card: CardData, isMine: boolean) => void;
@@ -224,6 +280,7 @@ function YGOMonsterZoneSlot({
   isMyTurn,
   inBattlePhase,
   attackMode,
+  lit,
   selectedFieldCard,
   oppMonsterZones,
   onFieldCardClick,
@@ -260,7 +317,8 @@ function YGOMonsterZoneSlot({
   // Attack drop target — opponent monster slot with a card present becomes
   // a drop zone for the active player's attack-drag. Migrated to shared
   // useCardZone. zoneId = `ygo-attack-target-<opponent-card-id>` so it
-  // never collides with the own-side `ygo-mzone-<i>` namespace.
+  // never collides with the own-side `ygo-mzone-<i>` namespace. Drag
+  // handlers only: a click on the card is the card's own (attack mode).
   const attackZone = useCardZone({
     zoneId: card ? YGO_ATTACK_TARGET(card.id) : `ygo-attack-target-empty-${index}`,
     engineId: YGO_ENGINE_ID,
@@ -272,7 +330,6 @@ function YGOMonsterZoneSlot({
   const attackDropProps = isMine || !card
     ? undefined
     : {
-        onClick: attackZone.onClick,
         onDragOver: attackZone.onDragOver,
         onDragEnter: attackZone.onDragOver,
         onDragLeave: attackZone.onDragLeave,
@@ -314,16 +371,18 @@ function YGOMonsterZoneSlot({
     onDragEnd: attackHandCard.onDragEnd,
   };
 
-  // Merge drop props: for opponent zones, use attack drop; for own zones, use summon drop
-  const activeDropProps = !isMine && card ? attackDropProps : (isMine ? dropProps : undefined);
-  const activeIsTarget = !isMine && card ? isAttackTarget : (isMine ? isValidTarget : false);
-  const activeIsHovered = !isMine && card ? isAttackHovered : (isMine ? isHovered : false);
+  // An opponent's monster is an attack drop target. An occupied slot of
+  // mine is no drop target: a click on its card selects that card, and
+  // never plays the hand card still primed (play note break 8).
+  const activeDropProps = !isMine && card ? attackDropProps : undefined;
+  const activeIsTarget = !isMine && card ? isAttackTarget : isMine && !card && isValidTarget;
+  const activeIsHovered = !isMine && card ? isAttackHovered : isMine && !card && isHovered;
 
   return (
     <div
       className={`
         relative
-        w-[76px] h-[106px] border border-dashed rounded-lg flex items-center justify-center
+        w-[76px] h-[96px] border border-dashed rounded-lg flex items-center justify-center
         border-ygo-gold-dim/30
         ${!card ? 'bg-ygo-dark/40' : ''}
         ${attackMode && !isMine && card ? 'border-red-500/50 bg-red-950/20' : ''}
@@ -332,6 +391,7 @@ function YGOMonsterZoneSlot({
         transition-colors duration-200
       `}
       style={{ boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.3)' }}
+      data-pick={lit ? 'lit' : undefined}
       {...(!card && isMine && dropProps ? dropProps : {})}
     >
       {!card && isMine && (
@@ -360,7 +420,7 @@ function YGOMonsterZoneSlot({
                 size="sm"
                 onClick={() => onFieldCardClick(card, isMine)}
                 selected={isMine && selectedFieldCard === card.id}
-                isTarget={attackMode !== null && !isMine}
+                isTarget={lit || (attackMode !== null && !isMine)}
                 isDefensePosition={card.ygo_position === 'face_up_def' || card.ygo_position === 'face_down_def'}
                 onHoverStart={() => !card.face_down && onHoverStart(card)}
                 onHoverEnd={onHoverEnd}
@@ -388,6 +448,8 @@ interface YGOSpellTrapZoneSlotProps {
   isMine: boolean;
   isMyTurn: boolean;
   attackMode: string | null;
+  /** A pick mode is on and this slot's card is one of its picks. */
+  lit: boolean;
   selectedFieldCard: string | null;
   onFieldCardClick: (card: CardData, isMine: boolean) => void;
   onHoverStart: (card: CardData) => void;
@@ -401,6 +463,7 @@ function YGOSpellTrapZoneSlot({
   isMine,
   isMyTurn,
   attackMode,
+  lit,
   selectedFieldCard,
   onFieldCardClick,
   onHoverStart,
@@ -430,7 +493,7 @@ function YGOSpellTrapZoneSlot({
     <div
       className={`
         relative
-        w-[76px] h-[106px] border border-dashed rounded-lg flex items-center justify-center
+        w-[76px] h-[96px] border border-dashed rounded-lg flex items-center justify-center
         border-teal-800/30
         ${!card ? 'bg-ygo-dark/40' : ''}
         ${attackMode && !isMine && card ? 'border-red-500/50 bg-red-950/20' : ''}
@@ -439,6 +502,7 @@ function YGOSpellTrapZoneSlot({
         transition-colors duration-200
       `}
       style={{ boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.3)' }}
+      data-pick={lit ? 'lit' : undefined}
       {...(!card && isMine && dropProps ? dropProps : {})}
     >
       {!card && isMine && (
@@ -464,7 +528,7 @@ function YGOSpellTrapZoneSlot({
                 size="sm"
                 onClick={() => onFieldCardClick(card, isMine)}
                 selected={isMine && selectedFieldCard === card.id}
-                isTarget={attackMode !== null && !isMine}
+                isTarget={lit || (attackMode !== null && !isMine)}
                 isDefensePosition={card.ygo_position === 'face_up_def' || card.ygo_position === 'face_down_def'}
                 onHoverStart={() => !card.face_down && onHoverStart(card)}
                 onHoverEnd={onHoverEnd}
@@ -485,7 +549,10 @@ interface YGOFieldSpellZoneProps {
   card: CardData | null;
   isMine: boolean;
   isMyTurn: boolean;
-  onActivateCard: (cardId: string) => void;
+  /** A pick mode is on and this zone's card is one of its picks. */
+  lit: boolean;
+  onFieldSpellDrop: (cardId: string) => void;
+  onCardClick: (card: CardData) => void;
   onHoverStart: (card: CardData) => void;
   onHoverEnd: () => void;
 }
@@ -494,16 +561,18 @@ function YGOFieldSpellZone({
   card,
   isMine,
   isMyTurn,
-  onActivateCard,
+  lit,
+  onFieldSpellDrop,
+  onCardClick,
   onHoverStart,
   onHoverEnd,
 }: YGOFieldSpellZoneProps) {
   const zone = useCardZone({
-    zoneId: YGO_FIELD_SPELL,
+    zoneId: isMine ? YGO_FIELD_SPELL : `${YGO_FIELD_SPELL}-opp`,
     engineId: YGO_ENGINE_ID,
     onPlay: (cardId) => {
       if (!isMine || !isMyTurn) return;
-      onActivateCard(cardId);
+      onFieldSpellDrop(cardId);
     },
   });
   const dropProps = !isMine || !isMyTurn
@@ -519,10 +588,13 @@ function YGOFieldSpellZone({
 
   if (card) {
     return (
-      <YGOCard card={card} size="sm" onClick={isMine ? () => {} : undefined} animate={false}
-        onHoverStart={() => !card.face_down && onHoverStart(card)}
-        onHoverEnd={onHoverEnd}
-      />
+      <div data-pick={lit ? 'lit' : undefined}>
+        <YGOCard card={card} size="sm" onClick={() => onCardClick(card)} animate={false}
+          isTarget={lit}
+          onHoverStart={() => !card.face_down && onHoverStart(card)}
+          onHoverEnd={onHoverEnd}
+        />
+      </div>
     );
   }
 
@@ -612,7 +684,6 @@ interface YGOOpponentInfoBarProps {
   oppLPDelta: number | null;
   oppGraveyard: CardData[];
   oppBanished: CardData[];
-  oppExtraDeckSize: number;
   inBattlePhase: boolean;
   onDirectAttackDrop: (attackerId: string) => void;
   onShowGraveyard: () => void;
@@ -624,7 +695,6 @@ function YGOOpponentInfoBar({
   oppLPDelta,
   oppGraveyard,
   oppBanished,
-  oppExtraDeckSize,
   inBattlePhase,
   onDirectAttackDrop,
   onShowGraveyard,
@@ -671,9 +741,6 @@ function YGOOpponentInfoBar({
           <button onClick={onShowBanished} className="text-gray-500 hover:text-gray-300 transition-colors">
             Ban: {oppBanished.length}
           </button>
-        )}
-        {(oppExtraDeckSize || 0) > 0 && (
-          <span className="text-purple-400">ED: {oppExtraDeckSize}</span>
         )}
       </div>
     </div>
@@ -730,20 +797,22 @@ interface YGOGameBoardProps {
   oppGraveyard: CardData[];
   myBanished?: CardData[];
   oppBanished?: CardData[];
-  myExtraDeckSize?: number;
-  oppExtraDeckSize?: number;
+  /** What each of the viewer's cards asks them to pick (`mode_state.ygo_cards`). */
+  ygoCards?: YgoCards;
   ygoPhase: string;
-  onNormalSummon: (cardId: string) => void;
-  onSetMonster: (cardId: string) => void;
+  onNormalSummon: (cardId: string, tributes?: string[]) => void;
+  onSetMonster: (cardId: string, tributes?: string[]) => void;
   onFlipSummon: (cardId: string) => void;
   onChangePosition: (cardId: string) => void;
-  onActivateCard: (cardId: string, targetId?: string) => void;
+  onActivateCard: (cardId: string, picks?: string[]) => void;
   onSetSpellTrap: (cardId: string) => void;
   onDeclareAttack: (attackerId: string, targetId: string) => void;
   onDirectAttack: (attackerId: string) => void;
   onEndPhase: () => void;
   onEndTurn: () => void;
 }
+
+const NO_PICKS: YgoCards = {};
 
 export function YGOGameBoard({
   gameState,
@@ -762,8 +831,7 @@ export function YGOGameBoard({
   oppGraveyard,
   myBanished = [],
   oppBanished = [],
-  myExtraDeckSize = 0,
-  oppExtraDeckSize = 0,
+  ygoCards = NO_PICKS,
   ygoPhase,
   onNormalSummon,
   onSetMonster,
@@ -781,7 +849,7 @@ export function YGOGameBoard({
   const [attackMode, setAttackMode] = useState<string | null>(null);
   const [showGraveyard, setShowGraveyard] = useState<'mine' | 'opp' | null>(null);
   const [showBanished, setShowBanished] = useState<'mine' | 'opp' | null>(null);
-  const [showExtraDeck, setShowExtraDeck] = useState(false);
+  const [pickMode, setPickMode] = useState<PickMode | null>(null);
   // Card preview (hover + pin) routes through a shared store so the detail
   // panel and other modes stay consistent. `setHoveredCard` wraps the store
   // action so existing zero-arg callers (framer-motion's `onHoverStart` /
@@ -819,13 +887,106 @@ export function YGOGameBoard({
   // Shared "click to inspect, then act" modal — additive to drag+drop / hover.
   const inspector = useCardInspector();
 
-  // Clear selection / attack-mode state. Hoisted above the click handlers so
-  // the inspector's action callbacks can call it without a TDZ error.
+  // Clear selection, attack mode, pick mode and the primed hand card.
+  // Hoisted above the click handlers so the inspector's action callbacks can
+  // call it without a TDZ error.
+  const unprime = useCardZoneStore((s) => s.unprime);
   const clearSelections = useCallback(() => {
     setSelectedHandCard(null);
     setSelectedFieldCard(null);
     setAttackMode(null);
-  }, []);
+    setPickMode(null);
+    unprime();
+  }, [unprime]);
+
+  // Attack only in the Battle Phase: leaving it ends attack mode.
+  useEffect(() => {
+    if (!inBattlePhase) setAttackMode(null);
+  }, [inBattlePhase]);
+
+  // Escape leaves a pick mode; nothing is sent.
+  useEffect(() => {
+    if (!pickMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickMode(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pickMode]);
+
+  // Every card the board shows, by id: a lit pick off the field is named from here.
+  const cardsById = useMemo(() => {
+    const byId = new Map<string, CardData>();
+    for (const list of [hand, myGraveyard, oppGraveyard, myBanished, oppBanished,
+      myMonsterZones, oppMonsterZones, mySpellTrapZones, oppSpellTrapZones, [myFieldSpell, oppFieldSpell]]) {
+      for (const card of list) if (card) byId.set(card.id, card);
+    }
+    return byId;
+  }, [hand, myGraveyard, oppGraveyard, myBanished, oppBanished, myMonsterZones, oppMonsterZones,
+    mySpellTrapZones, oppSpellTrapZones, myFieldSpell, oppFieldSpell]);
+
+  // A move that asks for cards: its pick mode, or the move itself when the
+  // server lists fewer cards than it needs (the engine then says why).
+  const startCardPicks = useCallback((steps: PickStep[], send: (picks: string[]) => void) => {
+    clearSelections();
+    if (steps.some((step) => step.ids.length < step.count)) {
+      send([]);
+      return;
+    }
+    setPickMode({ kind: 'cards', steps, picked: [], send });
+  }, [clearSelections]);
+
+  // Normal Summon or Set a hand monster: a Level 5 or higher one asks for its
+  // tributes among my monsters, Lava Golem for the opponent's by its targets.
+  const beginSummon = useCallback((cardId: string, set: boolean) => {
+    const picks = ygoCards[cardId];
+    const send = (tributes: string[]) => (set ? onSetMonster : onNormalSummon)(cardId, tributes);
+    const tributes = picks?.tributes ?? 0;
+    if (picks?.targets?.length) {
+      startCardPicks(picks.targets.map(targetStep), send);
+    } else if (tributes > 0) {
+      const mine = myMonsterZones.filter((c): c is CardData => c !== null).map((c) => c.id);
+      startCardPicks([tributeStep(tributes, mine)], send);
+    } else {
+      clearSelections();
+      send([]);
+    }
+  }, [ygoCards, onSetMonster, onNormalSummon, startCardPicks, myMonsterZones, clearSelections]);
+
+  // Activate a Spell, a Trap or a monster's effect: its options, else its
+  // targets, else at once.
+  const beginActivate = useCallback((card: CardData) => {
+    const picks = ygoCards[card.id];
+    const send = (chosen: string[]) => onActivateCard(card.id, chosen);
+    if (picks?.options?.length) {
+      clearSelections();
+      setPickMode({ kind: 'options', prompt: optionsPrompt(card.name), options: picks.options, send });
+    } else if (picks?.targets?.length) {
+      startCardPicks(picks.targets.map(targetStep), send);
+    } else {
+      clearSelections();
+      send([]);
+    }
+  }, [ygoCards, onActivateCard, clearSelections, startCardPicks]);
+
+  const pickStep = pickMode?.kind === 'cards' ? currentStep(pickMode) : null;
+  const litIds = useMemo(() => {
+    if (pickMode?.kind !== 'cards' || !pickStep) return new Set<string>();
+    return new Set(pickStep.ids.filter((id) => !pickMode.picked.includes(id)));
+  }, [pickMode, pickStep]);
+
+  // A click on a lit card adds it; the last pick sends the move.
+  const pickCard = useCallback((id: string) => {
+    if (pickMode?.kind !== 'cards' || !litIds.has(id)) return;
+    const picked = [...pickMode.picked, id];
+    const total = pickMode.steps.reduce((sum, step) => sum + step.count, 0);
+    if (picked.length >= total) {
+      setPickMode(null);
+      pickMode.send(picked);
+    } else {
+      setPickMode({ ...pickMode, picked });
+    }
+  }, [pickMode, litIds]);
 
   // Turn banner trigger
   const prevTurn = useRef(gameState.turn_number);
@@ -869,6 +1030,7 @@ export function YGOGameBoard({
     setSelectedHandCard(wasSelected ? null : card.id);
     setSelectedFieldCard(null);
     setAttackMode(null);
+    setPickMode(null);
 
     const isMonsterCard = card.types?.includes('YGO_MONSTER') ?? false;
     const isSpellCard = card.types?.includes('YGO_SPELL') ?? false;
@@ -898,38 +1060,26 @@ export function YGOGameBoard({
       subtitle = card.ygo_trap_type ? `${card.ygo_trap_type} Trap` : 'Trap';
     }
 
-    // Build action list. Each action wraps the existing engine handler
-    // and clears the selection so the action-bar state stays consistent.
-    // Tribute / chain-target follow-ups are still driven by the engine —
-    // those flows close the modal naturally because the action returns
-    // void (the engine then opens its own picker / chain window).
+    // Build action list. A summon or an activation that asks for picks
+    // starts the board's pick mode; any other sends at once.
     const actions = [] as Parameters<typeof inspector.open>[1];
 
     if (isMonsterCard) {
       actions!.push({
         label: 'Normal Summon',
         variant: 'primary',
-        onClick: () => {
-          onNormalSummon(card.id);
-          clearSelections();
-        },
+        onClick: () => beginSummon(card.id, false),
       });
       actions!.push({
         label: 'Set',
         variant: 'secondary',
-        onClick: () => {
-          onSetMonster(card.id);
-          clearSelections();
-        },
+        onClick: () => beginSummon(card.id, true),
       });
     } else if (isSpellCard) {
       actions!.push({
         label: 'Activate',
         variant: 'primary',
-        onClick: () => {
-          onActivateCard(card.id);
-          clearSelections();
-        },
+        onClick: () => beginActivate(card),
       });
       actions!.push({
         label: 'Set',
@@ -966,24 +1116,29 @@ export function YGOGameBoard({
     isMyTurn,
     selectedHandCard,
     inspector,
-    onNormalSummon,
-    onSetMonster,
-    onActivateCard,
+    beginSummon,
+    beginActivate,
     onSetSpellTrap,
     clearSelections,
   ]);
 
   const handleFieldCardClick = useCallback((card: CardData, isMine: boolean) => {
+    if (pickMode) {
+      pickCard(card.id);
+      return;
+    }
     if (attackMode && !isMine && card.id) {
       onDeclareAttack(attackMode, card.id);
       setAttackMode(null);
       return;
     }
     if (!isMine || !isMyTurn) return;
+    // Selecting a field card puts down the hand card (play note break 8).
+    unprime();
     setSelectedFieldCard(prev => prev === card.id ? null : card.id);
     setSelectedHandCard(null);
     setAttackMode(null);
-  }, [isMyTurn, attackMode, onDeclareAttack]);
+  }, [isMyTurn, attackMode, onDeclareAttack, pickMode, pickCard, unprime]);
 
   const handleDirectAttackClick = useCallback(() => {
     if (attackMode) {
@@ -1001,19 +1156,11 @@ export function YGOGameBoard({
     openDropChoice(
       { id: cardId, name: cardName, subtitle: 'Monster' },
       [
-        {
-          label: 'Normal Summon',
-          variant: 'primary',
-          onClick: () => { onNormalSummon(cardId); clearSelections(); },
-        },
-        {
-          label: 'Set',
-          variant: 'secondary',
-          onClick: () => { onSetMonster(cardId); clearSelections(); },
-        },
+        { label: 'Normal Summon', variant: 'primary', onClick: () => beginSummon(cardId, false) },
+        { label: 'Set', variant: 'secondary', onClick: () => beginSummon(cardId, true) },
       ],
     );
-  }, [gameState.hand, onNormalSummon, onSetMonster, clearSelections, openDropChoice]);
+  }, [gameState.hand, beginSummon, openDropChoice]);
 
   const handleSpellTrapZoneDrop = useCallback((cardId: string, _slotIndex: number) => {
     const card = gameState.hand.find((c) => c.id === cardId);
@@ -1029,11 +1176,7 @@ export function YGOGameBoard({
     openDropChoice(
       { id: cardId, name: cardName, subtitle: 'Spell' },
       [
-        {
-          label: 'Activate',
-          variant: 'primary',
-          onClick: () => { onActivateCard(cardId); clearSelections(); },
-        },
+        { label: 'Activate', variant: 'primary', onClick: () => card && beginActivate(card) },
         {
           label: 'Set',
           variant: 'secondary',
@@ -1041,7 +1184,12 @@ export function YGOGameBoard({
         },
       ],
     );
-  }, [gameState.hand, onActivateCard, onSetSpellTrap, clearSelections, openDropChoice]);
+  }, [gameState.hand, beginActivate, onSetSpellTrap, clearSelections, openDropChoice]);
+
+  const handleFieldSpellDrop = useCallback((cardId: string) => {
+    const card = gameState.hand.find((c) => c.id === cardId);
+    if (card) beginActivate(card);
+  }, [gameState.hand, beginActivate]);
 
   const handleAttackDrop = useCallback((attackerId: string, targetId: string) => {
     onDeclareAttack(attackerId, targetId);
@@ -1072,6 +1220,23 @@ export function YGOGameBoard({
   const isFieldMonster = selectedFieldCardData?.types?.includes('YGO_MONSTER') ?? false;
   const isFaceDown = selectedFieldCardData?.face_down ?? false;
   const isDefPos = selectedFieldCardData?.ygo_position === 'face_up_def' || selectedFieldCardData?.ygo_position === 'face_down_def';
+  // A set Spell or Trap of mine can be activated; a face-up monster of mine
+  // whose effect the engine would take offers it, by the card's name.
+  const isSetSpellTrap = !!selectedFieldCardData && !isFieldMonster && isFaceDown;
+  const effectName = selectedFieldCardData && isFieldMonster && !isFaceDown && ygoCards[selectedFieldCardData.id]?.effect
+    ? selectedFieldCardData.name
+    : null;
+
+  // The pick bar names the lit picks the field does not show (a Graveyard,
+  // the banished cards) and an activation's options.
+  const fieldIds = new Set(
+    [...myMonsterZones, ...oppMonsterZones, ...mySpellTrapZones, ...oppSpellTrapZones, myFieldSpell, oppFieldSpell]
+      .filter((c): c is CardData => c !== null)
+      .map((c) => c.id),
+  );
+  const offFieldPicks = [...litIds]
+    .filter((id) => !fieldIds.has(id))
+    .map((id) => ({ id, name: cardsById.get(id)?.name ?? 'Card' }));
 
   // Graveyard filtering
   const filterGY = (cards: CardData[]) => {
@@ -1082,7 +1247,7 @@ export function YGOGameBoard({
   };
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden"
+    <div className="h-full flex flex-col overflow-hidden" data-testid="ygo-board"
       style={{
         background: 'linear-gradient(to bottom, #0a0e1a 0%, #0f1425 50%, #0a0e1a 100%)',
       }}
@@ -1112,7 +1277,6 @@ export function YGOGameBoard({
         oppLPDelta={oppLPDelta}
         oppGraveyard={oppGraveyard}
         oppBanished={oppBanished}
-        oppExtraDeckSize={oppExtraDeckSize}
         inBattlePhase={inBattlePhase}
         onDirectAttackDrop={handleDirectAttackDrop}
         onShowGraveyard={() => setShowGraveyard('opp')}
@@ -1128,14 +1292,16 @@ export function YGOGameBoard({
 
         {/* Opponent back row (spell/trap) */}
         <div className="flex items-center gap-3">
-          {oppFieldSpell ? (
-            <YGOCard card={oppFieldSpell} size="sm" animate={false}
-              onHoverStart={() => !oppFieldSpell.face_down && setHoveredCard(oppFieldSpell)}
-              onHoverEnd={() => setHoveredCard(null)}
-            />
-          ) : (
-            <div className="w-16 h-[88px] border border-dashed border-green-800/20 rounded-lg opacity-30" />
-          )}
+          <YGOFieldSpellZone
+            card={oppFieldSpell}
+            isMine={false}
+            isMyTurn={isMyTurn}
+            lit={!!oppFieldSpell && litIds.has(oppFieldSpell.id)}
+            onFieldSpellDrop={handleFieldSpellDrop}
+            onCardClick={(card) => handleFieldCardClick(card, false)}
+            onHoverStart={setHoveredCard}
+            onHoverEnd={() => setHoveredCard(null)}
+          />
           <div className="flex gap-2 justify-center">
             {Array.from({ length: 5 }).map((_, i) => (
               <YGOSpellTrapZoneSlot
@@ -1145,6 +1311,7 @@ export function YGOGameBoard({
                 isMine={false}
                 isMyTurn={isMyTurn}
                 attackMode={attackMode}
+                lit={litIds.has(oppSpellTrapZones[i]?.id ?? '')}
                 selectedFieldCard={selectedFieldCard}
                 onFieldCardClick={handleFieldCardClick}
                 onHoverStart={setHoveredCard}
@@ -1168,6 +1335,7 @@ export function YGOGameBoard({
                 isMyTurn={isMyTurn}
                 inBattlePhase={inBattlePhase}
                 attackMode={attackMode}
+                lit={litIds.has(oppMonsterZones[i]?.id ?? '')}
                 selectedFieldCard={selectedFieldCard}
                 oppMonsterZones={oppMonsterZones}
                 onFieldCardClick={handleFieldCardClick}
@@ -1222,6 +1390,7 @@ export function YGOGameBoard({
                 isMyTurn={isMyTurn}
                 inBattlePhase={inBattlePhase}
                 attackMode={attackMode}
+                lit={litIds.has(myMonsterZones[i]?.id ?? '')}
                 selectedFieldCard={selectedFieldCard}
                 oppMonsterZones={oppMonsterZones}
                 onFieldCardClick={handleFieldCardClick}
@@ -1240,7 +1409,9 @@ export function YGOGameBoard({
             card={myFieldSpell}
             isMine={true}
             isMyTurn={isMyTurn}
-            onActivateCard={onActivateCard}
+            lit={!!myFieldSpell && litIds.has(myFieldSpell.id)}
+            onFieldSpellDrop={handleFieldSpellDrop}
+            onCardClick={(card) => handleFieldCardClick(card, true)}
             onHoverStart={setHoveredCard}
             onHoverEnd={() => setHoveredCard(null)}
           />
@@ -1253,6 +1424,7 @@ export function YGOGameBoard({
                 isMine={true}
                 isMyTurn={isMyTurn}
                 attackMode={attackMode}
+                lit={litIds.has(mySpellTrapZones[i]?.id ?? '')}
                 selectedFieldCard={selectedFieldCard}
                 onFieldCardClick={handleFieldCardClick}
                 onHoverStart={setHoveredCard}
@@ -1278,11 +1450,6 @@ export function YGOGameBoard({
           {myBanished.length > 0 && (
             <button onClick={() => setShowBanished('mine')} className="text-gray-500 hover:text-gray-300 transition-colors">
               Ban: {myBanished.length}
-            </button>
-          )}
-          {myExtraDeckSize > 0 && (
-            <button onClick={() => setShowExtraDeck(true)} className="text-purple-400 hover:text-purple-300 transition-colors">
-              ED: {myExtraDeckSize}
             </button>
           )}
           <span className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
@@ -1325,29 +1492,49 @@ export function YGOGameBoard({
         </motion.div>
       </div>
 
-      {/* Action bar */}
-      <YGOActionBar
-        isMyTurn={isMyTurn}
-        selectedHandCard={selectedHandCard}
-        isMonster={isMonster}
-        isSpell={isSpell}
-        isTrap={isTrap}
-        selectedFieldCard={selectedFieldCard}
-        isFieldMonster={isFieldMonster}
-        isFaceDown={isFaceDown}
-        isDefPos={isDefPos ?? false}
-        attackMode={attackMode}
-        onNormalSummon={() => { onNormalSummon(selectedHandCard!); clearSelections(); }}
-        onSetMonster={() => { onSetMonster(selectedHandCard!); clearSelections(); }}
-        onFlipSummon={() => { onFlipSummon(selectedFieldCard!); clearSelections(); }}
-        onChangePosition={() => { onChangePosition(selectedFieldCard!); clearSelections(); }}
-        onActivateCard={() => { onActivateCard(selectedHandCard!); clearSelections(); }}
-        onSetSpellTrap={() => { onSetSpellTrap(selectedHandCard!); clearSelections(); }}
-        onAttack={() => { setAttackMode(selectedFieldCard); setSelectedFieldCard(null); }}
-        onCancelAttack={() => setAttackMode(null)}
-        onEndPhase={() => { onEndPhase(); clearSelections(); }}
-        onEndTurn={() => { onEndTurn(); clearSelections(); }}
-      />
+      {/* Pick bar while a move waits on picks; the action bar otherwise */}
+      {pickMode ? (
+        <YGOPickBar
+          prompt={pickMode.kind === 'options' ? pickMode.prompt : pickStep?.prompt ?? ''}
+          cards={offFieldPicks}
+          options={pickMode.kind === 'options'
+            ? pickMode.options.map((option) => ({
+              label: option.map((card) => card.name).join(' + '),
+              picks: option.map((card) => card.id),
+            }))
+            : []}
+          onPickCard={pickCard}
+          onPickOption={(picks) => { setPickMode(null); pickMode.send(picks); }}
+          onCancel={() => setPickMode(null)}
+        />
+      ) : (
+        <YGOActionBar
+          isMyTurn={isMyTurn}
+          inBattlePhase={inBattlePhase}
+          selectedHandCard={selectedHandCard}
+          isMonster={isMonster}
+          isSpell={isSpell}
+          isTrap={isTrap}
+          selectedFieldCard={selectedFieldCard}
+          isFieldMonster={isFieldMonster}
+          isFaceDown={isFaceDown}
+          isDefPos={isDefPos ?? false}
+          isSetSpellTrap={isSetSpellTrap}
+          effectName={effectName}
+          attackMode={attackMode}
+          onNormalSummon={() => beginSummon(selectedHandCard!, false)}
+          onSetMonster={() => beginSummon(selectedHandCard!, true)}
+          onFlipSummon={() => { onFlipSummon(selectedFieldCard!); clearSelections(); }}
+          onChangePosition={() => { onChangePosition(selectedFieldCard!); clearSelections(); }}
+          onActivateCard={() => selectedHandCardData && beginActivate(selectedHandCardData)}
+          onActivateField={() => selectedFieldCardData && beginActivate(selectedFieldCardData)}
+          onSetSpellTrap={() => { onSetSpellTrap(selectedHandCard!); clearSelections(); }}
+          onAttack={() => { setAttackMode(selectedFieldCard); setSelectedFieldCard(null); }}
+          onCancelAttack={() => setAttackMode(null)}
+          onEndPhase={() => { onEndPhase(); clearSelections(); }}
+          onEndTurn={() => { onEndTurn(); clearSelections(); }}
+        />
+      )}
 
       {/* Drop Choice Popup — replaced by shared <DropChoicePopup />
           (PR 4.1) which is mounted once at App root and driven from
@@ -1461,13 +1648,6 @@ export function YGOGameBoard({
         oppBanished={oppBanished}
         tab={showBanished || 'mine'}
         onTabChange={(t) => setShowBanished(t)}
-      />
-
-      {/* Extra deck modal */}
-      <YGOExtraDeckModal
-        isOpen={showExtraDeck}
-        onClose={() => setShowExtraDeck(false)}
-        cards={[]}
       />
     </div>
   );

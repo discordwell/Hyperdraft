@@ -1,26 +1,21 @@
-// The story as data (DESIGN 6.2, 8.1): what stage T2 decided, written from
-// `docs/yard/pelagic/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
-// (harness/checks/story/). Section numbers are synthesis.md's.
+// The story as data: who is in it, what every run must see, each act's scenes, and an Unknown's ways. The story checks
+// (packages/lint/src/story, harness/checks/story/) read it; docs/yard/pelagic/story/synthesis.md says why.
 //
-// Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
-// are roles (`player`, `villain`, `mate`, `scout`, `elder`, `guide`, `boss-1`), facts are the part they play
-// (`hook.fall`, `boss-1.tie`, `turn.garden`), and scenes are act and slot. `test/story.test.ts` reads the title and the
-// hook from the manifest and fails on any key, or any name this file declares, that carries a word of the title, of
-// the hook's objects or of a cast member's name.
+// Every key names a role, never the title, the hook or a person's name, so a name changes in one place: people are roles
+// (`player`, `villain`, `mate`, `scout`, `elder`, `guide`, `boss-1`), facts are the part they play (`hook.fall`,
+// `boss-1.tie`, `turn.garden`), and scenes are act and slot.
 //
-// Every line is held to docs/yard/harness/WORDS.md: what its speaker would say, in whole sentences, and no line written
-// so that a fact is in it. A scene's `states` is what its picture or its talk makes plain; section 8 gives the
-// pictures. A way out with no words is one its picture carries: its `when` says what the picture shows.
+// Every line is what its speaker would say, in whole sentences (docs/yard/harness/WORDS.md), and none is written so that
+// a fact is in it. A scene's `states` is what its picture or its talk makes plain. A way out with no words is one its
+// picture carries: its `when` says what the picture shows.
 //
-// A scene's `day` is its row on the page of the slope (6.3): 0 the top of the depth, 1 the first fight (the act's
-// three cold opens stand there side by side, and the player picks one), 1.5 the den where the gang stops, 6 the place
-// every way crosses, 11 the last dens before the boss, 12 the boss. A pool scene's row is the first it can stand on. A
-// run can deal it on any later row before the last dens, so a piece says nothing that a later row makes untrue. Two
-// kinds of piece are not dealt to the page on their own. A tipped fight stands only on the row right below the Unknown
-// whose tip puts it there, so its row is that Unknown's and one more (7.5). The eel stands on no row: it is fought at
-// once where *A Sunken Boat* stands, when its hold is searched, and is never a stop. Who is away for a while, and
-// between which scenes, is the cast's `away`. What a pool piece is on the page, and for a fight the family its mark
-// shows, are in `chart` at the foot of this file; what an Unknown offers is in `choices`.
+// A scene's `day` is its row on the page of the slope: 0 the top of the depth, 1 the first fight (the act's three cold
+// opens stand there side by side, and she picks one), 1.5 the den where the gang stops, 6 the place every way crosses, 11
+// the last dens before the boss, 12 the boss. A pool scene's row is the first it can stand on, and a run can deal it on
+// any later row, so a piece says nothing that a later row makes untrue. Two kinds of piece are not dealt by themselves: a
+// tipped fight stands only on the row right below the Unknown whose tip puts it there, and the eel is fought at once
+// where *A Sunken Boat* stands, when its hold is searched. A pool piece with no hunt of its own (content/keys.ts
+// `FIGHTS`) is on no page yet.
 //
 // No line gives a year, an age or a count of years, so the story keeps no chronology.
 
@@ -31,15 +26,15 @@ const say = (by: Speaker, text: string, more: Omit<Line, "by" | "text"> = {}): L
 const shown = (when: string): Line => ({ by: "narrator", text: "", when });
 const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(([person, by]) => ({ person, by }));
 
-// 7.5: three deeds, each a condition on how the fight ends, used across the whole pool. T3 writes each as one rule.
-/** Win with every follower still on her side. */
+// Three deeds, each a condition on how the fight ends (mechanics/fall/run.ts `deedDone`).
+/** Win with Bosun and Whisk both on her side. */
 const everyone = (kind: Optional["pays"][number]["kind"]): Optional => ({ name: "Bring everyone through", pays: [{ kind }] });
 /** Win without the player losing any health. */
 const untouched = (kind: Optional["pays"][number]["kind"]): Optional => ({ name: "Don't get touched", pays: [{ kind }] });
 /** Win with three followers or more on her side. */
 const crowd = (kind: Optional["pays"][number]["kind"]): Optional => ({ name: "Win in a crowd", pays: [{ kind }] });
 
-/** A pool piece with a fight: its way in and its way out (L111). On the page it is a Fight. */
+/** A pool piece with a fight: its way in and its way out. On the page it is a Fight. */
 const fight = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", opening, close, fight: true, ...more,
 });
@@ -48,14 +43,14 @@ const hard = (key: string, act: number, day: number, title: string, opening: Lin
   ...fight(key, act, day, title, opening, close, more), slot: "elite",
 });
 /**
- * A pool piece with nobody to fight. On the page it is an Unknown: its two or three ways are in `choices` (LN2015), and
+ * A pool piece with nobody to fight. On the page it is an Unknown: its two or three ways are in `choices`, and
  * two of them can always be taken.
  */
 const unknown = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", opening, close, fight: false, ...more,
 });
 
-// ---- 4. The cast ---------------------------------------------------------------------------------------------------
+// ---- The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
   { id: "player", name: "Maren", role: "detective", want: "her young to hatch with food all round them", fear: "the gang being eaten for following her", voice: ["Then stay close to me."] },
@@ -75,7 +70,7 @@ const cast: Bible["cast"] = [
   { id: "walker", name: "a sea pig", role: "minor" },
 ];
 
-// ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
+// ---- The facts every run must see, each boss's reasons and the ties ---------------------------------------------
 
 const facts: Bible["facts"] = [
   { id: "hook.fall", says: "A whale has died and is sinking to the bottom of the sea, and every hunter in the sea is going down after it." },
@@ -97,10 +92,10 @@ const facts: Bible["facts"] = [
   { id: "end.laid", says: "Maren lays her eggs in the whale's jaw and stays with them, and the young hatch into a garden." },
 ];
 
-// ---- 7.1 Act 1, the Blue --------------------------------------------------------------------------------------------
+// ---- Act 1, the Blue --------------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8.1: three pictures. The hunters rising toward the whale from all over the blue are the second picture's, not a line's.
+  // Three pictures. The hunters rising toward the whale from all over the blue are the second picture's, not a line's.
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Whale Goes Down", fight: false,
     meets: meet(["scout", "player"], ["elder", "mate"], ["mate", "elder"], ["player", "mate"]),
@@ -134,7 +129,7 @@ const act1: Scene[] = [
     close: shown("the gang through a gap, the threads swaying behind them") },
   { key: "a1-first-fangs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "A Mouthful of Fangs", fight: true,
     opening: say("mate", "Look at the teeth on that.", { when: "a long silver fish with a tall sail on its back" }), close: say("scout", "Is it gone? Tell me it's gone.") },
-  // 6.4: where the gang stops after the first fight. The run's opening choice is here: one of three things the den's
+  // Where the gang stops after the first fight. The run's opening choice is here: one of three things the den's
   // last owner left (`choices`). The elder's line is the first hint at the turn, and Bosun gives its plain reading.
   {
     key: "a1-den", act: 1, day: 1.5, slot: "office", title: "Somebody Lived Here", fight: false,
@@ -171,7 +166,7 @@ const act1: Scene[] = [
     lines: [say("player", "Bosun, get behind me.")],
     close: say("boss-1", "Squid. I should have stuck to squid.", { when: "his bill stuck fast in the rock of the slope, the gang going past below him into the dark" }),
   },
-  // 8.2: the seam's first half. It closes the act: the boss is still stuck above them, and the gang rests.
+  // The seam's first half. It closes the act: the boss is still stuck above them, and the gang rests.
   {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "The Last Ledge", fight: false,
     names: { people: ["boss-1"] },
@@ -181,7 +176,7 @@ const act1: Scene[] = [
     ],
   },
 
-  // ---- the pool, and two Treasure stops that are a picture and a choice of three (6.2) ----
+  // ---- the pool, and two Treasure stops that are a picture and a choice of three ----
   fight("a1-flashes", 1, 2, "Carmine's Pack", say("rank", "Carmine wants you gone, cousin."), shown("red and white flashes going away below"), { optional: everyone("gold") }),
   fight("a1-jellies", 1, 2, "Jellies on the Current", say("scout", "They're pretty. Are they nice?"), shown("the jellies drifting on as if nothing had happened"), { lines: [say("mate", "No.")] }),
   unknown("a1-lanterns", 1, 2, "Lanternfish", say("scout", "There's thousands of them, and they're all lit up.", { when: "a school of small fish lit along their sides, rising" }), shown("the school rising away above them")),
@@ -201,10 +196,10 @@ const act1: Scene[] = [
   fight("a1-mackerel", 1, 8, "Snake Mackerel", say("mate", "Look out, it's coming up from underneath."), shown("the gang going on down"), { optional: untouched("heal") }),
 ];
 
-// ---- 7.2 Act 2, the Sparks ------------------------------------------------------------------------------------------
+// ---- Act 2, the Sparks ------------------------------------------------------------------------------------------
 
 const act2: Scene[] = [
-  // 8.2: the seam's second half. It sets the act up: the only way down, and the light sitting in it.
+  // The seam's second half. It sets the act up: the only way down, and the light sitting in it.
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Lights All the Way Down", fight: false,
     states: ["boss-2.way"],
@@ -275,7 +270,7 @@ const act2: Scene[] = [
     ],
     close: say("player", "I've got seven more."),
   },
-  // 8.3: the seam's first half. Glim's light is dark in the canyon behind them, and Agnes turns back.
+  // The seam's first half. Glim's light is dark in the canyon behind them, and Agnes turns back.
   {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "Out of the Canyon", fight: false,
     names: { people: ["boss-2"] },
@@ -307,10 +302,10 @@ const act2: Scene[] = [
   }),
 ];
 
-// ---- 7.3 Act 3, the Bottom ------------------------------------------------------------------------------------------
+// ---- Act 3, the Bottom ------------------------------------------------------------------------------------------
 
 const act3: Scene[] = [
-  // 8.3: the seam's second half. It sets the act up: he is there first, and he holds it.
+  // The seam's second half. It sets the act up: he is there first, and he holds it.
   {
     key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "On the Plain", fight: false,
     names: { people: ["villain"] }, states: ["boss-3.holds"],
@@ -372,7 +367,7 @@ const act3: Scene[] = [
     ],
     close: shown("one squid in the ring sinking slowly to the silt, and none of the others looking at it"),
   },
-  // 7.6: whoever this run brought stands on her side as the fight opens, drawn as themselves.
+  // Whoever this run brought stands on her side as the fight opens, drawn as themselves.
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Carmine", fight: true,
     states: ["end.left"],
@@ -380,7 +375,7 @@ const act3: Scene[] = [
     lines: [say("player", "You can't even keep your pack.")],
     close: say("villain", "Come back! Nobody goes until I say!", { when: "the pack breaking away upward in a cloud of red and white, leaving him alone on the silt" }),
   },
-  // 8.4: three pictures. The last has no words.
+  // Three pictures. The last has no words.
   {
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Somewhere Soft", fight: false,
     states: ["end.laid"],
@@ -408,8 +403,8 @@ const act3: Scene[] = [
 ];
 
 /**
- * The whole run goes down after the whale: its shape lies at the foot of every page (6.1), so every scene carries it
- * (default 11: the hook's word names only it). The bones of the midpoint are an older one, which no line calls by the
+ * The whole run goes down after the whale: its shape lies at the foot of every page, so every scene carries it.
+ * The bones of the midpoint are an older one, which no line calls by the
  * hook's word.
  */
 const withGoal = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "goal"])] } });
@@ -425,7 +420,7 @@ export const story: Bible = {
       { act: 3, boss: "villain", scene: "a3-boss", why: ["boss-3.holds", "villain.bit", "boss-3.harm"] },
     ],
     must: ["hook.fall", "hook.want", "villain.whole", "villain.bit", "cost.arm", "boss-3.holds", "boss-3.cold", "turn.garden", "end.left", "end.laid"],
-    // 7.4: a hunt for a prize turns into a garden. Teased once in Act 1, twice in Act 2 and twice in Act 3 before it
+    // A hunt for a prize turns into a garden. Teased once in Act 1, twice in Act 2 and twice in Act 3 before it
     // lands, each time with its plain reading in the same scene.
     turn: { fact: "turn.garden", scene: "a3-mid" },
   },
@@ -434,21 +429,21 @@ export const story: Bible = {
   scenes: [...act1, ...act2, ...act3].map(withGoal),
   // Rule 9's table waits for the graphics lane: no person or kind has a picture yet.
   pictures: [],
-  // 8: the order between acts. The heal's share is the tuning's; the story asks for full on Regular and near-full on
+  // The order between acts. The heal's share is the tuning's; the story asks for full on Regular and near-full on
   // Hard. The safe place is the top of the depth's page, where the call plays before any stop is chosen.
   seams: [
     { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: The Sparks" }, { kind: "opening", scene: "a2-open" }, { kind: "safe", place: "the top of the depth's page, where the call plays before any stop is chosen" }, { kind: "case", scene: "a2-first-lamp" }] },
     { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Three: The Bottom" }, { kind: "opening", scene: "a3-open" }, { kind: "safe", place: "the top of the depth's page, where the call plays before any stop is chosen" }, { kind: "case", scene: "a3-first-slime" }] },
   ],
-  // 1: the whale carries the hook from the first picture to the last. Her eggs are why; they are felt once, in his threat.
+  // The whale carries the hook from the first picture to the last. Her eggs are why; they are felt once, in his threat.
   objects: [
     { id: "goal", name: "the whale", hook: ["whale"], held: { "1-2": "nobody: it is still sinking, its shape below the foot of the page", "2-3": "Carmine's pack, in a ring round it on the bottom", end: "nobody: it lies on the bottom and feeds everything that comes" } },
     { id: "clutch", name: "Maren's eggs", held: { "1-2": "Maren, who has not laid them yet", "2-3": "Maren, who has not laid them yet", end: "the whale's jaw, hung from the bone, with Maren beside them" } },
     { id: "bones", name: "the old bones", held: { end: "the bottom, grown over, where they have lain a long time" } },
   ],
-  // 7.6: who comes to the whale. Carmine drove everyone off it; whoever this run helped on the way down comes back in
+  // Who comes to the whale. Carmine drove everyone off it; whoever this run helped on the way down comes back in
   // behind her at the last fight. No cap worth the name and no floor: a run that helped nobody meets him with the
-  // bottom's crowd alone. Each is drawn as itself, never as a count (LN2016).
+  // bottom's crowd alone. Each is drawn as itself, never as a count.
   collectible: {
     act: 3,
     kinds: ["crowd", "freed", "sparks", "deserter", "hungry", "walkers"],
@@ -483,9 +478,9 @@ export const story: Bible = {
     "12": { taken: true },
   },
   strings: [
-    // 6.2: the cleaners' one line, the same at every Shop.
+    // The cleaners' one line, the same at every Shop.
     { path: "shop/line", text: "Next! Open wide.", story: true },
-    // 6.1: the page's key, the game's own plain words for the kinds of stop. T7 sets the final words.
+    // The page's key, the game's own plain words for the kinds of stop.
     { path: "page/key/fight", text: "Fight", story: false },
     { path: "page/key/hard-fight", text: "Hard fight", story: false },
     { path: "page/key/unknown", text: "Unknown", story: false },
@@ -493,7 +488,7 @@ export const story: Bible = {
     { path: "page/key/shop", text: "Shop", story: false },
     { path: "page/key/rest", text: "Rest", story: false },
     { path: "page/key/boss", text: "Boss", story: false },
-    // 6.2: what a fight's mark shows (L23), in plain words for the key.
+    // What a fight's mark shows, in plain words for the key.
     { path: "page/mark/flashes", text: "Carmine's pack", story: false },
     { path: "page/mark/threads", text: "Stingers", story: false },
     { path: "page/mark/teeth", text: "Long teeth", story: false },
@@ -506,7 +501,7 @@ export const story: Bible = {
 };
 
 /**
- * What a pool scene or a cold open is on the page (6.2), and for a fight the family its mark shows (L23). `none` is a
+ * What a pool scene or a cold open is on the page, and for a fight the family its mark shows. `none` is a
  * fight with no stop of its own: a way of an Unknown starts it at once, where the Unknown stands (`Way.fights`).
  */
 export type Family = "flashes" | "threads" | "teeth" | "lure" | "jaws" | "slime" | "legs" | "eye";
@@ -561,15 +556,15 @@ export const chart: Readonly<Record<string, PageStop>> = {
 };
 
 /**
- * One way out of an Unknown, or one thing to take at the den: the words on it, what it costs and what it gives
- * (LN2015). Amounts are the tuning's.
+ * One way out of an Unknown, or one thing to take at the den: the words on it, what it costs and what it
+ * gives. Amounts are the tuning's.
  *
  * - Every Unknown has two or three ways, none of them does nothing, and a card comes only for a card given up or at the
  *   cleaners' price.
  * - A way is dealt only if it can be taken on arrival. A price in catch, a follower or a trick may not be payable, and
  *   a tip may have no row below or its fight may be spent. So every Unknown holds two ways that can always be taken:
- *   their price is nothing, health or a fight at once. It never arrives with one way (WORDS rule 8).
- * - `brings` is the kit piece the way puts in the kit (7.6).
+ *   their price is nothing, health or a fight at once. It never arrives with one way.
+ * - `brings` is the kit piece the way puts in the kit.
  * - `tip` is the hard fight the way puts on the page: on the row right below the Unknown, on a way down from it, taken
  *   next or lost. That fight stands nowhere else and one way tips it. On the act's last row of stops no tip is dealt.
  * - `fights` is the fight the way starts at once, where the Unknown stands. It is never a stop (`chart`: `none`).

@@ -162,6 +162,7 @@ async def initialize_referee(
 ) -> CodexHearthstoneRefereeState:
     random.seed(seed)
     game = Game(mode="hearthstone")
+    game.state.rng_seed = seed
     game.codex_seed = seed
     game.codex_match_id = match_id
 
@@ -300,7 +301,7 @@ async def apply_action_id(
         entry["fallback_reason"] = fallback_reason
 
     action = validation["action"]
-    events = await apply_hearthstone_action(game, player_id, action)
+    engine_ok, _reason, events = await apply_hearthstone_action(game, player_id, action)
     if action["type"] == "HS_END_TURN":
         referee.active_index = (referee.active_index + 1) % len(referee.player_ids)
         referee.phase = "need_turn_start"
@@ -312,7 +313,7 @@ async def apply_action_id(
         "label": action["label"],
         "tags": list(action.get("tags", [])),
     }
-    entry["engine_ok"] = action["type"] == "HS_END_TURN" or bool(events) or action["type"] == "HS_ATTUNE_CARD"
+    entry["engine_ok"] = engine_ok
     entry["events"] = [event.type.name for event in events]
     entry["public_summary"] = public_summary(referee)
     referee.transcript.append(entry)
