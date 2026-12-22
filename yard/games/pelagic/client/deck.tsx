@@ -24,6 +24,7 @@ import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/dra
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { DeckCard, DeckView } from "../mechanics/fall/home.ts";
+import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
@@ -50,6 +51,7 @@ export const DECK_WORDS = {
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
+  grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   putBack: "PUT BACK",
   putBackTip: (name: string) => ({ title: `Take ${name} down`, line: "It goes down with the rest." }),
 } as const;
@@ -497,8 +499,8 @@ export function StaysHome(props: { readonly uid: number }) {
 const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));
 
 /**
- * Who went home and who came back by themselves in a step (`Local.went`), told until she travels on or changes the deck
- * by hand; a later step that moves none leaves the note as it was.
+ * Who went home, who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on
+ * or changes the deck by hand; a later step that moves none leaves the note as it was.
  */
 export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" | "before" | "after">): Went | null {
   const act = c.action.t === "pack" ? c.action.action.t : null;
@@ -506,7 +508,9 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   const [before, after] = [atHome(c.before), atHome(c.after)];
   const out = after.filter((uid) => !before.includes(uid));
   const back = before.filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
-  return out.length + back.length > 0 ? { out, back } : act === "travel" ? null : was;
+  const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
+  const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
+  return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
 }
 
 /** The note's width: the map's key stands in the same column on a desk (views.tsx `runLayout`). */
@@ -520,12 +524,16 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox; re
   if (went === null || o === null || o.deck === null || o.screen.view === "encounter") return null;
   const phone = props.box.form === "phone";
   const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
-  const [out, back] = [mine(went.out), mine(went.back)];
-  if (out.length + back.length === 0) return null;
+  const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
+  if (out.length + back.length + grew.length === 0) return null;
   const place: CSSProperties = phone ? { right: PHONE.edge, bottom: PHONE.gap } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
   return (
-    <div key={`${went.out.join(" ")}:${went.back.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : 10, border: "var(--stroke-hair) solid var(--line)", animation: "pg-home .45s ease-out .25s backwards", ...place }}>
+    <div key={`${went.out.join(" ")}:${went.back.join(" ")}:${went.grew.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : 10, border: "var(--stroke-hair) solid var(--line)", animation: "pg-home .45s ease-out .25s backwards", ...place }}>
       {back.length > 0 && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck.least)}</span>}
+      {grew.map((c) => {
+        const body = faceOf(c, c.uid).head?.body;
+        return body == null ? null : <span key={c.uid} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
+      })}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} />
       ))}

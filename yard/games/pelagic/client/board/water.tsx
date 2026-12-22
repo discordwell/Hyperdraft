@@ -12,6 +12,7 @@ import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "rea
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Send, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -652,10 +653,10 @@ const nothing = (): void => undefined;
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function saysNow(f: Pick<FollowerView, "text" | "young" | "counts">): string {
+function saysNow(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
   if (f.young !== null) return `It is young and needs ${f.young} more food to grow up.`;
   if (f.text === "") return "";
-  const text = /[.!?)]$/.test(f.text) ? f.text : `${f.text}.`;
+  const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
 }
 

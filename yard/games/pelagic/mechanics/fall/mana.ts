@@ -54,6 +54,10 @@ export function offNow(es: EncSim, s: FallState, uid: number): number {
   const { turn } = es.enc;
   return (s.memo[String(uid)]?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), 0);
 }
+/** Which trick alone costs nothing: the next she plays (`any`), or the next that costs mana (`paid`); null for none. */
+export type NextFree = "any" | "paid" | null;
+export const nextFree = (es: EncSim, s: FallState): NextFree =>
+  s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0 ? "any" : s.flags[NEXT_FREE] !== undefined ? "paid" : null;
 /** How much less this card costs now, for all that says so. */
 function off(es: EncSim, s: FallState, uid: number): number {
   const card = cardByUid(es, uid);
@@ -71,7 +75,7 @@ function off(es: EncSim, s: FallState, uid: number): number {
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {
     if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");
-    if (s.flags[NEXT_FREE] !== undefined || (s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0)) n += 99;
+    if (nextFree(es, s) !== null) n += 99;
   }
   return n;
 }
