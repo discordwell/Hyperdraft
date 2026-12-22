@@ -7,8 +7,9 @@
 //   1. What an end killed with its advance left running is stopped, and so is what the stage left running in its lane
 //      (L83); a preview, a shell or an earlier round's process is named and left alone.
 //   2. The trunk is fetched and merged into the lane, and the stage's diff is read against it (guard.ts). What only the
-//      session can grant (a path its lanes do not hold, a check file, a pin) waits for the session; a key goes back to the
-//      stage; the rest is advice, named.
+//      session can settle (a merge that conflicts, a path its lanes do not hold, a check file, a pin) waits for the
+//      session; a key goes back to the stage, and no commit that held it is landed (`asOneCommit`); the rest is advice,
+//      named.
 //   3. Where the stage changed what a person plays, `yard playable` runs at
 //      the merged head. A finding the trunk had before the merge is not this stage's: it lands, and is named.
 //   4. The trunk fast-forwards under a local lock, and is pushed. A rejected push is fetched, merged and tried again. A
@@ -30,7 +31,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Lane, stageOf } from "../graph.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
-import { type Fault, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, readGameLanes, secretsStaged, unstatedShrinks } from "./guard.ts";
+import { type Fault, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, readGameLanes, secretCommits, secretsIn, secretsStaged, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
@@ -80,6 +81,9 @@ const currentBranch = (wt: string): string | null => {
   const r = L.gitTry(wt, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   return r.code === 0 ? r.out.trim() : null;
 };
+
+/** Whether a worktree is in the middle of a merge: someone settles a conflict there. */
+const mergeOpen = (wt: string): boolean => L.gitTry(wt, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0;
 
 const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null && r.state === "held" && r.stage === a.stage && r.game === a.game;
 
@@ -149,7 +153,7 @@ export function startStage(a: StageArgs): StartOut {
       continue;
     }
     for (const f of L.dirtyFiles(w)) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: `is not committed in the ${l} lane; a dirty lane does not start a stage` });
-    if (L.gitTry(w, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) faults.push({ code: "lane.merging", path: l, message: `the ${l} lane is in the middle of a merge` });
+    if (mergeOpen(w)) faults.push({ code: "lane.merging", path: l, message: `the ${l} lane is in the middle of a merge` });
   }
   const trunk = L.sha(a.repo, c.trunk);
   if (trunk === null) throw new Error(`no trunk branch '${c.trunk}'`);
@@ -300,8 +304,8 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
 // runs on. So it writes its process id to a file while it runs, and the next end of the stage stops what the file names
 // first.
 
-/** Where a stage's end writes its test's process id while it runs, and what the test said. */
-const endFile = (a: StageArgs, what: "pid" | "json" | "changed"): string => join(L.yardDir(a.repo), "ending", a.game, `${a.stage.replace(":", "-")}.${what}`);
+/** Where a stage's end writes its test's process id while it runs, what the test said, and that a check of what must not be public held the stage's commits. */
+const endFile = (a: StageArgs, what: "pid" | "json" | "changed" | "private"): string => join(L.yardDir(a.repo), "ending", a.game, `${a.stage.replace(":", "-")}.${what}`);
 
 /** Stops the process `file` names, when it still runs a command holding one of `runs` (a process id the system gave
  * out again is left alone). Returns a line when it stopped one. */
@@ -416,9 +420,8 @@ export type EndOut = { readonly stage: string; readonly game: string; readonly l
   | { readonly state: "unplayable"; readonly playable: Playable }
   /** A key, a token or a machine's path in what would go to the public repository: the stage takes it out. */
   | { readonly state: "private"; readonly faults: readonly Fault[] }
-  /** Only the session can grant it: no round. */
+  /** Only the session can settle it, a path to grant or a merge of the trunk by hand: no round. */
   | { readonly state: "outside"; readonly faults: readonly Fault[] }
-  | { readonly state: "conflict"; readonly fault: Fault }
   /** The machine's or the checkout's, not the work's: read again by itself, with no round. */
   | { readonly state: "machine"; readonly faults: readonly Fault[] }
 );
@@ -621,9 +624,10 @@ async function mergeTrunkInto(a: StageArgs, c: GameConfig, wt: string, limit: nu
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
   }
-  for (const rev of L.trunkRefs(wt, c)) {
-    const s = L.sha(wt, rev);
-    if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
+  const refs = L.trunkRefs(wt, c).map((rev) => ({ rev, at: L.sha(wt, rev)! }));
+  for (const { rev, at: s } of refs) {
+    // One the other holds is not merged by itself: a conflict is then settled once, against all there is.
+    if (L.isAncestor(wt, s, "HEAD") || refs.some((o) => o.at !== s && L.isAncestor(wt, s, o.at))) continue;
     if (skipRunFolders) {
       const base = L.gitTry(wt, ["merge-base", "HEAD", s]);
       if (base.code === 0 && onlyRunFolders(wt, base.out.trim(), s)) continue;
@@ -632,7 +636,7 @@ async function mergeTrunkInto(a: StageArgs, c: GameConfig, wt: string, limit: nu
     if (m.code !== 0) {
       const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
       L.gitTry(wt, ["merge", "--abort"]);
-      return { code: "merge.conflict", path: conflicted.join(", ") || rev, message: `merging the trunk into ${a.stage} conflicts; the merge was undone and the lane is as it was` };
+      return { code: "merge.conflict", path: conflicted.join(", ") || rev, message: `conflicts with the trunk's, and the merge was undone (\`git merge --no-ff -m "${trunkMergeSubject(a.game, a.stage)}" ${rev.replace(/^refs\/remotes\//, "")}\` makes it again, for you to keep both sides' work)` };
     }
     lines.push(`merged ${rev === c.trunk ? "the trunk" : "the remote's trunk"} into the lane`);
   }
@@ -642,8 +646,9 @@ async function mergeTrunkInto(a: StageArgs, c: GameConfig, wt: string, limit: nu
 /**
  * What merging the trunk into a held stage's lane came to (`trunkIntoHeld`). `merged`: the lane took it, with the head
  * before and after. `current`: the lane holds the trunk already. `waits`: the lane holds work not committed, or is not
- * on the stage's branch, so it was not touched; each reason names a file or the branch. `conflict`: the merge was
- * undone, and the lane is as it was; the fault names the conflicted files.
+ * on the stage's branch, so it was not touched; each reason names a file or the branch. `conflict`: the lane does not take
+ * the trunk until someone puts it right there: the merge conflicts and was undone, and the fault names the files; a merge is
+ * open there already; or its packages did not install.
  */
 export type TrunkIn =
   | { readonly kind: "merged"; readonly from: string; readonly to: string }
@@ -670,10 +675,10 @@ export async function trunkIntoHeld(a: StageArgs): Promise<TrunkIn> {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   const wt = c.worktrees[held.primary];
+  if (mergeOpen(wt)) return { kind: "conflict", fault: { code: "lane.merging", path: held.primary, message: "the lane is in the middle of a merge, to be committed there" } };
   const reasons: string[] = [];
   const on = currentBranch(wt);
   if (on !== held.branch) reasons.push(`the ${held.primary} lane is on ${on ?? "a detached head"}, not ${held.branch}`);
-  if (L.gitTry(wt, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) reasons.push(`the ${held.primary} lane is in the middle of a merge`);
   for (const f of L.dirtyFiles(wt)) reasons.push(`${held.primary}:${f} is not committed`);
   if (reasons.length > 0) return { kind: "waits", reasons };
   const from = L.sha(wt, "HEAD")!;
@@ -727,7 +732,7 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
   // 2. The lane as its round left it.
   const on = currentBranch(wt);
   if (on !== held.branch) return machine({ code: "lane.branch", path: held.primary, message: `the ${held.primary} lane is on ${on ?? "a detached head"}, not ${held.branch}` });
-  if (L.gitTry(wt, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) return machine({ code: "lane.merging", path: held.primary, message: "the lane is in the middle of a merge" });
+  if (mergeOpen(wt)) return machine({ code: "lane.merging", path: held.primary, message: "the lane is in the middle of a merge" });
   const dirty: Fault[] = lanes.flatMap((l) => L.dirtyFiles(c.worktrees[l]).map((f) => ({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint, so it is outside the stage's paths or was written after its round was committed" })));
   if (dirty.length > 0) return { ...said, state: "outside", faults: dirty };
 
@@ -740,8 +745,13 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     // 3. The trunk into the lane, with any path it has granted since; the stage's diff; the game, tried at the merged head.
     const trunkBefore = L.sha(a.repo, c.trunk)!;
     const fault = await trunkIntoLane(a, c, wt, limit, lines);
-    if (fault !== null) return fault.code === "merge.conflict" ? { ...said, state: "conflict", fault } : machine(fault);
-    const head = L.sha(wt, "HEAD")!;
+    if (fault !== null && fault.code !== "merge.conflict") return machine(fault);
+    let head = L.sha(wt, "HEAD")!;
+    if (fault !== null) {
+      // The session is asked once: with the merge, for every path of the stage's it must grant.
+      const outside = own === null ? guard({ repo: a.repo, base: L.metTrunk(a.repo, c, head), head, stage: a.stage, game: a.game, lanes }).outside : [];
+      return { ...said, state: "outside", faults: [fault, ...outside] };
+    }
     if (own === null) {
       const base = L.metTrunk(a.repo, c, head);
       const diff = guard({ repo: a.repo, base, head, stage: a.stage, game: a.game, lanes });
@@ -749,6 +759,7 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
       if (diff.private.length > 0) return { ...said, state: "private", faults: diff.private };
       if (diff.checkFiles.length > 0) lines.push(`${a.stage} changes ${diff.checkFiles.length} check file${diff.checkFiles.length > 1 ? "s" : ""} (a harness: stage)`);
       own = { changed: diff.changed, advice: [...diff.advice, ...keptFaults(a.repo, base, head, a.stage, a.game, runDir), ...unlistedFaults(runDir, a.stage)] };
+      head = asOneCommit(a, c, held.branch, base, head, lines);
     }
     const { changed, advice } = own;
     // What the client draws from outside the yard, as the merged tree names it: the game does not build without it.
@@ -763,7 +774,11 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     } else lines.push(`${a.stage} changed nothing a person plays, so the game is not tried`);
     if (a.runs !== null && (a.privates ?? []).length > 0) {
       const p = await privateFaults({ ...a, runs: a.runs }, a.privates!);
-      if (p.private.length > 0) return { ...said, state: "private", faults: p.private };
+      if (p.private.length > 0) {
+        // What a check reads is no key a commit is searched for: that these commits hold it is kept until the stage lands.
+        L.writeJson(endFile(a, "private"), { at: now });
+        return { ...said, state: "private", faults: p.private };
+      }
       if (p.machine.length > 0) return machine(...p.machine);
     }
 
@@ -802,10 +817,29 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
     for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", head]);
     await afterMerge(a, c, lanes, head, runDir, lines, began, held.base);
     L.git(wt, ["branch", "-d", held.branch]);
-    rmSync(endFile(a, "json"), { force: true });
+    for (const f of ["json", "private"] as const) rmSync(endFile(a, f), { force: true });
     for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: { stage: a.stage, game: a.game, merged: head, ended: now } });
     return { ...said, ...landed(pushed) };
   }
+}
+
+/**
+ * Where a commit of the stage's holds what must not be public (a key a later one took out, or what a check held an
+ * earlier end of it for), its work goes to the trunk as one commit: a push carries every commit it reaches, and the repository
+ * is public. The lane's branch moves to that commit with no file changed; those it replaces stay on a branch of this
+ * machine's, which nothing pushes. Returns the lane's head.
+ */
+function asOneCommit(a: StageArgs, c: L.LaneConfig, branch: string, base: string, head: string, lines: string[]): string {
+  if (!existsSync(endFile(a, "private")) && secretCommits(a.repo, base, head).length === 0) return head;
+  const reasons = L.git(a.repo, ["log", "--format=%B", `${base}..${head}`]).split("\n").filter((l) => /^(?:Shrinks|Kept|Amends):\s/.test(l) && secretsIn(l).length === 0);
+  const trunks = L.git(a.repo, ["merge-base", "--independent", ...L.trunkRefs(a.repo, c)]).split("\n").filter(Boolean);
+  const message = [`checkpoint(${a.game} ${a.stage}): its work as one commit`, ...(reasons.length > 0 ? ["", ...reasons] : [])].join("\n");
+  const one = L.git(a.repo, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, ...trunks.flatMap((t) => ["-p", t]), "-m", message]).trim();
+  const kept = `yard/${a.game}/private/${a.stage.replace(":", "-")}-${head.slice(0, 12)}`;
+  if (L.sha(a.repo, `refs/heads/${kept}`) === null) L.git(a.repo, ["branch", kept, head]);
+  L.git(a.repo, ["update-ref", `refs/heads/${branch}`, one, head]);
+  lines.push(`a commit of ${a.stage}'s holds what a public repository must not, so its work lands as one commit without it; the stage's own commits stay on ${kept}, which is never pushed`);
+  return one;
 }
 
 /** A push of the trunk, renewing the art store's token first when it carries pictures. Null when it reached the remote. */
@@ -917,6 +951,7 @@ export function dropStage(a: StageArgs): Out {
   const kept = `yard/${a.game}/dropped/${a.stage.replace(":", "-")}-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
   if (L.sha(a.repo, `refs/heads/${held.branch}`) !== null) L.git(a.repo, ["branch", "-m", held.branch, kept]);
+  rmSync(endFile(a, "private"), { force: true });
   for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: null });
   return { ok: true, faults: [], lines: [`${a.stage} is dropped: its lanes follow the trunk at ${trunk.slice(0, 12)}, and its work is kept on ${kept}`] };
 }
@@ -966,17 +1001,19 @@ function renewLine(repo: string, c: L.LaneConfig): string {
 }
 
 /**
- * Of `paths`, those the stage's declared paths would still leave out once its lane takes the trunk as it stands now:
- * read as the end's guard reads them then, the game's lanes and check files at the trunk's head (a grant committed
- * there, or the harness's own, as graph.ts `clientDraws`) and, inside the game's folder, at the stage's head. Empty
- * once every path is granted.
+ * Of what a held end left to the session (`EndOut` outside), what still stands with the lane as it was. A path stands until
+ * the stage's declared paths hold it, read as the end's guard reads them once the lane takes the trunk as it is now: the
+ * game's lanes and check files at the trunk's head (a grant committed there, or the harness's own, as graph.ts
+ * `clientDraws`) and, inside the game's folder, at the stage's head. A conflict stands while the trunk does not merge into
+ * the lane, or a merge is open there. Anything else stands until the lane changes.
  */
-export function ungranted(a: StageArgs, paths: readonly string[]): readonly string[] {
+export function unsettled(a: StageArgs, faults: readonly Fault[]): readonly Fault[] {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   const trunk = L.sha(a.repo, c.trunk);
   const head = L.sha(a.repo, `refs/heads/${held.branch}`);
-  if (trunk === null || head === null) return paths;
+  if (trunk === null || head === null) return faults;
   const declared = declaredPaths(a.repo, trunk, a.stage, a.game, lanes, readGameLanes(a.repo, head, a.game));
-  return paths.filter((p) => !matchesAny(p, declared));
+  const merges = (): boolean => !mergeOpen(c.worktrees[held.primary]) && L.trunkRefs(a.repo, c).every((t) => L.gitTry(a.repo, ["merge-tree", "--write-tree", head, t]).code === 0);
+  return faults.filter((f) => (f.code === "path.outside" ? !matchesAny(f.path, declared) : f.code === "merge.conflict" ? !merges() : true));
 }

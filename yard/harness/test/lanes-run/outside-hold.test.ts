@@ -96,6 +96,49 @@ describe("a stage end that touches what its lanes do not hold", () => {
     expect(rounds(run.journal(), "T1")).toEqual([]);
   });
 
+  // Regression (the gates verifier, 2026-12-21): the end opened a fix round for a conflict. Its launch met the same conflict
+  // and refused, and once the merge was made by hand, advance launched a whole round with nothing left to do; only a
+  // `--regate`, which no line named, landed the work.
+  it("a merge of the trunk that conflicts waits for the merge by hand, said with the paths to grant, and the next advance lands the round", async () => {
+    const both = "yard/games/probe/wiki/both.md";
+    const { run, lane } = await held("a path outside, and a conflict", OUTSIDE);
+    write(lane, both, "the lane's words\n");
+    git(lane, ["add", "-A"]);
+    git(lane, ["commit", "-qm", "the lane's side"]);
+    const trunk = (path: string, text: string): void => {
+      write(run.lanes.repo, path, text);
+      git(run.lanes.repo, ["add", "-A"]);
+      git(run.lanes.repo, ["commit", "-qm", `the trunk's ${path}`]);
+      git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+    };
+    trunk(both, "the trunk's words\n");
+
+    const at = git(lane, ["rev-parse", "HEAD"]);
+    const line = async (): Promise<string | undefined> => (await run.advance()).lines.find((l) => l.startsWith("T1 waits on you: "));
+    const said = (await line())!;
+    expect(said).toContain(`Not granted: ${OUTSIDE}.`);
+    expect(said).toContain(`${both} conflicts with the trunk's, and the merge was undone (\`git merge --no-ff -m "merge(probe T1): the trunk into the lane" main\` makes it again, for you to keep both sides' work): put each right in the stage's lane (\`pnpm yard stage where T1 --game probe\`)`);
+    expect(run.state().stages["T1"]).toMatchObject({ status: "gating", round: 1, hold: OUTSIDE_HOLD, loop: { fix: 0 } });
+    expect(git(lane, ["rev-parse", "HEAD"])).toBe(at);
+
+    // Nothing touches the lane while the merge is being made there, and the path is granted meanwhile.
+    git(lane, ["merge", "--no-ff", "-m", "merge(probe T1): the trunk into the lane", "main"], true);
+    trunk("yard/games/probe/game.json", JSON.stringify({ id: "probe", lanes: { words: [OUTSIDE] } }));
+    const open = git(lane, ["status", "--porcelain"]);
+    expect(open).toContain(`AA ${both}`);
+    expect(await line()).not.toContain("Not granted");
+    expect(git(lane, ["status", "--porcelain"])).toBe(open);
+
+    write(lane, both, "both sides' words\n");
+    git(lane, ["add", "-A"]);
+    git(lane, ["commit", "-qm", "merge(probe T1): the trunk into the lane"]);
+    expect(await line()).toBeUndefined();
+    expect(run.state().stages["T1"]).toMatchObject({ status: "done", round: 1, hold: null });
+    expect(git(run.lanes.repo, ["show", `main:${both}`])).toBe("both sides' words\n");
+    expect(rounds(run.journal(), "T1")).toEqual([]);
+    expect(run.journal().filter((r) => r.event === "started" && r.stage === "T1")).toHaveLength(1);
+  });
+
   it("names the files of one folder of the game's as that folder", () => {
     const client = Array.from({ length: 30 }, (_, i) => `yard/games/probe/client/part-${i}.tsx`);
     expect(grantsOf([...client, "yard/games/probe/audio/cues.ts", "yard/packages/client/src/a.ts", "yard/packages/client/src/b.ts", "yard/other.md"], "probe")).toEqual([

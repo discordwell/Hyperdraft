@@ -4,7 +4,8 @@
 //   outside   waits for the session, with no round: a path the stage's lanes do not hold (path.outside), a file on the
 //             check-files list touched by a stage that is no `harness:` stage (check-file; 3.7), a release pin moved
 //             (pin.*; 2.4, pin.ts), T1's references written by hand (references.*; references.ts)
-//   private   a key or a token (secret.*): the repository is public. A round takes it out
+//   private   a key or a token (secret.*): the repository is public. A round takes it out, and the commits that held it
+//             never reach the trunk (`secretCommits`; stage.ts `asOneCommit`)
 //   advice    lands, and is named with its file: a source file shrunk by more than half with no stated reason
 //             (diff.shrink; P11), a document of the game's amended with no finding named (docs.amend-unsaid)
 //
@@ -326,6 +327,25 @@ function secretFaults(repo: string, base: string, head: string): Fault[] {
 
 /** The keys and tokens in what is staged in a worktree now, read before a commit: a commit of one cannot be taken back once pushed. */
 export const secretsStaged = (worktree: string, paths: readonly string[]): readonly Fault[] => secretsAdded(gitTry(worktree, ["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--", ...paths]).out);
+
+/**
+ * The commits between `base` and `head` that hold a key or a token, in a line they add or in their message: a push would
+ * carry each, whatever a later one took out. A merge is read as what its author wrote over git's own merge of the two
+ * sides (`--remerge-diff`), so nothing it brought in from the trunk counts.
+ */
+export function secretCommits(repo: string, base: string, head: string): readonly string[] {
+  const r = gitTry(repo, ["log", "-p", "--remerge-diff", "--format=%x00%H%n%B", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", `${base}..${head}`]);
+  if (r.code !== 0) throw new Error(`git log ${base}..${head}: ${r.err.trim()}`);
+  return r.out
+    .split("\0")
+    .slice(1)
+    .filter((commit) => {
+      const diff = commit.search(/^diff --git /m);
+      const message = diff < 0 ? commit : commit.slice(0, diff);
+      return message.split("\n").some((l) => secretsIn(l).length > 0) || (diff >= 0 && secretsAdded(commit.slice(diff)).length > 0);
+    })
+    .map((commit) => commit.slice(0, commit.indexOf("\n")));
+}
 
 function secretsAdded(diff: string): Fault[] {
   const out: Fault[] = [];

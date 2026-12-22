@@ -17,7 +17,7 @@ import { checkpoint, stagePaths, startStage, whereStage } from "../../run/stage.
 import { type RunConfig, type RunState, Tx, writeState } from "../../run/state.ts";
 import { takeNewRule } from "../../run/in-flight.ts";
 import { DryRun, digest } from "../dryrun/session.ts";
-import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
+import { CONFIG_DIR, run as git, write } from "../stage/scratch.ts";
 import { workInLane } from "./repo.ts";
 
 const made: DryRun[] = [];
@@ -82,16 +82,49 @@ describe("the third game, its probes at a gate for their measures and its slice 
   });
 });
 
-describe("the fourth game, its rules stage sent to a fourth round by a type error in the wiki", () => {
+describe("the fourth game, its rules stage sent to a fourth round by a conflict with the trunk", () => {
   it("takes the unlaunched round back, lands the third, and goes on to the stages after it", async () => {
     const run = standing("fourth-game", [["A1", 3]]);
-    expect(run.state().stages["A1"]).toMatchObject({ status: "ready", round: 4, role: "fix" });
+    expect(run.state().stages["A1"]).toMatchObject({ status: "ready", round: 4, role: "fix", why: expect.stringContaining("merging the trunk into A1 conflicts") });
     const out = await run.advance();
     expect(run.state().stages["A1"]).toMatchObject({ status: "done", round: 3 });
     expect(merges(run)).toEqual(expect.arrayContaining(["A1 r3"]));
     expect(onTrunk(run, "content/A1-r3-p0.md")).toBe("A1 round 3 part 0\n");
     expect(out.launches.map((l) => l.stage)).toContain("A2");
     expect(run.journal().filter((r) => r.stage === "A1" && r.event === "started" && r.round === 4)).toEqual([]);
+  });
+
+  // As its lane stood that evening: the trunk still conflicts in a file of its client, and merges made there by hand changed
+  // files of another game's and of the shell that its lanes do not hold.
+  it("with its lane as it stood, asks once for the merge and the grants, and lands the third at the next advance", async () => {
+    const run = standing("fourth-game", [["A1", 3]]);
+    const lane = whereStage({ repo: run.lanes.repo, game: run.game, stage: "A1" });
+    const chart = "yard/games/probe/content/chart.ts";
+    const outside = ["yard/games/other/client/grid.tsx", "yard/packages/shell/src/ui/RunMap.tsx"];
+    const commit = (cwd: string, files: Readonly<Record<string, string>>): void => {
+      for (const [path, text] of Object.entries(files)) write(cwd, path, text);
+      git(cwd, ["add", "-A"]);
+      git(cwd, ["commit", "-qm", "by hand"]);
+    };
+    commit(lane, { [chart]: "the lane's\n", ...Object.fromEntries(outside.map((p) => [p, "for the new stop\n"])) });
+    commit(run.lanes.repo, { [chart]: "the trunk's\n" });
+
+    const asked = await run.advance();
+    expect(asked.launches.filter((l) => l.stage === "A1")).toEqual([]);
+    const said = asked.lines.filter((l) => l.startsWith("A1 waits on you: "));
+    expect(said).toHaveLength(1);
+    for (const path of [chart, ...outside]) expect(said[0]).toContain(path);
+    const after = digest(run.dir);
+    expect(await run.advance()).toEqual(asked);
+    expect(digest(run.dir)).toBe(after);
+
+    commit(run.lanes.repo, { "yard/games/probe/game.json": JSON.stringify({ id: "probe", lanes: { gameplay: outside } }) });
+    git(lane, ["merge", "--no-ff", "-m", "merge(probe A1): the trunk into the lane", "main"], true);
+    commit(lane, { [chart]: "both\n" });
+    const out = await run.advance();
+    expect(run.state().stages["A1"]).toMatchObject({ status: "done", round: 3 });
+    expect(onTrunk(run, "content/chart.ts")).toBe("both\n");
+    expect(out.launches.map((l) => l.stage)).toContain("A2");
   });
 });
 

@@ -39,6 +39,7 @@ export function withdrawRound(s: RunState, tx: Tx, journal: readonly JournalRow[
   if (taken === "premise") st.loop.premise = false;
   else if (st.loop.fix > 0) st.loop.fix -= 1;
   st.round = round;
+  st.takenBack = (st.takenBack ?? 0) + 1;
   st.role = typeof opened?.["role"] === "string" ? opened["role"] : "first";
   st.why = typeof opened?.["why"] === "string" ? opened["why"] : "its first round";
   st.work = workFor(id, st.role);

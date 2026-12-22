@@ -114,7 +114,25 @@ describe("a step back taken under LN384, restored from its own row", () => {
     writeState(dir, s);
     withdraw(o(dir));
     const back = readState(dir);
-    for (const id of ["T3", "T4", "T7"]) expect(back.stages[id], id).toEqual(was[id]);
-    expect(back.stages["T5"]).toEqual({ ...was["T5"], status: "gating", hold: null, outcome: null, merged: null });
+    expect(back.stages["T7"]).toEqual(was["T7"]);
+    for (const id of ["T3", "T4"]) expect(back.stages[id], id).toEqual({ ...was[id], takenBack: 1 });
+    expect(back.stages["T5"]).toEqual({ ...was["T5"], status: "gating", hold: null, outcome: null, merged: null, takenBack: 1 });
+  });
+
+  // Regression (the gates verifier, 2026-12-21): the rows of a round number given out twice had the key of the first, which
+  // the journal held, so the record kept the reason that was taken back and lost the one that stands.
+  it("a second step back is in the journal with its own reason, and is taken back in its turn", () => {
+    const { dir } = before();
+    for (const why of ["a fork the mechanic must close", "a card with no counterplay"]) {
+      const s = readState(dir);
+      const t = new Tx(AT);
+      expect(stepBack(s, t, "T5", "T3", why, "step-back", "verdicts/T5.json")).toBe(true);
+      appendJournal(dir, t.rows);
+      writeState(dir, s);
+      const rows = readJournal(dir);
+      for (const [event, stage] of [["step-back", "T5"], ["round", "T3"]]) expect(rows.filter((r) => r.event === event && r.stage === stage).at(-1)!["why"], event).toContain(why);
+      expect(withdraw(o(dir, { why: `${WHY} (${why})` })).done).toBe("withdrawn");
+    }
+    expect(readState(dir).stages["T3"]).toMatchObject({ round: 2, takenBack: 2 });
   });
 });

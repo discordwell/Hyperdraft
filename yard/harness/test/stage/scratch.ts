@@ -253,5 +253,5 @@ export function landed(r: EndOut): EndOut & Landed {
 }
 /** What holds an end, as faults. */
 export const faultsOf = (r: EndOut): readonly Fault[] =>
-  r.state === "landed" ? [] : r.state === "conflict" ? [r.fault] : r.state === "unplayable" ? r.playable.findings.map((f) => ({ code: f.kind, path: f.where, message: f.what })) : r.faults;
+  r.state === "landed" ? [] : r.state === "unplayable" ? r.playable.findings.map((f) => ({ code: f.kind, path: f.where, message: f.what })) : r.faults;
 export const adviceOf = (r: Landed): readonly (readonly [string, string])[] => r.advice.map((f) => [f.code, f.path] as const).sort((a, b) => `${a}`.localeCompare(`${b}`));

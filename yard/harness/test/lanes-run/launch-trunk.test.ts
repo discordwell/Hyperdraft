@@ -58,10 +58,20 @@ describe("a lane at a launch", () => {
     const at = headOf(lane);
     const halted = await r.advance();
     expect(halted.launches.map((l) => l.stage)).not.toContain("T2");
-    expect(halted.lines).toContainEqual(expect.stringMatching(/^T2 does not launch: merging the trunk into its lane conflicts in yard\/packages\/core\/src\/engine\.ts; the merge was undone/));
+    const said = halted.lines.find((l) => l.startsWith("T2 r1 does not launch: "))!;
+    expect(said).toContain('does not take the trunk: yard/packages/core/src/engine.ts: conflicts with the trunk\'s, and the merge was undone (`git merge --no-ff -m "merge(probe T2): the trunk into the lane" main` makes it again');
     expect(headOf(lane)).toBe(at);
     expect(git(lane, ["rev-parse", "-q", "--verify", "MERGE_HEAD"], true)).toBe("");
     expect(git(lane, ["status", "--porcelain"])).toBe("");
+
+    // The merge the line asks for, while it is made, launches nothing; made, it launches the round.
+    git(lane, ["merge", "--no-ff", "-m", "merge(probe T2): the trunk into the lane", "main"], true);
+    const open = await r.advance();
+    expect(open.launches.map((l) => l.stage)).not.toContain("T2");
+    expect(open.lines).toContainEqual(expect.stringMatching(/^T2 r1 does not launch: .*the lane is in the middle of a merge/));
+    write(lane, engine, readFileSync(join(r.lanes.repo, engine), "utf8").replace("rule0 = 7", "rule0 = 107"));
+    git(lane, ["commit", "-qam", "merge(probe T2): the trunk into the lane"]);
+    expect((await r.advance()).launches.map((l) => l.stage)).toContain("T2");
   });
 
   it("leaves a lane holding a round's uncommitted work as it is, and its end takes the trunk once the work is committed", async () => {

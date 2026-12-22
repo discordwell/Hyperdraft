@@ -223,7 +223,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     else {
       for (const l of r.lines) console.log(l);
       if (r.state === "unplayable") for (const f of r.playable.findings) console.error(`  ${f.kind} ${f.where}: ${f.what}\n    see it: ${f.again}`);
-      else printFaults(r.state === "landed" ? r.advice : r.state === "conflict" ? [r.fault] : r.faults);
+      else printFaults(r.state === "landed" ? r.advice : r.faults);
       console.log(`stage end: ${r.state}${r.state === "landed" ? ` at ${r.merged.slice(0, 12)}${r.pushed === false ? ", push pending" : ""}` : ""}`);
     }
     return r.state !== "landed" ? 1 : r.pushed === false ? 3 : 0;

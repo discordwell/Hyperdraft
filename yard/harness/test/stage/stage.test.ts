@@ -13,18 +13,19 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { globRe, keptBy, secretsIn } from "../../run/guard.ts";
+import { globRe, keptBy, secretCommits, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { processesUnder } from "../../run/procs.ts";
-import { type EndOut, checkpoint, dropStage, endStage, laneLines, markRound, movePin, onlyRunFolders, stagePaths, startStage, trunkIntoHeld } from "../../run/stage.ts";
+import { type EndOut, checkpoint, dropStage, endStage, laneLines, markRound, movePin, onlyRunFolders, stagePaths, startStage, trunkIntoHeld, unsettled } from "../../run/stage.ts";
 import { CONFIG_DIR, type Scratch, adviceOf, faultsOf, landed, leave, run, scratch, snapshot, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -68,11 +69,11 @@ const kill = async (pid: number | undefined) => {
   await gone(pid);
 };
 
-// The repository these tests run from: they must leave its worktrees, its `yard/` branches and its remotes as they were.
+// The repository these tests run from: they must leave no worktree, branch or remote of theirs in it. What other sessions
+// make there while these tests run is theirs.
 const here = () => ({
-  // each worktree's path and branch, not its head: other sessions commit in their own worktrees while these tests run
-  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => !l.startsWith("HEAD ")).join("\n"),
-  branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]),
+  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => l.startsWith(`worktree ${realpathSync(tmpdir())}/`)),
+  branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/demo/"]),
   remotes: run(HERE, ["remote", "-v"]),
 });
 let before: ReturnType<typeof here>;
@@ -182,7 +183,80 @@ describe("stage end holds for the session, or takes out", () => {
       expect(secretsIn(line), line).toEqual([]);
     expect(secretsIn("-----BEGIN OPENSSH PRIVATE KEY-----").map((x) => x.code)).toEqual(["secret.private-key"]);
   });
+});
 
+// Regression (the gates verifier, 2026-12-21): the end read its net diff alone, so a key an agent committed by hand and a
+// later round took out went to the public remote inside the stage's commits.
+describe("a key only a commit of the stage's holds", () => {
+  const token = `ghp_${"a1B2".repeat(9)}`;
+  const conf = "yard/packages/sim/src/conf.ts";
+  /** The stage's lane, with work of its own, once `hold` has put the key in a commit and it is out of the files again. */
+  const taken = (s: Scratch, hold: (wt: string) => void): string => {
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", 'export * from "./loader.ts";\n');
+    unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"], [["yard/packages/core/src/engine.ts", "the rules moved to loader.ts"]]);
+    hold(wt);
+    return wt;
+  };
+  const byHand = (wt: string, message: string): void => {
+    run(wt, ["add", "-A"]);
+    run(wt, ["commit", "-qm", message]);
+  };
+  const holds: readonly (readonly [string, (s: Scratch, wt: string) => void])[] = [
+    ["added by an agent's own commit, and taken out by the next", (_s, wt) => {
+      write(wt, conf, `export const key = "${token}";\n`);
+      byHand(wt, "an agent's own commit");
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, "the key is out");
+    }],
+    ["written in a commit's message", (_s, wt) => {
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, `the server takes ${token}`);
+    }],
+    ["written in a merge by hand, and taken out after", (s, wt) => {
+      write(s.repo, "yard/harness/fixed.txt", "the fix\n");
+      byHand(s.repo, "the harness: a fix");
+      run(wt, ["merge", "--no-ff", "--no-commit", "main"]);
+      write(wt, conf, `export const key = "${token}";\n`);
+      byHand(wt, "merge by hand");
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, "the key is out");
+    }],
+  ];
+  it.each(holds)("%s: the work lands as one commit, and that one stays on this machine", async (_what, hold) => {
+    const s = fresh();
+    const wt = taken(s, (w) => hold(s, w));
+    const before = sha(wt, "HEAD");
+    const r = landed(await end(s, "A3"));
+    expect(JSON.stringify(r)).not.toContain(token);
+    expect(run(s.remote, ["log", "main", "--format=%B", "-p"])).not.toContain(token);
+    expect(sha(s.remote, "main")).toBe(r.merged);
+    expect(run(s.remote, ["show", `main:${conf}`])).toBe("export const key = null;\n");
+    expect(run(s.repo, ["log", "--first-parent", "--format=%s", "-1", "main"]).trim()).toBe("checkpoint(demo A3): its work as one commit");
+    // The reason its checkpoint gave stands, no work is lost, and what it replaced is on a branch here alone.
+    expect(adviceOf(r)).toEqual([]);
+    const kept = run(s.repo, ["for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/yard/demo/private/"]).trim().split(" ");
+    expect(run(s.repo, ["merge-base", "--is-ancestor", before, kept[1]!], true)).toBe("");
+    expect(run(s.repo, ["log", "--format=%B", "-p", kept[0]!])).toContain(token);
+    expect(run(s.remote, ["for-each-ref", "--format=%(refname)"]).trim()).toBe("refs/heads/main");
+    expect(r.lines.filter((l) => l.includes(kept[0]!))).toHaveLength(1);
+    expect((await end(s, "A3")).lines).toEqual([expect.stringMatching(/nothing is left to do$/)]);
+  });
+
+  it("is found in the stage's commits alone, never in what a merge brought from the trunk; a stage with none keeps its commits", async () => {
+    const s = fresh();
+    const wt = taken(s, () => undefined);
+    write(s.repo, conf, `export const key = "${token}";\n`);
+    byHand(s.repo, "the trunk's own");
+    const met = sha(s.repo, "main");
+    run(wt, ["merge", "--no-ff", "-qm", "the trunk", "main"]);
+    expect(secretCommits(s.repo, met, sha(wt, "HEAD"))).toEqual([]);
+    expect(secretCommits(s.repo, s.first, sha(wt, "HEAD"))).toEqual([met]);
+    landed(await end(s, "A3"));
+    expect(run(s.repo, ["log", "--format=%s", "main"])).toContain("checkpoint(demo A3): shim");
+    expect(run(s.repo, ["for-each-ref", "refs/heads/yard/demo/private/"])).toBe("");
+  });
 });
 
 describe("stage end says, and lands", () => {
@@ -614,11 +688,18 @@ describe("stage end", () => {
     write(s.repo, "yard/packages/core/src/engine.ts", readFileSync(join(s.repo, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 7"));
     run(s.repo, ["commit", "-qam", "the trunk changes the same rule"]);
     const r = await end(s, "A3");
-    expect(r.state).toBe("conflict");
+    expect(r.state).toBe("outside");
     expect(found(r)).toEqual([["merge.conflict", "yard/packages/core/src/engine.ts"]]);
     expect(sha(wt, "HEAD")).toBe(head);
     expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
+    // It stands while the lane is as it was, and while the merge is being made; and no longer once the trunk merges.
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual(faultsOf(r));
+    run(wt, ["merge", "--no-ff", "-m", "by hand", "main"], true);
+    run(s.repo, ["revert", "--no-edit", "HEAD"]);
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual(faultsOf(r));
+    run(wt, ["merge", "--abort"]);
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual([]);
   });
 });
 

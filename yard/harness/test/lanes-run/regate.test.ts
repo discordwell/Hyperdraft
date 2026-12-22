@@ -7,6 +7,7 @@
 import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { JournalRow } from "../../run/journal.ts";
+import { whereStage } from "../../run/stage.ts";
 import { DryRun, type WorkSpec, digest, drive, step } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 
@@ -59,6 +60,23 @@ describe("a stage held at its end by a fault of the harness", () => {
     const done = digest(run.dir);
     await run.advance({ regate });
     expect(digest(run.dir)).toBe(done);
+  });
+
+  // Regression (the gates verifier, 2026-12-21): the round opened the second time had the first's journal key, so its reason
+  // was lost and the one taken back stood in the record.
+  it("ended again and held for another reason, its round is in the journal with that reason", async () => {
+    const run = await wrongOfT2();
+    const lane = whereStage({ repo: run.lanes.repo, game: run.game, stage: "T2" });
+    run.lanes.breaks(lane, { kind: "crash", where: "the second door" });
+    git(lane, ["add", "-A"]);
+    git(lane, ["commit", "-qm", "what the test was wrong of is gone, and this is not"]);
+    run.hours += 1;
+    await run.advance({ regate: { stage: "T2", why: WHY } });
+    const t2 = run.state().stages["T2"]!;
+    expect([t2.round, t2.role, t2.loop.fix]).toEqual([2, "fix", 1]);
+    const opened = ofKind(run.journal(), "round").filter((r) => r.stage === "T2");
+    expect(opened.map((r) => [r.round, /the test itself|the second door/.exec(String(r["why"]))?.[0]])).toEqual([[2, "the test itself"], [2, "the second door"]]);
+    expect(opened.at(-1)!["why"]).toBe(t2.why);
   });
 
   it("is refused once the fix round is launched: its agents work in the lane", async () => {

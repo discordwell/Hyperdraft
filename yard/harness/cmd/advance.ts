@@ -92,13 +92,14 @@ import {
   readState,
   readyStages,
   resume,
+  roundKey,
   sendMessage,
   standingOf,
   writeState,
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf, writeVerdictFile } from "../run/verdict.ts";
 import { LANES, everyLane, isAncestor, readConfig, readJson, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type Landed, type TrunkIn, checkpoint, dropStage, endStage as endInLane, laneStateOf, markRound, parkStage, stagePaths, startStage, trunkIntoHeld, ungranted, whereStage } from "../run/stage.ts";
+import { type EndOut, type Landed, type TrunkIn, checkpoint, dropStage, endStage as endInLane, laneStateOf, markRound, parkStage, stagePaths, startStage, trunkIntoHeld, unsettled, whereStage } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { backLine, closeTaken, fileBacks, fileFound, foundLine, openFound, whereTo } from "../run/found.ts";
@@ -326,32 +327,30 @@ export function grantsOf(paths: readonly string[], game: string): readonly strin
   return [...groups].map(([key, files]) => (files.length === 1 ? files[0]! : `${key} (${files.length} files)`));
 }
 
-/** Whether a stage held for a grant still waits: a path no lane holds yet, or its other faults with the lane as it was. */
+/** Whether a stage held for the session still waits: something it was held for stands, with the lane as it was. */
 function stillOutside(o: AdvanceOptions, dir: string, id: StageId, round: number): boolean {
   const held = readHeld(dir, id, round);
   const a = { repo: o.repo, game: o.game, stage: id };
   if (held === null || laneStateOf(a) !== "held") return false;
-  if (sha(whereStage(a), "HEAD") !== held.head) return false;
-  const paths = held.faults.filter((f) => f.code === "path.outside").map((f) => f.path);
-  return held.faults.length > paths.length || ungranted(a, paths).length > 0;
+  return sha(whereStage(a), "HEAD") === held.head && unsettled(a, held.faults).length > 0;
 }
 
-/** The line advance prints for a stage held for what only the session can grant. */
+/** The line advance prints for a stage held for what only the session can settle. */
 function outsideLine(o: AdvanceOptions, dir: string, id: StageId, round: number): string {
   const held = readHeld(dir, id, round);
   const a = { repo: o.repo, game: o.game, stage: id };
   const lane = stageOf(id).lanes[0] ?? "gameplay";
-  const paths = (held?.faults ?? []).filter((f) => f.code === "path.outside").map((f) => f.path);
-  const others = (held?.faults ?? []).filter((f) => f.code !== "path.outside");
-  let left: readonly string[] = paths;
+  let stands: readonly Fault[] = held?.faults ?? [];
   try {
-    left = ungranted(a, paths);
+    stands = unsettled(a, stands);
   } catch {
     // The lane is not held: the next advance ends the round again.
   }
-  const grant = left.length === 0 ? "" : ` Not granted: ${grantsOf(left, o.game).join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there.`;
+  const left = stands.filter((f) => f.code === "path.outside").map((f) => f.path);
+  const others = stands.filter((f) => f.code !== "path.outside");
+  const grant = left.length === 0 ? "" : ` Not granted: ${grantsOf(left, o.game).join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there, or put it back in the lane as the trunk holds it.`;
   const other = others.length === 0 ? "" : ` ${others.map((f) => `${f.path} ${f.message}`).join("; ")}: put each right in the stage's lane (\`pnpm yard stage where ${id} --game ${o.game}\`).`;
-  return `${id} waits on you: round ${round}'s diff touches what its lanes do not hold, so no round is opened and its work stays on its branch.${grant}${other} Then \`pnpm yard advance --game ${o.game}\` ends it.`;
+  return `${id} waits on you: round ${round} lands once you settle what only you can, so no round is opened and its work stays on its branch.${grant}${other} Then \`pnpm yard advance --game ${o.game}\` ends it.`;
 }
 
 /** The line advance prints for a stage whose end the machine did not let through. */
@@ -471,17 +470,19 @@ function startInLane(o: AdvanceOptions, s: RunState, id: StageId): { readonly ok
  * harness the trunk holds now: a fix on the trunk reaches the stage's own job and checks with no merge by hand (the
  * second game's style stage needed three, 2026-12-08). A lane holding the uncommitted work of the round in flight is not
  * touched: the launch goes out on the lane as it is, its line says so, and the round's end commits that work and then
- * takes the trunk. A merge that conflicts is undone and the stage does not launch; its line names the files. The lines
- * are the same each advance until something changes; a merge is a journal row, not a line.
+ * takes the trunk. A merge that conflicts is undone and the stage does not launch; its line names the files, and the next
+ * advance after the merge is made by hand launches it. The lines are the same each advance until something changes; a merge
+ * is a journal row, not a line. `conflicts`: the merge itself conflicts.
  */
-async function trunkAtLaunch(o: AdvanceOptions, t: Tx, id: StageId, round: number, part: number): Promise<{ readonly ok: boolean; readonly lines: readonly string[] }> {
+async function trunkAtLaunch(o: AdvanceOptions, t: Tx, id: StageId, st: RunState["stages"][string]): Promise<{ readonly ok: boolean; readonly conflicts?: boolean; readonly lines: readonly string[] }> {
+  const { round, part } = st;
   const m: TrunkIn = await trunkIntoHeld({ repo: o.repo, game: o.game, stage: id });
   switch (m.kind) {
     case "current":
       return { ok: true, lines: [] };
     case "merged":
       // Keyed by the launch, not the commit: a killed advance's rerun and an unbroken run write the same journal keys.
-      t.log("trunk", `trunk|${id}|r${round}|p${part}|launch`, { stage: id, round, part, when: "launch", from: m.from, to: m.to });
+      t.log("trunk", `trunk|${id}|${roundKey(st)}|p${part}|launch`, { stage: id, round, part, when: "launch", from: m.from, to: m.to });
       return { ok: true, lines: [] };
     case "waits": {
       const shown = m.reasons.slice(0, 3).join("; ") + (m.reasons.length > 3 ? `; and ${m.reasons.length - 3} more` : "");
@@ -490,8 +491,9 @@ async function trunkAtLaunch(o: AdvanceOptions, t: Tx, id: StageId, round: numbe
     case "conflict":
       return {
         ok: false,
+        conflicts: m.fault.code === "merge.conflict",
         lines: [
-          `${id} does not launch: merging the trunk into its lane conflicts in ${m.fault.path}; the merge was undone and the lane is as it was. Merge it by hand in the lane (\`pnpm yard stage where ${id} --game ${o.game}\`) with the subject "merge(${o.game} ${id}): the trunk into the lane", then run advance again.`,
+          `${id} r${round} does not launch: its lane (\`pnpm yard stage where ${id} --game ${o.game}\`) does not take the trunk: ${m.fault.path}: ${m.fault.message}. Put it right there, then run advance again.`,
         ],
       };
   }
@@ -852,7 +854,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         st.part += 1;
         st.status = "ready";
         st.run = null;
-        t.log("ready", `ready|${g.id}|r${st.round}|p${st.part}`, { stage: g.id, round: st.round, part: st.part, work: st.work[st.part], role: st.role });
+        t.log("ready", `ready|${g.id}|${roundKey(st)}|p${st.part}`, { stage: g.id, round: st.round, part: st.part, work: st.work[st.part], role: st.role });
       } else st.status = "gating";
       commit(t);
       bill(s, run, journal, commit, tx, g.id);
@@ -914,7 +916,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         moved = true;
         continue;
       }
-      t.log("ready", `ready|${id}|r${st.round}|p${st.part}`, { stage: id, round: st.round, part: st.part, work, role: st.role });
+      t.log("ready", `ready|${id}|${roundKey(st)}|p${st.part}`, { stage: id, round: st.round, part: st.part, work, role: st.role });
     }
     commit(t);
     if (!moved) break;
@@ -947,11 +949,11 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       if (!lane.ok) continue;
       folder = lane.folder;
       markRound({ repo: o.repo, game: o.game, stage: g.id }, st.round);
-      let trunk = await trunkAtLaunch(o, merges, g.id, st.round, st.part);
+      let trunk = await trunkAtLaunch(o, merges, g.id, st);
       // A round a send-back opened, whose lane holds an older round's work the trunk does not, where the trunk does not
       // merge in: that work is carried as a patch its first agent applies or drops, and the stage starts from the
       // trunk, so the launch needs no merge by hand (run/carry.ts). The merge was undone, so the lane is as it was.
-      if (!trunk.ok) {
+      if (trunk.conflicts === true) {
         try {
           const carried = carryOlderRound({ repo: o.repo, game: o.game, dir, id: g.id, round: st.round, role: st.role, part: st.part, now: o.now });
           if (carried !== null) {
@@ -961,7 +963,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
             lines.push(...again.lines);
             if (!again.ok) continue;
             folder = again.folder;
-            trunk = await trunkAtLaunch(o, merges, g.id, st.round, st.part);
+            trunk = await trunkAtLaunch(o, merges, g.id, st);
           }
         } catch (e) {
           lines.push(`${g.id} r${st.round}: its lane's older work was not carried (${e instanceof Error ? e.message : String(e)})`);
@@ -1158,7 +1160,7 @@ async function endRound(at: At, id: StageId): Promise<boolean> {
   } else if (where !== "ended") e = machine("lane.none", id, `it holds no lane, so its work is not where its round left it; \`pnpm yard stage start ${id} --game ${o.game}\` gives it back`);
   const privates = [...h.registry.checks.values()].filter((c) => c.side.is === "private" && c.stages.includes(id)).map((c) => c.id);
   e ??= await endInLane({ ...a, runs: o.runs, privates, harness: ownHarness(o) ? null : o.harness });
-  const faults = e.state === "conflict" ? [e.fault] : e.state === "landed" || e.state === "unplayable" ? [] : e.faults;
+  const faults = e.state === "landed" || e.state === "unplayable" ? [] : e.faults;
   writeFileSync(join(dir, "results", id, `r${round}`, "stage-end.log"), `${scrub([...lines, ...e.lines, ...faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
   t.log("load", `load|${id}|r${round}`, { stage: id, round, load: Math.round(loadavg()[0]! * 100) / 100 });
   t.log("gate", `gate|${id}|r${round}|${t.at}`, { stage: id, round, said: e.state, ...(e.state === "landed" ? { commit: e.merged, played: e.played } : e.state === "unplayable" ? { findings: e.playable.findings.map((f) => `${f.kind} ${f.where}`) } : { faults: faults.map((f) => `${f.code} ${scrub(f.path)}`) }) });
@@ -1177,9 +1179,7 @@ async function endRound(at: At, id: StageId): Promise<boolean> {
       writePlayable(answer, e.playable);
       return mend(`the game cannot be played through: ${e.playable.findings.map((f) => `${f.where}: ${f.what} (see it: ${f.again})`).join("; ")}`, relative(dir, answer));
     case "private":
-      return mend(`its work holds what a public repository must not: ${faults.map((f) => `${scrub(f.path)} ${scrub(f.message)}`).join("; ")}. Take each out, and out of the commit that holds it`, `results/${id}/r${round}/stage-end.log`);
-    case "conflict":
-      return mend(`the trunk does not merge into its lane (${scrub(e.fault.path)}): merge it, keeping both sides' work`, `results/${id}/r${round}/stage-end.log`);
+      return mend(`its work holds what a public repository must not: ${faults.map((f) => `${scrub(f.path)} ${scrub(f.message)}`).join("; ")}. Take each out: the commits that hold it are left behind when the stage lands`, `results/${id}/r${round}/stage-end.log`);
     case "outside":
     case "machine": {
       st.hold = e.state === "outside" ? OUTSIDE_HOLD : MACHINE_HOLD;

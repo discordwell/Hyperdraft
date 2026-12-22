@@ -90,6 +90,23 @@ describe("the remote's trunk ahead of the local one", () => {
     for (const f of [MINE, THEIRS]) expect(holds(s.repo, "main", f)).toBe(true);
   });
 
+  // 2026-12-21: this machine's trunk stood 345 commits behind the remote's, and the merge a line asked for by hand was of
+  // the older one, with the newer's conflicts still to come.
+  it("a conflict is with the remote's trunk alone, whose merge the end names, with nothing of the older trunk merged", async () => {
+    const s = fresh();
+    const wt = started(s);
+    write(s.repo, "yard/packages/wiki/src/local.ts", "export const local = 1;\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the trunk moves"]);
+    run(s.repo, ["push", "-q", "origin", "main"]);
+    elsewhere(s, { [MINE]: "export const mine = 2;\n" }, "another machine's work");
+    const head = sha(wt, "HEAD");
+    const r = await end(s, "A3");
+    expect([r.state, held(r)]).toEqual(["outside", [`merge.conflict ${MINE}`]]);
+    expect(faultsOf(r)[0]!.message).toContain('`git merge --no-ff -m "merge(demo A3): the trunk into the lane" origin/main`');
+    expect(sha(wt, "HEAD")).toBe(head);
+  });
+
   it("a check file the remote's trunk changed is not read as the stage's", async () => {
     const s = fresh();
     started(s);

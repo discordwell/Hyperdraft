@@ -11,6 +11,7 @@ import { type StageId, needsOf } from "../../graph.ts";
 import { openFound } from "../../run/found.ts";
 import { jobAlive, planJob, readJobPlan, readingFile, readingPlanFile, startJob } from "../../run/job-start.ts";
 import type { JournalRow } from "../../run/journal.ts";
+import { whereStage } from "../../run/stage.ts";
 import { READING_HOLD, type RunState, writeState } from "../../run/state.ts";
 import { readHere } from "../dryrun/read-here.ts";
 import type { ExtraCheck } from "../dryrun/registry.ts";
@@ -116,6 +117,35 @@ describe("what holds a landing", () => {
     await stepUntil(run, landed(run, "T2", 2));
     expect(git(run.lanes.repo, ["log", "--all", "--oneline", "-S", token])).toBe("");
     for (const f of ["journal.jsonl", "state.json", "results/T2/r1/stage-end.log"]) expect(readFileSync(join(run.dir, f), "utf8"), f).not.toContain(token);
+  });
+
+  // Regression (the gates verifier, 2026-12-21): both commits, the key in the first, were pushed.
+  it("a key an agent committed by hand: a fix round, and once the work is without it, it lands with no commit that held it", async () => {
+    const token = `ghp_${"a1B2".repeat(9)}`;
+    const path = "yard/games/probe/content/conf.ts";
+    const run = dry("a key an agent committed", { work: { "T4:2": { lane: { [path]: "export const key = null;\n" } } } });
+    standAt(run, "T4");
+    await run.advance();
+    const lane = whereStage({ repo: run.lanes.repo, game: run.game, stage: "T4" });
+    write(lane, path, `export const key = "${token}";\n`);
+    git(lane, ["add", "-A"]);
+    git(lane, ["commit", "-qm", "an agent's own commit"]);
+    await stepUntil(run, () => rounds(run, "T4").length > 0 || landed(run, "T4")());
+    expect(run.state().stages["T4"]).toMatchObject({ round: 2, role: "fix" });
+    await stepUntil(run, landed(run, "T4", 2));
+    expect(git(run.lanes.remote, ["show", `main:${path}`])).toBe("export const key = null;\n");
+    expect(git(run.lanes.remote, ["log", "--all", "--oneline", "-S", token])).toBe("");
+  });
+
+  it("what a check of private things finds: a fix round, and the commit that held it never reaches the remote", async () => {
+    const path = "yard/games/probe/content/credits.md";
+    const account = "/Users/somebody/pictures";
+    const run = dry("an account's folder", { checks: [{ id: "art.scripted-paths", cls: "gate", stage: "T4", side: "private" }], verdicts: { "art.scripted-paths": { "1": { state: "fail", evidence: "the credits name an account's folder" } } }, work: { "T4:1": { lane: { [path]: `from ${account}\n` } }, "T4:2": { lane: { [path]: "from the art run\n" } } } });
+    standAt(run, "T4");
+    await stepUntil(run, landed(run, "T4", 2));
+    expect(rounds(run, "T4")).toHaveLength(1);
+    expect(git(run.lanes.remote, ["show", `main:${path}`])).toBe("from the art run\n");
+    expect(git(run.lanes.remote, ["log", "--all", "--oneline", "-S", account])).toBe("");
   });
 
   it("the machine alone, when the test was not answered: no round, and the end is asked again by itself once its gap has passed", async () => {

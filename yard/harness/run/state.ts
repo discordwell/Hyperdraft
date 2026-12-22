@@ -74,6 +74,8 @@ export type StageState = {
   status: Status;
   /** The round about to run, running, or last run. Rounds count on across steps back. */
   round: number;
+  /** How often a round of its was taken back, so its number was given out again (`--regate`, `yard withdraw`): `roundKey`. */
+  takenBack?: number;
   /** Which item of `work` the round is on. */
   part: number;
   /** "first", "fix", "premise", "get-good", "tune", "following", "again", ... */
@@ -479,6 +481,11 @@ export function freshWork(s: RunState, tx: Tx): readonly StageId[] {
   return changed;
 }
 
+/** What tells a journal row's key from one of a round since taken back, whose number it has: a key the journal holds is not written again. */
+const again = (st: Pick<StageState, "takenBack">): string => (st.takenBack === undefined ? "" : `|again${st.takenBack}`);
+/** A round as its journal rows' keys name it. */
+export const roundKey = (st: Pick<StageState, "round" | "takenBack">): string => `r${st.round}${again(st)}`;
+
 /**
  * The stage's next round, pending until it can launch. A follow the stage owes (`StageState.follow`) is folded in: this
  * round starts from the last one's result and mends it on what changed before it too, so it costs no round of its own.
@@ -501,14 +508,14 @@ export function nextRound(s: RunState, tx: Tx, id: StageId, role: string, why: s
   st.revive = null;
   st.hold = null;
   if (resetLoop) st.loop = freshLoop();
-  tx.log("round", `round|${id}|r${st.round}`, { stage: id, round: st.round, role, why: st.why });
+  tx.log("round", `round|${id}|${roundKey(st)}`, { stage: id, round: st.round, role, why: st.why });
 }
 
 function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
   const st = s.stages[id]!;
   st.loop.premise = true;
   if (st.loop.cost === "due") st.loop.cost = "taken";
-  tx.log("premise", `premise|${id}|r${st.round + 1}`, { stage: id, round: st.round + 1, cause, what: "one agent on the strongest model writes down what the failed rounds assumed and tests it with a cheap probe" });
+  tx.log("premise", `premise|${id}|${roundKey({ ...st, round: st.round + 1 })}`, { stage: id, round: st.round + 1, cause, what: "one agent on the strongest model writes down what the failed rounds assumed and tests it with a cheap probe" });
   nextRound(s, tx, id, "premise", `a premise attack: ${cause}`);
 }
 
@@ -574,8 +581,9 @@ export function stepBack(s: RunState, tx: Tx, from: StageId, to: StageId, why: s
   const was: StepWas = { stages: Object.fromEntries([to, ...dependentsOf(to)].filter((x) => x === to || hasRun(s.stages[x]!)).map((x) => [x, structuredClone(s.stages[x]!)])), stops: structuredClone(s.stops), finished: s.finished };
   for (const b of bounds) s.steps[b.key] = (s.steps[b.key] ?? 0) + 1;
   const n = s.steps[`edge:${from}>${to}`]!;
-  tx.log("step-back", `step-back|${from}>${to}|${n}`, { stage: from, round, to, why, taken: n, was });
-  tx.decide(from, "runner", `Stepped back from ${from} to ${to} (${role}): ${why}`, `halt at ${from}`, evidence, "stop page: reset the stage instead", `step-back|${from}>${to}|${n}`);
+  const key = `step-back|${from}>${to}|${n}${again(s.stages[from]!)}`;
+  tx.log("step-back", key, { stage: from, round, to, why, taken: n, was });
+  tx.decide(from, "runner", `Stepped back from ${from} to ${to} (${role}): ${why}`, `halt at ${from}`, evidence, "stop page: reset the stage instead", key);
   // A stage that follows the owner's live send-back keeps following: his words make its last result its base, and a
   // panel draws no drafts (the runner's own step back, HK check, 2026-12-09).
   nextRound(s, tx, to, backRole(s, to) === "following" ? "following" : role, `stepped back from ${from}: ${why}`, true);
@@ -911,12 +919,13 @@ export function resume(s: RunState, tx: Tx, said: string): void {
 export const MACHINE_HOLD = "the machine: its end was not answered, and is asked again by itself";
 
 /**
- * The hold of a stage whose end waits on what only the session can grant: a path its lanes do not hold, a check file, a
- * pin (guard.ts `outside`). No round is opened: its work stays whole on its branch in its lane, and the rest of the run
- * goes on. A fix round would have the stage's agents undo work the game needs or widen their own lane, while what is
- * missing is a decision on the trunk (ask A3-pool-draws, 2026-12-18).
+ * The hold of a stage whose end waits on what only the session can settle: a path its lanes do not hold, a check file, a
+ * pin (guard.ts `outside`), or a merge of the trunk that conflicts. No round is opened: its work stays whole on its branch
+ * in its lane, and the rest of the run goes on. A fix round would have the stage's agents undo work the game needs or
+ * widen their own lane, while what is missing is a decision on the trunk (ask A3-pool-draws, 2026-12-18); one opened for a
+ * conflict could not launch, since the launch meets the same conflict (the fourth game's A1, 2026-12-21).
  */
-export const OUTSIDE_HOLD = "a grant: its diff touches what its lanes do not hold";
+export const OUTSIDE_HOLD = "the session: a grant, or a merge of the trunk by hand";
 
 /** The hold of a tuning or getting-good round that has landed: its next round is decided on its own reading. */
 export const READING_HOLD = "its reading: the round has landed, and its measures say whether another follows";
@@ -931,9 +940,9 @@ const hoursBetween = (a: string, b: string): number => (Date.parse(b) - Date.par
 const mode = (run: RunConfig, id: StageId): "stop waiting" | "no stops" => (run.stops.includes(STOP_OF[stageOf(id).phase]) ? "stop waiting" : "no stops");
 
 /**
- * The next round of a stage whose game cannot be played through, or whose work cannot go to the trunk as it is (a key, a
- * merge conflict): the only thing that opens a fix round (BRIEF 5.89). Fix rounds, then one premise attack, then its end
- * (2.5): a step back along its fail edge, the variant dropped, or a halt.
+ * The next round of a stage whose game cannot be played through, or whose work holds what must not be public: the only
+ * things that open a fix round (BRIEF 5.89). Fix rounds, then one premise attack, then its end (2.5): a step back along
+ * its fail edge, the variant dropped, or a halt.
  */
 export function mendRound(s: RunState, tx: Tx, run: RunConfig, id: StageId, why: string, evidence: string): void {
   const g = stageOf(id);

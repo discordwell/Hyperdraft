@@ -38,7 +38,7 @@ export type Withdrawal = {
 /** The roles that open a new loop (run/state.ts `nextRound` with its loop reset). */
 const RESETS = new Set(["first", "rerun", "following", "again", "step-back", "bold-lens", "after-halt"]);
 
-/** A round row's round and role: `round|<id>|r<n>`, and its regate copies `round|<id>|r<n>|regate<k>`. */
+/** A stage's round rows. One a round taken back opened again has more after its number (state.ts `roundKey`; `|regate<k>` before it). */
 const roundRows = (journal: readonly JournalRow[], id: StageId, before: string): JournalRow[] => journal.filter((r) => r.event === "round" && r.stage === id && r.at < before && r.key.startsWith(`round|${id}|r`));
 
 /** A stage's loop as its round rows left it at `round`, read back from the journal for a row written before `was`. */
@@ -120,7 +120,7 @@ export function withdrawal(s: RunState, journal: readonly JournalRow[], from: St
     const st: StageState = id === from ? { ...b, status: "gating", hold: null, run: b.run, outcome: null, merged: null } : b;
     // What was measured since, and a step back carried since, is the stage's own record, and stays.
     const now = s.stages[id]!;
-    return { id, now: { round: now.round, status: now.status }, back: { ...st, ...(now.measured !== undefined ? { measured: now.measured } : {}), ...(now.backs !== undefined ? { backs: now.backs } : {}) } };
+    return { id, now: { round: now.round, status: now.status }, back: { ...st, ...(now.round > st.round ? { takenBack: (now.takenBack ?? 0) + 1 } : {}), ...(now.measured !== undefined ? { measured: now.measured } : {}), ...(now.backs !== undefined ? { backs: now.backs } : {}) } };
   });
   return { key: row.key, from, to, round: row.round ?? 0, at: row.at, stages: restored, setAside, stops: was?.stops ?? null, finished: was?.finished };
 }
