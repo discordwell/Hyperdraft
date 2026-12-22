@@ -45,9 +45,9 @@ KEY = {
 SPECIAL = {
     "Alex's Scout": -0.53, "Allay Courier": 0.22, "Atraxa, Grand Unifier": -1.84, "Beacon": 4.46, "Blaze": 5.38, "Carnophage": -2.21,
     "Cave Dweller": 0.15, "Chest": 5, "Compleated Steve": 6.06, "Compleated Villager": 0.94, "Crafting Table": 1.5,
-    "Creeper": -4.69, "Diamond Armor": 16.16, "Diamond Sword": 16.81, "Elder Guardian": 1.15, "Enchanting Table": 5.49,
+    "Creeper": -6, "Diamond Armor": 16.16, "Diamond Sword": 16.81, "Elder Guardian": 1.15, "Enchanting Table": 5.49,
     "Ender Dragon": 0.2, "Enderman": 1.03, "Farm Plot": 3.14, "Furnace": 2.02, "Glissa, the Traitor": -0.6, "Herobrine": -1.02,
-    "Hidden Creeper": -5.17, "Hollowed Villager": 1.76, "Iron Golem": -0.72, "Iron Pickaxe": 2.72, "Iron Sword": 1.8,
+    "Hidden Creeper": -6.5, "Hollowed Villager": 1.76, "Iron Golem": -0.72, "Iron Pickaxe": 2.72, "Iron Sword": 1.8,
     "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 8.24, "Panda Forager": -0.8, "Phantom": -0.97, "Phyrexian Arena": 9,
     "Phyrexian Crusader": 0.88, "Phyrexian Walker": -2.03, "Pillager Patrol": 2.13, "Ratman": 0.44, "Ravager": 3.99,
     "Sangromancer": -0.37, "Shadow Crawler": 0.86, "Sheoldred, the Whispering One": 4.03, "Shulker Sentry": -0.92, "Skeleton Archer": -0.84,

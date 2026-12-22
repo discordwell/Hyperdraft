@@ -728,10 +728,10 @@ def fog(w: World) -> None:
 
 
 def snuff(w: World) -> None:
-    """Every torch goes out, in the lanes and in both bases."""
+    """Every torch goes out, in the lanes and in both bases, and whatever else glows breaks."""
     w.torch = [False] * 3
     for p in list(w.pieces.values()):
-        if p.card.name == "Torch":
+        if "glows" in p.card.keys:
             destroy(w, p)
     note(w, "snuff")
 

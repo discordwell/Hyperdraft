@@ -148,7 +148,7 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
         return f"{who} {at}{_changes(w, after, me, target)}"
     if kind == "craft":
         made, cost = C.MADE[act[1]], materials(C.recipe_cost(w, seat, act[1]))
-        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.card(made).atk}"
+        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.fist(after, seat)}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:

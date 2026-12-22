@@ -478,7 +478,7 @@ _add("The Old Watcher", MONSTER, "1w1s1i1r", 2, 6, "", "+{n} attack for each lan
 _add("The Man from the Fog", MONSTER, "2i1r", 4, 3, "hides", "Nothing can strike or aim at it while it stands in the dark.")
 # Kills and is gone again.
 _add("Cave Dweller", MONSTER, "1w1i1r", 5, 2, "quick runs", "When its strike kills a mob, it takes no hit back and returns to your hand.")
-_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out.", come=lambda w, m: C.snuff(w))
+_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out, and everything else that glows is destroyed.", come=lambda w, m: C.snuff(w))
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:

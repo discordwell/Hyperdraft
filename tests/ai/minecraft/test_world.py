@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.minecraft.port import label
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
 
@@ -187,3 +188,13 @@ def test_events_cannot_be_aimed_at_what_says_so(turn, name, aimed):
     putrefy = hold(w, "Putrefy")
     w.seats[0].mats[:] = [9] * 5
     assert (("play", putrefy, m.id) in C.legal(w)) == aimed
+
+
+def test_the_sword_says_what_it_will_strike_for():
+    """Beside a Crafting Table an Iron Sword strikes for 5; the line said 3."""
+    w = world()
+    put(w, 0, "Crafting Table", "sq6")
+    w.seats[0].mats[:] = [1, 0, 1, 0, 0]
+    after = w.copy()
+    C.apply(after, ("craft", "sword", None))
+    assert label(w, ("craft", "sword", None), after).endswith("for 1 wood, 1 iron: your strike deals 5")
