@@ -9,6 +9,7 @@
 // A visit to the Trader saved before her new shelves keeps the stock it had, which this page draws and sells; the next
 // visit rolls the new shelves. The hosted build's Trader (36ecdf9d0) is held to the same.
 
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
@@ -34,7 +35,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { CONTROL, HERO, VALUE } from "../shape.tsx";
+import { HERO, VALUE } from "../shape.tsx";
 
 const FIXTURES = join(import.meta.dirname, "fixtures");
 const DIR = join(FIXTURES, "lane-a87f8dc1b");
@@ -183,7 +184,7 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       expect(page).not.toContain('data-zone="own"');
       expect(page).not.toContain("data-own-caption");
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
-      expect(page).toContain(`data-control="${CONTROL.remove}"`);
+      expect(page).toContain(`data-control="${TAKE_OUT.open}"`);
       // She sells from it: the cheapest card bought, its gold paid, then the way on.
       const cheapest = [...had.cards].sort((a, b) => a.price - b.price)[0]!;
       const gold = o.inner.run.gold;
