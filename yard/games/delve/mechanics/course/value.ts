@@ -457,6 +457,9 @@ function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   return orePrice * (run.ore + (run.free + (c.freeRaise === true ? 1 : 0)) * forge);
 }
 
+/** The course's length as her next turn starts: the blocks owed her come back with it (`CourseState.back`). */
+const lengthOwed = (c: CourseState): number => c.len + (c.back ?? 0);
+
 /**
  * The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the
  * place's cards). A block a foe carries off adds none, or what stands would be worth more for its loss.
@@ -472,7 +475,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   let foeHp = 0;
   for (const e of es.enc.enemies) foeHp += e.hp + e.block / 2;
   const horizon = turnsLeft(c, t, foeHp, m);
-  v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
+  v += Math.max(0, lengthOwed(c) - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
@@ -545,7 +548,7 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   const hit = FOE_HP * b.m;
   const cards = Object.values(c.foes ?? {}).flatMap((me) => me.holds ?? []);
   let v = Math.min(cards.reduce((a, uid) => a + fireOver(es, uid as CardUid, r), 0), STAND_CAP * FOE_HP * foeHp);
-  v += Math.max(0, t.lengths[placeIndex(c.place)]! - c.len) * WIDER_TURNS * hit;
+  v += Math.max(0, t.lengths[placeIndex(c.place)]! - lengthOwed(c)) * WIDER_TURNS * hit;
   v += shutBlocks(c).size * hit;
   v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
   const own = foesOwn(es, c);

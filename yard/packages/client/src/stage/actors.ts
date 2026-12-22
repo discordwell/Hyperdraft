@@ -14,11 +14,15 @@
 
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import { ahead } from "../shared/assets/ahead.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
+import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
+import type { Shape } from "./shape.ts";
+import { copySize, shapeOf, wholeShape } from "./shape.ts";
 import { SOFT_LIGHT, pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
@@ -29,25 +33,8 @@ import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
-export type PoseArt = {
+export type PoseArt = Shape & {
   readonly texture: Texture;
-  /** The alpha box. */
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-  /** The middle of the feet: the alpha in the box's bottom rows. */
-  readonly feetX: number;
-  /** The head: the alpha's left and right in the box's top 15% (layout/encounter.ts `HEAD` is measured the same way). */
-  readonly headLeft: number;
-  readonly headRight: number;
-  readonly width: number;
-  readonly height: number;
-  /**
-   * The height (texture pixels from the top) at which the alpha reaches furthest left and furthest right: where a contact
-   * painting's weapon ends, toward the side the figure faces (art top-up 4; reach.py measures the art the same way).
-   */
-  readonly ends: { readonly left: number; readonly right: number };
   /** The alpha at most 256 px on its long side (`scale` of the texture's pixels), for the test hooks' cover reads. */
   readonly mask: { readonly w: number; readonly h: number; readonly scale: number; readonly solid: Uint8Array } | null;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
@@ -60,9 +47,10 @@ const cache = new Map<string, Promise<PoseArt | null>>();
 
 /** An image as a canvas: a code drawing (an SVG data URL) is rasterized at 3 times its size so its alpha survives the upload to WebGL. */
 export function raster(url: string): Promise<HTMLCanvasElement> {
-  return new Promise((resolve, reject) => {
+  const p = new Promise<HTMLCanvasElement>((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
+    img.fetchPriority = "high";
     img.onload = () => {
       const k = url.startsWith("data:image/svg") ? 3 : 1;
       const c = document.createElement("canvas");
@@ -74,74 +62,26 @@ export function raster(url: string): Promise<HTMLCanvasElement> {
     img.onerror = () => reject(new Error(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`));
     img.src = url;
   });
+  return url.startsWith("data:") ? p : ahead.hold(p);
 }
 
-/** The alpha box and the feet's middle, read from a copy at most 256 px on its long side. */
-function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "poseScale" | "status"> {
+/** What `shapeOf` reads of a painting, from a copy at most 256 px on its long side, and which of the copy's pixels are painted. */
+function measure(c: HTMLCanvasElement): Shape & { readonly mask: PoseArt["mask"] } {
   const w = c.width;
   const h = c.height;
-  const s = Math.min(1, 256 / Math.max(w, h));
-  const cw = Math.max(1, Math.round(w * s));
-  const ch = Math.max(1, Math.round(h * s));
+  const { cw, ch, s } = copySize(w, h);
   const small = document.createElement("canvas");
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, width: w, height: h, mask: null };
-  if (g === null) return whole;
+  if (g === null) return { ...wholeShape(w, h), mask: null };
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
-  const solid = (x: number, y: number) => a[(y * cw + x) * 4 + 3]! > 16;
+  const shape = shapeOf((i) => a[i * 4 + 3]!, w, h);
+  if (shape === null) return { ...wholeShape(w, h), mask: null };
   const mask = new Uint8Array(cw * ch);
   for (let i = 0; i < mask.length; i++) mask[i] = a[i * 4 + 3]! > 128 ? 1 : 0;
-  let top = ch;
-  let bottom = -1;
-  let left = cw;
-  let right = -1;
-  for (let y = 0; y < ch; y++)
-    for (let x = 0; x < cw; x++)
-      if (solid(x, y)) {
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-        if (x < left) left = x;
-        if (x > right) right = x;
-      }
-  if (bottom < 0) return whole;
-  // The feet: the alpha in the bottom 6% of the figure.
-  const band = Math.max(1, Math.round((bottom - top) * 0.06));
-  let sum = 0;
-  let n = 0;
-  for (let y = bottom - band + 1; y <= bottom; y++)
-    for (let x = left; x <= right; x++)
-      if (solid(x, y)) {
-        sum += x;
-        n++;
-      }
-  const feet = n > 0 ? sum / n + 0.5 : (left + right + 1) / 2;
-  // The head: the alpha in the top 15% of the figure.
-  let headLeft = right;
-  let headRight = left;
-  for (let y = top; y <= top + Math.max(1, Math.round((bottom - top) * HEAD.deep)); y++)
-    for (let x = left; x <= right; x++)
-      if (solid(x, y)) {
-        if (x < headLeft) headLeft = x;
-        if (x > headRight) headRight = x;
-      }
-  // The ends: the alpha's middle height in the outermost 3% of its width on each side.
-  const edge = Math.max(1, Math.round((right - left) * 0.03));
-  const endAt = (x0: number, x1: number) => {
-    let ys = 0;
-    let k = 0;
-    for (let x = x0; x <= x1; x++)
-      for (let y = top; y <= bottom; y++)
-        if (solid(x, y)) {
-          ys += y;
-          k++;
-        }
-    return (k > 0 ? ys / k + 0.5 : (top + bottom + 1) / 2) / s;
-  };
-  const ends = { left: endAt(left, left + edge - 1), right: endAt(right - edge + 1, right) };
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
+  return { ...shape, mask: { w: cw, h: ch, scale: s, solid: mask } };
 }
 
 /**
@@ -149,34 +89,59 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
  * (`person`) has one figure, `person/<id>`, placed by the manifest's `people` (rule 184).
  */
 export function loadPose(id: string, pose: string, act: number, kind: "char" | "person" = "char"): Promise<PoseArt | null> {
+  const from = poseFile(id, pose, act, kind);
+  let p = cache.get(from.key);
+  if (p === undefined) {
+    p =
+      from.url === null
+        ? Promise.resolve(null)
+        : raster(from.url)
+            .then((c) => artOf(from, measure(c), Texture.from(c), id, kind))
+            .catch(() => null);
+    cache.set(from.key, p);
+  }
+  return p;
+}
+
+type PoseFile = { readonly key: string; readonly url: string | null; readonly status: PoseArt["status"]; readonly poseScale: number; readonly left: boolean };
+
+/** The picture a figure's pose is drawn from (its own, its parent's, a stand-in, a drawing), and the key it is kept by. */
+function poseFile(id: string, pose: string, act: number, kind: "char" | "person"): PoseFile {
   const row = kind === "char" && catalogRow(`char/${id}/${pose}`) !== null;
   // A pose art top-up 4 painted (a contact frame, a guard, a stagger, a fall): real art with no catalog row, drawn only
   // where the manifest lists it and its file is on disk (resolve.ts morePoses).
   const more = kind === "char" && !row && !pose.endsWith(".left") ? morePoseUrl(id, pose) : null;
   const key = kind === "person" ? `person/${id}` : row || more !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
-  const cacheKey = `${key}@${act}`;
-  let p = cache.get(cacheKey);
-  if (p === undefined) {
-    // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
-    const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
-    const own = left ?? more;
-    const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
-    p =
-      r === null || r.url === null
-        ? Promise.resolve(null)
-        : raster(r.url)
-            .then((c) => {
-              const m = measure(c);
-              const manifest = artManifest();
-              const entry = r.status !== "real" || left !== null ? null : kind === "person" ? (personEntry(id) ?? null) : (manifest?.characters[artIdOf(id)] ?? null);
-              // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
-              const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
-              return { ...m, texture: Texture.from(c), placed, poseScale: r.status === "standin" ? r.row.poseScale : 1, status: r.status };
-            })
-            .catch(() => null);
-    cache.set(cacheKey, p);
+  // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
+  const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
+  const own = left ?? more;
+  const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
+  return { key: `${key}@${act}`, url: r?.url ?? null, status: r?.status ?? "drawn", poseScale: r?.status === "standin" ? r.row.poseScale : 1, left: left !== null };
+}
+
+/** A pose's art from its measures and its texture, placed by the finals' manifest where the painting is the manifest's. */
+function artOf(from: PoseFile, m: Shape & { readonly mask: PoseArt["mask"] }, texture: Texture, id: string, kind: "char" | "person"): PoseArt {
+  const entry = from.status !== "real" || from.left ? null : kind === "person" ? (personEntry(id) ?? null) : (artManifest()?.characters[artIdOf(id)] ?? null);
+  // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
+  const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
+  return { ...m, texture, placed, poseScale: from.poseScale, status: from.status };
+}
+
+const shapes = new Map<string, PoseArt | null>();
+
+/**
+ * A figure's pose with no painting: its measures alone (shared/assets/shapes.ts), at once, for a fighter who is drawn as a
+ * 3D body. Null where the pose is no painting the build measured (a drawing, a stand-in), which `loadPose` loads.
+ */
+export function poseShape(id: string, pose: string, act: number): PoseArt | null {
+  const from = poseFile(id, pose, act, "char");
+  let art = shapes.get(from.key);
+  if (art === undefined) {
+    const shape = from.status !== "real" || from.url === null ? null : shapeAt(from.url);
+    art = shape === null ? null : artOf(from, { ...shape, mask: null }, Texture.EMPTY, id, "char");
+    shapes.set(from.key, art);
   }
-  return p;
+  return art;
 }
 
 /** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
@@ -238,10 +203,11 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
  * walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the Mugger in front
  * of it: the move was hidden by the man it passed (this stage's look, 2026-12-07). A striker that went home behind the
  * row swapped places with the man it had stepped past as its act ended, mid-pass; so it goes home in front of them, and
- * the next striker stepping out passes in front of it (two blows in a row cross with no muddle).
+ * the next striker stepping out passes in front of it (two blows in a row cross with no muddle). A boss or an elite
+ * (`named`) stands in front of his men, so none of them covers him.
  */
-export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false): number {
-  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : 0);
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false, named = false): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : named ? 0.1 : 0);
 }
 
 /** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */
@@ -333,6 +299,7 @@ export class ActorView {
   /** A waiting figure's outline (ui-v2 D12): its silhouette in the rim colour at eight offsets, behind it. */
   private rim: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
+  private readonly asked = new Set<string>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
@@ -354,10 +321,12 @@ export class ActorView {
 
   /**
    * Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure.
+   * `needs`: "all" of its paintings; "one", the idle alone, for someone who only stands and waits; "measures", none of
+   * them, for a fighter drawn as a 3D body, whose paintings say only where he stands (`poseShape`).
    * Returns the loads it starts (none when the figure is already loading), so the stage draws again as each lands.
    */
-  load(id: string, role: string, act: number): readonly Promise<void>[] {
-    const want = `${id}@${act}`;
+  load(id: string, role: string, act: number, needs: "all" | "one" | "measures" = "all"): readonly Promise<void>[] {
+    const want = `${id}@${act} ${needs}`;
     if (this.loading === want) return [];
     this.loading = want;
     this.id = id;
@@ -366,8 +335,16 @@ export class ActorView {
     this.filter = "none";
     this.body.filters = [];
     this.arts.clear();
+    this.asked.clear();
     this.idle = null;
-    return posesOf(id, role).map((pose) =>
+    const poses = needs === "one" ? ["idle"] : posesOf(id, role);
+    return poses.filter((pose) => {
+      const art = needs === "measures" ? poseShape(id, pose, act) : null;
+      if (art === null) return true;
+      this.arts.set(pose, art);
+      if (pose === "idle") this.idle = art;
+      return false;
+    }).map((pose) =>
       loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
         if (art === null || this.destroyed || this.loading !== want) return;
         this.arts.set(pose, art);
@@ -669,6 +646,15 @@ export class ActorView {
   /** Whether its paintings are still on their way: the 3D stage shows no one in their place. */
   awaiting(): boolean {
     return this.idle === null;
+  }
+
+  /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
+  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void): void {
+    for (const [pose, art] of this.arts) {
+      if (this.asked.has(pose) || art.status !== "real") continue;
+      this.asked.add(pose);
+      ask(paintingFile(this.id, "", pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
+    }
   }
 
   /** How its painting stands this frame, or null until it loads. */

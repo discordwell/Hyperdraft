@@ -16,20 +16,42 @@ import { bearer } from "./bearer.ts";
 import { crawler } from "./crawler.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { hallminer } from "./hallminer.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
+import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
+import { stowe } from "./stowe.ts";
+import { thief } from "./thief.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, crawler, eel, hound, household, hungry, watch };
+export const FOES: { readonly [key: string]: Foe } = {
+  bearer,
+  crawler,
+  eel,
+  hallminer,
+  hound,
+  household,
+  hungry,
+  shell,
+  stowe,
+  thief,
+  watch,
+};
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a foe has of hers now, in a line; null with nothing. */
+export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
+  const me = c.foes?.[uid];
+  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
+}
 
 /** Whether a kind of foe's move is counted from her row (foe.ts `blow`) or is chosen by it (`shows`), so its head changes with every card laid. */
 export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined || FOES[keyOf(enemy)]?.shows !== undefined;
@@ -72,7 +94,7 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   if (e === null || foe === undefined || e.intent === null) return false;
   const { opener, then } = patternOf(es, e);
   const order = [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))];
-  return foe.seen === true || !order.includes(e.intent.action);
+  return foe.seen === true || !order.includes(e.intent.action) || foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
 }
 
 /** Says what a foe does to something of Wren's: the one event of every sign. */

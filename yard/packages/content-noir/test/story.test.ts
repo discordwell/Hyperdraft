@@ -398,6 +398,8 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Trust: or(inAct(3), only(POLICY_WRITER)),
     // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
     // Ragman's last words.
+    // The new Act 2 fights' own people.
+    Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };

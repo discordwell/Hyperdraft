@@ -1045,7 +1045,7 @@ export function reachHeld(o: DelveObs): boolean {
   });
 }
 
-/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow, Stand in the Dark and Call a Miner". */
+/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow and Stand in the Dark". */
 const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
 
 /** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */
@@ -1545,6 +1545,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     }
   }
   if (!shown && hits !== null && hits !== "") parts.push(hits);
+  // 2026-12-22: and the Guard a Rampart gives this Work, which no op of its own names.
+  if (!guarded && guard !== "" && data.wall?.guards === true) parts.push(guard!);
   // What it does once, as it is laid (2026-12-22: a raised Lampstone blinds the front foe).
   for (const op of data.onBuild ?? []) {
     const line = opLine(op, tier, t, undefined, own);
@@ -2064,6 +2066,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
+  if (data.body !== undefined) return `body:${data.body}`;
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
@@ -2082,8 +2085,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
-  if (s.wall) return s.flat ? "wall-flat" : "wall";
-  return standsLook(card, o);
+  const own = standsLook(card, o);
+  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
+  return own;
 }
 
 /**

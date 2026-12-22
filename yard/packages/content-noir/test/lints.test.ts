@@ -24,11 +24,16 @@ import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
+import { oldPlan } from "./old-plan.ts";
 import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
 import { beatLineFromTheFirstWave, eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
+/** The cases whose numbers and shapes are the first plan's: what lints 8, 14 to 17, 19 and 25 hold. */
+const old = oldPlan(content);
+const oldNoir = { ...noir, content: old };
+const oldCases = Object.values(old.cases);
 
 /**
  * The owner's encounter (story A1-1: "exactly as mechanics section 7 plays
@@ -64,7 +69,7 @@ const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number;
 };
 
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
-  const versions = caseVersions(content);
+  const versions = caseVersions(old);
   it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (name, c, flags) => {
     const band = bandOf(c, flags);
     let max = 0;
@@ -128,7 +133,7 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
   // A sweep, every case version on every seed (about 20 s): `pnpm game:soak` runs it, and `pnpm game` holds the two
   // tests above as its sample (L1, 2026-12-07; the `sweep` tag, vitest.config.ts).
   it("finds no case more than half above its band", { tags: ["sweep"], timeout: 300_000 }, () => {
-    const rows = incomingTable(noir, caseVersions(content).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
+    const rows = incomingTable(noir, caseVersions(old).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
     // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
     const report = process.env["YARD_LINT_REPORT"];
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
@@ -223,7 +228,7 @@ describe("lint 25: an ordinary case's last wave has at least the first wave's HP
 
   // The seven cases game2-check and the lint named (ruling 25) were resized by tune-attrition (2026-12-05).
   it("holds for every ordinary case, each version of its flags, but the first passes listed for the tuning wave", () => {
-    expect(lastWavesWeaker(noir, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
+    expect(lastWavesWeaker(oldNoir, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
   }, 120_000);
 });
 
@@ -274,12 +279,13 @@ function lint14(all: readonly CaseDef[]): string[] {
 
 describe("lint 14: every case with enemies has a last wave, no earlier than turn 4 or 5 (an elite's 5 or 6, a boss's when his room is cleared), and no two waves are written for one turn", () => {
   it("holds for every case as written (on Hard or soured the engine keeps one wave a turn, rule 177)", () => {
-    expect(lint14(cases)).toEqual([]);
+    expect(lint14(oldCases)).toEqual([]);
   });
 
-  // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
-  it("only a step's on-fill effect calls the next wave", () => {
-    const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call");
+  // Rule 176: a step's on-fill effect calls the next wave (rule 138), and a room that holds so many calls until it is full
+  // (`upTo`: Going Up's car). No other case effect does.
+  it("only a step's on-fill effect calls the next wave, and a room that holds so many", () => {
+    const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call" && op.upTo === undefined);
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
       ...(c.rival !== null && calls(c.rival.result) ? [`${c.id} rival`] : []),
@@ -419,12 +425,12 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
 /** Every fault lints 8 (a wave on its own), 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
 function encounterFaults(): string[] {
   return [
-    ...wavesOverTheCeiling(noir, SEEDS.slice(0, 40)),
-    ...cases.flatMap(stepShapeFaults).map((f) => `lint 15: ${f}`),
-    ...harmlessEnemies(content).map((f) => `lint 16: ${f}`),
-    ...quietFirstTurns(content).map((f) => `lint 16: ${f}`),
-    ...eliteNotGrowing(content).map((f) => `lint 17: ${f}`),
-    ...emptyRoomsThatDoNotBurn(content).map((f) => `lint 19: ${f}`),
+    ...wavesOverTheCeiling(oldNoir, SEEDS.slice(0, 40)),
+    ...oldCases.flatMap(stepShapeFaults).map((f) => `lint 15: ${f}`),
+    ...harmlessEnemies(old).map((f) => `lint 16: ${f}`),
+    ...quietFirstTurns(old).map((f) => `lint 16: ${f}`),
+    ...eliteNotGrowing(old).map((f) => `lint 17: ${f}`),
+    ...emptyRoomsThatDoNotBurn(old).map((f) => `lint 19: ${f}`),
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),

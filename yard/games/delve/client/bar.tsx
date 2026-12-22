@@ -247,6 +247,7 @@ export function TopBar(props: TopBarProps): ReactNode {
   const deck = run.deck.length;
   const ore = oreItems(o, model.view?.ore);
   const kit = keepersHeld(o);
+  const fold = phone ? phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <RunBar
@@ -267,8 +268,8 @@ export function TopBar(props: TopBarProps): ReactNode {
       }
       right={
         <>
-          <Depth o={o} />
-          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length }).oreFolded ? (
+          {fold?.depth !== false && <Depth o={o} />}
+          {fold?.oreFolded === true ? (
             <PhoneOre items={ore} words={oreWords} />
           ) : (
             ore.map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
