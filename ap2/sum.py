@@ -1,7 +1,7 @@
 import json,glob,sys,re
 from collections import Counter
 R=[json.loads(l) for f in glob.glob(sys.argv[1]+"/*.jsonl") for l in open(f)]
-could,used,went=Counter(),Counter(),Counter(); norm=lambda k:(lambda x:x.strip())(re.sub(r"^([^|]*)\|choose\|[^|]*\|(?:\1: )?",r"\1|choose|",k)
+could,used,went=Counter(),Counter(),Counter(); norm=lambda k:re.sub(r"^([^|]*)\|choose\|[^|]*\|(?:\1: )?",r"\1|choose|",k).strip()
 for r in R:
     for k,v in r.get("could",{}).items(): could[norm(k)]+=v
     for k,v in r.get("used",{}).items(): used[norm(k)]+=v

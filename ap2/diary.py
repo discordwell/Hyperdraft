@@ -24,7 +24,7 @@ V={
 "Sear":["right; MENDED (words): damage to a planeswalker was not told"],
 "Shock":[ok],
 "Sunspine Lynx":["right; MENDED (words): Helix was said to gain 3 life","right",ok],
-"Tersa Lightshatter":[ok,"right: 0, 1 or 2","right: seven cards, at random, a land too, this turn only"],
+"Tersa Lightshatter":[ok,"right: 0, 1 or 2","MENDED (last landing): went off and did nothing with fewer than seven cards. Right: at random, a land too, this turn only"],
 "Accumulate Wisdom":["right: one or, with three Lessons, all three. Not asked: the order on the bottom (no card in these decks looks there)"],
 "Agna Qel'a":[ok,ok,ok],
 "Artist's Talent":[ok,"right: may; no draw without a discard",ok,"right, never below the coloured part",ok,"right: spells, not combat. MENDED (3287c2654): bounced and cast again it kept its level"],
@@ -44,7 +44,7 @@ V={
 "Mistrise Village":["right (printed: Mountain or Forest)",ok,"right: the next spell only. The bot never used it: mended"],
 "Spell Snare":["right: offered for mana value 2 only"],
 "Sunbillow Verge":[ok,ok],
-"The Unagi of Kyoshi Island":[ok,"right: {4}, creatures and artifacts help; for abilities as Squelcher","MENDED: counted from its arrival, so flashed in after their draw it missed the second card"],
+"The Unagi of Kyoshi Island":[ok,"right: {4}, creatures and artifacts help; for abilities as Squelcher","MENDED: counted from its arrival, so flashed in after their draw it missed the second card; and on the stack it was told with the words of ward"],
 "Ultima":["right: stack exiled with it, triggers forgotten, discard to seven, damage and until-end-of-turn gone; countered, the turn goes on"],
 "Marang River Regent":[ok,"MENDED: targets chosen as it goes on the stack; none, one or two, own ones too, tokens cease","MENDED (3131d3fde): was an ability: no counterspell, no \"whenever you cast\". Now a blue instant for {3}{U} on the stack. (Words: the real card says Omen)","right: draw three, discard asked, shuffled into the library; countered it goes to the graveyard"],
 }

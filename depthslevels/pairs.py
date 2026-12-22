@@ -27,11 +27,14 @@ class Mine(Patience):
         return self.seconds * math.expm1(min(waited, 99.0))
 
 def bot(i, spec, seed):
-    level, *more = spec.split(","); b = Bot(SEATS[i], level, random.Random(seed * 2 + i)); b.clock = Mine(level)
+    level, *more = spec.split(","); j = [x[6:] for x in more if x.startswith("judge=")]; more = [x for x in more if not x.startswith("judge=")]; b = Bot(SEATS[i], level, random.Random(seed * 2 + i)); b.clock = Mine(level)
     if more:
         e = b.level.effort._replace(**{k: type(getattr(b.level.effort, k))(float(v)) for k, v in (x.split("=") for x in more)}); b.thinker.effort = e; b.level = type(b.level)(e, b.level.seconds)
+    b.judge = JUDGES.setdefault(j[0], None) if j else think_judge
+    if b.judge is None: b.judge = JUDGES[j[0]] = judge.Judge(json.load(open(f"/tmp/depthslevels/{j[0]}.json")))
     return b
 
+JUDGES = {}; think_judge = think.JUDGE
 def play(decks, seed, by):
     sea = C.new_sea((FLEETS[decks[0]], FLEETS[decks[1]]), seed); bots = [bot(i, by[i], seed) for i in (0, 1)]
     used = [collections.Counter(), collections.Counter()]; drawn = [set(), set()]; log = []; waits = [[], []]; last = None
@@ -41,7 +44,7 @@ def play(decks, seed, by):
         if w != last:
             if last is not None: waits[last].append(time.thread_time() - bots[last].clock.since)
             bots[w].clock.begin(); last = w
-        listed = C.moves(sea); game = DepthsGame(sea.copy()); a = bots[w].decide(game, PORT.decision(game), PORT)
+        listed = C.moves(sea); game = DepthsGame(sea.copy()); think.JUDGE = bots[w].judge; a = bots[w].decide(game, PORT.decision(game), PORT)
         m = next(m for m in listed if move_id(m) == a.id)
         if m.kind in ("launch", "play"): used[w][next(h.card.name for h in sea.sides[w].hand if h.id == m.source)] += 1
         log.append([m.kind, m.source, list(m.targets), m.depth, m.dark]); C.do(sea, m)

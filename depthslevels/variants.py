@@ -36,5 +36,12 @@ def sil3(): swap("silent", LISTENING_POST=3, MAGNETIC_MINE=1, RUBBER_DECOY=2, OP
 def cold(): swap("silent", COLD_LAYER=2, MAGNETIC_MINE=1)
 def bath(): swap("deep", BATHYSCAPHE=3, TWIN_SCREWS=1)
 
+def sweep(): alter("SATURATION_STRIKE", torpedoes=1)
+def ss1(): swap("wolfpack", SATURATION_STRIKE=1, HAMMERHEAD=2)
+def adm1(): swap("wolfpack", WOLF_ADMIRAL=1, LONG_HUNTER=2)
+def adm1h(): swap("wolfpack", WOLF_ADMIRAL=1, HAMMERHEAD=2)
+def adm1c(): swap("wolfpack", WOLF_ADMIRAL=1, COASTAL_RAIDER=3)
+def r3(): deep3(); cp4(); cp1t(); hk3(); sil3()
+
 def lay(name):
     for part in name.split("+"): globals()[part]()

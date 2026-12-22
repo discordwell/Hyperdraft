@@ -44,6 +44,7 @@ for s in range(lo,hi):
     could.clear(); used.clear(); went.clear(); seen=set(); t=time.time(); n=0; slow=0; err=None
     try:
         m=Match(f"{s:016x}",Setup("mtg",(D[a],D[b]),None,level,s//(2*len(pairs))+7,guest=None))
+        for b_ in m.bots.values(): b_.clock=None
         while m.ended is None and n<3000:
             t1=time.process_time(); 
             if not m.foe_step(): break

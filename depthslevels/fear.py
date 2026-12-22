@@ -37,7 +37,7 @@ def look(job):
     for _, line, after in sorted(t._beam(root, lambda: False), key=lambda e: -e[0])[:40]:
         w = t._replayed(start, line)
         if w.shot is None and w.winner is None: others.append((line, w))
-    q = [(danger(w, me, rng), [f"{m.kind}{m.depth if m.depth is not None else ''}" for m in line], w.flagship(me).depth, w.seen(w.flagship(me))) for line, w in others[:12]]
+    q = [(danger(w, me, rng), [f"{m.kind}{m.depth if m.depth is not None else ''}" for m in line], w.flagship(me).depth, w.seen(w.flagship(me))) for line, w in others[:6]]
     best = min(q, key=lambda x: x[0]) if q else (9, [], 0, 0)
     return dict(seed=seed, turn=stop, light=s.light, hull=fl.left, at=fl.depth, seen=s.seen(fl), took=took, best=best[0], line=best[1], best_at=best[2], best_seen=best[3], true_kill=stop + 1 == lastturn(job), n=len(q))
 def lastturn(job): return LAST[(tuple(job[0]), job[1])]
@@ -52,8 +52,10 @@ if __name__ == "__main__":
             if ask.last: J.append((r["decks"], r["seed"], r["log"], r["winner"], r["turn"] - 1, me))
             else: J += [(r["decks"], r["seed"], r["log"], r["winner"], t, me) for t in range(5, r["turn"]) if (t - 1) % 2 == me]
     random.Random(4).shuffle(J); J = J[:ask.n]
-    with Pool(4) as p: R = [x for x in p.imap_unordered(look, J) if x]
-    for x in sorted(R, key=lambda x: -x["took"]): print(x)
+    R = []
+    with Pool(2) as p:
+        for x in p.imap_unordered(look, J):
+            if x: R.append(x); print(x, flush=True)
     m = lambda k, Q=R: sum(x[k] for x in Q) / max(1, len(Q))
     print(f"{len(R)} turns: danger of the line taken {m('took'):.2f}, of the safest of its other lines {m('best'):.2f}")
     for k in ((0, True), (1, True), (1, False), (2, True), (2, False), (3, False), (4, False)):

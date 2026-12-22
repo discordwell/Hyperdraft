@@ -1,0 +1,20 @@
+sc32_3-140 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_3-140 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_3-40 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_3-40 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_3-90 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_3-90 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-140 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-140 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-40 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-40 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-90 moves STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+sc32_4-90 position STALE Unfit: src.cards.mtg.green.fecund_greenshell_setup.<locals>.ten_lands is another one now
+simic1-140 moves undo: The match is over went on 24 ended Outcome(winner='c000001d', cause='life', turns=49) faults []
+simic1-140 position undo: The match is over went on 18 ended Outcome(winner='c000001d', cause='life', turns=49) faults []
+simic1-40 moves undo: The match is over went on 4 ended Outcome(winner='c000001d', cause='life', turns=11) faults []
+simic1-40 position undo: The match is over went on 4 ended Outcome(winner='c000001d', cause='life', turns=11) faults []
+simic1-90 moves undo: Nothing to undo went on 150 ended None faults []
+simic1-90 position undo: The match is over went on 26 ended Outcome(winner='c000001d', cause='life', turns=31) faults []
+simic2-40 moves undo: The match is over went on 32 ended Outcome(winner='c000001d', cause='life', turns=15) faults []
+simic2-40 position undo: The match is over went on 30 ended Outcome(winner='c000001d', cause='life', turns=15) faults []

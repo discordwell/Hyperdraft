@@ -46,8 +46,9 @@ let swipe = null
 const spots = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(thing))]
 const tap = async (p) => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y) }
 const free = async () => page.evaluate(() => { // an empty place on the table, near its middle
-  const b = document.querySelector('.t-board').getBoundingClientRect(), spots = [0.52, 0.44, 0.6, 0.36, 0.66].flatMap((h) => [0.5, 0.3, 0.7, 0.12, 0.88, 0.04, 0.96].map((w) => ({ x: b.left + b.width * w, y: b.top + b.height * h })))
-  return spots.find((s) => !document.elementFromPoint(s.x, s.y)?.closest('[data-thing], button, a')) ?? spots[0] })
+  const b = document.querySelector('.t-board').getBoundingClientRect(), spots = [0.52, 0.44, 0.6, 0.36, 0.66, 0.28].flatMap((h) => [0.5, 0.3, 0.7, 0.12, 0.88, 0.04, 0.96].map((w) => ({ x: b.left + b.width * w, y: b.top + b.height * h })))
+  const up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect(), clear = (s) => !up || s.y < up.top - 8 || s.x < up.left - 70 || s.x > up.right + 70 // well beside the lifted card: a tap on it, or where it lay, plays nothing
+  return spots.find((s) => clear(s) && !document.elementFromPoint(s.x, s.y)?.closest('[data-thing], button, a')) ?? spots[0] })
 // Presses each thing that has a move twice where it stands, and puts it back: that must never make a move.
 let pressed = 0, last = null
 const press = async (ids, last) => {

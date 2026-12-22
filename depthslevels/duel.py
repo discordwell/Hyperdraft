@@ -3,7 +3,7 @@ import sys, json, collections
 from math import sqrt
 R = [json.loads(l) for f in sys.argv[1:] for l in open(f)]; R = [r for r in R if r["winner"] is not None and r["by"][0] != r["by"][1]]
 sh = lambda w, n: f"{100*w/max(1,n):.0f} of {n} (+-{196*sqrt(max(w/max(1,n)*(1-w/max(1,n)), .05)/max(1,n)):.0f})"
-a = sys.argv[0] and R[0]["by"][0]; names = sorted({x for r in R for x in r["by"]}, key=lambda x: ("hard" not in x, -len(x))); a = names[0]
+a = sys.argv[0] and R[0]["by"][0]; names = sorted({x for r in R for x in r["by"]}, key=lambda x: ("hard" not in x, "judge" not in x, -len(x))); a = names[0]
 w = collections.Counter(); n = collections.Counter()
 for r in R:
     i = r["by"].index(a); d = r["decks"][i]; o = r["winner"] == i

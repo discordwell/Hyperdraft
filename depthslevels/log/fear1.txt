@@ -1,0 +1,38 @@
+{'seed': 535208448, 'turn': 2, 'light': 0, 'hull': 25, 'at': 1, 'seen': False, 'took': 0.0, 'best': 0.0, 'line': ['launch2', 'play', 'rise1'], 'best_at': 1, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 389536747, 'turn': 5, 'light': 0, 'hull': 22, 'at': 1, 'seen': False, 'took': 0.625, 'best': 0.375, 'line': ['launch0', 'dive1'], 'best_at': 1, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 947519789, 'turn': 11, 'light': 1, 'hull': 14, 'at': 3, 'seen': False, 'took': 0.875, 'best': 0.25, 'line': ['play', 'dive3', 'look'], 'best_at': 3, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 150662978, 'turn': 13, 'light': 2, 'hull': 25, 'at': 3, 'seen': False, 'took': 0.0, 'best': 0.0, 'line': ['play', 'dive3', 'launch4'], 'best_at': 3, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 37132447, 'turn': 9, 'light': 1, 'hull': 23, 'at': 2, 'seen': True, 'took': 0.375, 'best': 0.0, 'line': ['launch4', 'fire', 'dive4'], 'best_at': 4, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 792654078, 'turn': 7, 'light': 1, 'hull': 23, 'at': 0, 'seen': True, 'took': 0.375, 'best': 0.125, 'line': ['rise0', 'fire', 'launch0', 'play', 'fire'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 6386315, 'turn': 7, 'light': 1, 'hull': 14, 'at': 0, 'seen': True, 'took': 0.5, 'best': 0.0, 'line': ['play', 'fire', 'fire', 'play'], 'best_at': 1, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 371262777, 'turn': 15, 'light': 2, 'hull': 17, 'at': 4, 'seen': False, 'took': 0.375, 'best': 0.0, 'line': ['launch3', 'dive4', 'fire', 'fire', 'dive4'], 'best_at': 4, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 454157395, 'turn': 6, 'light': 0, 'hull': 11, 'at': 0, 'seen': True, 'took': 0.0, 'best': 0.0, 'line': ['rise0', 'fire', 'launch0'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 792654078, 'turn': 6, 'light': 0, 'hull': 24, 'at': 1, 'seen': True, 'took': 0.125, 'best': 0.0, 'line': ['play', 'rise1', 'fire'], 'best_at': 1, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 831590295, 'turn': 5, 'light': 0, 'hull': 24, 'at': 1, 'seen': False, 'took': 0.5, 'best': 0.0, 'line': ['play', 'fire', 'dive1'], 'best_at': 1, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 461874381, 'turn': 18, 'light': 2, 'hull': 14, 'at': 4, 'seen': True, 'took': 0.625, 'best': 0.375, 'line': ['play'], 'best_at': 4, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 371262777, 'turn': 8, 'light': 1, 'hull': 22, 'at': 2, 'seen': False, 'took': 0.375, 'best': 0.0, 'line': ['fire', 'fire', 'launch2', 'dive2'], 'best_at': 2, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 161875960, 'turn': 7, 'light': 1, 'hull': 16, 'at': 2, 'seen': False, 'took': 1.0, 'best': 0.75, 'line': ['launch0', 'fire', 'dive1', 'play'], 'best_at': 2, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 10140270, 'turn': 6, 'light': 0, 'hull': 22, 'at': 3, 'seen': True, 'took': 0.125, 'best': 0.0, 'line': ['launch2', 'dive3', 'look'], 'best_at': 3, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 535208448, 'turn': 9, 'light': 1, 'hull': 18, 'at': 0, 'seen': True, 'took': 0.0, 'best': 0.0, 'line': ['play', 'launch0'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 228037817, 'turn': 7, 'light': 1, 'hull': 5, 'at': 2, 'seen': True, 'took': 1.0, 'best': 1.0, 'line': ['dive2', 'launch2', 'fire', 'look', 'fire'], 'best_at': 2, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 684431938, 'turn': 5, 'light': 0, 'hull': 25, 'at': 1, 'seen': False, 'took': 0.125, 'best': 0.125, 'line': ['fire', 'fire', 'dive4', 'play'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 884109880, 'turn': 6, 'light': 0, 'hull': 21, 'at': 1, 'seen': True, 'took': 0.375, 'best': 0.125, 'line': ['play', 'fire', 'dive1', 'look', 'dive1', 'fire'], 'best_at': 1, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 150662978, 'turn': 4, 'light': 0, 'hull': 25, 'at': 0, 'seen': True, 'took': 0.0, 'best': 0.0, 'line': ['fire', 'fire', 'play', 'launch1', 'rise2', 'fire', 'rise0'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 370993030, 'turn': 10, 'light': 1, 'hull': 18, 'at': 3, 'seen': True, 'took': 0.5, 'best': 0.0, 'line': ['look', 'fire', 'dive4'], 'best_at': 4, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 684431938, 'turn': 6, 'light': 0, 'hull': 20, 'at': 3, 'seen': False, 'took': 0.625, 'best': 0.0, 'line': ['play', 'play', 'fire', 'dive3', 'dive3'], 'best_at': 3, 'best_seen': False, 'true_kill': True, 'n': 6}
+{'seed': 501586339, 'turn': 10, 'light': 1, 'hull': 20, 'at': 2, 'seen': False, 'took': 0.125, 'best': 0.125, 'line': ['play', 'dive2', 'fire'], 'best_at': 2, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 461874381, 'turn': 5, 'light': 0, 'hull': 25, 'at': 1, 'seen': False, 'took': 0.25, 'best': 0.0, 'line': ['play', 'launch1', 'launch0', 'fire', 'fire'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 370993030, 'turn': 7, 'light': 1, 'hull': 16, 'at': 0, 'seen': True, 'took': 0.875, 'best': 0.0, 'line': ['launch0', 'launch0', 'fire'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 238044533, 'turn': 6, 'light': 0, 'hull': 16, 'at': 2, 'seen': True, 'took': 0.25, 'best': 0.375, 'line': ['dive2', 'fire', 'launch2', 'launch3', 'play', 'launch2'], 'best_at': 2, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 884109880, 'turn': 9, 'light': 1, 'hull': 25, 'at': 2, 'seen': True, 'took': 0.0, 'best': 0.0, 'line': ['play', 'play', 'dive3', 'launch0', 'rise0'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 501586339, 'turn': 3, 'light': 0, 'hull': 25, 'at': 1, 'seen': True, 'took': 0.125, 'best': 0.0, 'line': ['launch1', 'rise1', 'launch1', 'fire'], 'best_at': 1, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 238044533, 'turn': 9, 'light': 1, 'hull': 20, 'at': 2, 'seen': True, 'took': 0.125, 'best': 0.0, 'line': ['launch4', 'launch0', 'look', 'fire', 'rise0'], 'best_at': 0, 'best_seen': True, 'true_kill': True, 'n': 6}
+{'seed': 900413730, 'turn': 12, 'light': 1, 'hull': 14, 'at': 3, 'seen': False, 'took': 0.375, 'best': 0.0, 'line': ['rise3'], 'best_at': 4, 'best_seen': False, 'true_kill': True, 'n': 6}
+30 turns: danger of the line taken 0.35, of the safest of its other lines 0.12
+   ended at Surface seen 6 danger 0.29, best other 0.02
+   ended at Periscope seen 3 danger 0.21, best other 0.04
+   ended at Periscope dark 5 danger 0.30, best other 0.10
+   ended at Mid seen 5 danger 0.35, best other 0.28
+   ended at Mid dark 3 danger 0.50, best other 0.29
+   ended at Deep dark 4 danger 0.47, best other 0.06
+   ended at Crush dark 1 danger 0.38, best other 0.00
