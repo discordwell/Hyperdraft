@@ -123,6 +123,18 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 - Tried and left: Hard Over and Fighters free beside a Held Breath, a Tug free only while another ship is out, Bombers 2 a ship without the 4: 35 against 23, and the boats were weaker. Without its bonus Grit with Trapdoors wins 31, with it 46. Without its order Roll Call with Bombers wins 21, with it 8.
 - Weak: Roll Call is still the poorest of the eight, and Tugs help a Held Breath as much as Bombers.
 
+**In a real offer that is not a choice yet.** `count/offer.mjs` sails whole voyages, takes the first card by lot, and plays the last fight from the second offer with each card and with none, all with the same part. 240 voyages, 212 of them come so far. Won of 100:
+
+| First card | The plan's card | A wrong one | None | Off either way |
+|---|---|---|---|---|
+| Any | 42 | 39 | 35 | 4 |
+| Held Breath, Hard Over, Fighters | 46 | 47 | 42 | 7 |
+| Bombers, Tug, Roll Call | 38 | 40 | 38 | 7 |
+| Grit, Trapdoor | 43 | 30 | 25 | 6 |
+
+- The aim is 10 and more between the plan's card and a wrong one (the lead, 2026-12-22).
+- Tried and left, 144 voyages each: another first deck. With one card of each plan (Held Breath, Tug, Trapdoor, Winch) 37, 32 and 26, and 109 come to the last fight; without Held Breath and Hard Over (Fighters, Torpedo, Tug, Winch) 42, 33 and 19, and only 85 come so far.
+
 ## Does what one takes do anything?
 
 A fresh player of another toy won a voyage and said: "The starting cards did the work." So it was counted here too, with `count/taken.mjs`: the same voyages on Hard, once with nothing taken and once with each card or part, played by THREE. A use means that its own words happen: a Hard Over counts 3 or is laid free, a Held Breath has waited, a Tug takes a hit.
