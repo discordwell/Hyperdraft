@@ -32,7 +32,11 @@ import { swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
-import type { CardFace } from "../game.ts";
+import type { CardFace, Namespace } from "../game.ts";
+import { storageKey } from "../game.ts";
+import type { KeyValueStore } from "../session/save.ts";
+import { findTerms } from "../../../wiki/src/registry.ts";
+import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
@@ -995,6 +999,8 @@ const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
 const WIDTH = 300;
+/** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
+const ASIDE = 160;
 /** The least side of a control in a finger's popout (DESIGN 1.1 sizes: 44 CSS px, a design px on the phone form). */
 const TOUCH_MIN = 44;
 
@@ -1005,8 +1011,14 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none, and beside it (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
- * it fits neither above nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change); beside
+ * it before the other of above and below; and where every such place covers one, it moves past that part by the least that
+ * shows it, no farther than `ASIDE` from its anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks
+ * stood on the hero's health and what the foes would leave of it, as she chose where to lay). Where it fits neither above
+ * nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
+ *
+ * Never on its own anchor for the sake of what is kept clear. Regression (the Beast's first player, shot 0100, 2026-12-22):
+ * with the plates kept clear over the hand, the tooltip that says how to play a card stood on that card's words.
  */
 export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = [], beside = false): { readonly x: number; readonly y: number } {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
@@ -1025,15 +1037,34 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
   if (clear.length === 0) return first;
-  const free = (at: { readonly x: number; readonly y: number }): boolean => !clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
+  type At = { readonly x: number; readonly y: number };
+  const kept = [anchor, ...clear];
+  const free = (at: At): boolean => !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
+  /** The places on those rows and columns that cover neither the anchor nor a part kept clear, in order. */
+  const open = (rows: readonly number[], cols: readonly number[]): readonly At[] => rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter(free);
+  const away = (at: At): number => Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
+  const fits = (y: number): boolean => inY(y) === y;
+  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
+  if (near !== undefined) return near;
   // Beside the anchor, where a side has the room, before the other of above and below, which would stand over what is
   // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
-  const sides = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP].filter((x) => x >= GAP && x + tip.w <= room.w - GAP).flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })));
-  const at = (y: number) => xs.map((x) => ({ x: inX(x), y: inY(y) }));
-  // Nowhere by the anchor is clear (a phone's short box, a tall explanation): along the top of the box, nearest the anchor
-  // first, before it stands over what is kept clear. Regression (a player's run, 2026-12-22): a finger held on
-  // HIGHBALL opened its words over the foes' plates, whose health after a highball is what the finger was asking.
-  return [...at(ys[0]!), ...sides, ...at(ys[1]!), ...at(GAP)].find(free) ?? first;
+  // Where the other is taken too, a side comes after the places past what is kept clear: beside a card of the hand or a
+  // block of a course stands its neighbour.
+  const side = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP]
+    .filter((x) => x >= GAP && x + tip.w <= room.w - GAP)
+    .flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })))
+    .find(free);
+  const other = open(ys.slice(1).filter(fits), xs)[0];
+  if (other !== undefined) return side ?? other;
+  // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
+  const pastRows = clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]).filter((y) => fits(y) && (y < above || y > below));
+  const pastCols = clear.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w]);
+  const past = open([...ys.filter(fits), ...pastRows], [...xs, ...pastCols]).filter((at) => away(at) <= ASIDE);
+  // Nowhere by the anchor is clear (a phone's short box, a tall explanation): against the box's edge, or along its top while
+  // the anchor is still in the same look, before it stands over what is kept clear. Regression (a player's run,
+  // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
+  // the finger was asking.
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
 }
 
 /**
@@ -1072,7 +1103,26 @@ export const EXPLAIN_WORDS = {
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
+  holdMouse: "Right-click to keep this open.",
 } as const;
+
+/**
+ * Whether the mouse has held an explanation on this device yet: until it has, a hover whose words are marked says how
+ * to reach them, and after that no hover says it again. Regression (Beast's first player, 2026-12-22): he saw marked
+ * words in a tooltip and moved to them, and it went away; nothing on the page said a right click holds it (LN536).
+ */
+const heldKey = (ns: Namespace): string => storageKey(ns, "held");
+let heldHere = false;
+function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } } | null): boolean {
+  const storage = store?.deviceStore() ?? null;
+  // A frame, a test and a browser that keeps nothing: it could never be told for the last time.
+  if (heldHere || store === null || storage === null) return true;
+  try {
+    return storage.getItem(heldKey(store.game.ns)) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type FaceSize = { readonly w: number; readonly h: number };
 /** The sizes an upgrade's face is drawn at in an explanation, the least first: on a phone its rules text stays at 12 px (`PHONE.rules`). */
@@ -1166,6 +1216,8 @@ function Explanation(props: {
   readonly input: InputKind;
   readonly back: boolean;
   readonly closes: boolean;
+  /** The player has not yet held one by the mouse (`hasHeld`), and these words have some to go on to. */
+  readonly teach: boolean;
 }) {
   const o = props.open;
   const depth = o.depth ?? 1;
@@ -1306,6 +1358,11 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
+        {!held && props.teach && props.input === "mouse" && depth === 1 && (
+          <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: "var(--fs-xs)", fontStyle: "italic" }}>
+            {EXPLAIN_WORDS.holdMouse}
+          </div>
+        )}
         {more !== undefined && (
           <button
             type="button"
@@ -1343,6 +1400,17 @@ export function TipLayer() {
     setThingPages(store?.game.wiki?.thingPage);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
   }, [store]);
+  const heldByMouse = chain[0]?.pinned === true && chain[0].by === "mouse";
+  useEffect(() => {
+    if (!heldByMouse || store === null) return;
+    heldHere = true;
+    try {
+      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
+    } catch {
+      // A store that refuses keeps it for this page only.
+    }
+  }, [heldByMouse, store]);
+  const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
@@ -1433,6 +1501,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
+          teach={terms !== null && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

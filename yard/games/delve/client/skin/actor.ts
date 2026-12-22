@@ -86,7 +86,7 @@ const HURT: Partial<Body> = { lean: -18, twist: -12, x: -3, y: -1, nod: -8, hx: 
 const IDLE_HANDS: Hands = { lead: { kind: "pick" }, off: null };
 
 /** How far from her place the working end of what she holds is as the blow lands, in cells. */
-function reachOf(m: Move): number {
+export function reachOf(m: Move): number {
   const pose = poseAt(MOTIONS[m.motion], .5);
   return m.bare ? pose.x+pose.gx : headOf(pose, m.length).x;
 }

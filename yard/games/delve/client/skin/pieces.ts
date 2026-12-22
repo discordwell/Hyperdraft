@@ -185,7 +185,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
 }
 
 /** How far over the floor a thing's grip is when it stands by itself. */
-const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
+const FOOT: Readonly<Partial<Record<Item["kind"], number>>> = { stone: 4, turf: 4, board: 9, barrow: 10, gap: 7, slab: 9, post: 12, timber: 14, anvil: 8, hurdle: 10, door: 12, bar: 6, mirror: 9, ore: 3, cart: 10, shield: 6, lamp: -1, jar: 0, moonstone: 0, spike: 8 };
 const standing = (item: Item) => (FOOT[item.kind] ?? 4)*(item.size ?? 1);
 
 function wall(v: View, r: Running, p: Of<"wall">, since: number) {

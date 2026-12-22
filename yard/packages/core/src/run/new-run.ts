@@ -16,6 +16,8 @@ import type { MetCases } from "./deal.ts";
 import { casesMet, dealFor } from "./deal.ts";
 import { foundTier, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
+import type { DealBook } from "../deals.ts";
+import { NO_DEALS, bookAfterRun, dealsOf } from "../deals.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -29,6 +31,8 @@ export type Profile = {
   readonly runsPlayed: number;
   /** Act 1's cold-open variants this player has started. */
   readonly coldOpensSeen: readonly CaseId[];
+  /** What the player has done with the game's deals (deals.ts). Absent for one who has none to their name, and in a profile from before deals. */
+  readonly deals?: DealBook;
   /** The run each case was last met in, by its number (deal.ts): what was met goes to the bottom of its pile. Absent before there was a deal. */
   readonly met?: MetCases;
 };
@@ -36,11 +40,19 @@ export type Profile = {
 /** A player who has never played. */
 export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 
-/** The profile once this run has ended (rule 150): one more run finished, its cold open seen, and the cases it met. */
-export function profileAfterRun(profile: Profile, state: GameState): Profile {
+/**
+ * The profile once this run has ended (rule 150): one more run finished, its cold open seen, and the cases it met; for a
+ * game with deals (`game` given), the player's book of them with this run in it.
+ */
+export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
   const seen = profile.coldOpensSeen.includes(state.run.coldOpen) ? profile.coldOpensSeen : [...profile.coldOpensSeen, state.run.coldOpen];
   const runsPlayed = profile.runsPlayed + 1;
-  return { runsPlayed, coldOpensSeen: seen, met: { ...profile.met, ...Object.fromEntries(casesMet(state).map((c) => [c, runsPlayed])) } };
+  const next: Profile = { ...profile, runsPlayed, coldOpensSeen: seen, met: { ...profile.met, ...Object.fromEntries(casesMet(state).map((c) => [c, runsPlayed])) } };
+  const deals = game === undefined ? [] : dealsOf(game);
+  if (deals.length === 0) return next;
+  const won = state.screen.screen === "over" && state.screen.result === "won";
+  const deal = deals.find((d) => d.tuning === state.run.tuning)?.id ?? null;
+  return { ...next, deals: bookAfterRun(deals, profile.deals ?? NO_DEALS, { deal, won, hard: state.run.difficulty === "hard" }) };
 }
 
 export type RunSetup = {

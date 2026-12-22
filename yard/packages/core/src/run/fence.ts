@@ -165,7 +165,7 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
     if (def.type === "junk") return def.leaves !== "never";
     // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
     if (def.basic === true) return false;
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }

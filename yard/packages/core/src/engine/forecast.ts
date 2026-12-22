@@ -147,8 +147,9 @@ export type ForecastOpts = {
   /**
    * The copy as the end of your turn leaves it, before the enemy turn (`endTurnThroughEnemyTurn`'s `between`; not
    * called where the encounter ended there), and as the enemy turn leaves it: a screen reads what each figure will hold
-   * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read it, never
-   * change it.
+   * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read `between`'s
+   * copy, never change it. `after` comes once the forecast has read all it reads, so a module may play on in its copy
+   * what it does as the next turn starts (delve's Get Behind the Wall, 2026-12-22).
    */
   readonly between?: (copy: EncSim) => void;
   readonly after?: (copy: EncSim) => void;
@@ -250,7 +251,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const sim = encSim({ game: es.game, state, log });
     ended = sim.enc;
     sim.enc.pending = null;
-    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid)) e.intent = null;
+    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
     let mark = { events: 0, swaps: 0 };
     endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
@@ -280,7 +281,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         }
       }
     }, opts.between);
-    opts.after?.(sim);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
@@ -309,6 +309,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
       // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
       drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
     }
+    opts.after?.(sim);
   }
 
   const shown = (x: Entry): ActorForecast => {

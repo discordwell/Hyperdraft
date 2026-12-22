@@ -58,7 +58,7 @@ const finger = (page: Page, cdp: CDPSession): Hand => ({
 });
 
 mkdirSync(o.out, { recursive: true });
-const browser = await launch({ channel: "chrome", args: o.software ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [] });
+const browser = await launch(o.software ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [], { channel: "chrome" });
 const context = await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } });
 const page = await context.newPage();
 const errors: string[] = [];
