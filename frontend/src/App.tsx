@@ -15,7 +15,6 @@ const GameView = lazy(() => import('./pages/GameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
-const FinanceGameView = lazy(() => import('./pages/FinanceGameView').then(m => ({ default: m.FinanceGameView })));
 const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
 const SCPGameView = lazy(() => import('./pages/SCPGameView').then(m => ({ default: m.SCPGameView })));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
@@ -93,7 +92,6 @@ export function App() {
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
           <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
-          <Route path="/game/:matchId/fin" element={<FinanceGameView />} />
           <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
           <Route path="/game/:matchId/scp" element={<SCPGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />

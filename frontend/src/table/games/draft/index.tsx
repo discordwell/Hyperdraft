@@ -25,5 +25,6 @@ export default defineGame<MagicBoard>({
   Run: RunPage,
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
   wiki: true,
+  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: `card-src-cards-cube-${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}` }),
   intro,
 });

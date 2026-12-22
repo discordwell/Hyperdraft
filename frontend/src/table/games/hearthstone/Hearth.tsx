@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Gem } from './Gem';
-import { kilnJob } from './jobs';
-import { beds, type Box, type Layout, type Trough } from './layout';
+import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
 import { Mark } from './signs';
+import { kiln, trough as troughJob } from './stage';
 import TERMS from './terms.json';
 import { known, type Hearthstone, type Side } from './types';
 
@@ -19,7 +19,8 @@ function shining(side: Side, now: boolean): number {
   return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
 }
 
-export function Stones({ who, side, trough }: { who: 'you' | 'foe'; side: Side; trough: Trough }) {
+export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
+  const trough = layout.trough[who];
   const { zone, card: find, preview, board } = usePlay<Hearthstone>();
   const k = useScale(), now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
@@ -30,7 +31,7 @@ export function Stones({ who, side, trough }: { who: 'you' | 'foe'; side: Side; 
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   const inside = (
     <>
-      <Lit className="hs-trough-glass" job={{ what: 'trough', whose: who, w: trough.w, h: trough.h, k, beds: middles, bed: trough.bed }} />
+      <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
       {open && middles[stones.length] && <i className="hs-bed" style={at({ x: middles[stones.length][0] - bw / 2, y: middles[stones.length][1] - bh / 2, w: bw, h: bh })} />}
       {stones.slice(0, middles.length).map((s, i) => {
         const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
@@ -77,7 +78,7 @@ export function Fire() {
 
 export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const { board, hold, aim, note, open, preview } = usePlay<Hearthstone>();
-  const { w, h } = layout.kiln, got = useBaked(kilnJob(layout, useScale()));
+  const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
   const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
   const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
   // It flares when it has taken something.

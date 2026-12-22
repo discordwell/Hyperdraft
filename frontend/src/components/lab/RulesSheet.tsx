@@ -110,7 +110,6 @@ const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   [/\/game\/[^/]+\/pkm(?:\/|$)/, 'pokemon'],
   [/\/game\/[^/]+\/ygo(?:\/|$)/, 'yugioh'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
-  [/\/game\/[^/]+\/fin(?:\/|$)/, 'finance'],
   [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
   [/\/game\/[^/]+\/scp(?:\/|$)/, 'scp'],
   // Cats lives on /cats and /game/:matchId/cats.

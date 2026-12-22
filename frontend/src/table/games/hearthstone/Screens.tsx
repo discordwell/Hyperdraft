@@ -5,8 +5,8 @@ import { useBaked } from './bake';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
 import { Lit, Pane, Picture, Scale } from './Pane';
-import { warm } from './jobs';
 import { beds } from './layout';
+import { makeAhead } from './stage';
 
 const K = 1.4;
 const pictureOf = (name: string) => `/api/pic/card/beyond/${name.includes('/') ? name : `kamigawa/${name}`}.png`;
@@ -49,11 +49,12 @@ export function FightScreen() {
 
 /** The door: the wall, in the light of an afternoon. The windows of the decks stand in it. */
 export function DoorWindow() {
-  const wall = useBaked({ what: 'room', w: 1728, h: 934, k: 1, openings: [], table: 934 * 0.86, phone: false });
-  const own = useRef<HTMLSpanElement>(null), stands = wall !== undefined;
+  const own = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (stands && own.current) warm(innerWidth, innerHeight - parseFloat(getComputedStyle(own.current).getPropertyValue('--t-strip') || '40'));
-  }, [stands]);
+    const table = own.current?.closest('.t-table');
+    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40);
+  }, []);
+  const wall = useBaked({ what: 'room', w: 1728, h: 934, k: 1, openings: [], table: 934 * 0.86, phone: false });
   return <span ref={own} className="hs-door"><Picture of={wall?.on} /></span>;
 }
 

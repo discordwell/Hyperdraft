@@ -36,7 +36,6 @@ export interface GameModeMeta {
     | '/pkm'
     | '/ygo'
     | '/mc'
-    | '/fin'
     | '/depths'
     | '/scp'
     | '/cats'
@@ -84,7 +83,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'FIN',
     name: 'Finance',
     title: 'Finance TCG',
-    gameViewSuffix: '/fin',
+    gameViewSuffix: '',
   },
   {
     id: 'depths',

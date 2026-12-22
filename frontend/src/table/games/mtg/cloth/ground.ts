@@ -100,7 +100,7 @@ export function ground(plan: GroundPlan): OffscreenCanvas {
     const both: Palette = { ...pal, leaf: mixed(a.leaf, b.leaf) };
     for (const [x, y] of sow(w, h, (x, y) => (up ? y < edge(x) + 14 : y > edge(x) + 26), 66 * S, r, 5000)) plant(c, x, y, S, r() < 0.3 ? both : pal, r);
     for (const [x, y] of sow(w, h, (x, y) => (up ? y < edge(x) + 14 : y > edge(x)), 60 * S, r, 700)) sprig(c, x, y, S * 0.8, pal, r);
-    c.fillStyle = `${pal.ground}4d`;
+    c.fillStyle = `${pal.ground}66`; // what grows behind stays behind
     c.fillRect(0, 0, w, h);
     c.restore();
     c.beginPath();
@@ -138,12 +138,15 @@ export function ground(plan: GroundPlan): OffscreenCanvas {
   return woven(src, k, r);
 }
 
-/** One tree by itself, with what grows at its foot. The foot stands at the middle of the sheet, `foot` units above its lower edge. */
+/** The sheet a tree is woven on: its foot stands at the middle, `up` from the upper edge and `foot` from the lower. */
+export const treeBox = (h: number) => ({ w: h * 1.16, up: h * 1.14, foot: 24 });
+
+/** One tree by itself, with what grows at its foot. */
 export function treeSheet(h: number, dyes: readonly Dye[], k: number, seed: number): OffscreenCanvas {
-  const w = h * 0.95, foot = 24, src = new OffscreenCanvas(Math.round(w * k), Math.round((h + foot) * k)), c = src.getContext('2d')!, r = dice(seed);
+  const { w, up, foot } = treeBox(h), src = new OffscreenCanvas(Math.round(w * k), Math.round((up + foot) * k)), c = src.getContext('2d')!, r = dice(seed);
   c.scale(k, k);
-  tree(c, w / 2, h, h, dyes, r);
-  roots(c, w / 2, h, Math.min(1, h / 240), dyes, r);
+  tree(c, w / 2, up, h, dyes, r);
+  roots(c, w / 2, up, Math.min(1, h / 240), dyes, r);
   return woven(src, k, r);
 }
 

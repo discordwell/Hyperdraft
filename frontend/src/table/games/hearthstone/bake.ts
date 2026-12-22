@@ -4,11 +4,15 @@ import type { Baked, Job } from './paint/worker';
 
 export type { Baked, Job };
 
-const HANDS = typeof navigator === 'undefined' ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency ?? 4) - 2));
+const HANDS = Math.min(4, Math.max(2, (typeof navigator === 'undefined' ? 2 : navigator.hardwareConcurrency || 2) - 2));
+/** What is wanted first: the largest things on the page, then the cards, then what is only made ahead. */
+const FIRST: Partial<Record<Job['what'], number>> = { room: 0, field: 1, trough: 2, kiln: 2 };
+const AHEAD = 9;
 const canBake = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
 interface Order {
   key: string;
+  rank: number;
   job: Job;
   done: (out: Baked | null) => void;
 }
@@ -29,7 +33,8 @@ function next() {
   while (queue.length) {
     const worker = idle.pop() ?? (hands < HANDS ? hire() : undefined);
     if (!worker) return;
-    const { key, job, done } = queue.shift()!, n = ++count;
+    const first = queue.reduce((best, order, i) => (order.rank < queue[best].rank ? i : best), 0);
+    const { key, job, done } = queue.splice(first, 1)[0], n = ++count;
     const end = (out: Baked | null) => {
       worker.onmessage = worker.onerror = null;
       ready.set(key, out);
@@ -46,12 +51,15 @@ function next() {
 export const keyOf = (job: Job): string => JSON.stringify(job);
 
 /** The picture, or null where this browser cannot paint it or the painting did not come. */
-export function bake(job: Job): Promise<Baked | null> {
-  const key = keyOf(job);
+export function bake(job: Job, ahead = false): Promise<Baked | null> {
+  const key = keyOf(job), rank = ahead ? AHEAD : FIRST[job.what] ?? 3;
   let there = asked.get(key);
-  if (!there) {
+  if (there) {
+    const waits = queue.find((order) => order.key === key);
+    if (waits) waits.rank = Math.min(waits.rank, rank);
+  } else {
     there = canBake ? new Promise((done) => {
-      queue.push({ key, job, done });
+      queue.push({ key, rank, job, done });
       next();
     }) : Promise.resolve(null);
     asked.set(key, there);
