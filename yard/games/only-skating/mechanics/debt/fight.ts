@@ -28,6 +28,7 @@ import { featName, settle } from "../feats.ts";
 import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
+import { away, awayWords } from "./away.ts";
 import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
@@ -139,11 +140,13 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
   if (landed === undefined) return;
   const bar = unpackBar(landed.n);
   if (s.owed.length > 0) {
+    const unpaid = away(es, bar)[0];
     // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
     const settlement = settle(featsInput(es, bar));
     for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
     for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
     if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
+    else if (unpaid !== undefined) emitMech(es, DEBT, DEBT_EV.away, KINDS.indexOf(unpaid.god), () => awayWords(unpaid.god));
   }
   for (const k of KINDS) s.landed[k] += bar[k];
   yoursHit(es, landed.about?.foe ?? null);

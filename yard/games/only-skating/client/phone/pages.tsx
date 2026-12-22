@@ -356,21 +356,24 @@ function stopSaysOf(o: Observation, starts: string): string | null {
   return part === undefined ? null : `${part.charAt(0).toUpperCase()}${part.slice(1)}.`;
 }
 
-/** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it. */
-function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly size: number; readonly children?: ReactNode }) {
+/** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it; `low`, side by side in a plate no taller than the pump room's floor. */
+function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly size: number; readonly low: boolean; readonly children?: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ width: props.size, height: props.size, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
-      <Glyph name={props.glyph} size={Math.round(props.size * 0.36)} />
+    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ ...(props.low ? { height: FLOOR_H, padding: `0 ${PHONE.gap * 2}px`, flexDirection: "row", gap: PHONE.gap } : { width: props.size, height: props.size, flexDirection: "column", gap: 4 }), flex: "none", display: "flex", alignItems: "center", justifyContent: "center", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
+      <Glyph name={props.glyph} size={props.low ? 28 : Math.round(props.size * 0.36)} />
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
         {props.word}
       </span>
-      <span {...props.claim} className="display" style={{ fontSize: "var(--fs-md)", minHeight: "1.2em" }}>
+      <span {...props.claim} className="display" style={{ fontSize: "var(--fs-md)", ...(props.low ? {} : { minHeight: "1.2em" }) }}>
         {props.children}
       </span>
     </ActionButton>
   );
 }
+
+/** The pump room's floor on a phone, under everybody's feet: the choices there are this tall, so that nobody in the picture is behind them. */
+const FLOOR_H = 56;
 
 function PhoneRest(props: Props) {
   const m = props.model;
@@ -383,21 +386,22 @@ function PhoneRest(props: Props) {
   const door = lastDoor(m);
   const r = columnRoom(props);
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
+  const low = atPump(o);
   return (
-    <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
+    <Page {...props} region="rest" {...(low ? { align: "flex-end" as const } : {})} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
       <PartNote part="all_nighter" relics={o.run.relics} phone />
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
         {door !== null && (
-          <Choice k={door.key} glyph="boss" word="Drop in" size={size} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
+          <Choice k={door.key} glyph="boss" word="Drop in" size={size} low={low} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
             {door.name}
           </Choice>
         )}
         {rest !== undefined && (
-          <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
+          <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} low={low} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
           </Choice>
         )}
-        {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
+        {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} low={low} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
       </div>
       <Actions legal={m.legal} except={(l) => l.action.t === "offDuty" || l.key === door?.key} />
     </Page>

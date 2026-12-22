@@ -270,7 +270,8 @@ function stopSaysOf(o: Observation, starts: string): string | null {
  * rest, with the health it gives back, or fix a card. The gods' offer stands beside them, as it does at every Rest.
  *
  * The last one, the pump room, keeps its scene's picture and who is in it, and once she has rested or fixed, its door:
- * the map's page there held one dotted line to one stop.
+ * the map's page there held one dotted line to one stop. She stands in the middle of that picture, so what is chosen
+ * hangs on the wall over her head, where nobody is at any width of the window.
  */
 function RestStop(props: Props) {
   const m = props.model;
@@ -287,7 +288,7 @@ function RestStop(props: Props) {
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" foot={band} />
       <Bar {...props} />
-      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-end" } : {}) }}>
+      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-start" } : {}) }}>
         {door !== null && (
           <Choice k={door.key} glyph="boss" word="Drop in" tip={{ title: door.name, line: "The last fight." }} claim={{}}>
             {door.name}
@@ -326,7 +327,7 @@ export function PlaceBehind(props: { readonly o: Observation | null; readonly w:
 }
 /** How much of the page's ground lies over the place behind it: the ending's. */
 const PLACE_DIM = 0.72;
-/** The pump room's: its people are seen, and the choices stand below their faces. */
+/** The pump room's: its people are seen, and the choices stand clear of her. */
 const PUMP_DIM = 0.25;
 /** Whether she is at the run's last Rest, before the one fight of its last act. */
 export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4;

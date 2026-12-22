@@ -17,6 +17,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { capitalize } from "../../../packages/core/src/index.ts";
+import { crowdCards } from "../mechanics/line/crowd.ts";
 import type { CrowdView } from "../mechanics/types.ts";
 import { KIND_NAME, LINE_LOOK, useTermTip } from "./line.tsx";
 import type { Kind } from "./shape.tsx";
@@ -29,7 +30,7 @@ export const CROWD_ASKS = "Everyone who chased you came to watch. What do they g
 const SHOUT: Readonly<Record<Kind, string>> = { spin: "Go round again!", grind: "Make sparks!", hands: "Look, no feet!", flip: "Do a kickflip!" };
 
 /** What a call is worth, in the fight's own steps. */
-export const crowdRule = (step: number): string => `Each one in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;
+export const crowdRule = (step: number): string => `Each card of that kind in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;
 
 const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "var(--game-grind)", hands: "var(--game-hands)", flip: "var(--game-flip)" };
 
@@ -38,7 +39,7 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
   const { kind, tricks, key } = props.ask;
   const p = props.phone;
   const name = KIND_NAME[kind];
-  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `You have no ${name.many}.` : `You have ${tricks} ${tricks === 1 ? name.one : name.many} in your deck.`} ${crowdRule(props.step)}` }, { focusable: false });
+  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false });
   return (
     <ActionButton
       actionKey={key}
@@ -51,7 +52,7 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
         {capitalize(name.many)}
       </span>
       <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)" }}>
-        {tricks} in your deck
+        {crowdCards(tricks)} in your deck
       </span>
       <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)", fontStyle: "italic", opacity: 0.8 }}>{SHOUT[kind]}</span>
     </ActionButton>
@@ -86,7 +87,7 @@ const FRAMES = `@keyframes skate-cheer { 0% { transform: none } 25% { transform:
 export function CrowdSign(props: { readonly crowd: CrowdView; readonly style: CSSProperties; readonly phone?: boolean }) {
   const { called, n, adds, next } = props.crowd;
   const name = called === null ? null : KIND_NAME[called];
-  const { tip, attrs } = useTermTip(TERM.crowd, () => ({ title: name === null ? "The crowd" : `The crowd wants ${name.many}`, line: name === null ? "" : `${n === 0 ? `No ${name.many} in your line yet.` : `${n} ${n === 1 ? name.one : name.many} in your line: +${figure(adds)} to its multiplier.`} The next adds ${figure(next)}, and the one after more. There is no limit.` }));
+  const { tip, attrs } = useTermTip(TERM.crowd, () => ({ title: name === null ? "The crowd" : `The crowd wants ${name.many}`, line: name === null ? "" : `${n === 0 ? `No card with a ${name.one} in your line yet.` : `${crowdCards(n)} with a ${name.one} in your line: +${figure(adds)} to its multiplier.`} The next adds ${figure(next)}, and the one after more. There is no limit.` }));
   if (called === null) return null;
   const p = props.phone === true;
   const lit = n > 0;

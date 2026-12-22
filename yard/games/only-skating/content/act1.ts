@@ -140,7 +140,7 @@ const cannon = (round: number): Move => move("Cannon", "gun", hit(10 + 2 * (roun
 const TROOPER_HP = 13;
 const WAGON = {
   armour: move("Armour Plates", "gun", block(16), hit(4)),
-  load: move("Load the Strongbox", "club", hit(5), line("load", 10)),
+  load: move("Collect Back Pay", "club", hit(5), line("load", 10)),
   // T5 r4 (fights.every-fight-ends, LN154): the wagon pays each Trooper it calls his health out of its own (line/foes.ts
   // `wages`), so a call moves health onto the board and never adds it.
   call: move("Call a Trooper", "gun", { call: "trooper", upTo: 3 }, line("wages", TROOPER_HP), hit(4)),
