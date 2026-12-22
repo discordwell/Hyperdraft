@@ -125,7 +125,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Noise Complaint** | none | uncommon | Style, 1 | When you ride on, every foe loses 4 health for each trick in the line. | 6 health | A long line hurts them while it is still up. |  |
 | **Do a Kickflip!** | flip | common | 0, joins no line | Put a Kickflip in your hand for this fight. | two Kickflips | What everybody shouts at a skater. The deck fills with Kickflips as the fight goes on. |  |
 | **Hush Money** | none | uncommon | 0, joins no line | Pay 20 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
-| **Hair Trigger** | flip | rare | Style, 1 | Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on. | costs 0 | A turn becomes a burst of landings. | `land` |
+| **Hair Trigger** | flip | rare | Style, 1 | Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on. | costs 0 | A turn becomes a burst of landings. | `land` |
 
 ### Landing 3
 
@@ -138,7 +138,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Rail Burn** | grind | common | 1, a grind, +4, Block 4 | Ride: lose 2 health and put two grinds on the bar. | and a hand trick | The rail gets longer while she stands on it. |  |
 | **Look, No Hands** | flip | common | 0, a flip, +3 | Spend 1 Grip to gain 1 energy. | Spend all your Grip, 1 energy for each. | Safety for speed. |  |
 | **Layback** | grind | common | 1, a grind and a hand trick, +3, Block 4 | While this is in the line, when you spend a Grip, gain 6 Block. | two hand tricks | Spending Grip stops costing safety. |  |
-| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick you play in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
+| **Tre Flip** | flip | common | 1, a flip, +5 | While this is in the line, every third trick in a turn puts two spins on the bar. | a spin for each flip on the bar | The third trick of a turn is the one you play for. |  |
 | **Run It Back** | Hands | rare | 2, a hand trick, +4 | Land: everything but this stays in the line. | costs 1 | Lands the same line twice. | `stays` |
 | **Muscle Memory** | none | rare | Style, 1 | The first time you shuffle your deck each turn, double everything on the bar. | costs 0 | A deck of twelve goes round twice in a turn. | `shuffle` |
 | **Photo Incentive** | none | common | 1, plain, +6, Snap | Gain 6 coin for each kind on the bar. | 5 coin for each symbol | A sponsor pays for a mixed line. | `coin` |
@@ -286,7 +286,7 @@ A part that only does something beside something else you have is not offered to
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
-| **Twin Tail** | boss | Every third trick you play in a turn happens twice. | any boss | The order of a long turn matters. |  |
+| **Twin Tail** | boss | Every third trick in a turn happens twice. | any boss | The order of a long turn matters. |  |
 | **Sawdust** | common | When you lose a symbol from the bar, +5 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
 | **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |

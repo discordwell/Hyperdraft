@@ -128,8 +128,8 @@ describe("the pool's words", () => {
           "Style. When you land, your next line starts with 5 points for each landing this fight.",
         ],
         [
-          "Style. Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
-          "Style. Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+          "Style. Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+          "Style. Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
         ],
         [
           "Style. When you ride on, every foe loses 4 health for each trick in the line.",
@@ -168,8 +168,8 @@ describe("the pool's words", () => {
           "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each one.",
         ],
         [
-          "+5 to the line. A flip. While this is in the line, every third trick you play in a turn puts two spins on the bar.",
-          "+5 to the line. A flip. While this is in the line, every third trick you play in a turn puts a spin on the bar for each flip on it.",
+          "+5 to the line. A flip. While this is in the line, every third trick in a turn puts two spins on the bar.",
+          "+5 to the line. A flip. While this is in the line, every third trick in a turn puts a spin on the bar for each flip on it.",
         ],
         [
           "+4 to the line. A hand trick. Land: everything but this stays in the line.",

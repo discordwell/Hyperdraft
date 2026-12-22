@@ -239,7 +239,7 @@ type ActRow = {
   readonly bare?: true;
   /** It is the foes' doing, not hers: "Spend all your Block. Every foe loses that much health." */
   readonly theirs?: true;
-  /** A turn's first or third trick may be said to do it: "Every third trick you play in a turn lands the line." */
+  /** A turn's first or third trick may be said to do it: "Every third trick in a turn lands the line." */
   readonly tricks?: true;
   /** A sentence its clause ends with. */
   readonly then?: string;
@@ -758,7 +758,7 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   wipeOut: { trick: "While this is in the line, when you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
   shuffle: { trick: "While this is in the line, the first time you shuffle your deck each turn, ", style: "The first time you shuffle your deck each turn, ", perPlay: 0.4, perFight: 1.6, terms: [] },
-  third: { trick: "While this is in the line, every third trick you play in a turn, ", style: "Every third trick you play in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
+  third: { trick: "While this is in the line, every third trick in a turn, ", style: "Every third trick in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 
 /** What a clause asks before it does anything: its words, whether it is so, and how often it is. */
