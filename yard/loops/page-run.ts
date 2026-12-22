@@ -1,6 +1,6 @@
 // One run of a game played in a real browser, from its title to an ending, every action made by the game's own gesture
 // for it (packages/shell/gfx/drive.ts), as `pnpm full` makes them (whole.ts). It asks less than that test does, and is
-// what a stage's end asks of the page (harness/run/playable.ts): does it load, does it take what it offers, is there
+// what `pnpm yard playable` asks of the page (harness/run/playable.ts): does it load, does it take what it offers, is there
 // always a way on, does it end? A number the page shows that the engine does not hold, or an error it logs and gets
 // past, is printed and holds nothing. So is a record the site's store of people's runs would refuse, or one that does not
 // play again (run-store.ts).

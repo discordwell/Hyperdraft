@@ -1,4 +1,4 @@
-// A tracked file a sparse checkout leaves out (run/left-out.ts). Regression (2026-12-21): the Beast's words stage could
+// A tracked file a sparse checkout leaves out (left-out.ts beside this). Regression (2026-12-21): the Beast's words stage could
 // not end, because its sparse lane's loop loaded block world's client, which reads its own art run's voxel manifest.
 
 import { describe, expect, it } from "vitest";
@@ -31,7 +31,7 @@ describe("a tracked file a sparse checkout leaves out", () => {
 
   it("asks this checkout through git", () => {
     const c = checkoutAt(import.meta.dirname)!;
-    expect(c.tracked("yard/harness/run/left-out.ts") || c.exists(`${c.top}/yard/harness/run/left-out.ts`)).toBe(true);
-    expect(c.tracked("yard/harness/run/no-such-file.ts")).toBe(false);
+    expect(c.tracked("yard/packages/shell/test/left-out.ts") || c.exists(`${c.top}/yard/packages/shell/test/left-out.ts`)).toBe(true);
+    expect(c.tracked("yard/packages/shell/test/no-such-file.ts")).toBe(false);
   });
 });

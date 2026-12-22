@@ -1,7 +1,6 @@
 // The resize sweep's record and its three tests (DESIGN 7.4; B5.13-resize, the owner 2026-12-06: "it'd be nice to
 // handle resizing much more gracefully because right now it just kind of awkwardly pops in"). `loops/resize.ts` walks
-// a live page through the grid of window sizes a frame at a time and writes the record; the check
-// `screen.resize-sweep` reads it. The tests are pure functions of the record, so a planted record fails them as a
+// a live page through the grid of window sizes a frame at a time and writes the record. The tests are pure functions of the record, so a planted record fails them as a
 // planted page would.
 //
 // 1. No blank frame: the stage is never drawn from an empty buffer.

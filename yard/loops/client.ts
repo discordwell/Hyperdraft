@@ -296,7 +296,7 @@ export function tsProjects(dir: string): string[] {
 }
 
 /**
- * `pnpm gfx:input` on a game: the build, the resize sweep (which writes the game's record the check reads), then the
+ * `pnpm gfx:input` on a game: the build, the resize sweep (which writes the game's record), then the
  * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright; a shell game's after the play plan its
  * play spec plays.
  */

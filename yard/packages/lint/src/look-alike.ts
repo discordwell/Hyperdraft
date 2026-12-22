@@ -138,7 +138,7 @@ export function wordsAlike(seen: readonly WordsSeen[], own?: string): string[] {
 
 const check: Lint = {
   id: "page.look-alike",
-  // A game's own row of the same fault (the second game's LN106, LN107) binds to it by `yard note --bind`.
+  // A game's own row of the same fault (the second game's LN106, LN107) is this rule's too.
   async run(game): Promise<Verdict> {
     const words = await wordsOf(game);
     const { wordsOf: gameWords } = await import("../../core/src/index.ts");

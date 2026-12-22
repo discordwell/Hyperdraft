@@ -24,7 +24,7 @@
 //   node loops/resize.ts --contract --out FILE     the shell's contract page (packages/shell/gfx/test/page)
 //
 // The client must be built (`pnpm gfx:input --game ID` builds it first). It serves the build on YARD_GFX_PORT (4831).
-// Output, not in git: loops/.cache/<id>/resize/record.json, which the check `screen.resize-sweep` reads. Budget: about
+// Output, not in git: loops/.cache/<id>/resize/record.json. Budget: about
 // 2 minutes on 2 pages for the first game's 14 screens and the plants.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

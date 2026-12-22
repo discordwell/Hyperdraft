@@ -1,8 +1,7 @@
 // A checkout's module graph, read from its files: what a module imports by relative path, followed to every module it
 // reaches inside `yard/` and `docs/yard/`, and the folders it imports from outside them. `pnpm yard playable`
-// reads which files a game runs (playable.ts), and a page's records are stamped with the code that made them (loops/made.ts).
+// reads which files a game runs (playable.ts).
 
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
@@ -54,11 +53,4 @@ export function moduleGraph(root: string, entries: readonly string[]): { readonl
   // A folder inside another one listed is said once, by the outer.
   const all = [...outside].sort();
   return { files: seen, outside: all.filter((f) => !all.some((o) => o !== f && f.startsWith(`${o}/`))) };
-}
-
-/** What a module graph holds: each file's path and text, hashed; a file changed anywhere in it changes the hash. */
-export function graphHash(root: string, entries: readonly string[]): string {
-  const h = createHash("sha256");
-  for (const f of [...moduleGraph(root, entries).files].sort()) h.update(f).update("\0").update(readFileSync(join(root, f))).update("\0");
-  return h.digest("hex").slice(0, 12);
 }
