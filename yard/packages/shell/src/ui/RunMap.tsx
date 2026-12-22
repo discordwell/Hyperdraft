@@ -15,12 +15,15 @@
 // the game's world, its floor plan or its chart), the stops' glyphs from the game's table by kind, the skin's colours.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
+import { StoreContext } from "../app/context.tsx";
 import type { ActionKey } from "../engine.ts";
 import type { MapFacts, MapShut, MapStopFacts } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
+import type { CompiledTerm } from "../../../wiki/src/registry.ts";
+import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
@@ -371,9 +374,26 @@ function ShutMark(props: { readonly road: MapShut; readonly x: number; readonly 
   );
 }
 
+/**
+ * The game's term for a kind of stop, by the kind's word: the one it names whole, else the one whose page game.ts
+ * `WikiParts.thingPage` names for it; null where the game has none.
+ */
+export function useKindTerm(word: string): CompiledTerm | null {
+  const terms = useTerms();
+  const page = useContext(StoreContext)?.game.wiki?.thingPage?.(word) ?? null;
+  return termNamed(terms, word) ?? terms?.terms.find((t) => termPage(t.id) === page) ?? null;
+}
+
+/**
+ * A kind of stop in the key: its glyph and its word. Pointed at, or held, it says what such a stop is in the words of
+ * the game's term for it (`useKindTerm`), and a click opens that page. With no such term it is its word alone. Regression
+ * (2026-12-22): a player who pointed at a kind in the key, to learn what the stop holds, was told nothing.
+ */
 function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
+  const term = useKindTerm(props.word);
+  const tip = useTip({ title: props.word, line: term?.short ?? "" }, { page: term === null ? null : termPage(term.id), focusable: false });
   return (
-    <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
+    <span {...(term === null ? {} : tip)} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
       <Glyph name={props.glyph} size={20} />
       <span>{props.word}</span>
     </span>
