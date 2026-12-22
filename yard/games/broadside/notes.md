@@ -17,7 +17,7 @@
 - One card of every offer after a fight is of a build the deck holds least of (`docs/yard/broadside/cards.md`, rule 2).
 - The door has four calls more than a toy: `read` (an act by its key, so a freely dragged course can be recorded), `see` (what the player may see), `result`, and `reveals` on a step (undo stops there). An adapter for the chosen toy is those four and `start`.
 - To put the real fight in: its verb table takes the stand-in's place in `content/verbs.ts`, its door in `content/game.ts`, its sentences in `content/words.ts`, its foes in `content/foes.ts`; then `rules/stand-in.ts` goes.
-- Run everything from `yard/`: `node_modules/.bin/vitest run --project game --maxWorkers 2 games/broadside`, `node_modules/.bin/tsc -p games/broadside`, `node games/broadside/players/run.ts --runs 200 [--risk none|some|all]`.
+- Run everything from `yard/`: `node_modules/.bin/vitest run --project game --maxWorkers 2 games/broadside`, `node_modules/.bin/tsc -p games/broadside`, `node games/broadside/players/run.ts [--wheel strong] [--habits careful]` (the table, in a minute).
 
 # Broadside: decisions on the page around the fight, one line each
 

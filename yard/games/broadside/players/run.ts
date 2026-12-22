@@ -1,230 +1,166 @@
-// A test player for whole runs, and the table of what runs pay.
+// Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard] [--risk some|none|all] [--json file]
+//   node players/run.ts [--runs 200] [--seed 1] [--wheel person|strong] [--habits owner|careful] [--difficulty hard|regular]
+//                       [--workers 2] [--seconds 55] [--json file] [--try '{"FOES.trailer.guns.0.hit":11}'] [--brief 1] [--keep file]
 //
-// It takes the card worth most to its deck, sails the way whose stops are worth most to a ship with its hull, and
-// fights one play at a time, always the best next one. `none` never takes a hard fight or a choice that hurts; `all`
-// takes every one it can.
+// Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The person at the
+// wheel (wheel.ts) with the owner's habits (captain.ts) is the one the numbers are set by; the strong one is the ceiling.
 
 import { writeFileSync } from "node:fs";
-import { book, run, tongue } from "../content/index.ts";
-import { ahead, stopOf } from "../rules/chart.ts";
-import type { FightAct } from "../rules/fight-door.ts";
-import { asked, berthsOf, lookOf, rulesOf } from "../rules/reckon.ts";
-import type { Act, Ask, Difficulty, Rank, RunState, Sold, Stop, StopKind, Tally, Use } from "../rules/types.ts";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { book, run } from "../content/index.ts";
+import type { Fight } from "../fight/index.ts";
+import { ahead } from "../rules/chart.ts";
+import { type Die, loose } from "../rules/dice.ts";
+import type { Difficulty, Rank, RunState } from "../rules/types.ts";
+import { choose, type Habits } from "./captain.ts";
+import { Fought, type FightLog } from "./fought.ts";
+import { againstStarter, type Met, type Pair, tableOf } from "./table.ts";
+import { tryOut } from "./try.ts";
+import { turn, type Wheel } from "./wheel.ts";
 
-export type Risk = "some" | "none" | "all";
+export type Who = { readonly wheel: Wheel; readonly habits: Habits };
+export const OWNER: Who = { wheel: "person", habits: "owner" };
 
-const { door, numbers } = book;
-const GOLD = 1 / 3;
-/** What the player expects a fight to cost, by act: measured on its own runs. */
-const COST: Readonly<Record<Rank, readonly number[]>> = { fight: [6, 9, 11], hard: [15, 20, 22], boss: [22, 28, 0] };
-/** How much worse a fight can go than it is expected to. */
-const BAD = 1.8;
-
-// ---------------------------------------------------------------------------
-// A fight: the best next play, until none is better than ending the turn.
-
-export function fightAct(f: unknown): FightAct {
-  const acts = door.legal(f);
-  const end = acts.find((a) => a.kind === "end") as FightAct;
-  // What the fight comes to if the turn ended there.
-  const worth = (g: unknown): number => {
-    const next = door.forecast(g);
-    return door.over(next) === "won" ? 1e6 + door.health(next).you : door.value(next);
+/** A player: the next key for a state, a turn planned at a time. It remembers the turn it is in, so give each run its own. */
+export function pilot(who: Who = OWNER, seed = 1): (s: RunState) => string {
+  const d: Die = loose(seed);
+  let plan: string[] = [];
+  let left = "";
+  return (s) => {
+    if (s.place.at !== "fight" || s.asks.length > 0) return choose(s, run.legal(s), who.habits);
+    const f = s.place.fight as Fight;
+    // A plan goes on only from the state it was made for: the same turn, one key further.
+    const here = `${s.act}/${s.path.length}/${f.turn}/${plan.length}`;
+    if (plan.length === 0 || here !== left) plan = [...turn(f, who.wheel, d)];
+    const key = plan.shift() as string;
+    left = `${s.act}/${s.path.length}/${f.turn}/${plan.length}`;
+    return `f:${key}`;
   };
-  let best = end;
-  let most = worth(f) + 0.01;
-  for (const a of acts) {
-    if (a === end) continue;
-    const w = worth(door.step(f, a).state);
-    if (w > most) [best, most] = [a, w];
-  }
-  return best;
 }
 
-// ---------------------------------------------------------------------------
-// The way: every path to the boss, weighed by what its stops give to a ship with this hull and purse.
-
-function wayOn(s: RunState, risk: Risk): Stop {
-  const act = s.act - 1;
-  const late = (4 - s.act) / 3;
-  const weigh = (stop: Stop, hull: number, gold: number): number => {
-    let worth = 0;
-    const { kind } = stop;
-    if (kind === "fight" || kind === "hard") {
-      const cost = COST[kind][act] as number;
-      // The bad case must leave the ship afloat, or the way is no way.
-      const danger = Math.max(0, cost * BAD - (hull - 8));
-      worth += kind === "hard" ? (risk === "none" ? -500 : risk === "all" ? 500 : 26 + 40 * late) : 12;
-      worth -= risk === "all" ? 0 : cost + danger * 6;
-      hull = Math.max(1, hull - cost);
-      gold += kind === "hard" ? 31 : 15;
-    } else if (kind === "shop") {
-      worth += Math.min(gold, 240) * GOLD * 0.75;
-      gold = Math.max(0, gold - 200);
-    } else if (kind === "dock") {
-      const mend = Math.min(s.hullMax - hull, s.hullMax * 0.3);
-      worth += Math.max(mend * (hull < s.hullMax * 0.5 ? 1.6 : 1), 16);
-      if (mend > 16) hull += mend;
-    } else if (kind === "unknown") worth += 14;
-    else if (kind === "boss") return worth - Math.max(0, (COST.boss[act] as number) * BAD - hull) * 3;
-    return worth + Math.max(...stop.next.map((id) => weigh(stopOf(s.chart, id), hull, gold)));
-  };
-  return best(ahead(s.chart, s.path), (stop) => weigh(stop, s.hull, s.gold));
-}
-
-// ---------------------------------------------------------------------------
-// Everything else: the choice worth most.
-
-function best<T>(from: readonly T[], worth: (x: T) => number): T {
-  return from.reduce((a, b) => (worth(b) > worth(a) ? b : a));
-}
-
-/** What a card adds to the deck: how much better it is than the deck's middling card, over the turns still to come. */
-function cardGain(s: RunState, id: string, level: number): number {
-  const at = lookOf(s);
-  const deck = s.deck.map((c) => tongue.cardWorth(c.id, c.level, at)).sort((a, b) => a - b);
-  const mean = deck.reduce((a, b) => a + b, 0) / deck.length;
-  return (tongue.cardWorth(id, level, at) - mean - s.deck.length * 0.06) * 3;
-}
-
-/** What taking the deck's worst card out gives: how far it is under the middling one. */
-const removeGain = (s: RunState): number => Math.max(...s.deck.map((c) => -cardGain(s, c.id, c.level)));
-
-/** The deck's card to say a verb on. */
-function cardFor(s: RunState, ask: Extract<Ask, { ask: "pick" }>, uids: readonly string[]): string {
-  const at = lookOf(s);
-  const worth = (uid: string, up = 0): number => {
-    const c = s.deck.find((x) => x.uid === uid) as RunState["deck"][number];
-    return tongue.cardWorth(c.id, c.level + up, at);
-  };
-  if (ask.why === "remove") return best(uids, (u) => -worth(u));
-  if (ask.why === "copy") return best(uids, (u) => worth(u));
-  return best(uids, (u) => worth(u, 1) - worth(u) + 0.2 * worth(u));
-}
-
-const hurts = (uses: readonly Use[]): boolean => uses.some((u) => u.v === "hurt" || u.v === "fight" || u.v === "card" || (u.v === "hullMax" && (u["n"] as number) < 0));
-
-export function choose(s: RunState, risk: Risk = "some"): string {
-  const acts = run.legal(s);
-  const at = lookOf(s);
-  const [ask] = s.asks;
-  if (ask?.ask === "offer") {
-    if (ask.cards) {
-      const card = best(ask.cards, (c) => cardGain(s, c.id, c.level));
-      return cardGain(s, card.id, card.level) > (ask.pass ? ask.pass.gold * GOLD + Math.min(ask.pass.hull, s.hullMax - s.hull) : 0) ? `card:${card.id}` : "pass";
-    }
-    const id = best(ask.artifacts ?? [], (a) => tongue.artifactWorth(a, at));
-    return tongue.artifactWorth(id, at) > 0 ? `artifact:${id}` : "decline";
-  }
-  if (ask) return `pick:${cardFor(s, ask, acts.flatMap((a) => (a.do === "pick" ? [a.uid] : [])))}`;
-
-  const { place } = s;
-  if (place.at === "chart") return `sail:${wayOn(s, risk).id}`;
-  if (place.at === "seam") return "on";
-  if (place.at === "fight") return `f:${fightAct(place.fight).key}`;
-
-  // A shop, a dock or an event: what is worth more than it costs, the most of it first.
-  const rules = rulesOf(book, s);
-  // Gold is worth less the fewer shops are left to spend it in.
-  const cost = (price: number): number => (asked(rules, price) * GOLD * (4 - s.act)) / 3;
-  const gain = (a: Act): number => {
-    if (a.do === "remove") return removeGain(s) - cost(place.at === "shop" ? (place.shelf.removal ?? 0) : 0);
-    if (a.do === "buy" && place.at === "shop") {
-      const ware = place.shelf[a.ware].find((w) => w.id === a.id) as { id: string; price: number; level?: number };
-      const worth = a.ware === "cards" ? cardGain(s, ware.id, ware.level ?? 0) * 1.6 : a.ware === "artifacts" ? tongue.artifactWorth(ware.id, at) : tongue.worth(book.odd[ware.id]?.does ?? [], at);
-      return worth - cost(ware.price);
-    }
-    if (a.do === "berth") return tongue.worth(berthsOf(book, s).find((b) => b.id === a.id)?.does ?? [], at);
-    if (a.do === "choose" && place.at === "event") {
-      const c = book.events[place.id]?.choices.find((x) => x.id === a.id);
-      if (!c || (risk === "none" && hurts(c.price))) return -1;
-      if (risk === "all" && hurts(c.price)) return 100 + tongue.worth(c.gain, at);
-      return tongue.worth(c.price, at) + tongue.worth(c.gain, at);
-    }
-    return 0;
-  };
-  return best(acts, gain).key;
-}
-
+/** One run, and what the table wants to know of it. */
 export type Played = {
+  readonly seed: number;
   readonly end: RunState;
   readonly keys: readonly string[];
+  readonly fights: readonly FightLog[];
+  /** Each card or souvenir laid before the player, and whether it was taken; `at`: stops made by then. */
+  readonly offers: readonly { readonly id: string; readonly taken: boolean; readonly at: number }[];
   /** Gold held on entering each shop, and what was spent there. */
   readonly shops: readonly { readonly gold: number; readonly spent: number }[];
-  /** Hull lost and turns taken in each fight. */
-  readonly fights: readonly { readonly rank: Rank; readonly act: number; readonly lost: number; readonly turns: number }[];
+  /** Rests where hull was missing and a card could be tuned, and how many went to a card; open hard fights with an easier road beside them, and how many were taken. */
+  readonly habits: { rests: number; tuned: number; open: number; hard: number };
 };
+
+/** Stops made in the whole run. */
+export const stopsOf = (s: RunState): number => (s.act - 1) * 12 + s.path.length;
 
 export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string): Played {
   let s = run.newRun({ seed, difficulty });
   const keys: string[] = [];
   const shops: { gold: number; spent: number }[] = [];
-  const fights: Played["fights"][number][] = [];
+  const fights: FightLog[] = [];
+  const offers: Played["offers"][number][] = [];
+  const habits = { rests: 0, tuned: 0, open: 0, hard: 0 };
+  let fought: Fought | null = null;
   while (run.ended(s) === null) {
     const key = choice(s);
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${keys.length} steps: ${r.why}`);
-    if (r.state.place.at === "shop" && s.place.at !== "shop") shops.push({ gold: s.gold, spent: 0 });
-    if (s.place.at === "shop") (shops.at(-1) as { spent: number }).spent += Math.max(0, s.gold - r.state.gold);
-    if (s.place.at === "fight" && (r.state.place.at !== "fight" || run.ended(r.state))) {
-      fights.push({ rank: s.place.rank, act: s.act, lost: r.state.tally.hullLost - s.tally.hullLost, turns: r.state.tally.turns - s.tally.turns });
+    const n = r.state;
+    const [ask] = s.asks;
+    if (ask?.ask === "offer") {
+      const ids = key.startsWith("card:") || key === "pass" ? (ask.cards ?? []).map((c) => c.id) : (ask.artifacts ?? []);
+      for (const id of ids) offers.push({ id, taken: key.slice(key.indexOf(":") + 1) === id, at: stopsOf(s) });
     }
-    s = r.state;
+    if (n.place.at === "shop" && s.place.at !== "shop") shops.push({ gold: s.gold, spent: 0 });
+    if (s.place.at === "shop") {
+      (shops.at(-1) as { spent: number }).spent += Math.max(0, s.gold - n.gold);
+      const wares = [...s.place.shelf.cards, ...s.place.shelf.artifacts];
+      if (key.startsWith("buy:") && wares.some((w) => `buy:${w.id}` === key)) offers.push({ id: key.slice(4), taken: true, at: stopsOf(s) });
+      if (key === "leave") for (const w of wares) offers.push({ id: w.id, taken: false, at: stopsOf(s) });
+    }
+    if (s.place.at === "dock" && ask === undefined && s.hull < s.hullMax) {
+      habits.rests++;
+      if (key !== "dock:repair" && key !== "leave") habits.tuned++;
+    }
+    if (s.place.at === "chart" && ask === undefined) {
+      const open = ahead(s.chart, s.path);
+      if (open.some((x) => x.kind === "hard") && open.some((x) => x.kind !== "hard")) {
+        habits.open++;
+        if (open.find((x) => `sail:${x.id}` === key)?.kind === "hard") habits.hard++;
+      }
+    }
+    if (s.place.at === "fight" && ask === undefined) {
+      fought ??= new Fought(s, s.place.rank, s.place.group);
+      fought.saw(s.place.fight as Fight, key.slice(2), r.events);
+      if (n.place.at !== "fight" || n.place.fight === null || run.ended(n) !== null) {
+        fights.push(fought.over(n, run.ended(n) !== "lost"));
+        fought = null;
+      }
+    }
+    s = n;
     keys.push(key);
     if (keys.length > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
   }
-  return { end: s, keys, shops, fights };
+  return { seed, end: s, keys, shops, fights, offers, habits };
 }
 
 // ---------------------------------------------------------------------------
-// The table.
+// The command.
 
-export type Table = ReturnType<typeof tableOf>;
+type Job = { readonly who: Who; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
+type Done = { readonly played: readonly Played[]; readonly pairs: readonly Pair[] };
 
-export function tableOf(played: readonly Played[]) {
-  const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : Math.round((10 * xs.reduce((a, b) => a + b, 0)) / xs.length) / 10);
-  const each = <K extends string>(of: (t: Tally) => Record<K, number>, from: readonly Played[]): Record<K, number> => {
-    const keys = Object.keys(of((from[0] as Played).end.tally)) as K[];
-    return Object.fromEntries(keys.map((k) => [k, mean(from.map((p) => of(p.end.tally)[k]))])) as Record<K, number>;
-  };
-  // What a run pays is read from runs that saw all three acts: a run lost early pays less of everything.
-  const full = played.filter((p) => p.end.act === numbers.acts && p.fights.at(-1)?.rank === "boss");
-  const from = full.length > 0 ? full : played;
-  const lost = played.filter((p) => run.ended(p.end) === "lost");
-  const fights = played.flatMap((p) => p.fights);
-  return {
-    runs: played.length,
-    won: `${Math.round((100 * (played.length - lost.length)) / played.length)}%`,
-    lostInAct: [1, 2, 3].map((a) => lost.filter((p) => p.end.act === a).length),
-    wholeRuns: full.length,
-    stops: each<StopKind>((t) => t.stops, from),
-    unknownsMet: each((t) => t.met, from),
-    gold: { earned: mean(from.map((p) => p.end.tally.goldEarned)), left: mean(from.map((p) => p.end.gold)), ...each((t) => t.goldSpent, from) },
-    shop: { goldOnEntering: mean(from.flatMap((p) => p.shops.map((x) => x.gold))), first: mean(from.flatMap((p) => p.shops.slice(0, 1).map((x) => x.gold))), spentInOne: mean(from.flatMap((p) => p.shops.map((x) => x.spent))) },
-    cardsSeen: each<Sold>((t) => t.seen, from),
-    cardsTaken: each<Sold>((t) => t.taken, from),
-    deck: { cards: mean(from.map((p) => p.end.deck.length)), upgraded: mean(from.map((p) => p.end.deck.filter((c) => c.level > 0).length)), upgrades: mean(from.map((p) => p.end.tally.upgraded)), removed: mean(from.map((p) => p.end.tally.removed)), offersPassed: mean(from.map((p) => p.end.tally.passed)) },
-    artifacts: mean(from.map((p) => p.end.artifacts.length)),
-    fights: Object.fromEntries((["fight", "hard", "boss"] as const).map((rank) => [rank, [1, 2, 3].map((act) => {
-      const xs = fights.filter((f) => f.rank === rank && f.act === act);
-      return `${mean(xs.map((x) => x.lost))} hull in ${mean(xs.map((x) => x.turns))} turns`;
-    })])),
-  };
+/** Every `step`th seed from the first, until the runs or the time are used up; then what the decks came to, against the starter. */
+function work(job: Job): Done {
+  const played: Played[] = [];
+  const pairs: Pair[] = [];
+  tryOut(job.tried);
+  for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) {
+    const p = play(job.first + i, job.difficulty, pilot(job.who, job.first + i));
+    played.push(p);
+    // The strong player thinks long: a third of its runs say enough.
+    if (job.who.wheel === "person" || i % 3 === 0) pairs.push(...againstStarter(p, job.who.wheel));
+  }
+  return { played, pairs };
 }
 
-if (import.meta.main) {
-  const flag = (name: string, or: string): string => {
-    const i = process.argv.indexOf(`--${name}`);
-    return i < 0 ? or : (process.argv[i + 1] ?? or);
-  };
-  const began = performance.now();
-  const first = Number(flag("seed", "1"));
-  const risk = flag("risk", "some") as Risk;
-  const played = Array.from({ length: Number(flag("runs", "200")) }, (_, i) => play(first + i, flag("difficulty", "hard") as Difficulty, (s) => choose(s, risk)));
-  const table = tableOf(played);
-  console.log(table);
-  console.log(`${Math.round((performance.now() - began) / 1000)} s`);
-  if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table, null, 2));
+const flag = (name: string, or: string): string => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i < 0 ? or : (process.argv[i + 1] ?? or);
+};
+
+export async function many(who: Who, o: { readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Done> {
+  const until = Date.now() + o.seconds * 1000;
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ who, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
+  const done = await Promise.all(jobs.map((job) => new Promise<Done>((good, bad) => {
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
+    w.once("message", good);
+    w.once("error", bad);
+  })));
+  return { played: done.flatMap((x) => x.played).sort((a, b) => a.seed - b.seed), pairs: done.flatMap((x) => x.pairs) };
 }
+
+if (!isMainThread && workerData && "who" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
+else if (import.meta.main) {
+  const began = Date.now();
+  const who: Who = { wheel: flag("wheel", "person") as Wheel, habits: flag("habits", "owner") as Habits };
+  const strong = who.wheel === "strong";
+  const { played, pairs } = await many(who, {
+    tried: flag("try", ""), runs: Number(flag("runs", strong ? "40" : "200")), seed: Number(flag("seed", "1")), difficulty: flag("difficulty", "hard") as Difficulty,
+    workers: Math.min(availableParallelism(), Number(flag("workers", "2"))), seconds: Number(flag("seconds", strong ? "45" : "55")),
+  });
+  const table = tableOf(played, pairs);
+  console.log(`${who.wheel === "person" ? "A person" : "The strong player"} with ${who.habits === "owner" ? "the owner's" : "careful"} habits, ${flag("difficulty", "hard")}: ${played.length} runs in ${Math.round((Date.now() - began) / 1000)} s\n`);
+  console.log(flag("brief", "") === "" ? table.text : table.brief);
+  // The fights they met, for bench.ts to play again with other numbers.
+  if (flag("keep", "") !== "") writeFileSync(flag("keep", ""), JSON.stringify(played.flatMap((p) => p.fights.map(({ act, rank, group, hullMax, deck, artifacts }): Met => ({ act, rank, group, hullMax, deck, artifacts })))));
+  if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+}
+
+export type { Rank };
+export { book };
