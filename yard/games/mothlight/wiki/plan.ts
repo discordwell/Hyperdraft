@@ -111,7 +111,7 @@ function answersHere({ run }: GameState): readonly { readonly payload: string; r
 }
 const atWreck = (state: GameState): boolean => choiceHere(state.run, state.run.mech?.["wick"] ?? null)?.choice.id === wreck.id;
 
-const { offersCard: _card, offersRelic: _relic, ...everyLantern } = game.rules.mechanics.defining;
+const { offersCard: _card, offersRelic: _relic, offerWeight: _lean, ...everyLantern } = game.rules.mechanics.defining;
 /** The game with nothing kept from a Dark Lantern, which the odds leave out. */
 const lit: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: everyLantern } } };
 

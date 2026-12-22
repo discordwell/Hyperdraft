@@ -51,7 +51,7 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   }
   return steps;
 }
-const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
+const steps = [walk(3, 2500, true), walk(2, 400, false)].flat();
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
