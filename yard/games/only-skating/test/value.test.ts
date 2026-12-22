@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDef, Game, GameState, LegalAction, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
 import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, mechValue, mechWonValue, observe, relicId } from "../../../packages/core/src/index.ts";
-import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicFeatures } from "../../../packages/sim/src/index.ts";
+import { PRIOR_RATES, PRIOR_WEIGHTS, botOptions, dot, evaluate, makeBot, parseFlags, publicModel, relicFeatures, rewardFeatures } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
@@ -415,17 +415,27 @@ describe("what the parts and the cards are worth to the run policy", () => {
     for (const k of PART_KEYS) expect(dot(PRIOR_WEIGHTS, relicFeatures(def(k), 12, PRIOR_RATES, 0, fixture)), k).toBeGreaterThan(0);
   });
 
-  it("every card with line data is worth something a play; more spin is worth more; a fix that adds a symbol is worth more", () => {
+  it("every card has a price; a fix that adds a symbol is worth more", () => {
     for (const k of FIXTURE_CARDS) {
       const w = lineCardWorth(fixture, cardId(k), false);
       expect(Number.isFinite(w), k).toBe(true);
     }
     const worth = (k: string, up = false) => lineCardWorth(fixture, cardId(k), up);
-    expect(worth("ollie")).toBeGreaterThan(0);
-    expect(worth("brace")).toBe(0);
-    expect(worth("five_forty")).toBeGreaterThan(worth("three_sixty"));
+    // A Brace lays no line: the energy it costs is all the line says of it, and its Block is core's to weigh.
+    expect(worth("ollie")).toBeGreaterThan(worth("brace"));
     expect(worth("kick_turn", true)).toBeGreaterThan(worth("kick_turn"));
     expect(worth("hang_on", true)).toBeGreaterThan(worth("hang_on"));
+  });
+
+  // Priced by the rules' own sizes, every Style led every trick, a grind that gives Block came last, and the player
+  // drafted Kitchen Sinks past the Handrails that win fights (players/worths.ts reads both columns).
+  it("the drafter ranks cards as fights do: a trick that wins them over a Style few decks can feed", () => {
+    const run = botOptions(parseFlags(["--game", "only-skating", "--bot", "t2", "--policy", "prior"]).spec).run;
+    const score = (k: Parameters<typeof card>[0]): number => dot(run.weights, rewardFeatures(pack, PACK_STARTER.map((c) => [c, false] as const), 1, [[card(k) as string, false]], run)[0]!);
+    for (const good of ["handrail", "white_knuckles", "body_armour", "flip_out", "frontside_180"] as const)
+      for (const narrow of ["rot", "crash_test", "centrifuge", "red_mist"] as const) expect(score(good), `${good} over ${narrow}`).toBeGreaterThan(score(narrow));
+    // Taking a good card beats passing.
+    expect(score("handrail")).toBeGreaterThan(0);
   });
 });
 

@@ -264,32 +264,60 @@ const pricesOf = (t: LineTuning): Prices => ({
   windUp: 0.5 * spinWorth(t),
 });
 
+/** What a card's price is made of, each in foe health as the rules say it, then the energy it costs, and 1 for a Style and 1 for a card that is not a starter's. */
+export type PriceParts = { readonly points: number; readonly plain: number; readonly spin: number; readonly grind: number; readonly hands: number; readonly flip: number; readonly read: number; readonly says: number; readonly style: number; readonly energy: number; readonly styles: number; readonly offered: number };
+
 /**
- * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
- * `misc` weight is `dmg`'s), since what a trick adds the landing deals. A trick's points at a landing's usual spin, a
- * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; its
- * clauses and acts as the registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy
- * on its face are core's, which the policy weighs as any face's.
+ * How much of each part a fight pays, in the run policy's `misc` (0.875 a point of foe health, 1.6 a point of hers a
+ * fight). Fitted on 5,000 fights of random decks through Acts 1 and 2 on Hard (players/worths.ts, 2026-12-22), where the
+ * rules' own sizes had put a card's price nowhere near what it does (a correlation of 0.13): a card in the deck is one
+ * card of many, seen in some fights and played in fewer, a Style is played in place of a trick, a reader is mostly read
+ * beside less than its route's landing, an energy buys a whole card, and a run's cards are better than the starter's, so one
+ * more is worth having. Refit with that file when the pool changes.
  */
-export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
+const PAYS: PriceParts = { points: 0.3, plain: 0.3, spin: 0.1, grind: 0.3, hands: 0.1, flip: 0.1, read: 0, says: 0.1, style: 0.1, energy: -3.5, styles: -6.5, offered: 6 };
+
+/**
+ * A card's price in its parts, by the rules: a trick's points at a landing's usual spin, a plain card's after it; each
+ * symbol it prints at its kind's worth; a reader at its count in its route's landing; its clauses and acts as the
+ * registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy on its face are core's,
+ * which the policy weighs as any face's.
+ */
+export function priceParts(game: Game, card: CardId, upgraded: boolean): PriceParts {
+  const none: PriceParts = { points: 0, plain: 0, spin: 0, grind: 0, hands: 0, flip: 0, read: 0, says: 0, style: 0, energy: 0, styles: 0, offered: 0 };
   const def = game.content.cards[card];
-  if (def === undefined) return 0;
+  if (def === undefined || def.type === "junk") return none;
   const t = lineTuning(game);
   const tier = upgraded ? 1 : 0;
   const prices = pricesOf(t);
-  let worth = fxWorth(cardFxOf(def)?.fx[tier] ?? [], def.type === "habit", prices);
+  const style = def.type === "habit";
+  const said = fxWorth(cardFxOf(def)?.fx[tier] ?? [], style, prices);
   const d = cardLineOf(game, def);
-  if (d === null) return worth;
+  const energy = (upgraded ? def.upgraded : def.base).cost;
+  const is = { energy, styles: style ? 1 : 0, offered: def.rarity === "starter" ? 0 : 1 };
+  if (d === null) return { ...none, [style ? "style" : "says"]: said, ...is };
   const times = usualTimes(t);
-  worth += isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
+  const plain = isPlain(d, tier);
   const s = symbolsAt(d, tier);
-  for (const k of KINDS) worth += s[k] * symbolWorth(t, k);
-  if (d.reader !== undefined) {
-    const read = d.reader.per[tier] * COUNTS[d.reader.count].usual;
-    worth += d.reader.pays === "points" ? read * times : (read * BLOCK_HP) / FOE_HP;
-  }
-  for (const act of d.acts ?? []) worth += ACTS[act].worth(1, prices, { act, n: 1 });
-  return worth;
+  const read = d.reader === undefined ? 0 : d.reader.per[tier] * COUNTS[d.reader.count].usual * (d.reader.pays === "points" ? times : BLOCK_HP / FOE_HP);
+  return {
+    points: plain ? 0 : d.points[tier] * times,
+    plain: plain ? d.points[tier] : 0,
+    ...(Object.fromEntries(KINDS.map((k) => [k, s[k] * symbolWorth(t, k)])) as Record<Kind, number>),
+    read,
+    says: (style ? 0 : said) + (d.acts ?? []).reduce((n, act) => n + ACTS[act].worth(1, prices, { act, n: 1 }), 0),
+    style: style ? said : 0,
+    ...is,
+  };
+}
+
+/**
+ * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
+ * `misc` weight is `dmg`'s), since what a trick adds the landing deals. Its parts, each at what a fight pays of it.
+ */
+export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
+  const parts = priceParts(game, card, upgraded);
+  return (Object.keys(PAYS) as (keyof PriceParts)[]).reduce((n, k) => n + PAYS[k] * parts[k], 0);
 }
 
 /**
