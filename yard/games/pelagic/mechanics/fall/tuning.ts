@@ -29,6 +29,7 @@ export const FALL_TUNING: FallTuning = {
   practice: { price: 75, more: 25 },
   catch: { normal: 15, elite: 30, boss: 100 },
   deedPays: 10,
+  likes: { rise: 0 },
   unknown: { littleHealth: 4, someHealth: 8, littleCatch: 15, someCatch: 30, littleHeal: 8 },
 };
 

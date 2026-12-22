@@ -16,6 +16,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { HERO } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -26,12 +27,17 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
- * lets out everything in the cage; a dare judged is told in order. A door shut is the view's (`cagedOf`), and the newest
+ * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
  * observation takes over on settle.
  */
-export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue">): CageTold | null {
+export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats">>): CageTold | null {
+  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
+    const { strikes, ...was } = told;
+    return { ...was, struck: [...(was.struck ?? []), strikes] };
+  }
   if (e.e === "mech" && e.by === DARE && (e.ev === "won" || e.ev === "lost")) {
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), e.ev] };

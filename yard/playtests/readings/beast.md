@@ -1,10 +1,11 @@
-# Everybody Back In: the build of 22 December 2026, 16:01 (65bbdf420), read by 16:48
+# Everybody Back In: the build of 22 December 2026, 17:12 (d7756101d), read by 17:40
 
-- **On Hard our test players win it 23 times in 172 runs;** on 1a6290187, the build before, 9 in 170. The strongest player's own choice 7 of 40, so 9 to 32 in 100; the player with a person's habits 4 of 39, so 4 to 24; the six kinds of deck forced 12 of 93 (the Show 4 of 13, the Giveaway 3 of 16, the Crowd 2 of 16, the Volume 2 of 16, Bars 1 of 16, Creeped Out 0 of 16). Four long runs are left out; long runs are won more often.
-- **The way through Act 3 is mended.** Of the 120 runs that entered it, 81 met The Front Gate, so 59 to 75 in 100; on the build before 33 of 107. They stand at 43 health at the fifth stop (30 before), and nobody falls at the first two.
-- **The Front Gate is now what ends a run:** 58 of the 81 that met it, for 45 of the 53 health they bring, in 8 or 9 turns; 23 beat it. The Doorman is being changed for the next build.
-- **The Mask** ended 10 of the 34 that met it, for 27 health; **First One Out** 12 of 113, for 18, the dearest ordinary room by far in what it ends.
-- **O-5, Act 2's last fight:** 27 health, ended 24 of 144. **The Grey Man, Act 1's:** 22 health, ended 5 of 169.
-- **Ordinary rooms that take most:** The Barricade (Act 1) 22, First One Out 18, The Typing Pool (Act 2) 17, The Storm Drains 17. The Loading Dock takes 13 now (25 before), Loose Dogs 10 (22).
-- Most lost runs still end in Act 3 (97 of 149); 44 end in Act 2, 8 in Act 1.
-- How: 172 runs on Hard from forty starts, by test players that see only what a player sees. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.
+- **On Hard the strongest test player won 18 of 40 runs, so 31 to 60 in 100;** from the same starts it won 7 of 40 on 65bbdf420, the build before. The player with a person's habits won 7 of 40, so 9 to 32 (4 of 39 before). The Doorman can be beaten now, and that is the whole difference.
+- **With one kind of deck forced** (sixteen runs each, the build before in brackets): Bars 6 (1), the Giveaway 5 (3), the Crowd 4 (2), the Volume 4 (2), the Show 4 of the 12 that are in (4 of 13), Creeped Out 2 (0). No kind is hopeless, and none stands far above the rest.
+- **The Front Gate, the last fight, ended 35 of the 85 runs that met it** (58 of 81 before). They bring 55 health to it, pay 39, and it lasts 10 turns. With 45 health or more 42 of 63 beat it, with less 8 of 22.
+- **O-5, Act 2's last fight, takes 30 health in 6 or 7 turns and ended 16 of 144.** With 60 health or more at his door 85 of 87 beat him, with less than 45 21 of 32: so he ends runs that were already worn down. **The Grey Man, Act 1's,** takes 25 and ended 4 of 170.
+- **The Mask** (Act 3, hard) takes 29 and ended 12 of the 38 that met it: the hardest room for its place. **First One Out** ended 13 of 122, for 16: the ordinary room that ends the most runs.
+- **The new rooms with one hand of cards** (Feeding Time, Lost Property, Act 1) hurt nobody: 4 health in 62 rooms together, and 43 of the 45 that are tried pay something.
+- **Ordinary rooms that take most:** The Barricade (Act 1) 24, The Storm Drains (Act 3) 21, Burned Open and The Typing Pool (Act 2) 17.
+- Most lost runs end in Act 3 (78 of 122); 38 end in Act 2, 6 in Act 1.
+- How: 172 runs on Hard from forty starts, by test players that see only what a player sees; four long ones are still being played. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.

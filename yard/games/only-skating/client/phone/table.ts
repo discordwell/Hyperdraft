@@ -128,16 +128,16 @@ export function phoneLine(_box: DesignBox): Rect {
  * The slots of a hand of `n` in a row `room` px wide on a phone (at least `least` of them, so the hand stands the same
  * each turn): side by side at the card's size while they fit, their gap closing first; else fanned, every card but the
  * last drawn by its spine and every spine at least a tap wide (`screen.phone-press-size` reads a fanned card by what of
- * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines.
+ * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines. A
+ * card drawn narrower keeps its height: a hand of ten at 750 by 340 stood 60 px tall, its second row of icons under its foot.
  */
 export function phoneHandRow(n: number, room: number, card: { readonly w: number; readonly h: number }, least = 0): readonly HandSlot[] {
   const k = Math.max(least, n, 1);
   const lay = (w: number, step: number): readonly HandSlot[] => {
-    const h = Math.round((card.h * w) / card.w);
     const x0 = Math.round((room - (step * (k - 1) + w)) / 2);
     return Array.from({ length: k }, (_, i) => {
       const spine = step < w && i < k - 1;
-      return { x: Math.round(x0 + i * step), y: card.h - h, w: Math.round(w), h, spine, inSight: Math.round(spine ? step : w) };
+      return { x: Math.round(x0 + i * step), y: 0, w: Math.round(w), h: card.h, spine, inSight: Math.round(spine ? step : w) };
     });
   };
   if (k === 1) return lay(card.w, 0);

@@ -10,7 +10,7 @@ import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
-import { BETWEEN, FIGHT, OPENING } from "./parts.ts";
+import { BETWEEN, FIGHT, OPENING, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { undoes } from "./keys.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
@@ -26,7 +26,6 @@ import { NewRun } from "../../run/NewRun.tsx";
 import { Title } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
-import { WikiLayer } from "../wiki/Panel.tsx";
 import { wantPages } from "../wiki/pages.ts";
 import { wiki } from "../wiki/store.ts";
 
@@ -96,14 +95,21 @@ export function App() {
   asking.current = ask !== null;
   const swallowClick = useRef(false);
   // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
-  const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  const wikiPart = useLater(WIKI, wikiAsked);
+  const wikiOpen = wikiAsked && wikiPart !== null;
   useEffect(() => {
     if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
   }, [wikiOpen]);
-  // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
+  // Its pages are read once what is on screen and the scene behind it have come, so a click on a word finds its page; one
+  // made before asks for them itself.
   useEffect(() => {
-    const t = setTimeout(wantPages, PAGES_AFTER_MS);
-    return () => clearTimeout(t);
+    let live = true;
+    const t = setTimeout(() => void ahead.settled().then(() => live && wantPages()), PAGES_AFTER_MS);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, []);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
@@ -294,7 +300,7 @@ export function App() {
       {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       </div>
-      <WikiLayer />
+      {wikiPart !== null && <wikiPart.WikiLayer />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />

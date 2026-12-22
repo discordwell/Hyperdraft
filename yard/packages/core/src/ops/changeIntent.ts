@@ -1,6 +1,6 @@
 // The `changeIntent` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rule 56: each named enemy's shown intent becomes Hesitate; its pattern cursor is untouched. The Scene's never (rule 49).
-// Text, for example: change an enemy's intent to Hesitate; change every enemy's intent to Hesitate (V17)
+// Text, for example: make an enemy Hesitate; make every enemy Hesitate (V17)
 
 import type { ActionId, EnemyUid } from "../ids.ts";
 import type { EncSim, OpModule } from "../rules.ts";
@@ -33,12 +33,24 @@ export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
   return true;
 }
 
+/**
+ * A move lost to a Hesitate is the enemy's again, the one it showed. A verb a module calls for a foe held still only while
+ * something lasts (beast's SCP-173, that moves once he looks away; 2026-12-22). False when it has lost none.
+ */
+export function resume(es: EncSim, uid: EnemyUid): boolean {
+  const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
+  if (intent === null || intent === undefined || !intent.hesitate) return false;
+  intent.hesitate = false;
+  es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: false });
+  return true;
+}
+
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);
   },
   text(op, tc) {
     const whose = op.target.sel === "allEnemies" ? "every enemy" : op.target.sel === "named" ? namedPhrase(tc, op.target, "every") : "an enemy";
-    return `change ${whose}'s intent to Hesitate`;
+    return `make ${whose} Hesitate`;
   },
 };

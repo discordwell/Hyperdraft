@@ -57,9 +57,10 @@ import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
-import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
+import { nobodyComes } from "../run/worn.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -80,13 +81,16 @@ export type PlanUnknown =
   /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" };
+  | { readonly why: "unseenCard" }
+  /** A rule of the room keeps something from you that ending the turn tells (Knock Three Times: what the door wants). */
+  | { readonly why: "foundOut" };
 
 /** A foe as your next turn begins: its health and its Block, both 0 for one that has gone by then. */
 export type FoeThen = { readonly hp: number; readonly block: number };
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
+  if (nobodyComes(es.game, es.run)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
@@ -244,6 +248,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   let drew = false;
+  let foundOut = false;
   let met = false;
   let closes = false;
   let bleedNext = 0;
@@ -296,6 +301,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
           goesOff.pastBlock += past;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
+        if (isFoundOut(e)) foundOut = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
@@ -400,8 +406,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     // Rule 49: the Scene shows an intent every turn, an action with no effect by its name alone (teeth, 2026-12-07: the
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
-    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning.
-    const named = x.intent !== null && (x.actor.actor === "scene" || intentAction(x.at, x.actor, x.intent).def.second !== undefined);
+    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning. So is
+    // one that waits for an answer (engine/answer.ts), or nobody would know he can be given one.
+    const does = x.intent === null ? null : intentAction(x.at, x.actor, x.intent).def;
+    const named = does !== null && (x.actor.actor === "scene" || does.second !== undefined || does.answer !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
@@ -423,6 +431,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
   if (es.enc.enemies.some((e) => hiddenNow.has(e.uid) && !e.justIn)) unknown.push({ why: "hiddenIntents" });
   if (met) unknown.push({ why: "unseenCard" });
+  if (foundOut) unknown.push({ why: "foundOut" });
   return {
     lost,
     foes: then,

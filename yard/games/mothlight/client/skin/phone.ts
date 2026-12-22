@@ -106,6 +106,7 @@ const CSS = `
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
+.ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
 .ph-stake[data-lit] { color: rgb(${LAMP}); }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
@@ -115,6 +116,7 @@ const CSS = `
 .ph-end[data-tight] b { font-size: 16px; }
 .ph-end[data-tight] span { font-size: 13px; }
 .ph-end small[data-lit] { color: rgb(${LAMP}); }
+.ph-end small[data-out] { color: var(--danger); }
 .ph-end [data-falls] { color: #ff9aa4; }
 .ph .ph-warm { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
@@ -221,6 +223,10 @@ const CSS = `
 .ph-last > * { flex: none; }
 .ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
 .ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
+/* With deals offered, their words stand in sight at once. */
+.ph-last:has(> [data-region="deals"]) header { min-height: 0; }
+/* Who ended it stands under the Rules button of the page's corner. */
+.ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }
 .ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }
 .shore .ph-last h1 { font-size: 34px; line-height: 1.05; }
 .ph-lost-to { display: grid; justify-items: center; gap: 2px; font-size: 16px; }
@@ -256,10 +262,13 @@ const CSS = `
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
+/* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
+[data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] :is([data-region="intro"], [data-wiki-scrim]) { ${OVER("var(--ground)")} }
+[data-form="phone"] [data-control="rules"] { min-width: 48px !important; min-height: 48px !important; }
 [data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
@@ -267,6 +276,9 @@ const CSS = `
 .tip:has(.ph-rows) [data-explain-card] { display: none; }
 .ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
+.ph-rows li:has(> span:first-child:empty) { grid-template-columns: 1fr; }
+.ph-rows li > span:first-child:empty { display: none; }
+.tip:has(.ph-rows[data-all]) [data-tip-terms] { display: none !important; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
 [data-form="phone"] .tip:has(.ph-rows:not([data-listed=""])) { top: 50px !important; max-height: calc(100% - 66px - clamp(92px, 28%, 120px)) !important; }

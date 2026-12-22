@@ -4,12 +4,14 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, callersHub, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
+import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
+import { deedOf, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { roomRule, ruleOf } from "./rooms/index.ts";
-import { saysOf } from "./rooms/rule.ts";
+import { keep, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
@@ -110,11 +112,17 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 /** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
 export type CaseView = {
   readonly says?: Says;
-  /** Money is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly gold?: { readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
+};
+
+/** What a rule says by END TURN as things stand, in place of the fight's own short line (`now.short`). */
+const shortNow = (now: Json | undefined): string | null => {
+  const short = (now as { readonly short?: unknown } | null | undefined)?.short;
+  return typeof short === "string" ? short : null;
 };
 
 function caseView(es: EncSim): CaseView | null {
@@ -124,8 +132,8 @@ function caseView(es: EncSim): CaseView | null {
   const now = rule?.observe?.(es, mechState(es, caseModule));
   if (says === null && sale === null && rule === undefined) return null;
   return {
-    ...(says === null ? {} : { says }),
-    ...(sale === null || sale.steps.length === 0 ? {} : { gold: { price: sale.gold, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })), enough: es.run.gold >= sale.gold } }),
+    ...(says === null ? {} : { says: shortNow(now) === null ? says : { ...says, short: shortNow(now)! } }),
+    ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
     ...(rule === undefined ? {} : { rule: rule.id }),
     ...(now === undefined ? {} : { now }),
   };
@@ -133,8 +141,8 @@ function caseView(es: EncSim): CaseView | null {
 
 function caseLines(view: CaseView, words: Words): string[] {
   return [
-    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}`]),
-    ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
@@ -163,16 +171,24 @@ export const caseModule: Mechanic = {
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
-    gone: (es, s, foe, was) => ruleOf(es)?.foes?.gone?.(es, s, foe, was),
+    gone: (es, s, foe, was) => {
+      if (es.enc.phase === "player") sawDown(es, was.was.enemy);
+      ruleOf(es)?.foes?.gone?.(es, s, foe, was);
+    },
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
     hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
     takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
     struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
+  },
+  afterFoeHit: (es, _s, hit) => {
+    const who = es.enc.enemies.find((e) => e.uid === hit.foe);
+    if (who !== undefined && es.enc.phase === "player") sawBlow(es, who.enemy, hit.amount);
   },
   symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
@@ -181,15 +197,23 @@ export const caseModule: Mechanic = {
   // A spend's turnEnd triggers wait on its wilds (spend.ts, rule 21 step 2), so they fire inside it.
   firesTurnEnd: true,
   hooks: {
-    turnStart: (es, s) => ruleOf(es)?.hooks?.turnStart?.(es, s),
+    turnStart: (es, s) => {
+      // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
+      if (es.enc.mech === undefined && (ruleOf(es) !== undefined || progressSteps(es.enc.progress).some((x) => deedOf(x) !== undefined))) keep(es, null);
+      ruleOf(es)?.hooks?.turnStart?.(es, s);
+    },
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
-      endTurnSpend(es, p.spend, p.optionalFirst);
-      if (es.enc.outcome === null) ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
+      if (es.enc.outcome !== null) return;
+      ruleOf(es)?.pitched?.(es, s, symbols);
+      ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      sawTurn(es);
     },
   },
   observe: caseView,
@@ -198,6 +222,7 @@ export const caseModule: Mechanic = {
   cardOp: { apply: (es, _s, _ev, n) => owe(es, n), text: (_ev, n) => `owe ${typeof n === "number" ? n : n.base}` },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
+  hub: callersHub,
   acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",

@@ -100,6 +100,7 @@ export function openPlayerTurn(es: EncSim): void {
   const player = enc.player;
   enc.turn += 1;
   enc.phase = "player";
+  const stays = enc.turnState.blockStays === true || hasStatic(es, "blockStays");
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
@@ -107,7 +108,7 @@ export function openPlayerTurn(es: EncSim): void {
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
+    const kept = stays ? player.block : Math.min(player.block, mechKeptBlock(es));
     const removed = player.block - kept;
     if (removed > 0) {
       player.block = kept;

@@ -88,26 +88,50 @@ export function fullestOf(o: BeastObs | null): readonly string[] {
   return o.block.slice(-o.paid.cells.length).reduce<BeastObs["block"][number] | null>((best, c) => (best === null || c.heads > best.heads ? c : best), null)?.kinds ?? [];
 }
 
-/** That cell over the cards it gave, as wide as their row: each thing he shut in it behind a gap of its own, a bar's gap either side. */
+/**
+ * How that cell stands, `w` wide: the size its things are drawn at, `tall` at most, and where its bars stand, from the
+ * left. Each thing stands whole in a gap of its own, so a full cell draws them smaller. Regression (a first-time player,
+ * 2026-12-22): the bars stood a third of a thing's room apart and the things were drawn a quarter over the cell's height,
+ * so the chairs had no eyes and the guards no caps.
+ */
+export function cellRow(n: number, w: number, tall: number, post: number): { readonly size: number; readonly bars: readonly number[] } {
+  const room = (w - post) / n;
+  const size = Math.floor(Math.min(tall, room - post));
+  const bars = [0];
+  for (let i = 0; i <= n; i++) {
+    // The free floor before thing `i`, between the last thing and it, or a wall's own bar.
+    const from = i === 0 ? post : post / 2 + (i - 0.5) * room + size / 2;
+    const to = i === n ? w - post : post / 2 + (i + 0.5) * room - size / 2;
+    const free = to - from;
+    const sides = [...(i === 0 ? [] : [from]), ...(i === n ? [] : [to - post])];
+    if (free < post) continue;
+    if (sides.length === 2 && free < 4 * post) bars.push((from + to - post) / 2);
+    else {
+      const [left, right] = [i === 0 ? 0 : from, i === n ? w - post : to - post];
+      const more = Math.floor((right - left - post) / (size + post));
+      bars.push(...(i === 0 ? [] : [left]), ...Array.from({ length: more }, (_, k) => left + ((k + 1) * (right - left)) / (more + 1)), ...(i === n ? [] : [right]));
+    }
+  }
+  return { size, bars: [...bars, w - post] };
+}
+
+/** That cell over the cards it gave, as wide as their row, each thing he shut in it whole behind the bars. */
 export function CardsCell(props: { readonly kinds: readonly string[]; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const tip = useTip(offerTip(props.cards), { focusable: false });
   const rail = Math.max(5, Math.round(props.h * 0.1));
   const post = Math.max(4, Math.round(props.h * 0.08));
   const n = props.kinds.length;
-  const gaps = 3 * n;
-  const pic = props.h - 2 * rail;
+  const { size, bars } = cellRow(n, props.w, props.h - 2 * rail, post);
   const line = `${Math.max(1.5, post * 0.18)}px solid ${PALETTE.ink}`;
   const bar = (style: CSSProperties, key?: number): ReactNode => <span key={key} style={{ position: "absolute", boxSizing: "border-box", border: line, ...style }} />;
   return (
     <div {...tip} role="img" aria-label={`${offerTip(props.cards).title}. ${offerTip(props.cards).line}`} data-cards-cell={n} style={{ position: "relative", width: props.w, height: props.h, flex: "none", background: PALETTE.night, borderRadius: 3, ...props.style }}>
-      <span style={{ position: "absolute", left: post, right: post, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end", overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
         {props.kinds.map((k, i) => (
-          <span key={i} style={{ display: "inline-flex", transform: "scale(1.25)", transformOrigin: "50% 100%" }}>
-            <ThingPicture enemy={k} size={pic} />
-          </span>
+          <ThingPicture key={i} enemy={k} size={size} />
         ))}
       </span>
-      {Array.from({ length: gaps + 1 }, (_, i) => bar({ left: (i * (props.w - post)) / gaps, top: rail / 2, bottom: rail / 2, width: post, background: PALETTE.steel }, i))}
+      {bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: PALETTE.steel }, i))}
       {bar({ left: 0, right: 0, top: 0, height: rail, background: PALETTE.steel, borderRadius: 3 })}
       {bar({ left: 0, right: 0, bottom: 0, height: rail, background: PALETTE.steelDark, borderRadius: 3 })}
     </div>

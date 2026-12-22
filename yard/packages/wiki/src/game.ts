@@ -21,6 +21,7 @@ import type { WikiGame } from "./build.ts";
 import type { WikiOwn } from "./own.ts";
 import { noirOwn } from "./noir/own.ts";
 import type { ComesBack } from "./pack.ts";
+import type { WikiLook } from "./site/look.ts";
 import { entriesOf, glossaryOf } from "./pack.ts";
 import { BASELINE_PATH } from "./checks.ts";
 import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH } from "./rules.ts";
@@ -67,6 +68,8 @@ export type Source = {
   readonly foldsFrom?: number;
   /** The foes that come back as others when they fall (pack.ts `PackWikiData.comesBack`). */
   readonly comesBack?: ComesBack;
+  /** The game's own look (site/look.ts); absent, the site's own. */
+  readonly look?: WikiLook;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
@@ -140,6 +143,8 @@ export const noirArt: GameArt = {
         return "energy";
       case "tag":
         return "tag";
+      case "trade":
+        return "swap";
       case "junk":
         return "junk";
       case "card":
