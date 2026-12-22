@@ -37,6 +37,7 @@ import type { FirstPages } from "./first-pages.ts";
 import type { Fault } from "./guard.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
+import { reasonOf } from "./reason.ts";
 import type { SiteBuilt } from "./site-copy.ts";
 
 /** One thing a person cannot get past. `what`: in words a builder can act on; `again`: the command that shows it once more. */
@@ -78,6 +79,8 @@ const machines = (t: Timed): string | null => {
   return said !== undefined ? said : t.code === null && !t.hung ? "its process was killed by a signal" : t.code === MACHINE_EXIT ? lastLines(t, 1) : null;
 };
 const lastLines = (t: Timed, n: number): string => `${t.out}\n${t.err}`.split("\n").map((l) => l.trim()).filter(Boolean).slice(-n).join(" / ");
+/** Why a part that is no fault of the machine's failed. */
+const whyOf = (t: Timed, n: number): string => reasonOf(`${t.err}\n${t.out}`, n);
 
 /** Whether a file is a test or a test's fixture. */
 export const isTest = (path: string): boolean => /(?:^|\/)(?:test|tests|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
@@ -178,7 +181,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     if (broke !== null) return { machine: broke };
     const r = read<{ said: string; findings: readonly (WalkFinding & { readonly again: string })[] }>("walk");
     // The walk's own command failed before it wrote: the pack does not load.
-    if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${lastLines(t, 3)}`, again: `${own ? "node loops/own-walk.ts" : "pnpm sim:walk"} --game ${m.id}` }], said: null, advice: [] };
+    if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${whyOf(t, 3)}`, again: `${own ? "node loops/own-walk.ts" : "pnpm sim:walk"} --game ${m.id}` }], said: null, advice: [] };
     return { findings: r.findings.map((f) => ({ kind: f.kind, where: f.where, what: f.what, again: f.again })), said: r.said, advice: [] };
   };
 
@@ -197,7 +200,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       if (site === null) return { ...nothing("its client builds in this tree, and the site cannot build it"), advice: [{ code: "site.no-build", path: m.client!, message: `THE SITE CANNOT BUILD IT, though this tree can: ${[built.why, lacking].filter(Boolean).join("; ")}` }] };
       return { ...nothing(`its client${m.wiki === undefined ? "" : " and its wiki"} built as the site builds`), advice: lacking === "" ? [] : [{ code: "site.lacks", path: `yard/games/${m.id}`, message: `git ignores files of the game, so the site never has them: ${lacking}` }] };
     }
-    return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${lastLines(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
+    return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${whyOf(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
   };
 
   const pages = async (): Promise<PartOut> => {
@@ -208,7 +211,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const broke = machines(t);
     if (broke !== null) return { machine: broke };
     const r = read<FirstPages>("pages");
-    if (r === null || r.threw !== null) return { findings: [{ kind: "crash", where: m.client!, what: `the client's module throws before a page is drawn: ${r?.threw ?? lastLines(t, 3)}`, again }], said: null, advice: [] };
+    if (r === null || r.threw !== null) return { findings: [{ kind: "crash", where: m.client!, what: `the client's module throws before a page is drawn: ${r?.threw ?? whyOf(t, 3)}`, again }], said: null, advice: [] };
     // One finding a card and fault: a kind that throws everywhere is one line.
     const met = new Map(r.failed.filter((f) => f.fault !== "card not drawn").map((f) => [`${f.kind}|${f.fault}|${f.message}`, f]));
     const undrawn = new Map(r.failed.filter((f) => f.fault === "card not drawn").map((f) => [f.kind, f]));
@@ -226,7 +229,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const broke = machines(t);
     if (broke !== null) return { machine: broke };
     const r = read<PageRun>("run");
-    if (r === null) return { machine: `the run in a browser failed before it began: ${lastLines(t, 2)}` };
+    if (r === null) return { machine: `the run in a browser failed before it began: ${whyOf(t, 2)}` };
     return {
       findings: r.finding === null ? [] : [{ ...r.finding, again: `pnpm client:build --game ${m.id} && node loops/page-run.ts --game ${m.id} --seed ${r.seed}` }],
       said: r.said,
@@ -243,7 +246,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     if (broke !== null) return { machine: broke };
     const r = read<Touched>("touch");
     // It holds a build for what it saw alone: a page it could not read is no finding of its own.
-    if (r === null) return { ...nothing(), advice: [{ code: "touch.unread", path: m.client!, message: `no card was tried on the page: ${lastLines(t, 2)}` }] };
+    if (r === null) return { ...nothing(), advice: [{ code: "touch.unread", path: m.client!, message: `no card was tried on the page: ${whyOf(t, 2)}` }] };
     return {
       findings: r.lines.filter(holds).map((l) => ({ kind: "stuck" as const, where: `${l.on.join(", ")}, ${l.gesture}`, what: l.what, again: `pnpm client:build --game ${m.id} && pnpm yard touch --game ${m.id} --asks${l.cards ? l.on.map((c) => ` --card "${c}"`).join("") : ""}` })),
       said: r.said,
@@ -262,6 +265,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       return part();
     }
     if (one.findings.length === 0) return one;
+    say(`${name}: ${one.findings.length} finding${one.findings.length === 1 ? "" : "s"} (${plain(one.findings[0]!.what).slice(0, 160)}); asked again`);
     if (again !== undefined) {
       const kept: Finding[] = [];
       for (const f of one.findings.slice(0, MOST_ASKED)) {
@@ -277,11 +281,24 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     return { ...two, findings: two.findings.filter((f) => met.has(`${f.kind}|${f.where}`)) };
   };
 
+  const told = new Set<PartName>();
+  const tell = (name: PartName, out: PartOut): void => {
+    if (told.has(name)) return;
+    told.add(name);
+    say(`${name} (${(took.get(name) ?? 0).toFixed(1)} s): ${"machine" in out ? `not answered: ${plain(out.machine)}` : out.findings.length === 0 ? (out.said ?? "nothing found") : `${out.findings.length} finding${out.findings.length === 1 ? "" : "s"}`}`);
+  };
+  /** A part whose first answer stands, with nothing to ask again, is told as it ends: another may take minutes more. */
+  const early = async (name: PartName, asked: Promise<PartOut>): Promise<PartOut> => {
+    const out = await asked;
+    if (!("machine" in out) && out.findings.length === 0) tell(name, out);
+    return out;
+  };
+
   try {
     const drawn = m.client !== undefined;
     const shell = drawn && MODULE.test(m.client!);
     // Side by side first, each asked once; what needs a second asking is asked after, alone.
-    const first = await Promise.all([types(), walk(), drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))]);
+    const first = await Promise.all([early("types", types()), early("walk", walk()), early("build", drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet")))]);
     /** The part, whose first answer is in already. */
     const asked = (one: PartOut, part: () => Promise<PartOut>): (() => Promise<PartOut>) => {
       let given = false;
@@ -305,7 +322,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
-      const [drew, ran, used] = await Promise.all([own ? null : pages(), browser(), own || i.cards !== true ? null : touch()]);
+      const [drew, ran, used] = await Promise.all([own ? null : early("pages", pages()), early("run", browser()), own || i.cards !== true ? null : early("touch", touch())]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });
@@ -319,7 +336,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     }
     const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
     const stopped = outs.flatMap((o) => ("machine" in o.out ? [`${o.name}: ${plain(o.out.machine)}`] : []));
-    for (const o of outs) say(`${o.name} (${(took.get(o.name) ?? 0).toFixed(1)} s): ${"machine" in o.out ? `not answered: ${plain(o.out.machine)}` : o.out.findings.length === 0 ? (o.out.said ?? "nothing found") : `${o.out.findings.length} finding${o.out.findings.length === 1 ? "" : "s"}`}`);
+    for (const o of outs) tell(o.name, o.out);
     return {
       game: m.id,
       commit: i.commit,
