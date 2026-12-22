@@ -6,8 +6,9 @@
 import type { ActDef, BeatDef, BossDef, CaseDef, CaseId, CaseStepDef, Condition, EnemySlot, PieceKind, Place, Sym } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
-import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, player, says, step, summon, symbols, together, wave } from "../dsl.ts";
-import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, USHER } from "./enemies.ts";
+import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, later, player, says, step, summon, symbols, together, wave } from "../dsl.ts";
+import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, LUND_MASKED, USHER } from "./enemies.ts";
+import { LUND_WENT } from "./flags.ts";
 
 /** A piece of the kit other than the book, in rule 1's order: the four kinds a house case is told apart by. */
 export type HouseKind = Exclude<PieceKind, "book">;
@@ -100,7 +101,7 @@ export function houseFor(kinds: readonly HouseKind[]): CaseDef {
     place: chamber,
     opening: null,
     people: [],
-    enemies: [slot(USHER), slot(USHER)],
+    enemies: [slot(USHER), slot(USHER), later(LUND_WENT, LUND_MASKED)],
     waves: [theGuests],
     scene: theMirror,
     beats: [

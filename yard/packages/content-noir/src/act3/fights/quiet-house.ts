@@ -62,7 +62,7 @@ export const quietHouse: Fight = {
       story: { channel: "door" },
     },
   ],
-  spot: { district: "crown_hill", spot: [0.3, 0.62] },
+  spot: { district: "crown_hill", spot: [0.6, 0.16] },
   story: {
     speaker: "bust/landlady", head: "bust/matron_pruce", knows: ["flats", "precinct"],
     cracked: ["She slept from March to now, and the first thing she said was that she's tired."],

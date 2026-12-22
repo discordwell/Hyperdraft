@@ -4,7 +4,7 @@ import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { DOT } from "../act2/people.ts";
 import { panel } from "../panel.ts";
 import { FLATFOOT } from "../act2/enemies.ts";
-import { fightBosses, fightLeads } from "./fights/index.ts";
+import { fightBosses, fightLeads, fightOpens } from "./fights/index.ts";
 import { LEAGUE_KNOWS, STRAND_DOWN, TENANTS_OUT } from "./flags.ts";
 import { act3BossDef, act3Carried } from "./house.ts";
 import { A3_7, A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./leads.ts";
@@ -28,9 +28,9 @@ export const act3Def: ActDef = {
   act: 3,
   name: "The Long Night",
   coldOpens: act3ColdOpens,
-  opensOn: [A3_7],
+  opensOn: [A3_7, ...fightOpens],
   boss: act3BossDef,
-  others: { bosses: fightBosses },
+  others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   midpoint: A3_MIDPOINT,
   elites: [...act3EliteLeads, ...fightLeads("elite")],
   pool: [...act3PoolLeads, ...fightLeads("pool")],

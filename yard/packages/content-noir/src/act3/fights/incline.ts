@@ -6,8 +6,9 @@
 import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
-import { action, allEnemies, always, apply, attack, cycle, defeat, gainBlock, says, setFlag, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
-import { USHER } from "../enemies.ts";
+import { action, allEnemies, always, apply, attack, cycle, defeat, gainBlock, later, says, setFlag, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { LUND_MASKED, USHER } from "../enemies.ts";
+import { LUND_WENT } from "../flags.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("the_midnight_incline");
@@ -55,7 +56,7 @@ const along: Readonly<Record<Sleeper, number>> = { nell: 0.53, doc: 0.465, rosa:
 const sayName = (id: Sleeper) => stepKey(`name_${id}`);
 const [first, ...rest] = SLEEPERS.map((w) =>
   step(sayName(w.id), w.name, [symbols(3, w.symbol)], {
-    at: 0.24, pose: "lips", subject: { person: w.who },
+    at: 0.24, pose: "lips", ...(w.id === "ida" ? { faces: "left" as const } : {}), subject: { person: w.who },
     startFrom: [{ piece: w.piece, amount: 1 }],
     onFill: [setFlag(home(w.id))],
     line: { who: { by: "person", person: w.who }, says: wakes[w.id] },
@@ -72,10 +73,10 @@ export const incline: Fight = {
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. They've had a long day." },
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
-    enemies: [slot(CONDUCTOR), slot(ASHWORTH)],
+    enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED)],
     waves: [],
     scene: {
-      name: "The Cable",
+      name: "The Cable", at: { x: 0.9, lift: 0.3 },
       pattern: cycle(
         [action("the_cable_hums", "The Cable Hums", []), action("a_car_is_coming", "A Car Is Coming Up", [])],
         [action("a_car_comes_in", "A Car Comes In", [apply("grit", 2, allEnemies), summon(USHER, 1, USHERS)]), action("the_car_goes_down", "The Car Goes Down", [])],
@@ -90,7 +91,7 @@ export const incline: Fight = {
   enemies: people,
   flags,
   leads: [],
-  spot: { district: "crown_hill", spot: [0.62, 0.5] },
+  spot: { district: "crown_hill", spot: [0.62, 0.23] },
   story: {
     speaker: "augie", knows: [],
     cracked: ["There were five of them along that wall when I came up. Not all of us walked down."],

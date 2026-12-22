@@ -47,7 +47,7 @@ export const deadLetterOffice: Fight = {
       story: { channel: "door", circles: ["flats"] },
     },
   ],
-  spot: { district: "narrows", spot: [0.36, 0.3] },
+  spot: { district: "narrows", spot: [0.42, 0.71] },
   story: {
     speaker: "bust/neighbor", knows: ["flats"],
     cracked: ["There were nineteen more, all from him. I'm reading one a night."],
