@@ -54,13 +54,9 @@ const handOf = (s: GameState): string => encSim({ game, state: s, log: createLog
  */
 const BARE = 22;
 const BARE_STILL: Readonly<Record<string, number>> = {
-  delve_a2_moss: 38,
   delve_fight_9: 33,
   delve_fight_12: 33,
   delve_fight_17: 28,
-  delve_fight_18: 38,
-  delve_fight_303: 42,
-  delve_fight_304: 48,
 };
 
 describe("the first turn of a fight on Hard", () => {
