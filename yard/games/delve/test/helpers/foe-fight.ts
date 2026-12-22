@@ -95,9 +95,13 @@ export type Turn = {
   readonly signs: readonly FoeSign[];
   /** Every hit on a foe, in order: which foe, and its number before Guard. */
   readonly hits: readonly (readonly [number, number])[];
+  /** The health each foe's Cracks take, in order. */
+  readonly bites: readonly (readonly [number, number])[];
   /** The health Wren loses in the turn. */
   readonly lost: number;
 };
+
+const bitesIn = (all: ReturnType<typeof flat>): Turn["bites"] => all.flatMap((e) => (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding" ? [[e.unit.uid as number, -e.delta] as const] : []));
 
 /** What is shown before Work of the turn the row makes. */
 export function shown(f: FoeFight, payload = f.payload): Turn {
@@ -107,6 +111,7 @@ export function shown(f: FoeFight, payload = f.payload): Turn {
   return {
     signs: [...p.signs, ...t.signs],
     hits: [...p.events.flatMap((b) => flat([b])).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])), ...t.hits.map((h) => [h.foe, h.amount] as const)],
+    bites: [...bitesIn(p.events.flatMap((b) => flat([b]))), ...t.bites.map((b) => [b.foe, b.n] as const)],
     lost: inWork + (endTurnPlan(f.game, f.s, payload)?.afterBlock ?? 0),
   };
 }
@@ -119,6 +124,7 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
     signs: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
     said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
     hits: all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
+    bites: bitesIn(all),
     // Before what a won fight mends.
     lost: f.s.run.hp - hpAfterFight(all, f.s.run.hp),
     next: state,
@@ -129,7 +135,7 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
 export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof press> {
   const before = shown(f, payload);
   const turn = press(f, payload);
-  expect({ signs: turn.signs, hits: turn.hits, lost: turn.lost }, "what is drawn is what happens").toEqual(before);
+  expect({ signs: turn.signs, hits: turn.hits, bites: turn.bites, lost: turn.lost }, "what is drawn is what happens").toEqual(before);
   return turn;
 }
 

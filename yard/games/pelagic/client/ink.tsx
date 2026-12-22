@@ -16,7 +16,7 @@ import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { InkPainter, armSlot, orbsAt } from "./board/ink/painter.ts";
-import { slotsAt } from "./board/ink/arms.ts";
+import { slotsAt } from "./board/ink/skin-arms.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { termShort } from "./foes.ts";

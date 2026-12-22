@@ -16,7 +16,7 @@ import type { Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
 import type { Score } from "./rehearse.ts";
-import { edgeOf } from "./pale.ts";
+import { edgeOf } from "./skin-pale.ts";
 import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";

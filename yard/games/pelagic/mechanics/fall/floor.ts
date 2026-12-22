@@ -103,6 +103,8 @@ export function floorStatic(es: EncSim, s: FallState, name: string): number {
 export function floorSum(es: EncSim, s: FallState, name: string): number {
   return allMine(s).reduce((n, f) => (wordsNow(es, f).statics === null ? n : n + ownStatic(es, s, f, name)), 0);
 }
+/** What each foe's Sting falls by as it is taken. A Lion's Mane keeps it from wearing off, or has it grow. */
+export const stingWears = (es: EncSim, s: FallState): number => 1 - floorStatic(es, s, "stingstays");
 /** The most any follower, kept trick or keepsake of hers gives this static; 0 where none has it. */
 export const anyStatic = (es: EncSim, s: FallState, name: string): number => Math.max(floorStatic(es, s, name), s.kept.length > 0 ? keptStatic(es, s, name) : 0, keepsakeStatic(es, s, name));
 

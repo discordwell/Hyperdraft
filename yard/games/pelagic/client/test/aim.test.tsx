@@ -87,7 +87,7 @@ describe("a source", () => {
     const t = engine.observe(s).turn!;
     const lays = { do: "act", key: `play:${uid}` };
     for (const drop of [DROP.stage, DROP.pool, DROP.source(fallView(engine, s).sources[0]!.card)]) expect(dropOn(t, h, null, drop), drop).toEqual(lays);
-    const other = fallView(engine, s).hand.find((x) => x.kind === "follower")!;
+    const other = fallView(engine, s).hand.find((x) => x.kind !== "source")!;
     expect(dropOn(t, other, null, DROP.pool)).toEqual({ do: "back" });
   });
 });

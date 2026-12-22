@@ -46,7 +46,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -61,7 +61,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { byFlags, moreAhead } from "./behind.ts";
+import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
@@ -69,7 +69,8 @@ import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, DeckItem, bagWords, planNote } from "./bag.tsx";
+import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
+import { DeskBar } from "./desk-bar.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { CardsCell, fullestOf } from "./offer.tsx";
@@ -136,11 +137,17 @@ function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
-  const dress = props.dress;
+  const block = o.block ?? [];
+  const ahead = aheadNow(o);
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(dress, o) }}
-      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o, chapterAct(props.model)) })}
+    <DeskBar
+      o={o}
+      dress={props.dress}
+      act={chapterAct(props.model)}
+      w={props.box.size.w}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.dress, o) }}
+      counts={[`${hp}/${o.run.maxHp}`, o.run.gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
+      deck={deckCount(o)}
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
@@ -152,14 +159,13 @@ function Bar(props: Dressed) {
           <Held o={o} />
           <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
           {/* Read against the facts where they give it: the run page's (facts.tsx `truth`, `cells` on the board). */}
-          <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
+          <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
         </>
       }
-      variant={o.run.tuning?.name ?? null}
     />
   );
 }
@@ -1905,8 +1911,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
   return {
-    // The title as his video's cover (cover.tsx).
+    // The title as his video's cover, and the new-run page on it (cover.tsx).
     title: Cover,
+    newRun: Cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     fight: at(Fight),

@@ -35,6 +35,7 @@ import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { DROP, VALUE, ZONE } from "./shape.tsx";
 import { TraderRoom } from "./skin/theatre.tsx";
@@ -166,9 +167,9 @@ function onceAcross(e: globalThis.PointerEvent, lift: () => void): void {
  * Lifts a card of the pack under the pointer. What a drop does is read as it lands, off the newest page. `tab`: a phone's
  * tab, whose list a finger scrolls up and down, and the box its ghost is drawn in; absent, the card's own.
  */
-export function useLift(props: Props, s: Stall): (uid: number, tab?: (card: Rect) => Rect) => (e: PointerEvent<HTMLElement>) => void {
-  const latest = useRef({ s, model: props.model });
-  latest.current = { s, model: props.model };
+export function useLift(props: Props, s: Stall, o: Observation): (uid: number, tab?: (card: Rect) => Rect) => (e: PointerEvent<HTMLElement>) => void {
+  const latest = useRef({ s, o, model: props.model });
+  latest.current = { s, o, model: props.model };
   const { send } = props;
   return (uid, tab) => (e) => {
     const event = e.nativeEvent;
@@ -182,9 +183,14 @@ export function useLift(props: Props, s: Stall): (uid: number, tab?: (card: Rect
         blocked: () => latest.current.model.shell.replayKind === "other",
         onDrop: (held, target) => {
           const key = letGoAt(latest.current.s, held, target);
-          // One of hers it does not pay for: it goes back, still picked, and her line says why (`lineOf`).
-          if (key === null && target?.startsWith(DROP.trade("")) === true) send({ kind: "local", msg: { t: "picked", pick: { mine: held, hers: null } } });
-          if (key === null) return "none";
+          if (key === null) {
+            // It goes back and shakes (`refusedAt`). Refused by one of hers it stays picked, so what it does pay for is lit and
+            // her line says why (`lineOf`); refused by the take-out tile, her line says why no card, or not this one, comes out.
+            const { s: now, o } = latest.current;
+            const c = now.pack.find((x) => x.uid === held);
+            if (c !== undefined && target !== null) send({ kind: "local", msg: { t: "refused", uid: held, why: target === DROP.takeOut ? staysIn(now, c, o) : null } });
+            return "none";
+          }
           send({ kind: "act", key });
           return "taken";
         },
@@ -248,6 +254,9 @@ function whyNone(s: Stall, { slot: { card } }: Hers): string {
   return short === undefined ? `You have no ${card.rarity} card to give for it.` : `A starting card takes ${short.worth!.gold} gold with it, and you have ${s.gold}.`;
 }
 
+/** Why the take-out tile takes a card of the pack not now. */
+export const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
+
 /** Her line now: what to press next for the card picked, or why nothing trades for it; else how she trades (`Stall.line`). */
 export function lineOf(s: Stall, inHand: PackCard | null, p: Picked, o: Observation): string | null {
   const mine = inHand ?? p.mine;
@@ -273,11 +282,14 @@ function usePressElsewhere(on: boolean, shut: () => void): void {
 /** What the drag, the presses and the mouse on her page come to, for both its forms. `top`: where the page starts under its bar. */
 export function useTrading(props: Props, s: Stall, o: Observation, top: number) {
   const inHand = useHeld(s);
+  const overOut = useOver() === DROP.takeOut;
+  const refused = props.model.refused ?? null;
+  const moves = useMoves();
   const [asked, ask] = useState<string | null>(null);
   const pick = props.model.picked ?? null;
   const p = pickedOf(s, pick);
   const set = (next: TradePick | null): void => props.send({ kind: "local", msg: { t: "picked", pick: next } });
-  usePressElsewhere(pick !== null && p.key === null, () => set(null));
+  usePressElsewhere((pick !== null || refused !== null) && p.key === null, () => set(null));
   /** The card whose trades are lit: the one held, or the one pressed where it pays for any. */
   const lights = inHand ?? (p.mine !== null && pays(s, p.mine) ? p.mine : null);
   /** The one of hers whose payers are lit: under the mouse, or pressed. */
@@ -287,10 +299,10 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     lights,
     ask,
     asked: asked !== null,
-    line: lineOf(s, inHand, p, o),
+    line: inHand !== null && overOut && s.takeOut(inHand.uid) === null ? staysIn(s, inHand, o) : inHand === null && refused?.why != null ? refused.why : lineOf(s, inHand, p, o),
     open: p.key !== null,
     hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
-    mine: (uid: number) => ({ picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
+    mine: (uid: number) => ({ shakes: moves && refused?.uid === uid ? refused.n : 0, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
         <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
@@ -508,14 +520,14 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
 }
 
 /** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
-function PackTile(props: { readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+function PackTile(props: { readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o);
   const names = useSnap().shell.settings.labels;
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
   const layout = smallLayout(names);
   return (
-    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
+    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...shake(props.shakes), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
       <Peekable card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
@@ -596,7 +608,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const t = useTrading(props, s, o, 0);
   const held = t.inHand;
   const came = useCame(s);
-  const lift = useLift(props, s);
+  const lift = useLift(props, s, o);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(props.box.size, { first: s.first.length + 1, second: s.own.length + s.fence.relics.length });
@@ -606,7 +618,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-start", gap: ASIDE, isolation: "isolate", userSelect: "none" }}>
-      {/* Her door and her cart stand behind her wares and the pack, a tenth of the page in from each side. */}
+      <style>{SHAKE_CSS}</style>
+      {/* Her door stands behind her wares, in the first tenth of the page. */}
       <TraderRoom clear={0.8} />
       <div className="col" inert={under} aria-hidden={under ? true : undefined} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
         <div className="row" style={{ height: HEAD, alignItems: "center", flexWrap: "nowrap", gap: 16 }}>

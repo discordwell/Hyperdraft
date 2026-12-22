@@ -559,8 +559,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
-  // "end" where every end listed says more than that is the first of them: the orders the screen shows she would end on.
-  if (/^end( turn)?$/i.test(s)) {
+  // "end" where every end listed says more than that is the first of them, where the module says the screen has it ready.
+  if (game?.rules.mechanics.defining.endTurn?.ready === true && /^end( turn)?$/i.test(s)) {
     const shown = named.find((n) => n.legal.action.t === "endTurn");
     if (shown !== undefined) return { ok: true, legal: shown.legal };
   }

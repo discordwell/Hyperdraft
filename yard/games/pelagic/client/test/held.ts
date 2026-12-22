@@ -23,16 +23,18 @@ export function busyTurn(e: Engine): PgState {
   for (const seed of [1, 4]) {
     const player = enginePlayer(e, game, makeBot(game, { bot: "greedy" }));
     let s = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
-    for (let i = 0; i < 90; i++)
+    let over = false;
+    for (let i = 0; i < 90 && !over; i++)
       for (const key of player.next(s)) {
         const r = e.step(s, key);
         if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
         s = r.state;
+        over = e.ended(r.log) !== null;
         const o = e.observe(s);
         if (o.screen.view !== "encounter" || o.turn === null || o.screen.pending !== null || !key.startsWith("endTurn")) continue;
         const f = fallView(e, s);
         const n = Math.min(4, f.followers.length) * 3 + Math.min(2, f.kin.length) * 4 + Math.min(3, f.sources.length) + Math.min(4, o.screen.discard.length);
-        if (f.followers.length > 0 && f.followers.length < 6 && f.hand.length > 2 && (best === null || n > best.n)) best = { s: { ...s, draft: { orders: [], spend: [] } }, n };
+        if (f.followers.length > 0 && f.followers.length < 6 && f.hand.length > 2 && o.screen.discard.length > 0 && (best === null || n > best.n)) best = { s: { ...s, draft: { orders: [], spend: [] } }, n };
       }
   }
   if (best === null) throw new Error("no turn with fish");

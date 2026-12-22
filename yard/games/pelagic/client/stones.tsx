@@ -16,6 +16,7 @@ import { actText } from "../mechanics/how.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { THING } from "./shape.tsx";
+import { PLATE } from "./board/skin-paint.ts";
 
 export const stonesKey = (colours: readonly Colour[]): ActionKey => `mech:${FALL}:${actText({ act: "stones", colours })}` as ActionKey;
 
@@ -23,7 +24,7 @@ export const stonesKey = (colours: readonly Colour[]): ActionKey => `mech:${FALL
 export function Stone(props: { readonly colour: Colour | null; readonly size: number; readonly over?: boolean }) {
   const { colour, size } = props;
   // As a source's token is: dark, ringed in its colour, its mark in the middle; a stone's edge is cut, not round.
-  const line = props.over === true ? "#c9f565" : colour === null ? "var(--paper)" : `var(--game-${colour})`;
+  const line = props.over === true ? PLATE.marked : colour === null ? "var(--paper)" : `var(--game-${colour})`;
   return (
     <span aria-hidden="true" data-stone={colour ?? "empty"} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, flex: "none" }}>
       <svg viewBox="0 0 24 24" width={size} height={size} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
@@ -111,7 +112,7 @@ export function StonesChoice(props: { readonly n: number; readonly rect: Rect; r
   const tip = useTip({ title: n === 1 ? "Your mana stone" : "Your mana stones", line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }, { page: THING.term(TERM.stones) });
   return (
     <>
-      <div {...tip} data-region="stones" style={{ position: "absolute", left: `min(${rect.x + rect.w / 2 - wide / 2}px, calc(100% - ${wide + 6}px))`, width: wide, boxSizing: "border-box", bottom: `calc(100% - ${rect.y - 8}px)`, zIndex: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 11, padding: `${phone ? 8 : 14}px ${pad}px`, background: "var(--ink)", border: "2.5px solid var(--game-glow)", borderRadius: 18, boxShadow: "0 0 34px var(--game-lit)" }}>
+      <div {...tip} data-region="stones" style={{ position: "absolute", left: `max(6px, min(${rect.x + rect.w / 2 - wide / 2}px, calc(100% - ${wide + 6}px)))`, width: wide, boxSizing: "border-box", bottom: `calc(100% - ${rect.y - 8}px)`, zIndex: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 11, padding: `${phone ? 8 : 14}px ${pad}px`, background: "var(--ink)", border: "2.5px solid var(--game-glow)", borderRadius: 18, boxShadow: "0 0 34px var(--game-lit)" }}>
         <div style={{ display: "flex", gap }}>
           {COLOURS.map((c) => <Pearl key={c} colour={c} size={pearl} line={`A ${COLOUR_WORD[c]} stone: one ${COLOUR_WORD[c]} mana every turn of this fight.`} onPress={() => fill(next, c)} onDown={down(c)} />)}
         </div>

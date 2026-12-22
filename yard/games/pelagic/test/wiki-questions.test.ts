@@ -56,7 +56,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "vent-few": { says: "fact", plays: [[{ floor: ["eelpout+^2"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { dealt: 4 + 2 * 3, food: 0 }]] },
   "vent-blocked": { says: "no", plays: [[{ hand: ["boil-up"], kin: ["kin-isopod-1"] }, (w) => w.cast("boil-up"), { dealt: 6 }]] },
   "vent-empty": { says: "no", plays: [[{ hand: ["krill", "hot-light"], spent: ["vent-shrimp"] }, (w) => w.cast("krill").cast("hot-light"), { floor: ["krill 1/1"], dealt: 0 }], [{ hand: ["krill", "hot-light"], spent: ["vent-shrimp"], food: 1 }, (w) => w.cast("krill").cast("hot-light"), { floor: ["krill 1/1", "vent-shrimp 1/1"], dealt: 3 }]] },
-  "dead-dropped": { says: "yes", plays: [[{ floor: ["ventworm", "fry"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["fry"] }).end(), { dealt: 1 + 3 }]] },
+  "dead-dropped": { says: "yes", plays: [[{ floor: ["ventworm", "fry"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["fry"] }).end(), { dealt: 1 + 2 * 3 }]] },
   // ---- what happens to a follower
   "join-back": { says: "yes", plays: [[{ hand: ["wreckfish", "undertow"] }, (w) => w.cast("wreckfish").cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { food: 4 }]] },
   "fry-joins": { says: "yes", plays: [[{ hand: ["false-bottom", "spawning-run"] }, (w) => w.cast("false-bottom").cast("spawning-run"), { dealt: 2 }]] },
@@ -194,7 +194,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "held-two": { says: "yes", plays: [[{ hand: ["false-bottom", "false-bottom", "rockfish"] }, (w) => w.cast("false-bottom").cast("false-bottom").cast("rockfish"), { dealt: 2 }]] },
   // ---- how the words meet
   "hunt-shares": { says: "fact", plays: [[{ hunt: "eater", food: 3 }, (w) => w.end().end().end(), { food: 0 }], [{ kin: ["kin-hagfish-1", "kin-hagfish-1"], food: 1 }, (w) => w.end().end(), { kin: ["kin-hagfish-1 3/3", "kin-hagfish-1 2/2"], food: 0 }]] },
-  "vent-or-eat": { says: "fact", plays: [[{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["goatfish", "e"]]), { dealt: 0, floor: ["ventworm 1/4", "goatfish 3/4"] }], [{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 }]] },
+  "vent-or-eat": { says: "fact", plays: [[{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["goatfish", "e"]]), { dealt: 3, floor: ["ventworm 1/4", "goatfish 3/4"] }], [{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 + 3 }]] },
   "strike-kin": { says: "no", plays: [[{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, (w) => w.end([["wreckfish", "s"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }], [{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, refused((w) => w.end([["wreckfish", "s>kin-squid-1"]])), {}]] },
   "through-sum": { says: "fact", plays: [[{ floor: ["fry"] }, (w) => w.end([["fry", "g>h"]]), { hurt: 2 }], [{ floor: ["grenadier^1"] }, (w) => w.end([["grenadier", "g>h"]]), { hurt: LIGHT - 2 - 1 }]] },
   "shoal-both": { says: "yes", plays: [[{ floor: ["krill", "krill"] }, (w) => w.end([["krill", "s"], ["krill", "s"]]), { dealt: 4 }]] },

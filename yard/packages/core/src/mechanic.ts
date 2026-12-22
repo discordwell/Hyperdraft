@@ -187,6 +187,8 @@ export type EndTurnPayloads = {
   readonly none: (es: EncSim) => string;
   /** What `legalActions` lists, in order. It may list only some of what the module takes; `problem` takes the rest. */
   readonly menu: (es: EncSim) => readonly string[];
+  /** The first payload `menu` lists is the turn as the screen has it ready, so a bare "end turn" typed is that one. Absent: a bare one names no payload, and `problem` may refuse it (beast: which end of the cage). */
+  readonly ready?: true;
   /** Why the module does not take this payload now, or null. */
   readonly problem: (es: EncSim, payload: string) => string | null;
   /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */

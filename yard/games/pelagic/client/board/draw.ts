@@ -12,12 +12,12 @@ import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
-import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./cloud.ts";
+import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
-import { paintPale } from "./pale.ts";
+import { paintPale } from "./skin-pale.ts";
 import { buttonAt, homes, postOf, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
   };
 }
 
-/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (cloud.ts). */
+/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 function ghosts(g: G, s: Scene, act: Act, held: boolean): void {
   for (const a of order(s)) {
@@ -234,7 +234,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }
 
-  // Who would come with the card in the hand, and the kin still to come (pale.ts).
+  // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
 
   // The shade under the heap, and under the fish in the hand.

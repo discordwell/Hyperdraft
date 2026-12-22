@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { PARITY } from "../parity.ts";
+import { script } from "./scripted.ts";
 
 type Mark = { readonly table: string; readonly screen: string; readonly mark: "ours" | "changed" | "absent"; readonly why: string };
 const marks = (JSON.parse(readFileSync(new URL("../../bible/screens.json", import.meta.url), "utf8")) as { readonly marks: readonly Mark[] }).marks;

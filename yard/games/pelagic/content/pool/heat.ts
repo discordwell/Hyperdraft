@@ -22,7 +22,7 @@ export const HEAT: Cards = {
 
   "giant-tube-worm": follower({
     name: "Giant Tube Worm", animal: "giant tube worm", rarity: "common", step: 3, builds: ["vent", "gulp", "sting"], starts: true,
-    cost: cost(1, "heat"), body: [0, 3],
+    cost: cost(1, "heat"), body: [0, 4],
     plain: {
       text: "It cannot eat. When you Vent, it grows 1 for each food burned.",
       rule: ["static noeat: 1", "vents: grow(me,n)"],
@@ -172,7 +172,7 @@ export const HEAT: Cards = {
     },
     practised: {
       text: "Guest. What strikes its host is Stung as much as it dealt, at least 2.",
-      rule: ["struck host if not raked: sting(it,max(2,n))"],
+      rule: ["struck host if not raked: sting(it,max(2,took))"],
     },
     fact: "Carrier crabs hold one on their backs with their last pair of legs.",
   }),
@@ -197,12 +197,12 @@ export const HEAT: Cards = {
     name: "Ventworm", animal: "pompeii worm", rarity: "uncommon", step: 2, builds: ["vent", "bones"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank.",
-      rule: ["ends: vent(mydropped)"],
+      text: "As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank.",
+      rule: ["ends: drop(1); vent(mydropped+1)"],
     },
     practised: {
-      text: "As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank. Your smallest follower grows 1 for each.",
-      rule: ["ends: vent(mydropped); grow(small,burnednow)"],
+      text: "As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank. Your smallest follower grows 1 for each.",
+      rule: ["ends: drop(1); vent(mydropped+1); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
   }),
@@ -309,14 +309,14 @@ export const HEAT: Cards = {
 
   "scald-them": trick({
     name: "Scald Them", rarity: "uncommon", step: 3, builds: ["vent", "sting"],
-    cost: cost(2, "heat"),
+    cost: cost(1, "heat"),
     plain: {
-      text: "2 damage to each kin. For each that sinks, Vent 1.",
-      rule: ["cast: k=hit(kins,2); vent_each(k)"],
+      text: "2 damage to every foe. For each that sinks, Vent 1.",
+      rule: ["cast: k=hit(foes,2); vent_each(k)"],
     },
     practised: {
-      text: "2 damage to each kin, and again if you Vented this turn. For each that sinks, Vent 1.",
-      rule: ["cast: v=vented; k=hit(kins,2); k+=hit(kins,2) if v else 0; vent_each(k)"],
+      text: "2 damage to every foe, and again if you Vented this turn. For each that sinks, Vent 1.",
+      rule: ["cast: v=vented; k=hit(foes,2); k+=hit(foes,2) if v else 0; vent_each(k)"],
     },
   }),
 
