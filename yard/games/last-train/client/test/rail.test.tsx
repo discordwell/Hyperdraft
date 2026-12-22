@@ -7,6 +7,7 @@ import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
+import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -140,7 +141,9 @@ describe("the wheels on a drawing", () => {
         const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [at] } as unknown as Going;
         const wheels = (share: number): number[][] => {
           const layer = new Container();
-          gear.dress("engine", { art, pose: "idle", w: w * share, h: h * share }, layer, going);
+          const drawn = { art, pose: "idle", w: w * share, h: h * share };
+          inPainting(drawn, layer);
+          gear.dress("engine", drawn, layer, going);
           const out: number[][] = [];
           const walk = (c: Container): void => {
             if (c instanceof Sprite) {

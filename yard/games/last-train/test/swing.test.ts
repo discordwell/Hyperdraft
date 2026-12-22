@@ -24,7 +24,7 @@ const handOf = (s: GameState): number[] => encOf(s).piles.hand.map((h) => h.uid 
 const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!["card"] as string;
 
 describe("a card laid over a loaded carriage", () => {
-  const deck: CardKey[] = ["headbutt", "headbutt", "headbutt", "brace", "brace", "rivet_gun"];
+  const deck: CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace", "brace", "rivet_gun"];
   /** The second turn, with the card laid first coupled on carriage 1. */
   const loaded = (relics: readonly FittingKey[] = ["swing_coupling"]): { readonly s: GameState; readonly old: number } => {
     const s = start(deck, relics);
@@ -56,6 +56,29 @@ describe("a card laid over a loaded carriage", () => {
     const foe = encOf(after).enemies[0]!;
     const done = act(after, "endTurn:");
     expect(encOf(done).enemies[0]!.hp).toBe(a.foes[String(foe.uid)]!.n);
+  });
+
+  // Regression: the old card came back before the new one had left the hand, so with ten cards held it found the hand full
+  // and went to the discard pile.
+  it("the old card comes back to a hand of ten, which the new card has just left", () => {
+    const { s: before, old } = loaded();
+    const s = structuredClone(before);
+    const { hand, window, unseen, discard } = encOf(s).piles;
+    while (hand.length < 10) hand.push({ uid: (window.shift() ?? unseen.shift() ?? discard.shift())!, paired: false });
+    const after = act(s, `mech:train:swing:${handOf(s)[0]!}@1`);
+    expect(handOf(after)).toContain(old);
+    expect(handOf(after)).toHaveLength(10);
+  });
+
+  // Regression: a card laid over, taken off again by the next and laid once more was kept twice among the turn's laid cards.
+  it("a card laid over, taken off and laid again activates once as the turn ends", () => {
+    const { s } = loaded();
+    const [a, b] = handOf(s) as [number, number];
+    const off = act(act(s, `mech:train:swing:${a}@1`), `mech:train:swing:${b}@1`);
+    expect(handOf(off)).toContain(a);
+    const laidOn = (state: GameState, payload: string) => turnAhead(game, state, payload)!.cars.filter((w) => w.card === a).map((w) => w.when);
+    expect(laidOn(off, `${a}@2`)).toEqual(["laid"]);
+    expect(laidOn(act(off, `mech:train:swing:${a}@1`), "")).toEqual(["laid"]);
   });
 
   it("is refused without the fitting, over an empty carriage and past the energy left, and is listed for no search", () => {

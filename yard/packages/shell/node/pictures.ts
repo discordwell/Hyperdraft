@@ -107,6 +107,9 @@ function pool(n: number): <T>(job: () => Promise<T>) => Promise<T> {
   };
 }
 
+/** How many copies this build has begun: each is made under a name of its own, for two paintings may be the same picture. */
+let begun = 0;
+
 /** The copy of a painting the page is sent, made if it is not kept yet; the painting itself where it is no picture, or a copy would weigh about as much. */
 export async function sentCopy(file: string, table: SentTable, cache: string): Promise<string> {
   const size = sizeOf(file);
@@ -120,7 +123,7 @@ export async function sentCopy(file: string, table: SentTable, cache: string): P
   if (existsSync(copy)) return copy;
   if (existsSync(asPainted)) return file;
   mkdirSync(dir, { recursive: true });
-  const making = join(dir, `making-${process.pid}`);
+  const making = join(dir, `making-${process.pid}-${++begun}`);
   await run("ffmpeg", ["-v", "error", "-y", "-i", file, ...(share < 1 ? ["-vf", `scale=${w}:${h}:flags=lanczos`] : []), "-c:v", "libwebp", "-quality", String(QUALITY), "-compression_level", "6", "-f", "webp", making]);
   const worth = statSync(making).size < statSync(file).size * (share < 1 ? 1 : WORTH);
   renameSync(making, worth ? copy : asPainted);

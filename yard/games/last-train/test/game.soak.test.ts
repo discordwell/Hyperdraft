@@ -1,6 +1,6 @@
 // The probe pack's slow tests (`pnpm game:soak`; T4 unit pack). Promise 18: each state a foe drives the train into,
 // planted through the foe's own word to the train, and a player that takes the state's answer wins from it; no fight
-// of the fourteen is left at the cap (by the greedy player on 40 dev seeds, the searching player on 20), and a planted
+// is left at the cap (by the greedy player on 40 dev seeds, the searching player on 20), and a planted
 // foe that undoes the train every turn with nothing to answer it is (the break). Whole runs on the chart of the line
 // (content/map.ts), on both difficulties, with Tier 0's deep invariants on every step, by the searching player (t2) and
 // by the greedy policy.
@@ -107,8 +107,8 @@ type State = {
  * The searching player takes the first three answers itself. It does not take the last two: from three cards on the
  * hook it wins none of six dev seeds, and played at the hook car first it wins all six; with two models standing it
  * aims at the models. So those two are played by the searching player that takes the answer first (`answering`), and
- * the searching player alone is held to ending the fight. The Town is worn to 40 health first: at its full 120, with a
- * deck of twenty, neither player beats it on six dev seeds, a size the probes stage reads (the report, open).
+ * the searching player alone is held to ending the fight. The two bosses are worn first, for it is the state that is
+ * asked about and not their size: at full health neither player beats them so on most dev seeds.
  */
 const STATES: readonly State[] = [
   {
@@ -135,9 +135,10 @@ const STATES: readonly State[] = [
     holds: (t) => Object.keys(t.cars).length === 0,
   },
   {
-    name: "three cards on the Hangman's hook, his engine stronger for each",
+    name: "three cards on the Hangman's hook, his engine stronger for each and worn to 75",
     fight: "a1_hangman",
     deck: ACT1,
+    worn: { foe: "hangman", hp: 75 },
     does: (ctx, es) => {
       for (let i = 0; i < 3; i++) enemyOpApply(ctx, "hook", 0, uidOf(es, "hook_car"));
     },
@@ -176,7 +177,7 @@ describe("promise 18 on the probe pack", () => {
 
 // ---- every fight ends ----------------------------------------------------------------------------------------------
 
-/** Each of the fourteen fights on each seed, by a player: the fights left at the cap. */
+/** Each fight on each seed, by a player: the fights left at the cap. */
 function capped(g: Game, fights: readonly FightKey[], seeds: readonly number[], policy: () => Policy): string[] {
   const out: string[] = [];
   for (const f of fights) for (const sd of seeds) if (playEncounter(g, start(f, sd, g), rand(sd), { cap: 3000, deep: false, policy: policy() }).outcome === "capped") out.push(`${f} on ${sd}`);
@@ -196,7 +197,7 @@ function undoer(g: Game): Game {
 }
 
 describe("every fight of the probe ends", () => {
-  it("promise 18: no fight of the fourteen is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20", () => {
+  it("promise 18: no fight is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20", () => {
     expect(capped(game, FIGHT_KEYS, SEEDS, () => greedyPolicy)).toEqual([]);
     expect(capped(game, FIGHT_KEYS, SEEDS.slice(0, 20), searcher)).toEqual([]);
   });

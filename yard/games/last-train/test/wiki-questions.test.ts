@@ -9,9 +9,11 @@ import { QUESTIONS } from "../wiki/questions.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
 import { exampleOf } from "./helpers/proof.ts";
 import { PROOFS as FIGHT } from "./questions/fight.ts";
+import { PROOFS as FIRST } from "./questions/first.ts";
 import { PROOFS as TRAIN } from "./questions/train.ts";
 
-const PROOFS: Proofs = { ...TRAIN, ...FIGHT };
+const FILES: readonly Proofs[] = [TRAIN, FIGHT, FIRST];
+const PROOFS: Proofs = Object.assign({}, ...FILES);
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 
 /** The way an answer goes, by its first word. */
@@ -21,7 +23,8 @@ describe("the questions a page answers, each answer played", () => {
   it("each question has one id, one proof, and each proof a question", () => {
     const ids = asked.map((x) => x.id);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i), "ids given twice").toEqual([]);
-    expect(Object.keys(TRAIN).filter((id) => id in FIGHT), "proved twice").toEqual([]);
+    const proved = FILES.flatMap((f) => Object.keys(f));
+    expect(proved.filter((id, i) => proved.indexOf(id) !== i), "proved twice").toEqual([]);
     expect(ids.filter((id) => !(id in PROOFS)), "questions with no proof").toEqual([]);
     expect(Object.keys(PROOFS).filter((id) => !ids.includes(id)), "proofs of no question").toEqual([]);
   });

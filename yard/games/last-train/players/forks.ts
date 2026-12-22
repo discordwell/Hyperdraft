@@ -36,7 +36,7 @@ import { scalersOf } from "../../../packages/discover/src/scalers.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
-import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
+import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { DeckName } from "./decks.ts";
 import { ACT_DECKS, ACT_FLATCARS, DECKS, Highballer, JADE, PAYBACK, PAYBACK_CARDS, TrainOnly, pairOf } from "./decks.ts";
@@ -149,8 +149,8 @@ export type Played = RunRecord | FightRecord | DummyRecord | PaybackRecord;
 
 /** The routes measure's fights (`pnpm discover:routes`): every boss and every hard fight. */
 export const ROUTES_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal");
-/** The nine plain fights, three an act, one of each trouble mark. */
-export const PLAIN_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier === "normal");
+/** The nine plain fights of the chart, three an act, one of each trouble mark. */
+export const PLAIN_FIGHTS: readonly FightKey[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].tier === "normal");
 /** Payback's fights: Act 1's plain fights, one of each mark, in the routes measure's shape. */
 export const PAYBACK_FIGHTS: readonly FightKey[] = PLAIN_FIGHTS.filter((k) => FIGHTS[k].act === 1);
 /** Turns a payback read follows the card from the turn it is coupled or played (modes.mjs `payback`). */

@@ -2,7 +2,7 @@
 // sheet as core makes it on every seed, held to `content.map-made` and to the story's shape, every fight marked with
 // where its trouble comes from (LN360), the story's row scenes on their rows, and the train's three acts between fights
 // played on the pack's own chart through the engine's `step`: a Pick-up (promise 22, Buck's at the first switch and a
-// stop's), The Offer taken and left (promise 24), and The Back Car until the Hangman Express falls (promise 23).
+// stop's), the card Buck brings, The Offer taken and left (promise 24), and The Back Car until the Hangman Express falls (promise 23).
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import { markOf } from "../content/fights.ts";
 import { CHART, SCENES } from "../content/map.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { offerPrice } from "../mechanics/train/runstate.ts";
+import { BUCKS_CARDS, offerPrice } from "../mechanics/train/runstate.ts";
 import type { CaseData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
@@ -126,7 +126,7 @@ describe("the chart of the line", () => {
       ["a3-late", 3, 10],
     ]);
     expect(SCENES.filter((x) => x.does !== undefined).map((x) => [x.id, x.does!.payload])).toEqual([
-      ["a1-switch", "pick-up"],
+      ["a1-switch", "buck"],
       ["a1-late", "back-car"],
     ]);
     // Every spoken line of the scene, in order, is on its pictures.
@@ -135,13 +135,24 @@ describe("the chart of the line", () => {
   });
 });
 
+/** The run's first board, at the first switch: the first fight won and its reward left. */
+function atSwitch(runSeed: number, difficulty: "regular" | "hard" = "regular"): GameState {
+  let s = winFight(newRun(game, { seed: seed(runSeed), difficulty })).state;
+  while (s.screen.screen !== "board") s = take(s, observe(game, s).legal.find((l) => /^(skip|leave)/.test(l.key))!.key).state;
+  return s;
+}
+
+/** The deck's cards by kind, in the order they were gained. */
+const deckOf = (s: GameState): string[] => Object.values(s.run.deck).sort((a, b) => a.uid - b.uid).map((c) => c.card as string);
+
+/** What the board offers now, by key. */
+const keysOf = (s: GameState): string[] => observe(game, s).legal.map((l) => l.key);
+
 describe("the train between fights, on the chart through step", () => {
   // Regression (A1 unit chart): the pack said nothing of its narration, so core read every line of Daisy's as narration,
   // and the text game printed The First Switch's "Where does it go?" with no speaker.
   it("shows The First Switch as the second row's day starts, Daisy's words under her name and the narrator's as narration", () => {
-    let s = newRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
-    s = winFight(s).state;
-    while (s.screen.screen !== "board") s = take(s, observe(game, s).legal.find((l) => /^(skip|leave)/.test(l.key))!.key).state;
+    const s = atSwitch(SEEDS[0]!);
     const shown = observe(game, s).run.map?.scenes?.map((x) => x.id);
     expect(shown).toEqual(["a1-switch"]);
     const text = renderObservation(observe(game, s));
@@ -158,6 +169,45 @@ describe("the train between fights, on the chart through step", () => {
       expect(runTrain(there.state).flatcars).toBe(t.startFlatcars + 1);
       expect(there.events.some((e) => e.e === "mech" && e.by === TRAIN && e.ev === "pickUp" && e.n === t.startFlatcars + 1)).toBe(true);
     }
+  });
+
+  it("Buck brings a card at the first switch: one that makes, one that hits, one that feeds or guards, or none of them, and nothing else until it is answered", () => {
+    const met = new Set<string>();
+    for (const runSeed of SEEDS) {
+      const s = atSwitch(runSeed);
+      const keys = keysOf(s);
+      expect(keys).toHaveLength(4);
+      expect(keys.at(-1)).toBe("mech:train:buck:pass");
+      keys.slice(0, 3).forEach((k, i) => {
+        const kind = k.replace("mech:train:buck:", "");
+        expect(BUCKS_CARDS[i]).toContain(kind);
+        expect(game.content.cards[kind as never]!.rarity).toBe("common");
+        met.add(kind);
+      });
+    }
+    expect([...met].sort()).toEqual(BUCKS_CARDS.flat().sort());
+  });
+
+  it("Buck's card joins the deck as it is taken, the other two are gone, and the run goes on; the same steps make the same run, from a save too", () => {
+    const s = atSwitch(SEEDS[1]!);
+    for (const key of keysOf(s).slice(0, 3)) {
+      const r = take(s, key);
+      expect(deckOf(r.state)).toEqual([...deckOf(s), key.replace("mech:train:buck:", "")]);
+      expect(r.events.filter((e) => e.e === "cardGained")).toHaveLength(1);
+      expect(keysOf(r.state).every((k) => k.startsWith("travel:"))).toBe(true);
+      expect(runTrain(r.state)).toEqual({ flatcars: t.startFlatcars + 1, backCar: "home", berths: {} });
+      // The choice is the run's own: a save taken while he holds them out offers the same three, and ends the same.
+      expect(take(atSwitch(SEEDS[1]!), key).state).toEqual(r.state);
+      expect(take(JSON.parse(JSON.stringify(s)) as GameState, key).state).toEqual(r.state);
+    }
+  });
+
+  it("Buck's card can be left by the switch, which pays nothing", () => {
+    const s = atSwitch(SEEDS[2]!);
+    const r = take(s, "mech:train:buck:pass");
+    expect([deckOf(r.state), r.state.run.gold, r.state.run.hp]).toEqual([deckOf(s), s.run.gold, s.run.hp]);
+    expect(r.events.some((e) => e.e === "cardGained" || e.e === "gold")).toBe(false);
+    expect(keysOf(r.state).every((k) => k.startsWith("travel:"))).toBe(true);
   });
 
   it("promise 22: a Pick-up stop brings one more carriage as it is entered, told, and lists nothing after; at eight carriages its riders pay the scrip", () => {

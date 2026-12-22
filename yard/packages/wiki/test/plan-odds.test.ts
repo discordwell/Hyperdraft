@@ -294,6 +294,16 @@ describe("the chance of having met a thing, against runs rolled out of the same 
     expect(held(wrong, dealt(full), { runs: 4000 }).apart.join("\n")).toMatch(/alike with card:rare/);
   });
 
+  it("a thing listed for no act never comes, and lends none of the chance of the others of its rarity", () => {
+    // Two of Last Train's fittings are listed so; they were drawn alike with the rares of every act (2026-12-22).
+    const cards = things("card", "rare", 3);
+    const some: Pool = { holds: [{ id: "card:rare0", acts: [] }, { id: "card:rare1" }, { id: "card:rare2" }] };
+    const p = plan({ things: cards, pools: { all: some }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all" }] }] }], acts: [act(["fight", "fight"])] });
+    near(along(p, "card:rare0").free, [0, 0]);
+    near(along(p, "card:rare1").free, [1 / 2, 3 / 4]);
+    expect(alike(p, "card").map((g) => g.ids)).toEqual([["card:rare0"], ["card:rare1", "card:rare2"]]);
+  });
+
   it("holds things together that no draw tells apart", () => {
     const groups = alike(full, "relic").map((g) => `${g.rarity} ${g.ids.length}`);
     expect(groups).toEqual(["common 7", "uncommon 5", "rare 3", "shop 3"]);
