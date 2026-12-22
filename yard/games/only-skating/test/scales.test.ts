@@ -88,7 +88,6 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   long_game: ["grip"],
   rot: ["grinds"],
   gravel_rash: ["gained"],
-  ghost_ride: ["before"],
   powerslide: ["onBar"],
 };
 

@@ -121,7 +121,7 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
  * - `third`: the turn's third, sixth, ninth trick was played.
  */
-export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "wipeOut" | "blockGained" | "saved" | "while" | "held";
+export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar";
@@ -130,7 +130,7 @@ export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tr
 export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "past720" | "gripTimes" | "allSpin" | "keepSpins" | "hang" | "freeGrind" | "cheaper";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "keepSpins" | "hang" | "freeGrind" | "cheaper";
 
 /** One thing done: `n` of it, for each `per` counted where it names a count; `kind`, the symbol `put` puts. */
 export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly kind?: Kind };
@@ -305,7 +305,7 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips"; readonly n: number; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the

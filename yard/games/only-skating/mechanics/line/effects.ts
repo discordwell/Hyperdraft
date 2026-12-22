@@ -11,9 +11,8 @@
 import type { CardUid, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
 import { addBlock, andList, capitalize, dealHit, defOf, emitMech, enemyByUid, faceOf, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo } from "../state.ts";
-import type { ActKey, Arm, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, StandKey } from "../types.ts";
+import type { ActKey, Arm, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, StandKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import type { TimesMore } from "./bar.ts";
 import { blessingSize } from "./bar.ts";
 import { cardFxOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
@@ -138,7 +137,7 @@ export function addPoints(s: LineState, mine: LineCard | null, n: number): void 
 const more = (n: number, k: Kind): string => (n === 1 ? `one more ${KIND_WORD[k].one}` : `${numberWord(n)} more ${KIND_WORD[k].many}`);
 const some = (n: number, k: Kind): string => (n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`);
 /** Moments whose cards and energy come in the turn they happen in, or in the draw right after. */
-const NOW: ReadonlySet<Moment> = new Set(["play", "third", "first", "turn", "gripSpent", "wipeOut", "saved"]);
+const NOW: ReadonlySet<Moment> = new Set(["play", "third", "first", "turn", "gripSpent"]);
 /** What is not hers until the draw of her next turn, where the moment is no part of this one: said once, at the clause's end. */
 const LATER: ReadonlySet<ActKey> = new Set(["draw", "energy", "hand"]);
 const nextTurn = (c: Clause): string => (!NOW.has(c.on) && c.do.some((d) => LATER.has(d.act)) ? " next turn" : "");
@@ -351,9 +350,9 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (_n, p) => 0.5 * p.symbol("spin"),
     terms: ["spin"],
   },
-  past720: isSo({
-    say: (n) => `each spin past a 720 adds ${figure(n)} more to the multiplier`,
-    worth: (n, p) => 0.6 * n * LANDS_FOR * p.point,
+  pastTwo: isSo({
+    say: (n) => `each spin past the second adds ${figure(n)} more to the multiplier`,
+    worth: (n, p) => 1.2 * n * LANDS_FOR * p.point,
     terms: [],
     reads: ["spin"],
   }),
@@ -362,6 +361,12 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (n, p) => 3 * n * LANDS_FOR * p.point,
     terms: [],
     reads: ["grip"],
+  }),
+  flipTimes: isSo({
+    say: (n) => `each flip on the bar adds ${figure(n)} more to the multiplier`,
+    worth: (n, p) => 4 * n * LANDS_FOR * p.point,
+    terms: [],
+    reads: ["flip"],
   }),
   allSpin: isSo({
     say: () => "everything on the bar counts as a spin",
@@ -427,9 +432,7 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   first: { trick: "The first trick you play each turn ", style: "The first trick you play each turn ", perPlay: 1, perFight: 3, terms: ["trick"] },
   seven20: { trick: "When you land a 720, ", style: "When you land a 720, ", perPlay: 0.35, perFight: 0.8, terms: ["land", "spin"] },
   fell: { trick: "When this fells a foe, ", style: "When a landing fells a foe, ", perPlay: 0.4, perFight: 1.6, terms: ["land"] },
-  wipeOut: { trick: "While this is in the line, when you wipe out, ", style: "When you wipe out, ", perPlay: 0.2, perFight: 0.8, terms: ["wipe-out"] },
   blockGained: { trick: "While this is in the line, when you gain Block, ", style: "When you gain Block, ", perPlay: 1.5, perFight: 6, terms: ["block"] },
-  saved: { trick: "While this is in the line, when a flip saves a symbol, ", style: "When a flip saves a symbol, ", perPlay: 0.4, perFight: 2, terms: ["flip", "decay"] },
   while: { trick: "While this is in the line, ", style: "", perPlay: 0.8, perFight: 1.3, terms: [] },
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   third: { trick: "Every third trick you play in a turn, ", style: "Every third trick you play in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
@@ -535,8 +538,14 @@ export function spinsCounted(es: EncSim, s: LineState, bar: BarRead): number {
   return (standing(es, s, "allSpin") > 0 ? barSize(bar) : bar.spin) + (blessingWorks(es, "edge") ? blessingSize(es, "edge", "spins", 1) : 0);
 }
 
-/** What cards add to the multiplier now, for `bar.ts` `timesParts`. */
-export const timesMore = (es: EncSim, s: LineState): TimesMore => ({ past: standing(es, s, "past720"), grip: s.grip, each: standing(es, s, "gripTimes") });
+/** What cards in the line and in play add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
+export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number): readonly TimesPart[] {
+  return [
+    { what: "spin", n: spins, adds: standing(es, s, "pastTwo") * Math.max(0, spins - 2) },
+    { what: "grip", n: s.grip, adds: standing(es, s, "gripTimes") * s.grip },
+    { what: "flips", n: bar.flip, adds: standing(es, s, "flipTimes") * bar.flip },
+  ];
+}
 
 /** Spends `n` Grip, and each one spent is heard. */
 export function spendGrip(es: EncSim, s: LineState, n: number): void {

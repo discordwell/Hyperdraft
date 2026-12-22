@@ -49,7 +49,6 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
  */
 export function tallyOf(es: EncSim, s: LineState, times: number): readonly TallyStep[] {
   const t = lineTuning(es.game);
-  const more = timesMore(es, s);
   const spot = spotPays(s, "spin");
   const bar = { ...s.bar };
   const puts = [...s.cards].reverse().map((c) => {
@@ -67,7 +66,8 @@ export function tallyOf(es: EncSim, s: LineState, times: number): readonly Tally
     if (c.plain) plain += c.points;
     else tricks += c.points;
     if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: s.trickPoints, times, plain: s.plainPoints };
-    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, spinsCounted(es, s, bar), spot, more), plain };
+    const spins = spinsCounted(es, s, bar);
+    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, spins, spot, timesMore(es, s, bar, spins)), plain };
   });
 }
 
@@ -81,7 +81,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const arm = t.bargain;
   const items: LandingItem[] = [];
   const spins = spinsCounted(es, s, s.bar);
-  const more = timesMore(es, s);
+  const more = timesMore(es, s, s.bar, spins);
   const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"), more);
   const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"), more);
   const seven20 = spins >= t.seven20;
@@ -237,7 +237,8 @@ function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: Enem
  */
 export function landingShares(es: EncSim, s: LineState): { readonly card: CardUid; readonly share: number }[] {
   const t = lineTuning(es.game);
-  const parts = timesParts(t, t.bargain, s.bar, spinsCounted(es, s, s.bar), spotPays(s, "spin"), timesMore(es, s));
+  const spins = spinsCounted(es, s, s.bar);
+  const parts = timesParts(t, t.bargain, s.bar, spins, spotPays(s, "spin"), timesMore(es, s, s.bar, spins));
   const spinAdds = parts.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
   const printOfCard = (uid: number, tier: number) => {
     const def = es.run.deck[uid as CardUid] === undefined ? null : defOf(es.game, es.run, uid as CardUid);

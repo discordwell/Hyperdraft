@@ -216,8 +216,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const before = velvetOf(es);
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
-  if (spinsCounted(es, s, bar) > t.seven20) stood(es, s, "past720");
+  if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
   if (s.grip > 0) stood(es, s, "gripTimes");
+  if (bar.flip > 0) stood(es, s, "flipTimes");
   emitLanded(es, s, foe, bar);
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing = deal(es, s, foe);

@@ -108,7 +108,6 @@ function wipeOut(es: EncSim, s: LineState): void {
   s.wipedOut = true;
   emitMech(es, LINE, LINE_EV.wipedOut, t.wipeOut.hp);
   loseHealth(es, s, t.wipeOut.hp);
-  fire(es, s, "wipeOut");
 }
 
 /** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Wire Pads' and Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
@@ -130,7 +129,6 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     applyDecay(s, decay);
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
-    for (let i = 0; i < decay.saved; i++) fire(es, s, "saved");
   }
   s.tookOnRide = false;
   s.noSaves = false;
