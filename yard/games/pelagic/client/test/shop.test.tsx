@@ -1,7 +1,7 @@
-// The cleaners' clean-out (LN2064b, LN539): the deck is shown only when the clean-out is pressed, each card it can take
-// out the button that does; and its way back (`data-control="back"`) shuts the list with nothing removed and nothing
-// paid, as Escape does. With the list shut the removals have no control on the page, so each one's gesture is reached
-// through the clean-out, and with it open everything else through its way back (LN2089; gestures.tsx `via`).
+// The cleaners' practice (LN2064b, LN539): her cards are shown only when PRACTISE is pressed, each with what it becomes on
+// the button that pays for it; and the way back (`data-control="back"`) shuts the list with nothing practised and nothing
+// paid, as Escape does. With the list shut a practice has no control on the page, so its gesture is reached through
+// PRACTISE, and with it open everything else through the way back (LN2089; gestures.tsx `via`).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,6 +20,7 @@ import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
+import { PRACTISE, PRACTISE_WORDS } from "../practise.tsx";
 import type { PgState, Shape } from "../shape.tsx";
 import { CONTROL, VALUE } from "../shape.tsx";
 import { CLEAN_OUT, SHOP_WORDS } from "../shop.tsx";
@@ -66,20 +67,20 @@ function draw(store: Store<Shape>, size: readonly [number, number] = [1440, 900]
 
 const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const keysOn = (markup: string): Set<string> => new Set([...unescape(markup).matchAll(/ data-action-key="([^"]*)"/g)].map((m) => m[1]!));
-const removals = (store: Store<Shape>): string[] => store.getSnapshot().legal.flatMap((l) => (l.action.t === "pack" && l.action.action.t === "removeCard" ? [l.key as string] : []));
+const paid = (store: Store<Shape>): string[] => store.getSnapshot().legal.flatMap((l) => ((l.key as string).startsWith(PRACTISE) ? [l.key as string] : []));
 /** What the run holds that a step changes: its catch, its deck and its screen. */
 const held = (store: Store<Shape>) => {
   const o = store.obs()!;
   return JSON.stringify({ gold: o.run.gold, deck: o.run.deck.map((c) => c.uid), screen: o.screen });
 };
 
-describe("the cleaners' clean-out", () => {
-  it("shows no removal at rest, only the clean-out, which says its price for each removal", () => {
+describe("the cleaners' practice", () => {
+  it("shows no card of hers at rest, only PRACTISE, which says its price for each card", () => {
     const store = storeAt(atShop(300));
     const markup = draw(store);
-    const keys = removals(store);
+    const keys = paid(store);
     expect(keys.length).toBeGreaterThan(0);
-    // LN2089: the removals are legal and not on the page until the clean-out is pressed.
+    // LN2089: each is legal and not on the page until PRACTISE is pressed.
     for (const k of keys) expect(keysOn(markup).has(k), k).toBe(false);
     expect(markup).toContain(`data-control="${CONTROL.removal}"`);
     const claim = saysIn(markup).find((c) => !("bad" in c) && c.what === "costs" && c.on.includes(keys[0]!));
@@ -87,30 +88,29 @@ describe("the cleaners' clean-out", () => {
     if (claim === undefined || "bad" in claim) return;
     expect([...claim.on].sort()).toEqual([...keys].sort());
     expect(claim.of).toBe(VALUE.gold);
-    const o = store.obs()!;
-    if (o.screen.view !== "fence") throw new Error("no fence");
-    expect(claim.n).toBe(o.screen.removalPrice);
+    expect(claim.n).toBe(store.obs()!.deck!.practice);
   });
 
   for (const [form, size] of [
     ["desk", [1440, 900]],
     ["phone", [750, 340]],
   ] as const) {
-    it(`pressed, shows each card it can take out as the button that does, and a way back (${form})`, () => {
+    it(`pressed, shows each card she can have practised on the button that pays for it, and a way back (${form})`, () => {
       const store = storeAt(atShop(300));
       store.send(CLEAN_OUT.open);
       const markup = draw(store, size, form);
-      expect(markup).toContain('data-region="clean-out"');
-      for (const k of removals(store)) expect(keysOn(markup).has(k), k).toBe(true);
+      expect(markup).toContain('data-region="practise"');
+      for (const k of paid(store)) expect(keysOn(markup).has(k), k).toBe(true);
       expect(markup).toContain(`data-control="${CONTROL.back}"`);
-      expect(markup).toContain(SHOP_WORDS.pick);
+      expect(markup).toContain(PRACTISE_WORDS.title);
     });
   }
 
   // LN2089, LN539: the frames runner and the lockstep driver read each legal action's gesture, and a control that is
-  // not on the page failed the shop's frames and the phone's whole runs until the removal said its way in (the shell's
-  // `via`). Shut: a removal is the clean-out, then its card. Open: everything else is BACK, then its own control.
-  it("reaches every legal action from the page as it is drawn, the clean-out shut or open", () => {
+  // not on the page failed the shop's frames and the phone's whole runs until each said its way in (the shell's `via`).
+  // Shut: a practice is PRACTISE, then its card. Open: everything else is BACK, then its own control. A card is moved
+  // home or down on the deck's page, behind the bar's button on both.
+  it("reaches every legal action from the page as it is drawn, the practice shut or open", () => {
     const behind = { shut: 0, open: 0 };
     for (const open of [false, true]) {
       const store = storeAt(atShop(300));
@@ -119,7 +119,7 @@ describe("the cleaners' clean-out", () => {
       const drawn = on(store);
       const obs = store.obs()!;
       const legal = store.getSnapshot().legal;
-      expect(legal.length).toBeGreaterThan(removals(store).length);
+      expect(legal.length).toBeGreaterThan(paid(store).length);
       for (const l of legal) {
         const g = gestures(l, obs);
         const what = `${open ? "open" : "shut"}: ${l.key as string}`;
@@ -127,12 +127,16 @@ describe("the cleaners' clean-out", () => {
         const first = firstControl(g, drawn);
         expect(first !== null && drawn(first), `${what} starts at ${first}`).toBe(true);
         const clicks = clicksOf(g, drawn);
-        const removal = removals(store).includes(l.key as string);
+        const practice = paid(store).includes(l.key as string);
+        if ((l.key as string).startsWith("setting:")) {
+          expect(clicks, what).toEqual([`[data-control="gang"]`, g.at]);
+          continue;
+        }
         // A control the page draws is pressed where it stands (the strip and the button stand on both pages); one behind
-        // the other page is one press away, and that press costs nothing. A removal is behind the clean-out and never
-        // behind BACK; the stock is behind BACK and never behind the clean-out.
+        // the other page is one press away, and that press costs nothing. A practice is behind PRACTISE and never
+        // behind BACK; the stock is behind BACK and never behind PRACTISE.
         expect(clicks, what).toEqual(drawn(g.at) ? [g.at] : [`[data-control="${open ? CONTROL.back : CONTROL.removal}"]`, g.at]);
-        if (removal) expect(clicks.length, what).toBe(open ? 1 : 2);
+        if (practice) expect(clicks.length, what).toBe(open ? 1 : 2);
         else behind[open ? "open" : "shut"] += clicks.length - 1;
         if (clicks.length === 2) {
           const other = storeAt(atShop(300));
@@ -144,24 +148,24 @@ describe("the cleaners' clean-out", () => {
         }
       }
     }
-    // Shut, nothing but the removals is behind a press; open, the stock and the way out are.
+    // Shut, nothing but the practices is behind a press; open, the stock and the way out are.
     expect(behind.shut).toBe(0);
     expect(behind.open).toBeGreaterThan(0);
   });
 
-  it("left by its way back, removes nothing and costs nothing, and shows the stock again", () => {
+  it("left by its way back, practises nothing and costs nothing, and shows the stock again", () => {
     const store = storeAt(atShop(300));
     const before = held(store);
     const atRest = draw(store);
     store.send(CLEAN_OUT.open);
-    expect(draw(store)).toContain('data-region="clean-out"');
+    expect(draw(store)).toContain('data-region="practise"');
     expect(store.send(CLEAN_OUT.back)).toBeNull();
     expect(held(store)).toBe(before);
     expect(store.getSnapshot().model.local.removal).toBe(false);
     expect(draw(store)).toBe(atRest);
   });
 
-  it("left by Escape, removes nothing and costs nothing", () => {
+  it("left by Escape, practises nothing and costs nothing", () => {
     const store = storeAt(atShop(300));
     const before = held(store);
     store.send(CLEAN_OUT.open);
@@ -170,30 +174,27 @@ describe("the cleaners' clean-out", () => {
     expect(store.getSnapshot().model.local.removal).toBe(false);
   });
 
-  it("shuts once a card is taken out, the catch paid", () => {
+  it("shuts once a card is practised, the catch paid", () => {
     const store = storeAt(atShop(300));
-    const o = store.obs()!;
-    if (o.screen.view !== "fence") throw new Error("no fence");
+    const price = store.obs()!.deck!.practice;
     store.send(CLEAN_OUT.open);
-    const key = removals(store)[0]!;
+    const key = paid(store)[0]!;
     expect(store.send({ kind: "act", key: key as never })).toBeNull();
     expect(store.getSnapshot().model.local.removal).toBe(false);
-    expect(store.obs()!.run.gold).toBe(300 - o.screen.removalPrice);
+    expect(store.obs()!.run.gold).toBe(300 - price);
   });
 
   it("is shut, saying why, with too little catch for it", () => {
     const s = atShop(0);
     const store = storeAt(s);
-    expect(removals(store)).toEqual([]);
+    expect(paid(store)).toEqual([]);
     const markup = draw(store);
     const tag = unescape(markup).match(new RegExp(`<button[^>]*data-control="${CONTROL.removal}"[^>]*>`))?.[0] ?? "";
     expect(tag).toContain("disabled");
-    const o = store.obs()!;
-    if (o.screen.view !== "fence") throw new Error("no fence");
-    expect(markup).toContain(SHOP_WORDS.poor(o.screen.removalPrice));
-    // Pressed anyway (a stale press), it shows nothing: the list needs a card it can take out.
+    expect(markup).toContain(PRACTISE_WORDS.poor(store.obs()!.deck!.practice));
+    // Pressed anyway (a stale press), it shows nothing: the list needs a card she can pay for.
     store.send(CLEAN_OUT.open);
-    expect(draw(store)).not.toContain('data-region="clean-out"');
+    expect(draw(store)).not.toContain('data-region="practise"');
   });
 });
 
