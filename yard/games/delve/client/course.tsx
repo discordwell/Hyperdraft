@@ -778,7 +778,7 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   const quietNames = useQuietNames(quiet);
   const anchor = quiet ? anchorOf(props.side ?? marksSide(props.at, props.len)) : { justifyContent: "center", transformOrigin: "center center" };
   return (
-    <div data-marks-at={props.at} data-marks-scale={props.scale} aria-hidden={quiet || undefined} {...quietNames} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-marks-at={props.at} data-tip-clear="" data-marks-scale={props.scale} aria-hidden={quiet || undefined} {...quietNames} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );

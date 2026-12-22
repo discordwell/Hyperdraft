@@ -19,4 +19,28 @@ describe("a tooltip's place", () => {
     expect(covers).toBe(false);
     expect(at).not.toEqual({ x: 430, y: 532 });
   });
+
+  // Regression (a player's notes, 2026-12-22): with a card picked up, the tooltip over delve's first two blocks covered the
+  // hero's health and forecast. Every place that touches the block covered the plate or the hand, so it stood on the plate.
+  describe("over delve's course at 1728 by 934", () => {
+    const room = { w: 1728, h: 934 };
+    const tip = { w: 300, h: 58 };
+    const plate = { x: 87, y: 457, w: 222, h: 68 };
+    const block = (i: number) => ({ x: 83 + 122.5 * i, y: 558, w: 116, h: 152 });
+    const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+    it("covers neither the plate nor a card of the hand, and stays by its block", () => {
+      const hand = [{ x: 120, y: 733, w: 175, h: 190 }, { x: 303, y: 733, w: 175, h: 190 }];
+      for (const i of [0, 1, 2]) {
+        const at = { ...placeTip(block(i), tip, room, [plate, ...hand]), w: tip.w, h: tip.h };
+        for (const c of [plate, ...hand]) expect(meets(at, c)).toBe(false);
+        expect(at.x - (block(i).x + block(i).w)).toBeLessThan(160);
+      }
+    });
+
+    it("stands where it did when nothing near its anchor is clear", () => {
+      const all = { x: 0, y: 200, w: 1728, h: 734 };
+      expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));
+    });
+  });
 });

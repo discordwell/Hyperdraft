@@ -986,6 +986,8 @@ const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
 const WIDTH = 300;
+/** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
+const ASIDE = 160;
 /** The least side of a control in a finger's popout (DESIGN 1.1 sizes: 44 CSS px, a design px on the phone form). */
 const TOUCH_MIN = 44;
 
@@ -996,8 +998,11 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
- * it fits neither above nor below, it stands beside the anchor where a side has room.
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change), and
+ * where every such place covers one, it moves past that part by the least that shows it, no farther than `ASIDE` from its
+ * anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks stood on the hero's health and what the
+ * foes would leave of it, as she chose where to lay). Where it fits neither above nor below, it stands beside the anchor
+ * where a side has room.
  */
 export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
@@ -1020,7 +1025,18 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
     const at = { x: inX(x), y: inY(y) };
     if (!clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c))) return at;
   }
-  return first;
+  const past = { x: clear.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w]), y: clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]) };
+  let near: { readonly x: number; readonly y: number } | null = null;
+  let least = ASIDE;
+  for (const y of [...ys, ...past.y]) for (const x of [...xs, ...past.x]) {
+    const at = { x: inX(x), y: inY(y) };
+    const box = { ...at, w: tip.w, h: tip.h };
+    const away = Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
+    if (away >= least || meets(box, anchor) || clear.some((c) => meets(box, c))) continue;
+    near = at;
+    least = away;
+  }
+  return near ?? first;
 }
 
 /**
