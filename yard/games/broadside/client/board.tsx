@@ -10,6 +10,8 @@ import { BOARD_WORDS } from "../content/words.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { K, SIDES, endsOf } from "../fight/index.ts";
 import type { CardInDeck } from "../rules/types.ts";
+import { namespaceOf } from "../../../packages/shell/src/game.ts";
+import { readSettings } from "../../../packages/shell/src/session/save.ts";
 import type { Box, Mounted } from "./board/fight.js";
 import { mountFight } from "./board/fight.js";
 import { timeline } from "./board/turn.js";
@@ -24,6 +26,20 @@ import { sound } from "./sound/mouth.ts";
 const ROADS = ["dawn", "noon", "sunset"] as const;
 /** For a harness that looks at one picture at a time. */
 const still = (): boolean => new URLSearchParams(location.search).has("still");
+
+/** What this hand has done once, kept beside the save. */
+const DONE = `${namespaceOf("broadside")}.hands`;
+const done = (): string[] => (localStorage.getItem(DONE) ?? "").split(" ").filter((x) => x !== "");
+const HANDS = {
+  knows: (what: string): boolean => done().includes(what),
+  learn(what: string): void {
+    if (what !== "none" && !HANDS.knows(what)) localStorage.setItem(DONE, [...done(), what].join(" "));
+  },
+};
+const calm = (): boolean => {
+  const { motion } = readSettings(localStorage, namespaceOf("broadside"));
+  return motion === "reduced" || (motion === "system" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+};
 
 /** A picture's marks as text, for what is drawn outside React. */
 function markup(node: ReactNode): string {
@@ -78,7 +94,7 @@ function View(props: BoardProps) {
       page.style.setProperty("--turn-tone", tone);
     };
     const it = mountFight(host, canvas.current, {
-      rules: { ...fight, SIDES, endsOf }, phone, still: still(), svg, card, words: BOARD_WORDS, sound,
+      rules: { ...fight, SIDES, endsOf }, phone, still: still(), svg, card, words: BOARD_WORDS, sound, calm, ...HANDS,
       name: (kind) => (FOE_NAMES as Readonly<Record<string, string>>)[kind] ?? kind,
       pay: ({ item: { pay: [u] } }) => ({ pic: pictureOf(u?.v ?? "") ?? "gold", n: `${u?.v === "loud" ? "+" : ""}${typeof u?.["n"] === "number" ? u["n"] : 1}` }),
       act: (key) => newest.current.act(key),

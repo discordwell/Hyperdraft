@@ -15,13 +15,14 @@ import { Looking } from "./look.tsx";
 import { ChartPage, DockPage, EndPage, EventPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
+import { VOICES_CSS } from "./voices.tsx";
 
 /** A page with the game's own style sheet, which is put in once. */
 const styled = (Of: View<Shape>): View<Shape> => (props) => {
   if (document.getElementById("bs-css") === null) {
     const at = document.createElement("style");
     at.id = "bs-css";
-    at.textContent = CSS;
+    at.textContent = CSS + VOICES_CSS;
     document.head.append(at);
   }
   return <Of {...props} />;
@@ -71,8 +72,8 @@ export default defineGame<Shape>({
     panels: () => [],
     beats(cue) {
       if (cue.t !== "event") return [];
-      // What has no beat of its own is shown when the turn begins: the new hull waits for the end of it.
-      if (cue.event.e === "now") return [{ beat: "hold", ms: 1 }];
+      // What has no beat of its own is shown when the turn begins: with one, the new hull waits for the end of it.
+      if (cue.event.e === "now" && cue.event.late) return [{ beat: "hold", ms: 1 }];
       if (cue.event.e !== "fought") return [];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];

@@ -116,3 +116,44 @@ test("Fake Left makes them aim where the course ended then, wherever you go afte
   expect(fight.aims(lured).size).toBeGreaterThan(0);
   expect(fight.aims(act(lured, "sail:5:-40").state).size).toBe(0);
 });
+
+test("What He Said does what the card before it on its side did, and nothing without one", () => {
+  const s = road([{ kind: "paper", x: 2, y: 2.6, h: 0, plan: { len: 0, turn: 0 } }], ["gun", "echo"]);
+  const after = act(s, "load:c0:starboard", "load:c1:starboard", "end").events;
+  expect(harm(after, "f0", "c1")).toBe(harm(after, "f0", "c0"));
+  expect(harm(after, "f0", "c0")).toBeGreaterThan(0);
+  expect(harm(act(s, "load:c1:starboard", "load:c0:starboard", "end").events, "f0", "c1")).toBe(0);
+});
+
+test("with Hit and Run a crash shoves the ship aside and the drive goes on past it", () => {
+  const s = road([{ kind: "paper", x: 2.5, y: 0.3, h: 0, plan: { len: 0, turn: 0 } }], ["plow"]);
+  const [stops, goes] = [act(s, "end"), act(s, "load:c0:bow", "end")];
+  expect(stops.state.me.x).toBeLessThan(2.5);
+  expect(goes.state.me.x).toBeCloseTo(5, 1);
+  expect(goes.events.find((e) => e.t === "push")!.y).toBeGreaterThan(1.5);
+  expect(goes.events.some((e) => e.t === "pass" && e.to === "f0")).toBe(true);
+});
+
+test("what a wreck did not need of a Write-Off hits the ship nearest to it, however far that is", () => {
+  const s = road([{ kind: "paper", x: 2, y: 2.8, h: 0, hp: 3, plan: { len: 0, turn: 0 } }, { kind: "sunday", x: 9, y: 5, plan: { len: 0, turn: 0 } }, { kind: "sunday", x: -9, y: -5, plan: { len: 0, turn: 0 } }], ["over"]);
+  const { events } = act(s, "load:c0:starboard", "end");
+  const [first, next] = events.filter((e) => e.t === "hit" && e.card === "c0");
+  expect(first!.to).toBe("f0");
+  expect(next!.to).toBe("f1");
+  expect(next!.dmg).toBeGreaterThan(0);
+});
+
+test("a U-Turn puts what was behind her ahead at once, and Floor It cannot bend", () => {
+  const s = road([{ kind: "sunday", x: -4, y: 2.4, plan: { len: 0, turn: 0 } }], ["about", "floor"]);
+  const round = act(s, "helm:c0").state;
+  expect(round.me.h).toBe(180);
+  expect(act(round, "end").events.some((e) => e.t === "pass" && e.to === "f0" && e.side === "port")).toBe(true);
+  const fast = act(s, "sail:5:40", "helm:c1").state;
+  expect([fast.plan.turn, fight.most(fast, 5)]).toEqual([0, 0]);
+  expect(fight.reach(fast).hi).toBeGreaterThan(fight.reach(s).hi + 5);
+});
+
+test("a Litterbug leaves a cone for every card still in the hand", () => {
+  const s = road([{ kind: "sunday", x: -9, y: 5, plan: { len: 0, turn: 0 } }], ["litter", "gun", "leak", "gun"]);
+  expect(act(s, "load:c0:bow", "end").state.mines.filter((m) => m.mine)).toHaveLength(3);
+});

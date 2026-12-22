@@ -20,6 +20,11 @@ export type Options = {
   act(key: string): void;
   /** Milliseconds into the turn that plays, or null. */
   clock(): number | null;
+  /** Whether a hand has done this once: what it has not, a finger shows. */
+  knows(what: "steer" | "load"): boolean;
+  learn(what: "steer" | "load" | "none"): void;
+  /** Whether the picture must not tremble. */
+  calm?(): boolean;
   sound?(name: string, what?: Readonly<Record<string, unknown>>): void;
   onPlan?(s: Fight, fc: ReturnType<FightGame["forecast"]>, sums: Sums): void;
 };

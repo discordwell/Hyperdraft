@@ -67,6 +67,7 @@ const PICTURES = {
   undo: <>{line("M17 10L7 20L17 30M7 20H29A11 11 0 0 1 29 42H21", 5)}</>,
   go: line("M9 24H38M26 11L39 24L26 37", 5),
   right: line("M8 24H36M27 14L37 24L27 34", 4),
+  clipboard: <>{solid("M9 8H39V45H9Z")}<path d="M16 25L22 31L33 18" {...cutLine} strokeWidth={5} strokeLinecap="round" /><path d="M17 3H31V12H17Z" fill="currentColor" stroke="var(--cut, var(--game-abyss))" strokeWidth={2.4} /></>,
   tick: line("M8 26L19 37L40 12", 7),
   close: line("M11 11L37 37M37 11L11 37", 5),
   flag: <>{line("M12 5V45", 4)}{solid("M14 6H40L33 15L40 24H14Z")}</>,
@@ -92,6 +93,8 @@ const OF_VERB: Readonly<Record<string, PictureName>> = {
   burn: "flame", bellows: "gascan", flash: "blast", hot: "flame", spark: "flame", reload: "again", far: "spyglass", cones: "cone", tar: "tar", keep: "tracks", smoke: "smoke",
   prow: "grille", tow: "hook", mute: "beams", answer: "alarm", top: "dial", skid: "spin", back: "back", bend: "bend", gas: "speed", keel: "bend", wheel: "helm", bell: "helm",
   loud: "hit", draw: "draw", hand: "draw", sides: "stack", trunk: "find", parade: "flag", leak: "ticket",
+  blind: "beams", dare: "aim", stare: "aim", decoy: "aim", feud: "aim", met: "flag", hold: "clock", kindle: "flame", over: "blast", pile: "blast", spin: "spin", about: "spin", donut: "spin", through: "right", speed: "speed",
+  burst: "shove", heavy: "shove", echo: "copy", fuel: "gascan", full: "stack", haze: "shield", litter: "cone", plow: "grille", recall: "undo", renew: "clipboard", save: "power", slick: "tar", taste: "back",
   gold: "gold", pay: "gold", heal: "heal", repair: "hammer", repairs: "hammer", hurt: "leak", hullMax: "hull", card: "deck", remove: "remove", upgrade: "upgrade", copy: "copy", draft: "deck", artifact: "find", offer: "spyglass", price: "price",
 };
 export const pictureOf = (verb: string): PictureName | null => OF_VERB[verb] ?? null;

@@ -1,7 +1,7 @@
 // Plays a whole run through the built page: the test player's run on the rules, then the same keys pressed in the page,
 // a button where there is one, and after every key the page's own save against the rules' state.
 //
-//   node games/broadside/players/page.mjs --url http://127.0.0.1:4861/ --hash <contentHash of save-format.json> [--seed 16] [--difficulty hard] [--shots DIR] [--phone] [--motion off]
+//   node games/broadside/players/page.mjs --url http://127.0.0.1:4861/ --hash <contentHash of save-format.json> [--seed 16] [--difficulty hard] [--shots DIR] [--phone] [--motion off] [--from 200 --keys 200: that part of it]
 //
 // From yard/. It prints the stops as it passes them and ends with the first thing that differs, or "the page kept every step".
 
@@ -13,7 +13,7 @@ import { isDeepStrictEqual, parseArgs } from "node:util";
 import { run } from "../content/index.ts";
 import { pilot, play } from "./run.ts";
 
-const { values: v } = parseArgs({ options: { url: { type: "string" }, hash: { type: "string" }, seed: { type: "string", default: "16" }, difficulty: { type: "string", default: "hard" }, shots: { type: "string" }, phone: { type: "boolean", default: false }, motion: { type: "string", default: "off" }, keys: { type: "string", default: "9999" }, slow: { type: "boolean", default: false } } });
+const { values: v } = parseArgs({ options: { url: { type: "string" }, hash: { type: "string" }, seed: { type: "string", default: "16" }, difficulty: { type: "string", default: "hard" }, shots: { type: "string" }, phone: { type: "boolean", default: false }, motion: { type: "string", default: "off" }, from: { type: "string", default: "0" }, keys: { type: "string", default: "9999" }, slow: { type: "boolean", default: false } } });
 const seed = Number(v.seed);
 const hand = pilot(undefined, seed);
 // Equal cards stand as one on the page, which takes the first of them: so does this player.
@@ -41,8 +41,8 @@ await page.addInitScript(() => {
   window.requestAnimationFrame = (f) => setTimeout(() => raf(f), 100);
   window.cancelAnimationFrame = (id) => clearTimeout(id);
 });
-const shot = async (name) => { if (!v.shots) return; await page.evaluate(() => { globalThis.painting = true; }); await page.waitForTimeout(700); await page.screenshot({ path: join(v.shots, name) }); await page.evaluate(() => { globalThis.painting = false; }); };
-const save = { v: 2, game: "broadside", schema: 1, contentHash: v.hash, variant: null, state: states[0], profile: { runs: 0, won: 0 }, kept: null, rec: null, undo: null };
+const shot = async (name) => { if (!v.shots) return; await page.evaluate(() => { globalThis.painting = true; }); await page.waitForTimeout(700); await page.screenshot({ path: join(v.shots, name), timeout: 60000 }).catch((e) => console.log(`no picture ${name}: ${String(e).slice(0, 60)}`)); await page.evaluate(() => { globalThis.painting = false; }); };
+const save = { v: 2, game: "broadside", schema: 1, contentHash: v.hash, variant: null, state: states[Number(v.from)], profile: { runs: 0, won: 0 }, kept: null, rec: null, undo: null };
 await page.goto(`${v.url}?motion=${v.motion}`);
 await page.evaluate((s) => localStorage.setItem("yard.broadside.save", s), JSON.stringify(save));
 await page.reload();
@@ -64,7 +64,8 @@ let kept = 0;
 let byRule = 0;
 const t0 = Date.now();
 for (const [i, key] of keys.entries()) {
-  if (i >= Number(v.keys)) break;
+  if (i < Number(v.from)) continue;
+  if (i >= Number(v.from) + Number(v.keys)) break;
   const here = where(states[i]);
   if (here !== last) {
     console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s key ${i} ${here}, hull ${states[i].hull}, coins ${states[i].gold}`);
@@ -79,7 +80,8 @@ for (const [i, key] of keys.entries()) {
     return null;
   }, key);
   let pressed = await press();
-  for (const t = Date.now(); pressed === null && Date.now() - t < 8000; pressed = await press()) await page.waitForTimeout(40);
+  // A turn that plays is skipped as a player skips it.
+  for (const t = Date.now(); pressed === null && Date.now() - t < 20000; pressed = await press()) { if (await page.evaluate(() => globalThis.board?.busy === true)) await page.keyboard.press("Space"); await page.waitForTimeout(60); }
   if (pressed === null) await shot("stuck.png");
   if (pressed === null) { faults.push(`key ${i} ${key} at ${here}: nothing on the page does it; there is ${await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.dataset.actionKey).join(" ").slice(0, 300))}`); break; }
   if (pressed === "board") byRule++;
@@ -97,6 +99,6 @@ for (const [i, key] of keys.entries()) {
 }
 await shot("end.png");
 await browser.close();
-console.log(`${kept} of ${Math.min(keys.length, Number(v.keys))} keys, ${byRule} through the board, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+console.log(`${kept} of ${Math.min(keys.length - Number(v.from), Number(v.keys))} keys, ${byRule} through the board, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 console.log(faults.length ? faults.slice(0, 12).join("\n") : "the page kept every step");
 process.exitCode = faults.length ? 1 : 0;

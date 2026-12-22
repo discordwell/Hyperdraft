@@ -55,3 +55,11 @@ test("a lane hog drives the course you draw, and crashes into what you steer it 
   expect(harm(into, "f0", "crash")).toBeGreaterThan(0);
   expect(harm(into, "f1", "crash")).toBeGreaterThan(0);
 });
+
+test("with fuel on the road, driving into a wreck is a fire as every crash is", () => {
+  const s = road([{ kind: "phone", hp: 60, x: 0, y: 2, plan: { len: 7, turn: 0 } }], ["fuel"], "dial");
+  const at = { ...s, me: { ...s.me, x: -8, y: 5 }, blocks: [{ id: "w", kind: "phone", r: 0.8, x: 5, y: 2, h: 0 }] };
+  const { state, events } = act(at, "sail:4:0", "load:c0:port", "end");
+  expect(harm(events, "f0", "crash")).toBeGreaterThan(0);
+  expect(state.foes[0]!.burn).toBeGreaterThan(0);
+});
