@@ -2,24 +2,17 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
-import { useBaked } from './bake';
 import { Held } from './Face';
 import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
-import { layout, openings, type Layout } from './layout';
-import { Light } from './Light';
-import { Lit, Picture, Scale, useScale } from './Pane';
+import { layout, type Layout } from './layout';
+import { Wall } from './Light';
+import { Lit, Scale, useScale } from './Pane';
 import { Shards } from './Shards';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Hearthstone } from './types';
 
 const DESK = layout(1728, 894);
-
-function Wall({ l }: { l: Layout }) {
-  const k = l.phone ? Math.min(2, l.u * 1.6) : Math.min(1.25, l.u);
-  const got = useBaked({ what: 'room', w: l.W, h: l.H, k, openings: openings(l), table: l.table, phone: l.phone });
-  return <Picture of={got?.on} className="hs-wall" />;
-}
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id }: { id: string }) {
@@ -114,8 +107,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
   return (
     <Scale.Provider value={k}>
       <div ref={own} className="hs" data-phone={l.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
-        <Wall l={l} />
-        <Light l={l} board={board} />
+        <Wall l={l} board={board} />
         {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
         <Place name="table" className="hs-window" style={at(w)} label="The window">
           <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side">{field('foe')}
