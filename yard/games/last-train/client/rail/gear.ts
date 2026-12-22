@@ -1,7 +1,6 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
-import { figureUrl, figureSheet, isPainted, paintedId } from "../art.tsx";
-import { drawnTrucks } from "../drawn.tsx";
+import { figureUrl, figureSheet, paintedId } from "../art.tsx";
 import { gallops, horse } from "./horse.ts";
 import { BOUND, gaitOf, TROLLEY_DECK } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
@@ -112,8 +111,8 @@ function locomotive(paint: Paint, group: Container, rivalWidth = 0): Run {
   };
 }
 
-/** A figure's wheels: as cut from its painting, else as drawn; a painted carriage not yet cut has the drawn one's, on the same sheet. */
-const trucksOf = (id: string): readonly number[] | null => TRUCKS[id] ?? (isPainted(id) && !id.startsWith("car_") ? null : drawnTrucks(id));
+/** A figure's wheels, as cut from its painting. */
+const trucksOf = (id: string): readonly number[] | null => TRUCKS[id] ?? null;
 
 function trucks(paint: Paint, id: string, width: number, idle: readonly number[]): Run {
   const attack = TRUCKS[id + "_attack"];
