@@ -41,6 +41,7 @@ import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { loadRelief } from "./relief.ts";
 import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
+import { keepsShape } from "./noir-cast.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
@@ -609,7 +610,7 @@ export class StageApp {
       // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone who stands by or waits at a
       // door is a body too once he has one, and is drawn as painted until then.
       const real = stance !== null && stance.art.status === "real";
-      const painted = real && (r.kind !== "fighter" || bodyState(stance.file) === "ready");
+      const painted = real && (r.kind !== "fighter" || (solid && bodyState(stance.file) === "ready"));
       // Until his body has come he stands in the dark, a shape of the cast's.
       const coming = solid && real && bodyState(stance.file) === "coming";
       if (painted) {
@@ -707,7 +708,7 @@ export class StageApp {
 
   /** Whether he is a body of his own (body.ts) in the 3D fight: a fighter who has one, or someone who only stands by or waits and has one. */
   private solid(r: Rig): boolean {
-    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) : isMade(paintingFile(r.id, r.role, "idle")));
+    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) && !keepsShape(r.id) : isMade(paintingFile(r.id, r.role, "idle")));
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */

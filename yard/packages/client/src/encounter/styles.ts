@@ -41,6 +41,8 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
+/* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
+.enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
 .enc-tune { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.6em; background: var(--ink); color: var(--spot-on-ink); --cut: var(--ink); border: 3px solid var(--spot-on-ink); box-shadow: var(--shadow-hard); font-family: var(--font-display); line-height: 1; }
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
