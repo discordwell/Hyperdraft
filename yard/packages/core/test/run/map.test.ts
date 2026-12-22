@@ -33,6 +33,7 @@ const SETS: readonly (readonly [string, MapRules])[] = [
   ["long and wide", { ...RULES, rows: 12, width: [2, 5] }],
   ["narrow, with a stop every path runs through", { ...RULES, rows: 8, width: [2, 3], spacing: { through: { 4: "rest" } } }],
   ["the game's own spacing", { ...RULES, rows: 7, spacing: { first: ["fight", "shop"], notTwice: ["elite"], from: { elite: 1 } } }],
+  ["a last fork that is a choice", { ...RULES, rows: 7, spacing: { beforeLast: ["rest", "shop", "study"], lastFork: "rest" }, counts: { shop: { least: 1, most: 3 } } }],
 ];
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919 + 1);
@@ -134,6 +135,28 @@ describe("the generator's promises, over many seeds", () => {
       const pool = Object.values(game.content.cases).filter((c) => c.tier === "normal" && c.act === 1).length;
       expect(new Set(fights.slice(0, pool)).size).toBe(Math.min(pool, fights.length));
     }
+  });
+});
+
+// MapSpacing.lastFork (Mothlight's road, 2026-12-22): a row of nothing but rests before the last fight made its fork a
+// choice between the same thing twice.
+describe("MapSpacing.lastFork: the last fork is a choice", () => {
+  const rules = (lastFork: boolean): MapRules => ({ ...RULES, rows: 7, spacing: { beforeLast: ["rest", "shop", "study"], ...(lastFork ? { lastFork: "rest" } : {}) } });
+  const ends = (m: MapState) => rowOf(m, 5).map((s) => ({ id: s.id, kinds: s.to.map((t) => m.stops.find((x) => x.id === t)!.kind) }));
+  const holds = (m: MapState) => ends(m).every(({ kinds }) => kinds.includes("rest") && (kinds.length === 1 || new Set(kinds).size > 1));
+
+  it("every way can still end on the kind it names, and every fork there leads to something else as well", () => {
+    for (const s of SEEDS) expect(holds(mapOf(mapGame(rules(true)), s)), `seed ${s}`).toBe(true);
+    expect(SEEDS.filter((s) => !holds(mapOf(mapGame(rules(false)), s))).length).toBeGreaterThan(SEEDS.length / 4);
+  });
+
+  it("names a stop that leads to none of the kind, and one that leads to nothing else", () => {
+    const game = mapGame(rules(true));
+    const m = SEEDS.map((s) => mapOf(game, s)).find((x) => ends(x).some(({ kinds }) => kinds.length > 1))!;
+    const row = (kind: string): MapState => ({ ...m, stops: m.stops.map((s) => (s.row === 6 ? { ...s, kind, case: null } : s)) });
+    const fork = ends(m).find(({ kinds }) => kinds.length > 1)!;
+    expect(mapFaults(game, row("shop"))).toContain(`${fork.id} leads to no rest before the last fight`);
+    expect(mapFaults(game, row("rest"))).toContain(`${fork.id} leads to nothing but rest before the last fight`);
   });
 });
 

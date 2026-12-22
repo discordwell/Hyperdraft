@@ -32,11 +32,11 @@ describe("A3 r2: strikes after Cast the Light, and the block a strike names (the
     expect(callsOf(f.calls, "hit").filter((h) => h.card === 4).map((h) => [h.foe, h.amount])).toEqual([[100, 10 + M()], [101, 10 + M()]]);
   });
 
-  it("a wall laid after Cast the Light under the Fold strikes every foe as it stands", () => {
-    const { f } = workOnce([laid(5, cast, 2), laid(6, wallCard, 3)], {
+  it("a wall laid after Cast the Light strikes every foe for what the next card gives it under the Fold", () => {
+    const { f } = workOnce([laid(5, cast, 2), laid(6, wallCard, 3), laid(7, wallCard, 4)], {
       foes: [{ hp: 999 }, { hp: 999 }],
       cards: [fold, wallCard],
-      course: { built: [built(1, fold, 0, { health: 10 }), built(2, wallCard, 1, { health: 10 })] },
+      course: { len: 5, built: [built(1, fold, 0, { health: 10 }), built(2, wallCard, 1, { health: 10 })] },
     });
     const struck = new Set(callsOf(f.calls, "hit").filter((h) => h.card === 6).map((h) => h.foe));
     expect([...struck].sort()).toEqual([100, 101]);
