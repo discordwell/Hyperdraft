@@ -73,6 +73,16 @@ describe("mechanic.scales-said", async () => {
     }
   });
 
+  // A module whose cards grow with nothing has no count to give words for, so no plan could pass it (2026-12-22: a card of
+  // the first game came to carry its module's `owe`).
+  it("a plan that says no card grows with a count passes empty statements, the first game's among them, and no others", async () => {
+    const flat = await run(moduleGame(() => []).game, {});
+    expect([flat.state, flat.examined, codes(flat)]).toEqual(["pass", 5, []]);
+    expect(codes(await run(first, {}))).toEqual([]);
+    expect(codes(await run(moduleGame(() => []).game, null))).toEqual(["mechanic.scales-unsaid"]);
+    expect(new Set(codes(await run(moduleGame(asBuilt).game, {})))).toEqual(new Set(["mechanic.scales-stray"]));
+  });
+
   it("catches each plant on any game, each by its own fault", async () => {
     const want: Readonly<Record<string, readonly string[]>> = {
       "mechanic.scales-missed": ["mechanic.scales-missed"],
