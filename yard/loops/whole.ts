@@ -28,7 +28,10 @@
 // that moves the game on swallows its presses), and a recorder that drops an action (one action left out of the lines
 // the page sends, the later ones numbered on, as a recorder that skipped it would number them).
 //
-//   node loops/whole.ts --game ID [--stage ID] [--seed N] [--no-plants] [--plants-only] [--dist DIR]
+//   node loops/whole.ts --game ID [--stage ID] [--seed N] [--no-plants] [--plants-only] [--dist DIR] [--only regular:1440x900]
+//
+// --only plays one of the four runs with no plants and writes no record, so the four can go side by side in processes of
+// their own (YARD_GFX_PORT gives each a port).
 //
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
 // Output, not in git: loops/.cache/<id>/full/record.json, which the check `screen.recording-replays` reads (J1, F6).
@@ -320,7 +323,10 @@ async function main(argv: readonly string[]): Promise<number> {
   const stage = flag("--stage") ?? null;
   if (stage !== null) stageOf(stage);
   const plantsOnly = argv.includes("--plants-only");
-  const plants = argv.includes("--no-plants") ? [] : PLANTS;
+  const only = flag("--only") ?? null;
+  const picked = WHOLE_DIFFICULTIES.flatMap((difficulty) => WHOLE_SIZES.map((size) => ({ difficulty, size }))).filter((r) => only === null || only === `${r.difficulty}:${r.size}`);
+  if (picked.length === 0) throw new Error(`--only ${only}: no such run (a difficulty, a colon, a size: ${WHOLE_DIFFICULTIES[0]}:${WHOLE_SIZES[0]})`);
+  const plants = only !== null || argv.includes("--no-plants") ? [] : PLANTS;
 
   const t0 = performance.now();
   const client = (await loadShellClient(m)) as unknown as Client;
@@ -333,6 +339,7 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log(`pnpm full: ${m.id}: held to ${bound.held} of ${acts} acts (${bound.why})`);
   const seeds = new Map<Difficulty, number>();
   for (const d of WHOLE_DIFFICULTIES) {
+    if (!picked.some((r) => r.difficulty === d) && plants.length === 0) continue;
     const p = pickSeed(client.engine, newPlayer, acts, held.acts, d, given);
     seeds.set(d, p.seed);
     console.log(`pnpm full: ${m.id} ${d}: ${p.said}`);
@@ -344,13 +351,12 @@ async function main(argv: readonly string[]): Promise<number> {
   const planted: WholePlant[] = [];
   try {
     if (!plantsOnly)
-      for (const difficulty of WHOLE_DIFFICULTIES)
-        for (const size of WHOLE_SIZES) {
-          const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty, size, seed: seeds.get(difficulty)!, plant: null });
-          runs.push(r);
-          const faults = runFaults(r, held.acts).map((f) => f.text);
-          console.log(`pnpm full: ${difficulty} at ${size}: ${r.result ?? "no ending"} in ${r.actions} actions (${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}), act ${r.acts.reached} of ${r.acts.of} (${heldText(r, held.acts)}), pages ${r.pages.join(" ")}, ${r.replay === null ? "not replayed" : r.replay.refused === null && r.replay.hash === r.replay.want ? `its record (${r.replay.lines} lines) replays to its final state` : "its record does not replay"} (${(r.ms / 1000).toFixed(1)} s)${faults.length === 0 ? "" : `\n  ${faults.join("\n  ")}`}`);
-        }
+      for (const { difficulty, size } of picked) {
+        const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty, size, seed: seeds.get(difficulty)!, plant: null });
+        runs.push(r);
+        const faults = runFaults(r, held.acts).map((f) => f.text);
+        console.log(`pnpm full: ${difficulty} at ${size}: ${r.result ?? "no ending"} in ${r.actions} actions (${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}), act ${r.acts.reached} of ${r.acts.of} (${heldText(r, held.acts)}), pages ${r.pages.join(" ")}, ${r.replay === null ? "not replayed" : r.replay.refused === null && r.replay.hash === r.replay.want ? `its record (${r.replay.lines} lines) replays to its final state` : "its record does not replay"} (${(r.ms / 1000).toFixed(1)} s)${faults.length === 0 ? "" : `\n  ${faults.join("\n  ")}`}`);
+      }
     for (const plant of plants) {
       const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty: "regular", size: WHOLE_SIZES[0], seed: seeds.get("regular")!, plant });
       const p: WholePlant = { plant, what: PLANT_WHAT[plant], run: r };
@@ -361,6 +367,13 @@ async function main(argv: readonly string[]): Promise<number> {
   } finally {
     await browser.close();
     server.close();
+  }
+
+  if (only !== null) {
+    const faults = runs.flatMap((r) => runFaults(r, held.acts).map((f) => f.text));
+    for (const f of faults) console.log(`  FAIL ${f}`);
+    console.log(`pnpm full: ${m.id} ${only}: ${faults.length === 0 ? "green" : `${faults.length} faults`} in ${((performance.now() - t0) / 1000).toFixed(1)} s (no record: one run of four)`);
+    return faults.length === 0 ? 0 : 1;
   }
 
   const record: WholeRecord = { game: m.id, version: WHOLE_VERSION, build: buildId(dist), at: new Date().toISOString(), player: PLAYER, held, runs, plants: planted };
