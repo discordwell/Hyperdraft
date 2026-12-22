@@ -13,7 +13,7 @@ export const INTRO: Intro = {
     // escaping Cow Hell."). Keep them as he said them. 2026-12-15 (T7 r1 p1, looker-rules 2): three screens, as the
     // bible's opening scene (a1-intro) is written, where two cut its middle: the Devil's desk, where he takes her name
     // and makes her lot nine hundred and four (the fact `villain.bought`, and the one line that names her).
-    { picture: "panel/intro_road", aspect: 1672 / 856, lines: ["You are a cow and you died in a slaughterhouse"] },
+    { picture: "panel/intro_road", lines: ["You are a cow and you died in a slaughterhouse"] },
     {
       picture: "panel/devil_desk",
       lines: ["and then, to add insult to injury, went to Cow Hell.", { by: "The Devil", text: "Name?" }, { by: "Daisy", text: "Daisy." }, { by: "The Devil", text: "Not down here. Down here you're lot nine hundred and four." }],

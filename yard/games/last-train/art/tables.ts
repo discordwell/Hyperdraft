@@ -113,6 +113,18 @@ const onFlatcar = (name: string, machine: string, paint: keyof typeof PAINT, fir
   flatcar: true,
 });
 
+/**
+ * A car of Wide open's nine cards (2026-12-22): its machine wholly in its card's paint, which the finals of the first pass
+ * wear as a band (`flatcarPaint`), over one low plank of the same paint along a bare flatcar, so nine small jokes read at
+ * the size of a car. The words are the ones the finals were painted from.
+ */
+const enamelled = (name: string, machine: string, paint: keyof typeof PAINT, firing: string): Car => ({
+  name,
+  what: `${machine} One low plank painted the same ${COLOUR[paint]}, with a row of small round pale steel bolts, lies flush on the deck along its near edge from end to end; the flatcar's own sides stay bare ash-grey planks. Nothing is written anywhere on the car.`,
+  firing,
+  flatcar: true,
+});
+
 /** A junk card laid as a dead car (the Cinder, the Ear Tag): the bare flatcar, unpainted, since it does nothing. */
 const deadCar = (name: string, load: string): Car => ({
   name,
@@ -328,6 +340,61 @@ const CARS: Readonly<Record<string, Car>> = {
   // flatcar with the card's chip until one is painted.
   car_cinder: deadCar("A Cinder laid as a car", "heaped with dead grey cinders and lumps of clinker, cold and dull, a faint smoke-lilac sheen on the ash"),
   car_ear_tag: deadCar("The Ear Tag laid as a car", "with one giant plain lemon-yellow plastic cattle ear tag lying flat across its deck, lashed down with rope, nothing written on it"),
+  // Wide open's nine cards (2026-12-22).
+  car_ash_blanket: enamelled(
+    "Ash Blanket's car",
+    "A blanket car: a flatcar carrying an old-fashioned iron bed standing lengthwise, its head end toward screen-right, tall round-knobbed posts at the head and shorter ones at the foot. A thick quilt of plain squares is tucked tight over it and hangs to the planks on the near side, and at the head end three rough lumps of dark slate-grey clinker, with thin lemon-white cracks glowing in them, lie in a row on a long pillow with the quilt drawn up under them; the smallest wears a little nightcap with a bobble. They are lumps, with no faces. The bed stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. Its head posts rise about as high above the deck as the flatcar itself is from its wheels to its deck, and it takes up three quarters of the deck's length. The bedstead, the quilt, the pillow and the nightcap are all bone white, the colour of the cars that guard the train, with soft pale grey only in the folds.",
+    "bone",
+    "the quilt thrown up off the bed and standing taut in the air at the foot end, toward screen-left, one tall broad square like a shield wall, two lemon-white glints on its face; the three lumps bounced up a little above the bare white mattress, glowing brighter, the nightcap in the air over the smallest",
+  ),
+  car_buckshot: enamelled(
+    "Buckshot's car",
+    "A scatter-gun car: a flatcar carrying a short, very fat blunderbuss on a curved slate rest like a rocking horse's: its barrel, with two pale steel bands, points toward screen-left and opens in a wide pale steel trumpet mouth, twice as wide as the barrel, and its thick deep-plum stock slopes down at the back. Strapped on top of the barrel is a small empty riding saddle of plum leather with one pale steel stirrup hanging down the near side. The rest stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The barrel is freshly painted a bright azure blue, the colour of the cars that strike.",
+    "azure",
+    "the gun has fired and bucks like a colt: rocked back on its curved rest with its trumpet mouth kicked up, a lemon-white flash in the mouth and seven round pale steel balls spreading from it toward the upper left in a wide fan; the saddle has jumped clear off the barrel and hangs in the air above it, its stirrup flung up",
+  ),
+  car_cow_tipping: enamelled(
+    "Cow Tipping's car",
+    "A roly-poly car: a flatcar carrying a giant tin toy cow of the kind that cannot be pushed over: one fat egg-shaped body, wider at the bottom, with a small round head facing screen-left, two stubby pale horns, two ears held out sideways, and no legs, its round weighted base sitting down in a shallow slate ring bolted to the planks. It stands bolt upright, and its painted eyes are two calm closed curves: it is asleep. It is plainly a toy of painted iron, not an animal. The ring is flat on the deck with no gap under it, and no background shows between the toy, the ring and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The toy's body and head are freshly painted a bright azure blue, the colour of the cars that strike, with three big bone-white patches on it.",
+    "azure",
+    "the toy has rolled far over toward screen-left in its ring, leaning at half a right angle, and butts with its forehead: a sharp lemon-white flash with four short points just in front of its horns. Its eyes are still closed; it has not woken",
+  ),
+  car_cowhand: enamelled(
+    "Cowhand's car",
+    "A hand car: a flatcar carrying a giant iron hand, a ranch hand's work glove made as a machine, on a short thick jointed arm that rises from a round slate turntable at the back of the deck and reaches forward toward screen-left: the hand lies open and level, palm up and empty, four thick fingers a little curled and the thumb standing up, with round pale steel joints at the knuckles and a wide slate cuff at the wrist. Round its first finger a piece of white string is tied in a bow, as one does so as not to forget something. The turntable stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The hand and the arm are freshly painted a bright azure blue, the colour of the cars that strike.",
+    "azure",
+    "the arm shot out straight and level toward screen-left and the hand shut in a great square fist, knuckles first, with a sharp lemon-white flash of four points at the knuckles; the ends of the white bow stream out behind the finger",
+  ),
+  car_kerosene: enamelled(
+    "Kerosene's car",
+    "A kerosene car: a flatcar carrying one giant watering can, side-on, its long straight spout reaching up and forward toward screen-left and ending in a wide round rose, its high arched handle at the back, a pale steel hoop round its foot and another round its neck. Close under the spout, out of a crack between two planks of the deck, one small flame has come up in the shape of a tulip, pale blue with a lemon heart, on a thin green stem with two leaves. The can stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The can, its spout and its handle are freshly painted a soft pale smoke lilac, the colour of the cars that burn Cinders; its rose is slate iron.",
+    "ash",
+    "the can tipped forward on the front edge of its foot, pouring from its rose toward screen-left a short shower of long pale shining drops, and along the front of the deck where they fall a row of five flame tulips standing up tall, pale blue with lemon hearts, the nearest to the spout the tallest",
+  ),
+  car_kitchen_car: enamelled(
+    "Kitchen Car's car",
+    "A galley car: a flatcar carrying a ship's cook's kitchen in the open: a low square cast-iron range with one round-cornered oven door on its side and a pale blue glow behind the door's bars, a thin slate stovepipe at its back end with a kink in it and a little pointed cap, and on the hob one enormous round frying pan, far too big for it, leaning up on its edge with its underside to the viewer like a round shield and its long pale steel handle up toward screen-right. In the pan's middle is a dent in the shape of a flat-brimmed hat with two short horns. The range stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The range and the pan are freshly painted a bright azure blue, the colour of the cars that strike; the hob's edge and the pan's rim are pale steel.",
+    "azure",
+    "the frying pan has swung down flat and forward on the hob toward screen-left and tossed four white dinner plates into the air ahead of it, one behind another in a rising curve; the oven door has dropped open with lemon-white light in it, and the stovepipe's cap has jumped off its pipe",
+  ),
+  car_powder_car: enamelled(
+    "Powder Car's car",
+    "A powder car: a flatcar carrying three fat powder kegs lying on their sides with their round ends to the viewer, two on the deck and one on top in the dip between them, a neat heap of three big discs held by one rope. Each round end is a lid of planks inside a broad pale steel hoop, with nothing written or drawn on it. Out of the bung of the top keg comes its fuse, and the fuse is a plaited cream rope that is the very picture of a cow's tail, hanging over the back of the heap toward screen-right in a lazy curve and frayed into a long tuft at its end, not lit. The two lower kegs lie flat on the planks between two slate chocks, with no gap under them, and no background shows between them and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The kegs' lids and staves are freshly painted a bright azure blue, the colour of the cars that strike.",
+    "azure",
+    "it goes up: the top keg has burst into one big round ball of lemon-white fire with a scalloped pale blue edge, six azure staves and one steel hoop flying up and outward from it; the rope tail stands straight up in the air with its tuft alight, and the two lower kegs bulge, lemon-white light in all their seams",
+  ),
+  car_trip_hammer: enamelled(
+    "Trip Hammer's car",
+    "A trip-hammer car: a flatcar carrying a blacksmith's trip hammer that lies along the deck like a seesaw: one long thick beam on a low slate pivot block at its middle, a heavy square pale steel hammer head at its front end toward screen-left, held up in the air over a small slate anvil, and behind its tail, toward screen-right, a spoked slate iron wheel with four pegs round its rim, each peg a pale steel cow's hoof, one hoof resting on the beam's tail to hold it down. The pivot block, the anvil and the wheel's bearing all stand flat on the planks with no gap under them, and no background shows between them and the deck. The raised hammer head stands about as high above the deck as the flatcar itself is from its wheels to its deck, and the whole machine takes up three quarters of the deck's length. The beam is freshly painted a bright azure blue, the colour of the cars that strike, and so is the bracket that carries the wheel.",
+    "azure",
+    "the wheel has turned an eighth of a turn, its hoof has slipped off the beam's tail, and the hammer head has come down flat on the anvil with a burst of short lemon-white sparks out to both sides; the beam now slopes the other way, its tail high",
+  ),
+  car_well_done: enamelled(
+    "Well Done's car",
+    "A grill car: a flatcar carrying one big round kettle grill, a deep bowl with a domed lid shut down on it, a small round vent on the lid's top with pale blue light in it, three short stout pale steel legs and one big pale steel hinge at the back. A long-handled fork hangs on a hook on its side, and its two tines curve like a pair of cow's horns. The grill stands with its foot flat on the planks and no gap under it: no background shows between the machine and the deck. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The bowl and the lid are freshly painted a bright azure blue, the colour of the cars that strike; the rim between them is pale steel.",
+    "azure",
+    "the domed lid flung right up and back on its hinge, and one great tongue of pale blue flame with a lemon heart roaring up out of the bowl and bending forward over its rim toward screen-left; the horned fork swinging on its hook",
+  ),
 };
 
 const ENGINE_LOOK =
@@ -510,6 +577,21 @@ export const art: GameArt = {
         idle: `standing on its four wheels, both crane arms raised and folded, grab claws open; ${LEFT}`,
         attack: `the contact frame of a smash: one crane arm slammed down and forward at full reach toward screen-left with its grab claw closed, the other arm raised behind; its whole body tipped forward on its front wheels; ${LEFT}`,
         hit: `struck from screen-left: rocked back onto its back wheels, both crane arms flung up and bent the wrong way, a rivet popping off; ${LEFT}`,
+      },
+    },
+    slag_ladle: {
+      name: "Slag Ladle",
+      kind: "Slag Ladle, one of the works' own machines, sent out along the line to pour white-hot slag across it",
+      noun: "machine",
+      look: "A great open iron pot, as wide as it is tall, hung between two stout uprights on a low chassis with four small flanged rail wheels. The pot has the shape of a gravy boat, made for a giant's table: a broad pouring lip drawn out long toward screen-left, a deep round belly and a high curled handle at the back toward screen-right. It is brim-full of molten slag, smooth and lemon-white, with a thin edge of pale blue flame. Over the curled handle hangs a folded napkin, as over a waiter's arm. It is a machine, not an animal or a person: no face, no eyes, no mouth, no teeth, no arms, no legs, and nothing on it that could read as a face. Nothing is written on it. It is read by its silhouette: a huge gravy boat on wheels. Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of deep raspberry pink, a cool bluish pink and never scarlet, is painted round the pot's belly; the seam under its rim glows lemon-white hot. The napkin is bone white with one raspberry stripe",
+      from: "idle",
+      wide: true,
+      act: 2,
+      height: 1.3,
+      poses: {
+        idle: `standing level on its four wheels, the pot upright between its uprights and full to the brim, one fat drop of slag just hanging from the end of its lip; ${LEFT}`,
+        attack: `the contact frame of the pour: the pot tipped far forward toward screen-left, its lip low and its curled handle high, and a thick smooth tongue of lemon-white slag with a pale blue edge pouring out of the lip, forward and down. The slag ends in the air in four heavy round drops, all of them higher than the bottom of the wheels: it lands on nothing and makes no pool. All four wheels stay on one level line; ${LEFT}`,
+        hit: `struck from screen-left: the whole machine rocked back on its two back wheels with its front wheels off the ground, the pot swung the wrong way so that its lip points at the sky, a big lemon-white slop of slag thrown up out of it and back over the handle, the napkin blown off the handle and open in the air behind; one rivet popping off. No slag falls below the wheels; ${LEFT}`,
       },
     },
     hound: {
@@ -822,6 +904,25 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
     "seen side-on at night, two railway cars of a moving train swap places in mid-air over the track: a bright azure-blue steam-hammer car and a bright lemon-yellow coal car arc past each other, lifted on one long pale steel coupling rod that turns like the hand of a clock, lemon-white sparks flying from its two hooks. Behind them a deep bottle-green night sky and far violet canyon rims. Only the two cars and the rod are in the picture: no locomotive, no driver, no animals and no people",
   double_shift:
     "seen side-on at night, a bone-white flatcar carrying two big pale steel flywheels spinning so fast their spokes blur, joined by one long connecting rod, with a small bell on a post ringing between them and a ring of lemon-white sparks round each wheel. Behind it an iron-blue night sky, white steam, and far foundry chimneys in iron-blue silhouette. Only the one flatcar is in the picture: no locomotive, no driver, no animals and no people",
+  // Wide open's nine cards (2026-12-22), in the words their pictures were painted from.
+  ash_blanket:
+    "An old-fashioned iron bed, painted bone white, seen from the side and a little from above, with round knobs on its posts, and over it a thick quilt of bone-white squares, tucked in smooth and tight, falling in one big soft shape that fills most of the picture. Tucked up in it in a row, their tops on one long white pillow, lie three hot cinders: rough many-sided lumps of dark slate-grey clinker with thin bright lemon-white cracks glowing in them, no faces, no eyes, only lumps. The smallest, at the end, wears a little white nightcap with a bobble. A thread of pale smoke goes up from under the quilt's edge, as quiet as a snore. The picture is nearly all white against an iron-blue night of far chimneys and steam, soft and out of focus, with a pale halo round the bed and only two or three sparks.",
+  buckshot:
+    "A short fat blunderbuss as big as a calf, side-on, firing toward the left and bucking like a colt: its barrel, azure-blue enamel with two pale steel bands, kicks up steeply to the left and opens in a wide pale steel trumpet mouth, and its thick deep-plum stock points down to the right. Out of the mouth burst a lemon-white flash and seven round pale steel balls, spreading in a wide fan, each ball big enough to be counted. Strapped on the gun's back is a small riding saddle, and it is empty: its two stirrups fly up in the air, and over it hangs the rider's wide bone-grey hat, all that is left of him. The trumpet mouth and the fan of balls are what is seen first. No hand and nobody is in the picture. The night between the blurred boiler and the smoke is deep violet, with a pale halo round the gun.",
+  cow_tipping:
+    "A giant tin roly-poly toy in the shape of a sitting cow, the kind that cannot be pushed over because its round bottom is full of lead: one fat egg-shaped body of glossy azure-blue enamel with three big bone-white patches, a small round head with two stubby horns and two ears held out, and no legs. It has been pushed, and has swung back: it leans hard over toward the left, huge and heavy, at the very end of its roll. Its painted eyes are closed in two calm curves, for it is fast asleep. From under the edge of its round base, at the left, stick out two long thin ash-grey boots, toes up, and beside them lies a flattened bone-grey hat with a raspberry-pink band. The toy is the one large thing in the picture; the boots are found second. Around it a pale halo, a short lemon-white flash where it struck, and behind it the violet dusk with its fences, out of focus.",
+  cowhand:
+    "A giant iron hand, a ranch hand's work glove made as a machine, in glossy azure-blue enamel with pale steel knuckle joints and a wide slate cuff at the bottom right: it comes up from the lower right and lies open, palm up, fingers a little curled, as steady as a floor. On the palm stands one small black-and-white cow on her four legs, a real cow, side-on, not in the least surprised to be there. She has the tip of the iron thumb in her mouth and is chewing it, her eyes half closed. The hand is the big shape and fills four fifths of the height; the cow is a third as tall as the picture and stands clear against the sky above the palm. Behind them the violet dusk of the first reference, blurred, with a pale halo round the hand and the cow, and a few lemon-white sparks blowing past.",
+  kerosene:
+    "One big garden watering can, side-on, tipped forward toward the left and pouring: a round-shouldered can painted a soft smoke lilac all over, with a pale steel hoop round its foot, a high arched handle, and a long straight spout ending in a wide round rose. What falls from the rose is kerosene, in long shining pale drops, and where the drops land along the bottom of the picture they have come up as flowers: a neat row of four flames in the shape of tulips, pale blue with lemon hearts, each on a thin green stem with two leaves. It is all as peaceful as a garden. The can fills the upper three quarters of the picture, a clear lilac shape against the dark bottle-green night, with a pale halo round it and a few lemon-white sparks going up from the tulips. No hand holds the can and nobody is in the picture.",
+  kitchen_car:
+    "One enormous frying pan, its round azure-blue enamelled underside turned full to the viewer, its long pale steel handle running down to the lower right, caught at the end of a mighty swing and ringing: two short curved lemon-white strokes stand off its rim. In the middle of the pan is a deep dent, beaten in where it met somebody, and the dent is exactly the shape of somebody's head in a wide flat-brimmed hat with two short horns. A single white dinner plate, unbroken, spins in the air at the upper left. The pan is a great plain disc that fills four fifths of the height, and stands in front of the lime-green moon so that its blue edge is sharp against it. No hand holds it and nobody is in the picture. The works and their white steam are soft shapes in an iron-blue night, with a few lemon-white sparks.",
+  powder_car:
+    "One very fat powder keg, lying on its side and bulging, painted a bright glossy azure blue, with four broad pale steel hoops strained tight and thin lemon-white light showing in the seams between its staves. Its fuse comes out of the round end at the right, and the fuse is a length of plaited cream rope that is the very picture of a cow's tail: thick at the root, swinging up in one big lazy S over the top of the keg, frayed out at its tip into a long tuft, and the tuft is alight, a hard bright star of lemon and white with sparks jumping off it. The keg and the curl of the rope over it make the whole silhouette, filling four fifths of the height. No cow is to be seen, nothing is written on the keg and nobody is near. Behind, soft bottle-green smoke and a far glow of lime, and a pale halo round the keg.",
+  trip_hammer:
+    "A blacksmith's trip hammer, side-on, large, and lying across the picture like a seesaw: one long thick azure-blue beam on a pale steel pivot, at its left end a heavy square pale steel hammer head lifted high, at its right end a slate iron wheel that trips it, and the four pegs round that wheel are four neat pale steel cow's hooves, one of them just now pressing down on the beam's tail. Under the great raised head stands a small slate anvil, and on the anvil, waiting, one white boiled egg in a white egg cup. The beam and the head make one bold slanting shape that reads at once; the egg is small and perfectly calm. Nobody is in the picture. Behind, the violet dusk of the Low Country, soft and out of focus, a pale glow round the hammer, and small lemon-white sparks drifting across.",
+  well_done:
+    "One big round kettle grill of glossy azure-blue enamelled iron, seen from the side and tilted a little, filling four fifths of the picture's height: a deep round bowl on three short pale steel legs, its domed lid thrown right back on its hinge, and a crown of pale blue flames with lemon hearts standing up all round the rim. On the grate, in the place of the steak, lies one tall pointed cowboy boot, cooked through: charred deep slate, its toe curled up and one thin curl of white smoke rising from it, with a neat white paper frill round its top, as a cook dresses a chop. There is no meat anywhere and nobody in the picture. Behind it the bottle-green night of the reference, blurred to soft shapes, with a pale halo of light close round the grill and a few small slanting lemon-white sparks.",
 };
 const REPAINT_CARDS: readonly string[] = ["coal_shovel", "steam_hammer", "dining_car", "runaway_boiler"];
 
