@@ -21,10 +21,10 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
@@ -122,6 +122,10 @@ export type Outcome = {
   readonly strikers: Readonly<Record<number, StrikerAhead>>;
   /** What her followers' Sting takes as her next turn starts, past all the rest here, and who sinks of it. */
   readonly stings: readonly StingAhead[];
+  /** The place the hunter's ring takes as her next turn starts, and who sinks for want of one; null where none closes. */
+  readonly ring: RingAhead | null;
+  /** The hunter's own rule as it stands when the hunt's turn has ended; null for one with none, or that is gone by then. */
+  readonly own: HunterView["own"];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
@@ -602,7 +606,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
+  "call", "grow", "tail", "swallow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

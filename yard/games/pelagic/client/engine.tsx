@@ -32,7 +32,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf, withOrder } from "./turn.tsx";
+import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, ordered, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -128,7 +128,7 @@ function toggled(marked: readonly number[], card: number, extra: number): number
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   switch (k.t) {
     case "order":
-      return { ...s, draft: withOrder(d, k.follower, k.order) };
+      return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
       return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner))) } };
     case "spendBack":

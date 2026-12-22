@@ -50,7 +50,8 @@ function cards(game: Game): OddsPart {
     title: "The cards after a fight",
     lines: [
       `You are shown ${numberWord(offerSize)} different cards, and you take one or pass.`,
-      `A card is ${times(LEAN.all / LEAN.none)} as likely if your sources give all of its colours as if they give none. It is ${times(LEAN.some / LEAN.none)} as likely if they give some of them, or if it has no colour.`,
+      `Before you take your first card, every colour is as likely as the others.`,
+      `After that a card is ${times(LEAN.all / LEAN.none)} as likely if the cards you have taken have all of its colours as if they have none. It is ${times(LEAN.some / LEAN.none)} as likely if they have some of them, or if it has no colour.`,
       `In Act 1 one of the ${numberWord(offerSize)} is always a card to start a build with, and that one is never Rare. A build is a set of cards that work well together.`,
       `Once you own ${numberWord(of)} cards of one build, not counting those you started with, ${pagesIn(again)} keeps a place for another of it.`,
       ...(name === undefined ? [] : [`Once you own a ${name}, it is ${times(bristlemouth)} as likely as any other card of its rarity and colours.`]),
