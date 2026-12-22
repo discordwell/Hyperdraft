@@ -173,10 +173,12 @@ export type CardLine = {
  * - `seize` (the Wrights): a trick of her discard pile is held until that Wright falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played this turn (the intent shows the sum);
  * - `mark` (the Bought): her next landing is a fifth smaller;
- * - `load`, `wages` (the Pay Wagon): her coin into its strongbox; its health for each foe its act called in.
+ * - `load`, `wages` (the Pay Wagon): her coin into its strongbox; its health for each foe its act called in;
+ * - `heckle` (the Mummers' critic): on her next turn a trick of the same kind as the one before it scores nothing;
+ * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands.
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages"];
+export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -219,7 +221,18 @@ export type CaseLine = { readonly spot: SpotShape; readonly kinds: readonly Kind
  * played (`put`: its print with a Wind Up, Bell-Metal Bearings, Again and the Ultimate bonus; bar.ts `printOf`), which
  * polish takes back off (T4 r4 verifier, finding 5).
  */
-export type LineCard = { readonly uid: number; readonly key: string; readonly tier: number; points: number; readonly plain: boolean; readonly put: Bar };
+export type LineCard = {
+  readonly uid: number;
+  readonly key: string;
+  readonly tier: number;
+  points: number;
+  readonly plain: boolean;
+  readonly put: Bar;
+  /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
+  readonly stale?: true;
+  /** The foe who has it in a frame, by uid: it scores only in a landing on that foe, while he stands (`landing.ts` `counted`). */
+  framed?: number;
+};
 
 /**
  * The line in a fight, `enc.mech.line`. Public: the debt reads `bar` (for the counter's words it never writes), `landedOn`
@@ -269,6 +282,8 @@ export type LineState = {
   whistled: boolean;
   sand: number;
   marked: boolean;
+  /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
+  heckled: boolean;
   /** Tricks a Wright holds out of her discard pile, by the Wright's uid. */
   seized: { readonly by: number; readonly uid: number }[];
   /** Each foe she landed on this turn. */
@@ -489,7 +504,9 @@ export type LandPrice = { readonly payload: string; readonly foe: number; readon
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
-  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean }[];
+  /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
+  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly framed?: number }[];
+  /** What a landing counts, a framed trick's points left out. */
   readonly points: { readonly tricks: number; readonly plain: number };
   readonly bar: BarRead;
   readonly lead: Kind | null;
@@ -497,7 +514,9 @@ export type LineView = {
   readonly closing: { readonly turns: number; readonly next: number };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean };
-  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean };
+  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
+  /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
+  readonly stale: Kind | null;
   readonly tricksThisTurn: number;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;

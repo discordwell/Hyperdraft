@@ -32,8 +32,8 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
-import { LINE_UID, LandMark, SkateMark, Sticker, landings, lineFace, offWords, skateEnd } from "../line.tsx";
+import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, isStale, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
+import { LINE_UID, LandMark, SkateMark, StaleStamp, Sticker, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -334,7 +334,12 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = (
+              <>
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
+              </>
+            );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
             return (
               <div key={h.uid} style={place} onPointerDown={() => setPressed(h.uid)} onPointerUp={off} onPointerCancel={off} onPointerLeave={off}>

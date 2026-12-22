@@ -116,6 +116,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   lantern: { svg: pen("M9 4h6M10 4v2.5M14 4v2.5M8 7h8l1 10H7z", 2) + crack("M12 9.5v5", 1.4) + pen("M9 20h6", 2), title: "Lantern" },
   oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
+  // A critic's cross through the trick she did twice; a trick of hers behind glass.
+  heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
+  framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
   sack: { svg: look("sack"), title: "Takes coin" },

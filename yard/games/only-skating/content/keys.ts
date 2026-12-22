@@ -164,6 +164,8 @@ export const FOES = {
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
   seer: { party: "seers", act: 3, kind: "plain", sim: "forewarned" },
   deep_trooper: { party: "conscripts", act: 3, kind: "plain", sim: "trooper3" },
+  critic: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
+  framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
   // Every act: each god's collector (2.8; the session arm's Bailiff, synthesis 3). His health and hit are the debt's by

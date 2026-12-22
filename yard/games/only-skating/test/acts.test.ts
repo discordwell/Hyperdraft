@@ -70,7 +70,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
       return most > 0 && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && hitOf(a) < most);
     },
   },
-  keepers: { asks: "land before the polish; another kind on a roped turn", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) },
+  keepers: { asks: "land before the polish; another kind on a roped turn; land on the framer", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) || has(d, says(LINE, "frame")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
   // LN651: the spot's bonus is eaten by a move its intent shows.
   swarm: { asks: "use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
@@ -149,12 +149,12 @@ describe("the parties' acts in their fights (2.12)", () => {
   });
 
   it("break: a party whose act is missing from its fight, caught by missingAsks", () => {
-    // The Attendants' polish taken out of every Attendant's moves: each of their fights stops asking it.
+    // The Attendants' polish, and the framer's frame, taken out of every Attendant's moves: each of their fights stops asking it.
     const noPolish: Pack = {
       ...PACK,
       enemies: Object.fromEntries(
         Object.entries(PACK.enemies).map(([id, d]) =>
-          lineOfFoe(d)?.party === "keepers" && lineOfFoe(d)?.role !== "boss" ? [id, { ...d, pattern: { ...d.pattern, actions: d.pattern.actions.map((a) => ({ ...a, effect: a.effect.filter((o) => !says(LINE, "polish")(o)) })) } } as unknown as EnemyDef] : [id, d],
+          lineOfFoe(d)?.party === "keepers" && lineOfFoe(d)?.role !== "boss" ? [id, { ...d, pattern: { ...d.pattern, actions: d.pattern.actions.map((a) => ({ ...a, effect: a.effect.filter((o) => !says(LINE, "polish")(o) && !says(LINE, "frame")(o)) })) } } as unknown as EnemyDef] : [id, d],
         ),
       ) as Record<string, EnemyDef>,
     };

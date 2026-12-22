@@ -665,6 +665,30 @@ const MUMMER: Person = {
   arms: { idle: [40, 70], attack: [130, -40], hit: [-30, 160] },
 };
 
+/** The Mummers' critic: a mourner's coat, a stovepipe hat, a mask that is nearly all nose, and a pencil as long as he is. */
+const CRITIC: Person = {
+  ...MUMMER,
+  h: 188,
+  wide: 0.11,
+  hem: 0.14,
+  coat: P.slate,
+  shade: P.key,
+  legs: P.key,
+  head: (f) => {
+    const [x, y] = f.head;
+    const r = f.hr;
+    const hat = path(`M${n(x - r * 0.9)} ${n(y - r * 0.6)}l${n(-r * 0.1)} ${n(-r * 2)}h${n(r * 2)}l${n(-r * 0.1)} ${n(r * 2)}z`, P.key, 2.2) + limb([[x - r * 1.7, y - r * 0.6], [x + r * 1.7, y - r * 0.6]], P.key, 4) + stroke(`M${n(x - r * 0.9)} ${n(y - r)}h${n(r * 1.8)}`, P.lemon, 4);
+    const mask = path(`M${n(x - r * 0.9)} ${n(y - r * 0.5)}h${n(r * 1.8)}l${n(-r * 0.4)} ${n(r * 1.6)}h${n(-r)}z`, P.paper, 2);
+    const nose = path(`M${n(x + f.face * r * 0.3)} ${n(y - r * 0.2)}L${n(x + f.face * r * 2.7)} ${n(y + r * 0.9)}L${n(x + f.face * r * 0.3)} ${n(y + r * 0.6)}z`, P.paper, 2);
+    return limb([[x, y + r], [x, f.shoulder]], P.paper, f.h * 0.03) + hat + mask + nose + circle(x + f.face * r * 0.2, y - r * 0.1, 2.4, K, 0);
+  },
+  over: (f) => buttons(f, 3),
+  holdFront: (f) => {
+    const [b, t] = along(f, f.front, f.pose === "attack" ? 100 : f.pose === "hit" ? 200 : 170, f.h * 0.3, f.h * 0.22);
+    return limb([b, t], P.lemon, 6) + stroke(`M${n(b[0])} ${n(b[1])}L${n(t[0])} ${n(t[1])}`, K, 1.2);
+  },
+};
+
 const OATHLESS: Person = {
   h: 225,
   wide: 0.15,
@@ -861,6 +885,7 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => glaive(f, f.pose === "attack" ? 120 : f.pose === "hit" ? 200 : 178)), p, PERSON_W / 2)) },
   crater_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => ropePost(f.front[0], f.front[1] + 26) + stroke(`M${n(f.front[0])} ${n(f.front[1] - 8)}q${n(-f.face * 30)} 24 ${n(-f.face * 50)} 10`, P.plum, 6)), p, PERSON_W / 2)) },
   deep_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(220, (f) => at(f.front[0], f.front[1], 0, path("M-8 0q8 -14 16 0v14q-8 6 -16 0z", P.paper, 2.2))), p, PERSON_W / 2)) },
+  framer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => { const [x, y] = f.front; return stroke(`M${n(x - 26)} ${n(y - 34)}h52v68h-52z`, P.lemon, 8) + stroke(`M${n(x - 21)} ${n(y - 29)}h42v58h-42z`, K, 1.4); }), p, PERSON_W / 2)) },
   lord: { w: 280, draw: (p) => figureSvg(280, person(LORD, p, 140)) },
   // ---- the Greedyguts (brutes) ----
   brute: { w: 320, draw: (p) => brute(p, false) },
@@ -873,6 +898,7 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   privateer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PRIVATEER, p, PERSON_W / 2)) },
   huntsman: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(HUNTSMAN, p, PERSON_W / 2)) },
   mummer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(MUMMER, p, PERSON_W / 2)) },
+  critic: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(CRITIC, p, PERSON_W / 2)) },
   oathless: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OATHLESS, p, PERSON_W / 2)) },
   seer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SEER, p, PERSON_W / 2)) },
   bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
@@ -1032,6 +1058,8 @@ export const CAST_FIGURE: Readonly<Record<string, string>> = {
   restless: "bought",
   hunter: "huntsman",
   clown: "mummer",
+  reviewer: "critic",
+  hanger: "framer",
   turncoat: "oathless",
   seer: "seer",
   taker: "bailiff",

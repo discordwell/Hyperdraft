@@ -28,7 +28,7 @@ import type { ActPack, FoeKey } from "./keys.ts";
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
 const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
 
-/** Act 3's six, at the simulation's numbers but where the header says. */
+/** Act 3's foes, the first six at the simulation's numbers but where the header says. */
 export const FOES3: readonly Foe[] = [
   // sim `attendant3`: 40 health (T5 fixer); polish 7 (two tricks), rope 8, a hit of 10.
   {
@@ -49,6 +49,17 @@ export const FOES3: readonly Foe[] = [
   {
     key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" }, traits: [LEVY("Footsore Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
+  },
+  // The critic goes after the order of her tricks: on her next turn one of the same kind as the one before it scores
+  // nothing. The answer is a hand of two kinds, played in turns, or a landing before he has his say.
+  {
+    key: "critic", name: "Critic", hp: 36, data: { party: "troupe" },
+    cycle: [move("Seen It", "reach", [hit(6), onLine("heckle")]), move("Two Stars", "knife", [hit(5, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
+  },
+  // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
+  {
+    key: "framer", name: "Picture Framer", hp: 42, data: { party: "keepers" },
+    cycle: [move("Frame It", "reach", [hit(8), onLine("frame")]), move("Hang It Up", "club", [hit(13)]), move("Straighten It", "club", [hit(5), block(8)])],
   },
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
@@ -87,6 +98,17 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-masks": ["seer", "seer"],
   "a3-ditch": ["deep_attendant", "deep_trooper"],
   "a3-oath": ["oathless"],
+  // Fights of the page the simulation has not. The critic beside a Mummer: play in turns, and do not ride on his cue.
+  "a3-review": ["critic", "mummer"],
+  // The framer beside an Attendant: one takes the best trick of a riding line, the other the last.
+  "a3-hook": ["framer", "deep_attendant"],
+  // A mask that hides its move while she rides, behind two who hit harder for each other: fell them blind, or land to see.
+  "a3-blind": ["deep_trooper", "deep_trooper", "seer"],
+  // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
+  "a3-next": ["mummer", BAILIFF_OF.grind],
+  // Two framers, two tricks taken: she can land on one.
+  "a3-bids": ["framer", "framer"],
+  "a3-private": ["critic", "framer", "deep_attendant"],
   // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
   "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
   "a3-rewrite": ["mummer", "mummer"],

@@ -115,9 +115,10 @@ type ActRow = {
   readonly terms: readonly string[];
 };
 
-/** Adds points to a card's own place in the line; a Style's go to the last trick in it. */
+/** Adds points to a card's own place in the line; a Style's go to the last trick in it. A stale trick takes none. */
 export function addPoints(s: LineState, mine: LineCard | null, n: number): void {
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
+  if (to?.stale === true) return;
   if (to !== null) to.points += n;
   s.trickPoints += n;
 }

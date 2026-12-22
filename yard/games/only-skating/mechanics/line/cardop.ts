@@ -13,7 +13,7 @@
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, pushEffect, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, LineCard, LineState, Reader } from "../types.ts";
+import type { ActKey, CardLine, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, countSaid, fire, firePlay, fxNow } from "./effects.ts";
@@ -38,6 +38,12 @@ function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier
   return d === null ? null : { d, tier: es.run.deck[uid]!.tier };
 }
 
+/** The kind of trick that scores nothing now: the last trick's in the line, on a heckled turn; null where nothing is stale. */
+export function staleKind(es: EncSim, s: LineState): Kind | null {
+  const last = s.heckled ? [...s.cards].reverse().find((c) => !c.plain) : undefined;
+  return last === undefined ? null : (dataOf(es, last.uid as CardUid)?.d.kind ?? null);
+}
+
 /** Every third trick of a turn is heard. */
 const THIRD = 3;
 
@@ -54,6 +60,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const t = lineTuning(es.game);
   const add = printOf(es, s, d, tier);
   const trick = barSize(add) > 0;
+  const stale = trick && d.kind !== null && d.kind === staleKind(es, s);
   let points = Math.max(0, n);
   if (trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose")) points += t.parts.shrineNose;
   if (trick && holds(es, "cracked_deck")) points += t.parts.crackedDeck * blessingsCounted(es);
@@ -63,12 +70,13 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
     if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
     else read = pays;
   }
+  if (stale) points = read = 0;
   if (trick) s.trickPoints += points + read;
   else {
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add } });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add }, ...(stale ? { stale } : {}) });
   if (add.spin > 0) s.windUps = 0;
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);

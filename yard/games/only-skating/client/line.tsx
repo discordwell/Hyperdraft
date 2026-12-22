@@ -202,8 +202,8 @@ const CHIP_LEAST = 24;
 /** The least width a chip draws its number in, beside a smaller glyph under 40. */
 const CHIP_NUMBER = 34;
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, and what it does from the line (`says`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -263,13 +263,25 @@ function Times(props: { readonly times: number }) {
   );
 }
 
+/** A card of the line in somebody's picture frame: the frame, in gilt. */
+const FRAMED_EDGE = "3px ridge #c9a24b";
+
+/** Over a card in hand that would score nothing now, being the same kind of trick as the last (`LineView.stale`). */
+export function StaleStamp(props: { readonly left: number; readonly top: number }) {
+  return (
+    <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
+      <Glyph name="heckled" size={18} />0
+    </span>
+  );
+}
+
 /** One card in the line: its kind's symbol and its points, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
   const what = t.plain ? "A plain card: its points add after spin." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: spin multiplies its points.`;
-  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}` });
+  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--chip-frame)" }}>
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE }}>
       <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={props.w >= 40 ? 18 : 14} />
       {props.w >= CHIP_NUMBER && <span>+{t.points}</span>}
     </span>

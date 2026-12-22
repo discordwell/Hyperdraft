@@ -575,7 +575,8 @@ const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): re
  * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
  * (`follows`), has been closed this run, and that this act's road has not met (dealt as entered, or bound on a stop it
  * took) nor holds on a stop still ahead of it; with none such, the first not met on the road; with none new, the first
- * that may stand there again. A kind whose pool no other kind's holds meets only its own deals: the first not yet dealt.
+ * that may stand there again. Under `apart`, each of these is asked first without the foes just fought or the next. A
+ * kind whose pool no other kind's holds meets only its own deals: the first not yet dealt.
  */
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
@@ -603,13 +604,19 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   // dealt a fight the same map named at another stop).
   const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  // With `apart`: not the foes just fought, nor any on the page beside this stop or next on a road from it.
+  // With `apart`: not the foes just fought, nor the next on a road from it; and, while one is left, none on the page
+  // beside this stop, which she has walked past by now.
   const fought = [...map.taken].reverse().flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id)))).slice(0, 1);
   const beside = rowOf(map, s.row).flatMap((x) => (x.id === s.id ? [] : bound(x.id)));
   const next = (id: StopId): CaseId[] => (bound(id).length > 0 ? bound(id) : (byId.get(id)?.to ?? []).flatMap(next));
-  const near = new Set([...fought, ...beside, ...s.to.flatMap(next)].map((c) => foesOf(game, c)));
-  const apart = (c: CaseId) => rules.apart !== true || !near.has(foesOf(game, c));
+  const clearOf = (cases: readonly CaseId[]): ((c: CaseId) => boolean) => {
+    const foes = new Set(cases.map((c) => foesOf(game, c)));
+    return (c) => rules.apart !== true || !foes.has(foesOf(game, c));
+  };
+  const apart = clearOf([...fought, ...s.to.flatMap(next)]);
+  const alone = clearOf(beside);
   return (
+    order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c) && alone(c)) ??
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c)) ??
     order.find((c) => may(c) && !met.has(c) && !ahead.has(c) && apart(c)) ??
     order.find((c) => may(c) && !met.has(c) && apart(c)) ??

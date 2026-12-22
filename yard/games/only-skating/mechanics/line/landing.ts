@@ -16,7 +16,7 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep } from "../types.ts";
+import type { BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, lineTimes, mixAdds, spinTimes, spotPays, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
@@ -42,12 +42,21 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
 }
 
 /**
+ * What of the line a landing on `foe` counts: every card but a trick another foe has in a frame while he stands
+ * (`LineCard.framed`); with no foe named, every card no one has in a frame.
+ */
+export function counted(es: EncSim, s: LineState, foe: number | null): { readonly tricks: number; readonly plain: number; readonly framed: ReadonlySet<LineCard> } {
+  const framed = new Set(s.cards.filter((c) => c.framed !== undefined && c.framed !== foe && (enemyByUid(es, c.framed as EnemyUid)?.hp ?? 0) > 0));
+  return { tricks: Math.max(0, s.trickPoints - [...framed].reduce((n, c) => n + c.points, 0)), plain: s.plainPoints, framed };
+}
+
+/**
  * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
  * once each card was in it. What decay has taken is taken from the oldest cards that put it there; what is on the bar and
  * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
  * own points and `times`.
  */
-export function tallyOf(t: LineTuning, s: LineState, spins: number, times: number): readonly TallyStep[] {
+export function tallyOf(t: LineTuning, s: LineState, spins: number, times: number, points: { readonly tricks: number; readonly framed: ReadonlySet<LineCard> }): readonly TallyStep[] {
   const spot = spotPays(s, "spin");
   const bar = { ...s.bar };
   const puts = [...s.cards].reverse().map((c) => {
@@ -63,8 +72,8 @@ export function tallyOf(t: LineTuning, s: LineState, spins: number, times: numbe
   return s.cards.map((c, i) => {
     for (const k of KINDS) bar[k] += puts[i]![k];
     if (c.plain) plain += c.points;
-    else tricks += c.points;
-    if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: s.trickPoints, times, plain: s.plainPoints };
+    else if (!points.framed.has(c)) tricks += c.points;
+    if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: points.tricks, times, plain: s.plainPoints };
     return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, bar.spin + (spins - s.bar.spin), spot), plain };
   });
 }
@@ -82,11 +91,12 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"));
   const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"));
   const seven20 = spins >= t.seven20;
-  items.push({ what: "tricks", n: s.trickPoints, words: String(s.trickPoints) });
+  const line = counted(es, s, foe);
+  items.push({ what: "tricks", n: line.tricks, words: String(line.tricks) });
   if (times !== 1) items.push({ what: "spin", n: times, words: `× ${said(times)}` });
   if (seven20) items.push({ what: "seven20", n: t.spin[arm][spotPays(s, "spin") ? "spot" : "plain"].at720, words: "a 720" });
   if (s.plainPoints > 0) items.push({ what: "plain", n: s.plainPoints, words: `+ ${s.plainPoints}` });
-  let sum = s.trickPoints * times + s.plainPoints;
+  let sum = line.tricks * times + s.plainPoints;
 
   if (arm === "codex") {
     const longest = Math.max(...KINDS.map((k) => s.bar[k]));
@@ -143,11 +153,11 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const carry = reckon(es, foe as EnemyUid, deals);
   return {
     deals,
-    trickPoints: s.trickPoints,
+    trickPoints: line.tricks,
     plainPoints: s.plainPoints,
     times,
     parts,
-    tally: tallyOf(t, s, spins, times),
+    tally: tallyOf(t, s, spins, times, line),
     seven20,
     items,
     fells: carry.fells,

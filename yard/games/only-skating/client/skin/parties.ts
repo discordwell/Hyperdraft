@@ -5,7 +5,7 @@ import { skeletalLimb } from './bones.ts';
 import { changes } from './changes.ts';
 import { bought, huntsman, privateer } from './front.ts';
 import { boot, hand, join, limb } from './limbs.ts';
-import { mummer, seer } from './masks.ts';
+import { critic, mummer, seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
@@ -16,7 +16,7 @@ import { heap } from './teeming.ts';
 
 const cloth = {
   provost:P.velvet, marshal:P.velvet, sister:P.silk, wright:P.stone, bought:P.slate,
-  privateer:P.blue, huntsman:P.fern, mummer:P.ochre, seer:P.dusk,
+  privateer:P.blue, huntsman:P.fern, mummer:P.ochre, critic:P.tyre, seer:P.dusk,
 };
 type Person = keyof typeof cloth;
 type Party = Person | 'shrine_walker' | 'crawler' | 'swarm_mother';
@@ -68,6 +68,8 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
     case 'mummer':
       return [[-23-27*k+14*h,52+7*k+7*h,.47+1.27*k-.31*h],
         [17-17*k-22*k*(1-k)+12*h,46+14*k+4*h,-2.96+1.86*k-.55*h]];
+    case 'critic':
+      return [[-24-26*k+20*h,52+6*k+4*h,.22+1.3*k-.7*h],[17-6*k+12*h,56+5*k+16*h,-.12+.05*breath-.3*k-.8*h]];
     case 'seer':
       return [[-21-15*k+21*h,58-2*k-3*h,.28+1.18*k-.6*h],[12-21*k+16*h,50+9*k+22*h,-.21-.95*h]];
   }
@@ -75,7 +77,7 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought', dancer=id==='mummer',
-    thin=id==='seer', hunter=id==='huntsman', chief=id==='marshal';
+    thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
   const fit=Math.sin(rank*2.41);
   const pistol=chief||id==='provost';
   // Leave a strip of light between adjacent robes and their raised tools.
@@ -91,6 +93,7 @@ function person(base:T.Group,id:Person,rank:number) {
     case 'privateer': privateer(coat,head,weapon,other,fit); break;
     case 'bought': bought(coat,head); break;
     case 'mummer': mummer(coat,head,weapon,other,fit); break;
+    case 'critic': critic(coat,head,weapon,other); break;
     case 'seer': seer(coat,head,weapon); break;
   }
   coat.scale.x=(dancer||skater?.84:1)*(1+.07*fit);
