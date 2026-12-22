@@ -153,10 +153,10 @@ function promise19(risk: Mechanic): void {
 
   // LN249: Slam the Door on short bars shuts nothing and judges nothing; the held door after it judges the dare.
   {
-    const s = playAll(at("last", [DOUBLE_DARE, SLAM], 3), [DOUBLE_DARE, SLAM]);
+    const s = playAll(at("last", [BET_I_CAN, SLAM], 3), [BET_I_CAN, SLAM]);
     expect(cageIn(s, game).marks).toEqual([]);
     const r = turn(s, [], "hold", game);
-    expect(dareEvs(endOf(r.events, 1)), "the held door after a slam on short bars").toEqual([`dare.won:${pays(2)}`]);
+    expect(dareEvs(endOf(r.events, 1)), "the held door after a slam on short bars").toEqual([`dare.won:${pays(3)}`]);
   }
 }
 
@@ -451,6 +451,16 @@ describe("judge: a dare is judged by the first of the turn's marks at its place 
     expect(judge(dareAt(2, 1), [door(3, true)])).toBe("open");
   });
 
+  // The cards round, 2026-12-22 (Double Dare).
+  it("a tight dare is won by a door the bars held with its bet to spare or fewer, whatever it shuts on, and by no other", () => {
+    const tight: OpenDare = { ...dareAt(2, 0), tight: true };
+    const held = (spare: number): TurnMark => ({ ...door(1), spare } as TurnMark);
+    expect([0, 1, 2, 3].map((n) => judge(tight, [held(n)]))).toEqual(["won", "won", "won", "lost"]);
+    // A held door and A Hundred Days' state no bars to spare, and a door of many heads is no nearer.
+    expect([judge(tight, [door(5)]), judge(tight, [{ kind: "burst", out: 1 }]), judge(tight, [])]).toEqual(["lost", "lost", "open"]);
+    expect(judge(dareAt(2, 0), [held(0)])).toBe("lost");
+  });
+
   it("judgeAll keeps each list in the order taken", () => {
     const a = dareAt(1, 0);
     const b = dareAt(3, 0);
@@ -624,7 +634,7 @@ describe("dare.check: every dare card names one bet, is used up and tells the ca
     expect(codes(swap((op) => (isBet(op) ? [op, op] : op)))).toEqual(["bet"]);
     expect(codes(swap((op) => (isBet(op) ? { ...op, ev: "double" } : op)))).toEqual(["word", "bet"]);
     expect(codes(swap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "dared" ? [] : op)))).toEqual(["dared"]);
-    expect(dare.check(withDareTuning(fixture, { paysPerHead: 0 })).map((f) => f.path)).toEqual(["tuning.mech.dare.paysPerHead"]);
+    for (const k of ["paysPerHead", "tightPays", "aheadBars"] as const) expect(dare.check(withDareTuning(fixture, { [k]: 0 })).map((f) => f.path)).toEqual([`tuning.mech.dare.${k}`]);
   });
 });
 
@@ -753,6 +763,8 @@ describe("the dare's view, its words and its run line", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
     expect(betText("bet", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money. Lost: ${T.forfeit} health`);
     expect(betText("bet", { per: "x", n: 1 } as never, said)).toBe(`dare: next door catches 1 thing or more. Won: ${T.paysPerHead} prize money a head. Lost: ${T.forfeit} health`);
+    expect(betText("betAhead", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money, and ${T.aheadBars} bars up as your next fight starts. Lost: ${T.forfeit} health`);
+    expect(betText("betTight", 2, said)).toBe(`dare: next door shuts, not held, with 2 bars to spare or fewer. Won: ${T.tightPays} prize money. Lost: ${T.forfeit} health`);
     expect(dare.rules.map((x) => x.id)).toEqual(["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"]);
     expect(dare.rules.find((x) => x.id === "dare.step")!.text).toBe(`A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.`);
   });
