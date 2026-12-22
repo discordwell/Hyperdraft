@@ -50,7 +50,19 @@ So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open g
 - The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3, and a third Fire Boat after turn 4. Nobody can lose a light on turn one.
 - Each of the two middle fights has one Fire Boat more, and each of the last two has two. They come on the side she loads less, and their label says so.
 
-Whole voyages, a card of one plan after each fight:
+**The player that looks three turns ahead was too narrow until 17:15 on 22 December.** It kept 10 boards a turn and at most 4 with the same fire and wheel, so a card that pays two turns later was thrown away before it paid. With 40 and 16, on the same 96 voyages on Hard and the same rules (seeds 501 to 596):
+
+| What is taken | 10 boards, 4 of a kind | 40 boards, 16 of a kind |
+|---|---|---|
+| A card and a part of the plan | 47 of 100 come home | 75 |
+| Any card and part | 46 | 89 |
+| The wrong card and part | 43 | 79 |
+| Nothing | 19 | 52 |
+| TWO, a card and a part of the plan | 4 | 14 |
+
+So looking far pays much more than was thought, Hard is too easy for who does it (the aim is 45 to 50), and the offer is still no choice. **Every other number of THREE in this file was counted with the narrow player**, unless it says 40 boards.
+
+Whole voyages by the narrow player, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|

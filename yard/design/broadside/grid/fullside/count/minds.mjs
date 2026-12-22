@@ -52,9 +52,11 @@ export function options(s, helms = ['ahead', 'left', 'right'], only, blind) {
   return out; }
 const foeHull = s => foes(s).reduce((a, p) => a + (p.needs + 1) - (p.bombers ? 2 : 0), 0) + s.late.reduce((a, e) => a + M.FOES[e.kind].needs + 1, 0);
 export function worth(s) { if (s.over === 'won') return 1000 + s.hull * 10; if (s.over) return -1000; let v = s.hull * (s.hard ? 4 : 1.6) - foeHull(s) * 2.6; for (const S of S2) { const n = M.count(s, S); v += Math.min(n, 9) * n * .22; } return v - s.out.length * 1.1 + s.pieces.filter(p => p.side === 'mine').length * .6; }
-export function three(s, { depth = 3, width = 10, helms, only } = {}) { // a cheap beam; it does not know what it will draw
+/** A cheap beam; it does not know what it will draw. It keeps `width` boards a turn, and at most `kind` of them with the same first fire and wheel. (Until 2026-12-22 17:15 it kept 10 and 4,
+ *  and threw away what pays two turns later before it paid: on the same 96 voyages on Hard 47 of 100 came home, with 40 and 16 it is 75.) */
+export function three(s, { depth = 3, width = 40, kind = 16, helms, only } = {}) {
   let beam = [{ s, first: null, v: 0 }]; for (let d = 0; d < depth; d++) { const next = []; for (const b of beam) { if (b.s.over) { next.push(b); continue; } for (const o of options(b.s, helms, only)) { const e = M.clone(o.s); if (!e.over) { e.seed = Math.floor(nr() * 4294967296); e.deck = e.deck.map(c => [nr(), c]).sort((a, z) => a[0] - z[0]).map(x => x[1]); M.end(e); } next.push({ s: e, first: b.first || o, v: worth(e) }); } }
-    next.sort((a, b) => b.v - a.v); const seen = {}; beam = []; for (const n of next) { const k = n.first.fire + n.first.order; if ((seen[k] = (seen[k] || 0) + 1) > 4) continue; beam.push(n); if (beam.length >= width) break; } }
+    next.sort((a, b) => b.v - a.v); const seen = {}; beam = []; for (const n of next) { const k = n.first.fire + n.first.order; if ((seen[k] = (seen[k] || 0) + 1) > kind) continue; beam.push(n); if (beam.length >= width) break; } }
   const f = beam[0].first; f.s.did = f; return f.s; }
 // ---- the dull ones: each spends its orders and fires so that THIS turn hurts least and hits most
 const greedy = (s, helm, sees) => { let best = null, bv = -1e9; const h0 = foeHull(s); for (const o of options(s, [helm], null, !sees)) { const e = M.clone(o.s); M.end(e); const v = (o.s.over === 'won' ? 99 : 0) + h0 - foeHull(o.s) - (s.hull - e.hull) * .9 - (e.out.length - s.out.length) * .6; if (v > bv) { bv = v; best = o; } } best.s.did = best; return best.s; };
