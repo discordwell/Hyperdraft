@@ -86,7 +86,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left." },
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
-  rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
+  rights: { title: "Rights itself", says: (t) => `If you hold exactly 1 energy when it falls, it gets up once with ${t.n} health.` },
   arms: { title: "Arms up", says: () => "Hits you once with each arm that is up. Each hit on it sends one under until your next turn." },
   splits: { title: "Splits", says: () => "At half its health it breaks in two, each with what is left." },
   falls: { title: "Falls apart", says: (t) => `When it falls, ${t.count} ${t.name}s are left.` },
@@ -228,7 +228,10 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const has = `${healthOf(es, id)} health${brace > 0 ? ` and ${brace} Block` : ""}`;
     return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${nameOf(es, id)}s (${has} each)`;
   });
-  return `When ${es.enc.enemies.length > 1 ? "the last of these" : "it"} falls, ${said.join(" and ")} ${ids.length > 1 ? "come" : "comes"}${atOnce(es) ? `, and ${ids.length > 1 ? "strike" : "strikes"} at once if this is your turn` : ""}. Nothing hurts what comes until your next turn.${opening(es, s, next!)}`;
+  // Two of two readers took "the others leave" for the end of the fight, with who comes said apart from it (2026-12-22).
+  const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
+  const falls = leader !== undefined ? `When the ${nameOf(es, leader.enemy).replace(/^The /, "")} falls${others ? ", the others leave and" : ","}` : `When ${others ? "the last of these" : "it"} falls,`;
+  return `${falls} ${said.join(" and ")} ${ids.length > 1 ? "come" : "comes"}${atOnce(es) ? `, and ${ids.length > 1 ? "strike" : "strikes"} at once if this is your turn` : ""}. Nothing hurts what comes until your next turn.${opening(es, s, next!)}`;
 }
 
 /**
@@ -306,7 +309,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "dims":
         return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
       case "rights":
-        return s.righted.includes(e.enemy) ? [] : mark(t, onOne(es) ? 0 : t.n);
+        return s.righted.includes(e.enemy) ? [] : mark(t, onOne(es) ? t.n : 0);
       case "falls":
         return mark(t, t.count);
       case "splits":
@@ -431,7 +434,7 @@ const mechanic: Mechanic<Fight & Json> = {
         s.next = [...t.then];
         rise(es, s);
       }
-      if (t.is === "rights" && !s.righted.includes(foe.enemy) && !onOne(es)) {
+      if (t.is === "rights" && !s.righted.includes(foe.enemy) && onOne(es)) {
         s.righted.push(foe.enemy);
         const up = comeIn(es, foe.enemy, t.n);
         if (up !== null && yourTurn(es)) up.justIn = false;

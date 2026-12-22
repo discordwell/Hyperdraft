@@ -347,19 +347,23 @@ describe("what comes of felling it", () => {
     expect(play(one, "play:2:e2").screen.screen).not.toBe("encounter");
   });
 
-  it("the Buoy King gets up once, unless you hold exactly 1 energy as he falls", () => {
+  it("the Buoy King gets up once, if you hold exactly 1 energy as he falls", () => {
     const s = fight("1_beacon", ["flash", "flash", "lens", "lens", "lens", ...FILL], { foes: [5] });
-    expect(marks(s)).toEqual({ rights: 60 });
-    const up = play(s, "play:1:e1");
+    expect(marks(s)).toEqual({ rights: 0 });
+    expect(play(s, "play:1:e1").screen.screen).not.toBe("encounter");
+    const one = play(fight("1_beacon", ["lens", "lens", "flash", "flash", "flash", ...FILL]), "play:1:e1", "play:2:e1");
+    expect(page(one).energy).toBe(1);
+    expect(marks(one)).toEqual({ rights: 60 });
+    foesOf(one)[0]!.hp = 5;
+    const up = play(one, "play:3:e1");
     expect([names(up), hps(up), marks(up)]).toEqual([["The Buoy King"], [60], {}]);
     // He is there at once: he can be struck, and he strikes as the turn ends.
-    expect(hps(play(up, "play:2:e2"))).toEqual([55]);
+    const uid = foes(up)[0]!.uid;
+    expect(hps(play(up, `play:4:e${uid}`))).toEqual([55]);
     expect(end(up).run.hp).toBeLessThan(up.run.hp);
-    const one = play(fight("1_beacon", ["lens", "lens", "lens", "flash", ...FILL]), "play:1:e1", "play:2:e1");
-    expect(page(one).energy).toBe(1);
-    expect(marks(one)).toEqual({ rights: 0 });
-    foesOf(one)[0]!.hp = 5;
-    expect(play(one, "play:4:e1").screen.screen).not.toBe("encounter");
+    // And the second time he stays down, on 1 as well.
+    foesOf(up)[0]!.hp = 5;
+    expect(play(up, `play:4:e${uid}`).screen.screen).not.toBe("encounter");
   });
 
   it("the Rose Window breaks in two at half, each with what is left, and one great blow leaves nothing", () => {
@@ -557,7 +561,7 @@ describe("a second wave", () => {
 
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
+    expect(plate(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
     expect(plate(after)["rising"]).toContain("Nothing hurts it");

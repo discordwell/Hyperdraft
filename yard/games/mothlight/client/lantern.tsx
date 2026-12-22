@@ -2,6 +2,7 @@
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
+import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
 import { WICK_TUNING, beaconRule, carryRule, darkRule, darkShort, flameOf } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
@@ -84,6 +85,18 @@ export function LostCard({ rect, small = false }: { readonly rect: { readonly x:
     <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", opacity: 0.75 }}>
       <Glyph name="lantern-out" size={small ? 22 : 34} />
       <span>Lost to the dark</span>
+    </div>
+  );
+}
+
+/** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). */
+export function HandFull({ hand, x, y, small = false }: { readonly hand: number; readonly x: number; readonly y: number; readonly small?: boolean }) {
+  const cap = game.content.economy.handCap;
+  const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. No more are drawn or made.` });
+  if (hand < cap) return null;
+  return (
+    <div {...tip} data-region="hand-full" className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
+      Your hand is full
     </div>
   );
 }

@@ -122,12 +122,12 @@ const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
-  { is: "answers" }, returns("When it falls her choir rises and sings at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { is: "answers" }, returns("When it falls, 3 Choristers rise and sing at once. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), flame(1), hit(9)], attack: ["Final chord", hit(22)] });
 const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
-  { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free and strike at once. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
