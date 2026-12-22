@@ -17,8 +17,7 @@
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
-// (bible/screens.json): the fixtures a frame stands on before the content exists (`FixtureId`, fixtures.ts), the local
-// state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
+// (bible/screens.json): the local state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
@@ -40,26 +39,10 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
  * The whole state: the pack's (core's `GameState`) and the row laid this turn, sorted by block. A card laid is still in
  * the pack's hand until the Work; the row is empty off a fight and after every step that is not a lay or a lift.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly fixture?: FixtureId; readonly took?: DelveTook };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly took?: DelveTook };
 
 /** G2 r2: on a lost run's ending, the foe whose hit took Wren's last health (engine.tsx `tookOf`). */
 export type DelveTook = { readonly name: string; readonly enemy: string };
-
-/**
- * G2 (the architect, 2026-12-12): the screens are built on fixtures before the content exists (harness/stages/G2.md;
- * G4.wire.md: "the screens built on fixtures"). A fixture is content a scripted frame stands in for until the pack holds
- * it, by its id (fixtures.ts `FIXTURES`): the engine observes and steps a state that names one against the pack with
- * that content added (fixtures.ts `fixtureGame`), and against the pack alone otherwise. No state the engine makes
- * (`newRun`, `step` from a state with none) names one, so a played or recorded run never meets a fixture; a step from a
- * state that names one keeps it, so a frame's control can be pressed.
- *
- * - `keepsakes`: the keepsakes the story carries (story 6.3; mechanic synthesis 7.1, A3's to write), as relics whose
- *   words are their `says`: the bar's keepsakes, a harder fight's keepsake, a boss's one of three, a cache in the ground.
- *
- * A4 (2026-12-18): the `piece` fixture is gone; the pack's own fights open on their pieces' lines.
- */
-export const FIXTURE_IDS = ["keepsakes"] as const;
-export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
@@ -824,8 +807,8 @@ export const FRAME = {
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
-  // each to the script). Those on a fixture say so in their state (`DelveState.fixture`).
-  /** The run bar holding everything it can: gold, every metal of ore, keepsakes (fixture), the act and its row. */
+  // each to the script).
+  /** The run bar holding everything it can: gold, every metal of ore, more keepsakes than it draws, the act and its row. */
   barFull: "bar-full",
   /** Act 3's run bar with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
   barKit: "bar-kit",
@@ -839,13 +822,13 @@ export const FRAME = {
   deckPeek: "deck-peek",
   fightPeek: "fight-peek",
   rewardPeek: "reward-peek",
-  /** A harder fight's reward offering a keepsake beside its card (fixture `keepsakes`). */
+  /** A harder fight's reward offering a keepsake before its card. */
   rewardKeepsake: "reward-keepsake",
-  /** After a boss: one of three keepsakes, or none (fixture `keepsakes`). */
+  /** After a boss: one of three keepsakes. */
   bossKeepsakes: "boss-keepsakes",
   /** An event once its choice is taken: what it did, and Go on (A4 r3; screens.json Treasure, where the prize stop was). */
   cache: "cache",
-  /** A pool piece's fight under its opening line (fixtures.ts `PIECE`; screens.json Event). */
+  /** A pool piece's fight under its opening line (facts.tsx `PIECE`; screens.json Event). */
   piece: "piece-opening",
   /** Every raise the forge holds, those the ore does not reach greyed with what is missing (screens.json Crafting table). */
   forgeAll: "forge-all",
@@ -944,7 +927,6 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
-// fixtures.ts   `FIXTURES`, `fixtureGame`, `withFixture` (G2: content a frame stands in for until the pack holds it)
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)

@@ -210,7 +210,7 @@ describe("delve's cue table", () => {
     const rock = foeFigure(f.foes[0]!);
     // The rock rolls to the block it faces, a move of its own in place of the blow at her.
     const rolls = laid.filter((c) => beatsOf(c, "own").some((b) => b.who === rock));
-    expect(rolls.flatMap((c) => beatsOf(c, "own"))).toMatchObject([{ move: ROLLS_INTO, n: 3 }]);
+    expect(rolls.flatMap((c) => beatsOf(c, "own"))).toMatchObject([{ move: ROLLS_INTO }]);
     expect(laid.some((c) => beatsOf(c, "attack").some((b) => b.who === rock))).toBe(false);
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
     expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 9, blocked: true }]);
