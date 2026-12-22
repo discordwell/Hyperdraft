@@ -145,10 +145,24 @@ export function holdPrice(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return acts("holdPrice") ? at.holdPrice({ s, ctx, short: bars }, price) : price;
 }
 
-/** Whether `hold` is a payload now: the cage short, the door held under the tuning, and the price leaves him alive (2.6, promise 6). */
-export function canHold(s: CageState, port: CagePort, ctx: RuleCtx): boolean {
-  return ctx.t.door === "held" && short(s, port, ctx) > 0 && holdPrice(s, port, ctx) < port.health();
+/** Why the door cannot be held (`holdRefused`). */
+export type HoldRefused = "no-held-door" | "not-short" | "keeps-nobody" | "would-end-run";
+
+/**
+ * Why `hold` is not a payload now, or null where it is: the door is not held under the tuning, the cage is not short,
+ * everything in it would get out as the held door shuts (cage/foes `slips`), or the price would end the run (2.6, promise
+ * 6). `mid`: a card holds it, in the middle of his turn. Regression (a fresh player, 2026-12-22): HOLD DOOR stood there at
+ * 18 health over a Fence Walker that steps over so low a wall all the same, so it cost the health and kept nobody in.
+ */
+export function holdRefused(s: CageState, port: CagePort, ctx: RuleCtx, mid = false): HoldRefused | null {
+  if (ctx.t.door !== "held") return "no-held-door";
+  if (short(s, port, ctx) === 0) return "not-short";
+  if (slipping(s, port, ctx, { held: true, mid, own: null }).length >= s.inCage.length) return "keeps-nobody";
+  return holdPrice(s, port, ctx) < port.health() ? null : "would-end-run";
 }
+
+/** Whether `hold` is a payload now (`holdRefused`). */
+export const canHold = (s: CageState, port: CagePort, ctx: RuleCtx, mid = false): boolean => holdRefused(s, port, ctx, mid) === null;
 
 /**
  * The share, in percent, of the bars a door did not need that it leaves standing: all of them under `cellBars: "needed"`
@@ -1119,8 +1133,8 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
  * What runs in as the turn ends runs in before the bars are counted (cage/foes), so nothing is in the cage over the
  * things' turn (promise 9).
  *
- * `hold` where it is not a payload (`canHold` false: the door not held under the tuning, or a price that would end the
- * run) is `press`: the module's `problem` refuses it first, and the rules never take the run for it.
+ * `hold` where it is not a payload (`holdRefused`) is `press`: the module's `problem` refuses it first, and the rules
+ * never take the run for it.
  */
 export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ctx: RuleCtx): EndResult {
   if (acts("turnEnd")) at.turnEnd({ ...pointCtx(s, port, ctx), payload });

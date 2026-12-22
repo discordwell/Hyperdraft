@@ -41,7 +41,7 @@ import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, f
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -261,13 +261,11 @@ function menuOf(es: EncSim): readonly string[] {
   return holds(es, s) ? ["press", "hold"] : ["press"];
 }
 
-/** Why `hold` is refused now, in the words' terms. */
+/** Why `hold` is refused now, in the words' terms, the cage as the door will judge it. */
 function holdRefusal(es: EncSim): string {
-  const ctx = ruleCtx(es);
-  const s = stateIn(es);
-  if (ctx.t.door === "none") return REFUSED.hold("no-held-door");
-  if (s === null || (endForecast(es)?.short ?? 0) === 0) return REFUSED.hold("not-short");
-  return REFUSED.hold("would-end-run");
+  const at = atTheDoor(es);
+  const s = stateIn(at);
+  return REFUSED.hold((s === null ? null : holdRefused(s, cagePort(at, null), ruleCtx(at))) ?? "not-short");
 }
 
 /**
