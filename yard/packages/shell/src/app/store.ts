@@ -36,6 +36,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
+  readonly shown: ObsOf<G> | null;
 };
 
 export type StoreDeps<G extends GameShape> = {
@@ -62,6 +64,8 @@ export type StoreDeps<G extends GameShape> = {
    * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
    */
   readonly inTuning?: boolean;
+  /** The build wrote the page a run is planned from beside this one (packages/wiki/src/plan/): the title and the wiki lead to it. */
+  readonly planned?: boolean;
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
@@ -97,6 +101,8 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
+  /** Whether a run of the game can be planned from a page of its own (StoreDeps.planned). */
+  readonly planned: boolean;
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
   private readonly deps: StoreDeps<G>;
@@ -167,6 +173,7 @@ export class Store<G extends GameShape> {
     this.deps = deps;
     this.game = deps.game;
     this.inTuning = deps.inTuning === true;
+    this.planned = deps.planned === true;
     this.commit = deps.commit ?? null;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
@@ -395,7 +402,8 @@ export class Store<G extends GameShape> {
 
   private build(): Snapshot<G> {
     const shell = this.shellState();
-    return { shell, model: this.modelNow(shell), obs: this.session?.obs() ?? null, legal: this.session?.legal() ?? [] };
+    const obs = this.session?.obs() ?? null;
+    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], shown: this.shownObs ?? obs };
   }
 
   /** The game's model of this moment. */

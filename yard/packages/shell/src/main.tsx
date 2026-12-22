@@ -11,6 +11,8 @@ import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
 import { trackInput } from "./app/input.ts";
+import type { Later } from "./app/later.ts";
+import { behind } from "./app/later.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
@@ -20,8 +22,7 @@ import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
 import { BrowserClock } from "./stage/clock.ts";
-import { loadFigures } from "./stage/actors.ts";
-import { Stage } from "./stage/Stage.tsx";
+import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
@@ -92,6 +93,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   skinFromAddress: params.get("skin"),
   // One tuning on screen unless the game's manifest says it is still in tuning (vite.config.ts from `inTuning`).
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
+  planned: import.meta.env["VITE_YARD_PLANNED"] === true,
   commit: null,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
@@ -128,16 +130,19 @@ keepRun(store, {
 const ready = store.skin.fonts.load(document.fonts);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown);
-if (hooks) installHooks(store, clock, Promise.all([ready, named]).then(() => undefined), audio);
+// What the title is drawn without, nearest first (app/later.ts). A page under test is ready once it has it all.
+const parts: readonly Later<unknown>[] = [stagePart(game.stage)].filter((p) => p !== null);
+if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
-void ready.then(() =>
+void ready.then(() => {
   createRoot(root).render(
     <StoreContext.Provider value={store}>
       <PartsContext.Provider value={{ Stage, load: loadFigures }}>
         <App />
       </PartsContext.Provider>
     </StoreContext.Provider>,
-  ),
-);
+  );
+  void behind(parts);
+});
