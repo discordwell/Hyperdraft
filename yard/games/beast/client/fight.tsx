@@ -63,14 +63,14 @@ import { DeckItem } from "./bag.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
-import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, TypedKey, cutOf, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
+import { CutStamp, FiledTab, StaysNote, TypedKey, cutOf, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, holdsPrize, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -1970,6 +1970,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const coming = comingOf(m);
   const total = (cage?.caged ?? caged.length) + enc.enemies.length + coming.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
+  // The card that would stay in his hand, after the card held where one is.
+  const keeper = keeperOf(o);
+  const keeps = (preview ?? shownTurn)?.kept ?? [];
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
@@ -2072,7 +2075,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
         // A card held that changes its next move shows the sign it would have: SCP-173's crossed out, SCP-096's higher.
-        const sign = signAfter(shown, aimedAt(uid)?.move, holdsPrize(x));
+        const sign = signAfter(shown, aimedAt(uid)?.move, lostBy(x));
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
@@ -2091,7 +2094,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && (
               <div data-tip-clear="" style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized), shownTurn, uid, preview)} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c))} play={play} />}
@@ -2105,7 +2108,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, holdsPrize(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, lostBy(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -2228,6 +2231,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
+                {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} filed={filed} w={r.spine ? r.inSight : r.w} size={28} />}
                 {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>

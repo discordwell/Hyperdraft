@@ -24,6 +24,7 @@ import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
+import { lostBy } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
@@ -206,7 +207,7 @@ describe("each end's offer is what its press does", () => {
 
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
   // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
-  // Padlock now leaves half the bars a door did not need, at every door, so of a surplus of 8 it leaves 4.
+  // Padlock now leaves half the bars a door did not need, at every door.
   it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
@@ -216,14 +217,15 @@ describe("each end's offer is what its press does", () => {
       const a = act(s, press.key);
       // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press, turn.cage) };
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, half: Math.floor((turn.cage.bars - turn.cage.push) / 2), line: endLine(press, turn.cage) };
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
     expect(plain.line).toContain("The cell takes every bar");
     const lock = shut(["padlock"]);
-    expect(lock).toMatchObject({ said: 4, stood: 4 });
-    expect(lock.line).toContain("The Old Padlock leaves half the bars the cell did not need, so 4 bars stay up");
+    expect(lock.half).toBeGreaterThan(1);
+    expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
+    expect(lock.line).toContain(`The Old Padlock leaves half the bars the cell did not need, so ${lock.half} bars stay up`);
     expect(lock.line).not.toContain("every bar");
   });
 
@@ -257,10 +259,11 @@ describe("each end's offer is what its press does", () => {
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });
     expect(chairs.line).toContain("The cell takes every bar, and 4 bars go up as the door shuts, so 4 bars stay up");
-    // Both trophies, 8 spare: the Padlock leaves 4 of them and the chairs put up 4.
+    // Both trophies: the Padlock leaves half of the spare and the chairs put up 4.
     const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
-    expect(both).toMatchObject({ said: 8, stood: 8, spare: 8 });
-    expect(both.line).toContain("The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so 8 bars stay up");
+    const left = Math.floor(both.spare / 2) + 4;
+    expect(both).toMatchObject({ said: left, stood: left });
+    expect(both.line).toContain(`The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so ${left} bars stay up`);
   });
 
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
@@ -298,7 +301,7 @@ function afterPlay(a: Act, was: BeastObs) {
     const before = foes(was).find((f) => (f.uid as unknown as number) === x.uid);
     const f = then.find((y) => (y.uid as unknown as number) === x.uid);
     if (x.inCage || before === undefined || f === undefined || before.intentHidden === true || drawn(before.intent) === drawn(f.intent)) return {};
-    return { move: { intent: f.intent, statuses: f.statuses, prized: x.marks.some((m) => m.id === "prize") } };
+    return { move: { intent: f.intent, statuses: f.statuses, lost: lostBy(x) } };
   };
   return {
     bars: view.bars,
@@ -322,7 +325,12 @@ function expectPreviewsKept(s: BeastState): void {
   const o = engine.observe(s);
   const plays = engine.legal(o).filter((l) => l.action.t === "play");
   expect(Object.keys(o.turn!.previews).sort()).toEqual(plays.map((l) => l.key as string).sort());
-  for (const l of plays) expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, afterPlay(act(s, l.key), o)]);
+  for (const l of plays) {
+    const played = act(s, l.key);
+    // What the end of that turn would then do and what would stay in his hand are the turn's own after the play.
+    const { signs, typed, kept } = engine.observe(played.state).turn!;
+    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, kept })]);
+  }
 }
 
 describe("a card's preview", () => {

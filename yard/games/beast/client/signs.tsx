@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -311,6 +312,19 @@ export function FiledTab(props: { readonly x: number }) {
   return (
     <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
       A TO Z
+    </span>
+  );
+}
+
+/**
+ * On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. The words say
+ * "the leftmost card", and in a hand the Clerk has filed that is not the one that lies leftmost (a player, 2026-12-22).
+ */
+export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly filed: boolean; readonly w: number; readonly size: number }) {
+  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. ${props.filed ? "You drew it first of those you can play; the Clerk only laid them from A to Z." : "It's the leftmost you can play."}` }, { focusable: false });
+  return (
+    <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
+      <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />
     </span>
   );
 }
