@@ -1,11 +1,12 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
 import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { foesInWork } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -65,6 +66,9 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     Object.keys(data).length === 0 ? undefined : data,
   );
 }
+
+/** The course's state as a module's hook is given it. */
+export const stateOf = (s: Json): CourseState => s as unknown as CourseState;
 
 /** The course's fight state, where the fight has one. */
 const courseState = (es: EncSim): CourseState | null => (es.enc.mech?.["course"] as unknown as CourseState | undefined) ?? null;
@@ -132,12 +136,14 @@ export function coursePort(es: EncSim): WorkPort {
       if (amount <= 0 || e === null) return null;
       // What the hit is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its
       // hit dealt past the foe, not its own size).
-      const out: { amount: number; lost: number } = { amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
+      const guard = e.block;
+      const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
       const deal = (): void => {
         out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
       };
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
+      out.guard = Math.max(0, guard - e.block);
       return out satisfies Dealt;
     },
     guard: (amount) => {
@@ -184,6 +190,7 @@ export function coursePort(es: EncSim): WorkPort {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : e.hp + e.block;
     },
+    foesAsk: foesInWork(es, () => courseState(es)),
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
     ...poolPort(es),
   };

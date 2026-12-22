@@ -30,10 +30,11 @@
 //   - a hit with `overflow` (S38) carries what it dealt past its foe's health and Guard on to the foe behind, as one more
 //     hit, that many times as hard (2026-12-22: read off what core dealt, Rise and Undermined in it).
 
-import type { About, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
+import { shutBlocks } from "./foes/index.ts";
 import { countOf, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
 import { dig, digsHere, faceOps, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
@@ -103,8 +104,9 @@ export function lit(c: CourseState, data: (card: string) => CourseCardData): boo
  * starts. Built things and rime once filled the course for good, and the fight never ended (T5 r3, LN32 (2), S1).
  */
 export function freeBlocks(c: CourseState, turn: number, r: WorkRules): boolean[] {
-  const free = Array.from({ length: c.len }, (_, x) => !c.built.some((b) => holds(b, x) && !open(b, r)));
-  const rimed = new Array<boolean>(c.len).fill(false);
+  const shut = shutBlocks(c);
+  const free = Array.from({ length: c.len }, (_, x) => !shut.has(x) && !c.built.some((b) => holds(b, x) && !open(b, r)));
+  const rimed = Array.from({ length: c.len }, (_, x) => shut.has(x));
   if (turn <= c.rime.until) {
     let n = c.rime.n;
     for (let x = c.len - 1; x >= 0 && n > 0; x--) {
@@ -125,7 +127,8 @@ export function freeBlocks(c: CourseState, turn: number, r: WorkRules): boolean[
  */
 function full(c: CourseState): boolean {
   let unheld = 0;
-  for (let x = 0; x < c.len; x++) if (!c.built.some((b) => holds(b, x))) unheld++;
+  const shut = shutBlocks(c);
+  for (let x = 0; x < c.len; x++) if (!shut.has(x) && !c.built.some((b) => holds(b, x))) unheld++;
   return unheld <= c.rime.n;
 }
 
@@ -170,14 +173,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
   let temperBest = 0;
 
+  const lineFrom = (who: "front" | "farthest", b: number, end: number): readonly FoeRef[] => port.foesAsk?.line(who, b, end) ?? port.foes();
   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
-  const foesOf = (who: Who): FoeRef[] => {
+  /** The foes `who` names. A hit from blocks `b` to `end` finds the front and the farthest of the line it can reach from there (2026-12-22, course/foes; -1 beside the course). */
+  const foesOf = (who: Who, b = -1, end = b): FoeRef[] => {
     const all = port.foes();
     switch (who) {
       case "front":
-        return all.slice(0, 1);
+        return lineFrom("front", b, end).slice(0, 1);
       case "farthest":
-        return all.slice(-1);
+        return lineFrom("farthest", b, end).slice(-1);
       case "every":
         return [...all];
       case "lit":
@@ -216,11 +221,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (!port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
-    const n = own + lifted(card, f, opts);
+    const lift = own + lifted(card, f, opts);
+    const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift };
+    // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
+    const n = port.foesAsk?.lets(f, hit) ?? lift;
+    if (n <= 0) return null;
     // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
     const held = c.built.some((t) => r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
     const dealt = port.hit(card, f, n);
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
+    if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);
     ride(card, f, n, opts, held);
     // A foe turned to stone by the hit's own card does not snap.
@@ -312,7 +322,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       let f: FoeRef | undefined = first;
       let size = amount;
       while (f !== undefined && !port.over()) {
-        const line = port.foes();
+        const line = lineFrom("front", fx.b, fx.end);
         if (!line.includes(f)) break;
         const need = toFell?.(f) ?? Infinity;
         const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b) });
@@ -413,7 +423,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         });
       if (fold !== null && isOtherWall(r.data(w.card)) && t.foldFresh !== "none") {
         const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
-        strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => strikes, { block: w.at });
+        strike(w.uid, foesOf(spreadAt(w.at, fold.who), w.at), () => strikes, { block: w.at });
       }
       return;
     }
@@ -424,7 +434,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       port.emit("stood", w.health, { card: w.uid, block: w.at });
     } else port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
-    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => mend, { block: w.at });
+    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who), w.at), () => mend, { block: w.at });
   };
 
   /**
@@ -445,7 +455,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (walls.length > 0) port.emit("toppled", walls.length, { card: uid, block: b });
     // A3 r2 (the true-text C1, C2): its foes by the Work's spread at its block, and its block named, so a standing
     // applier to its left reads its hit.
-    strike(uid, foesOf(spreadAt(b, who)), () => sum * times + more, { block: b });
+    strike(uid, foesOf(spreadAt(b, who), b, b + (slots[b]?.width ?? 1) - 1), () => sum * times + more, { block: b });
   };
 
   /**
@@ -487,7 +497,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who),
+      foes: (who) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, b, end),
       count: (count, self) => {
         const n = x.count(count, self);
         port.counts?.(s.uid, count, n);
@@ -652,8 +662,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     honeAfter(x, s, -1);
   }
 
+  /** A block as the foes that wait at one read it. */
+  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) });
   for (let b = 0; b < len; b++) {
     const s = slots[b];
+    port.foesAsk?.before(atBlock(b, s ?? null));
+    if (port.over()) return unfired(b);
     if (s === null || s === undefined) continue;
     for (let k = 1; k <= 1 + extra[b]!; k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
@@ -663,6 +677,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       fire(s, b, tier, k);
       honeAfter(x, s, b);
     }
+    if (s.laid && !port.over()) port.foesAsk?.fired(atBlock(b, s));
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
     // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
     if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
@@ -677,7 +692,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   // A3 r1 S32, Long Shift: everything standing fires once more, as one more Work of no row, for each of its fires.
   for (const more of w.again) {
     port.emit("again", c.built.length);
-    work(c, [], port, r, more);
+    // The foes that wait at a block have struck in the Work itself.
+    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, before: () => undefined, fired: () => undefined } }, r, more);
     if (port.over()) return;
   }
 

@@ -1,0 +1,75 @@
+// A module's rules for single foes (mechanic.ts `FoeRules`; delve, 2026-12-22): what one does before, in place of and
+// after its move, the move it shows, and the attack it sizes, the same in the turn and in what is shown of it.
+
+import { afterEach, describe, expect, it } from "vitest";
+import type { FoeRules, Mechanic } from "../../src/mechanic.ts";
+import { forecastTurn } from "../../src/engine/forecast.ts";
+import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies } from "../../src/engine/encounter.ts";
+import { actionText } from "../../src/text/render.ts";
+import { coreOps } from "../../src/ops/index.ts";
+import { actionDef } from "../../src/engine/intents.ts";
+import { enemyDef } from "../../src/engine/lookup.ts";
+import type { EncSim } from "../../src/rules.ts";
+import { A, E, K, capture, caseModule, labels, sim } from "./harness.ts";
+
+const module = caseModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+afterEach(() => {
+  delete module.foes;
+  delete module.intentHidden;
+});
+
+const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => {
+  module.foes = foes;
+  // The engine's own operations, since the harness's stand-in for an attack asks no module.
+  const s = sim({ caseId: K.fight, turn: 2, enemies: [{ enemy: E.dummy, intent: A.jab }], ...over });
+  const es: EncSim = { ...s, game: { ...s.game, rules: { ...s.game.rules, ops: coreOps } } };
+  es.enc.mech = { case: {}, drink: {} };
+  return es;
+};
+
+describe("a module's rules for its foes", () => {
+  it("sizes an attack once as it starts, and the move shown says the same number", () => {
+    let asked = 0;
+    const es = fight({ attack: (_es, _s, _foe, as) => (asked++, { amount: as.amount + 1, times: as.times + 1 }) });
+    const foe = es.enc.enemies[0]!;
+    const jab = actionDef(enemyDef(es.game.content, foe.enemy).pattern, A.jab);
+    const ctx = { source: { src: "enemy", enemy: foe.uid }, target: null, subject: null, paired: false } as const;
+    expect(actionText({ game: es.game, combat: { es, ctx } }, jab, "enemy")).toBe(`${jab.name} 4x2`);
+    expect(forecastTurn(es).hits).toBe(8);
+    asked = 0;
+    const hits = labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:"));
+    expect(hits).toEqual(["hit:player:4", "hit:player:4"]);
+    expect(asked).toBe(1);
+  });
+
+  it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {
+    const did: string[] = [];
+    const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });
+    const hits = (es: EncSim) => labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"));
+    expect([hits(fight(rules(false))).length, hits(fight(rules(true))).length, did]).toEqual([1, 0, ["acts", "acted", "acts", "acted"]]);
+    did.length = 0;
+    const still = fight(rules(false));
+    still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
+    expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  it("a hidden move does nothing in a forecast, and what the foe's own rule does is heard there", () => {
+    const es = fight({ acts: (sim) => (sim.log.emit({ e: "mech", by: "case", ev: "own", n: 1 }), false) });
+    module.intentHidden = () => true;
+    const heard: string[] = [];
+    const f = forecastTurn(es, { listen: (e, enemyTurn) => void (enemyTurn && heard.push(e.e)) });
+    expect([f.hits, f.enemies.get(es.enc.enemies[0]!.uid)!.shown]).toEqual([0, false]);
+    expect(heard).toContain("mech");
+    expect(heard).not.toContain("hit");
+  });
+
+  it("hears a foe come in before it shows a move, chooses the move it shows, and hears it go", () => {
+    const did: string[] = [];
+    const es = fight({ came: (sim, _s, foe) => void did.push(`came:${sim.enc.enemies.find((e) => e.uid === foe)!.intent === null}`), move: (_es, _s, _foe, picked) => (did.push(`move:${picked}`), A.guard), gone: (_es, _s, foe) => void did.push(`gone:${foe}`) });
+    const uid = addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null });
+    expect(es.enc.enemies.find((e) => e.uid === uid)!.intent!.action).toBe(A.guard);
+    defeatEnemies(es, [uid], "killed");
+    expect(did).toEqual(["came:true", `move:${A.jab}`, `gone:${uid}`]);
+  });
+});

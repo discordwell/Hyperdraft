@@ -11,14 +11,14 @@
 // worked edge fired again (Draw the Edge, Bellows Chain) showed one hit and dealt two, and Rise, Undermined, a lit foe
 // and the Stonemason's Gloves were in the fight and not on the card.
 
-import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { guardKept } from "./ops/row.ts";
 import { strikeFromBehind, watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
-import type { Count } from "../types.ts";
+import type { Count, FoeSign } from "../types.ts";
 import { COURSE } from "../types.ts";
 
 /**
@@ -76,9 +76,14 @@ export type Preview = {
   readonly guards: readonly { readonly card: number; readonly fire: number; readonly n: number }[];
   /** What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night Eyes' foes in the dark. */
   readonly counts: Readonly<Record<number, Counted>>;
+  /** What the foes' own rules do to her things in the Work and as it ends, in order (2026-12-22, course/foes); empty where the events are not asked for. */
+  readonly signs: readonly FoeSign[];
   readonly events: readonly EventBlock[];
   readonly after: GameState;
 };
+
+/** The sign an event carries, if it is one. */
+const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
 
 /**
  * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses
@@ -90,6 +95,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
   const dealt: Dealt[] = [];
+  const signs: FoeSign[] = [];
   let striking: { readonly card: number; readonly foe: number; readonly fire: number } | null = null;
   const log = createLog(said);
   // Core's hit on the foe the port is hitting is that card's hit: one event, the amount with every status in it.
@@ -100,6 +106,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         dealt.push({ ...striking, amount: e.amount });
         striking = null;
       }
+      const sign = signIn(e);
+      if (sign !== null) signs.push(sign);
       log.emit(e);
     },
   };
@@ -154,7 +162,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, lit, guards, counts, events: seen.take(), after: es.state };
+  return { fires, dealt, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**
@@ -214,6 +222,8 @@ export type FoesTurn = {
   readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
+  /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
+  readonly signs: readonly FoeSign[];
 };
 
 /**
@@ -225,7 +235,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   const hits: { foe: number; amount: number; by: "wall" | "guard" }[] = [];
   let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0 };
+  const signs: FoeSign[] = [];
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, signs };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
@@ -233,6 +244,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
     payload,
     listen: (e, enemyTurn) => {
       if (!enemyTurn) return;
+      const sign = signIn(e);
+      if (sign !== null) signs.push(sign);
       if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
@@ -246,5 +259,5 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       strikeFromBehind(es, courseOf(es));
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard) };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), signs };
 }

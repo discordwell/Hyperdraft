@@ -1,0 +1,185 @@
+// The foes that ask a question of their own (foe.ts, the contract), and the one place that asks them. The Work reaches
+// them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
+// row through `shutBlocks`. No other file names a foe.
+
+import type { EncSim, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
+import { actionDef, dealHit, emitMech, enemyByUid, enemyDef } from "../../../../../packages/core/src/index.ts";
+import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
+import { COURSE } from "../../types.ts";
+import { workNoise } from "../../noise/index.ts";
+import { noiseTuning } from "../../noise/tuning.ts";
+import { cardName, foeName, stateOf } from "../port.ts";
+import type { Foe, FoeCtx } from "./foe.ts";
+import { signText } from "./words.ts";
+
+/** Every foe with a question, by its key in the content (`delve_<key>`). */
+export const FOES: { readonly [key: string]: Foe } = {};
+
+const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
+
+/** The name of the move a foe makes in the foes' turn to come; null when it makes none. */
+function moveOf(es: EncSim, foe: FoeRef): string | null {
+  const e = enemyByUid(es, foe as EnemyUid);
+  if (e === null || e.justIn || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
+  return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action).name;
+}
+
+function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
+  const line = es.enc.enemies;
+  return {
+    es,
+    c,
+    foe,
+    me,
+    hard: es.run.difficulty === "hard",
+    move: moveOf(es, foe),
+    nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
+    sign: (kind, on, n) => {
+      const sign: FoeSign = { foe, kind, on, ...(n === undefined ? {} : { n }) };
+      const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
+      emitMech(es, COURSE, "sign", n ?? 1, () => signText(sign, foeName(es, foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
+        foe: foe as EnemyUid,
+        ...(card === undefined ? {} : { card: card as never }),
+        ...("block" in on ? { block: on.block } : {}),
+        own: sign as unknown as Json,
+      });
+    },
+    strike: (amount, flags) => {
+      if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+    },
+  };
+}
+
+type Asked = { readonly foe: Foe; readonly x: FoeCtx };
+
+/** The foe's question with what its hooks are given; null for a foe that asks none. */
+function asked(es: EncSim, c: CourseState, uid: FoeRef): Asked | null {
+  const me = c.foes?.[uid];
+  const foe = me === undefined ? undefined : FOES[me.ask];
+  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me) };
+}
+
+/** Every foe standing that asks a question and has the hook `k`, front to back, each read as its turn in the line comes. */
+function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void): void {
+  if (c.foes === undefined) return;
+  for (const uid of es.enc.enemies.map((e) => e.uid)) {
+    if (es.enc.outcome !== null) return;
+    if (enemyByUid(es, uid) === null) continue;
+    const a = asked(es, c, uid);
+    const hook = a?.foe[k];
+    if (a !== null && hook !== undefined) ask(hook as NonNullable<Foe[K]>, a.x);
+  }
+}
+
+/** Gives a foe its state as it comes in, if its kind asks a question and it has none. */
+function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
+  const e = enemyByUid(es, uid as EnemyUid);
+  const ask = e === null ? "" : keyOf(e.enemy);
+  if (FOES[ask] === undefined || c.foes?.[uid] !== undefined) return;
+  (c.foes ??= {})[uid] = { ask };
+  const a = asked(es, c, uid)!;
+  a.foe.enters?.(a.x);
+}
+
+/** Every foe standing has its state: as the fight opens, and as Wren's turn starts, for a fight saved before its foe had one. */
+export function foesEnter(es: EncSim, c: CourseState): void {
+  for (const e of es.enc.enemies) enter(es, c, e.uid);
+}
+
+/** What the engine asks of a foe (core `FoeRules`), answered by the table. */
+export const FOE_RULES: FoeRules = {
+  came: (es, s, foe) => enter(es, stateOf(s), foe),
+  gone: (es, s, foe) => {
+    const c = stateOf(s);
+    const a = asked(es, c, foe);
+    if (a === null) return;
+    a.foe.falls?.(a.x);
+    delete c.foes![foe];
+  },
+  move: (es, s, foe, picked) => {
+    const a = asked(es, stateOf(s), foe);
+    if (a?.foe.shows === undefined) return picked;
+    const actions = enemyDef(es.game.content, enemyByUid(es, foe)!.enemy).pattern.actions;
+    const name = a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name);
+    const move = actions.find((m) => m.name === name);
+    if (move === undefined) throw new Error(`foes/${a.x.me.ask}.ts: it has no move ${name}`);
+    return move.id;
+  },
+  attack: (es, s, foe, as) => {
+    const a = asked(es, stateOf(s), foe);
+    return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
+  },
+  acts: (es, s, foe) => {
+    const a = asked(es, stateOf(s), foe);
+    return a !== null && a.x.move !== null && a.foe.acts?.(a.x) === true;
+  },
+  acted: (es, s, foe) => {
+    const a = asked(es, stateOf(s), foe);
+    if (a !== null && a.x.move !== null) a.foe.after?.(a.x);
+  },
+};
+
+/** The foes' part of one Work, through its port; it keeps the Work's tally. */
+export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInWork {
+  const tally: Tallied[] = [];
+  const on = (foe: FoeRef): Asked | null => {
+    const c = state();
+    return c === null ? null : asked(es, c, foe);
+  };
+  const atBlock = (k: "before" | "fired", at: AtBlock): void => {
+    const c = state();
+    if (c !== null) each(es, c, k, (hook, x) => (x.move === null ? undefined : hook(x, at)));
+  };
+  return {
+    tally,
+    line: (who, from, to) => {
+      const all = es.enc.enemies.map((e) => e.uid as FoeRef);
+      const c = state();
+      if (c === null || c.foes === undefined) return all;
+      return all.reduce<readonly FoeRef[]>((line, uid) => {
+        const a = asked(es, c, uid);
+        return a?.foe.line === undefined ? line : a.foe.line(a.x, line, who, from, to);
+      }, all);
+    },
+    before: (at) => atBlock("before", at),
+    fired: (at) => atBlock("fired", at),
+    lets: (foe, hit: FoeHit) => {
+      const a = on(foe);
+      return a?.foe.lets === undefined ? hit.amount : a.foe.lets(a.x, hit);
+    },
+    landed: (foe, hit, dealt) => {
+      if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
+      const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
+      a?.foe.landed?.(a.x, hit, dealt, tally);
+    },
+    stripped: (foe, by, guard) => {
+      if (guard > 0) tally.push({ foe, ...by, health: 0, guard });
+    },
+  };
+}
+
+/** The Work has ended: every foe with a move to make reads the row, the noise and the tally. */
+export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], tally: readonly Tallied[]): void {
+  const t = noiseTuning(es.game);
+  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
+  each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
+}
+
+/** The blocks a foe holds shut now: no card may be laid there. */
+export function shutBlocks(c: CourseState): ReadonlySet<number> {
+  return new Set(Object.values(c.foes ?? {}).flatMap((me) => FOES[me.ask]?.shuts?.(me, c.len) ?? []));
+}
+
+/** Who holds a block shut, for the words of a refused row; null where no foe does. */
+export function shutBy(c: CourseState, block: number): FoeRef | null {
+  const by = Object.entries(c.foes ?? {}).find(([, me]) => FOES[me.ask]?.shuts?.(me, c.len).includes(block));
+  return by === undefined ? null : Number(by[0]);
+}
+
+/** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */
+export function askOf(c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
+  const me = c.foes?.[uid];
+  if (me === undefined) return {};
+  const { own: _own, ...seen } = me;
+  return seen;
+}

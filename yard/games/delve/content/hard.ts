@@ -1,4 +1,5 @@
-// What each foe gains on Hard, and nothing else: a foe's own file writes it as Regular meets it, and this file grows it
+// What each foe gains on Hard, and nothing else: a foe's own file writes it as Regular meets it, and this file grows it,
+// but for a foe whose own file writes both numbers side by side (`Num`)
 // (2026-12-22; the owner: "Hard difficulty should be: you're able to win at about 25% of the time with Optimize strategy
 // with full notes"; "A good player, a player who plays with optimal strategy, should be able to beat hard"). The
 // reference player won 69.5% of Hard runs [65.7, 73.1] on the foes as they were, and most fights of Acts 2 and 3 cost it
@@ -9,9 +10,23 @@
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
-import type { ActionDef, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
 import type { FoeKey } from "./foes.ts";
 import { RISE } from "./statuses.ts";
+
+/**
+ * A foe's number as each difficulty meets it, Regular then Hard; one number is both. A foe written so has no row in
+ * `GROWS` below, which would grow it a second time.
+ */
+export type Num = number | readonly [regular: number, hard: number];
+
+export const onEither = (n: Num, on: Difficulty): number => (typeof n === "number" ? n : n[on === "hard" ? 1 : 0]);
+
+/** What Hard gives an elite's and a boss's health by itself, in ten-thousandths (the economy's `eliteBossHp`). */
+export const ELITE_BOSS_HP = 11000;
+
+/** A foe's `hardBaseHp` for the health `met` a player meets on Hard: an elite's and a boss's before `ELITE_BOSS_HP`. */
+export const hardBase = (role: EnemyDef["role"], met: number): number => (role === "elite" || role === "boss" ? Math.floor((met * 10000) / ELITE_BOSS_HP) : met);
 
 /** What a move gains on Hard beyond its size, in words the game has. */
 export type MoveGain = {
@@ -42,7 +57,7 @@ export type Growth = {
  * the mean fight 4.15 to 4.12 turns. Then act three's hidden blows were cut down (below) and its hits at the walls grown:
  * on dev[100..300) and confirm[1000..1200) it wins 166 of 400, 41.5% [36.8, 46.4] (156 on the same seeds before), the
  * King ends 33 runs (36 before), and of the runs that reach each act 19.0%, 30.9% and 25.9% end in it. A foe that is not
- * named here is as Regular has it.
+ * named here is as its own file has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
@@ -72,13 +87,8 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
   // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
   // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
-  household: { hits: 1.5, health: 1.12, moves: { "Close Ranks": { rise: 2 } } },
   hornblower: { hits: 1.5, health: 1.12 },
-  tender: { hits: 1.5, health: 1.12 },
-  hungry: { hits: 1.3, health: 1.12 },
-  hound: { hits: 1.5, health: 1.12 },
   hallminer: { hits: 1.5, health: 1.12 },
-  tender2: { hits: 1.5, health: 1.12, rise: 2 },
   thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
   bearer: { hits: 1.5, health: 1.12 },
   stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },

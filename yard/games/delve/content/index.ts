@@ -25,6 +25,7 @@ import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
+import { ELITE_BOSS_HP } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
 import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
@@ -122,7 +123,7 @@ const economy: Economy = {
   studyUpgrades: 0,
   // Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts firstEliteBy): on day 5 both were
   // due, and the midpoint was dropped unfought (T5 r1).
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  hard: { leadLifespan: 0, eliteBossHp: ELITE_BOSS_HP, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
