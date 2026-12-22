@@ -93,6 +93,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       bothPaired: [...enc.turnState.bothPaired],
       bothDead: [...enc.turnState.bothDead],
       ...(enc.turnState.out === undefined ? {} : { out: [...enc.turnState.out] }),
+      ...(enc.turnState.usedUp === undefined ? {} : { usedUp: [...enc.turnState.usedUp] }),
     },
     bonusRewards: [...enc.bonusRewards],
     delayed: [...enc.delayed],

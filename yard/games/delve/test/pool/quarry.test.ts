@@ -236,9 +236,9 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([f.foes[0]!.hp <= 0, cracksOn(f, 101)]).toEqual([true, 21]);
   });
 
-  it("Hold the Split gives Guard 1 for each Crack on the front foe", () => {
+  it("Hold the Split gives Guard 1 for each Crack on the front foe, and M more", () => {
     const { f } = packWork([lay(1, "holdsplit", 0)], { foes: [{}, {}], stacks: { [stackKey(100, "cracks")]: 13, [stackKey(101, "cracks")]: 40 } });
-    expect(f.guard).toBe(13);
+    expect(f.guard).toBe(13 + M());
   });
 });
 

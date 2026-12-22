@@ -135,38 +135,30 @@ describe("the shell's record of any game", () => {
     expect(started.ok ? null : started.refusal.reason).toBe("this build starts the run in another state");
   });
 
-  // An engine may take more answers than it lists: a look at the top of a pile lists a few and takes any of them.
-  describe("a run with an action the engine takes and does not list", () => {
-    const lists = (o: Parameters<typeof tinyEngine.legal>[0]) => tinyEngine.legal(o).filter((l) => l.key !== "draw");
-    const recorded = () => {
-      const s = Session.newRun(tiny, { seed: 6, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
-      s.act("draw");
-      play(s, 6, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
-      return { s, log: readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log };
+  it("replays an action the engine takes though its legal list left it out, and refuses one the engine does not take", () => {
+    const s = Session.newRun(tiny, { seed: 5, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 5, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const log = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
+    expect(log.actions.some((a) => a.key.startsWith("play"))).toBe(true);
+    // The same game, whose list names no card: a hand that drags a card anywhere is given a sample of places at most.
+    const sampled = { ...tiny, engine: { ...tinyEngine, legal: (o: Parameters<typeof tinyEngine.legal>[0]) => tinyEngine.legal(o).filter((l) => !l.key.startsWith("play")) } };
+    const ok = replayShellRun(sampled, log, null);
+    if (!ok.ok) throw new Error(refusalText(ok.refusal));
+    expect(tinyEngine.observe(ok.run.final)).toEqual(s.obs());
+    const wrong = replayShellRun(sampled, { ...log, actions: [{ ...log.actions[0]!, key: "play:999" }, ...log.actions.slice(1)] }, null);
+    expect(wrong.ok ? null : wrong.refusal).toMatchObject({ at: 1, reason: expect.stringMatching(/^play:999 was refused/) });
+  });
+
+  it("refuses a run at an action whose key the engine cannot read", () => {
+    const s = Session.newRun(tiny, { seed: 6, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 6, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    const step: typeof tinyEngine.step = (st, k) => {
+      if (k === "{") throw new Error("no such key");
+      return tinyEngine.step(st, k);
     };
-
-    it("replays whole", () => {
-      const { s, log } = recorded();
-      const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, legal: lists } }, log, null);
-      if (!r.ok) throw new Error(refusalText(r.refusal));
-      expect(r.run.steps.map((x) => x.entry.key)).toEqual(log.actions.map((a) => a.key));
-      expect(tinyEngine.observe(r.run.final)).toEqual(s.obs());
-      expect(r.run.steps[0]!.options.map((o) => o.key)).not.toContain("draw");
-    });
-
-    it("is refused at the first action the engine refuses, or cannot read", () => {
-      const { log } = recorded();
-      const forged = (key: string, step = tinyEngine.step) => {
-        const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, step } }, { ...log, actions: log.actions.map((a, i) => (i === 2 ? { ...a, key } : a)) }, null);
-        return r.ok ? null : r.refusal;
-      };
-      expect(forged("play:999")).toMatchObject({ at: 3, reason: "play:999 was refused (not legal: play:999)" });
-      const throws: typeof tinyEngine.step = (s, k) => {
-        if (k === "{") throw new Error("no such key");
-        return tinyEngine.step(s, k);
-      };
-      expect(forged("{", throws)).toMatchObject({ at: 3, reason: "{ was refused (no such key)" });
-    });
+    const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, step } }, { ...log, actions: log.actions.map((a, n) => (n === 2 ? { ...a, key: "{" } : a)) }, null);
+    expect(r.ok ? null : r.refusal).toMatchObject({ at: 3, reason: "{ was refused (no such key)" });
   });
 
   it("replays a run of a build whose states change when they are looked at: each is looked at once and then hashed, as the page does", () => {

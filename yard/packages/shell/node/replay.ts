@@ -104,6 +104,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   let ended: "won" | "lost" | null = null;
   for (const entry of log.actions) {
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
+    // The engine alone says whether a key can be done: `legal` may list a sample of them (a course dragged freely).
     const r = tried(e, state, entry.key);
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
     const after = e.observe(r.state);

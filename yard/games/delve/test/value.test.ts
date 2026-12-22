@@ -210,8 +210,8 @@ function atTheTor(deck: readonly Entry[], stands: readonly Stand[], hand: readon
 const THREE_WALLS: readonly Stand[] = [{ k: "wall", health: 10 }, { k: "wall", health: 10 }, { k: "wall", health: 10 }];
 
 /** A fight of the pack on Hard, its deck at one tier with Hard's Rubble, as the run would open it. */
-function packFight(n: number, deck: readonly KindKey[], tier: number, hp = 70, seed = 1000017): GameState {
-  const cards = [...deck.map((k) => ({ card: kindId(k), upgraded: tier > 0, tier })), { card: pack.content.hardJunk, upgraded: false, tier: 0 }];
+function packFight(n: number, deck: readonly Entry[], tier: number, hp = 70, seed = 1000017): GameState {
+  const cards = [...deck.map((e): readonly [KindKey, number] => (typeof e === "string" ? [e, tier] : e)).map(([k, own]) => ({ card: kindId(k), upgraded: own > 0, tier: own })), { card: pack.content.hardJunk, upgraded: false, tier: 0 }];
   return cloneState(encounterState(pack, { caseId: fightId(n), difficulty: "hard", soured: false, deck: cards, relics: [], flags: [], hp }, seed));
 }
 
@@ -526,10 +526,11 @@ const secondWall = (tor: number | null = null, game: Game = fixture): GameState 
  * Round 6's: the Lamp-eaters (fight 17, the Old Country, whose hits pass walls) on Hard, on the first Work, the mason's
  * deck (the starter, the Fold and two walls more) at lake-iron, on the README's seed. In hand: the Fold, two walls, a
  * Cairn, a Mattock, a Pick, Drive Home and Swing Through. Round 5's player dug and hit, and left the Fold and its walls
- * in hand (synthesis 13.15; dev seed 1000017).
+ * in hand (synthesis 13.15; dev seed 1000017). The Cairn and Swing Through are at stone since 2026-12-22: a raise gives
+ * the card beside them tiers more, and at lake-iron a row of hits is the better one.
  */
 const lampEaters = (game: Game = pack): GameState =>
-  position(packFight(17, [...TRACE_STARTER, "fold", "wall", "wall"], 3), game, [], ["fold", "wall", "wall", "cairn", "mattock", "pick", "drive", "swing"], "discard");
+  position(packFight(17, [...TRACE_STARTER.map((k): Entry => (k === "cairn" || k === "swing" ? [k, 1] : k)), "fold", "wall", "wall"], 3), game, [], ["fold", "wall", "wall", "cairn", "mattock", "pick", "drive", "swing"], "discard");
 
 /** Whether a row lays the Fold and a wall on a block to its right. */
 const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") && row.indexOf("wall", row.indexOf("fold")) > row.indexOf("fold");

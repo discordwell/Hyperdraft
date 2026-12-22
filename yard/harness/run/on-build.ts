@@ -109,11 +109,12 @@ function fetchMissing(repo: string, commit: string): void {
 }
 
 /**
- * The run readers mended since a build was made, by their path under the yard folder, each with the words only the
- * faulty one says. `replay.ts` refused an action the engine takes and does not list (a scry's answer), so the longest
- * runs of every build before the mend were dropped.
+ * The run readers mended since a build was made, by their path under the yard folder, each with words only a
+ * faulty one holds. `replay.ts` refused an action the engine takes and does not list (a scry's answer), so the longest
+ * runs of every build before that mend were dropped; and it looked at each state twice, which in builds of those days
+ * changed some, so their hashes were not the recorded ones.
  */
-const MENDED: readonly { readonly file: string; readonly fault: string }[] = [{ file: "packages/shell/node/replay.ts", fault: "is not legal there" }];
+const MENDED: readonly { readonly file: string; readonly faults: readonly string[] }[] = [{ file: "packages/shell/node/replay.ts", faults: ["is not legal there", "const before = e.observe(state);"] }];
 
 /** A mended reader a build's copy could not take, with why: its own, faulty, reads there. */
 export type Unmended = { readonly file: string; readonly why: string };
@@ -127,16 +128,17 @@ export function mendReaders(copy: string, live: string): { readonly mended: read
   const mended: string[] = [];
   const not: Unmended[] = [];
   const exported = (text: string): string[] => [...text.matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)].map((m) => m[1]!);
-  for (const { file, fault } of MENDED) {
+  for (const { file, faults } of MENDED) {
+    const faulty = (text: string): boolean => faults.some((f) => text.includes(f));
     const at = join(copy, file);
     const ours = join(live, file);
     if (!existsSync(at)) continue;
     const own = readFileSync(at, "utf8");
-    if (!own.includes(fault)) continue;
+    if (!faulty(own)) continue;
     const text = existsSync(ours) ? readFileSync(ours, "utf8") : "";
     const lost = exported(own).filter((n) => !exported(text).includes(n));
     const absent = [...text.matchAll(/^import (?!type )[^"\n]*"(\.[^"]+)"/gm)].map((m) => m[1]!).filter((p) => !existsSync(join(dirname(at), p)));
-    if (text === "" || text.includes(fault)) not.push({ file, why: "this tree has no mended one" });
+    if (text === "" || faulty(text)) not.push({ file, why: "this tree has no mended one" });
     else if (lost.length > 0) not.push({ file, why: `the build's own also gives ${lost.join(", ")}` });
     else if (absent.length > 0) not.push({ file, why: `the build lacks ${absent.join(", ")}` });
     else {

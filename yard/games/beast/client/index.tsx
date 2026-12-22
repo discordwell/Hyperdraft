@@ -66,7 +66,7 @@ const escape = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Each card whose name another card's or a trophy's words say, marked there as that card, its tooltip the card's own
- * words (ask A3-marks-terms): Tally Marks counts the cells A Hundred Days shut, and Empty the Warehouse names the cards
+ * words (ask A3-marks-terms): Empty the Warehouse names the cards
  * that stay. Read from the cards' words, so a card is said by its name as it stands. The shell marks a keyword in any
  * case (ui/card/keywords.ts), so a name that other words say in lower case as plain words is left out: Put Up Bars
  * was, while Squeeze In said "Put up bars equal to the push" (it says "as many bars as" now, mechanics/cage/words.ts).
@@ -119,7 +119,7 @@ export const words: GameWords = {
     door: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands open.",
     cell: `Where a shut door puts what was in the cage, out of the fight. When you win the fight, each cell pays prize money: ${cellPay({ heads: 1, classes: [] }, false)} for a cell of one, ${cellPay({ heads: 2, classes: [] }, false)} for two, ${cellPay({ heads: 3, classes: [] }, false)} for three.`,
     loose: "In the room: not in the cage and not shut in a cell.",
-    class: "A thing's class: Safe, Euclid or Keter. Its mark under it shows which. Only the cards and trophies that count classes read it.",
+    class: "A thing's class: Safe, Euclid or Keter. The sign under it shows which. Only the cards and trophies that count classes read it.",
     Loud: "When the card has done its act, everything not shut in takes this much Fright, in the cage or out, its own target too.",
     Quiet: "It makes no noise: nothing takes Fright from it but what its words say.",
     "big noise": `The Loud of your cards of Loud ${cage.bigLoud} or more played this turn, added up. It is gone when the turn ends.`,
