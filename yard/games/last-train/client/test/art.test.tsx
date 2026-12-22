@@ -30,7 +30,7 @@ import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
-import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, stage, standInKind } from "../art.tsx";
+import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, sentShare, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -631,5 +631,14 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
     });
     expect(strong.length).toBeGreaterThan(40);
     for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
+  });
+});
+
+describe("a figure's picture as the page is sent it", () => {
+  // Regression (2026-12-22): the page was sent the locomotive at three quarters of its painting, and its wheels, laid out
+  // in the painting's px, were drawn a third larger than it, below the rail.
+  it("is measured against the painting it was made from, in every pose drawn", () => {
+    for (const [key, pose, name] of [["engine", "idle", "char.engine.idle"], ["engine", "hit", "char.engine.idle"], ["car_ram", "ram", "char.car_ram.attack"], ["yard_bull", "attack", "char.yard_bull.attack"]] as const) expect([key, pose, sentShare(key, pose, SIZES[name]!.w * 0.75)]).toEqual([key, pose, 0.75]);
+    expect(sentShare("no such figure", "idle", 300)).toBe(1);
   });
 });

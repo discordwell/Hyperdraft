@@ -671,6 +671,23 @@ export class Tips {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
   }
+  /**
+   * The part of the page that holds the open explanation's anchor scrolled (`over`: whether `el` is in what scrolled).
+   * One only shown closes: its anchor went from under the mouse (peek look: one stayed put over Study's grid after the
+   * grid scrolled). A held one stays, as rule 2 says, and is laid out again beside its anchor. Regression (the kit,
+   * 2026-12-22): the wheel over a deck closed the card held there, and so did the last of a finger's own scroll, which
+   * reaches the page after the hold that ended it.
+   */
+  scrolled(over: (el: HTMLElement) => boolean): void {
+    const o = this.open;
+    if (o === null || !over(o.el)) return;
+    if (!o.pinned) {
+      this.clear();
+      return;
+    }
+    this.open = { ...o };
+    this.emit();
+  }
   /** Closes whatever is open, as a screen change or a press does. */
   clear(): void {
     if (this.open === null) return;
@@ -1419,13 +1436,9 @@ export function TipLayer() {
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
   useEffect(() => () => watched.current?.ro.disconnect(), []);
-  // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
-  // the grid scrolled). A scroll elsewhere (a log running on, an explanation's own) leaves it.
+  // A scroll that moves the anchor (`Tips.scrolled`). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
-    const scrolled = (e: Event) => {
-      const el = tips.get()?.el;
-      if (el !== undefined && (e.target === document || (e.target instanceof Node && e.target.contains(el)))) tips.clear();
-    };
+    const scrolled = (e: Event) => tips.scrolled((el) => e.target === document || (e.target instanceof Node && e.target.contains(el)));
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => window.removeEventListener("scroll", scrolled, { capture: true });
   }, []);

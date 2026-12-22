@@ -1,13 +1,11 @@
-// The probe pack's own test (T4 unit pack): what the pack holds, held to the T3 simulation and to the mechanic's
-// document, the fights it deals on the chart of the line (content/map.ts; test/chart.test.ts holds the chart itself),
-// and whole runs played in the text game through its own path: the screen as text, the actions as a person types them
+// The pack's own test: what it holds and at what numbers, the fights it deals on the chart of the line (content/map.ts;
+// test/chart.test.ts holds the chart itself), what it offers, and whole runs played in the text game through its own path: the screen as text, the actions as a person types them
 // (a listed number, or a fight's action typed as its key), and what happened, until the run is over, on each
 // difficulty. The soak (game.soak.test.ts) plays whole runs by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Difficulty, EnemyDef, GameState, MapStop, Op } from "../../../packages/core/src/index.ts";
-import { rollFenceStock } from "../../../packages/core/src/run/fence.ts";
-import { LAST_STOP, harderKinds, initialRun, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, Difficulty, EnemyDef, GameState, MapStop, Op } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, buildExampleState, changeStacks, cloneState, createLog, encSim, encounterKey, harderKinds, initialRun, makeMap, newRun, observe, relicPool, rngKeys, rollCardOffer, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -17,9 +15,9 @@ import { EAR_TAG, game } from "../content/index.ts";
 import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { STRENGTH } from "../content/foes.ts";
+import { FLAGGED, STRENGTH } from "../content/foes.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
-import { CARD_KEYS, CINDER, FIGHTS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FIRST_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
 import { fittingWords } from "../mechanics/train/words.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -84,40 +82,66 @@ function said(op: Op): string {
   return op.op;
 }
 
-/** A foe's moves as the table writes them: its first move (or null) and its cycle. */
-function movesOf(e: EnemyDef): readonly [readonly string[] | null, readonly (readonly string[])[]] {
-  const byId = new Map(e.pattern.actions.map((a) => [a.id, a]));
-  const move = (id: string): string[] => byId.get(id as never)!.effect.map(said);
-  const first = e.pattern.opener.length === 0 ? null : move(e.pattern.opener[0]!);
+/** A foe as the table writes it: its health, then each move, the ones it makes once before an "again". */
+function foeAs(e: EnemyDef, difficulty: Difficulty): readonly string[] {
+  const hard = difficulty === "hard";
+  const move = (id: string): string => {
+    const a = e.pattern.actions.find((x) => x.id === id)!;
+    return ((hard ? a.hardEffect : undefined) ?? a.effect).map(said).join(", ");
+  };
   const then = e.pattern.then;
-  return [first, then.kind === "cycle" ? then.order.map(move) : []];
+  if (then.kind !== "cycle") throw new Error(`${e.name}'s moves are no cycle`);
+  const once = e.pattern.opener.map(move);
+  return [String(hard ? (e.hardBaseHp ?? e.hp) : e.hp), ...once, ...(once.length === 0 ? [] : ["again"]), ...then.order.map(move)];
 }
 
-// The foes as the pack ports them from the simulation (the T3 synthesis seat's sim.mjs `F`; content/foes.ts says where
-// the pack is not it), written out here so a pack that drifts fails: health, where it stands, its first move and its
-// cycle, each move's operations in order, its ramp as its Strength after.
-const SIM_FOES: Readonly<Record<FoeKey, readonly [number, Trouble, readonly string[] | null, readonly (readonly string[])[]]>> = {
-  yard_bull: [44, "ahead", null, [["drag 2", "hit 5", "+1"], ["hit 10", "+1"]]],
-  heeler: [18, "alongside", null, [["hit 6", "+1"], ["car:rear 8", "+1"]]],
-  rustler: [28, "aboard", ["board:rear", "+1"], [["car:mine 8", "+1"], ["hit 8", "+1"]]],
-  brand_inspector: [72, "aboard", ["board:front", "+1"], [["hit 12", "+1"], ["car:mine 14", "+1"]]],
-  hangman: [75, "alongside", null, [["hit 7", "+1"], ["block 6", "hit 5", "+1"]]],
-  hook_car: [25, "alongside", null, [["hook"], ["hit 5"]]],
-  // Section 9's Rail Gang (75 health, Drag 1, hits 6 and 9 growing 1 a cycle), not the simulation's.
-  rail_gang: [75, "ahead", null, [["drag 1", "hit 6"], ["hit 9", "+1"]]],
-  committee_man: [24, "alongside", null, [["car:front 7", "+1"], ["hit 7", "+1"]]],
-  repo_man: [44, "aboard", ["board:third", "+1"], [["car:mine 9", "+1"], ["hit 9", "+1"]]],
-  // T5 r2 (2026-12-15) moved the Town, its models, the Tie Burner, the Drovers and the Devil off the simulation's numbers
-  // (content/foes.ts says why above each; run/changes.tsv): 120 and 8, 7, 70 with Drag 3 and 14, Drag 2 and +2, 170 with
-  // Drag 2 and +2 before.
-  company_town: [75, "alongside", null, [["town 6"]]],
-  town_model: [16, "ahead", null, [["hit 5"], ["car:rear 5"]]],
-  tie_burner: [56, "ahead", null, [["drag 1", "hit 7", "+1"], ["hit 12", "+1"]]],
-  outrider: [22, "alongside", null, [["hit 8", "+1"], ["car:rear 8", "+1"]]],
-  coyote: [30, "aboard", ["board:rear", "+1"], [["car:mine 9", "+1"], ["hit 10", "+1"]]],
-  drover: [100, "alongside", null, [["hit 14", "+1"], ["drag 1", "hit 8", "+1"], ["car:front 16", "+1"]]],
-  devil: [140, "alongside", null, [["hit 10", "+1"], ["drag 1", "hit 6", "+1"], ["pull", "hit 7", "+1"], ["hit 8x2", "+1"]]],
+// Every foe's numbers, written out for each difficulty: Hard's are the design's, and Regular's 15% less health and 1 less
+// on each hit, so a number that drifts in content/foes.ts fails here by name.
+const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; readonly regular: readonly string[] }>> = {
+  yard_bull: { hard: ["58", "hit 6, +1", "drag 1, hit 5, +1", "hit 10, +1"], regular: ["49", "hit 5, +1", "drag 1, hit 4, +1", "hit 9, +1"] },
+  heeler: { hard: ["26", "hit 6, +1", "car:rear 8, +1"], regular: ["22", "hit 5, +1", "car:rear 7, +1"] },
+  rustler: { hard: ["30", "hit 6", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["26", "hit 5", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },
+  brand_inspector: { hard: ["100", "board:front, +1", "again", "hit 13, +1", "car:mine 15, +1"], regular: ["85", "board:front, +1", "again", "hit 12, +1", "car:mine 14, +1"] },
+  hangman: { hard: ["140", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["119", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
+  hook_car: { hard: ["44", "hook", "hit 6"], regular: ["37", "hook", "hit 5"] },
+  rail_gang: { hard: ["116", "drag 1, hit 9", "hit 13, +1"], regular: ["99", "drag 1, hit 8", "hit 12, +1"] },
+  committee_man: { hard: ["50", "car:front 10, +1", "hit 9, +1"], regular: ["43", "car:front 9, +1", "hit 8, +1"] },
+  repo_man: { hard: ["76", "board:third, +1", "again", "car:mine 12, +1", "hit 12, +1"], regular: ["65", "board:third, +1", "again", "car:mine 11, +1", "hit 11, +1"] },
+  slag_ladle: { hard: ["60", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["51", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
+  company_town: { hard: ["220", "town 8"], regular: ["187", "town 7"] },
+  town_model: { hard: ["23", "hit 6", "car:rear 6"], regular: ["20", "hit 5", "car:rear 5"] },
+  tie_burner: { hard: ["200", "drag 1, hit 11, +1", "hit 19, +1"], regular: ["170", "drag 1, hit 10, +1", "hit 18, +1"] },
+  outrider: { hard: ["65", "hit 11, +1", "car:rear 11, +1"], regular: ["55", "hit 10, +1", "car:rear 10, +1"] },
+  coyote: { hard: ["105", "board:rear, +1", "again", "car:mine 13, +1", "hit 13, +1"], regular: ["89", "board:rear, +1", "again", "car:mine 12, +1", "hit 12, +1"] },
+  drover: { hard: ["300", "hit 21, +1", "drag 1, hit 14, +1", "car:front 25, +1"], regular: ["255", "hit 20, +1", "drag 1, hit 13, +1", "car:front 24, +1"] },
+  devil: { hard: ["380", "hit 18, +1", "drag 1, hit 12, +1", "pull, hit 14, +1", "hit 12x2, +1"], regular: ["323", "hit 17, +1", "drag 1, hit 11, +1", "pull, hit 13, +1", "hit 11x2, +1"] },
 };
+
+/** Where each foe stands, and its part in a boss's fight. */
+const STANDS: Readonly<Record<FoeKey, Trouble>> = {
+  yard_bull: "ahead", heeler: "alongside", rustler: "aboard", brand_inspector: "aboard", hangman: "alongside", hook_car: "alongside",
+  rail_gang: "ahead", committee_man: "alongside", repo_man: "aboard", slag_ladle: "ahead", company_town: "alongside", town_model: "ahead",
+  tie_burner: "ahead", outrider: "alongside", coyote: "aboard", drover: "alongside", devil: "alongside",
+};
+
+/** A fight of the pack as it opens, against the starter deck. */
+function opened(k: FightKey, difficulty: Difficulty): GameState {
+  const deck = STARTER.map((c, i) => ({ label: `c${i}`, card: card(c), upgraded: false }));
+  return buildExampleState(game, { case: fight(k), difficulty, hp: 80, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: {}, act: FIGHTS[k].act });
+}
+
+/** The foes on the board of a fight: each one's health and the name of the move it shows. */
+function shown(s: GameState): readonly (readonly [number, string])[] {
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  return s.screen.enc.enemies.map((e) => [e.hp, game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name]);
+}
+
+/** Ends the turn plainly. */
+function turnOn(s: GameState): GameState {
+  const r = step(game, s, { t: "endTurn", payload: "" }, { events: false });
+  if (!r.ok) throw new Error(`the turn did not end: ${r.rejected.reason}`);
+  return r.state;
+}
 
 /**
  * The hard fights a sheet of the chart offers beside a plain way, read as `content.board-ways` reads a run on a map
@@ -153,20 +177,47 @@ describe("the probe pack", () => {
     expect(scaffoldIn(game)).toEqual({ named: false, keys: [] });
   });
 
-  it("deals the 30 kinds of cards.ts and the Cinder, starts from five Headbutts and five Braces, and gives Hard the Ear Tag", () => {
+  it("deals the 39 kinds of cards.ts and the Cinder, starts from five Headbutts and five Braces, and gives Hard the Ear Tag", () => {
     expect(Object.keys(c.cards).sort()).toEqual([...CARD_KEYS.map(card), CINDER, EAR_TAG.id].sort());
+    expect(CARD_KEYS).toHaveLength(39);
     for (const d of CARD_DEFS) expect(c.cards[d.id]).toBe(d);
     expect(c.starterDeck).toEqual(STARTER.map(card));
     expect(c.hardJunk).toBe(EAR_TAG.id);
     expect([EAR_TAG.type, EAR_TAG.leaves]).toEqual(["junk", "never"]);
   });
 
-  it("holds the sixteen foes at the simulation's numbers, each with its train data", () => {
+  it("offers the nine new cards after fights and in the shop, each at its rarity, and nothing it offers is a card no run may hold", () => {
+    const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
+    const met = new Map<string, Set<string>>();
+    const see = (where: string, id: CardId): void => void (met.get(where) ?? met.set(where, new Set()).get(where)!).add(id);
+    for (let day = 1; day <= 400; day++) {
+      const at = { ...run, seed: seed(day), day };
+      for (const tier of ["normal", "elite"] as const) for (const o of rollCardOffer(game, at, rngKeys.offer(encounterKey(fight("a1_gate"), { act: 1, day })), tier)) see("fight", o.card);
+      for (const slot of rollFenceStock(game, at).cards) see("shop", slot.offer.card);
+    }
+    const offered = CARD_KEYS.filter((k) => c.cards[card(k)]!.rarity !== "starter").map(card).sort();
+    expect([...met.get("fight")!].sort()).toEqual(offered);
+    expect([...met.get("shop")!].sort()).toEqual(offered);
+    expect(FIRST_KEYS.map((k) => [k, c.cards[card(k)]!.rarity])).toEqual([
+      ["well_done", "common"],
+      ["trip_hammer", "common"],
+      ["kitchen_car", "uncommon"],
+      ["ash_blanket", "common"],
+      ["cow_tipping", "uncommon"],
+      ["powder_car", "common"],
+      ["kerosene", "common"],
+      ["cowhand", "common"],
+      ["buckshot", "uncommon"],
+    ]);
+  });
+
+  it("holds the seventeen foes at their numbers on each difficulty, each where it stands", () => {
     expect(Object.keys(c.enemies).sort()).toEqual(FOE_KEYS.map(foe).sort());
     for (const k of FOE_KEYS) {
       const e = c.enemies[foe(k)]!;
-      const [hp, at, first, cycle] = SIM_FOES[k];
-      expect([k, e.hp, foeData(k).at, ...movesOf(e)]).toEqual([k, hp, at, first, cycle]);
+      expect([k, foeAs(e, "hard")]).toEqual([k, NUMBERS[k].hard]);
+      expect([k, foeAs(e, "regular")]).toEqual([k, NUMBERS[k].regular]);
+      expect([k, foeData(k).at]).toEqual([k, STANDS[k]]);
     }
     expect(foeData("drover").smoke).toBe(true);
     expect(FOE_KEYS.filter((k) => foeData(k).role !== undefined).map((k) => [k, foeData(k).role])).toEqual([
@@ -176,14 +227,54 @@ describe("the probe pack", () => {
       ["town_model", "model"],
       ["devil", "devil"],
     ]);
-    // T5 r2 (2026-12-15): the shelling 6, from 8 (content/foes.ts).
-    expect(foeData("company_town").town).toEqual({ model: "town_model", hp: 16, step: 6, shell: 6 });
+    // The Town's models alone stand in the train's way.
+    expect(FOE_KEYS.filter((k) => foeData(k).inWay === true)).toEqual(["town_model"]);
   });
 
-  it("states one status, Strength, and every ramp writes it", () => {
-    expect(game.statuses?.map((s) => [s.id, s.name, s.behaviour, s.ticks])).toEqual([[STRENGTH, "Strength", "hitBonus", "never"]]);
+  it("puts nothing on top of the foes' own numbers on Hard: a boss and a hard fight's foe open at the health written", () => {
+    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[140, 44], [119, 37]]);
+    expect([shown(opened("a3_drovers", "hard"))[0]![0], shown(opened("a3_drovers", "regular"))[0]![0]]).toEqual([300, 255]);
+  });
+
+  it("builds the Company Town's models at the difficulty's health, each bigger than the last", () => {
+    const models = (difficulty: Difficulty): number[] => shown(turnOn(turnOn(opened("a2_town", difficulty)))).map((x) => x[0]).slice(1);
+    expect([models("hard"), models("regular")]).toEqual([[23, 29], [20, 25]]);
+  });
+
+  it("starts two of a kind a move apart, and the Coyotes together", () => {
+    const opens = (k: FightKey): string[] => shown(opened(k, "hard")).map((x) => x[1]);
+    expect(opens("a1_heelers")).toEqual(["Snap", "Nip the Heels"]);
+    // One Rustler climbs on at once; the other hits first and climbs on a turn later.
+    expect(opens("a1_rustlers")).toEqual(["Climb On at the Back", "Ride In Close"]);
+    expect(shown(turnOn(opened("a1_rustlers", "hard"))).map((x) => x[1])).toEqual(["Pry the Coupling", "Climb On at the Back"]);
+    expect(opens("a2_committee")).toEqual(["Move to Strike", "Point of Udder"]);
+    expect(opens("a3_outriders")).toEqual(["Ride Down", "Shoot the Coupling"]);
+    expect(opens("a3_coyotes")).toEqual(["Leap Aboard", "Leap Aboard"]);
+    // The Ladles: one goes for the carriage that hit hardest, the other for the front one.
+    expect(opens("a2_slag")).toEqual(["Pour on the Best", "Pour on the Front"]);
+  });
+
+  it("states two statuses, Strength and Flagged, and every ramp writes Strength", () => {
+    expect(game.statuses?.map((s) => [s.id, s.name, s.behaviour, s.ticks])).toEqual([
+      [STRENGTH, "Strength", "hitBonus", "never"],
+      [FLAGGED, "Flagged", "takesMore", "sideEnd"],
+    ]);
     const writes = Object.values(c.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")));
     expect(writes.every((op) => op.op === "applyStatus" && op.status === STRENGTH && op.target.sel === "self")).toBe(true);
+  });
+
+  it("deals half again as much damage to a Flagged foe, and counts Flagged down a turn at a time", () => {
+    const s = cloneState(opened("a1_gate", "hard"));
+    const es = encSim({ game, state: s, log: createLog(false) });
+    const bull = es.enc.enemies[0]!;
+    changeStacks(es, { unit: "enemy", uid: bull.uid }, FLAGGED, 2);
+    const flagged = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.statuses[FLAGGED] : -1);
+    const headbutt = es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === card("headbutt"))!;
+    const hit = step(game, s, { t: "play", card: headbutt.uid, target: bull.uid }, { events: false });
+    if (!hit.ok) throw new Error("the Headbutt was refused");
+    // A Headbutt's 6 is 9.
+    expect(shown(hit.state)[0]![0]).toBe(58 - 9);
+    expect([flagged(s), flagged(turnOn(s)), flagged(turnOn(turnOn(s)))]).toEqual([2, 1, 0]);
   });
 
   it("gives every move that hits its way of hitting, and no other", () => {
@@ -191,7 +282,7 @@ describe("the probe pack", () => {
       for (const a of e.pattern.actions) expect([e.id, a.name, a.how !== undefined]).toEqual([e.id, a.name, a.effect.some((op) => op.op === "attack")]);
   });
 
-  it("holds the fourteen fights, each won by clearing its room, with its act, tier, trouble mark and the story's name", () => {
+  it("holds the fifteen fights, each won by clearing its room, with its act, tier, trouble mark and the story's name", () => {
     expect(Object.keys(c.cases).sort()).toEqual(FIGHT_KEYS.map(fight).sort());
     for (const k of FIGHT_KEYS) {
       const d = c.cases[fight(k)]!;
@@ -202,7 +293,7 @@ describe("the probe pack", () => {
     expect(c.cases[fight("a3_devil")]!.name).toBe("The Devil Himself");
   });
 
-  it("deals every fight on the chart: each act's cold open on its first row, its plain and hard fights on its stops, its boss at the end of the line", () => {
+  it("deals every fight but the Slag Run on the chart: each act's cold open on its first row, its plain and hard fights on its stops, its boss at the end of the line", () => {
     expect(c.acts).toBe(ACTS);
     expect(c.map).toBe(CHART);
     const dealt = new Set<CaseId>();
@@ -214,7 +305,8 @@ describe("the probe pack", () => {
         expect(map.stops.find((s) => s.kind === LAST_STOP)!.case).toBeNull();
         dealt.add(a.boss.fallback);
       }
-    expect([...dealt].sort()).toEqual(FIGHT_KEYS.map(fight).sort());
+    expect([...dealt].sort()).toEqual(DEALT_FIGHTS.map(fight).sort());
+    expect(FIGHT_KEYS.filter((k) => !DEALT_FIGHTS.includes(k))).toEqual(["a2_slag"]);
     // Each fight stands on a stop of its act's sheet, its tier the stop's: the cold opens on the first row.
     expect(c.acts.map((a) => a.coldOpens)).toEqual([[fight("a1_heelers")], [fight("a2_gang")], [fight("a3_outriders")]]);
     expect(c.oneWay).toBe("on");
@@ -233,6 +325,15 @@ describe("the probe pack", () => {
     expect(FITTING_KEYS.filter((k) => FITTINGS[k].rarity === "rare")).toEqual(["long_siding", "berth_1", "berth_2", "berth_3"]);
   });
 
+  it("gives one Berth, the First: no hard fight, find or shop of any act has the Second or the Third to give", () => {
+    for (const { act } of c.acts) {
+      const run = { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act };
+      const given = relicPool(game, run, ["common", "uncommon", "rare", "boss", "fence"]);
+      expect(given.filter((r) => r.startsWith("berth_"))).toEqual([fitting("berth_1")]);
+      expect(given).toHaveLength(FITTING_KEYS.length - 2);
+    }
+  });
+
   it("is played at the architect's economy, with every module number stated under the tuning's mech", () => {
     const e = c.economy;
     expect([e.maxHp, e.energy, e.handCap, c.tuning.draw, c.tuning.topTier, c.tuning.starterTier]).toEqual([80, 3, 10, 5, 1, 0]);
@@ -240,20 +341,18 @@ describe("the probe pack", () => {
     expect([game.words?.hero, game.words?.health, game.words?.foeNumbers]).toEqual(["Daisy", "health", "twins"]);
   });
 
-  it("plays whole runs in the text game to their end, on both difficulties", () => {
-    const results = new Set<string>();
-    const screens = new Set<string>();
-    let fights = 0;
-    for (const s of DEV) {
-      const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
-      results.add(run.result);
-      fights = Math.max(fights, run.fights);
-      for (const x of run.screens) screens.add(x);
-    }
-    expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
+  // One test a run, so `-t "seed <n>"` plays each in a process of its own: four in one test passed a minute's limit on a slow machine.
+  const runs = new Map<number, TextRun>();
+  it.each(DEV)("plays a whole run in the text game to its end: seed %i", (s) => {
+    const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
+    runs.set(s, run);
+    expect(run.result === "won" || run.result === "lost").toBe(true);
     // Past the first fight: its reward and the board between fights.
-    expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-    expect(fights).toBeGreaterThan(2);
+    if (run.fights > 1) expect([...run.screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
+  });
+  it("plays runs that go past their second fight", () => {
+    // Run with a filter that leaves the runs out, there is nothing to read.
+    if (runs.size === DEV.length) expect(Math.max(...[...runs.values()].map((r) => r.fights))).toBeGreaterThan(2);
   });
 });
 

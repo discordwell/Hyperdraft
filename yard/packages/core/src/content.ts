@@ -544,6 +544,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
+  readonly skip?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -849,8 +851,8 @@ export type FenceDef = {
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
   /**
-   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
-   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (Last Train, a
+   * player's run, 2026-12-22: his first two shops sold no card that hits).
    */
   readonly attacks?: number;
   /**

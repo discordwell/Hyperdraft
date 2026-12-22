@@ -1,17 +1,18 @@
 // A fight with no engine behind it (the T4 architect, 2026-12-13): a `TrainPort` over plain arrays, and a `TrainCtx` on
 // it, so the run, the whistle, the acts and the foes' rules are tested as pure functions (types.ts `TrainPort`). Every
 // write is recorded in `log`, in order. It plays no foe's turn and no draw order beyond `draws`, and it settles nothing:
-// a foe at 0 health is taken off the board as a hit takes it there. Every unit's tests may import it; the architect owns
-// it, and a unit that needs more of it says so in its result.
+// a foe at 0 health is taken off the board as a hit takes it there. A Flagged foe's stacks are counted and change no hit.
 
-import type { CardData, FoeData, FoeRole, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning, Trouble } from "../../mechanics/types.ts";
+import type { AshTuning, CardData, FoeData, FoeRole, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning, Trouble } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { ASH_TUNING } from "../../mechanics/ash/tuning.ts";
+import { freshRun, freshTurn } from "../../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { KINDS, cardDefOf } from "../../mechanics/train/cards.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CARD_KEYS } from "../../content/keys.ts";
 
-export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; names: number[]; strength: number };
+export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; inWay: boolean; names: number[]; strength: number; flagged: number };
 
 /** What the fake port did, in order. */
 export type FakeEntry =
@@ -23,6 +24,7 @@ export type FakeEntry =
   | { readonly e: "foeHit"; readonly foe: number; readonly n: number; readonly flags: readonly string[]; readonly lost: number }
   | { readonly e: "move"; readonly card: number; readonly to: "coupled" | "hand" | "discard" | "burned" }
   | { readonly e: "strength"; readonly foe: number; readonly n: number }
+  | { readonly e: "flag"; readonly foe: number; readonly n: number }
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
@@ -54,10 +56,13 @@ export function freshState(flatcars: number): TrainState {
     boarders: {},
     hook: [],
     aim: null,
-    weakest: false,
+    alight: {},
+    cows: {},
+    cab: 0,
+    next: { draw: 0, energy: 0 },
     built: 0,
-    run: { fired: {}, repeats: 0, heatBy: {}, damage: {} },
-    turn: { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, hitFoes: [], lineup: null },
+    run: freshRun(),
+    turn: freshTurn(),
     lastRun: {},
     berthsDone: true,
   };
@@ -67,9 +72,9 @@ export function freshState(flatcars: number): TrainState {
 export const DATA: ReadonlyMap<string, CardData> = new Map(CARD_KEYS.map((k) => [k, cardDefOf(k).mech![TRAIN] as unknown as CardData]));
 
 /** A fake fight: foes, and cards by uid. Card uids are given by the caller; `card(uid, key)` adds one. */
-export function fakeFight(foes: readonly { readonly key: string; readonly hp: number; readonly at: Trouble; readonly role?: FoeRole }[] = [{ key: "dummy", hp: 100, at: "ahead" }]): FakeFight {
+export function fakeFight(foes: readonly { readonly key: string; readonly hp: number; readonly at: Trouble; readonly role?: FoeRole; readonly inWay?: boolean }[] = [{ key: "dummy", hp: 100, at: "ahead" }]): FakeFight {
   return {
-    foes: foes.map((f, i) => ({ uid: 100 + i, key: f.key, hp: f.hp, maxHp: f.hp, at: f.at, role: f.role ?? null, names: [], strength: 0 })),
+    foes: foes.map((f, i) => ({ uid: 100 + i, key: f.key, hp: f.hp, maxHp: f.hp, at: f.at, role: f.role ?? null, inWay: f.inWay ?? false, names: [], strength: 0, flagged: 0 })),
     hand: [],
     draws: [],
     discard: [],
@@ -92,7 +97,7 @@ export function addCard(f: FakeFight, uid: number, key: CardKey | "cinder", tier
 
 /** The port on a fake fight. */
 export function fakePort(f: FakeFight): TrainPort {
-  const view = (x: FakeFoe): FoeView => ({ uid: x.uid, key: x.key, hp: x.hp, maxHp: x.maxHp, at: x.at, role: x.role, names: [...x.names] });
+  const view = (x: FakeFoe): FoeView => ({ uid: x.uid, key: x.key, hp: x.hp, maxHp: x.maxHp, at: x.at, role: x.role, inWay: x.inWay, names: [...x.names] });
   const takeOut = (uid: number) => {
     f.hand = f.hand.filter((u) => u !== uid);
     f.discard = f.discard.filter((u) => u !== uid);
@@ -172,9 +177,14 @@ export function fakePort(f: FakeFight): TrainPort {
       if (x !== undefined) x.strength += n;
       f.log.push({ e: "strength", foe, n });
     },
+    flag: (foe, n) => {
+      const x = f.foes.find((y) => y.uid === foe);
+      if (x !== undefined) x.flagged += n;
+      f.log.push({ e: "flag", foe, n });
+    },
     addFoe: (key, hp) => {
       const uid = 100 + f.foes.length;
-      f.foes.push({ uid, key, hp, maxHp: hp, at: "alongside", role: "model", names: [], strength: 0 });
+      f.foes.push({ uid, key, hp, maxHp: hp, at: "alongside", role: "model", inWay: false, names: [], strength: 0, flagged: 0 });
       f.log.push({ e: "addFoe", key, hp, uid });
       return uid;
     },
@@ -200,11 +210,12 @@ export function fakePort(f: FakeFight): TrainPort {
 }
 
 /** A train context on a fake fight: a fresh state of `flatcars` (or the one given), the probe's tuning with `tuning` over it, and the foes' train data by key (`foes`; none by default). */
-export function fakeCtx(f: FakeFight, opts: { readonly flatcars?: number; readonly s?: TrainState; readonly tuning?: Partial<TrainTuning>; readonly foes?: Readonly<Record<string, FoeData>> } = {}): TrainCtx {
+export function fakeCtx(f: FakeFight, opts: { readonly flatcars?: number; readonly s?: TrainState; readonly tuning?: Partial<TrainTuning>; readonly ash?: Partial<AshTuning>; readonly foes?: Readonly<Record<string, FoeData>> } = {}): TrainCtx {
   return {
     s: opts.s ?? freshState(opts.flatcars ?? 4),
     port: fakePort(f),
     t: { ...TRAIN_TUNING, ...(opts.tuning ?? {}) },
+    ash: { ...ASH_TUNING, ...(opts.ash ?? {}) },
     data: (key) => DATA.get(key) ?? null,
     foe: (key) => opts.foes?.[key] ?? null,
   };

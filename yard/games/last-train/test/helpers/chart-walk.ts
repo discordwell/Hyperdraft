@@ -55,10 +55,11 @@ function leadsTo(byId: ReadonlyMap<StopId, MapStop>, from: MapStop, to: StopId):
   return from.to.some((t) => leadsTo(byId, byId.get(t)!, to));
 }
 
-/** What the walk takes on a screen that is not a fight and not a switch: the leaving of it, never a module's act. */
+/** What the walk takes on a screen that is not a fight and not a switch: the leaving of it, never a module's act but the leaving of one the game gives (Buck's cards). */
 function leaving(s: GameState): string {
-  const legal = observe(game, s).legal.filter((l) => l.action.t !== "mech");
-  const leave = legal.find((l) => /^(skip|leave|done|finish|continue|offDuty:rest)/.test(l.key)) ?? legal[0];
+  const all = observe(game, s).legal;
+  const legal = all.filter((l) => l.action.t !== "mech");
+  const leave = legal.find((l) => /^(skip|leave|done|finish|continue|offDuty:rest)/.test(l.key)) ?? legal[0] ?? all.find((l) => l.key.endsWith(":pass"));
   if (leave === undefined) throw new Error(`nothing to take on ${s.screen.screen} but a module's act`);
   return leave.key;
 }
