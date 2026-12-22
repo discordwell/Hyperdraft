@@ -16,11 +16,14 @@ import { turnEndOf } from "./turn-end.ts";
 /** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), the road, and what ending the turn now costs. */
 export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null };
 
+/** What the fight just won gave back, before anything is chosen: null once the run goes on. */
+export type Paid = { readonly gold: number; readonly health: number };
+
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
+export type Local = { readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
@@ -34,6 +37,7 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   readonly lit: MothObs | null;
   readonly chart: boolean;
+  readonly paid: Paid | null;
 
   readonly scene: number;
   readonly shell: ShellState;
