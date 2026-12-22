@@ -1,0 +1,17 @@
+{
+ "decks": {
+  "Old Money": {
+   "Golden Goose": -1,
+   "Night Owl": 1
+  },
+  "Vulture Fund": {
+   "Hedgehog": 1,
+   "Crash": -1
+  },
+  "Quick Money": {
+   "Day Trader": 1,
+   "After Hours": -1
+  }
+ },
+ "numbers": {}
+}

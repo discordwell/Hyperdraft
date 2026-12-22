@@ -7,21 +7,21 @@ from src.cards.finance import floor as F
 from src.ai.finance import mind as M
 
 DECKS = {d: dict(x) for d, x in F.DECKS.items()}
+# The first cloud (cm1) had more in it: Old Money Elephant, Fat Cat; Bull Run Merger, Bull Calf, Night Owl; Bear Raid Hedgehog, Margin Call,
+# Crash; Vulture Fund Night Owl, Lemmings, Groundhog; Quick Money Umbrella, Groundhog, Forced Sale; The Deep End five out and four in.
 OUT = {
-    "Old Money": {"Elephant": 1, "Fat Cat": 1, "Hawk": 2, "Golden Goose": 1, "Hot Tip": 2, "Piggy Bank": 1},
-    "Bull Run": {"Too Big to Fail": 2, "Day Trader": 1, "Groundhog": 1, "Merger": 1, "Unicorn": 1, "Bull Calf": 1},
-    "Bear Raid": {"Rate Hike": 2, "Downgrade": 2, "Black Swan": 1, "Bear Market": 1, "Hedgehog": 1},
-    "Vulture Fund": {"Crash": 1, "Phoenix": 1, "Hyena": 1, "Night Owl": 1, "Lemmings": 1, "Zombie Company": 1},
-    "Quick Money": {"Lone Wolf": 1, "Cheetah": 1, "After Hours": 1, "Pump and Dump": 1, "Fox": 1, "Umbrella": 1, "Stock Split": 1},
-    "The Deep End": {"Dark Pool": 1, "Short Sale": 1, "Foreclose": 1, "Poison Pill": 1, "Piranhas": 1},
+    "Old Money": {"Hawk": 2, "Golden Goose": 2, "Hot Tip": 2, "Piggy Bank": 2},
+    "Bull Run": {"Too Big to Fail": 2, "Day Trader": 2, "Groundhog": 2, "Unicorn": 2},
+    "Bear Raid": {"Rate Hike": 2, "Downgrade": 2, "Black Swan": 2, "Bear Market": 2},
+    "Vulture Fund": {"Crash": 2, "Phoenix": 2, "Hyena": 2, "Zombie Company": 2},
+    "Quick Money": {"Lone Wolf": 2, "Cheetah": 2, "After Hours": 2, "Pump and Dump": 2, "Fox": 2},
 }
 IN = {
-    "Old Money": {"Monopoly": 1, "Hedgehog": 1, "Night Owl": 1, "Day Trader": 1},
-    "Bull Run": {"Golden Parachute": 1, "Umbrella": 1, "Night Owl": 1, "Hedgehog": 1, "Short Sale": 1},
-    "Bear Raid": {"Night Owl": 1, "Compound Interest": 1, "Audit": 1, "Crash": 1},
-    "Vulture Fund": {"Hedgehog": 1, "Day Trader": 1, "Audit": 1, "Groundhog": 1},
-    "Quick Money": {"Day Trader": 1, "Night Owl": 1, "Groundhog": 1, "Forced Sale": 1},
-    "The Deep End": {"Audit": 1, "Forced Sale": 1, "Night Owl": 1, "Hedgehog": 1},
+    "Old Money": {"Monopoly": 1, "Hedgehog": 1, "Night Owl": 2, "Day Trader": 2},
+    "Bull Run": {"Golden Parachute": 1, "Umbrella": 1, "Hedgehog": 2, "Short Sale": 2},
+    "Bear Raid": {"Night Owl": 1, "Compound Interest": 1, "Audit": 2},
+    "Vulture Fund": {"Hedgehog": 2, "Day Trader": 2, "Audit": 2},
+    "Quick Money": {"Day Trader": 2, "Night Owl": 2},
 }
 NUMBERS = {
     "Monopoly's rent": ("Monopoly", 1, 2), "Golden Goose's cost": ("Golden Goose", 3, 2), "Squirrel's Health": ("Squirrel", 2, 3),

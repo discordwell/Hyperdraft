@@ -1,0 +1,111 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mightform Harmonizer, Forest, Sapling Nursery, Earthbender Ascension, Llanowar Elves, Forest, Sazh's Chocobo
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mightform Harmonizer, Forest, Sapling Nursery, Earthbender Ascension, Llanowar Elves, Forest, Sazh's Chocobo
+   B: 20 life, 0 lands (0 up), [] [] hand: Riverpyre Verge, Steam Vents, Nova Hellkite, Iroh's Demonstration, Quantum Riddler, Mountain, Spirebluff Canal
+  A MAIN      main     => Play Forest  (0.03s)
+  A MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Mightform Harmonizer, Sapling Nursery, Earthbender Ascension, Forest, Sazh's Chocobo
+   B: 20 life, 0 lands (0 up), [] [] hand: Riverpyre Verge, Steam Vents, Nova Hellkite, Iroh's Demonstration, Quantum Riddler, Mountain, Spirebluff Canal, Steam Vents
+  B MAIN      main     => Play Steam Vents  (0.03s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.02s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Mightform Harmonizer, Sapling Nursery, Earthbender Ascension, Forest, Sazh's Chocobo, Forest
+   B: 20 life, 1 lands (0 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Iroh's Demonstration, Quantum Riddler, Mountain, Spirebluff Canal, Steam Vents
+  A MAIN      main     => Play Forest  (0.08s)
+  A MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  A MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.05s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.02s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Llanowar Elves 1/1t; Forest 2/2t] ['Earthbender Ascension'] hand: Mightform Harmonizer, Sapling Nursery, Sazh's Chocobo, Forest
+   B: 20 life, 1 lands (1 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Iroh's Demonstration, Quantum Riddler, Mountain, Spirebluff Canal, Steam Vents, Island
+  B MAIN      main     => Play Spirebluff Canal  (0.14s)
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Llanowar Elves 1/1; Forest 2/2] ['Earthbender Ascension'] hand: Mightform Harmonizer, Sapling Nursery, Sazh's Chocobo, Forest, Sazh's Chocobo
+   B: 20 life, 2 lands (0 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Iroh's Demonstration, Mountain, Steam Vents, Island, Mountain
+  A MAIN      main     => Cast Mightform Harmonizer  (0.39s)
+  A MAIN      main     => Play Forest  (0.00s)
+  A MAIN      target   <Earthbender Ascension> target: Mightform Harmonizer: double the power of target c => Mightform Harmonizer  (0.05s)
+  A MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Llanowar Elves 1/1t; Forest 2/2t; Mightform Harmonizer 4/4; Sazh's Chocobo 0/1] ['Earthbender Ascension'] hand: Sapling Nursery, Sazh's Chocobo
+   B: 20 life, 2 lands (2 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Iroh's Demonstration, Mountain, Steam Vents, Island, Mountain, Combustion Technique
+  B MAIN      main     => Play Steam Vents  (0.26s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.15s)
+  B MAIN      main     => Cast Iroh's Demonstration [modes 2] → Mightform Harmonizer  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Llanowar Elves 1/1; Forest 2/2; Sazh's Chocobo 0/1] ['Earthbender Ascension'] hand: Sapling Nursery, Sazh's Chocobo, Sazh's Chocobo
+   B: 20 life, 3 lands (0 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Mountain, Island, Mountain, Combustion Technique
+  A MAIN      main     => Cast Sapling Nursery  (0.49s)
+  A MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 3 lands (0 up), [Llanowar Elves 1/1t; Forest 2/2t; Sazh's Chocobo 0/1; Sazh's Chocobo 0/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: Sazh's Chocobo
+   B: 20 life, 3 lands (3 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Mountain, Island, Mountain, Combustion Technique
+  B MAIN      main     => Play Multiversal Passage  (0.19s)
+  B MAIN      choice   modal: Multiversal Passage: choose a basic land type => Mountain  (0.26s)
+  B MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Tapped  (0.11s)
+  B MAIN      main     => Cast Combustion Technique → Forest  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 3 lands (3 up), [Llanowar Elves 1/1; Sazh's Chocobo 0/1; Sazh's Chocobo 0/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: Sazh's Chocobo
+   B: 20 life, 4 lands (1 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Mountain, Island, Mountain
+  A MAIN      main     => Play Promising Vein  (0.75s)
+  A MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  A MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.06s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Sazh's Chocobo  (0.10s)
+  A MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Llanowar Elves → P2, Sazh's Chocobo → P2, Sazh's Chocobo → P2  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (1 up), [Llanowar Elves 1/1t; Sazh's Chocobo 3/4t; Sazh's Chocobo 2/3t; Treefolk 3/4; Treefolk 3/4; Sazh's Chocobo 0/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 14 life, 4 lands (4 up), [] [] hand: Riverpyre Verge, Nova Hellkite, Mountain, Island, Mountain, Mountain
+  B MAIN      main     => Play Riverpyre Verge  (0.22s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 4 lands (4 up), [Llanowar Elves 1/1; Sazh's Chocobo 3/4; Sazh's Chocobo 2/3; Treefolk 3/4; Treefolk 3/4; Sazh's Chocobo 0/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 14 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Nova Hellkite, Mountain, Island, Mountain, Mountain, Steam Vents
+  A MAIN      main     => Pass  (0.06s)
+  A DECLARE_A attack   => Llanowar Elves → P2, Sazh's Chocobo → P2, Sazh's Chocobo → P2, Treefolk → P2, Treefolk → P2  (0.01s)
+  B DECLARE_B block    => Quantum Riddler blocks Sazh's Chocobo  (0.00s)
+  A MAIN      main     => Cast Llanowar Elves  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 4 lands (3 up), [Llanowar Elves 1/1t; Sazh's Chocobo 2/3t; Treefolk 3/4t; Treefolk 3/4t; Sazh's Chocobo 0/1; Llanowar Elves 1/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 5 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Nova Hellkite, Mountain, Island, Mountain, Mountain, Steam Vents
+  B MAIN      main     => Play Mountain  (0.45s)
+  B MAIN      main     => Cast Nova Hellkite  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Sazh's Chocobo  (0.20s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+  B MAIN      main     => Cast Burst Lightning → Sazh's Chocobo  (0.04s)
+--- turn 13 (A)
+   A: 20 life, 4 lands (4 up), [Llanowar Elves 1/1; Treefolk 3/4; Treefolk 3/4; Sazh's Chocobo 0/1; Llanowar Elves 1/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 5 life, 6 lands (0 up), [Quantum Riddler 4/6; Nova Hellkite 4/5] [] hand: Island, Mountain, Mountain, Steam Vents
+  A MAIN      main     => Play Forest  (0.14s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Treefolk  (0.06s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => No attack  (0.01s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 14 (B)
+   A: 20 life, 5 lands (5 up), [Llanowar Elves 1/1; Treefolk 4/5; Treefolk 3/4; Sazh's Chocobo 1/2; Llanowar Elves 1/1; Treefolk 3/4] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 5 life, 6 lands (6 up), [Quantum Riddler 4/6; Nova Hellkite 4/5] [] hand: Island, Mountain, Mountain, Steam Vents
+  B MAIN      main     => Play Steam Vents  (0.22s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.18s)
+  B MAIN      main     => Cast Burst Lightning (kicker {4}) → Treefolk  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 15 (A)
+   A: 20 life, 5 lands (5 up), [Llanowar Elves 1/1; Treefolk 4/5; Treefolk 3/4; Sazh's Chocobo 1/2; Llanowar Elves 1/1] ['Earthbender Ascension', 'Sapling Nursery'] hand: 
+   B: 5 life, 7 lands (1 up), [Quantum Riddler 4/6; Nova Hellkite 4/5] [] hand: Island, Mountain, Mountain
+  A MAIN      main     => Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.  (0.14s)
+  A MAIN      main     => Play Forest  (0.00s)
+  A MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Sazh's Chocobo  (0.00s)
+  A DECLARE_A attack   => Llanowar Elves → P2, Treefolk → P2, Treefolk → P2, Sazh's Chocobo → P2, Llanowar Elves → P2  (0.00s)
+  B DECLARE_B block    => Quantum Riddler blocks Treefolk, Nova Hellkite blocks Sazh's Chocobo  (0.00s)
+END 722 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner A life turn 15 decisions 119
+A turn cpu median 0.15 max 0.75; one decision median 0.001 max 0.75
+B turn cpu median 0.22 max 0.49; one decision median 0.004 max 0.45

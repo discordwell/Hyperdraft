@@ -49,3 +49,7 @@ def lay(name):
 def ph3(): swap("silent", LISTENING_POST=3, MAGNETIC_MINE=1, RUBBER_DECOY=2, OPERATIONAL_BRIEF=1, PHANTOM=3, DIESEL_WHISPER=2)
 def nhph(): swap("silent", NIGHT_HUNTER=2, PHANTOM=3)
 def nhbr(): swap("silent", NIGHT_HUNTER=2, OPERATIONAL_BRIEF=2)
+def whdraw():
+    whisper = K.WHISPER_BELOW.on["play"]
+    def play(sea, me): whisper(sea, me); sea.draw(me)
+    alter("WHISPER_BELOW", on={"play": play}, text="All your boats go dark. Draw a card.")

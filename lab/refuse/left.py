@@ -26,7 +26,18 @@ def nine(ident, cls, mine, cards, mana, theirs=()):
     T.lay(game, me, "lantern_goblin", "temple_guardian"); T.hold(game, me, *cards); game.core.sides[me].mana = mana
     return left(Setup("hearthstone", (cls, "Mage"), me, "regular", 1), game, T.HAND, T.SEATS[me], ident)
 
+def craft(ident):
+    import test_minecraft_play as T
+    m = T.skin_comes((T.ME, "Lost Soul", "lane1"), (T.FOE, "Iron Golem", "lane1"))
+    import secrets; m.id = secrets.token_hex(8); return m
+
+def hog(_):
+    from tests.finance import test_cards as T
+    import secrets; m = T.at_the_table(T.owing([3, 0, 2, 1])); m.id = secrets.token_hex(8); return m
+
 SCENES = {
+    "hog": lambda: hog("g"),
+    "skin": lambda: craft("f"),
     "peace": lambda: yugioh("a", up=["Messenger of Peace"], mine=["Vorse Raider"], life=(8000, 5000)),
     "serpent": lambda: yugioh("b", grave=["Sinister Serpent"], mine=["Vorse Raider"]),
     "rites": lambda: nine("c", "Priest", ["lantern_goblin", "silver_lancer"], ["last_rites", "temple_guardian"], 3),

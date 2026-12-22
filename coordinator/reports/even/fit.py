@@ -7,6 +7,7 @@ themselves say (the evidence). Rows of another level than --main have a table of
 fast cloud tells what changes do and slower matches of the served lists where the decks stand.
 
   --main LEVEL     the level whose table counts (default: that of the first row)
+  --beside LEVEL=0.3   a level at which the bots play another game (Regular): a fit of its own, whose table --pick makes even as well, counting so much
   --hold           hold a fifth of the drawn rows back: does the fit foretell them better than the plain table?
   --worth          what each change is worth, in points of 100 at an even pairing, +- its margin; then against each deck
   --pick OUT.json  search the changes with the worst pairing nearest to even, for several prices of a change; the one of --price is written
@@ -14,12 +15,12 @@ fast cloud tells what changes do and slower matches of the served lists where th
   --show PICK.json foretell the table of this pick       --from PICK.json  the search starts there      --ban NAME,NAME  never these"""
 import argparse, json, math, random, sys
 from collections import defaultdict
-import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '2'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cloud import game, reach
 import numpy as np
 
 q = argparse.ArgumentParser(); q.add_argument('game'); q.add_argument('rows', nargs='+')
-for k, v in dict(main='', pick='', price=.004, most=4, show='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
+for k, v in dict(main='', beside='', pick='', price=.004, most=4, show='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
 q.add_argument('--from', dest='start', default=''); q.add_argument('--hold', action='store_true'); q.add_argument('--worth', action='store_true')
 
 
@@ -44,8 +45,14 @@ class Fit:
         if plain: F = [{k: v for k, v in x.items() if k[0] not in ('all', 'one')} for x in F]
         self.names = sorted({k for x in F for k in x}, key=str); self.at = {k: i for i, k in enumerate(self.names)}
         self.X = self.matrix(F); self.y = np.array([r['w'] == 0 for r in rows], float); self.kind = np.array([k[0] for k in self.names])
-        tries = [both] if both or plain else [(g, h) for g in (.07, .1, .14, .2, .28) for h in (.03, .07, .1, .14, .2, .28)]
-        self.evidence, self.sd = max((self.solve(*(t or (1, 1))), t) for t in tries); self.solve(*(self.sd or (1, 1)))
+        G_, H_ = (.05, .07, .1, .14, .2, .28, .4), (.02, .035, .05, .07, .1, .14, .2, .28); at, seen = (2, 3), {}      # climbs to the best evidence
+        while not (both or plain):
+            for t in ((at[0] + i, at[1] + j) for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
+                if t not in seen and 0 <= t[0] < len(G_) and 0 <= t[1] < len(H_): seen[t] = self.solve(G_[t[0]], H_[t[1]])
+            top = max(seen, key=seen.get)
+            if top == at: both = G_[at[0]], H_[at[1]]
+            at = top
+        self.sd = both; self.solve(*(both or (1, 1)))
     def matrix(self, F):
         X = np.zeros((len(F), len(self.names)))
         for i, x in enumerate(F):
@@ -85,26 +92,34 @@ def words(G, pick):
 def size(pick): return sum(n for x in pick['decks'].values() for n in x.values() if n > 0) + len(pick['numbers'])
 
 
-def search(fit, T, price, most, start, ban, seed, steps=9000):
-    """Annealing over the changes; the worst pairing is taken in every draw of T, so what the fit is unsure of counts less."""
-    G, D = fit.G, list(fit.G.DECKS); rng = random.Random(seed); P = [(a, b) for i, a in enumerate(D) for b in D[i + 1:]]
-    idx = {d: [(i, 1 if a == d else -1, b if a == d else a) for i, (a, b) in enumerate(P) if d in (a, b)] for d in D}; nil = np.zeros(len(T)); memo = {}
-    def eff(d, c, e):
+class Side:
+    """One table that shall be even: its fit, draws of it, and how much it counts."""
+    def __init__(self, fit, T, weight):
+        G, D = fit.G, list(fit.G.DECKS); P = [(a, b) for i, a in enumerate(D) for b in D[i + 1:]]; self.G, self.fit, self.T, self.weight = G, fit, T, weight; self.memo = {}; self.nil = np.zeros(len(T))
+        self.idx = {d: [(i, 1 if a == d else -1, b if a == d else a) for i, (a, b) in enumerate(P) if d in (a, b)] for d in D}; self.base = np.stack([T[:, fit.at['pair', *p]] for p in P], 1)
+    def eff(self, d, c, e):
         k = d, c, e
-        if k not in memo: memo[k] = sum((T[:, fit.at[x]] for x in (('all', d, c), ('one', d, c, e)) if x in fit.at), nil)
-        return memo[k]
-    known = {(k[1], k[2]) for k in fit.names if k[0] == 'all'}
-    base = np.stack([T[:, fit.at['pair', *p]] for p in P], 1); R = {d: {c: r for c, r in reach(G, d).items() if c not in ban and (d, c) in known} for d in D}
-    def part(d, delta, num):
-        out = np.zeros_like(base)
-        for i, s, e in idx[d]:
-            for c, n in delta.items(): out[:, i] += s * n * eff(d, c, e)
+        if k not in self.memo: self.memo[k] = sum((self.T[:, self.fit.at[x]] for x in (('all', d, c), ('one', d, c, e)) if x in self.fit.at), self.nil)
+        return self.memo[k]
+    def part(self, d, delta, num):
+        out = np.zeros_like(self.base)
+        for i, s, e in self.idx[d]:
+            for c, n in delta.items(): out[:, i] += s * n * self.eff(d, c, e)
             for k, v in num.items():
-                have = G.DECKS[d].get(G.NUMBERS[k][0], 0); n = have + delta.get(G.NUMBERS[k][0], 0)
-                if n: out[:, i] += s * n / max(1, have) * eff(d, (k, v), e)
+                have = self.G.DECKS[d].get(self.G.NUMBERS[k][0], 0); n = have + delta.get(self.G.NUMBERS[k][0], 0)
+                if n: out[:, i] += s * n / max(1, have) * self.eff(d, (k, v), e)
         return out
-    def score(parts, decks, num):
-        off = abs(1 / (1 + np.exp(-(base + sum(parts.values())))) - .5); n = sum(x for y in decks.values() for x in y.values() if x > 0) + len(num); return off.max(1).mean() + .3 * off.mean() + price * n
+    def score(self, parts):
+        off = abs(1 / (1 + np.exp(-(self.base + sum(parts.values())))) - .5); return self.weight * (off.max(1).mean() + .3 * off.mean())
+
+
+def search(sides, price, most, start, ban, seed, steps=15000):
+    """Annealing over the changes; the worst pairing is taken in every draw, so what the fit is unsure of counts less."""
+    fit = sides[0].fit; G, D = fit.G, list(fit.G.DECKS); rng = random.Random(seed)
+    known = {(k[1], k[2]) for k in fit.names if k[0] == 'all'}
+    R = {d: {c: r for c, r in reach(G, d).items() if c not in ban and (d, c) in known} for d in D}
+    def part(d, delta, num): return [x.part(d, delta, num) for x in sides]
+    def score(parts, decks, num): return sum(x.score({d: y[i] for d, y in parts.items()}) for i, x in enumerate(sides)) + price * (sum(n for y in decks.values() for n in y.values() if n > 0) + len(num))
     decks = {d: dict(start['decks'].get(d, {})) for d in D}; num = dict(start['numbers']); parts = {d: part(d, decks[d], num) for d in D}; now = score(parts, decks, num); best = now, decks, num
     nums = [k for k in G.NUMBERS if k not in ban]
     for step in range(steps):
@@ -132,16 +147,16 @@ def search(fit, T, price, most, start, ban, seed, steps=9000):
 
 if __name__ == '__main__':
     o = q.parse_args(); G = game(o.game); D = list(G.DECKS); rows = [r for p in o.rows for r in map(json.loads, open(p)) if 'err' not in r and r['w'] in (0, 1)]
-    main = o.main or rows[0]['level']; levels = defaultdict(int)
+    main = o.main or rows[0]['level']; every = rows; rows = [r for r in rows if r['level'] not in {x.partition('=')[0] for x in o.beside.split(',,')}]; levels = defaultdict(int)
     for r in rows: levels[r['level']] += 1
     print(len(rows), 'matches;', ', '.join(f"{n} of {l}{' (main)' if l == main else ''}" for l, n in levels.items()))
+    fit = Fit(G, rows, main); T = fit.draws(400, o.seed); sd = np.linalg.inv(fit.H).diagonal() ** .5; print(f'a change is worth +-{25 * fit.sd[0]:.1f} points against all, +-{25 * fit.sd[1]:.1f} more against one deck (what the rows say of changes as a whole)')
     if o.hold:
         cut = [i for i, r in enumerate(rows) if r['da'] or r['db'] or r['num']]; random.Random(3).shuffle(cut); tot = []
         for fold in range(5):
             out = set(cut[fold::5]); test = [rows[i] for i in sorted(out)]; train = [r for i, r in enumerate(rows) if i not in out]
-            f = Fit(G, train, main); tot.append((Fit(G, train, main, plain=True).loss(test) - f.loss(test)))
+            f = Fit(G, train, main, fit.sd); tot.append((Fit(G, train, main, plain=True).loss(test) - f.loss(test)))
         x = np.concatenate(tot); print(f'held back, each fifth in its turn ({len(x)}): the fit foretells better than the plain table by {1000 * x.mean():.1f} +-{1960 * x.std() / len(x) ** .5:.1f} thousandths of a unit a match')
-    fit = Fit(G, rows, main); T = fit.draws(400, o.seed); sd = np.linalg.inv(fit.H).diagonal() ** .5; print(f'a change is worth +-{25 * fit.sd[0]:.1f} points against all, +-{25 * fit.sd[1]:.1f} more against one deck (what the rows say of changes as a whole)')
     f = fit.at['first',]; print(f'who begins: {25 * fit.t[f]:+.1f} +-{49 * sd[f]:.1f}')
     if o.worth:
         for d in D:
@@ -151,10 +166,16 @@ if __name__ == '__main__':
                     each = {e: T[:, i] + (T[:, fit.at['one', d, k[2], e]] if ('one', d, k[2], e) in fit.at else 0) for e in D if e != d}; mean = sum(each.values()) / len(each)
                     used = int((fit.X[:, i] != 0).sum()); w.append((25 * mean.mean(), f"   {k[2] if isinstance(k[2], str) else k[2][0] + ' ' + str(k[2][1]):26}{25 * mean.mean():+5.1f} +-{49 * mean.std():3.1f} ({used:4}) | " + ' | '.join(f'{25 * v.mean():+5.1f} +-{49 * v.std():3.1f}' for v in each.values())))
             for _, line in sorted(w, reverse=True): print(line)
-    if o.show or not o.pick: pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); told(*fit.table(T, pick), D)
+    sides = [Side(fit, T, 1)]; besides = []
+    for part in filter(None, o.beside.split(',,')):
+        level, _, weight = part.partition('='); f2 = Fit(G, [r for r in every if r['level'] == level], level); T2 = f2.draws(200, o.seed); sides.append(Side(f2, T2, float(weight or .3))); besides.append((level, f2, T2))
+    def tables(pick):
+        told(*fit.table(T, pick), D)
+        for level, f2, T2 in besides: print('   and at', level); told(*f2.table(T2, pick), D)
+    if o.show or not o.pick: pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); tables(pick)
     if o.pick:
         start = json.load(open(o.start)) if o.start else dict(decks={}, numbers={}); ban = set(filter(None, o.ban.split(',')))
         for price in sorted({.001, .002, .004, .008, .015, o.price}):
-            s, pick = min((search(fit, T, price, o.most, st, ban, o.seed + k) for k, st in enumerate([start] * 3)), key=lambda x: x[0])
-            print(f'\n#### price {price}: {size(pick)} changes: {words(G, pick)}'); told(*fit.table(T, pick), D)
+            s, pick = min((search(sides, price, o.most, st, ban, o.seed + k) for k, st in enumerate([start] * 3)), key=lambda x: x[0])
+            print(f'\n#### price {price}: {size(pick)} changes: {words(G, pick)}'); tables(pick)
             if price == o.price: json.dump(pick, open(o.pick, 'w'), indent=1)

@@ -19,8 +19,29 @@ if os.environ.get("LISTS"):
         dk=R._decks()[pick(who)]; have={e.card_name:e.quantity for e in dk.mainboard}; have.update(new); assert all(n in ALL_CARDS for n in have)
         assert sum(have.values())==60,(who,sum(have.values()))
         dk.mainboard[:]=[DeckEntry(card_name=n,quantity=q) for n,q in have.items() if q]
+if os.environ.get("TIER"):        # {"nodes": 24, ...}: a thinner Hard, for screening
+    from src.ai.mtg import bot as BB
+    BB.TIERS["hard"]=replace(BB.TIERS["hard"],**{k:tuple(v) if isinstance(v,list) else v for k,v in json.loads(os.environ["TIER"]).items()})
+SWAPS=json.load(open(os.environ["SWAPS"])) if os.environ.get("SWAPS") else None    # {deck: {swap: {card: +-n}}}: each made or not by the match's seed
+def swapped(deck,seed):
+    """the match's own list of this deck, and which swaps are in it"""
+    import random
+    from src.decks.deck import DeckEntry
+    who=next((w for w in SWAPS if w in deck),None)
+    if who is None: return []
+    dk=R._decks()[deck]; base=BASE.setdefault(deck,{e.card_name:e.quantity for e in dk.mainboard}); have=dict(base); on=[]
+    rng=random.Random(f"{seed}{deck}")
+    for name,d in SWAPS[who].items():
+        if rng.random()<.5:
+            on.append(name)
+            for c,n in d.items(): have[c]=have.get(c,0)+n
+    assert sum(have.values())==60 and all(0<=v<=(4 if c not in ("Island","Mountain","Plains","Swamp","Forest") else 60) for c,v in have.items()),(deck,on,have)
+    dk.mainboard[:]=[DeckEntry(card_name=n,quantity=q) for n,q in have.items() if q]
+    return on
+BASE={}
 pairs=[(a,b) for i,a in enumerate(ids) for b in ids[i+1:]]
 if SEL.startswith("deck:"): ds=[pick(x) for x in SEL[5:].split(",")]; pairs=[p for p in pairs if p[0] in ds or p[1] in ds]
+elif SEL.startswith("cross:"): x,y=[[pick(z) for z in t.split(",")] for t in SEL[6:].split("/")]; pairs=[(p,q) for p in x for q in y]
 elif SEL.startswith("mirror:"): pairs=[(pick(x),pick(x)) for x in SEL[7:].split(",")]
 elif SEL!="all": pairs=[tuple(pick(x) for x in p.split("-")) for p in SEL.split(",")]
 NEW=json.loads(os.environ["NEW"]) if os.environ.get("NEW") else None
@@ -35,6 +56,7 @@ def one(job):
     if a!=b and k%2: a,b=b,a
     off=uncollected(); off.__enter__()
     try:
+        on=[swapped(x,seed) for x in ((a,b) if SWAPS else ())]
         m=R.build_match(seed,a,b,R.BOTS["hard"](seed,a),R.BOTS["hard"](seed+7,b)); g=m.game; clocks={}
         for s,bot in m.bots.items(): bot.clock=clocks[s]=Clock()
         gc.collect(); gc.freeze(); PORT.start(g); seats=list(m.bots); n=0; t0=time.process_time(); slow=0; last=None; bad=None; acts={}
@@ -53,7 +75,7 @@ def one(job):
             for x in R.deck_list(deck): c[x]=c.get(x,0)+1
             for x in lib: c[x]=c.get(x,0)-1
             seen.append({x:v for x,v in c.items() if v>0})
-        return dict(k=k,a=a,b=b,seed=seed,A="hard",B="hard",new=(k%2 if NEW else None),win=w,by=o and o.cause,turns=st.turn_number,cpu=round(time.process_time()-t0,1),slow=round(slow,2),n=n,bad=bad,acts=acts,
+        return dict(k=k,a=a,b=b,seed=seed,A="hard",B="hard",new=(k%2 if NEW else None),win=w,by=o and o.cause,turns=st.turn_number,cpu=round(time.process_time()-t0,1),slow=round(slow,2),n=n,bad=bad,acts=acts,on=on,
             life=[st.players[s].life for s in seats],hand=[[st.objects[i].name for i in st.zones["hand_"+s].objects] for s in seats],play=R.in_play(m),seen=seen,casts=R.casts(m))
     except Exception: return dict(crash=traceback.format_exc()[-1500:],a=a,b=b,seed=seed)
 if __name__=="__main__":

@@ -5,13 +5,13 @@ GAME.py is one file about one game (finance.py here is the pattern):
   OUT, IN  {deck: {card: copies}}              what may leave a deck and what may come, so many copies at most
   NUMBERS  {name: (card, served, other, ..)}   numbers on cards; a change counts for whoever holds the card
   play(seed, lists, numbers, first, level) -> {'w': seat that won or None, ..}     lists: ((deck, {card: copies}), (deck, ..))
-A deck gets 0 to 4 swaps, any card of OUT for any card of IN, so its size stays; a number is another one in a third of the matches.
+A deck gets 0 to 8 cards changed, any of OUT for any of IN, so its size stays; a number is another one in a third of the matches.
 
   --secs 600 --procs 4 --n 0 (no end) --seed 1     --level TEXT  handed to play (how hard the bots think); kept in the row
   --pairs A+B:3,C+D    only these, the first three times as often (a deck by any word of its name); C+D+E: every pair of the three
   --plain              no draws: the served lists, or the pick (a plain table)
   --centre PICK.json   the draws are changes of this pick instead of the served lists
-  --swaps 1,2,3,2,1    how often 0, 1, 2, .. swaps         --flip 0.33  how often a number is another one
+  --swaps 2:1,4:3,6:2  how many cards change, and how often  --flip 0.33  how often a number is another one
   --hold NAME,NAME     numbers or cards that stay as they are (at the centre)
 A row: seed, a, b (the decks of seat 0 and 1), first, w, level, da, db (card: copies more or less than served), num (those changed)."""
 import argparse, importlib.util, itertools, json, multiprocessing as mp, os, random, sys, threading, time
@@ -41,12 +41,15 @@ def reach(G, deck):                       # card -> (least, most) copies more th
 
 
 def drawn(G, deck, base, k, rng, hold=()):
-    """``base`` (card: copies more or less) with k swaps more."""
+    """``base`` (card: copies more or less) with k cards changed for others, a card with all the copies it may move: two copies
+    of one card tell four times as much of what it is worth as one copy does."""
     d = dict(base); R = {c: r for c, r in reach(G, deck).items() if c not in hold}
-    outs = [c for c, (lo, hi) in R.items() for _ in range(d.get(c, 0) - lo)]; ins = [c for c, (lo, hi) in R.items() for _ in range(hi - d.get(c, 0))]
-    k = min(k, len(outs), len(ins))
-    for c in rng.sample(outs, k): d[c] = d.get(c, 0) - 1
-    for c in rng.sample(ins, k): d[c] = d.get(c, 0) + 1
+    outs = {c: d.get(c, 0) - lo for c, (lo, hi) in R.items() if d.get(c, 0) > lo}; ins = {c: hi - d.get(c, 0) for c, (lo, hi) in R.items() if hi > d.get(c, 0)}
+    k = min(k, sum(outs.values()), sum(ins.values()))
+    for slots, way in ((outs, -1), (ins, 1)):
+        left = k
+        for c in rng.sample(list(slots), len(slots)):
+            n = min(left, slots[c]); left -= n; d[c] = d.get(c, 0) + way * n
     return {c: n for c, n in d.items() if n}
 
 
@@ -57,14 +60,14 @@ def listed(G, deck, delta):
 
 
 def jobs(G, o, P, centre):
-    order = [p for p, n in P for _ in range(n)]; hold = set(filter(None, o.hold.split(','))); w = [float(x) for x in o.swaps.split(',')]
+    order = [p for p, n in P for _ in range(n)]; hold = set(filter(None, o.hold.split(','))); w = {int(k): float(x) for k, _, x in (y.partition(':') for y in o.swaps.split(','))}
     for g in itertools.count():
         if g % len(order) == 0: random.Random(o.seed + g).shuffle(order)
         rng = random.Random((o.seed + g) * 7919); (a, b), way = order[g % len(order)], rng.randrange(4)
         if way & 1: a, b = b, a
         da, db = (centre['decks'].get(d, {}) for d in (a, b)); num = dict(centre['numbers'])
         if not o.plain:
-            da, db = (drawn(G, d, x, rng.choices(range(len(w)), w)[0], rng, hold) for d, x in ((a, da), (b, db)))
+            da, db = (drawn(G, d, x, rng.choices(list(w), list(w.values()))[0], rng, hold) for d, x in ((a, da), (b, db)))
             for k, (card, *vals) in G.NUMBERS.items():
                 if k not in hold and rng.random() < o.flip: num[k] = rng.choice([v for v in vals if v != num.get(k, vals[0])])
         num = {k: v for k, v in num.items() if v != G.NUMBERS[k][1]}
@@ -79,7 +82,7 @@ def one(r):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('game'); q.add_argument('out')
-    for k, v in dict(seed=1, secs=600., procs=4, n=0, level='', pairs='', centre='', swaps='1,2,3,2,1', flip=.33, hold='').items(): q.add_argument('--' + k, type=type(v), default=v)
+    for k, v in dict(seed=1, secs=600., procs=4, n=0, level='', pairs='', centre='', swaps='0:1,2:2,4:3,6:2', flip=.33, hold='').items(): q.add_argument('--' + k, type=type(v), default=v)
     q.add_argument('--plain', action='store_true'); o = q.parse_args(); G = game(o.game)
     centre = json.load(open(o.centre)) if o.centre else dict(decks={}, numbers={})
     end, sem = time.time() + o.secs, threading.Semaphore(o.procs + 1); n = bad = 0; t0 = time.time()

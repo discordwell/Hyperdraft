@@ -9,7 +9,7 @@ for f in glob.glob('/tmp/hsb/G[1-6]-w*.txt'):
                 if w in (0,1): W[a,b][0]+=w==0; W[a,b][1]+=1; W[b,a][0]+=w==1; W[b,a][1]+=1
 p=lambda a,b:(W[a,b][0]+2)/(W[a,b][1]+4)
 print(sum(n for _,n in W.values())//2,'matches')
-for n in (1,2):
+for n in (1,2,3,4):
     plan=dict(l.split() for l in open(f'~/lab/strong-hearthstone/plan{n}.txt')); got={}
     for f in glob.glob('$LEAD/reports/strong/series-hearthstone/hearthstone-haiku-3%d*.jsonl'%n):
         t=open(f).read(); s=re.search(r'haiku-(\d+)-',f)[1]

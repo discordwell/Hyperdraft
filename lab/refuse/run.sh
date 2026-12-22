@@ -1,0 +1,3 @@
+#!/bin/bash
+# run.sh <port> <scene> <size> step ...
+p=$1 s=$2 z=$3; shift 3; id=$(python ~/lab/refuse/left.py $p $s | tail -1 | cut -d' ' -f1); echo "$s $z $id"; node ~/lab/refuse/steps.mjs $p $id $z $s "$@" 2>&1 | tail -12 | cut -c1-1500
