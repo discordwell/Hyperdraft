@@ -216,6 +216,42 @@ describe("the fight's gestures", () => {
   });
 });
 
+/** The opening tag of the hand's control that holds a card. */
+const controlOf = (markup: string, uid: number): string => {
+  const card = [...markup.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(` data-card-zone="hand"`));
+  if (card === undefined) throw new Error(`no hand card ${uid}`);
+  const before = markup.slice(0, card.index);
+  return before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
+};
+
+// Regression (LN4015, the owner, 2026-12-12: "I need to drag it fully to make it clear that I want to play, instead of
+// releasing it back into my hand just because I'm clicking"): a card with no foe took no press at all, so a click on an
+// Ollie did nothing and nothing on the page said where it went.
+describe("a card with no foe", () => {
+  const hand: readonly CardKey[] = ["ollie", "ollie", "brace", "boneless", "brace"];
+  for (const [what, first] of [["one foe", "a1-orders"], ["three foes", "a1-first-boots"]] as const) {
+    it(`is picked up by a press against ${what}, and played by a press on the stage, which is there only while it is held`, () => {
+      const s = lay(fightOf(game, fight(first), [...STARTER]), hand, []);
+      const rest = page(s, [1440, 900]);
+      const places = (m: string) => tagsWith(m, "data-control").filter((t) => t.value === "play-here");
+      expect(places(rest)).toEqual([]);
+      expect(rest).not.toContain("where it goes.");
+      for (const k of new Set(hand)) {
+        const uid = handUid(game, s, k);
+        const plays = playsOf(engine.legal(engine.observe(s)), uid);
+        expect(plays, k).toHaveLength(1);
+        const tag = controlOf(rest, uid);
+        expect(tag, k).toContain(' data-control="aim"');
+        expect(tag, k).not.toContain(" disabled");
+        const m = page(s, [1440, 900], (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+        expect(places(m), k).toHaveLength(1);
+        expect(places(m)[0]!.tag, k).toContain(`data-action-key="${plays[0]!.key}"`);
+        expect(m, k).toContain("Click where it goes.");
+      }
+    });
+  }
+});
+
 // The owner's play, 2026-12-19, on Hard at a desktop's size: "I can't seem to play pressure flip!". In a fight of one foe
 // (the Unbending Captain, the Provost) Pressure Flip was drawn as a card with one play: a press on it did nothing and
 // rang no foe, so the foe's plate took no press after it; a drag up onto the stage, as every card with no foe is played,
@@ -230,13 +266,6 @@ describe.skipIf(AIMING === null)("a card with a foe", () => {
   /** The card in hand against one foe (the Unbending Captain), and against three troopers. */
   const fights = { "one foe": () => lay(fightOf(game, fight("a1-orders"), deck), hand, []), "three foes": () => lay(fightOf(game, fight("a1-first-boots"), deck), hand, []) } as const;
   const aimed: readonly CardKey[] = [aiming];
-  /** The opening tag of the hand's control that holds a card. */
-  const controlOf = (markup: string, uid: number): string => {
-    const card = [...markup.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(` data-card-zone="hand"`));
-    if (card === undefined) throw new Error(`no hand card ${uid}`);
-    const before = markup.slice(0, card.index);
-    return before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
-  };
   /** The foes whose plates are ringed as a card's targets. */
   const ringed = (markup: string): string[] => tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`)).map((t) => t.value);
   const foesOf = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number));

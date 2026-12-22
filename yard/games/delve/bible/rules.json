@@ -31,7 +31,7 @@
     {
       "id": "course.tier",
       "by": "course",
-      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work.",
+      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. What stands works at the tier it last fired at until it fires again. A gained tier raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work.",
       "kind": "stacks",
       "examples": [
         "tier-stacks"
@@ -61,7 +61,7 @@
     {
       "id": "course.wall-flat",
       "by": "course",
-      "text": "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires.",
+      "text": "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires. While a Rebuild stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn instead, a tier higher for the rest of the fight.",
       "kind": "behaviour",
       "examples": [
         "wall-falls",
@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges to its right. An edge counts as one, or as many as its card says. The card after Draw the Edge is an edge for that Work alone, from the Work's start, for every card that counts or lifts edges. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.",
+      "text": "Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges to its right. An edge counts as one, or as many as its card says. The card after Draw the Edge is an edge for that Work alone, from the Work's start, for every card that counts or lifts edges. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Set the Foot has everything standing on the course count as a Cairn, once each, for the cards to its right in that Work. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",
@@ -93,7 +93,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. The Fold's size is that of the tier it last fired at. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -114,7 +114,7 @@
     {
       "id": "course.guard-first",
       "by": "course",
-      "text": "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them.",
+      "text": "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them. After Get Behind the Wall every hit meets the walls before her Guard, reach too, until her next turn. Walls to the right of a Gatepost meet reach, and take batter as a plain hit.",
       "kind": "exact",
       "examples": [
         "guard-first"
@@ -329,6 +329,15 @@
       ]
     },
     {
+      "id": "noise.held-back",
+      "by": "noise",
+      "text": "A card that holds back what the noise called makes each thing told and not yet in come a turn later than it would have. Nothing is held back twice.",
+      "kind": "exact",
+      "examples": [
+        "noise-held-back"
+      ]
+    },
+    {
       "id": "noise.won",
       "by": "noise",
       "text": "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
@@ -431,7 +440,7 @@
     },
     {
       "n": 6,
-      "text": "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "text": "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them; a card that changes this says so on its face.",
       "rules": [
         "course.guard-first"
       ],
@@ -644,7 +653,7 @@
     },
     {
       "n": 25,
-      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, a footing laid to its left in that Work among them: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
+      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
       "rules": [
         "course.count"
       ],
@@ -762,7 +771,7 @@
     },
     {
       "n": 37,
-      "text": "A thing that counts two counts two, and a footing counts as one of its kind for the cards to its right in the Work it is laid in.",
+      "text": "A thing that counts two counts two, and a footing counts as one of its kind, and has every other thing standing count as one, for the cards to its right in the Work it is laid in.",
       "rules": [],
       "examples": [],
       "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"

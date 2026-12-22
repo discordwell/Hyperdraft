@@ -32,11 +32,11 @@ import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout,
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
@@ -1315,11 +1315,14 @@ describe("a digging card laid on a face its tier cannot dig", () => {
 describe("a wave that waits for the cleared room", () => {
   // Looker-rules 3, looker-first-timer F2: Salt-Eels' third eel came in when the last eel fell ("The room is cleared: more
   // come in. Salt-Eel 3 arrives"), and no figure, chip or line had shown it.
-  it("waits past the light from the fight's first page, and the last foe's tag says more come in", () => {
+  it("waits past the light from the fight's first page, and the last foe's tag says one more comes in", () => {
     const s = frame("encounter-delve_fight_8");
+    const o = engine.observe(s).inner;
+    const eelHealth = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never).find((w) => w.id === "wave0")!.hp;
+    expect(o.screen.view === "encounter" && o.screen.enemies.map((e) => e.maxHp)).toContain(eelHealth);
     const page = render(s);
     expect(tagsWith(page, { "data-waiting": "wave0" })).toHaveLength(1);
-    expect(page).toContain(html("It comes in once every foe in the room has fallen."));
+    expect(page).toContain(html(`It comes in once every foe in the room has fallen, with ${eelHealth} health.`));
     // A course that fells both eels: the third comes in, and the tags say so.
     const weak = withFight(s, { hp: 1 });
     const lays = (x: DelveState) => engine.observe(x).legal.filter((l) => l.action.t === "lay");
@@ -1333,8 +1336,8 @@ describe("a wave that waits for the cleared room", () => {
         if (a.won || !a.foes.every((f) => f.down)) continue;
         expect(clearsRoom(a)).toBe(true);
         const last = a.foes.at(-1)!;
-        expect(afterLine(last, a.won, clearsRoom(a))).toBe("It falls, and more come in.");
-        expect(render(r.state)).toContain(html("This Work fells every foe in the room, so it comes in then."));
+        expect(afterLine(aftersOf(a).get(last.uid)!, a.won)).toBe("It falls, and one more comes in.");
+        expect(render(r.state)).toContain(html(`This Work fells every foe in the room, so it comes in then, with ${eelHealth} health.`));
         return;
       }
     }
@@ -1644,7 +1647,7 @@ describe("a foe just in", () => {
     expect(hits, "a card laid hits it and leaves it standing").toBeDefined();
     const laid = hits!;
     const after = engine.observe(laid).turn!.after.foes.find((f) => f.uid === uid)!;
-    const tag = afterLine(after, false, false, true);
+    const tag = afterLine(after, false, true);
     expect(tag).toContain(JUST_IN_LINE);
     expect(tag).not.toContain("The foes act after that");
     const p2 = render(laid);
@@ -1850,9 +1853,9 @@ describe("a wall standing in the first fight", () => {
   it("names Guard only once the first fight's opening has said what Guard does", () => {
     const walled = ["fell-row", "fell-told", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
-    for (const id of walled) expect(render(frame(id)), id).toContain(html(WALL_LINE));
+    for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
     // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
-    if (!WALL_LINE.includes("Guard")) return;
+    if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
@@ -2108,10 +2111,10 @@ describe("a foe's words, in sentences (looker-rules 1)", () => {
 
 describe("a wall that fires twice in the Work it is built (looker-rules 3)", () => {
   it("says it gains health each time it fires after it is built, never once a Work", () => {
-    expect(WALL_LINE).not.toMatch(/each Work|each later Work/);
-    expect(WALL_LINE).toMatch(/each time it fires after it is built/i);
+    expect(wallLine(null)).not.toMatch(/each Work|each later Work/);
+    expect(wallLine(null)).toMatch(/each time it fires after it is built/i);
     const walled = ["fell-row", "fell-told", "fell-lit", "fell-face-wall"].find((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true)!;
-    expect(render(frame(walled))).toContain(html(WALL_LINE));
+    expect(render(frame(walled))).toContain(html(wallLine(null)));
   });
 });
 
@@ -2182,7 +2185,7 @@ describe("Wren's tag while a foe in the dark acts (looker-first-timer F1)", () =
     const lit: DelveState = s.inner.screen.screen === "encounter" ? { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...s.inner.screen.enc, enemies: s.inner.screen.enc.enemies.slice(0, 1) } } } } : s;
     const o1 = engine.observe(lit);
     expect(darkActing((o1.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden !== true), o1.turn!.after)).toBe(0);
-    const h = { hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6 };
+    const h = { hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6, kept: 0 };
     expect(nextLine(h, 0, false)).not.toMatch(/dark/);
     expect(nextLine(h, 1, false)).toContain(darkWords(1));
   });
@@ -2222,7 +2225,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
 
 describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
-    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68 }, 0, false);
+    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, 0, false);
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
