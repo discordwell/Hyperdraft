@@ -10,7 +10,7 @@ import { cardOf, createLog, defOf, mechStanding, toDiscard, toExhausted } from "
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
-import { ctxOf, portOf } from "../mechanics/train/port.ts";
+import { carsAimed, ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -162,14 +162,14 @@ describe("the train over the fight", () => {
     expect(thins(thinsTheDeck(withTrain(leaky)))).toBe(false);
   });
 
-  it("promise 5: at each turn's start, after the draw, a card a car draws lands in this turn's hand", () => {
+  it("promise 5: at each turn's start, after the draw, a card a carriage draws lands in this turn's hand", () => {
     const r = carDrawsIntoTheHand(fixture);
     expect(r.hand).toBe(r.draw + 1);
     expect(r.drawnPast).toBe(1);
     expect(r.drawn).toBe(r.draw + 1);
   });
 
-  it("promise 17: lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends", () => {
+  it("promise 17: lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends", () => {
     const r = lingers(fixture);
     // The fight built each of them, so the example reads something.
     expect(r.built.heat).toBeGreaterThan(0);
@@ -195,7 +195,7 @@ describe("the train over the fight", () => {
     expect(leavesNothing(lingers(withTrain(hoarding)))).toBe(false);
   });
 
-  it("promise 21: a Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1", () => {
+  it("promise 21: a Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1", () => {
     const r = berthOnTurnOne(fixture);
     expect(r.firstDrawn).toBe(r.shovel);
     expect(r.onFlatcar2).toBe(r.shovel);
@@ -238,7 +238,7 @@ describe("the train over the fight", () => {
     expect(() => berthOnTurnOne(withTrain(straightOn))).toThrow(/init changed the cards in the draw pile/);
   });
 
-  it("leaves a Berth's card in the shuffle when the train lacks its flatcar", () => {
+  it("leaves a Berth's card in the shuffle when the train lacks its carriage", () => {
     const short = (r: TrainRun, run: RunState): TrainRun => ({ ...r, backCar: "taken", berths: { berth_3: uidsOf(run, "coal_shovel")[0]! } });
     const s = fightOf("first", SECTION_9, { fittings: ["berth_3"], run: short });
     const t = trainIn(s);
@@ -249,7 +249,7 @@ describe("the train over the fight", () => {
 });
 
 describe("the train's port and its moments", () => {
-  it("names the car a foe's shown intent aims at, and none while no car is there", () => {
+  it("names the carriage a foe's shown intent aims at, and none while no carriage is there", () => {
     const s = fightOf("second", SECTION_9);
     const es = read(s);
     expect(portOf(es).foes().map((f) => f.names)).toEqual([[]]);
@@ -263,9 +263,7 @@ describe("the train's port and its moments", () => {
     const e2 = read(placed);
     // The heeler's first move snaps at the rear car: flatcar 3.
     expect(portOf(e2).foes().map((f) => [f.key, f.at, f.names])).toEqual([["fx_heeler", "alongside", [3]]]);
-    const t = trainOf(e2.enc.mech![TRAIN]!);
-    train.hooks.turnStart!(e2, t as unknown as Json);
-    expect(t.turn.named).toEqual(["3"]);
+    expect(carsAimed(e2, trainOf(e2.enc.mech![TRAIN]!))).toEqual([3]);
   });
 
   it("plays every card through the train: a played Headbutt hits its foe, and the turn counts the card played", () => {
@@ -287,7 +285,7 @@ describe("the train's port and its moments", () => {
     const name = defOf(fixture, s.run, first).name;
     const told = (events: readonly EventBlock[]) => flat(events).flatMap((e: GameEvent) => (e.e === "mech" && e.by === TRAIN && "told" in e ? [e.told] : []));
     const one = endTurn(s, `${first}@1`);
-    expect(told(one.events)).toContain(`${name} couples on flatcar 1.`);
+    expect(told(one.events)).toContain(`${name} couples on carriage 1.`);
     // The gang's second move lays 1 Drag.
     const two = endTurn(one.state);
     expect(told(two.events)).toContain("1 more Drag on the line.");

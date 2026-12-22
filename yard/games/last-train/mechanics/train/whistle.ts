@@ -24,7 +24,7 @@
 import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { settleFoes } from "./foes.ts";
-import { layCost } from "./payload.ts";
+import { layCost, swingOf } from "./payload.ts";
 import { coupledFlatcars, fireCar, flatcarOf, freshRun, leave, newChain, runTrain } from "./run.ts";
 
 /** The end of the turn on a payload, steps 1 to 5. */
@@ -32,7 +32,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   const { s, port, t } = ctx;
   settleFoes(ctx);
   const lays = [...w.lays].sort((a, b) => a.flatcar - b.flatcar);
-  if (!port.over() && lays.length > 0) {
+  if (!port.over() && lays.length + s.turn.laid.length > 0) {
     lays.forEach((lay, nth) => {
       const cost = layCost(ctx, lay.card, nth);
       if (cost > 0) port.spendEnergy(cost);
@@ -41,9 +41,11 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
     if (t.firesAtCoupling) {
       s.run = freshRun();
       const chain = newChain(ctx, "hand");
-      for (const lay of lays) {
+      // Those laid over a loaded carriage in the turn are coupled already, and activate with the rest, front to back.
+      const first = [...s.turn.laid, ...lays.map((l) => l.card)].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
+      for (const card of first) {
         if (port.over()) break;
-        const f = flatcarOf(ctx, lay.card);
+        const f = flatcarOf(ctx, card);
         if (f !== null) fireCar(ctx, f, { activated: false, by: null, how: "hand" }, chain);
       }
     }
@@ -77,6 +79,22 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
   s.cars[at(lay.flatcar)] = lay.card;
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
   port.emit("couple", 0, { card: lay.card, flatcar: lay.flatcar });
+}
+
+/**
+ * A card laid over a loaded carriage (Swing Coupling), inside the turn: it costs its lay, couples there at once, and the
+ * old card is back in the hand to play or lay this turn. It activates as the turn ends, as any laid card does.
+ * Regression (a player's look, 2026-12-21): "the old card goes to your hand" happened as the turn ended, so the card was
+ * discarded with the rest of the hand.
+ */
+export function swing(ctx: TrainCtx, payload: string): void {
+  const lay = swingOf(payload);
+  if (lay === null) throw new Error(`the train takes no act "${payload}" inside a turn`);
+  const cost = layCost(ctx, lay.card, 0);
+  if (cost > 0) ctx.port.spendEnergy(cost);
+  couple(ctx, lay);
+  ctx.s.turn.laid.push(lay.card);
+  settleFoes(ctx);
 }
 
 /** A highball: the whole train runs now, ignoring Drag and clearing it; its cars are added to `turn.highballs`. Its energy is the caller's. Returns the cars that ran. */
