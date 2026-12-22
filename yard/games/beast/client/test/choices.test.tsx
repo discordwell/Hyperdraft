@@ -43,7 +43,7 @@ describe("the cage's own choices of a hand card", () => {
       const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded: false }));
       const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
       const r = step(game, s, legalActions(game, s).find((l) => l.action.t === "play")!.action);
-      if (!r.ok) throw new Error(r.rejected);
+      if (!r.ok) throw new Error(r.rejected.reason);
       const f = answersOn(client, game, r.state, "exhaustFromHand", k);
       for (const read of [f.page, f.text, f.sim]) expect(read.ok, read.why).toBe("answers");
       expect(renderState(client, r.state as never, [1280, 800])).toContain(`${says} <`);
