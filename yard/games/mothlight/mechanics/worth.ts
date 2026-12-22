@@ -1,6 +1,7 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
 import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import { caseDef } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
@@ -43,6 +44,15 @@ export function relicInDeck(_game: Game, relic: RelicId, deck: readonly DeckCard
   return none * (1 - most) + inKind * most + (BESIDE[short(relic)] ?? 0);
 }
 
+/** What a deck deals in a turn, by act, as the players' runs show it. */
+const A_TURN = [30, 50, 90] as const;
+
+/** How many turns a fight has left at that. A beacon's keeper stands up again as something else. */
+export function turnsLeft(es: EncSim): number {
+  const health = es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0);
+  return Math.min(6, health / A_TURN[es.run.act - 1]! + (caseDef(es.game.content, es.enc.caseId).tier === "boss" ? 2 : 0));
+}
+
 /** A health of a foe's, as the searching player counts it (sim eval.ts `enemyHp`), and what it already counts for a stack of Bleeding. */
 const FOE = 0.6;
 const COUNTED = 1;
@@ -73,10 +83,12 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
   if (burnsAll) hp -= OUT * Math.max(0, enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
-  for (const uid of piles.exhausted) hp -= burnedLoss(es, es.run.deck[uid]!);
+  // The search lays a Power it tries the fight without among the burned cards.
+  const burned = piles.exhausted.map((uid) => es.run.deck[uid]!).filter((c) => es.game.content.cards[c.card]!.type !== "habit");
+  for (const c of burned) hp -= burnedLoss(es, c);
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
-  return hp + Math.min(4, readers) * 0.9 * Math.min(piles.exhausted.length, 12);
+  return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
 }
 
 /** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
@@ -84,7 +96,7 @@ function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
   const def = es.game.content.cards[card]!;
   const upgraded = tier > 0;
   const row = CARDS[short(card)];
-  if (row === undefined || def.type === "habit" || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust")) return 0;
+  if (row === undefined || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust")) return 0;
   const up = upgraded && row.length > 1 ? 1 : 0;
   return GONE * Math.max(-2, Math.min(6, Math.max(row[up]!, row[up + 2] ?? row[up]!)));
 }

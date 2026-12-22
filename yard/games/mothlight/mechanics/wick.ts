@@ -11,7 +11,7 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
-import { deckWorth, leftStanding, relicInDeck } from "./worth.ts";
+import { deckWorth, leftStanding, relicInDeck, turnsLeft } from "./worth.ts";
 import type { Road, Waiting } from "./road.ts";
 import { carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
@@ -418,7 +418,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   offersRelic: (game, run, relic) => heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true,
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
-  deckWorth, relicInDeck,
+  deckWorth, relicInDeck, turnsLeft,
   value: (es, s) => {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") return lights ? worth(lightsAfter(es, s).lit) : 0;

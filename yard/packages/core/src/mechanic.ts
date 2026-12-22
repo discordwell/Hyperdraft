@@ -591,6 +591,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly habitWorth?: (es: EncSim, card: CardUid) => number;
   /**
+   * How many turns the fight is taken to last from here, this one included, for a game whose fights have no steps to fill
+   * and end with their foes: the sim's players count a Habit's worth over them. Absent: none, so there they see what a
+   * Habit does in the turn it is played and no more.
+   */
+  readonly turnsLeft?: (es: EncSim) => number;
+  /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
    */
@@ -1351,6 +1357,12 @@ export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by
 export function mechHabitWorth(es: EncSim, card: CardUid): number {
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
   return modulesOf(es.game).reduce((n, m) => n + (m.habitWorth?.(es, card) ?? 0), 0);
+}
+
+/** The turns a fight without steps has left, by the module that says so (`turnsLeft`); 0 where none does. */
+export function mechTurnsLeft(es: EncSim): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
+  return modulesOf(es.game).reduce((n, m) => Math.max(n, m.turnsLeft?.(es) ?? 0), 0);
 }
 
 /** The cost on this hand card before anything comes off it (`costs`), or its face's. */

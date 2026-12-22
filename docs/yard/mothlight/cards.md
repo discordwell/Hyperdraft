@@ -2,7 +2,7 @@
 
 What a run of Mothlight can find, card by card, and the rules behind them. The words in the tables are the game's own.
 
-There are 86 cards to find: 40 common, 29 uncommon and 17 rare. Beside them stand the four starting cards, the Firefly that other cards make, six starting lanterns, 24 relics to find and six from bosses. Each plan has a file of its own under `content/cards/`: the Wick is `glow.ts`, the Wall `guard.ts`, the Wings `wing.ts`, and the others carry their own names.
+There are 86 cards to find: 40 common, 29 uncommon and 17 rare. Beside them stand the four starting cards, the Firefly that other cards make, six starting lanterns, 28 relics to find and seven from bosses. Each plan has a file of its own under `content/cards/`: the Wick is `glow.ts`, the Wall `guard.ts`, the Wings `wing.ts`, and the others carry their own names.
 
 ## How the cards are worded
 
@@ -81,12 +81,12 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | **Turn the Wave** `wave` | 1 | common | Gain 5 Block. Until your next turn, foes take the damage your Block stops. | Gain 5 Block. Until your next turn, foes take twice the damage your Block stops. | Blocked blows hit back |  | 9 |
 | **Cupped Hands** `cupped` | 0 | common | Spend all but 1 energy. For each, gain 7 Block. | Spend all but 1 energy. For each, gain 7 Block and draw a card. | Lands on 1 from any energy | the Wick | 3 |
 | **Lightkeeper** `keeper` | 1 | uncommon | Gain 5 Block, 3 more for each light in your lantern. | Gain 5 Block, 4 more for each light in your lantern and 1 for each Flame. | The streak as Block | the Wick | 1 |
-| **Anchor Light** `anchor` (Power) | 1 | uncommon | Whenever you gain Flame, gain 7 Block. | Whenever you gain Flame, gain 3 Block for each Flame gained. | Flame as Block | the Wick | 12+ |
+| **Anchor Light** `anchor` (Power) | 1 | uncommon | Whenever you gain Flame, gain 7 Block. | Whenever you gain Flame, gain 4 Block for each Flame gained. | Flame as Block | the Wick | 12+ |
 | **Sea Glass** `glass` | 1 | uncommon | Gain 4 Block. Then double your Block. Burns. | Gain 4 Block. Then double your Block. | Doubles the Block you have |  |  |
 | **Breakers** `breakers` | 0 | uncommon | Lose all your Block. Deal 3 times that much damage to every foe. | Lose all your Block. Deal 3 times that much damage to every foe. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
 | **Spray** `spray` (Power) | 1 | uncommon | Gain 5 Block. Whenever a card gives you Block, deal 4 damage to every foe. | Gain 5 Block. Whenever you gain Block, deal 4 damage to every foe. | Rewards many small Blocks | the Wings | 12 |
 | **Twin Stars** `twins` | 0 | uncommon | Your next card this turn happens twice. Burns. | Your next 2 cards this turn happen twice. Burns. | Doubles the best card you hold | the Tide | 10 |
-| **Sea Wall** `wall` (Power) | 2 | rare | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe. | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe twice. | All your Block strikes, every turn |  |  |
+| **Sea Wall** `wall` (Power) | 2 | rare | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe. | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe, and again with 1 energy left. | All your Block strikes, every turn |  |  |
 | **Mirror Bay** `mirror` | 2 | rare | Stays. Deal 7 damage plus your Block 3 times. | Stays. Deal 7 damage plus your Block 3 times. Costs 1 less for each turn it stayed. | Payoff: Block and Flame in the same blow | the Wick | 6+, 7+ |
 
 ## The Ash
@@ -112,7 +112,7 @@ A burned card is out of the fight, and it raises every card that counts what has
 | **Letters Home** `letters` | none | uncommon | Stays. Cannot be played. When this burns, gain 4 Flame and draw 2 cards. | Stays. Cannot be played. When this burns, gain 4 Flame and 1 energy, and draw 2 cards. | A dead card until something burns it | the Wick | 5, small |
 | **Ash Moths** `ashmoths` | 0 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn any number of cards. For each, put 2 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
 | **Daybreak** `sunrise` | 2 | rare | Deal 8 damage to every foe, 10 more for each card burned this fight. | Deal 8 damage to every foe, 10 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
-| **Burn the Boats** `boats` (Power) | 2 | rare | Your cards cost nothing, and every card you play burns. Draw 2 more cards each turn. | Draw 3 cards. Your cards cost nothing, and every card you play burns. Draw 2 more cards each turn. | The fight must end before the deck does | the Wings | 5, 6 |
+| **Burn the Boats** `boats` (Power) | 2 | rare | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 8 damage to every foe. | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 12 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
 | **Beach Fire** `bonfire` | 0 | rare | Burn your hand. Draw as many cards. Burns. | Burn your hand. Draw as many cards and gain 1 energy. Burns. | A second hand |  | 5 |
 
 ## The Brine
@@ -193,11 +193,11 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 
 ## Starting lanterns
 
-A run offers three of the six. Each asks for a different deck.
+A run offers three of the six. Twin Flint asks for nothing. Each of the others asks for a different deck.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
-| **Twin Flint** `flint` | Whenever the wick catches, draw a card. | Cross 1 often | the Wick | 2 |
+| **Twin Flint** `flint` | On turn 1, gain 1 energy and draw 2 cards. | A strong first turn | all six |  |
 | **Storm Lantern** `storm` | When you end your turn with 1 energy, gain 5 Block. | The energy you keep protects you | the Wick, the Tide |  |
 | **Hot Coals** `coal` | Once 2 cards have burned in a fight, gain 1 more energy each turn. | Burn early | the Ash |  |
 | **Dark Lantern** `dark` | Gain 1 more energy each turn. Your lantern never stays lit. | A deck whose blows do not need Flame | the Brine, the Wall | 1 |
@@ -206,29 +206,35 @@ A run offers three of the six. Each asks for a different deck.
 
 ## Relics to find
 
-A relic changes what is worth playing. None of them is only a number at the start of a fight.
+About a third of the relics give something in every fight and ask for nothing. The others change what is worth playing.
 
 | Name | Rarity | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- | --- |
 | **Lamplighter's Fee** `fee` | common | When your lantern would go out, pay 15 gold and it stays lit. | Gold for the streak | the Wick | 1 |
 | **Owl Feather** `owl` | common | While your lantern is dark, draw 1 more card each turn. | Comfort in the dark, or a reason to stay there | the Brine, the Wings | 1 |
 | **Warm Stone** `stone` | common | Resting puts 2 lights in your lantern. | A reason to rest while unhurt | the Wick, the Wall | 1 |
-| **Limpet** `shell` | common | Block you have when you win is there when the next fight starts. | The last card of a fight may be Block | the Wall | 9 |
+| **Limpet** `shell` | common | On turn 1, gain 10 Block. | Nothing | all six |  |
+| **Paper Kite** `kite` | common | On turn 1, draw 2 cards. | Nothing | all six |  |
+| **Dry Wick** `wick` | common | On turn 1, gain 1 energy. | Nothing | all six |  |
+| **Spyglass** `spyglass` | common | On turn 1, apply 2 Exposed to every foe. | Nothing | all six |  |
 | **Ash Pan** `ashpan` | common | When you draw Soot or a Shadow, it burns and you draw a card. | Bad cards become fuel | the Ash | 5 |
 | **Charred Rope** `rope` | common | Whenever a card burns, gain 2 Block. | Block for burning | the Ash, the Wall | 5 |
 | **Gaff Hook** `gaff` | common | When a foe falls, its marks go to another foe. | Bleeding is never wasted | the Brine | 13 |
 | **Lantern Hook** `hook` | common | When your turn ends, the leftmost card in your hand stays. | Keep one card for the right turn | the Tide, the Wick |  |
-| **Paper Kite** `kite` | common | The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
+| **Weather Vane** `vane` | common | The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
 | **Porch Lamp** `porch` | uncommon | While your lantern is lit, your first card each turn costs 1 less. | First play the dear one | the Wick, the Wall | 1, 6 |
-| **Blue Flame** `flame` | uncommon | Winning with 0 energy keeps your lantern lit, but adds no light. | Half a miss | the Wick, the Wings | 1 |
+| **Blue Flame** `flame` | uncommon | On turn 1, gain 2 Flame. | Nothing | all six |  |
+| **Rip Tide** `tide` | uncommon | On turn 1, deal 9 damage to every foe. | Nothing | all six |  |
+| **Honey Pot** `honey` | uncommon | When you win a fight, heal 3. | Nothing | all six |  |
+| **Wick Trimmer** `trimmer` | uncommon | Whenever the wick catches, draw a card. | Cross 1 often | the Wick | 2 |
 | **Ground Lens** `lens` | uncommon | First Light hits every foe. | The first card of a run stays worth playing | the Wick, the Tide | small |
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
-| **Glass Float** `tide` | uncommon | After a turn of 2 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
+| **Glass Float** `float` | uncommon | After a turn of 2 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
 | **Tide Table** `table` | uncommon | When your turn ends, gain 5 Block for each thing set for next turn. | Safe while you wait | the Tide | 8 |
 | **Wind Chime** `chime` | uncommon | When your turn ends, deal 2 damage to every foe for each card you played. | Every play counts, Block too | the Wings |  |
 | **Salt Lamp** `lamp` | uncommon | Whenever you gain Flame, every foe gets 2 Bleeding. | Flame cards mark as well | the Brine, the Wick |  |
-| **Double Wick** `wick` | rare | 2 energy counts as 1. | Two chances to land | the Wick | 2 |
+| **Double Wick** `doublewick` | rare | 2 energy counts as 1. | Two chances to land | the Wick | 2 |
 | **Reading Lamp** `reading` | rare | Cards you take while your lantern is lit come upgraded. | The streak shapes the deck | the Wick | 1 |
 | **Sounding Line** `line` | rare | Whenever a card marks a foe, gain 1 Flame. | Many small marks | the Brine, the Wick | 13 |
 | **Moon Dial** `dial` | rare | The first thing you set for next turn in a fight comes again every turn. | Choose the first one well | the Tide | 8 |
@@ -238,16 +244,17 @@ A relic changes what is worth playing. None of them is only a number at the star
 
 ## Relics from bosses
 
-Each gives something every turn and takes something for it.
+Coral Crown gives its Flame and asks for nothing. The others give something every turn, and most take something for it.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
 | **North Star** `star` | 1 more energy each turn. Your lantern holds no more than 3 lights. | Energy for the long streak | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
-| **Tide Clock** `clock` | 2 more energy each turn. Draw 2 fewer cards each turn. | Dear cards, few of them | the Tide, the Wall |  |
+| **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
 | **Black Candle** `candle` | The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health. | Every turn has one right last card | the Wick | 2, 10, 14 |
-| **Coral Crown** `crown` | Marks never fade, on foes or on you. | One mark is enough, theirs too | the Brine | 13 |
-| **Storm Glass** `coat` | Your hand stays when your turn ends. Draw 2 fewer cards each turn. | Build the turn you want | the Tide, the Wick |  |
+| **Coral Crown** `crown` | On turn 1, gain 4 Flame. | Nothing | all six |  |
+| **Drowned Bell** `bell` | Marks on foes never fade. | One mark is enough | the Brine | 13 |
+| **Storm Glass** `coat` | Your hand stays when your turn ends. Draw 1 fewer card each turn. | Build the turn you want | the Tide, the Wick |  |
 
 ## The rules
 
@@ -257,7 +264,7 @@ A fight can be won after your turn ends, by Bleeding or by a blow set for next t
 
 ### 1. Lights
 
-Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Owl Feather, Warm Stone, Porch Lamp, Blue Flame, Reading Lamp and North Star.
+Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Owl Feather, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 - The streak becomes a number in the fight that cards read, spend and add to. It starts as the run's streak.
 - Each light gives 2 Flame as a fight starts. A light put out later does not take that Flame back.
@@ -265,19 +272,19 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 - When you win, the table below sets the lights for the next fight. Take the first row that applies. The North Star then lowers the number to 3.
 - Strike a Match and Porch Lamp read the lights at the moment they are used. Owl Feather reads them as your turn starts.
 - Reading Lamp upgrades every card that joins your deck while a light burns, from a reward, a shop or a choice on the road. The page shows the card upgraded before you take it.
-- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Cover the Lamp, Burn Both Ends, Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Blue Flame, Reading Lamp and North Star.
+- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Cover the Lamp, Burn Both Ends, Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 | How you win | Lights for the next fight |
 | --- | --- |
 | You hold the Dark Lantern | None |
 | Your energy counts as 1, or you played an upgraded Cover the Lamp | One more than you have now |
-| You played Cover the Lamp, or you hold the Blue Flame and have 0 energy | As many as you have now |
+| You played Cover the Lamp | As many as you have now |
 | You hold Lamplighter's Fee, have a light and have 15 gold | As many as you have now, and you pay the 15 gold |
 | None of these | None |
 
 ### 2. The wick catches
 
-Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Twin Flint, Double Wick and Black Candle, and by the upgraded Lantern Spark.
+Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick Trimmer, Double Wick and Black Candle, and by the upgraded Lantern Spark.
 
 - An energy of 1 counts as 1. With Smoulder, 0 counts too. With Double Wick or an upgraded Smoulder, 2 counts too.
 - Everything that asks for 1 energy asks this one question. That is every card with "With 1 energy left", Night Watch, Storm Lantern, the Flame at your turn's end, the win, and Black Candle.
@@ -327,7 +334,7 @@ Used by Everburning Lamp, Kindling, Moult, Paper Boat, Driftwood, Feed the Wick,
 Used by Burn the Boats, Low Water, Groundswell, Hush, Slipstream and Porch Lamp, and by the upgraded Shellback, Mirror Bay, Daybreak and Sea Foam.
 
 - The card shows what it costs now, never less than 0.
-- "Costs nothing" means that you paid 0 for the card, whatever lowered it. Moth Dance and Paper Kite read what you paid.
+- "Costs nothing" means that you paid 0 for the card, whatever lowered it. Moth Dance and Weather Vane read what you paid.
 - The card's own words come first, then Porch Lamp. Burn the Boats sets the cost to 0.
 - Hush costs 1 less for each line in the Next turn list ([rule 8](#8-what-is-set-for-next-turn)).
 
@@ -356,10 +363,9 @@ Used by Undertow, Comet Tail, Hush, Spring Tide, High Water, Tide Table and Moon
 
 ### 9. Block that stays, and what Block stops
 
-Used by Life Raft, Turn the Wave, Dead Calm, Limpet and Whalebone.
+Used by Life Raft, Turn the Wave, Dead Calm and Whalebone.
 
 - With Life Raft or Dead Calm all your Block is still there after your next turn starts. The upgraded Life Raft does it twice. Two of them do not add up.
-- Limpet's Block is there on the first turn of the next fight and goes as the second turn starts.
 - With Turn the Wave, each hit gives the foe that made it as much damage as your Block stopped. Two of them each give it back.
 - Whalebone pays when a foe's attack is over and none of its hits cost you health.
 
@@ -389,7 +395,7 @@ Used by Ink Cloud, Low Water, Dawn Chorus and Plimsoll Line, and by the upgraded
 
 ### 12. What watches your plays
 
-Used by Spray, Moth Dance, Dawn Chorus, Paper Lantern and Paper Kite, and by the upgraded Anchor Light.
+Used by Spray, Moth Dance, Dawn Chorus, Paper Lantern and Weather Vane, and by the upgraded Anchor Light.
 
 - A Power or a relic answers after the card's words are done.
 - A Power does not see what its own card did before the word "Whenever".
@@ -399,7 +405,7 @@ Used by Spray, Moth Dance, Dawn Chorus, Paper Lantern and Paper Kite, and by the
 
 ### 13. Marks
 
-Used by Fishhook, Drift Net, Prism, Feeding Frenzy, Nettle Sting, Red Tide, Gaff Hook, Sounding Line and Coral Crown, and by the upgraded Rust Water.
+Used by Fishhook, Drift Net, Prism, Feeding Frenzy, Nettle Sting, Red Tide, Gaff Hook, Sounding Line and Drowned Bell, and by the upgraded Rust Water.
 
 - A card marks a foe once for each kind of mark it puts on it. What a Power or a relic puts on a foe is not a card's mark.
 - That last part prevents an endless loop. Salt Lamp turns Flame into marks and Sounding Line turns marks into Flame.
@@ -409,7 +415,7 @@ Used by Fishhook, Drift Net, Prism, Feeding Frenzy, Nettle Sting, Red Tide, Gaff
 - Gaff Hook moves the marks of a foe that fell to the foe with the most health.
 - Red Tide adds to a hit beside Flame, before Exposed raises it.
 - Nettle Sting counts the health the hit took, so what Block stopped does not count.
-- With Coral Crown no mark falls by itself, and Bleeding stays as it is when it hurts.
+- With Drowned Bell no mark on a foe falls by itself, and its Bleeding stays as it is when it hurts. Yours fade as ever.
 
 ### 14. Prices other than energy
 

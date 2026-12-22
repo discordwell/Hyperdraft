@@ -62,9 +62,9 @@ export const relics = [
   relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 15 cards in your deck, 1 more energy each turn. With more than 25, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 14 }), cards(2, atLeast(own("deck"), 26))]),
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds no more than 3 lights.", [more(1), rule("star", 3)], true),
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
-  relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 2 fewer cards each turn.", [more(2), cards(-2)]),
+  relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
   relic("candle", "Black Candle", "boss", "The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health.", [rule("candle", 3)]),
   relic("crown", "Coral Crown", "boss", "On turn 1, gain 4 Flame.", [first(grit(4))]),
   relic("bell", "Drowned Bell", "boss", "Marks on foes never fade.", [{ mod: "statusesStay", side: "enemies" }]),
-  relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends. Draw 2 fewer cards each turn.", [keep("all"), cards(-2)]),
+  relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends. Draw 1 fewer card each turn.", [keep("all"), cards(-1)]),
 ];
