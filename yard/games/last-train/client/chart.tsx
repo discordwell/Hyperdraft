@@ -40,7 +40,7 @@ import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { MarkSaid } from "./wiki.tsx";
+import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
@@ -230,8 +230,10 @@ function Waiting(props: { readonly act: number }) {
   const boss = game.content.acts.find((x) => x.act === props.act)?.boss.fallback;
   const foe = boss === undefined ? undefined : game.content.cases[boss]?.enemies[0]?.enemy;
   const name = bossName(props.act);
+  // The map's marks take no pointer; this one says who he is, and has his page (none for a foe the wiki keeps to itself).
+  const tip = useTip({ title: name ?? "", line: `The boss at the end of Act ${props.act}.` }, { focusable: false, page: foe === undefined ? null : foePage(foe as string) });
   return name === undefined || foe === undefined ? null : (
-    <span data-waiting={foe} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK }}>
+    <span {...tip} data-waiting={foe} style={{ pointerEvents: "auto", display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK }}>
       <span style={{ width: WAITING.w, height: WAITING.h }}>
         <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
       </span>
