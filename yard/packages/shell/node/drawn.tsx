@@ -13,6 +13,7 @@ import { SETTINGS_DRAWER, Store, sendOf } from "../src/app/store.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape } from "../src/game.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import type { Drawer, DrawnRun, Run, See } from "./drawn-types.ts";
+import { BETWEEN } from "./drawn-types.ts";
 import { CREDITS_DRAWER } from "../src/ui/Credits.tsx";
 import { setGameTerms, setThingPages } from "../src/wiki/pages.ts";
 
@@ -57,6 +58,15 @@ const news = (x: unknown, first: unknown): string[] => {
   return Object.entries(x).flatMap(([k, v]) => news(v, typeof first === "object" && first !== null ? (first as Readonly<Record<string, unknown>>)[k] : undefined));
 };
 
+/** What the page itself keeps, which the store shows nobody. */
+type Kept = { local: GameShape["local"]; emit(): void };
+/** Puts back what a page kept, and has the store hand it out from now on. */
+const restore = (store: Store<GameShape>, local: GameShape["local"]): void => {
+  const kept = store as unknown as Kept;
+  kept.local = local;
+  kept.emit();
+};
+
 export class Drawing implements Drawer {
   readonly game: Game;
   readonly failed = new Map<string, string>();
@@ -93,7 +103,8 @@ export class Drawing implements Drawer {
 
   /**
    * What stands over the page and is gone on from, a scene's pictures one after another: each is drawn, and its button
-   * pressed where the press is the page's own affair (its local state), never one that takes an action of the game.
+   * pressed where the press is the page's own affair (its local state), never one that takes an action of the game. Once
+   * nothing stands over it the page is drawn again: it may hold back what it says until then.
    */
   private through(store: Store<GameShape>, box: DesignBox): string[] {
     const buttons = (globalThis as { __yardButtons?: Record<string, unknown>[] }).__yardButtons;
@@ -102,8 +113,7 @@ export class Drawing implements Drawer {
     buttons.length = 0;
     if (over() === null) return [];
     const texts: string[] = [];
-    const kept = store as unknown as { local: GameShape["local"] };
-    const local = kept.local;
+    const { local } = store as unknown as Kept;
     const own = { send: store.send, press: store.press };
     Object.assign(store, { send: (input: Parameters<typeof store.send>[0]) => (input.kind === "local" ? own.send.call(store, input) : "not here"), press: () => "not here" });
     try {
@@ -118,10 +128,11 @@ export class Drawing implements Drawer {
         }
         stands = over();
         if (stands?.name === name) break;
+        if (stands === null) texts.push(this.markup(store, box));
       }
     } finally {
       Object.assign(store, own);
-      kept.local = local;
+      restore(store, local);
     }
     return texts.slice(1);
   }
@@ -166,7 +177,7 @@ export class Drawing implements Drawer {
       }
     }
     this.phoned.add(kind);
-    if (texts.length > 0) see(texts.join(" \n "), kind);
+    if (texts.length > 0) see(texts.join(BETWEEN), kind);
     return texts.length > 0;
   }
 
@@ -183,8 +194,8 @@ export class Drawing implements Drawer {
     this.draw(store, "title", see);
     store.openNewRun();
     this.draw(store, "newRun", see);
-    see(strings(this.game.words.intro).join(" \n "), "introduction");
-    see(strings([this.game.words.hook, this.game.words.drawers, this.game.words.hard, this.game.words.regular]).join(" \n "), "title");
+    see(strings(this.game.words.intro).join(BETWEEN), "introduction");
+    see(strings([this.game.words.hook, this.game.words.drawers, this.game.words.hard, this.game.words.regular]).join(BETWEEN), "title");
     store.newRun("regular", { seed: 1, intro: false });
     store.settleNow();
     for (const name of Object.keys(this.game.views.drawers)) {
@@ -216,16 +227,15 @@ export class Drawing implements Drawer {
       if (fight) {
         // What its canvas shows is not in the markup: what the rules tell the page of it is.
         const { obs, legal } = store.getSnapshot();
-        see([...news(obs, firstObs), ...(obs === null ? [] : legal.slice(0, 80).map((l) => engine.name(obs, l.key)))].join(" \n "), "fight, told");
-      } else see(strings(store.getSnapshot().obs).join(" \n "), "the state");
+        see([...news(obs, firstObs), ...(obs === null ? [] : legal.slice(0, 80).map((l) => engine.name(obs, l.key)))].join(BETWEEN), "fight, told");
+      } else see(strings(store.getSnapshot().obs).join(BETWEEN), "the state");
       if (this.draw(store, kind, see)) pages++;
     };
     /** The page at a state it was not stepped to, with what the page itself keeps (its local state is the store's own). */
     const open = (s: State): void => {
-      const kept = store as unknown as { local: GameShape["local"] };
-      const local = kept.local;
+      const { local } = store as unknown as Kept;
       store.loadFixture(s);
-      kept.local = local;
+      restore(store, local);
       state = s;
     };
     const press = (key: string): "won" | "lost" | null => {
@@ -235,7 +245,7 @@ export class Drawing implements Drawer {
       store.settleNow();
       const step = store.lastStep();
       if (step === null) return null;
-      see([...step.lines, ...strings(step.shown), ...(fight ? strings((store as unknown as { local: GameShape["local"] }).local) : [])].join(" \n "), "the log");
+      see([...step.lines, ...strings(step.shown), ...(fight ? strings((store as unknown as Kept).local) : [])].join(BETWEEN), "the log");
       // A fight stands still while a turn is played, but for its cards: it is drawn as each turn begins.
       if (!fight || endsTurn(step.action) || this.kindOf(store) !== "fight") show();
       return step.ended;
@@ -258,7 +268,7 @@ export class Drawing implements Drawer {
             state = r.state;
             if (!alone.turns(state)) continue;
             aside = alone.aside;
-            see(strings(r.log).join(" \n "), "the log");
+            see(strings(r.log).join(BETWEEN), "the log");
             if (endsTurn(r.action)) {
               open(state);
               show();

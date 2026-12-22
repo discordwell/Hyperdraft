@@ -10,6 +10,8 @@ type State = GameShape["state"];
  * them, of a fight drawn only to see what it can say.
  */
 export type See = (text: string, where: string) => void;
+/** What stands between the strings of an observation or a log where `See` is handed them. */
+export const BETWEEN = " \n ";
 
 export type Run = {
   readonly seed: number;

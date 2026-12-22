@@ -31,6 +31,9 @@ export const idsOf = (name: string): readonly string[] => {
   return [...new Set([whole, parts[0]!, parts.slice(1).join("."), parts.slice(1, -1).join(".")])].filter((x) => x !== "");
 };
 
+/** The thing a picture is of, by its file's name: `crane` of `part/crane-metal.webp`. */
+export const pictureThing = (name: string): string => /^[^.-]*/.exec(name.slice(name.lastIndexOf("/") + 1))![0];
+
 export function picturesOf(root: string, id: string, asked: Pick<Asked, "globs" | "named">): Pictures {
   const globs = asked.globs.map(({ from, patterns }) => patterns.map((p) => (p.startsWith("!") ? `!${join(dirname(from), p.slice(1))}` : join(dirname(from), p)))).filter((ps) => ps.some((p) => !p.startsWith("!") && /webp|png|jpe?g|avif|svg/.test(p)));
   const loads = (p: string): boolean => globs.some((ps) => ps.some((g) => !g.startsWith("!") && matchesGlob(p, g)) && !ps.some((g) => g.startsWith("!") && matchesGlob(p, g.slice(1))));

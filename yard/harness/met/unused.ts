@@ -33,11 +33,12 @@ const files = (dir: string): string[] =>
     return f === "node_modules" || f.startsWith(".") ? [] : statSync(p).isDirectory() ? files(p) : [p];
   });
 
+const plain = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The packages a game's code calls: where a key that nothing in its own folder names may still be named. */
 const packageNames = (yard: string): ReadonlySet<string> => {
   const out = new Set<string>();
   for (const f of globSync("packages/{core,shell,wiki,protocol,kit}/src/**/*.{ts,tsx}", { cwd: yard }))
-    for (const m of readFileSync(join(yard, f), "utf8").matchAll(/["'`]([\w-]+)["'`]|\b(\w+)\??:/g)) out.add((m[1] ?? m[2]!).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
+    for (const m of readFileSync(join(yard, f), "utf8").matchAll(/["'`]([\w-]+)["'`]|\b(\w+)\??:/g)) out.add(plain(m[1] ?? m[2]!));
   return out;
 };
 
@@ -81,10 +82,7 @@ export async function writtenIn(m: Manifest): Promise<Written> {
       glob: (from, pattern) => (/\.[jt]sx?$|\.json$/.test(pattern) && !pattern.startsWith("!") ? globSync(pattern, { cwd: dirname(from) }).map((f) => join(dirname(from), f)).filter(own) : []),
       line: (p, at) => linesAt(p).get(at) ?? null,
       later: (p) => p.startsWith(wikiDir),
-      outside(key) {
-        outside ??= packageNames(YARD);
-        return outside.has(key.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
-      },
+      outside: (key) => (outside ??= packageNames(YARD)).has(plain(key)),
     },
     [{ path: client, name: "default" }, { path: join(m.root, m.pack.module), name: m.pack.export }],
     wiki,
