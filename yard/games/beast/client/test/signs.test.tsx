@@ -21,7 +21,8 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
-import { landsOn } from "../signs.tsx";
+import { OVER_IT, landsOn } from "../signs.tsx";
+import { signMarks } from "../cage.tsx";
 import { holdsPrize, intentOf, signAfter } from "../table.tsx";
 import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
@@ -42,6 +43,11 @@ function storeOf(f: FoeFight): Store<Shape> {
 function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
   const store = storeOf(f);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
+  return drawnOf(store, w, h);
+}
+
+/** The page a store draws now. */
+function drawnOf(store: Store<Shape>, w = 1728, h = 934): string {
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
@@ -229,6 +235,24 @@ describe("a loose Clerk's order", () => {
     expect(two.s.run.hp - playIn(two, 1).s.run.hp).toBe(2);
   });
 
+  it("leaves his stamp on the card he cut him for where that card lies out, with what he cut, until the turn ends", () => {
+    const g = playIn(f, 3);
+    const store = storeOf(g);
+    const act = (is: (key: string) => boolean) => {
+      expect(store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => is(l.key as string))!.key })).toBeNull();
+      store.settleNow();
+    };
+    const stamps = (w?: number, h?: number) => [...drawnOf(store, w, h).matchAll(/data-card-uid="(\d+)"|data-was-cut="(\d+)"/g)].reduce<{ readonly card: number; readonly out: (readonly [number, number])[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, [a.card, Number(x[2])] as const] }), { card: -1, out: [] }).out;
+    const duck = g.hand[2]! as unknown as number;
+    expect(stamps()).toEqual([]);
+    act((key) => key.includes(String(duck)));
+    expect(stamps()).toEqual([[duck, 1]]);
+    // A phone has the pile as a count alone, and the stamp comes down on that.
+    expect(stamps(844, 390).map(([, n]) => n)).toEqual([1]);
+    act((key) => key.startsWith("endTurn"));
+    expect(stamps()).toEqual([]);
+  });
+
   it("keeps a played card's place empty, lays the hand afresh round a card drawn, and stays filed until the turn ends", () => {
     const cards = [{ uid: 1, name: "Surprise!" }, { uid: 2, name: "The Bullhorn" }, { uid: 3, name: "Duck" }];
     const first = filedPlaces(null, "t:filed", cards);
@@ -325,6 +349,40 @@ describe("the Kennel Dog's barking and the Lab Rat's night", () => {
     expect([forgets(1), forgets(null, playIn(f, 1, 0))]).toEqual([[{ v: "6", then: false }], [{ v: "2", then: false }]]);
     const night = press(f);
     expect(lineOf(night.after, 0).fright).toBe(0);
+  });
+});
+
+describe("a wish of the Thing in Gold", () => {
+  const f = foeFight(["gold", "monitor"], ["surprise", "duck"], { bars: 14, hard: true });
+  const wishes = (markup: string) => [...markup.matchAll(/data-card-uid="(\d+)"|(data-comes-back)=|data-harder="(\d+)"/g)].reduce<{ readonly card: number; readonly out: (readonly [number, string])[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, [a.card, x[2] === undefined ? `+${x[3]}` : "back"] as const] }), { card: -1, out: [] }).out;
+  const uid = (g: FoeFight, i: number) => g.hand[i]! as unknown as number;
+
+  it("is on every card that would come back, and then on the one that did, with what it costs to play again", () => {
+    expect(wishes(page(f)).sort()).toEqual([[uid(f, 0), "back"], [uid(f, 1), "back"]].sort());
+    const g = playIn(f, 1);
+    expect(g.s.run.hp).toBeGreaterThan(0);
+    // Duck is in his hand again, and it alone makes the thing hit harder.
+    expect(wishes(page(g))).toEqual([[uid(f, 1), "+2"]]);
+    expect(wishes(page(playIn(g, 1)))).toEqual([]);
+  });
+
+  it("says over the thing how much harder it hits for the card held, and its plate does not say so again", () => {
+    const g = playIn(f, 1);
+    expect(drawn(page(g), "data-harder-n")).toEqual([]);
+    expect(drawn(page(g, 1), "data-harder-n")).toEqual([{ v: "2", then: true }]);
+  });
+});
+
+describe("what rolls off an Office Chair", () => {
+  it("goes by an arrow to the next in the row, with what the play then rolls on to it, and its plate does not say so again", () => {
+    // Hello, Everybody! reaches them all, so it says so held over none of them yet.
+    const f = foeFight([{ key: "chair", fright: 6 }, "monitor", "clerk"], ["hello", "duck"], { bars: 14 });
+    expect(drawn(page(f), "data-rolls")).toEqual([]);
+    const rolled = playIn(f, 0).signs.filter((s) => s.kind === "rolls");
+    expect(rolled.map((s) => s.on)).toEqual([{ thing: f.things[1] }]);
+    const held = page(f, 0);
+    expect([drawn(held, "data-rolls"), drawn(held, "data-rolls-to")]).toEqual([[{ v: String(rolled[0]!.n), then: true }], [{ v: String(f.things[1]), then: true }]]);
+    expect(signMarks(turnOf(f.game, f.s), turnOf(f.game, f.s)!.previews[`play:${f.hand[0]}`]!, f.things[1]!, () => "", OVER_IT)).toEqual([]);
   });
 });
 

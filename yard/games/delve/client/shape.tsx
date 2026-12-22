@@ -640,10 +640,9 @@ export const CONTROL = {
   // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
   stats: "stats",
   credits: "credits",
-  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and the list's way back.
+  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page.
   sit: "sit",
   burn: "burn",
-  nightBack: "night-back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */

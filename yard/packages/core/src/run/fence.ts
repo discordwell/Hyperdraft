@@ -2,9 +2,9 @@
 
 import type { Action } from "../actions.ts";
 import type { ByRarity, CardDef, FenceDef } from "../content.ts";
-import type { FenceCardView, FenceView } from "../observe.ts";
+import type { CardFaceView, FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
+import type { CardOffer, FenceCard, FenceStock, GameState, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
@@ -102,7 +102,8 @@ export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
- * relics fall as they would without it.
+ * relics fall as they would without it. Where the shop sells trays (content
+ * `FenceDef.trays`), the first shelf's cards lie on them, none of them sold alone.
  */
 export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
@@ -112,14 +113,18 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   if (attacks < 0 || attacks > eco.fence.cards || (attacks > 0 && part(attacks - 1) !== "offered")) throw new Error(`fence.attacks is ${attacks}: from 0 to the stock's plain reward cards`);
   const reward = mechOfferCards(game, run, rewardCards(game));
   const pools = { attack: reward.filter((c) => c.type === "attack"), reward, shopOnly: mechOfferCards(game, run, shopOnlyCards(game)) };
-  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
-  if (eco.fence.trade !== undefined) cards.forEach((c, i) => (cards[i] = asTraded(game, c)));
-  const full = cards.map((_, i) => i);
-  for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
-    const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
-    const slot = cards[at!]!;
-    cards[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
-  }
+  const firstShelf = (poolAt: (i: number, pool: readonly RewardCard[]) => readonly RewardCard[], count: number): FenceCard[] =>
+    shelfCards(game, run, key, (i) => poolAt(i, pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"]), eco.offerOdds[eco.fence.odds ?? "normal"], count, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
+  const halved = <S extends { readonly price: number }>(slots: readonly S[]): (S & { readonly full?: number })[] => {
+    const out: (S & { readonly full?: number })[] = [...slots];
+    const full = out.map((_, i) => i);
+    for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
+      const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
+      const slot = out[at!]!;
+      out[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
+    }
+    return out;
+  };
   const relics: FenceStock["relics"] = [];
   // A shop that always has some of its own (content `Fence.ownRelics`) draws those first and none of them after.
   const always = eco.fence.ownRelics ?? 0;
@@ -137,9 +142,21 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   }
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
-  const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c)) };
+  const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c));
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
-  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
+  const removal = { removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
+  const trays = eco.fence.trays;
+  const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
+  if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
+  // One of the first shelf's beside each relic, then beside each of the shop's own, never one of that card's kind.
+  const hers = secondShelf ?? [];
+  const beside = firstShelf((i, pool) => {
+    const lead = hers[i - relics.length]?.offer.card;
+    const kind = lead === undefined ? undefined : trays.kinds[lead];
+    return kind === undefined ? pool : pool.filter((c) => trays.kinds[c.id] !== kind);
+  }, Math.min(eco.fence.cards, relics.length + hers.length));
+  const laid = halved([...relics, ...hers].map((lead, i) => (beside[i] === undefined ? lead : { ...lead, price: Math.max(lead.price, beside[i].price), with: beside[i].offer })));
+  return { cards: [], secondShelf: laid.filter((t) => "offer" in t), relics: laid.filter((t) => "relic" in t), ...removal };
 }
 
 /** Spends an off-duty action and shows the Fence. */
@@ -238,6 +255,13 @@ export function cardsForSale<S>(fence: { readonly cards: readonly S[]; readonly 
   return [...fence.cards.map((slot, index) => ({ shelf: "first" as const, index, slot })), ...second];
 }
 
+/** The cards that come with another thing on its tray (content `FenceDef.trays`), sold or not: none is among `cardsForSale`. */
+export function cardsBeside(fence: FenceStock): CardOffer[];
+export function cardsBeside(fence: FenceView): CardFaceView[];
+export function cardsBeside<C>(fence: { readonly secondShelf?: readonly { readonly with?: C }[]; readonly relics: readonly { readonly with?: C }[] }): C[] {
+  return [...(fence.secondShelf ?? []), ...fence.relics].flatMap((s) => (s.with === undefined ? [] : [s.with]));
+}
+
 /** The cards of the stock that money buys: all of them, or the second shelf's alone where the first is traded for. */
 function cardsForMoney(game: Game, stock: FenceStock): OnSale<FenceCard>[] {
   const all = cardsForSale(stock);
@@ -291,6 +315,12 @@ export function fenceAction(sim: Sim, action: Action): void {
     if (price > run.gold) throw new Error(`cannot afford ${price} gold`);
     gainGold(sim, -price);
   };
+  // The card beside what he bought comes with it (content `FenceDef.trays`).
+  const bring = (slot: { readonly with?: CardOffer }, at: number) => {
+    if (slot.with === undefined) return;
+    const uid = createCard(run, slot.with.card, slot.with.tier, "run", gainPlace(state, at));
+    sim.log.emit({ e: "cardGained", card: uid, def: slot.with.card, tier: slot.with.tier, lifetime: "run" });
+  };
   switch (action.t) {
     case "tradeCard": {
       const at = stock.cards.findIndex((c) => !c.sold && c.offer.card === action.card);
@@ -317,15 +347,21 @@ export function fenceAction(sim: Sim, action: Action): void {
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
+      bring(slot, at);
       settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }
     case "buyRelic": {
-      const slot = stock.relics.find((r) => !r.sold && r.relic === action.relic);
+      const at = stock.relics.findIndex((r) => !r.sold && r.relic === action.relic);
+      const slot = stock.relics[at];
       if (slot === undefined) throw new Error(`relic ${action.relic} is not for sale`);
       pay(slot.price);
       slot.sold = true;
       giveRelic(sim, slot.relic);
+      if (slot.with !== undefined) {
+        bring(slot, cardsForSale(stock).length + at);
+        settleRun(sim, "card");
+      }
       return leaveIfOneWay(sim);
     }
     case "removeCard": {

@@ -20,6 +20,9 @@ describe("the One from the Vents", () => {
   it("a card counts once however often it hits, a noise alone counts, and one that frightens nothing does not", () => {
     const f = foeFight(["vents", "masked"], [...SCARES, "put_up_bars"]);
     expect(own(playIn(f, 3, 0))).toBe(14);
+    // It says so once a card, by what it adds.
+    expect(playIn(f, 3, 0).signs).toEqual([{ foe: f.things[0], kind: "swells", on: { thing: f.things[0] }, n: 2 }]);
+    expect(playIn(f, 5).signs).toEqual([]);
     expect(own(playIn(f, 4))).toBe(14);
     // Aimed at another, its noise reaches this one.
     expect(own(playIn(f, 0, 1))).toBe(14);
