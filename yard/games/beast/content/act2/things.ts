@@ -109,7 +109,7 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
   typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
-  // Lab Two's rats, the size of cats. 6, 8.
+  // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
   lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
   specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },

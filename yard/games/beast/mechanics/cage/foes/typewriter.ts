@@ -13,7 +13,7 @@ export const typewriter: Foe = {
   ],
   types: (x) => {
     const { sound } = x.s;
-    if (x.inside || sound === undefined) return;
+    if (sound === undefined) return;
     x.sign("types", { card: sound.card }, sound.landed);
     x.kit.noise(sound);
     x.kit.runIn();

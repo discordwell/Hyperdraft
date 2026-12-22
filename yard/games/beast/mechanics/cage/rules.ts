@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foesDone, foesDrew, foesEnter, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -213,11 +213,15 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** How much of n Fright a loose thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. `own`: it is the card's own. */
+/**
+ * How much of n Fright a thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. In
+ * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own.
+ */
 function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
-  if (!acts("room") || inCage(s, th.uid)) return n;
+  if (!acts("room")) return n;
   const given = own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {};
-  return Math.max(0, Math.min(n, at.room({ s, ctx, th, card: port.card(), ...given }, Infinity)));
+  const p = { s, ctx, th, card: port.card(), ...given };
+  return Math.max(0, Math.min(n, inCage(s, th.uid) ? foes.at.room!({ ...p, room: Infinity }) : at.room(p, Infinity)));
 }
 
 /** The card being played has itself given a thing n Fright (types.ts `CageState.whole`). */
@@ -297,13 +301,19 @@ function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): boolean 
  * Every loose thing at its nerve runs in, then Everybody Back In's Fright lands for each one that ran, and again until
  * no one else runs (2.4). The echo is a share of each runner's own nerve, rounded down (`sim.py` `runIn`). A thing kept
  * waiting stays loose, and is asked again as its turn in the row comes, so one held by the thing in front of it runs in
- * right behind it.
+ * right behind it, and once more when others have gone in, so one held by a thing behind it is in with them too.
  */
 function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
   for (;;) {
     const was = [...s.inCage];
     let moved = false;
-    for (const { uid } of loose(s, port).filter((th) => frightOf(s, th) >= th.nerve)) if (goIn(s, port, ctx, uid)) moved = true;
+    let row = loose(s, port).flatMap((th) => (frightOf(s, th) >= th.nerve ? [th.uid] : []));
+    for (let again = true; again; ) {
+      const left = row.filter((uid) => !goIn(s, port, ctx, uid));
+      again = left.length < row.length;
+      moved ||= again;
+      row = left;
+    }
     if (!moved) return;
     const ran = caged(s, port).filter((th) => !was.includes(th.uid));
     if (s.foes !== undefined) foesRanIn(pointCtx(s, port, ctx));

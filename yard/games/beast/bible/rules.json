@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out.",
+      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a card lets a thing out, or a thing's own rule or move takes it off.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"

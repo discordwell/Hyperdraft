@@ -12,17 +12,19 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
+  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
+  forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
+  caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
   squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
-  types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
-  barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
