@@ -110,6 +110,10 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** The word on the big button for an answer that was pointed out on the board. Default: the move's label. */
+  markWord?: (move: Move, board: B) => string;
+  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
+  asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
 

@@ -236,7 +236,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {children}
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
-          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{marked.label}</button>
+          : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{game.markWord?.(marked, board) ?? marked.label}</button>
           : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
