@@ -11,8 +11,8 @@
 // (types.ts `dueFlag`): the debt reads the Scab's before Block, the line reads the Kick's and the Catch's after the hit
 // (types.ts `HitFlag`). The Carver's is in his face: his hook is half again a plain Bailiff's.
 //
-// These are the Bailiffs at their face, as they stand in a room (Act 3's *The Bailiffs*). A debt's own Bailiff comes in
-// through the debt (mechanics/debt/bailiff.ts): it sets his health at his arrival (core `addEnemy`'s `hp`) and puts the
+// These are the Bailiffs at their face. One who stands in a room of his own (Act 3's *The Bailiffs*) is the act's, by the
+// debt's numbers: its health, and its first hit doubling each turn he stands. A debt's own Bailiff comes in through the debt (mechanics/debt/bailiff.ts): it sets his health at his arrival (core `addEnemy`'s `hp`) and puts the
 // rest of his hit, by act, by the blessings she held and doubling each turn he stands, on him as `dues` (types.ts
 // `STATUS`), over this face. The pack adds `bailiffDefs()` to its enemies.
 

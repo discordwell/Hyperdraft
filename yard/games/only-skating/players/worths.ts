@@ -67,8 +67,8 @@ function* random(from: number): Generator<number, never> {
   }
 }
 
-/** The health a deck loses in a fight; a fight lost is all of hers and as much again for the health the foes have left. */
-export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number): number {
+/** The health a deck loses in a fight, and the turns it `saw`; a fight lost is all of hers and as much again for the health the foes have left. */
+export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number, saw: { turns?: number } = {}): number {
   const hp = game.content.economy.maxHp;
   const made = deck.map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 }));
   const run = initialRun(game, { seed: seed(n), difficulty: "hard", forced: {}, hp, gold: 99, relics: parts.map((p) => relicId(p)), flags: [], deck: made });
@@ -81,6 +81,7 @@ export function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], 
     foes = es.reduce((a, e) => a + Math.max(0, e.hp), 0) / Math.max(1, es.reduce((a, e) => a + e.maxHp, 0));
     const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
+    if (legal.action.t === "endTurn") saw.turns = (saw.turns ?? 0) + 1;
     const r = step(game, state, legal.action, { events: false });
     if (!r.ok) throw new Error("a legal action was rejected");
     state = r.state;

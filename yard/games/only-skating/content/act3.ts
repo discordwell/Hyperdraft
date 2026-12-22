@@ -10,9 +10,8 @@
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
 // - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. Collecting no debt, they let
-//   none go and felling one pays none. The debt sizes each one's hook as a Bailiff who walks in for no debt (by the act
-//   and the blessings she holds, doubling each turn he stands; mechanics/debt/bailiff.ts `walkInSize`), which is the
-//   Catch's size, so the Carver's is left out until the debt sizes a placed Bailiff by his own god (his half again).
+//   none go and felling one pays none. The debt sizes each by the act, his hook doubling each turn he stands
+//   (mechanics/debt/bailiff.ts `sizePlaced`): the fight is a race.
 // - Lord Alabaster (the Scab's buyer, 2.12) holds Block in the pool: the floor heaves up as a wall with a hit of 9.
 //   Round 1's heave took two tricks off a riding line, which types.ts no longer holds. His sand takes 6 off her next
 //   landing. His last act is "Off the floor, please" at 16 and 4 more each time, each its own action showing its number,
@@ -30,20 +29,20 @@ const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hi
 
 /** Act 3's foes, the first six at the simulation's numbers but where the header says. */
 export const FOES3: readonly Foe[] = [
-  // sim `attendant3`: 40 health (T5 fixer); polish 7 (two tricks), rope 8, a hit of 10.
+  // sim `attendant3`: a polish of two tricks, a rope, a hit; two of them stand in half the act's fights, so each is light.
   {
-    key: "deep_attendant", name: "Gallery Attendant", hp: 40, data: { party: "keepers" },
-    cycle: [move("Polish", "club", [hit(7), onLine("polish", 2)]), move("Rope It Off", "club", [hit(8), onLine("rope")]), move("Sweep", "club", [hit(10)])],
+    key: "deep_attendant", name: "Gallery Attendant", hp: 34, data: { party: "keepers" },
+    cycle: [move("Polish", "club", [hit(6), onLine("polish", 2)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(9)])],
   },
   // sim `mummer`: 34 health (T5 fixer); the cue (7, doubled on a riding line), Block 12, a hit of 9.
   {
     key: "mummer", name: "Mummer", hp: 34, data: { party: "troupe" },
     cycle: [move("Your Cue", "club", [hit(7, { flags: ["cue"] })]), move("Take a Bow", null, [block(12)]), move("Slapstick", "club", [hit(9)])],
   },
-  // sim `forewarned`: 42 health (T5 fixer), hidden while her line rides; 10, then 7.
+  // sim `forewarned`: hidden while her line rides; a hard hit, then a lighter one.
   {
-    key: "seer", name: "Long Mask", hp: 42, data: { party: "seers" }, traits: [FOREWARNED],
-    cycle: [move("Foreseen", "knife", [hit(10)]), move("Turn Back", "reach", [hit(7)])],
+    key: "seer", name: "Long Mask", hp: 38, data: { party: "seers" }, traits: [FOREWARNED],
+    cycle: [move("Foreseen", "knife", [hit(9)]), move("Turn Back", "reach", [hit(7)])],
   },
   // sim `trooper3`: 26 health (T5 fixer); 5 taking coin, then 7, each 1 more for each other trooper standing.
   {
@@ -58,8 +57,8 @@ export const FOES3: readonly Foe[] = [
   },
   // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
   {
-    key: "framer", name: "Picture Framer", hp: 42, data: { party: "keepers" },
-    cycle: [move("Frame It", "reach", [hit(8), onLine("frame")]), move("Hang It Up", "club", [hit(13)]), move("Straighten It", "club", [hit(5), block(8)])],
+    key: "framer", name: "Picture Framer", hp: 38, data: { party: "keepers" },
+    cycle: [move("Frame It", "reach", [hit(8), onLine("frame")]), move("Hang It Up", "club", [hit(11)]), move("Straighten It", "club", [hit(5), block(8)])],
   },
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
@@ -75,7 +74,7 @@ export const FOES3: readonly Foe[] = [
   // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
   // floor, please" for 16 and 4 more each time.
   {
-    key: "lord", name: castName("boss-3"), hp: 125, data: { party: "keepers", role: "boss" },
+    key: "lord", name: castName("boss-3"), hp: 125, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 } },
     traits: [{ id: "patience", name: "Patience", says: "Each time he says \"Off the floor, please\" it hits 4 more." }],
     cycle: [
       move("The Floor Heaves", "earth", [hit(9), block(10)]),
@@ -108,7 +107,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-next": ["mummer", BAILIFF_OF.grind],
   // Two framers, two tricks taken: she can land on one.
   "a3-bids": ["framer", "framer"],
-  "a3-private": ["critic", "deep_attendant", "framer"],
+  "a3-private": ["critic", "framer"],
   // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
   "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
   "a3-rewrite": ["mummer", "mummer"],
@@ -118,7 +117,10 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-boss": ["lord"],
 };
 
+/** What comes in once a room is cleared: the guests are out, and the gallery's own come for her. */
+const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a3-private": ["deep_attendant", "deep_attendant"] };
+
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early");
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", WAVES3);
 }

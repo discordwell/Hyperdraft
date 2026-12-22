@@ -131,6 +131,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
+  seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
   up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
   worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
   hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },

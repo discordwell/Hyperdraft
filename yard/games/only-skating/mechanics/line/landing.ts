@@ -21,7 +21,7 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
-import { landedOnHabit, shrugsOff } from "./habits.ts";
+import { landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -177,7 +177,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     items.push({ what: "sand", n, words: `- ${n} sand` });
   }
 
-  const carry = reckon(es, foe as EnemyUid, deals);
+  const carry = reckon(es, s, foe as EnemyUid, deals);
   return {
     deals,
     trickPoints: line.tricks,
@@ -224,8 +224,10 @@ function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number
  * One foe's part of a landing of `left` (base, before its Block): what is dealt to it, whether it falls, and what goes
  * on. Velvet takes no more than takes her to her floor, and nothing goes on past her.
  */
-function onFoe(es: EncSim, uid: EnemyUid, left: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
+function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
+  const less = seenShare(es, s, uid, reaches);
+  const left = floorOf(reaches / less);
   const amount = hitOn(es, uid, left);
   const through = amount - Math.min(e.block, amount);
   if (isVelvet(es, uid)) {
@@ -235,29 +237,29 @@ function onFoe(es: EncSim, uid: EnemyUid, left: number): { readonly dealt: numbe
   if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
   if (through < e.hp) return { dealt: left, fells: false, on: 0 };
   const used = leastFor(es, uid, left, e.hp + e.block);
-  return { dealt: used, fells: true, on: left - used };
+  return { dealt: used, fells: true, on: reaches - used * less };
 }
 
 /**
  * The health a foe the landing does not fell stands at once a landing of `deals` reaches it first: what its Block lets
  * through comes off, Velvet stops at her floor (promise 30), and one it does not impress loses nothing. Reads, never writes; for the Land button's words.
  */
-export function standsAt(es: EncSim, uid: EnemyUid, deals: number): number {
+export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number): number {
   const e = enemyByUid(es, uid)!;
   if (shrugsOff(es, uid, deals)) return e.hp;
-  const amount = hitOn(es, uid, deals);
+  const amount = hitOn(es, uid, floorOf(deals / seenShare(es, s, uid, deals)));
   const through = amount - Math.min(e.block, amount);
   const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
   return Math.max(floor, e.hp - through);
 }
 
 /** The foes a landing of `deals` on `at` fells, in order, and whether it ends the fight: every foe falls and no wave is left to come. Reads, never writes. */
-function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean } {
+function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean } {
   const fells: EnemyUid[] = [];
   let left = deals;
   for (const uid of carryOrder(es, at)) {
     if (left <= 0) break;
-    const r = onFoe(es, uid, left);
+    const r = onFoe(es, s, uid, left);
     if (r.fells) fells.push(uid);
     left = r.on;
     if (isVelvet(es, uid)) break;
@@ -322,13 +324,16 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
 /** One foe takes its part of a landing of `left`; what goes on to the next. */
 function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): number {
   const e = enemyByUid(es, uid)!;
-  const r = onFoe(es, uid, left);
+  const r = onFoe(es, s, uid, left);
+  const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
-  landedOnHabit(es, uid);
   const still = enemyByUid(es, uid);
+  while (s.biggestOn.length < uid) s.biggestOn.push(0);
+  s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
   while (s.mostTaken.length < uid) s.mostTaken.push(0);
   s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - (still === null ? 0 : Math.max(0, still.hp)));
+  landedOnHabit(es, uid, had - (still?.hp ?? 0));
   return r.on;
 }
 

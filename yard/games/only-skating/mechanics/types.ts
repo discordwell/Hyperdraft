@@ -226,7 +226,7 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
 export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit };
 
 /**
- * What one of the Management does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
+ * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
  * It is no move, so no turn of its cycle is without it:
  * - `worms` (a Handful): in her bearings, `n` spins of each landing count for nothing;
  * - `upLate` (Bedtime): its hits are `n` more for each turn she rides on, until she lands on it;
@@ -234,12 +234,15 @@ export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velve
  * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
  * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
  * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`;
+ * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
+ * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
+ *   have to climb;
  * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
  *
  * `hard`: its number on Hard, where that is another.
  */
-export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "interest";
-export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "interest"];
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "fat" | "seen" | "interest";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "fat", "seen", "interest"];
 export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
@@ -334,6 +337,8 @@ export type LineState = {
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
+  /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
+  biggestOn: number[];
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
   /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
@@ -583,6 +588,8 @@ export type ManagementView = {
   readonly hush: { readonly nth: number; readonly next: boolean } | null;
   readonly sign: { readonly kind: Kind; readonly hits: number } | null;
   readonly eats: number | null;
+  /** The foes a landing has to outdo, each by uid with the biggest she has put on it. */
+  readonly seen: readonly { readonly uid: number; readonly best: number }[];
 };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */

@@ -28,6 +28,10 @@ export function habitTrait(h: FoeHabit): TraitDef {
       return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
     case "signs":
       return { id: "signs", name: "No", says: `Each turn he bans the kind of trick you played most in your last. Each one you play hits you for ${h.n}.` };
+    case "fat":
+      return { id: "fat", name: "Hot Fat", says: `Land on him and hot fat spits back: it hits you for 1 for each ${h.n} health the landing took.` };
+    case "seen":
+      return { id: "seen", name: "Seen Better", says: `A landing no bigger than the best you have put on him does ${h.n === 2 ? "half" : `one part in ${h.n}`}.` };
     case "interest": {
       const says = (n: number): string => `It hits ${n} harder every turn.`;
       return { id: "interest", name: "Interest", says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
@@ -64,10 +68,30 @@ export function shrugsOff(es: EncSim, uid: EnemyUid, n: number): boolean {
   return h?.does === "unimpressed" && n < h.n;
 }
 
-/** She has landed on a foe: one that was kept up late starts its count again. */
-export function landedOnHabit(es: EncSim, uid: EnemyUid): void {
+/** How many times less a landing that reaches a foe with `n` left counts on it: 1, or more where it has seen as big a one. */
+export function seenShare(es: EncSim, s: LineState, uid: EnemyUid, n: number): number {
   const e = enemyByUid(es, uid);
-  if (e !== null && e.hp > 0 && habitOf(es.game, e.enemy)?.does === "upLate") setStacks(es, e, FOE_STATUS.upLate, 0);
+  const h = e === null ? null : habitOf(es.game, e.enemy);
+  return h?.does === "seen" && n <= (s.biggestOn[uid - 1] ?? 0) ? h.n : 1;
+}
+
+/** What spits back at her for a landing that takes `took` health off a foe. */
+export function spitsBack(es: EncSim, uid: EnemyUid, took: number): number {
+  const e = enemyByUid(es, uid);
+  const h = e === null ? null : habitOf(es.game, e.enemy);
+  return h?.does === "fat" ? Math.floor(took / h.n) : 0;
+}
+
+/**
+ * She has landed on a foe, which took `took` health off it: one that was kept up late starts its count again, and one in
+ * hot fat spits, if it still stands.
+ */
+export function landedOnHabit(es: EncSim, uid: EnemyUid, took: number): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.hp <= 0) return;
+  if (habitOf(es.game, e.enemy)?.does === "upLate") setStacks(es, e, FOE_STATUS.upLate, 0);
+  const n = spitsBack(es, uid, took);
+  if (n > 0) dealHit(es, { src: "enemy", enemy: uid }, { unit: "enemy", uid }, { unit: "player" }, n, true);
 }
 
 /** A trick has joined the line: one of the kind the sign forbids is a hit on her for each foe that holds the sign up. */
@@ -126,5 +150,6 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },
     sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
     eats: eaten(es, s)?.uid ?? null,
+    seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
   };
 }

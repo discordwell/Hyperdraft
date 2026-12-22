@@ -23,7 +23,7 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { managementNow, shrugsOff } from "./habits.ts";
+import { managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
@@ -135,13 +135,22 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push("What's in her comes out.");
-  else if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
+  else if (target !== undefined && !landing.fells.includes(foe)) words.push(...stillStands(es, s, target, landing.deals));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings };
+}
+
+/** What a landing of `deals` leaves of the foe it is on, one it does not fell: what the foe makes of it, and what comes back. */
+function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): string[] {
+  const name = capitalize(foeName(es, foe));
+  if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
+  const left = standsAt(es, s, foe.uid, deals);
+  const back = spitsBack(es, foe.uid, foe.hp - left);
+  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */

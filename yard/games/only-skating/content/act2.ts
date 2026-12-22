@@ -31,6 +31,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
+import { habitTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
@@ -118,6 +119,7 @@ export function foeDefOf(f: Foe): EnemyDef {
   const swings = growing === null ? [] : Array.from({ length: SWINGS }, (_, s) => action(growing, `${f.key}_swing_${s + 1}`, s));
   const round = (s: number): ActionId[] => f.cycle.map((m) => (m === growing ? swings[s]! : fixed[distinct.indexOf(m)]!).id);
   const opener = growing === null ? [] : Array.from({ length: SWINGS - 1 }, (_, s) => round(s)).flat();
+  const traits = [...(f.data.habit === undefined ? [] : [habitTrait(f.data.habit)]), ...(f.traits ?? [])];
   const order = round(growing === null ? 0 : SWINGS - 1) as unknown as NonEmpty<ActionId>;
   const actions = [...fixed, ...swings] as unknown as NonEmpty<ActionDef>;
   return {
@@ -129,7 +131,7 @@ export function foeDefOf(f: Foe): EnemyDef {
     pattern: { actions, opener, then: { kind: "cycle", order }, swaps: [] },
     triggers: [],
     mech: { [LINE]: f.data },
-    ...(f.traits === undefined ? {} : { traits: f.traits }),
+    ...(traits.length === 0 ? {} : { traits }),
   };
 }
 
@@ -151,16 +153,16 @@ export const FOES2: readonly Foe[] = [
     key: "crawler", name: "Crawler", hp: 9, data: { party: "swarm" },
     cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4), onLine("eat")])],
   },
-  // sim `owing`: 32 health; a hit of 6 that marks her next landing a fifth smaller, a hit of 9. LN550: the Bought, once
+  // sim `owing`: a hit that marks her next landing a fifth smaller, then a harder one. LN550: the Bought, once
   // keyed `owing`.
   {
-    key: "bought", name: "Bought Skater", hp: 32, data: { party: "debtors" },
-    cycle: [move("Pass It On", "fist", [hit(6), onLine("mark")]), move("Lash Out", "fist", [hit(9)])],
+    key: "bought", name: "Bought Skater", hp: 28, data: { party: "debtors" },
+    cycle: [move("Pass It On", "fist", [hit(5), onLine("mark")]), move("Lash Out", "fist", [hit(7)])],
   },
-  // sim `licensed`: 34 health; a hit of 9 and a fee of 8 coin while her line rides, a hit of 7.
+  // sim `licensed`: a hit and a fee of 8 coin while her line rides, then a hit.
   {
-    key: "privateer", name: "Licensed Privateer", hp: 34, data: { party: "privateers" },
-    cycle: [move("Collect the Fee", "gun", [hit(9), onLine("fee", 8)]), move("Shot", "gun", [hit(7)])],
+    key: "privateer", name: "Licensed Privateer", hp: 30, data: { party: "privateers" },
+    cycle: [move("Collect the Fee", "gun", [hit(7), onLine("fee", 8)]), move("Shot", "gun", [hit(6)])],
   },
   // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing.
   {
@@ -189,7 +191,7 @@ export const FOES2: readonly Foe[] = [
   // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab of 8, the pot of 12 (the header), the cleaver from 8
   // and 4 more each swing, a bite of 10 that mends 6. Every act takes health.
   {
-    key: "cook", name: castName("boss-2"), hp: 120, data: { party: "brutes", role: "boss" },
+    key: "cook", name: castName("boss-2"), hp: 120, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 20 } },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
       move("Grab for the Pot", "fist", [hit(8), onLine("grab")]),
@@ -223,11 +225,14 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-hunt": ["huntsman"],
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
-  "a2-road": ["swarm_mother", "crawler", "crawler", "crawler"],
+  "a2-road": ["crawler", "crawler", "crawler"],
   "a2-boss": ["cook"],
 };
 
+/** What comes up once a room is cleared: the Teeming's own mother with one more, so one huge landing clears half the road. */
+const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a2-road": ["swarm_mother", "crawler"] };
+
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots");
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", WAVES2);
 }
