@@ -17,7 +17,7 @@ import { game } from "../../content/index.ts";
 import { restedWords } from "../bar.tsx";
 import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
-import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
+import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
@@ -27,6 +27,7 @@ import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -237,7 +238,7 @@ describe("the stops of the map that are no fight", () => {
   // Regression (G2 r1 p1, looker-rules 7): after the removal, with too little gold for any card, the line still said
   // "Buy a card with gold." over three prices out of reach.
   it("never tells the player to do what the visit no longer allows", () => {
-    expect(traderLine(true, true, true)).toBe("Drag a card of yours onto one of hers.");
+    expect(traderLine(true, true, true)).toBe("Drag your card onto hers, or press both.");
     expect(traderLine(false, true, true)).toBe("Buy a card with gold.");
     expect(traderLine(false, false, true)).toBe("Buy a keepsake with gold.");
     expect(traderLine(false, false, false)).toBeNull();
@@ -247,7 +248,7 @@ describe("the stops of the map that are no fight", () => {
     const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10, deck } } } as DelveState;
     const page = pageOf(storeOf(poor));
     expect(page).not.toContain("Buy a card");
-    expect(page).not.toContain("Drag a card of yours");
+    expect(page).not.toContain("Drag your card");
   });
 
   // Regression (G2 r2, looker-rules 1, looker-first-timer F7): a card bought stood in her row at its price, faded as a

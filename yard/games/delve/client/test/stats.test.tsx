@@ -43,9 +43,11 @@ const numbersOf = (markup: string): Readonly<Record<string, number>> => Object.f
 
 /** The words a markup shows: its text runs that hold a letter (the facts walker's rule, packages/shell/gfx/facts.ts). */
 
+/** `s` with these keepers' things and no other: a hard fight of Act 2 already gives the horn, so the run may hold it. */
 const withFlags = (s: GameState, flags: readonly string[]): DelveObs => {
   const o = obsOf(s);
-  return { ...o, inner: { ...o.inner, run: { ...o.inner.run, flags: [...o.inner.run.flags, ...(flags as typeof o.inner.run.flags)] } } };
+  const rest = o.inner.run.flags.filter((f) => !KIT_FLAGS.some((k) => k.id === f));
+  return { ...o, inner: { ...o.inner, run: { ...o.inner.run, flags: [...rest, ...(flags as typeof o.inner.run.flags)] } } };
 };
 
 describe("the run's counts", () => {

@@ -113,6 +113,8 @@ export const FOE_EV = {
   roped: "roped",
   /** Grabbed; n: the grabber's uid. */
   grabbed: "grabbed",
+  /** She rode on out of a grab; n: the Grip it took, 0 where she fell instead. */
+  torn: "torn",
   /** Whistled: no riding next turn; n: 1. */
   whistled: "whistled",
   /** The net took a Grip; n: Grip left. */
@@ -178,7 +180,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "grab":
         if (by === null) return;
         s.grabbedBy = by as number;
-        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you can't ride, and you land only on it until it falls.`);
+        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you land only on it until it falls or you tear loose.`);
         return;
       case "whistle":
         s.whistled = true;
@@ -243,7 +245,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "rope":
         return "stops you playing grinds next turn";
       case "grab":
-        return "holds you until this foe falls: you can't ride, and you land only on it";
+        return "holds you: you land only on this foe, and to ride on you tear loose";
       case "whistle":
         return "stops you riding next turn";
       case "net":

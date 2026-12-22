@@ -42,9 +42,10 @@ const PHONE_OFFER_PICTURE = 88;
 
 /**
  * A thing offered: its picture, name and what it does, the button that takes it (`actionKey`; null: it cannot be taken
- * now). `take`: what pointing at it says it does when pressed, in the game's words.
+ * now). `take`: what pointing at it says it does when pressed, in the game's words. `picture`: its picture's side on a
+ * desk, where the page has room for a larger one than half its width.
  */
-export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties; /** Drawn under its words, inside the button: what the game shows of it for the run she has. */ readonly under?: ReactNode }) {
+export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties; /** Drawn under its words, inside the button: what the game shows of it for the run she has. */ readonly under?: ReactNode; readonly picture?: number }) {
   const tip = useTip(props.take, { page: thingPage(props.thing) });
   const phone = useForm() === "phone";
   // On a phone, held landscape, the page is short: the picture stands at the left of the words, not over them.
@@ -70,7 +71,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
       </div>
     );
   }
-  const pic = Math.round(Math.min(160, props.width * 0.5));
+  const pic = Math.round(props.picture ?? Math.min(160, props.width * 0.5));
   return (
     <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
       <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 18px", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>

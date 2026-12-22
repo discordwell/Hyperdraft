@@ -27,8 +27,8 @@ export const ANSWER_FIRST = "They're waiting. Tell them what you came to do.";
 /** What `n` tricks of the called kind in one line add to its multiplier: a step for the first, two for the second, and so on. */
 export const crowdAdds = (t: LineTuning, n: number): number => (t.crowd.step * n * (n + 1)) / 2;
 
-/** Whether the crowd counts this card of the line: it put the called kind on the bar, and was not landed before. */
-export const ofTheCall = (s: LineState, c: LineCard): boolean => s.called != null && c.kept !== true && c.put[s.called] > 0;
+/** Whether the crowd counts this card of the line: it has the called kind on the bar. One that stayed from the last landing is there to see, and counts. */
+export const ofTheCall = (s: LineState, c: LineCard): boolean => s.called != null && c.put[s.called] > 0;
 
 /** How many tricks of the called kind the line holds. */
 export const crowdCount = (s: LineState, cards: readonly LineCard[] = s.cards): number => cards.filter((c) => ofTheCall(s, c)).length;

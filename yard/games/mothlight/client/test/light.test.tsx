@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { expect, it } from "vitest";
 import type { CardDef, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, createLog, legalAction, newRun, observe, playerView, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
@@ -10,6 +11,8 @@ import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
 import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
+import { PAINT, answerToLight } from "../skin/dusk.ts";
+import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
 import { foeLooks, strikeOf } from "../skin/strikes.ts";
 import { makePace } from "../skin/theatre.tsx";
@@ -73,6 +76,27 @@ it("lights a beacon from dark to a full beam as its fog goes", () => {
   expect(end.lamp).toBeCloseTo(1);
   expect(end.beam).toBeCloseTo(1);
   expect(end.fog).toBeCloseTo(0);
+  expect(end.windows).toBe(1);
+});
+
+it("turns down what every foe shines by itself, so the lantern is what lights it", () => {
+  for (const foe of Object.values(game.content.enemies)) {
+    const { root } = makeFoe(foe.id), edge = { value: 0.5 };
+    let bodies = 0;
+    answerToLight(root, edge);
+    root.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      for (const material of [node.material].flat()) {
+        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+        const shader = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+        material.onBeforeCompile(shader as never, null as never);
+        for (const [, now] of PAINT) expect(shader.fragmentShader, foe.name).toContain(now);
+        expect(shader.uniforms["edge"]).toBe(edge);
+        bodies++;
+      }
+    });
+    expect(bodies, foe.name).toBeGreaterThan(0);
+  }
 });
 
 it("has a way to draw every card and every foe's move, and one of its own for every rare", () => {

@@ -3,13 +3,15 @@
 
 import { wickOf } from "../../mechanics/wick.ts";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
+import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
+import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
@@ -52,6 +54,14 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   return steps;
 }
 const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
+/** The blow that fells each keeper who comes back as something else, whether or not a walk gets that far. */
+const returns = Object.values(game.content.cases).filter((c) => c.tier === "boss" && c.act > 1).map((c) => {
+  const state = newRun(game, { seed: seed(3), difficulty: "regular", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
+  state.run.act = c.act as ActNo;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
+  if (state.screen.screen === "encounter") for (const e of state.screen.enc.enemies) e.hp = 1;
+  return act(state, engine.legal(engine.observe(state)).find((l) => l.action.t === "play")!.key)!;
+});
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
@@ -104,7 +114,7 @@ describe("a run's sounds", () => {
     const turns = steps.flatMap((s) => {
       const f = fight(s.from);
       const after = fight(s.to);
-      if (!s.key.startsWith("endTurn:") || f === null || after === null || after.enemies.length !== f.enemies.length) return [];
+      if (!s.key.startsWith("endTurn:") || f === null || after === null || s.heard.some((h) => h.sound === "foe.falls")) return [];
       return [{ alone: f.enemies.length === 1, voices: s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -5).length }];
     });
     expect(Math.max(...turns.map((t) => t.voices))).toBe(1);
@@ -132,7 +142,7 @@ describe("a run's sounds", () => {
 
   it("a keeper's great fall is heard once, as the fight ends, and not as it comes back as something else", () => {
     const bosses = (g: GameState) => fight(g)?.enemies.filter((e) => game.content.enemies[e.enemy]?.role === "boss").map((e) => e.uid) ?? [];
-    const fell = steps.filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
+    const fell = [...steps, ...returns].filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
     const [ends, turns] = [fell.filter((s) => fight(s.to) === null), fell.filter((s) => fight(s.to) !== null)];
     expect([ends.length > 0, turns.length > 0]).toEqual([true, true]);
     for (const s of ends) expect(sounds(s).filter((x) => x === "keeper.falls").length).toBe(1);

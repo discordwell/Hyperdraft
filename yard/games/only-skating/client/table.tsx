@@ -61,6 +61,9 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 160, h: 186 } as const;
 /** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
 export const HAND_WORDS = 14;
+/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
+export const PICTURE_LEAST = 47;
+export const HAND_WORDS_LEAST = 11;
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
@@ -646,11 +649,19 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?:
   const each = [...new Set(kinds)];
   const times = kinds.length / Math.max(1, each.length);
   const many = kinds.length > 4 && each.every((k) => kinds.filter((x) => x === k).length === times);
-  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  // Three of a kind or more are said once and counted, so a phone's spine has room left for the picture.
+  const counted = (k: Kind): CardMark[] => {
+    const n = kinds.filter((x) => x === k).length;
+    return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
+  };
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
-  const beside = [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy), ...(g.more ? [{ text: "…" }] : [])];
-  return [line, beside].filter((row) => row.length > 0);
+  const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
+  if (!g.more) return rows;
+  // The "…" stands on the last number, where there is one: a row of its own took the picture's room.
+  const last = rows.at(-1)?.at(-1);
+  return last?.text === undefined ? [...rows, [{ text: "…" }]] : [...rows.slice(0, -1), [...rows.at(-1)!.slice(0, -1), { ...last, text: `${last.text}…` }]];
 }
 
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
@@ -748,7 +759,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You can't ride, and you can land only on him.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),

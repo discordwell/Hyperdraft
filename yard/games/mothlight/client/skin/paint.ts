@@ -107,6 +107,44 @@ export function starMap(random: Random): THREE.CanvasTexture {
   return map;
 }
 
+/** The band of far stars over Act 3, from the horizon on the left to the top on the right; nothing at all for a night without one. */
+export function bandMap(random: Random, shown: boolean): THREE.CanvasTexture {
+  const [w, h] = shown ? [1536, 384] as const : [1, 1] as const, pen = canvas(w, h);
+  pen.fillStyle = "#000";
+  pen.fillRect(0, 0, w, h);
+  pen.globalCompositeOperation = "lighter";
+  // Across it at `u`: its middle, which wanders, and how wide it lies there.
+  const middle = (u: number) => h * (1.02 - u * 1.04) + 22 * Math.sin(u * 9 + 1) + 12 * Math.sin(u * 23);
+  const spread = () => (random() + random() + random() - 1.5) / 1.5;
+  const glow = (x: number, y: number, r: number, color: string) => {
+    const light = pen.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, color);
+    light.addColorStop(1, "#0000");
+    pen.fillStyle = light;
+    pen.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  if (shown) {
+    for (let i = 0; i < 420; i++) {
+      const u = random();
+      glow(u * w, middle(u) + spread() * 88, 14 + random() ** 3 * 74, ["#7a68b01c", "#8d72d22c", "#6c86da26", "#c48fa622"][i % 4]!);
+    }
+    // Dust lies along the middle of it, darker than the light on either side.
+    pen.globalCompositeOperation = "source-over";
+    for (let i = 0; i < 90; i++) {
+      const u = random();
+      glow(u * w, middle(u) + 10 + spread() * 26, 10 + random() * 34, "#0a061638");
+    }
+    pen.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 2600; i++) {
+      const u = random(), size = 0.4 + random() ** 12 * 1.5;
+      pen.globalAlpha = 0.2 + 0.7 * random();
+      pen.fillStyle = i % 5 === 0 ? "#ffd9cf" : "#dcd4ff";
+      pen.fillRect(u * w, middle(u) + spread() * 100, size, size);
+    }
+  }
+  return new THREE.CanvasTexture(pen.canvas);
+}
+
 /** The moon's face: how bright each part of it is, its dark seas and the few craters an eye picks out. Its edge is the sky's to draw. */
 export function moonMap(random: Random): THREE.DataTexture {
   const size = 512;

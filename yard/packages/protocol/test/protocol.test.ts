@@ -93,6 +93,8 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(fence).map((n) => n.name)).toEqual(["buy Duck for 50", "buy Matchbook for 150", "remove Jab #1 for 75", "leave the shop"]);
+    // The number and the price may be left out.
+    for (const [typed, i] of [["buy Duck", 0], ["buy matchbook", 1], ["remove Jab", 2], ["remove Jab #1", 2]] as const) expect(parseCommand(typed, actionNames(fence))).toEqual({ ok: true, legal: fence.legal[i] });
   });
 });
 

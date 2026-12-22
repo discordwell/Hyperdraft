@@ -27,7 +27,7 @@ import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts"
 import { landPrice, ridePrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { payHeld, rideOn } from "./ride.ts";
+import { grabber, payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -48,22 +48,15 @@ const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as En
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The foe who has her grabbed while he stands, or null. */
-function grabber(es: EncSim, s: LineState): EnemyUid | null {
-  return s.grabbedBy !== null && standing(es, s.grabbedBy) ? (s.grabbedBy as EnemyUid) : null;
-}
-
 /** The foes she may land on now: every one standing, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
   return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid);
 }
 
-/** Why she may not ride now (whistled, or grabbed, with a card in the line), or null. With an empty line she can always stay on. */
+/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
   if (!holdsCard(s)) return null;
-  const g = grabber(es, s);
-  if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on. Land on ${foeLabel(es, g)}.`;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
 }
@@ -173,7 +166,7 @@ function noneOf(es: EncSim): string {
 /**
  * `none` is the ride where she may ride (see `noneOf`). `menu` lists `land:<uid>` for each foe she may land on (only the
  * grabber while grabbed) when the line holds a card, then `ride`, then `skate:<uid>` where listed. `problem` refuses a
- * landing on an empty line, `ride` while whistled or grabbed with a card in the line, `skate` unless `skateFor` names that
+ * landing on an empty line, `ride` while whistled with a card in the line, `skate` unless `skateFor` names that
  * foe. `name` says the price (observe.ts). `cards` is empty: a payload commits no card. `search.seeds` are the payloads;
  * `search.reorder` is set, since a reader reads the bar as it is played.
  */
@@ -254,11 +247,14 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
+  const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
   if (s.grip > 0) stood(es, s, "gripTimes");
   if (bar.flip > 0) stood(es, s, "flipTimes");
+  if (es.enc.piles.hand.length > 0) stood(es, s, "handTimes");
+  stood(es, s, "styleTimes");
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
@@ -328,7 +324,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   fire(es, s, "land", { bar: lies }, landed);
   fire(es, s, "end", { bar: lies }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
-  for (const uid of landing.fells) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid }, landed);
+  // A foe that falls to what another's fall set off (Dominoes) sets it off again.
+  for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
+    const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+    fallen = up.filter((uid) => !standing(es, uid));
+  }
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

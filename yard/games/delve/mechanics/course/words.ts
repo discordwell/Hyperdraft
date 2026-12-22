@@ -15,7 +15,7 @@ import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, ORE_BEFORE, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { UNBATTERED } from "./ops/walls.ts";
-import { driveTimes, foldSteps, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
+import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, sizeAt } from "./tiers.ts";
@@ -40,6 +40,9 @@ export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 /** How many times, as a person says it ("twice"). */
 export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
+/** The health a place's digs on give him who waits, one after another at one fight (digon.ts), as the rules say them: "20, 40, then 90". */
+export const digOnHealthWords = (t: Pick<CourseTuning, "digOnHealth">, pi: number): string => ((all) => `${all.slice(0, -1).join(", ")}, then ${all.at(-1)}`)(t.digOnHealth[pi]!);
+
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
 export type NoiseWords = { readonly ring: number; readonly ore: number };
 const ONE_NOISE: NoiseWords = { ring: 1, ore: 1 };
@@ -52,7 +55,7 @@ export function noiseWords(game: Game): NoiseWords {
 
 /**
  * A course with `k` things of `kind` standing and nothing else, so a road's words read its count by standing.ts's own
- * functions, the ones the Work fires (`driveTimes`, `foldSteps`), and never by a copy of their sums.
+ * functions, the ones the Work fires (`driveTimes`, `foldGives`), and never by a copy of their sums.
  */
 function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; readonly data: (card: string) => CourseCardData } {
   const built: Built[] = Array.from({ length: Math.max(0, k) }, (_, i) => ({ uid: i, card: kind, tier: 0, at: i, width: 1, health: 1, flat: false, n: 0 }));
@@ -119,7 +122,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
       // One that climbs says its first three counts, as the Fold and Drive Home do.
       const each = op.climbs === true ? `${perCount(op, 1, per)} with one ${countWords(op.count)}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)} once, for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -188,32 +191,21 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return set === null ? line : `${line}. ${set}`;
     }
     case "foldMend": {
-      // Raise the Fold (round 5, round 6): its steps are standing.ts `foldSteps` for the drystone walls standing, times its
-      // own M, said for the first three walls that pay (two, three and four as decided: the count pays from the second).
+      // Raise the Fold (2026-12-22): what a card laid next to a wall gives it, by the other walls standing (standing.ts
+      // `foldGives`), times its own M: the first number holds until the wall its count pays from (`from`: the second, or the
+      // first under Mason's Plumb). The Fold is not one of the walls it counts (T5 r10 looker-first-timer F3), and the count
+      // has no top, so the words go on. A second Fold is rule course.fold-strike's.
       const m = sizeAt(t, { m: 1, plus: 0 }, tier);
-      const step = (w: number) => {
+      const gives = (w: number) => {
         const s = standingWith(op.count, w);
-        return foldSteps(op, s.c, s.data, t) * m;
+        return foldGives(op, s.c, s.data, t) * m;
       };
-      const ws = [op.from, op.from + 1, op.from + 2];
-      const who = whoObject(op.who);
-      // T5 r10 looker-first-timer F3: with the Fold and one drystone wall standing a newcomer counted two walls; the Fold
-      // is not one of those it counts. looker-rules R4: the count has no top, so the words go on past four.
-      // A1 (ask T7-card-words-long: the Fold's words were 140): what it does while it stands, at its numbers, with the
-      // walls it counts named as others (T5 r10 looker-first-timer F3: the Fold is not one of them). The strike of a wall
-      // built under it and a second Fold are rule course.fold-strike's.
-      // A1 r1 verifier finding 11: a wall laid while it stands strikes at once (the tuning's `foldFresh`), which decides the
-      // order of a row, so it is said, short (rule course.fold-strike). A second Fold is the rule's.
-      // A3 r1 (the true-text judge's T1; LN159, the card's words were 79 at tier 1 over the 40 a card holds): its numbers
-      // and its one rule; a wall laid under it hitting at once (`foldFresh`) and a second Fold's step adding are rule
-      // course.fold-strike's, and the walls it counts are named, so it is not one of them (T5 r10 F3).
-      const hits = op.who === "front" ? "hit" : `hit ${who}`;
-      // The counted word is "wall" (the true-text judge's T4): every card that feeds `wall`, the Fold not among them.
-      // A3 r2 fixer (F8): under Mason's Plumb the count is from one, said in the singular.
-      const counted = op.count === "wall" ? (ws[0] === 1 ? "other wall" : "other walls") : ws[0] === 1 ? FED_WORDS[op.count][0] : FED_WORDS[op.count][1];
-      // That it counts only while it stands, not flat, is rule course.fold-strike's and the keyword "flat"'s; looker-rules
-      // R4: the count has no top, so the words go on past four.
-      const out = [`walls ${hits} for what they gain, and gain ${step(ws[0]!)} more with ${numberWord(ws[0]!)} ${counted}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more after`];
+      const others = op.from === 1 ? "other" : "others";
+      const hits = op.who === "front" ? "hit" : `hit ${whoObject(op.who)}`;
+      const out = [
+        `each card laid beside a wall gives it ${gives(op.from - 1)}, ${gives(op.from)} with ${numberWord(op.from)} ${others}, ${gives(op.from + 1)} with ${numberWord(op.from + 1)}, and more after`,
+        `Walls ${hits} for what cards give`,
+      ];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -252,6 +244,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then ${opText(op, say.tier, say.t, say)}`;
     if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : whoObject(op.to)} gains as many as it holds`;
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of the next card gives the foe it lands on ${say.n(op.stacks)} more`;
+    // Spalling Hammer (2026-12-22): its hit is what the foe holds, these with them.
+    if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && op.per === 1 && !op.clear) return ". Hit it for as many as it holds";
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
@@ -591,6 +585,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `The fight is over, so ${n === 1 ? "the card to the right does not fire" : `the ${n} cards to the right do not fire`}.`;
     case "snapped":
       return `A foe snaps back at you for ${n}.`;
+    case "passedOn":
+      return `The ${n} Cracks of what fell go on to another foe.`;
     // A3 r1's events (types.ts COURSE_EVENTS), in plain words; `tellAbout` names what each is about.
     case "statused":
       return `${n} more of a status goes on.`;
@@ -683,6 +679,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }

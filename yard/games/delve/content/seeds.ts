@@ -43,8 +43,8 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
-    { card: "turf", says: "A wall that gets up again, and hits for what it gains." },
-    { card: "hurdle", says: "Foes that hit it are Blinded, and your walls hit back." },
+    { card: "turf", says: "This wall gets up again. Lay a card beside it and it hits." },
+    { card: "hurdle", says: "Lay a card between this wall and the Fold, and both walls hit." },
     { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
   ],
   temper: [
@@ -60,7 +60,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   burst: [
     { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
     { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
-    { card: "muffle", says: "Dig without a sound, then let the vein burst." },
+    { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },

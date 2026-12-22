@@ -19,12 +19,9 @@ import type { StageTokens } from "./light.ts";
 import type { BackdropSource } from "./place.ts";
 import { backdropSource } from "./place.ts";
 import { shadeStops } from "./shade.ts";
-import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Camera, Scenery } from "./scenery.ts";
 import { SCENERY_STEP_MS } from "./scenery.ts";
-
-/** A frame or two of the page's after the tell, for React to draw the parts it fades in. */
-const TELL_FRAMES_MS = 34;
+import { Told } from "./told.ts";
 
 export type StageDeps = {
   readonly clock: Clock;
@@ -113,10 +110,8 @@ export class StageApp {
   private camera: Camera | null = null;
   private bleed: Bleed = NO_BLEED;
   private size: { readonly width: number; readonly height: number; readonly resolution: number };
-  /** Who stood in their place as last told (`deps.onPresent`). */
-  private told = "";
-  /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
-  private toldAt = Number.NEGATIVE_INFINITY;
+  /** Who stands in their place, as the page was last told. */
+  private readonly told: Told;
   private readonly graphics: CanvasGraphics;
   private failed = false;
 
@@ -124,6 +119,7 @@ export class StageApp {
     this.app = app;
     this.deps = deps;
     this.size = size;
+    this.told = new Told(deps.clock, deps.onPresent);
     this.fx = new FxLayer(deps.tokens);
     this.fills = makeFills(deps.tokens);
     const reads = <T>(fn: (v: ActorView, r: NonNullable<ReturnType<StageDriver["director"]["rigs"]["get"]>>) => T | null) => (who: FigureId) => {
@@ -245,7 +241,7 @@ export class StageApp {
     this.invalidate();
     // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
     // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
-    this.tell(this.driver.time.now());
+    this.told.tell(this.present(this.driver.time.now()));
   }
 
   /** The scene, handed to the game's own drawing. */
@@ -393,24 +389,15 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
   }
 
-  /** Whether every figure stands where the scene puts it now (director.ts `placed`); a stage taken down holds nothing. */
   /**
-   * And, where its parts fade in (any level but off), the page has been told that every figure standing stands, and the
-   * parts of the last one told have had their fade (`ARRIVE_FADE_MS` of the page's clock) since. Regression (ask
-   * T7-rest-bare, the second game's slice, 2026-12-11): in 2 of 14 Works on Hard at 1024 the page reported rest with the
-   * walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later: the stage tells the page who
-   * stands only as it draws a frame, and the page's fade runs on the page's own clock from then.
+   * Whether every figure stands where the scene puts it now (director.ts `placed`), and, where its parts fade in (any
+   * level but off), they are up (told.ts `shown`); a stage taken down holds nothing.
    */
   placed(): boolean {
     if (this.destroyed || this.hidden) return true;
     const t = this.driver.time.now();
     if (!this.driver.director.placed(t) || this.camera !== null) return false;
-    if (this.deps.level() === "off") return true;
-    if (this.present(t).join("|") !== this.told) {
-      this.tell(t);
-      return false;
-    }
-    return this.deps.clock.now() - this.toldAt >= ARRIVE_FADE_MS + TELL_FRAMES_MS;
+    return this.deps.level() === "off" || this.told.shown(this.present(t));
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
@@ -523,7 +510,7 @@ export class StageApp {
       this.dip.setSize(at.w, scene.rect.h);
     }
     this.fx.draw(t, d.fx, spots, { width: scene.rect.w }, level === "off");
-    this.tell(t);
+    this.told.tell(this.present(t));
     return idleKey;
   }
 
@@ -540,17 +527,6 @@ export class StageApp {
   /** Who stands in their place at `t`: nobody while the scenery's camera is away from rest, so no plate waits beside a figure drawn elsewhere. */
   private present(t: number): readonly FigureId[] {
     return this.camera === null ? this.driver.director.present(t) : [];
-  }
-
-  /** Tells the page who stands in their place now, when that changed: their plates and intents wait for them. */
-  private tell(t: number): void {
-    const ids = this.present(t);
-    const key = ids.join("|");
-    if (key === this.told) return;
-    const was = new Set(this.told === "" ? [] : this.told.split("|"));
-    if (ids.some((id) => !was.has(id))) this.toldAt = this.deps.clock.now();
-    this.told = key;
-    this.deps.onPresent(ids);
   }
 
   /**

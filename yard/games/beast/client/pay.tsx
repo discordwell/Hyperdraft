@@ -44,13 +44,20 @@ const TAG: CSSProperties = { display: "inline-flex", alignItems: "center", backg
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */
 const PHONE_RUNGS = 3;
 
-/** The open cage's tag, on `rect`, the cage's own box. */
+/**
+ * The open cage's tag, on `rect`, the cage's own box. With a card held that leaves something in the cage, its prices are
+ * the ones after the play, the one the cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
+ * for You held over the last thing loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
+ */
 export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect }) {
   const phone = useForm() === "phone";
-  const { at, rungs } = props.pays;
+  const { at, rungs: now } = props.pays;
   const tip = useTip(payTip(props.pays), { focusable: false });
-  if (rungs.length === 0) return null;
-  const then = props.preview?.pays.at ?? at;
+  if (now.length === 0) return null;
+  const after = props.preview?.pays;
+  const then = after?.at ?? at;
+  const same = (k: number, p: Pay): boolean => p.least === now[k - 1]!.least && p.most === now[k - 1]!.most;
+  const rungs = after === undefined || then === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
   const from = phone ? Math.max(0, Math.min(at === 0 ? 0 : at - 1, rungs.length - PHONE_RUNGS)) : 0;
   const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
   const r = props.rect;
@@ -61,14 +68,14 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
       <Glyph name="prize" size={phone ? 12 : 18} />
       {shown.map((p, i) => {
         const k = from + i + 1;
-        const lit = k === at;
-        const held = k === then && then !== at;
+        const held = k === then && (then !== at || !same(k, p));
+        const lit = k === at && !held;
         return (
           <span key={k} data-rung={k} {...(lit ? { "data-lit": "" } : {})} {...(held ? { "data-preview": "" } : {})} style={{ padding: phone ? "1px 3px" : "2px 5px", borderRadius: 4, border: held ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(lit ? { background: PALETTE.ink, color: PALETTE.paper } : {}) }}>
-            <span data-value-of={VALUE.pays(k)}>{p.least}</span>
+            <span {...(same(k, p) ? { "data-value-of": VALUE.pays(k) } : {})}>{p.least}</span>
             {p.most !== p.least && (
               <>
-                –<span data-value-of={VALUE.paysMost(k)}>{p.most}</span>
+                –<span {...(same(k, p) ? { "data-value-of": VALUE.paysMost(k) } : {})}>{p.most}</span>
               </>
             )}
           </span>
