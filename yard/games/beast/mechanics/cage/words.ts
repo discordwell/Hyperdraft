@@ -924,12 +924,12 @@ export const MARKS: Readonly<Record<"spooked" | "prize" | "hiding" | "hidingCage
 export const doorsMark = (waiting: readonly string[], walked: number): ThingMark => ({
   id: "doors",
   name: "Behind his doors",
-  tip: `Once he is unlocked he lets in, one at a time, ${walked === 0 ? nameList(waiting) : `${nameList(waiting.slice(0, walked))}, ${HALF_FRIGHTENED}${walked < waiting.length ? `, then ${nameList(waiting.slice(walked))}` : ""}`}.`,
+  tip: `Once he is unlocked he lets in, one at a time, ${walked === 0 ? nameList(waiting) : `${nameList(waiting.slice(0, walked))}, ${WORN}${walked < waiting.length ? `, then ${nameList(waiting.slice(walked))}` : ""}`}.`,
   n: waiting.length,
 });
 
-/** What waiting did to a thing the run walked past, in the coordinator's words (2026-12-22; types.ts `CaseData.waited`). */
-export const HALF_FRIGHTENED = "half frightened already";
+/** What waiting did to a thing the run walked past (types.ts `CaseData.waited`; the front gate's is three quarters). */
+export const WORN = "mostly frightened already";
 
 /** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
 export const partsMark = (parts: number, left: number): ThingMark => ({

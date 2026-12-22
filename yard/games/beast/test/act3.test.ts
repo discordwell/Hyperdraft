@@ -233,7 +233,7 @@ describe("the front gate", () => {
     expect(cageOf(s).written).toBe(1 + 2 + want.length + 2 + FIGHT_TURNS.length);
     // Shown before any comes through (story 6.2).
     const names = want.map((e) => joined.content.enemies[e as never]!.name);
-    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, half frightened already, then Gatehouse Guard and Fence Walker.`);
+    expect(renderObservation(observe(joined, s))).toContain(`Behind his doors: once he is unlocked he lets in, one at a time, ${names[0]}, ${names[1]} and ${names[2]}, mostly frightened already, then Gatehouse Guard and Fence Walker.`);
   });
 
   it("holds only the yard's own two where none was walked past, and no line in any other room", () => {
@@ -381,12 +381,12 @@ describe("the Doorman's doors", () => {
     expect(came).toEqual([...queueOf(joined, WALKED.slice(0, 1)), OWN[0]]);
   });
 
-  it("lets a thing the run walked past in with half its nerve gone, and the yard's own two whole", () => {
+  it("lets a thing the run walked past in with three quarters of its nerve gone, and the yard's own two whole", () => {
     const s = second(WALKED.slice(0, 1));
     const [walked] = queueOf(joined, WALKED.slice(0, 1));
     const first = actTold(cageThese(s, []), "endTurn:press").state;
     const thing = sim(first).enc.enemies.find((e) => e.enemy === walked)!;
-    expect(thing.hp).toBe(Math.ceil(thing.maxHp / 2));
+    expect(thing.hp).toBe(Math.ceil(thing.maxHp / 4));
     const own = sim(actTold(cageThese(second(), []), "endTurn:press").state).enc.enemies.find((e) => e.enemy === OWN[0])!;
     expect(own.hp).toBe(own.maxHp);
   });

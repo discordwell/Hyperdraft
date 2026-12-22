@@ -205,10 +205,12 @@ const WON = flagId(`${PREFIX}a3_script_won`);
 const KEPT = flagId(`${PREFIX}a3_spider_kept`);
 
 /**
- * Half of its nerve is gone from each thing the run walked past, as the Doorman lets it in (the coordinator, 2026-12-22:
- * "half frightened already"; mechanics/types.ts `CaseData.waited`). @WAITED@
+ * Three quarters of its nerve is gone from each thing the run walked past, as the Doorman lets it in (the coordinator,
+ * 2026-12-22; mechanics/types.ts `CaseData.waited`). At half, SCP-035 and SCP-682 came in at 125 or more and were not
+ * shut in: the plain player won 22% of 18 arrivals on Hard, 39% with nothing walked past. At three quarters, 28% of 40
+ * against 38%, and a thing at 63 is worth shutting in for what it takes off the Doorman.
  */
-const WAITED = 50;
+const WAITED = 75;
 
 /**
  * The gate holds the run's queue (mechanics/types.ts `CaseData.queue`), which the Doorman's second form lets through,
