@@ -19,14 +19,14 @@ export const FOES = {
 export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
-  double: { count: (s) => (s.helm || s.now?.by ? 3 : 0), shoots: 1 }, // for the wheel. As a plain 2 it was the best card anywhere (the lead, 2026-12-22: "whichever leaves a card somebody remembers")
+  double: { count: (s) => (s.came ? 3 : 1), shoots: 1 }, // Hard Over, the card for the wheel: the order is given before the need. While the wheel was over it paid at once, and a player who only looks at this turn won 4 in 10 hard fights by it (2026-12-22, README.md)
   breath: { count: (s, c) => Math.min(6, 1 + c.waited), shoots: 1, open: 1 },
   lamp: { count: (s) => ships(s), open: 1 },
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
   trap: { count: () => 0, bites: 5 },
   barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
 }
-/** Seven Charges, two Shutters, and three that each ask something: Held Breath waits, Double Charge is for the wheel, Fighters are spent. (The lead, 2026-12-22: "a first deck that a card player would call a deck".) */
+/** Seven Charges, two Shutters, and three that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent. (The lead, 2026-12-22: "a first deck that a card player would call a deck".) */
 export const START = [...Array(7).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters']
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
@@ -328,6 +328,7 @@ export function end(s) {
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
   if (s.over) return s
   const by = s.now?.by ?? (s.helm && --s.helm.in <= 0 ? s.helm.by : 0)
+  s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
   if (by) { swing(s, by); if (!s.now?.by) s.helm = null }
   for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = !s.now?.by }
   s.now = null
