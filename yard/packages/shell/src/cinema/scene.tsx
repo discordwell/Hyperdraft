@@ -223,7 +223,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clearDepth();
     renderer.render(actors,camera);
   }
-  return {size,place,draw,plate,camera, destroy() {
+  return {size,place,draw,plate,camera,
+    /** Where the figures stand, for one a game builds, moves and takes away itself. */
+    actors, destroy() {
     if (sky.background instanceof THREE.Texture) sky.background.dispose();
     release(actors);
     release(sky);

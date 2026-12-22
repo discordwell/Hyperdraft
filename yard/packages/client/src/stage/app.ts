@@ -19,7 +19,8 @@ import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
-import { ActorView, depthOf, inRow } from "./actors.ts";
+import type { Stance } from "./actors.ts";
+import { ActorView, depthOf, inRow, paintingFile, posesOf } from "./actors.ts";
 import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
@@ -34,6 +35,9 @@ import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
+import type { Shown } from "./standing.ts";
+import { Foreground, inkOf, loadRelief, Standing } from "./standing.ts";
+import { SHADE } from "./figure-shade.ts";
 import { settingOf } from "../assets/settings.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -55,6 +59,12 @@ export type StageDeps = {
    */
   readonly form?: () => Form;
 };
+
+/** What a whole figure is drawn toward in the 3D fight, and how far: paper on a hit, ink out of the light, a reflection's silver. */
+const PAPER = { color: inkOf(skin.color.paper), k: skin.stage.flash };
+const INK = { color: inkOf(skin.color.ink), k: 1 };
+const RIM = inkOf(skin.stage.rim);
+const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
 const IDLE_STEP = 0.25;
@@ -193,6 +203,10 @@ export class StageApp {
   private readonly loading = new Set<Promise<unknown>>();
   private scene: StageScene | null = null;
   private cinema: ReturnType<typeof street> | undefined;
+  /** The people standing in the 3D fight as their own paintings (standing.ts). */
+  private readonly standing = new Map<Who, Standing>();
+  /** The plate's foreground cut in the 3D fight, as `occluder` is in the 2D one, and what it was cut for. */
+  private front: { readonly key: string; readonly cut: Foreground } | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
   private plateMirror = false;
@@ -411,6 +425,21 @@ export class StageApp {
     for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
   }
 
+  /** The plate's foreground cut for the 3D fight, made again when the picture or its place changes; none on a street built in 3D. */
+  private cutFront(actors: { add(o: Foreground["mesh"]): unknown }, plate: HTMLCanvasElement | null, s: StageScene): void {
+    const polys = plate === null ? [] : occludersOf(this.plateKey);
+    const picture = { x: this.plateMirror ? this.plate.x - this.plate.width : this.plate.x, y: this.plate.y, w: this.plate.width, h: this.plate.height };
+    const key = polys.length === 0 ? "" : `${this.plateKey}|${this.plateMirror}|${picture.x},${picture.y},${picture.w},${picture.h}|${s.width},${s.height}`;
+    if (key === (this.front?.key ?? "")) return;
+    this.front?.cut.destroy();
+    this.front = null;
+    if (plate === null || polys.length === 0) return;
+    const cuts = polys.map((poly) => poly.map(([x, y]) => ({ x: picture.x + (this.plateMirror ? 1 - x : x) * picture.w, y: picture.y + y * picture.h })));
+    const cut = new Foreground(plate, cuts, picture, this.plateMirror, 5 / s.height, s.width / 2, s.height / 2);
+    actors.add(cut.mesh);
+    this.front = { key, cut };
+  }
+
   /** A cue lands: drawn at the end of this frame, with the frame's other cues (`late`), so a blow lands on the frame its number shows. */
   onCue(d: Delivered): void {
     this.driver.onCue(d);
@@ -509,7 +538,9 @@ export class StageApp {
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(r.id, r.role, scene.act)) void this.track(p);
+      const loads = v.load(r.id, r.role, scene.act);
+      for (const p of loads) void this.track(p);
+      if (loads.length > 0 && this.deps.street) for (const pose of posesOf(r.id, r.role)) void this.track(loadRelief(paintingFile(r.id, r.role, pose)));
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }
@@ -523,6 +554,7 @@ export class StageApp {
     if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street, scene.plateKey);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
+    const stood: { readonly who: Who; readonly depth: number; readonly stance: Stance; readonly shown: Shown }[] = [];
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
       const setting = settingOf(scene.caseId, scene.act);
@@ -531,6 +563,7 @@ export class StageApp {
       city.plate(usePlate && source instanceof HTMLCanvasElement ? source : null,
         this.plate.x / scene.width, this.plate.y / scene.height,
         this.plate.scale.x * this.plate.texture.width / scene.width, this.plate.height / scene.height);
+      this.cutFront(city.actors, usePlate && source instanceof HTMLCanvasElement ? source : null, scene);
       this.plate.visible = false;
       this.occluder.visible = false;
       this.look.back.visible = false;
@@ -546,7 +579,13 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      if (city && r.kind === "fighter") {
+      const stance = city ? v.stance(r, s) : null;
+      const painted = stance !== null && stance.art.status === "real";
+      if (painted) {
+        const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
+        stood.push({ who: r.who, depth: depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing), stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } });
+        v.root.visible = v.floor.visible = false;
+      } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
         const height = r.height * (inRow(r) ? rowK : 1);
         const left = (s.x + d.punchAt(t) - scene.width / 2) * unit;
@@ -563,6 +602,29 @@ export class StageApp {
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing);
       spots.set(r.who, v.spot(s, r));
+    }
+    if (city) {
+      // Drawn back to front, each a step nearer than the one behind, the room's foreground between those upstage and the
+      // fighters. The punch moves them with the picture.
+      stood.sort((a, b) => a.depth - b.depth);
+      const unit = 5 / scene.height;
+      const punch = { x: d.punchAt(t), y: d.punchDownAt(t) };
+      const upstage = stood.filter((p) => p.depth < scene.floor - 0.5).length;
+      this.front?.cut.show(upstage, punch.x * unit, -punch.y * unit);
+      for (const [i, p] of stood.entries()) {
+        let f = this.standing.get(p.who);
+        if (f === undefined) {
+          f = new Standing();
+          city.actors.add(f.root);
+          this.standing.set(p.who, f);
+        }
+        f.show(p.stance, p.shown, i < upstage ? i : i + 1, unit, scene.width / 2 - punch.x, scene.height / 2 - punch.y);
+      }
+      for (const [who, f] of this.standing) {
+        if (stood.some((p) => p.who === who)) continue;
+        f.destroy();
+        this.standing.delete(who);
+      }
     }
     // The stage punch: the picture and its figures together, never the page (4.9).
     this.world.position.set(d.punchAt(t), d.punchDownAt(t));
