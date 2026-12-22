@@ -77,6 +77,7 @@ ${fireInks}
 /* The run bar lies on the coast, not over it. */
 .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
 .shore [data-region="run-bar"] button { background: transparent; }
+.shore [data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
 
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -85,7 +86,7 @@ ${fireInks}
 .stand-glow { position: absolute; left: 50%; top: 58%; width: calc((3 + 0.35 * var(--lit)) * 100%); aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 42%, transparent), color-mix(in srgb, var(--fire) 12%, transparent) 38%, transparent); pointer-events: none; animation: flicker 3.4s ease-in-out infinite; }
 .stand-pool { position: absolute; left: 50%; bottom: -4%; width: 190%; height: 26%; transform: translate(-50%, 34%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 62%, transparent), transparent); pointer-events: none; }
 .stand-words { min-height: max(62px, ${u(118)}); padding-top: ${u(12, 4)}; display: flex; flex-direction: column; align-items: center; gap: ${u(3)}; line-height: 1.2; }
-.stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(27, 15)}; }
+.stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
 .stand-words :is(b, span) { text-wrap: balance; }
 .stand-words .lit { color: rgb(${LAMP}); }
@@ -135,6 +136,11 @@ ${fireInks}
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
+.market { display: flex; flex-direction: column; align-items: center; gap: ${u(20, 10)}; width: 100%; max-height: 100%; min-height: 0; }
+.market > .deal { min-height: 0; }
+.market > .deal:first-child { flex: none; }
+.market[data-scrolls] { overflow-y: auto; scrollbar-width: none; }
+.market[data-scrolls] > .deal { flex: none; max-height: none; }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):hover { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
@@ -178,6 +184,7 @@ ${fireInks}
 @keyframes intro-in { from { opacity: 0; } to { opacity: 1; } }
 /* A ring round what has the focus is for the keys: a hand on the mouse sees what it is over. */
 :root:not([data-input="keys"]) :is(.shore, .harbour, [data-region="intro"]) button:focus-visible { outline: none; box-shadow: none; }
+:is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
 
 /* The deck: a sheet, wide enough to see a run's cards at once */
 [data-region="drawer-deck"] { width: min(1160px, 78%) !important; background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); border-left: none !important; border-radius: 0; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8); padding: 14px 22px 0 !important; }

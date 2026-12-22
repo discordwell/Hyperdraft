@@ -127,25 +127,28 @@ function Fence(props: Dressed) {
   const phone = props.box.form === "phone";
   const room = roomOf(props.box, false);
   const gap = Math.max(10, 26 * u);
-  // One whole row of the deck under the cards for sale, the rest a scroll away.
+  // One whole row of the deck under the cards for sale, the rest a scroll away; on a phone the two scroll as one page.
   const upper = removalUsed ? room.h : Math.max(room.h * 0.5, room.h - gap - 292);
+  const fit = (n: number, h: number, under = 0) => (phone ? { ...fitCards(n, { w: room.w, h: 0 }, u, true, under), scrolls: false } : fitCards(n, { w: room.w, h }, u, false, under));
   return (
     <Shore {...props} region="fence" quiet wide bar={<Bar {...props} />} head="Market" foot={legal.filter((l) => l.action.t === "leaveFence").map((l) => <OnButton key={l.key} k={l.key} moveOn="leave">Leave</OnButton>)}>
-      <Deal
-        zone="shop"
-        fit={fitCards(Math.max(1, cards.length), { w: room.w, h: upper }, u, phone, Math.max(22, 40 * u))}
-        cards={cards.map((c, i) => ({
-          face: faceOf(c.card, 2000 + i),
-          k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card),
-          under: <span className="tag">{c.sold ? "Sold" : <><Glyph name="gold" size={Math.max(14, Math.round(24 * u))} />{c.price}</>}</span>,
-        }))}
-      />
-      {!removalUsed && (
-        <div className="col" style={{ alignItems: "center", gap: gap / 2, marginTop: gap, maxHeight: room.h - upper - gap, minHeight: 0, width: "100%" }}>
-          <Price n={removalPrice} />
-          <Deal zone="remove" fit={fitCards(o.run.deck.length, { w: room.w, h: room.h - upper - 2 * gap - 24 }, u, phone)} cards={o.run.deck.map((c) => ({ face: faceOf(c), k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }))} />
-        </div>
-      )}
+      <div className="market" data-scrolls={phone ? "" : undefined}>
+        <Deal
+          zone="shop"
+          fit={fit(Math.max(1, cards.length), upper, Math.max(22, 40 * u))}
+          cards={cards.map((c, i) => ({
+            face: faceOf(c.card, 2000 + i),
+            k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card),
+            under: <span className="tag">{c.sold ? "Sold" : <><Glyph name="gold" size={Math.max(14, Math.round(24 * u))} />{c.price}</>}</span>,
+          }))}
+        />
+        {!removalUsed && (
+          <>
+            <Price n={removalPrice} />
+            <Deal zone="remove" fit={fit(o.run.deck.length, room.h - upper - 2 * gap - 24)} cards={o.run.deck.map((c) => ({ face: faceOf(c), k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }))} />
+          </>
+        )}
+      </div>
     </Shore>
   );
 }
@@ -153,7 +156,7 @@ function Fence(props: Dressed) {
 function Price(props: { readonly n: number }) {
   const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
   return (
-    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="tag" style={{ margin: 0 }}>
+    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="tag" style={{ margin: 0, flex: "none" }}>
       Remove a card
       <Glyph name="gold" size={20} />
       <span>{props.n}</span>
