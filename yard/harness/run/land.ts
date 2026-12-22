@@ -139,16 +139,24 @@ export function privateIn(root: string, commit: string, words: readonly string[]
   return [...hits];
 }
 
-/** Puts `commit`'s parts into `<dir>/tree`, writing only what changed; what is there and is not the commit's goes, but for node_modules. */
+/** The data the yard's modules import from the art folders beside it, as `commit` has it: Delve's page does not compile without its figures' sizes. */
+function artData(root: string, commit: string): readonly string[] {
+  const r = gitTry(root, ["grep", "-hoE", "from [\"'](\\.\\./)+art-runs/[^\"']+\\.json", commit, "--", "yard/*.ts", "yard/*.tsx"]);
+  return [...new Set(r.out.split("\n").flatMap((l) => /art-runs\/.*$/.exec(l)?.[0] ?? []))];
+}
+
+/** Puts `commit`'s parts, folders and files, into `<dir>/tree`, writing only what changed; what is there and is not the commit's goes, but for node_modules. */
 export function placeAt(root: string, commit: string, dir: string, parts: readonly string[]): string {
   const tree = join(dir, "tree");
   mkdirSync(tree, { recursive: true });
   const only = { GIT_INDEX_FILE: join(dir, "parts") };
   rmSync(only.GIT_INDEX_FILE, { force: true });
-  for (const p of parts) if (gitTry(root, ["cat-file", "-e", `${commit}:${p}`]).code === 0) git(root, ["read-tree", `--prefix=${p}/`, `${commit}:${p}`], only);
-  // It says which files are pointers to a store and are to be fetched.
-  const attributes = gitTry(root, ["rev-parse", "--verify", "--quiet", `${commit}:.gitattributes`]);
-  if (attributes.code === 0) git(root, ["update-index", "--add", "--cacheinfo", `100644,${attributes.out.trim()},.gitattributes`], only);
+  // `.gitattributes` says which files are pointers to a store and are to be fetched.
+  for (const p of [...parts, ".gitattributes"]) {
+    const is = gitTry(root, ["cat-file", "-t", `${commit}:${p}`]).out.trim();
+    if (is === "tree") git(root, ["read-tree", `--prefix=${p}/`, `${commit}:${p}`], only);
+    else if (is === "blob") git(root, ["update-index", "--add", "--cacheinfo", `100644,${git(root, ["rev-parse", `${commit}:${p}`]).trim()},${p}`], only);
+  }
   const want = git(root, ["write-tree"], only).trim();
   rmSync(only.GIT_INDEX_FILE, { force: true });
   const here = { GIT_INDEX_FILE: join(dir, "index"), GIT_WORK_TREE: tree };
@@ -365,7 +373,11 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   const changedBy = (commit: string): readonly string[] => ((b) => (b === null ? taken : names(git(root, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", b, commit]))))(base());
   const place = (commit: string): void => {
     const pin = gitTry(root, ["show", `${commit}:${own}/release.json`]);
-    placeAt(root, commit, dir, partsOf(pin.code === 0 ? pin.out : null));
+    const parts = partsOf(pin.code === 0 ? pin.out : null);
+    placeAt(root, commit, dir, parts);
+    // Asked once its files are here: a clone that fetches files as they are read would fetch them one by one.
+    const data = artData(root, commit).filter((f) => !under(f, parts));
+    if (data.length > 0) placeAt(root, commit, dir, [...parts, ...data]);
   };
   const check = async (commit: string, much: Much, known: readonly Red[]): Promise<Checked> => {
     const site = join(dir, "site");

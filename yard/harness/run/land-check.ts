@@ -127,6 +127,7 @@ async function check(a: Ask): Promise<Checked> {
 
   const types = async (): Promise<void> => {
     const from = performance.now();
+    going.add("types");
     const projects = projectsOf(a.game, a.changed);
     const left = [...projects];
     const seen = new Set<string>();
@@ -145,6 +146,7 @@ async function check(a: Ask): Promise<Checked> {
       }
     };
     await Promise.all(Array.from({ length: 4 }, lane));
+    going.delete("types");
     const red = stops.length + elsewhere.length;
     say("types", from, `${projects.length} projects, ${red > 0 ? `RED in ${red} file${red === 1 ? "" : "s"}` : seen.size > 0 ? "red only where the branch is red without this" : "clean"}`);
     // Nothing that is still running could let this land.
